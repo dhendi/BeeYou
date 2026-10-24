@@ -116,6 +116,18 @@ export interface Routine {
   };
 }
 
+export interface ActiveRoutineTimer {
+  routineId: string;
+  stepIndex: number;
+  stepId?: string;
+  totalSeconds: number;
+  secondsLeft: number;
+  targetEndTime: number; // Unix timestamp (Date.now() + secondsLeft * 1000)
+  isRunning: boolean;
+  isWaitingForNext: boolean;
+  pausedSecondsLeft?: number;
+}
+
 export interface RoutineTemplate {
   id: string;
   title: string;

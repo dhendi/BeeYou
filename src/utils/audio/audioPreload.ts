@@ -1,4 +1,4 @@
-import { getVoicePersonaById } from '../../data/voicePersonasData';
+import { getVoicePersonaById, getDefaultVoicePersonaForLanguage } from '../../data/voicePersonasData';
 import { t } from '../../services/translator';
 import { synthesizeWithPiper, isPiperVoiceReadySync } from '../../services/piperTtsService';
 import { formatForNaturalSpeech } from './speechFormatter';
@@ -88,10 +88,7 @@ export async function prewarmCoreAudioVocabulary(persona: string = 'system', lan
     (lang === 'zh' || lang.startsWith('zh')) ? 'zh' :
     lang.substring(0, 2);
 
-  // System native voice runs directly on-device hardware with 0ms latency
-  if (selectedPersonaId === 'system') return;
-
-  const voiceToUse = selectedPersonaId;
+  const voiceToUse = selectedPersonaId === 'system' ? getDefaultVoicePersonaForLanguage(normalizedLang) : selectedPersonaId;
   const throttleKey = `${voiceToUse}_${normalizedLang}`;
   const now = Date.now();
   if (prewarmThrottleMap.has(throttleKey) && now - prewarmThrottleMap.get(throttleKey)! < 60000) {

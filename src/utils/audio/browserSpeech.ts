@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { enableSilentModePlayback } from './context';
 import { getLanguage } from '../../services/translator';
 import { getAvailableVoices, getBestSystemVoice } from './voiceCatalog';
@@ -63,7 +64,11 @@ export function speakWithBrowserSpeechSynthesis(
 ): Promise<boolean> {
   enableSilentModePlayback();
   return new Promise((resolve) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    if (
+      typeof window === 'undefined' ||
+      !('speechSynthesis' in window) ||
+      (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android')
+    ) {
       onStateChange?.(false, null);
       resolve(false);
       return;

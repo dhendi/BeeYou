@@ -208,7 +208,7 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                   : isTurtleTheme
                   ? 'text-emerald-950'
                   : 'text-[#2D241E]'
-              } drop-shadow-xs w-full mt-1 ${buttonSizeStyles.folderFont}`}>
+              } drop-shadow-xs w-full mt-1 break-words line-clamp-2 overflow-hidden px-0.5 ${buttonSizeStyles.folderFont}`}>
                 {t(folder.label)}
               </span>
             </button>
@@ -280,7 +280,7 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
 
               {/* Label */}
               <span
-                className={`relative z-10 font-black tracking-tight text-center leading-none select-none text-[#2D241E] drop-shadow-xs w-full mt-1 ${buttonSizeStyles.labelFont}`}
+                className={`relative z-10 font-black tracking-tight text-center leading-none select-none text-[#2D241E] drop-shadow-xs w-full mt-1 break-words line-clamp-2 overflow-hidden px-0.5 ${buttonSizeStyles.labelFont}`}
               >
                 {t(item.label)}
               </span>

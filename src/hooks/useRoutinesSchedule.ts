@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Routine, PlansChangedState } from '../types';
+import { Routine, PlansChangedState, ActiveRoutineTimer } from '../types';
 import { DEFAULT_ROUTINES, DEFAULT_PLANS_CHANGED } from '../data/defaultData';
 import { playChime } from '../utils/audio';
 import { triggerHaptic } from '../services/haptics';
@@ -84,6 +84,122 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremiu
       localStorage.setItem('beeyou_routines', JSON.stringify(routines));
     } catch {}
   }, [routines]);
+
+  // Persistent Routine Timer State (retains active step & real-world elapsed time across view changes and app restarts)
+  const [activeRoutineTimer, setActiveRoutineTimer] = useState<ActiveRoutineTimer | null>(() => {
+    try {
+      const saved = localStorage.getItem('beeyou_active_routine_timer');
+      if (saved) {
+        const parsed: ActiveRoutineTimer = JSON.parse(saved);
+        if (parsed && parsed.routineId) {
+          if (parsed.isRunning) {
+            const now = Date.now();
+            const remaining = Math.max(0, Math.round((parsed.targetEndTime - now) / 1000));
+            if (remaining > 0) {
+              return {
+                ...parsed,
+                secondsLeft: remaining,
+                isRunning: true,
+                isWaitingForNext: false,
+              };
+            } else {
+              // Timer elapsed while away / app was closed
+              return {
+                ...parsed,
+                secondsLeft: 0,
+                isRunning: false,
+                isWaitingForNext: true,
+              };
+            }
+          }
+          return parsed;
+        }
+      }
+    } catch {}
+    return null;
+  });
+
+  // Persist routine timer state whenever it changes
+  useEffect(() => {
+    try {
+      if (activeRoutineTimer) {
+        localStorage.setItem('beeyou_active_routine_timer', JSON.stringify(activeRoutineTimer));
+      } else {
+        localStorage.removeItem('beeyou_active_routine_timer');
+      }
+    } catch {}
+  }, [activeRoutineTimer]);
+
+  // Central timer tick countdown using Date.now() timestamp math (immune to browser timer throttling)
+  useEffect(() => {
+    if (!activeRoutineTimer || !activeRoutineTimer.isRunning) return;
+
+    const interval = setInterval(() => {
+      setActiveRoutineTimer((prev) => {
+        if (!prev || !prev.isRunning) return prev;
+        const now = Date.now();
+        const remaining = Math.max(0, Math.round((prev.targetEndTime - now) / 1000));
+
+        if (remaining <= 0) {
+          if (soundEffects) playChime('complete');
+          return {
+            ...prev,
+            secondsLeft: 0,
+            isRunning: false,
+            isWaitingForNext: true,
+          };
+        }
+
+        if (remaining !== prev.secondsLeft) {
+          return {
+            ...prev,
+            secondsLeft: remaining,
+          };
+        }
+
+        return prev;
+      });
+    }, 500);
+
+    return () => clearInterval(interval);
+  }, [activeRoutineTimer?.isRunning, activeRoutineTimer?.targetEndTime, soundEffects]);
+
+  // Immediately re-sync real elapsed time when returning from another tab, app, or sleep
+  useEffect(() => {
+    const handleVisibilityOrFocus = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        setActiveRoutineTimer((prev) => {
+          if (!prev || !prev.isRunning) return prev;
+          const now = Date.now();
+          const remaining = Math.max(0, Math.round((prev.targetEndTime - now) / 1000));
+          if (remaining <= 0) {
+            if (soundEffects) playChime('complete');
+            return {
+              ...prev,
+              secondsLeft: 0,
+              isRunning: false,
+              isWaitingForNext: true,
+            };
+          }
+          return {
+            ...prev,
+            secondsLeft: remaining,
+          };
+        });
+      }
+    };
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+      window.addEventListener('focus', handleVisibilityOrFocus);
+    }
+    return () => {
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+        window.removeEventListener('focus', handleVisibilityOrFocus);
+      }
+    };
+  }, [soundEffects]);
 
   const toggleRoutineStep = (routineId: string, stepId: string) => {
     triggerHaptic('light');
@@ -172,6 +288,148 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremiu
 
       return nextRoutines;
     });
+  };
+
+  const startRoutineTimer = (routine: Routine, stepIndex?: number) => {
+    const targetIdx =
+      stepIndex !== undefined
+        ? stepIndex
+        : Math.max(0, routine.steps.findIndex((s) => !s.completed));
+    const step = routine.steps[targetIdx] || routine.steps[0];
+    const duration = step ? (step.durationMin || 5) * 60 : 300;
+    const now = Date.now();
+
+    setActiveRoutineTimer({
+      routineId: routine.id,
+      stepIndex: targetIdx,
+      stepId: step?.id,
+      totalSeconds: duration,
+      secondsLeft: duration,
+      targetEndTime: now + duration * 1000,
+      isRunning: true,
+      isWaitingForNext: false,
+    });
+    if (soundEffects) playChime('tap');
+  };
+
+  const selectRoutineTimerStep = (routine: Routine, stepIndex: number) => {
+    const step = routine.steps[stepIndex];
+    if (!step) return;
+    const duration = (step.durationMin || 5) * 60;
+    const now = Date.now();
+
+    setActiveRoutineTimer({
+      routineId: routine.id,
+      stepIndex,
+      stepId: step.id,
+      totalSeconds: duration,
+      secondsLeft: duration,
+      targetEndTime: now + duration * 1000,
+      isRunning: true,
+      isWaitingForNext: false,
+    });
+    if (soundEffects) playChime('tap');
+  };
+
+  const toggleRoutineTimerPlayPause = () => {
+    setActiveRoutineTimer((prev) => {
+      if (!prev) return null;
+      if (prev.isRunning) {
+        // Pause
+        if (soundEffects) playChime('tap');
+        return {
+          ...prev,
+          isRunning: false,
+          pausedSecondsLeft: prev.secondsLeft,
+        };
+      } else {
+        // Resume
+        if (soundEffects) playChime('tap');
+        const now = Date.now();
+        const sec = prev.secondsLeft > 0 ? prev.secondsLeft : prev.totalSeconds;
+        return {
+          ...prev,
+          isRunning: true,
+          isWaitingForNext: false,
+          secondsLeft: sec,
+          targetEndTime: now + sec * 1000,
+        };
+      }
+    });
+  };
+
+  const addRoutineTimerGraceTime = (addedSeconds: number = 120) => {
+    setActiveRoutineTimer((prev) => {
+      if (!prev) return null;
+      if (soundEffects) playChime('tap');
+      const newSec = prev.secondsLeft + addedSeconds;
+      const newTotal = Math.max(prev.totalSeconds, newSec);
+      const newEnd = prev.isRunning
+        ? prev.targetEndTime + addedSeconds * 1000
+        : Date.now() + newSec * 1000;
+      return {
+        ...prev,
+        secondsLeft: newSec,
+        totalSeconds: newTotal,
+        targetEndTime: newEnd,
+      };
+    });
+  };
+
+  const advanceRoutineTimerStep = (markDone: boolean = true) => {
+    setActiveRoutineTimer((prev) => {
+      if (!prev) return null;
+      const routine = routines.find((r) => r.id === prev.routineId);
+      if (!routine) return null;
+
+      const currentStep = routine.steps[prev.stepIndex];
+      if (markDone && currentStep && !currentStep.completed) {
+        toggleRoutineStep(routine.id, currentStep.id);
+        if (soundEffects) playChime('star');
+      }
+
+      if (prev.stepIndex + 1 < routine.steps.length) {
+        const nextIdx = prev.stepIndex + 1;
+        const nextStep = routine.steps[nextIdx];
+        const nextDuration = (nextStep?.durationMin || 5) * 60;
+        return {
+          routineId: routine.id,
+          stepIndex: nextIdx,
+          stepId: nextStep?.id,
+          totalSeconds: nextDuration,
+          secondsLeft: nextDuration,
+          targetEndTime: Date.now() + nextDuration * 1000,
+          isRunning: false,
+          isWaitingForNext: true,
+        };
+      } else {
+        // Routine completed!
+        if (soundEffects) playChime('complete');
+        return null;
+      }
+    });
+  };
+
+  const startRoutineTimerWhenReady = () => {
+    setActiveRoutineTimer((prev) => {
+      if (!prev) return null;
+      if (soundEffects) playChime('tap');
+      const now = Date.now();
+      const sec = prev.secondsLeft > 0 ? prev.secondsLeft : prev.totalSeconds;
+      return {
+        ...prev,
+        isRunning: true,
+        isWaitingForNext: false,
+        targetEndTime: now + sec * 1000,
+      };
+    });
+  };
+
+  const stopRoutineTimer = () => {
+    setActiveRoutineTimer(null);
+    try {
+      localStorage.removeItem('beeyou_active_routine_timer');
+    } catch {}
   };
 
   const resetRoutine = (routineId: string) => {
@@ -413,6 +671,14 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremiu
   return {
     routines,
     setRoutines,
+    activeRoutineTimer,
+    startRoutineTimer,
+    selectRoutineTimerStep,
+    toggleRoutineTimerPlayPause,
+    advanceRoutineTimerStep,
+    addRoutineTimerGraceTime,
+    startRoutineTimerWhenReady,
+    stopRoutineTimer,
     plansChanged,
     setPlansChanged,
     showMyDayGuideModal,

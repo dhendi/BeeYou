@@ -4,6 +4,7 @@ import {
   QuickPhrase,
   FavoriteSentence,
   Routine,
+  ActiveRoutineTimer,
   LifeAdventure,
   LifeSkill,
   DailyHabit,
@@ -158,6 +159,14 @@ export interface AppContextType {
 
   // Routines & My Day
   routines: Routine[];
+  activeRoutineTimer: ActiveRoutineTimer | null;
+  startRoutineTimer: (routine: Routine, stepIndex?: number) => void;
+  selectRoutineTimerStep: (routine: Routine, stepIndex: number) => void;
+  toggleRoutineTimerPlayPause: () => void;
+  advanceRoutineTimerStep: (markDone?: boolean) => void;
+  addRoutineTimerGraceTime: (seconds?: number) => void;
+  startRoutineTimerWhenReady: () => void;
+  stopRoutineTimer: () => void;
   toggleRoutineStep: (routineId: string, stepId: string) => void;
   resetRoutine: (routineId: string) => void;
   addRoutine: (routine: Omit<Routine, 'id'> & { id?: string }) => Routine;

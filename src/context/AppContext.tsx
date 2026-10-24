@@ -432,6 +432,14 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
 
     // Routines & My Day
     routines: routinesSchedule.routines,
+    activeRoutineTimer: routinesSchedule.activeRoutineTimer,
+    startRoutineTimer: routinesSchedule.startRoutineTimer,
+    selectRoutineTimerStep: routinesSchedule.selectRoutineTimerStep,
+    toggleRoutineTimerPlayPause: routinesSchedule.toggleRoutineTimerPlayPause,
+    advanceRoutineTimerStep: routinesSchedule.advanceRoutineTimerStep,
+    addRoutineTimerGraceTime: routinesSchedule.addRoutineTimerGraceTime,
+    startRoutineTimerWhenReady: routinesSchedule.startRoutineTimerWhenReady,
+    stopRoutineTimer: routinesSchedule.stopRoutineTimer,
     toggleRoutineStep: routinesSchedule.toggleRoutineStep,
     resetRoutine: routinesSchedule.resetRoutine,
     addRoutine: routinesSchedule.addRoutine,

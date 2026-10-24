@@ -11,7 +11,7 @@
  * - Caches voice models in OPFS (Origin Private File System) and synthesized clips in memory
  */
 
-import { VoicePersona, VOICE_PERSONAS, getVoicePersonaById } from '../data/voicePersonasData';
+import { VoicePersona, VOICE_PERSONAS, getVoicePersonaById, getDefaultVoicePersonaForLanguage } from '../data/voicePersonasData';
 
 export interface PiperProgressInfo {
   percent: number;
@@ -280,19 +280,27 @@ async function getPiperModule(): Promise<typeof import('@mintplex-labs/piper-tts
  */
 export function resolvePiperVoiceId(personaId?: string, lang: string = 'en'): string {
   const normLang = (lang || 'en').toLowerCase().trim();
-  const normPersona = (personaId || '').toLowerCase().trim();
+  let normPersona = (personaId || '').toLowerCase().trim();
 
-  // If persona explicitly has no Piper voice (e.g. system, Japanese, Korean personas)
-  if (normPersona) {
-    const persona = getVoicePersonaById(normPersona);
-    if (persona && (persona.piperVoice === '' || persona.language === 'ja' || persona.language === 'ko')) {
-      return '';
-    }
+  // If system persona or unspecified, resolve to the default Piper persona for the language (e.g. 'amy' for English)
+  if (!normPersona || normPersona === 'system') {
+    normPersona = getDefaultVoicePersonaForLanguage(normLang);
   }
 
   // Explicit check for languages with NO Piper models (e.g. Japanese, Korean)
   if (normLang.startsWith('ja') || normLang.startsWith('ko')) {
     return '';
+  }
+
+  // If persona explicitly has no Piper voice (e.g. Japanese, Korean personas)
+  if (normPersona && normPersona !== 'system') {
+    const persona = getVoicePersonaById(normPersona);
+    if (persona && (persona.language === 'ja' || persona.language === 'ko' || (persona.piperVoice === '' && persona.category !== 'system'))) {
+      return '';
+    }
+    if (persona && persona.piperVoice) {
+      return persona.piperVoice;
+    }
   }
 
   // If specific persona is in PIPER_VOICE_MAP

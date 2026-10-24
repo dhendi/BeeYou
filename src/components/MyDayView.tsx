@@ -53,6 +53,15 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
     activeTheme,
     isPremium,
     triggerUpgrade,
+    // Persistent routine timer from context
+    activeRoutineTimer,
+    startRoutineTimer,
+    selectRoutineTimerStep,
+    toggleRoutineTimerPlayPause,
+    advanceRoutineTimerStep,
+    addRoutineTimerGraceTime,
+    startRoutineTimerWhenReady,
+    stopRoutineTimer,
   } = useApp();
 
   // Re-render when language changes
@@ -103,17 +112,26 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
   // Set of collapsed category sections
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
 
-  // Active Timer routine state (when Play ▶ is tapped)
-  const [timerRoutine, setTimerRoutine] = useState<Routine | null>(null);
-  const [timerStepIndex, setTimerStepIndex] = useState<number>(0);
-  const [timerSecondsLeft, setTimerSecondsLeft] = useState<number>(300);
-  const [timerTotalSeconds, setTimerTotalSeconds] = useState<number>(300);
-  const [isTimerRunning, setIsTimerRunning] = useState<boolean>(false);
-  const [isWaitingForNext, setIsWaitingForNext] = useState<boolean>(false);
+  // Active Timer routine state derived from persistent context
+  const timerRoutine = activeRoutineTimer
+    ? validRoutines.find((r) => r.id === activeRoutineTimer.routineId) ||
+      routines.find((r) => r.id === activeRoutineTimer.routineId) || null
+    : null;
+  const timerStepIndex = activeRoutineTimer?.stepIndex ?? 0;
+  const timerSecondsLeft = activeRoutineTimer?.secondsLeft ?? 300;
+  const timerTotalSeconds = activeRoutineTimer?.totalSeconds ?? 300;
+  const isTimerRunning = activeRoutineTimer?.isRunning ?? false;
+  const isWaitingForNext = activeRoutineTimer?.isWaitingForNext ?? false;
 
-  // Sync expanded routine when parent prop or calendar date changes
+  // Sync expanded routine when parent prop, active timer, or calendar date changes
   React.useEffect(() => {
-    if (selectedRoutineIdProp) {
+    if (activeRoutineTimer?.routineId) {
+      setExpandedRoutineIds((prev) => {
+        const next = new Set(prev);
+        next.add(activeRoutineTimer.routineId);
+        return next;
+      });
+    } else if (selectedRoutineIdProp) {
       setExpandedRoutineIds((prev) => {
         const next = new Set(prev);
         next.add(selectedRoutineIdProp);
@@ -129,24 +147,7 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
         });
       }
     }
-  }, [selectedRoutineIdProp, selectedCalendarDate]);
-
-  // Timer interval countdown
-  React.useEffect(() => {
-    if (!isTimerRunning || !timerRoutine) return;
-    const interval = setInterval(() => {
-      setTimerSecondsLeft((prev) => {
-        if (prev <= 1) {
-          playChime('complete');
-          setIsTimerRunning(false);
-          setIsWaitingForNext(true);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [isTimerRunning, timerRoutine]);
+  }, [selectedRoutineIdProp, selectedCalendarDate, activeRoutineTimer?.routineId]);
 
   // Recurrence text helper matching mockup format: "46m · 🔄 Daily"
   const getRecurrenceText = (assignedDays?: number[]) => {
@@ -198,78 +199,6 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
       }
       return next;
     });
-  };
-
-  // Select any step to put on the top timer without crossing it off
-  const handleSelectStepForTimer = (routine: Routine, stepIndex: number) => {
-    const step = routine.steps[stepIndex];
-    if (!step) return;
-    const duration = (step.durationMin || 5) * 60;
-
-    setTimerRoutine(routine);
-    setTimerStepIndex(stepIndex);
-    setTimerSecondsLeft(duration);
-    setTimerTotalSeconds(duration);
-    setIsTimerRunning(true);
-    setIsWaitingForNext(false);
-    playChime('tap');
-  };
-
-  // Start visual countdown timer for a routine
-  const handleStartTimer = (routine: Routine) => {
-    const firstIncompleteIdx = routine.steps.findIndex((s) => !s.completed);
-    const stepIdx = firstIncompleteIdx >= 0 ? firstIncompleteIdx : 0;
-    const step = routine.steps[stepIdx];
-    const duration = step ? (step.durationMin || 5) * 60 : 300;
-
-    setTimerRoutine(routine);
-    setTimerStepIndex(stepIdx);
-    setTimerSecondsLeft(duration);
-    setTimerTotalSeconds(duration);
-    setIsTimerRunning(true);
-    setIsWaitingForNext(false);
-    playChime('tap');
-  };
-
-  // Add extra grace time to current step
-  const handleAddGraceTime = (addedSeconds: number) => {
-    setTimerSecondsLeft((prev) => prev + addedSeconds);
-    setTimerTotalSeconds((prev) => Math.max(prev, timerSecondsLeft + addedSeconds));
-    playChime('tap');
-  };
-
-  // Advance to next step (optionally marking current as done), pausing for user readiness
-  const handleAdvanceStep = (markDone: boolean = true) => {
-    if (!timerRoutine) return;
-    const currentStep = timerRoutine.steps[timerStepIndex];
-    if (markDone && currentStep && !currentStep.completed) {
-      toggleRoutineStep(timerRoutine.id, currentStep.id);
-      playChime('star');
-    }
-
-    if (timerStepIndex + 1 < timerRoutine.steps.length) {
-      const nextIdx = timerStepIndex + 1;
-      const nextStep = timerRoutine.steps[nextIdx];
-      const nextDuration = (nextStep?.durationMin || 5) * 60;
-      setTimerStepIndex(nextIdx);
-      setTimerSecondsLeft(nextDuration);
-      setTimerTotalSeconds(nextDuration);
-      // Wait until person is ready before starting the next item's timer
-      setIsTimerRunning(false);
-      setIsWaitingForNext(true);
-    } else {
-      // Completed all steps in the routine!
-      playChime('complete');
-      setTimerRoutine(null);
-      setIsWaitingForNext(false);
-    }
-  };
-
-  // Start timer for the next item when the user is ready
-  const handleStartNextWhenReady = () => {
-    setIsTimerRunning(true);
-    setIsWaitingForNext(false);
-    playChime('tap');
   };
 
   // Check if routine applies to calendar date
@@ -329,15 +258,12 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
           totalSeconds={timerTotalSeconds}
           isRunning={isTimerRunning}
           isWaitingForNext={isWaitingForNext}
-          onTogglePlayPause={() => setIsTimerRunning(!isTimerRunning)}
-          onAdvanceStep={handleAdvanceStep}
-          onAddGraceTime={handleAddGraceTime}
-          onStartWhenReady={handleStartNextWhenReady}
-          onClose={() => {
-            setTimerRoutine(null);
-            setIsWaitingForNext(false);
-          }}
-          onSelectStepIndex={(idx) => handleSelectStepForTimer(timerRoutine, idx)}
+          onTogglePlayPause={toggleRoutineTimerPlayPause}
+          onAdvanceStep={advanceRoutineTimerStep}
+          onAddGraceTime={addRoutineTimerGraceTime}
+          onStartWhenReady={startRoutineTimerWhenReady}
+          onClose={stopRoutineTimer}
+          onSelectStepIndex={(idx) => selectRoutineTimerStep(timerRoutine, idx)}
         />
       )}
 
@@ -506,7 +432,7 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              handleStartTimer(routine);
+                              startRoutineTimer(routine);
                             }}
                             className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#1E232A] hover:bg-[#2D3748] active:scale-95 text-white flex items-center justify-center shadow-md transition-all cursor-pointer shrink-0"
                             title={t('Start Routine Timer')}
@@ -526,7 +452,7 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
                             return (
                               <div
                                 key={step.id}
-                                onClick={() => handleSelectStepForTimer(routine, stepIdx)}
+                                onClick={() => selectRoutineTimerStep(routine, stepIdx)}
                                 className={`flex items-center justify-between gap-3 py-2 px-3 rounded-2xl cursor-pointer select-none transition-all group ${
                                   isStepActiveOnTimer
                                     ? `${activeTheme?.palette?.primaryLight || 'bg-amber-50/90'} border-2 ${activeTheme?.palette?.primaryBorder || 'border-amber-400'} shadow-xs`

@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Calendar as CalendarIcon, 
   ChevronLeft, 
   ChevronRight, 
+  ChevronDown,
   BookOpen, 
   Plus, 
   Lock, 
@@ -17,6 +18,7 @@ import { t } from '../services/translator';
 import { useApp } from '../context/AppContext';
 import { CaregiverLockShield } from './CaregiverLockShield';
 import { RoutineStickerIcon } from './icons/JournalStickers';
+import { RoutineMonthCalendarModal } from './RoutineMonthCalendarModal';
 
 interface RoutineCalendarStripProps {
   selectedDate: Date;
@@ -45,6 +47,31 @@ export const RoutineCalendarStrip: React.FC<RoutineCalendarStripProps> = ({
   // Current week offset (0 = current week, -1 = last week, +1 = next week)
   const [weekOffset, setWeekOffset] = useState(0);
   const [showDayManager, setShowDayManager] = useState(false);
+  const [showMonthCalendar, setShowMonthCalendar] = useState(false);
+
+  // Helper to compute week offset relative to today's Sunday
+  const getWeekOffsetForDate = (targetDate: Date) => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const todaySunday = new Date(today);
+    todaySunday.setDate(today.getDate() - today.getDay());
+
+    const target = new Date(targetDate);
+    target.setHours(0, 0, 0, 0);
+    const targetSunday = new Date(target);
+    targetSunday.setDate(target.getDate() - target.getDay());
+
+    const diffMs = targetSunday.getTime() - todaySunday.getTime();
+    return Math.round(diffMs / (7 * 24 * 60 * 60 * 1000));
+  };
+
+  // Synchronize week offset whenever selectedDate changes
+  useEffect(() => {
+    const offset = getWeekOffsetForDate(selectedDate);
+    if (offset !== weekOffset) {
+      setWeekOffset(offset);
+    }
+  }, [selectedDate]);
 
   // Compute 7 days for the displayed week based on weekOffset
   const getDaysOfWeek = (offset: number) => {
@@ -88,7 +115,9 @@ export const RoutineCalendarStrip: React.FC<RoutineCalendarStripProps> = ({
   const selectedDayIndex = selectedDate.getDay();
 
   // Month and Year string for header (e.g. "October 2026")
-  const monthYearString = daysOfWeek[0].toLocaleDateString(undefined, {
+  // Midpoint Wednesday (index 3) is standard because 4 out of 7 days belong to that month
+  const displayDateForMonth = daysOfWeek[3] || daysOfWeek[0] || selectedDate;
+  const monthYearString = displayDateForMonth.toLocaleDateString(undefined, {
     month: 'long',
     year: 'numeric',
   });
@@ -107,27 +136,47 @@ export const RoutineCalendarStrip: React.FC<RoutineCalendarStripProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-[#EBE3D5]">
         {/* Month & Week Navigation */}
         <div className="flex items-center gap-2">
-          <div className={`w-7 h-7 rounded-lg ${activeTheme?.palette?.primaryBg || 'bg-amber-500'} text-white flex items-center justify-center font-black shadow-xs shrink-0`}>
-            <CalendarIcon className="w-3.5 h-3.5" />
-          </div>
-          <div className="flex items-center gap-2">
-            <h3 className="font-black text-stone-900 text-sm sm:text-base leading-none">
-              {monthYearString}
-            </h3>
-            {weekOffset !== 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setWeekOffset(0);
-                  onSelectDate(new Date());
-                  playChime('tap');
-                }}
-                className={`px-2 py-0.5 rounded-full ${activeTheme?.palette?.badgeBg || 'bg-amber-100'} ${activeTheme?.palette?.textAccent || 'text-amber-900'} text-[10px] font-black hover:opacity-80 transition-all cursor-pointer`}
+          <button
+            type="button"
+            data-testid="calendar-strip-trigger"
+            onClick={() => {
+              setShowMonthCalendar(true);
+              playChime('tap');
+            }}
+            className="flex items-center gap-2 p-1 -m-1 rounded-xl hover:bg-[#F2ECE1] transition-all cursor-pointer text-left focus:outline-none focus:ring-2 focus:ring-amber-500 active:scale-[0.98] group"
+            aria-label={t('Open monthly calendar')}
+            title={t('Click to open full calendar')}
+          >
+            <div 
+              data-testid="calendar-strip-icon"
+              className={`w-7 h-7 rounded-lg ${activeTheme?.palette?.primaryBg || 'bg-amber-500'} text-white flex items-center justify-center font-black shadow-xs shrink-0 group-hover:scale-105 transition-transform`}
+            >
+              <CalendarIcon className="w-3.5 h-3.5" />
+            </div>
+            <div className="flex items-center gap-1.5">
+              <h3 
+                data-testid="calendar-strip-month-year"
+                className="font-black text-stone-900 text-sm sm:text-base leading-none group-hover:text-amber-900 transition-colors"
               >
-                {t('Today')}
-              </button>
-            )}
-          </div>
+                {monthYearString}
+              </h3>
+              <ChevronDown className="w-3.5 h-3.5 text-stone-400 group-hover:text-amber-800 transition-colors" />
+            </div>
+          </button>
+
+          {weekOffset !== 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setWeekOffset(0);
+                onSelectDate(new Date());
+                playChime('tap');
+              }}
+              className={`px-2 py-0.5 rounded-full ${activeTheme?.palette?.badgeBg || 'bg-amber-100'} ${activeTheme?.palette?.textAccent || 'text-amber-900'} text-[10px] font-black hover:opacity-80 transition-all cursor-pointer`}
+            >
+              {t('Today')}
+            </button>
+          )}
         </div>
 
         {/* Action Controls: Week Nav, Templates, New Routine, Day Manager */}
@@ -414,6 +463,18 @@ export const RoutineCalendarStrip: React.FC<RoutineCalendarStripProps> = ({
           </div>
         </div>
       )}
+
+      {/* Month Calendar Modal Popup */}
+      <RoutineMonthCalendarModal
+        isOpen={showMonthCalendar}
+        onClose={() => setShowMonthCalendar(false)}
+        selectedDate={selectedDate}
+        onSelectDate={(newDate) => {
+          onSelectDate(newDate);
+          setWeekOffset(getWeekOffsetForDate(newDate));
+        }}
+        routines={routines}
+      />
     </div>
   );
 };

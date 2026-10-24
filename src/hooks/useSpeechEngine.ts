@@ -12,6 +12,7 @@ import {
 } from '../utils/audio';
 import { t, setLanguage, getLanguage, translateDynamic } from '../services/translator';
 import { getVoicePersonaById } from '../data/voicePersonasData';
+import { preloadPiperVoice } from '../services/piperTtsService';
 
 interface UseSpeechEngineProps {
   settings: AppSettings;
@@ -63,9 +64,8 @@ export function useSpeechEngine({ settings, isPremium, onLanguageChanged }: UseS
 
   useEffect(() => {
     const persona = (!isPremium) ? 'system' : (settings.voicePersona || 'system');
-    if (persona !== 'system') {
-      prewarmCoreAudioVocabulary(persona, settings.language || 'en');
-    }
+    preloadPiperVoice(persona, settings.language || 'en').catch(() => {});
+    prewarmCoreAudioVocabulary(persona, settings.language || 'en');
   }, [settings.voicePersona, settings.language, isPremium]);
 
   const speak = async (

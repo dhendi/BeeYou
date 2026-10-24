@@ -222,28 +222,31 @@
    ========================================================================== */
 
 /* Text Scaling & Dynamic Type */
-.beeyou-text-large {
-  font-size: 1.12rem;
-}
-.beeyou-text-large button,
-.beeyou-text-large p,
-.beeyou-text-large h1,
-.beeyou-text-large h2,
-.beeyou-text-large h3,
-.beeyou-text-large h4 {
-  font-size: 112% !important;
+html[data-text-size="large"],
+html:has(.beeyou-text-large) {
+  font-size: 110%;
 }
 
-.beeyou-text-xl {
-  font-size: 1.25rem;
+html[data-text-size="extra_large"],
+html:has(.beeyou-text-xl) {
+  font-size: 116%;
 }
-.beeyou-text-xl button,
-.beeyou-text-xl p,
-.beeyou-text-xl h1,
-.beeyou-text-xl h2,
-.beeyou-text-xl h3,
-.beeyou-text-xl h4 {
-  font-size: 125% !important;
+
+@media (min-width: 640px) {
+  html[data-text-size="large"],
+  html:has(.beeyou-text-large) {
+    font-size: 112.5%;
+  }
+
+  html[data-text-size="extra_large"],
+  html:has(.beeyou-text-xl) {
+    font-size: 125%;
+  }
+}
+
+.beeyou-text-large,
+.beeyou-text-xl {
+  overflow-wrap: break-word;
 }
 
 /* High Contrast Tactile Outlines */
@@ -265,9 +268,13 @@
 .beeyou-dyslexia-font,
 .beeyou-dyslexia-font * {
   font-family: 'Atkinson Hyperlegible', 'OpenDyslexic', 'Comic Neue', -apple-system, sans-serif !important;
-  letter-spacing: 0.04em !important;
-  word-spacing: 0.08em !important;
-  line-height: 1.6 !important;
+}
+
+.beeyou-dyslexia-font p,
+.beeyou-dyslexia-font .readable-text {
+  letter-spacing: 0.02em;
+  word-spacing: 0.04em;
+  line-height: 1.5;
 }
 
 /* Large Touch Target Expansion */

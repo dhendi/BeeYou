@@ -168,10 +168,9 @@ export const AACView: React.FC = () => {
   useEffect(() => {
     const p = !isPremium ? 'system' : (settings?.voicePersona || 'system');
     const l = settings?.language || 'en';
-    if (!isVoicePackLoaded(p, l)) {
+    preloadPiperVoice(p, l).catch(() => {});
+    if (p !== 'system' && !isVoicePackLoaded(p, l)) {
       triggerVoicePreload(p, l);
-    } else if (p !== 'system') {
-      preloadPiperVoice(p, l).catch(() => {});
     }
   }, [settings?.voicePersona, settings?.language, isPremium]);
 

@@ -83,6 +83,15 @@ export function useAppProfileSettings({
     };
   });
 
+  // Synchronize accessibility attributes onto root html tag for universal rem scaling & styling
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-text-size', settings.textSize || 'standard');
+      document.documentElement.setAttribute('data-dyslexia', settings.dyslexiaFont ? 'true' : 'false');
+      document.documentElement.setAttribute('data-high-contrast', settings.highContrast ? 'true' : 'false');
+    }
+  }, [settings.textSize, settings.dyslexiaFont, settings.highContrast]);
+
   // Active synchronized language state
   const [currentLanguage, setCurrentLanguage] = useState<AppLanguage>(() => {
     const stored = typeof window !== 'undefined' ? (localStorage.getItem('beeyou_lang') as AppLanguage) : null;
@@ -132,7 +141,7 @@ export function useAppProfileSettings({
     const p = targetPersona;
     const l = lang || settings.language || 'en';
     if (p === 'system') {
-      // System native voice runs 100% on-device via Web Speech API, zero download required
+      preloadPiperVoice('system', l).catch(() => {});
       return;
     }
 

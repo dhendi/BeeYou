@@ -16,7 +16,6 @@ const ParentDashboard = lazy(() => import('./ParentDashboard').then(m => ({ defa
 const ConnectCaregiverModal = lazy(() => import('./ConnectCaregiverModal').then(m => ({ default: m.ConnectCaregiverModal })));
 const AdaptiveOnboardingFlow = lazy(() => import('./AdaptiveOnboardingFlow').then(m => ({ default: m.AdaptiveOnboardingFlow })));
 const FamilyAuthModal = lazy(() => import('./FamilyAuthModal').then(m => ({ default: m.FamilyAuthModal })));
-const AccessibilityPreferencesModal = lazy(() => import('./AccessibilityPreferencesModal').then(m => ({ default: m.AccessibilityPreferencesModal })));
 const PaywallModal = lazy(() => import('./PaywallModal').then(m => ({ default: m.PaywallModal })));
 
 const CaregiverAppContent: React.FC = () => {
@@ -92,9 +91,6 @@ const CaregiverAppContent: React.FC = () => {
           isOpen={showFamilyAuthModal}
           onClose={() => setShowFamilyAuthModal(false)}
         />
-        {showAccessibilityModal && (
-          <AccessibilityPreferencesModal />
-        )}
         {showPaywallModal && (
           <PaywallModal
             isOpen={showPaywallModal}

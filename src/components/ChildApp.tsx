@@ -20,6 +20,7 @@ import { ConnectionFeedbackModal, ConnectionFeedbackState } from './ConnectionFe
 import { setActiveDeviceView } from '../services/authService';
 import { setPairingCode, subscribeToCloudChannel, onDevicePairingEvent } from '../services/caregiverSync';
 import { SensoryEmergencyButton } from './SensoryEmergencyButton';
+import { FloatingRoutineTimerBar } from './FloatingRoutineTimerBar';
 import { SensorySafeModeOverlay } from './SensorySafeModeOverlay';
 import { useModalBackHandler } from '../services/modalBackHandler';
 import { useMobileHardwareBack } from '../hooks/useMobileHardwareBack';
@@ -247,6 +248,14 @@ const ChildAppContent: React.FC = () => {
     }
   }, [childView]);
 
+  useEffect(() => {
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.setAttribute('data-text-size', settings.textSize || 'standard');
+      document.documentElement.setAttribute('data-dyslexia', settings.dyslexiaFont ? 'true' : 'false');
+      document.documentElement.setAttribute('data-high-contrast', settings.highContrast ? 'true' : 'false');
+    }
+  }, [settings.textSize, settings.dyslexiaFont, settings.highContrast]);
+
   if (isSafeModeActive) {
     return (
       <div className="h-[100dvh] max-h-[100dvh] w-full bg-black overflow-hidden relative select-none touch-none">
@@ -316,6 +325,9 @@ const ChildAppContent: React.FC = () => {
           {enabledFeatures?.emergencyAlertSOS === true && (
             <SensoryEmergencyButton />
           )}
+
+          {/* Persistent Routine Step Timer (floats across AAC, Home, Tools, Me when timer is running) */}
+          <FloatingRoutineTimerBar />
 
           {/* Navigation Footer */}
           <footer className="shrink-0 z-20">

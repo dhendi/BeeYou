@@ -72,6 +72,7 @@ export async function preloadVoicePack(
 
   if (personaId === 'system') {
     markVoicePackLoaded('system', lang);
+    preloadPiperVoice('system', lang).catch(() => {});
     onProgress?.({ loaded: 82, total: 82, percent: 100, currentPhrase: 'Ready' });
     return;
   }

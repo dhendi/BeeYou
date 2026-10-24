@@ -169,21 +169,22 @@ export const AccessibilityPreferencesModal: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-labelledby="accessibility-modal-title"
-      className="fixed inset-0 z-[150] flex items-center justify-center p-3 sm:p-5 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] bg-stone-900/60 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-[150] flex items-center justify-center p-2.5 sm:p-5 pb-[calc(env(safe-area-inset-bottom,0px)+0.5rem)] bg-stone-900/60 backdrop-blur-xs animate-in fade-in duration-200"
     >
-      <div className="bg-[#FAF7F2] w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] rounded-[36px] shadow-[0_20px_50px_rgba(0,0,0,0.15)] flex flex-col overflow-hidden border-2 border-[#E0D8CB] animate-in zoom-in-95 duration-200 text-[#2D241E]">
+      <div className="bg-[#FAF7F2] w-full max-w-2xl max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2.5rem)] rounded-[28px] sm:rounded-[36px] shadow-[0_20px_50px_rgba(0,0,0,0.15)] flex flex-col overflow-hidden border-2 border-[#E0D8CB] animate-in zoom-in-95 duration-200 text-[#2D241E]">
         
         {/* Modal Top Header */}
-        <div className="px-6 py-5 border-b border-[#E0D8CB] flex items-center justify-between shrink-0 bg-[#FCF9F2]">
-          <div className="flex items-center gap-3">
-            <span className="w-10 h-10 rounded-2xl bg-[#EFE9DF] text-[#4A2F0F] border border-[#E0D8CB] flex items-center justify-center shrink-0 shadow-2xs">
-              <SlidersHorizontal className="w-5 h-5 text-amber-800" />
+        <div className="px-4 py-3 sm:px-6 sm:py-5 border-b border-[#E0D8CB] flex items-center justify-between shrink-0 bg-[#FCF9F2]">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 pr-2">
+            <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-[#EFE9DF] text-[#4A2F0F] border border-[#E0D8CB] flex items-center justify-center shrink-0 shadow-2xs">
+              <SlidersHorizontal className="w-4 h-4 sm:w-5 sm:h-5 text-amber-800" />
             </span>
-            <div>
-              <h2 id="accessibility-modal-title" className="font-black text-[#2D241E] text-base sm:text-lg leading-tight">
-                {t("Accessibility & Sensory Preferences")}
+            <div className="min-w-0">
+              <h2 id="accessibility-modal-title" className="font-black text-[#2D241E] text-sm sm:text-lg leading-tight line-clamp-1 sm:line-clamp-none">
+                <span className="sm:hidden">{t("Accessibility Preferences")}</span>
+                <span className="hidden sm:inline">{t("Accessibility & Sensory Preferences")}</span>
               </h2>
-              <p className="text-xs text-[#7A6C60] font-semibold mt-0.5">
+              <p className="text-[11px] sm:text-xs text-[#7A6C60] font-semibold mt-0.5 line-clamp-1 sm:line-clamp-none">
                 {t("Customize colors, sounds, voice narration, and visible tools")}
               </p>
             </div>
@@ -192,82 +193,88 @@ export const AccessibilityPreferencesModal: React.FC = () => {
           <button
             type="button"
             onClick={handleClose}
-            className="p-2.5 rounded-2xl bg-[#EFE9DF] hover:bg-[#E5DFD4] text-[#4A2F0F] transition-all cursor-pointer border border-[#E0D8CB] active:scale-95"
+            className="p-2 sm:p-2.5 rounded-2xl bg-[#EFE9DF] hover:bg-[#E5DFD4] text-[#4A2F0F] transition-all cursor-pointer border border-[#E0D8CB] active:scale-95 shrink-0"
             aria-label={t("Close modal")}
           >
-            <X className="w-5 h-5 stroke-[2.5]" />
+            <X className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
           </button>
         </div>
 
         {/* Tab Navigation (Silicone Tray Style) */}
-        <div className="px-3 sm:px-6 pt-3 pb-2 bg-[#FCF9F2] border-b border-[#E0D8CB] shrink-0">
-          <div className="flex items-center gap-1.5 sm:gap-2 p-1.5 bg-[#EFE9DF] rounded-2xl border border-[#E0D8CB] overflow-x-auto no-scrollbar">
+        <div className="px-3 sm:px-6 pt-2.5 pb-2 bg-[#FCF9F2] border-b border-[#E0D8CB] shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 p-1 sm:p-1.5 bg-[#EFE9DF] rounded-2xl border border-[#E0D8CB]">
             <button
               type="button"
+              data-tab="visuals"
               onClick={() => {
                 setActiveTab('visuals');
                 playChime('tap');
               }}
-              className={`flex-1 min-w-0 py-2 sm:py-2.5 px-1.5 sm:px-3 rounded-xl font-black text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 transition-all cursor-pointer text-center leading-tight ${
+              className={`flex-1 min-w-0 py-2 sm:py-2.5 px-2 sm:px-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer text-center leading-tight ${
                 activeTab === 'visuals'
                   ? 'bg-[#FCF9F2] text-[#2D241E] shadow-[0_2px_8px_rgba(0,0,0,0.06),inset_0_1px_0_rgba(255,255,255,0.9)] border border-[#E0D8CB]'
                   : 'text-[#7A6C60] hover:text-[#2D241E]'
               }`}
             >
-              <Eye className="w-4 h-4 text-[#E28743] shrink-0" />
-              <span className="truncate sm:overflow-visible break-words max-w-full">{t("Colors & Visuals")}</span>
+              <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#E28743] shrink-0" />
+              <span className="hidden sm:inline whitespace-nowrap">{t("Colors & Visuals")}</span>
+              <span className="sm:hidden whitespace-nowrap">{t("Visuals")}</span>
             </button>
 
             <button
               type="button"
+              data-tab="audio"
               onClick={() => {
                 setActiveTab('audio');
                 playChime('tap');
               }}
-              className={`flex-1 min-w-0 py-2 sm:py-2.5 px-1.5 sm:px-3 rounded-xl font-black text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 transition-all cursor-pointer text-center leading-tight ${
+              className={`flex-1 min-w-0 py-2 sm:py-2.5 px-2 sm:px-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer text-center leading-tight ${
                 activeTab === 'audio'
                   ? 'bg-[#FCF9F2] text-[#2D241E] shadow-[0_2px_8px_rgba(0,0,0,0.06),inset_0_1px_0_rgba(255,255,255,0.9)] border border-[#E0D8CB]'
                   : 'text-[#7A6C60] hover:text-[#2D241E]'
               }`}
             >
-              <Volume2 className="w-4 h-4 text-[#5B8E7D] shrink-0" />
-              <span className="truncate sm:overflow-visible break-words max-w-full">{t("Sound & Voice")}</span>
+              <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#5B8E7D] shrink-0" />
+              <span className="hidden sm:inline whitespace-nowrap">{t("Sound & Voice")}</span>
+              <span className="sm:hidden whitespace-nowrap">{t("Sound")}</span>
             </button>
 
             <button
               type="button"
+              data-tab="features"
               onClick={() => {
                 setActiveTab('features');
                 playChime('tap');
               }}
-              className={`flex-1 min-w-0 py-2 sm:py-2.5 px-1.5 sm:px-3 rounded-xl font-black text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 transition-all cursor-pointer text-center leading-tight ${
+              className={`flex-1 min-w-0 py-2 sm:py-2.5 px-2 sm:px-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer text-center leading-tight ${
                 activeTab === 'features'
                   ? 'bg-[#FCF9F2] text-[#2D241E] shadow-[0_2px_8px_rgba(0,0,0,0.06),inset_0_1px_0_rgba(255,255,255,0.9)] border border-[#E0D8CB]'
                   : 'text-[#7A6C60] hover:text-[#2D241E]'
               }`}
             >
-              <Sliders className="w-4 h-4 text-[#9B72AA] shrink-0" />
-              <span className="truncate sm:overflow-visible break-words max-w-full">{t("Feature Toggles")}</span>
+              <Sliders className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#9B72AA] shrink-0" />
+              <span className="hidden sm:inline whitespace-nowrap">{t("Feature Toggles")}</span>
+              <span className="sm:hidden whitespace-nowrap">{t("Features")}</span>
             </button>
           </div>
         </div>
 
         {/* Tab Content */}
-        <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-4 bg-[#FAF7F2]">
+        <div className="p-3.5 sm:p-6 overflow-y-auto flex-1 space-y-3.5 sm:space-y-4 bg-[#FAF7F2]">
           {activeTab === 'visuals' && (
             <div className="space-y-4 animate-in fade-in duration-150">
               {/* Color Coding Choice */}
-              <div className="p-4 sm:p-5 rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-3">
+              <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-3">
                 <div>
                   <h3 className="font-black text-[#2D241E] text-sm sm:text-base">
                     {t("Color-Coded Cards & Tiles")}
                   </h3>
-                  <p className="text-xs text-[#7A6C60] font-semibold mt-0.5">
+                  <p className="text-xs text-[#7A6C60] font-semibold mt-0.5 break-words">
                     {t("Choose whether buttons and categories have distinctive soft color tints or a neutral oat milk monochrome look.")}
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                   <button
                     type="button"
                     onClick={() => {
@@ -277,18 +284,18 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                       });
                       playChime('tap');
                     }}
-                    className={`p-3.5 rounded-2xl border-2 text-left flex items-start gap-3 transition-all cursor-pointer ${
+                    className={`p-3 sm:p-3.5 rounded-2xl border-2 text-left flex items-start gap-2.5 sm:gap-3 transition-all cursor-pointer min-w-0 ${
                       settings.colorCodingEnabled !== false && settings.aacButtonColorMode !== 'neutral_monochrome'
                         ? 'border-[#E2A44E] bg-[#FDF4E7] shadow-[0_3px_10px_rgba(226,164,78,0.15)] text-[#4A2F0F] font-black'
                         : 'border-[#E0D8CB] bg-[#FAF7F2] hover:bg-white text-[#6B5E52]'
                     }`}
                   >
-                    <span className="w-9 h-9 rounded-xl bg-amber-100/80 border border-amber-300 text-amber-800 flex items-center justify-center shrink-0">
-                      <Palette className="w-5 h-5" />
+                    <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-amber-100/80 border border-amber-300 text-amber-800 flex items-center justify-center shrink-0">
+                      <Palette className="w-4 h-4 sm:w-5 sm:h-5" />
                     </span>
-                    <div>
-                      <span className="font-black text-xs sm:text-sm block">{t("Color-Coded")}</span>
-                      <span className="text-[11px] text-[#7A6C60] font-semibold block leading-tight mt-0.5">
+                    <div className="min-w-0">
+                      <span className="font-black text-xs sm:text-sm block truncate">{t("Color-Coded")}</span>
+                      <span className="text-[11px] text-[#7A6C60] font-semibold block leading-tight mt-0.5 break-words">
                         {t("Fitzgerald key colors (yellow for subjects, green for verbs, blue for feelings).")}
                       </span>
                     </div>
@@ -303,18 +310,18 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                       });
                       playChime('tap');
                     }}
-                    className={`p-3.5 rounded-2xl border-2 text-left flex items-start gap-3 transition-all cursor-pointer ${
+                    className={`p-3 sm:p-3.5 rounded-2xl border-2 text-left flex items-start gap-2.5 sm:gap-3 transition-all cursor-pointer min-w-0 ${
                       settings.colorCodingEnabled === false || settings.aacButtonColorMode === 'neutral_monochrome'
                         ? 'border-[#E2A44E] bg-[#FDF4E7] shadow-[0_3px_10px_rgba(226,164,78,0.15)] text-[#4A2F0F] font-black'
                         : 'border-[#E0D8CB] bg-[#FAF7F2] hover:bg-white text-[#6B5E52]'
                     }`}
                   >
-                    <span className="w-9 h-9 rounded-xl bg-stone-100 border border-stone-300 text-stone-600 flex items-center justify-center shrink-0">
-                      <Square className="w-5 h-5" />
+                    <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-stone-100 border border-stone-300 text-stone-600 flex items-center justify-center shrink-0">
+                      <Square className="w-4 h-4 sm:w-5 sm:h-5" />
                     </span>
-                    <div>
-                      <span className="font-black text-xs sm:text-sm block">{t("Neutral / Low-Stimulation")}</span>
-                      <span className="text-[11px] text-[#7A6C60] font-semibold block leading-tight mt-0.5">
+                    <div className="min-w-0">
+                      <span className="font-black text-xs sm:text-sm block truncate">{t("Neutral / Low-Stimulation")}</span>
+                      <span className="text-[11px] text-[#7A6C60] font-semibold block leading-tight mt-0.5 break-words">
                         {t("Clean, uniform silicone oat milk tiles without bright color fills.")}
                       </span>
                     </div>
@@ -323,16 +330,16 @@ export const AccessibilityPreferencesModal: React.FC = () => {
               </div>
 
               {/* High Contrast Outlines */}
-              <div className="p-4 sm:p-5 rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-center justify-between gap-4">
-                <div>
+              <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-start sm:items-center justify-between gap-3 sm:gap-4">
+                <div className="min-w-0 pr-1">
                   <h4 className="font-black text-[#2D241E] text-sm sm:text-base">
                     {t("High-Contrast Tactile Outlines")}
                   </h4>
-                  <p className="text-xs text-[#7A6C60] font-semibold mt-0.5">
+                  <p className="text-xs text-[#7A6C60] font-semibold mt-0.5 break-words">
                     {t("Darker, bolder outlines around buttons and cards for low-vision clarity.")}
                   </p>
                 </div>
-                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5 sm:mt-0">
                   <input
                     type="checkbox"
                     checked={settings.highContrast}
@@ -344,16 +351,16 @@ export const AccessibilityPreferencesModal: React.FC = () => {
               </div>
 
               {/* Reduce Motion */}
-              <div className="p-4 sm:p-5 rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-center justify-between gap-4">
-                <div>
+              <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-start sm:items-center justify-between gap-3 sm:gap-4">
+                <div className="min-w-0 pr-1">
                   <h4 className="font-black text-[#2D241E] text-sm sm:text-base">
                     {t("Reduce Motion & Floating Animations")}
                   </h4>
-                  <p className="text-xs text-[#7A6C60] font-semibold mt-0.5">
+                  <p className="text-xs text-[#7A6C60] font-semibold mt-0.5 break-words">
                     {t("Disables scale pulses, particle effects, and moving transitions for a steady visual space.")}
                   </p>
                 </div>
-                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5 sm:mt-0">
                   <input
                     type="checkbox"
                     checked={settings.reduceMotion}
@@ -365,16 +372,16 @@ export const AccessibilityPreferencesModal: React.FC = () => {
               </div>
 
               {/* Color-Coded Action Cards */}
-              <div className="p-4 sm:p-5 rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-center justify-between gap-4">
-                <div>
+              <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-start sm:items-center justify-between gap-3 sm:gap-4">
+                <div className="min-w-0 pr-1">
                   <h4 className="font-black text-[#2D241E] text-sm sm:text-base">
                     {t("Color-Coded Action Cards")}
                   </h4>
-                  <p className="text-xs text-[#7A6C60] font-semibold mt-0.5">
+                  <p className="text-xs text-[#7A6C60] font-semibold mt-0.5 break-words">
                     {t("Show category pastel colors across Tools, Me, and Communicate action cards instead of the default theme yellow.")}
                   </p>
                 </div>
-                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5 sm:mt-0">
                   <input
                     type="checkbox"
                     checked={settings.colorCodedActionCards || false}
@@ -386,7 +393,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
               </div>
 
               {/* Text Scaling & Dynamic Type */}
-              <div className="p-4 sm:p-5 rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-3">
+              <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-3">
                 <div>
                   <h4 className="font-black text-[#2D241E] text-sm sm:text-base flex items-center gap-1.5">
                     <Type className="w-4 h-4 text-[#E28743]" />
@@ -397,11 +404,11 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
                   {[
-                    { key: 'standard', label: 'Standard', scale: '100%', desc: 'Default' },
-                    { key: 'large', label: 'Large', scale: '112%', desc: '+12% Larger' },
-                    { key: 'extra_large', label: 'Jumbo', scale: '125%', desc: '+25% Jumbo' },
+                    { key: 'standard', label: 'Standard', scale: '100%' },
+                    { key: 'large', label: 'Large', scale: '112%' },
+                    { key: 'extra_large', label: 'Jumbo', scale: '125%' },
                   ].map((sizeOpt) => {
                     const isSelected = (settings.textSize || 'standard') === sizeOpt.key;
                     return (
@@ -415,13 +422,13 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                           } catch {}
                           playChime('tap');
                         }}
-                        className={`p-3 rounded-2xl border-2 text-center transition-all cursor-pointer ${
+                        className={`py-2 px-1 sm:p-3 rounded-2xl border-2 text-center transition-all cursor-pointer min-w-0 ${
                           isSelected
                             ? 'border-[#E2A44E] bg-[#FDF4E7] text-[#4A2F0F] shadow-xs font-black'
                             : 'border-[#E0D8CB] bg-[#FAF7F2] hover:bg-white text-[#6B5E52]'
                         }`}
                       >
-                        <span className="font-black text-xs sm:text-sm block">{t(sizeOpt.label)}</span>
+                        <span className="font-black text-xs sm:text-sm block truncate w-full">{t(sizeOpt.label)}</span>
                         <span className="text-[10px] text-[#7A6C60] font-bold block mt-0.5">{sizeOpt.scale}</span>
                       </button>
                     );
@@ -430,16 +437,16 @@ export const AccessibilityPreferencesModal: React.FC = () => {
               </div>
 
               {/* Dyslexia-Friendly Typography */}
-              <div className="p-4 sm:p-5 rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-center justify-between gap-4">
-                <div>
+              <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-start sm:items-center justify-between gap-3 sm:gap-4">
+                <div className="min-w-0 pr-1">
                   <h4 className="font-black text-[#2D241E] text-sm sm:text-base">
                     {t("Dyslexia-Friendly Letterforms")}
                   </h4>
-                  <p className="text-xs text-[#7A6C60] font-semibold mt-0.5">
+                  <p className="text-xs text-[#7A6C60] font-semibold mt-0.5 break-words">
                     {t("High-legibility typeface with weighted bottoms and distinct character shapes to prevent letter flipping.")}
                   </p>
                 </div>
-                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5 sm:mt-0">
                   <input
                     type="checkbox"
                     checked={settings.dyslexiaFont || false}
@@ -451,20 +458,20 @@ export const AccessibilityPreferencesModal: React.FC = () => {
               </div>
 
               {/* AAC Button Size / Grid Density */}
-              <div className="p-4 sm:p-5 rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-3">
+              <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-3">
                 <div>
                   <h4 className="font-black text-[#2D241E] text-sm sm:text-base flex items-center gap-1.5">
                     <SlidersHorizontal className="w-4 h-4 text-[#E28743]" />
                     <span>{t("AAC Button Size & Grid Density")}</span>
                   </h4>
-                  <p className="text-xs text-[#7A6C60] font-semibold mt-0.5">
+                  <p className="text-xs text-[#7A6C60] font-semibold mt-0.5 break-words">
                     {t("Enlarge button targets for motor-friendly tapping or make them compact to fit more tiles.")}
                   </p>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
                   {[
-                    { cols: 2, label: 'Jumbo', desc: 'Largest touch targets (2 cols)', icon: Columns2 },
+                    { cols: 2, label: 'Jumbo', desc: 'Largest targets (2 cols)', icon: Columns2 },
                     { cols: 3, label: 'Large', desc: 'Enlarged buttons (3 cols)', icon: Columns3 },
                     { cols: 4, label: 'Standard', desc: 'Balanced grid (4 cols)', icon: LayoutGrid },
                     { cols: 6, label: 'Compact', desc: 'High density (6 cols)', icon: Grid3X3 },
@@ -487,17 +494,17 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                           } catch {}
                           playChime('tap');
                         }}
-                        className={`p-3 rounded-2xl border-2 text-left flex flex-col justify-between transition-all cursor-pointer ${
+                        className={`p-2.5 sm:p-3 rounded-2xl border-2 text-left flex flex-col justify-between transition-all cursor-pointer min-w-0 ${
                           isSelected
                             ? 'border-[#E2A44E] bg-[#FDF4E7] text-[#4A2F0F] shadow-xs font-black'
                             : 'border-[#E0D8CB] bg-[#FAF7F2] hover:bg-white text-[#6B5E52]'
                         }`}
                       >
                         <div className="flex items-center justify-between">
-                          <span className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors ${
+                          <span className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center transition-colors ${
                             isSelected ? 'bg-amber-200/60 text-[#4A2F0F]' : 'bg-[#EFE9DF] text-[#7A6C60]'
                           }`}>
-                            <PresetIcon className="w-4 h-4" />
+                            <PresetIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                           </span>
                           {isSelected && (
                             <span className="w-4 h-4 rounded-full bg-[#E2A44E] text-white flex items-center justify-center">
@@ -505,9 +512,9 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                             </span>
                           )}
                         </div>
-                        <div className="mt-2">
-                          <span className="font-black text-xs block">{t(preset.label)}</span>
-                          <span className="text-[10px] text-[#7A6C60] font-semibold block leading-tight mt-0.5">
+                        <div className="mt-1.5 min-w-0">
+                          <span className="font-black text-xs block truncate">{t(preset.label)}</span>
+                          <span className="text-[10px] text-[#7A6C60] font-semibold block leading-tight mt-0.5 break-words">
                             {t(preset.desc)}
                           </span>
                         </div>
@@ -518,7 +525,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
               </div>
 
               {/* Weather Temperature Unit */}
-              <div className="p-4 sm:p-5 rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-center justify-between gap-4">
+              <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-start sm:items-center justify-between gap-3 sm:gap-4">
                 <div>
                   <h4 className="font-black text-[#2D241E] text-sm sm:text-base">
                     {t("Weather Temperature Unit")}
@@ -1073,11 +1080,11 @@ export const AccessibilityPreferencesModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-[#E0D8CB] flex items-center justify-end bg-[#FCF9F2] shrink-0">
+        <div className="px-4 py-3 sm:px-6 sm:py-4 border-t border-[#E0D8CB] flex items-center justify-end bg-[#FCF9F2] shrink-0">
           <button
             type="button"
             onClick={handleClose}
-            className="px-6 py-2.5 rounded-2xl bg-[#2D241E] hover:bg-[#1E1814] text-white font-black text-xs sm:text-sm cursor-pointer active:scale-95 transition-all shadow-md"
+            className="px-5 py-2 sm:px-6 sm:py-2.5 rounded-2xl bg-[#2D241E] hover:bg-[#1E1814] text-white font-black text-xs sm:text-sm cursor-pointer active:scale-95 transition-all shadow-md"
           >
             {t("Done")}
           </button>
