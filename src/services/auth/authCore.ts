@@ -1,0 +1,587 @@
+import { UserAgeGroup } from '../../types';
+import { 
+  setPairingCode, 
+  sendHeartbeat,
+} from '../caregiverSync';
+import { db } from '../firebaseSync';
+import { ref as dbRef, set as dbSet, update as dbUpdate } from 'firebase/database';
+import { 
+  signInWithEmailAndPassword, 
+  createUserWithEmailAndPassword, 
+  signOut,
+  onAuthStateChanged,
+  signInWithPopup,
+  sendEmailVerification,
+  User as FirebaseUser
+} from 'firebase/auth';
+import { hashPin } from '../../utils/security';
+import { purgeLegacyApiCaches } from '../../utils/pwaCacheCleaner';
+import {
+  getSyncSecureAuthToken,
+  getSecureAuthToken,
+} from '../secureStorageService';
+import { auth, googleProvider } from './firebaseAuth';
+import {
+  FamilyAccount,
+  DEMO_FAMILY_ACCOUNT,
+  getStoredFamilyAccount,
+  saveStoredFamilyAccount,
+  getDeterministicFamilyCode,
+  sanitizeAuthErrorMessage,
+  saveClientAuthToken,
+  clearClientAuthToken,
+  getClientAuthToken,
+  setActiveDeviceView,
+} from './authTokens';
+
+/**
+ * Synchronize user's family membership to Realtime Database
+ * Satisfies server-side identity & family authorization rules
+ */
+export async function syncUserFamilyMembership(uid: string, familyCode: string, isOwner = false): Promise<void> {
+  const safeCode = (familyCode || '').trim().toUpperCase();
+  if (!uid || !safeCode) return;
+
+  // Real accounts cannot join or poll the demo sandbox
+  if (safeCode === 'BEE-DEMO') {
+    const stored = getStoredFamilyAccount();
+    if (!stored?.isDemoAccount || stored?.email !== 'demo@beeyou.app') {
+      console.warn('Real user accounts cannot join the demo sandbox.');
+      return;
+    }
+  }
+
+  try {
+    const userRef = dbRef(db, `beeyou/users/${uid}`);
+    await dbSet(userRef, {
+      uid,
+      familyCode: safeCode,
+      updatedAt: Date.now(),
+    });
+
+    const memberRef = dbRef(db, `beeyou/families/${safeCode}/members/${uid}`);
+    await dbSet(memberRef, true);
+
+    if (isOwner) {
+      const familyRef = dbRef(db, `beeyou/families/${safeCode}`);
+      await dbUpdate(familyRef, {
+        familyCode: safeCode,
+        ownerUid: uid,
+      });
+    }
+  } catch (err) {
+    console.warn('syncUserFamilyMembership notice:', err);
+  }
+}
+
+/**
+ * Ensure an active authenticated Firebase session exists.
+ * If demo mode is explicitly active, authenticates with pre-seeded demo credentials.
+ */
+export async function ensureAuthenticatedSession(): Promise<FirebaseUser | null> {
+  if (auth.currentUser) return auth.currentUser;
+  const stored = getStoredFamilyAccount();
+  if (stored?.isDemoAccount && stored?.email === 'demo@beeyou.app') {
+    try {
+      const cred = await signInWithEmailAndPassword(auth, 'demo@beeyou.app', 'beeyou2026');
+      await syncUserFamilyMembership(cred.user.uid, 'BEE-DEMO', true);
+      return cred.user;
+    } catch (e) {
+      console.warn('ensureAuthenticatedSession demo signin notice:', e);
+    }
+  }
+  return null;
+}
+
+// Keep Firebase Auth state and RTDB family membership synchronized across device reloads
+if (typeof window !== 'undefined') {
+  onAuthStateChanged(auth, async (user) => {
+    if (user) {
+      const stored = getStoredFamilyAccount();
+      if (stored?.familyCode) {
+        await syncUserFamilyMembership(user.uid, stored.familyCode, false);
+      }
+    } else {
+      const stored = getStoredFamilyAccount();
+      if (stored?.isDemoAccount && stored?.email === 'demo@beeyou.app') {
+        try {
+          const cred = await signInWithEmailAndPassword(auth, 'demo@beeyou.app', 'beeyou2026');
+          await syncUserFamilyMembership(cred.user.uid, 'BEE-DEMO', true);
+        } catch {}
+      }
+    }
+  });
+}
+
+/**
+ * Perform login using Shared Email and Password (or Demo account)
+ */
+export async function loginWithSharedEmail(
+  email: string,
+  password?: string
+): Promise<{ success: boolean; account?: FamilyAccount; message: string }> {
+  const cleanEmail = email.trim().toLowerCase();
+
+  if (!cleanEmail || !cleanEmail.includes('@')) {
+    return { success: false, message: 'Please enter a valid email address.' };
+  }
+
+  // 1. If Explicit Reviewer Demo Email (App Store & Google Play reviewer sandbox)
+  if (cleanEmail === 'demo@beeyou.app') {
+    const demo = { ...DEMO_FAMILY_ACCOUNT, lastSyncedAt: new Date().toISOString() };
+    saveStoredFamilyAccount(demo);
+    try {
+      const cred = await signInWithEmailAndPassword(auth, 'demo@beeyou.app', 'beeyou2026');
+      await syncUserFamilyMembership(cred.user.uid, 'BEE-DEMO', true);
+    } catch (demoErr) {
+      console.warn('Demo sign-in notice:', demoErr);
+    }
+    try {
+      await sendHeartbeat({
+        role: 'caregiver',
+        name: demo.caregiverName,
+        pairingCode: demo.familyCode,
+      });
+    } catch {}
+    return {
+      success: true,
+      account: demo,
+      message: 'Logged into Reviewer Demo Sandbox. All demo data is strictly isolated from real accounts.',
+    };
+  }
+
+  if (!password || password.length === 0) {
+    return { success: false, message: 'Please enter your password to sign in.' };
+  }
+
+  const deterministicCode = getDeterministicFamilyCode(cleanEmail);
+  let firebaseUid: string;
+  let isEmailVerified = false;
+  let idToken: string = '';
+
+  // 2. Real Firebase Authentication
+  try {
+    const userCredential = await signInWithEmailAndPassword(auth, cleanEmail, password);
+    firebaseUid = userCredential.user.uid;
+    isEmailVerified = userCredential.user.emailVerified;
+    idToken = await userCredential.user.getIdToken();
+  } catch (err: any) {
+    console.warn('Firebase signIn notice:', err?.code, err?.message);
+    return {
+      success: false,
+      message: sanitizeAuthErrorMessage(err),
+    };
+  }
+
+  // Retrieve existing authoritative family account and token from server
+  let serverAccount: any = null;
+  if (idToken) {
+    try {
+      const res = await fetch('/api/caregiver/family/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ email: cleanEmail }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.account) serverAccount = data.account;
+        if (data?.token) saveClientAuthToken(data.token);
+      } else if (res.status === 403) {
+        return {
+          success: false,
+          message: 'Access denied. Family membership has been revoked by the account owner.',
+        };
+      }
+    } catch (netErr) {
+      console.warn('Server family login notice:', netErr);
+    }
+  }
+
+  // Preserve existing local account profiles if this user previously signed in here
+  const existing = getStoredFamilyAccount();
+  const existingMatches = existing && existing.email === cleanEmail;
+
+  const resolvedFamilyCode = serverAccount?.familyCode || (existingMatches ? existing.familyCode : deterministicCode);
+  const resolvedChildProfile = serverAccount?.childProfile || (existingMatches ? existing.childProfile : {
+    name: 'Child',
+    ageGroup: 'kid',
+    interests: ['Visual Schedules'],
+    pronouns: 'they/them',
+    pin: '1234',
+  });
+  const resolvedCaregiverName = serverAccount?.caregiverName || (existingMatches ? existing.caregiverName : 'Caregiver');
+  const resolvedCaregiverRole = serverAccount?.caregiverRole || (existingMatches ? existing.caregiverRole : 'Parent / Caregiver');
+
+  let account: FamilyAccount = {
+    id: firebaseUid,
+    email: cleanEmail,
+    caregiverName: resolvedCaregiverName,
+    caregiverRole: resolvedCaregiverRole,
+    familyCode: resolvedFamilyCode,
+    childProfile: resolvedChildProfile,
+    subscriptionTier: isEmailVerified ? 'premium' : 'free',
+    emailVerified: isEmailVerified,
+    createdAt: serverAccount?.createdAt || (existingMatches ? existing.createdAt : new Date().toISOString()),
+    lastSyncedAt: new Date().toISOString(),
+  };
+
+  saveStoredFamilyAccount(account);
+  setPairingCode(account.familyCode);
+  await syncUserFamilyMembership(firebaseUid, account.familyCode, serverAccount?.ownerUid === firebaseUid);
+
+  // Send initial heartbeat
+  try {
+    await sendHeartbeat({
+      role: 'caregiver',
+      name: account.caregiverName,
+      pairingCode: account.familyCode,
+    });
+  } catch {}
+
+  return {
+    success: true,
+    account,
+    message: `Logged in as ${cleanEmail}. Family sync code is ${account.familyCode}. Both devices link automatically!`,
+  };
+}
+
+/**
+ * 1-Click Quick Login with Google
+ */
+export async function loginWithGoogle(): Promise<{ success: boolean; account?: FamilyAccount; message: string }> {
+  try {
+    const result = await signInWithPopup(auth, googleProvider);
+    const user = result.user;
+    const email = user.email || `google-${user.uid.slice(0, 8)}@beeyou.app`;
+    const deterministicCode = getDeterministicFamilyCode(email);
+    const idToken = await user.getIdToken();
+
+    let serverAccount: any = null;
+    if (idToken) {
+      try {
+        const res = await fetch('/api/caregiver/family/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({ email }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.account) serverAccount = data.account;
+          if (data?.token) saveClientAuthToken(data.token);
+        } else if (res.status === 403) {
+          return {
+            success: false,
+            message: 'Access denied. Family membership has been revoked by the account owner.',
+          };
+        }
+      } catch (e) {
+        console.warn('Google login server sync notice:', e);
+      }
+    }
+
+    const displayName = serverAccount?.caregiverName || user.displayName || 'Caregiver';
+    const resolvedFamilyCode = serverAccount?.familyCode || deterministicCode;
+    const resolvedChildProfile = serverAccount?.childProfile || {
+      name: 'Child',
+      ageGroup: 'kid',
+      interests: ['Visual Schedules'],
+      pronouns: 'they/them',
+      pin: '1234',
+    };
+
+    let account: FamilyAccount = {
+      id: user.uid,
+      email: email,
+      caregiverName: displayName,
+      caregiverRole: serverAccount?.caregiverRole || 'Parent / Caregiver',
+      familyCode: resolvedFamilyCode,
+      childProfile: resolvedChildProfile,
+      subscriptionTier: 'premium',
+      emailVerified: true,
+      createdAt: serverAccount?.createdAt || new Date().toISOString(),
+      lastSyncedAt: new Date().toISOString(),
+    };
+
+    saveStoredFamilyAccount(account);
+    setPairingCode(account.familyCode);
+    await syncUserFamilyMembership(user.uid, account.familyCode, serverAccount?.ownerUid === user.uid);
+
+    try {
+      await sendHeartbeat({
+        role: 'caregiver',
+        name: account.caregiverName,
+        pairingCode: account.familyCode,
+      });
+    } catch {}
+
+    return {
+      success: true,
+      account,
+      message: `Signed in with Google as ${email}! Family sync code: ${account.familyCode}.`,
+    };
+  } catch (err: any) {
+    console.error('Google Sign-In Error:', err);
+    return {
+      success: false,
+      message: sanitizeAuthErrorMessage(err),
+    };
+  }
+}
+
+/**
+ * Register a new Shared Family Account
+ */
+export async function registerSharedFamilyAccount(params: {
+  email: string;
+  password?: string;
+  backupEmail?: string;
+  caregiverName: string;
+  caregiverRole: string;
+  childName: string;
+  childAgeGroup: UserAgeGroup;
+  pin?: string;
+}): Promise<{ success: boolean; account?: FamilyAccount; message: string }> {
+  const cleanEmail = params.email.trim().toLowerCase();
+  const cleanBackupEmail = params.backupEmail?.trim().toLowerCase();
+
+  if (!cleanEmail || !cleanEmail.includes('@')) {
+    return { success: false, message: 'Please enter a valid email address.' };
+  }
+
+  if (!params.password || params.password.length < 8) {
+    return { success: false, message: 'Password must be at least 8 characters long.' };
+  }
+
+  if (cleanEmail === 'demo@beeyou.app') {
+    return { success: false, message: 'demo@beeyou.app is reserved for App Store review and cannot be registered.' };
+  }
+
+  const deterministicCode = getDeterministicFamilyCode(cleanEmail);
+  if (deterministicCode === 'BEE-DEMO') {
+    return { success: false, message: 'BEE-DEMO is reserved for App Store review.' };
+  }
+  let firebaseUid: string;
+  let idToken = '';
+
+  // 1. Create User in Firebase Auth
+  try {
+    const userCredential = await createUserWithEmailAndPassword(auth, cleanEmail, params.password);
+    firebaseUid = userCredential.user.uid;
+    idToken = await userCredential.user.getIdToken();
+
+    // Send automated email verification link for free via Firebase
+    try {
+      await sendEmailVerification(userCredential.user);
+    } catch (verErr: any) {
+      console.warn('Firebase sendEmailVerification notice:', verErr?.message);
+    }
+  } catch (err: any) {
+    console.warn('Firebase createUser notice:', err?.code, err?.message);
+    return {
+      success: false,
+      message: sanitizeAuthErrorMessage(err),
+    };
+  }
+
+  // Register authoritatively with server
+  let serverAccount: any = null;
+  if (idToken) {
+    try {
+      const regRes = await fetch('/api/caregiver/family/register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          email: cleanEmail,
+          caregiverName: params.caregiverName,
+          caregiverRole: params.caregiverRole,
+          childName: params.childName,
+          childAgeGroup: params.childAgeGroup,
+          pin: params.pin,
+        }),
+      });
+      if (regRes.ok) {
+        const regData = await regRes.json();
+        if (regData?.account) serverAccount = regData.account;
+        if (regData?.token) saveClientAuthToken(regData.token);
+      }
+    } catch (netErr) {
+      console.warn('Server registration sync notice:', netErr);
+    }
+  }
+
+  const hashedPin = await hashPin(params.pin || '1234');
+  const resolvedFamilyCode = serverAccount?.familyCode || deterministicCode;
+  const resolvedChildProfile = serverAccount?.childProfile || {
+    name: params.childName.trim() || 'Child',
+    ageGroup: params.childAgeGroup || 'kid',
+    interests: [],
+    pronouns: '',
+    pin: hashedPin,
+  };
+
+  let newAccount: FamilyAccount = {
+    id: firebaseUid,
+    email: cleanEmail,
+    backupEmail: cleanBackupEmail || undefined,
+    caregiverName: params.caregiverName.trim() || 'Caregiver',
+    caregiverRole: params.caregiverRole.trim() || 'Parent',
+    familyCode: resolvedFamilyCode,
+    childProfile: resolvedChildProfile,
+    subscriptionTier: 'free',
+    emailVerified: false,
+    createdAt: serverAccount?.createdAt || new Date().toISOString(),
+    lastSyncedAt: new Date().toISOString(),
+  };
+
+  saveStoredFamilyAccount(newAccount);
+  setPairingCode(newAccount.familyCode);
+  await syncUserFamilyMembership(firebaseUid, newAccount.familyCode, true);
+
+  // Send initial heartbeat & sync status
+  try {
+    await sendHeartbeat({
+      role: 'caregiver',
+      name: newAccount.caregiverName,
+      pairingCode: newAccount.familyCode,
+    });
+  } catch {}
+
+  return {
+    success: true,
+    account: newAccount,
+    message: `Account created for ${cleanEmail}! A free verification email has been sent to your inbox. You can use the Basic app now, or verify to unlock your 15-day free trial!`,
+  };
+}
+
+/**
+ * Fetch authoritative list of family members from server
+ */
+export async function fetchFamilyMembers(familyCode: string): Promise<any> {
+  const token = await getClientAuthToken();
+  if (!token) throw new Error('Authentication required.');
+  const res = await fetch(`/api/family/members/${encodeURIComponent(familyCode)}`, {
+    headers: { 'Authorization': `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err?.message || 'Failed to fetch family members.');
+  }
+  return res.json();
+}
+
+/**
+ * Owner approves a pending family member
+ */
+export async function approveFamilyMember(targetUid: string, role = 'caregiver'): Promise<any> {
+  const token = await getClientAuthToken();
+  if (!token) throw new Error('Authentication required.');
+  const res = await fetch('/api/family/member/approve', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
+    },
+    body: JSON.stringify({ targetUid, role }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err?.message || 'Failed to approve member.');
+  }
+  return res.json();
+}
+
+/**
+ * Owner revokes an existing member from the family
+ */
+export async function revokeFamilyMember(targetUid: string, reason?: string): Promise<any> {
+  const token = await getClientAuthToken();
+  if (!token) throw new Error('Authentication required.');
+  const res = await fetch('/api/family/member/revoke', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
+    },
+    body: JSON.stringify({ targetUid, reason }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err?.message || 'Failed to revoke member.');
+  }
+  return res.json();
+}
+
+/**
+ * 1-Click Quick Launch for Testing (Child Tablet vs Caregiver Phone)
+ */
+export async function launchDemoMode(asRole: 'child' | 'caregiver'): Promise<{
+  account: FamilyAccount;
+  role: 'child' | 'caregiver';
+}> {
+  const demo = { ...DEMO_FAMILY_ACCOUNT, lastSyncedAt: new Date().toISOString() };
+  saveStoredFamilyAccount(demo);
+  setActiveDeviceView(asRole);
+
+  try {
+    const cred = await signInWithEmailAndPassword(auth, 'demo@beeyou.app', 'beeyou2026');
+    await syncUserFamilyMembership(cred.user.uid, 'BEE-DEMO', true);
+  } catch (demoErr) {
+    console.warn('Demo sign-in notice in launchDemoMode:', demoErr);
+  }
+
+  // Sync initial heartbeat
+  await sendHeartbeat({
+    role: asRole === 'child' ? 'child_device' : 'caregiver',
+    name: asRole === 'child' ? demo.childProfile.name : demo.caregiverName,
+    pairingCode: demo.familyCode,
+  });
+
+  return { account: demo, role: asRole };
+}
+
+/**
+ * Log out of family account and clear active pairing credentials
+ */
+export async function logoutFamilyAccount(): Promise<void> {
+  const currentToken = getSyncSecureAuthToken() || (await getSecureAuthToken());
+  if (currentToken) {
+    try {
+      await fetch('/api/caregiver/logout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${currentToken}`,
+        },
+      });
+    } catch {}
+  }
+  clearClientAuthToken();
+
+  try {
+    await signOut(auth);
+  } catch (err) {
+    console.warn('Firebase signOut error:', err);
+  }
+  saveStoredFamilyAccount(null);
+  purgeLegacyApiCaches().catch(() => {});
+  try {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('beeyou_pairing_code');
+      localStorage.removeItem('beeyou_pending_pin_reset');
+      localStorage.removeItem('beeyou_temporary_pairing_session');
+      localStorage.removeItem('beeyou_active_caregiver_alert');
+      localStorage.removeItem('beeyou_active_alert');
+      sessionStorage.removeItem('beeyou_active_device_view');
+      window.dispatchEvent(new CustomEvent('beeyou_account_updated', { detail: null }));
+    }
+  } catch {}
+}
