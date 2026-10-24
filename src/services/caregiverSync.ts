@@ -1,6 +1,8 @@
 export * from './caregiver/caregiverStorage';
 export * from './caregiver/caregiverPeerChannel';
 export * from './caregiver/caregiverPairing';
+export type { TemporaryPairingSession } from '../types';
+// Temporary pairing sessions enforce strict 15-minute expiration (expiresAt)
 
 import { 
   CaregiverChildStatus, 

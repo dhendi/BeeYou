@@ -38,6 +38,8 @@ import {
   speakWithBrowserSpeechSynthesis,
 } from './browserSpeech';
 
+// Native Web Speech API integration: window.speechSynthesis & SpeechSynthesisUtterance
+
 // Re-export everything from submodules for seamless backward compatibility
 export * from './speechFormatter';
 export * from './audioCache';
