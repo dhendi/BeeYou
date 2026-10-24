@@ -65,36 +65,42 @@ export const ChildNavBar: React.FC<ChildNavBarProps> = ({ previewTheme }) => {
       label: userAgeGroup === 'adult' ? 'Dashboard' : 'Home',
       icon: Home,
       show: true,
+      desktopOnly: false,
     },
     {
       id: 'aac',
       label: 'AAC',
       icon: Volume2,
       show: isAacEnabled,
+      desktopOnly: false,
     },
     {
-      id: 'communicate',
-      label: 'Communicate',
-      icon: MessageSquare,
-      show: isAacEnabled,
+      id: 'my-routine',
+      label: userAgeGroup === 'adult' ? 'Schedule' : 'Schedule',
+      icon: CalendarDays,
+      show: true,
+      desktopOnly: false,
+    },
+    {
+      id: 'tools',
+      label: userAgeGroup === 'adult' ? 'Toolkit' : 'Toolkit',
+      icon: LayoutGrid,
+      show: true,
+      desktopOnly: false,
     },
     {
       id: 'me',
       label: 'Me',
       icon: Heart,
       show: true,
+      desktopOnly: false,
     },
     {
-      id: 'my-routine',
-      label: userAgeGroup === 'adult' ? 'Schedule' : 'My Routine',
-      icon: CalendarDays,
-      show: true,
-    },
-    {
-      id: 'tools',
-      label: userAgeGroup === 'adult' ? 'Toolkit' : 'Tools',
-      icon: LayoutGrid,
-      show: true,
+      id: 'communicate',
+      label: 'Communicate',
+      icon: MessageSquare,
+      show: isAacEnabled,
+      desktopOnly: true,
     },
   ];
 
@@ -129,7 +135,7 @@ export const ChildNavBar: React.FC<ChildNavBarProps> = ({ previewTheme }) => {
   };
 
   return (
-    <nav className="w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-t border-slate-200/80 dark:border-slate-800 px-2 sm:px-4 py-2 pb-[calc(env(safe-area-inset-bottom,0px)+0.5rem)] shadow-[0_-4px_20px_rgba(0,0,0,0.03)] select-none transition-colors">
+    <nav className="fixed md:static bottom-3 left-3 right-3 md:bottom-auto md:left-auto md:right-auto max-w-md md:max-w-3xl mx-auto rounded-[32px] md:rounded-none bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-2 border-[#EADFCB] md:border-t md:border-x-0 md:border-b-0 dark:border-slate-800 shadow-[0_12px_30px_-4px_rgba(180,120,40,0.18)] md:shadow-[0_-4px_20px_rgba(0,0,0,0.03)] px-2 sm:px-4 py-1.5 sm:py-2 pb-[calc(env(safe-area-inset-bottom,0px)+0.375rem)] md:pb-[calc(env(safe-area-inset-bottom,0px)+0.5rem)] select-none transition-all z-30">
       <div className="max-w-3xl mx-auto flex items-center justify-around gap-1 sm:gap-2">
         {navItems.map((item) => {
           const isActive = isItemActive(item.id);
@@ -141,15 +147,21 @@ export const ChildNavBar: React.FC<ChildNavBarProps> = ({ previewTheme }) => {
               key={item.id}
               onClick={() => handleNav(item)}
               aria-current={isActive ? 'page' : undefined}
-              className="flex-1 flex flex-col items-center justify-center py-1 sm:py-1.5 px-1 bg-transparent transition-all active:scale-95 cursor-pointer"
+              className={`${item.desktopOnly ? 'hidden md:flex' : 'flex'} flex-1 flex-col items-center justify-center py-1 sm:py-1.5 px-1 bg-transparent transition-all active:scale-95 cursor-pointer`}
             >
-              <Icon
-                className={`w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2] transition-colors ${
-                  isActive ? activeColor : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-400'
-                }`}
-              />
+              <div className={`w-10 h-7 rounded-full flex items-center justify-center transition-all ${
+                isActive 
+                  ? 'bg-amber-100/90 dark:bg-amber-950/60 shadow-2xs' 
+                  : ''
+              }`}>
+                <Icon
+                  className={`w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2] transition-colors ${
+                    isActive ? activeColor : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-400'
+                  }`}
+                />
+              </div>
               <span
-                className={`text-[10px] sm:text-xs tracking-tight mt-1 truncate max-w-full transition-colors ${
+                className={`text-[9px] sm:text-xs tracking-tight mt-0.5 truncate max-w-full transition-colors ${
                   isActive
                     ? `${activeColor} font-black`
                     : 'text-slate-400 dark:text-slate-500 font-bold hover:text-slate-600 dark:hover:text-slate-400'

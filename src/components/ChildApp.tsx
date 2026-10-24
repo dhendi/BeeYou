@@ -295,8 +295,8 @@ const ChildAppContent: React.FC = () => {
             reduceMotion={settings.reduceMotion}
           />
 
-          {/* Child Top Header */}
-          <header className="shrink-0 z-30 relative">
+          {/* Child Top Header (Desktop full header, on mobile home view the floating island header is used) */}
+          <header className={`shrink-0 z-30 relative ${childView === 'home' ? 'hidden md:block' : ''}`}>
             <ChildHeader />
           </header>
 

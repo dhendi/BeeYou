@@ -25,7 +25,8 @@ import {
   Palette,
   Shield,
   RotateCcw,
-  HelpCircle
+  HelpCircle,
+  Link as LinkIcon
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { resolveAacImageUrl } from '../services/symbolService';
@@ -136,7 +137,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
       id: 'tactile-food',
       label: 'I want food',
       speechText: 'I want food',
-      emoji: '🍕',
+      emoji: '',
       symbolId: 'food',
       bgTone: 'bg-[#FCF9F2]',
       colorType: 'noun' as const,
@@ -146,7 +147,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
       id: 'tactile-drinks',
       label: 'I want a drink',
       speechText: 'I want a drink',
-      emoji: '🧃',
+      emoji: '',
       symbolId: 'drink',
       bgTone: 'bg-[#FCF9F2]',
       colorType: 'noun' as const,
@@ -156,7 +157,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
       id: 'tactile-play',
       label: 'I want to play',
       speechText: 'I want to play',
-      emoji: '🎮',
+      emoji: '',
       symbolId: 'play_,_to',
       bgTone: 'bg-[#FCF9F2]',
       colorType: 'noun' as const,
@@ -166,7 +167,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
       id: 'tactile-places',
       label: 'Go somewhere',
       speechText: 'Go somewhere',
-      emoji: '🏠',
+      emoji: '',
       symbolId: 'house',
       bgTone: 'bg-[#FCF9F2]',
       colorType: 'noun' as const,
@@ -176,7 +177,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
       id: 'tactile-feelings',
       label: 'How I feel',
       speechText: 'How I feel',
-      emoji: '💛',
+      emoji: '',
       symbolId: 'happy_man',
       bgTone: 'bg-[#FCF9F2]',
       colorType: 'noun' as const,
@@ -186,7 +187,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
       id: 'tactile-break',
       label: 'I need a break',
       speechText: 'I need a break',
-      emoji: '🛋️',
+      emoji: '',
       symbolId: 'break_,_to',
       bgTone: 'bg-[#FCF9F2]',
       colorType: 'subject' as const,
@@ -196,7 +197,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
       id: 'tactile-want',
       label: 'I want this',
       speechText: 'I want this',
-      emoji: '🤲',
+      emoji: '',
       symbolId: 'want_,_to',
       bgTone: 'bg-[#FCF9F2]',
       colorType: 'verb' as const,
@@ -206,7 +207,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
       id: 'tactile-help',
       label: 'I need help',
       speechText: 'I need help',
-      emoji: '🛟',
+      emoji: '',
       symbolId: 'help_,_to',
       bgTone: 'bg-[#FCF9F2]',
       colorType: 'emergency' as const,
@@ -216,7 +217,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
       id: 'tactile-stop',
       label: 'Please stop',
       speechText: 'Please stop',
-      emoji: '🛑',
+      emoji: '',
       symbolId: 'backstop',
       bgTone: 'bg-[#FCF9F2]',
       colorType: 'adjective' as const,
@@ -242,8 +243,399 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     (w) => w.enabled && isWidgetAvailable(w.id, enabledFeatures)
   );
 
+
+  // Floating Mobile Homepage Handlers & Data
+  const toggleRoutineStep = (stepId: string) => {
+    if (!currentRoutine) return;
+    const updatedSteps = currentRoutine.steps.map((s) => {
+      if (s.id === stepId) {
+        return { ...s, completed: !s.completed };
+      }
+      return s;
+    });
+    const updated = {
+      ...currentRoutine,
+      steps: updatedSteps,
+    };
+    updateRoutine(updated);
+    playChime('star');
+  };
+
+  const mobileAacTiles = [
+    {
+      id: 'food',
+      label: t('I want food'),
+      speechText: t('I want food'),
+      symbolUrl: resolveAacImageUrl({ symbolId: 'food', label: 'food', category: 'food' }),
+      borderHover: 'hover:border-amber-400',
+      bgTone: 'bg-amber-50/80 dark:bg-amber-950/40 border-amber-200/80 dark:border-amber-800/40',
+    },
+    {
+      id: 'drink',
+      label: t('I want a drink'),
+      speechText: t('I want a drink'),
+      symbolUrl: resolveAacImageUrl({ symbolId: 'drink', label: 'drink', category: 'drinks' }),
+      borderHover: 'hover:border-orange-400',
+      bgTone: 'bg-orange-50/80 dark:bg-orange-950/40 border-orange-200/80 dark:border-orange-800/40',
+    },
+    {
+      id: 'play',
+      label: t('I want to play'),
+      speechText: t('I want to play'),
+      symbolUrl: resolveAacImageUrl({ symbolId: 'play_,_to', label: 'play', category: 'activities' }),
+      borderHover: 'hover:border-rose-400',
+      bgTone: 'bg-rose-50/80 dark:bg-rose-950/40 border-rose-200/80 dark:border-rose-800/40',
+    },
+    {
+      id: 'break',
+      label: t('I need a break'),
+      speechText: t('I need a break'),
+      symbolUrl: resolveAacImageUrl({ symbolId: 'break_,_to', label: 'break', category: 'core' }),
+      borderHover: 'hover:border-sky-400',
+      bgTone: 'bg-sky-50/80 dark:bg-sky-950/40 border-sky-200/80 dark:border-sky-800/40',
+    },
+  ];
+
+  const pendingRoutineSteps = currentRoutine?.steps.filter((s) => !s.completed) || [];
+  const displayedRoutineSteps = pendingRoutineSteps.length > 0 
+    ? pendingRoutineSteps.slice(0, 2) 
+    : (currentRoutine?.steps.slice(0, 2) || []);
+
   return (
-    <div className="flex flex-col flex-1 pb-24 max-w-7xl mx-auto w-full px-2 sm:px-4 py-2 space-y-4 select-none">
+    <div className="flex flex-col flex-1 pb-24 max-w-7xl mx-auto w-full px-2 sm:px-4 py-2 select-none">
+      
+      {/* ============================================================== */}
+      {/* MOBILE EXECUTIVE FLOATING HOMEPAGE (< md screens)              */}
+      {/* ============================================================== */}
+      <div className="block md:hidden w-full max-w-md mx-auto space-y-3.5 pb-28 pt-1">
+        {/* 1. FLOATING HEADER ISLAND */}
+        <div className="bg-white/95 dark:bg-slate-900/95 border-2 border-[#EADFCB] dark:border-slate-800 rounded-3xl p-3 flex items-center justify-between shadow-[0_8px_24px_-4px_rgba(180,120,40,0.12)]">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => {
+                setShowAboutMeModal(true);
+                playChime('tap');
+              }}
+              className="w-11 h-11 rounded-2xl bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/60 p-1 flex items-center justify-center shadow-2xs shrink-0 cursor-pointer hover:scale-105 active:scale-95 transition-all"
+              title="About Me"
+            >
+              {getThemeIcon(currentTheme) ? (
+                <img src={getThemeIcon(currentTheme)} alt="Mascot" className="w-full h-full object-contain" />
+              ) : (
+                <BeeMascotSticker className="w-full h-full object-contain" />
+              )}
+            </button>
+            <div className="min-w-0">
+              <h1 className="text-base font-black text-stone-900 dark:text-stone-100 leading-tight truncate">
+                {childProfile.name?.trim() ? `${t('Hi')}, ${childProfile.name.trim()}!` : t('Welcome!')}
+              </h1>
+              <p className="text-xs font-bold text-stone-500 dark:text-stone-400 truncate">
+                {getPersonaLabel(userPersona, 'dashboardGreetingSubtitle') || t('Executive Dashboard')}
+              </p>
+            </div>
+          </div>
+
+          {/* Caregiver Settings Gear */}
+          <CaregiverLockShield
+            title="Caregiver Settings"
+            onUnlocked={() => {
+              setShowDashboardCustomizer(true);
+            }}
+          >
+            <button
+              type="button"
+              className="w-10 h-10 rounded-2xl bg-[#FCF9F2] dark:bg-slate-800 border border-[#E8DFC2] dark:border-slate-700 flex items-center justify-center text-stone-600 dark:text-stone-300 shadow-2xs hover:bg-amber-50 dark:hover:bg-slate-700 active:scale-95 transition-all cursor-pointer"
+              title={t('Settings')}
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+            </button>
+          </CaregiverLockShield>
+        </div>
+
+        {/* 2. ACTION PILLS ROW */}
+        <div className="grid grid-cols-4 gap-2">
+          <CaregiverLockShield
+            title="Customize Dashboard"
+            onUnlocked={() => {
+              setShowDashboardCustomizer(true);
+            }}
+          >
+            <button
+              type="button"
+              className="w-full bg-amber-400 dark:bg-amber-500 hover:bg-amber-500 text-amber-950 font-black text-[11px] py-2.5 px-1 rounded-2xl flex flex-col items-center gap-1 shadow-[0_3px_0_#B45309] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer"
+            >
+              <SlidersHorizontal className="w-4 h-4 opacity-90" />
+              <span>{t('Customize')}</span>
+            </button>
+          </CaregiverLockShield>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowThemeModal(true);
+              playChime('tap');
+            }}
+            className="bg-white dark:bg-slate-900 border border-[#E8DFC2] dark:border-slate-800 text-stone-700 dark:text-stone-200 font-bold text-[11px] py-2.5 px-1 rounded-2xl flex flex-col items-center gap-1 shadow-[0_2px_0_#E2D7C3] active:translate-y-[2px] active:shadow-none transition-all hover:bg-stone-50 cursor-pointer"
+          >
+            <Palette className="w-4 h-4 text-purple-600" />
+            <span>{t('Theme')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowCaregiverAlertModal(true);
+              playChime('tap');
+            }}
+            className="bg-white dark:bg-slate-900 border border-[#E8DFC2] dark:border-slate-800 text-stone-700 dark:text-stone-200 font-bold text-[11px] py-2.5 px-1 rounded-2xl flex flex-col items-center gap-1 shadow-[0_2px_0_#E2D7C3] active:translate-y-[2px] active:shadow-none transition-all hover:bg-stone-50 cursor-pointer"
+          >
+            <Heart className="w-4 h-4 text-rose-500" />
+            <span>{t('Favorites')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (!isPremium) {
+                triggerUpgrade('Caregiver Remote Live Sync & Portal is a BeeYou Plus feature! Start your 15-day free trial.');
+                return;
+              }
+              setShowCaregiverModal(true);
+              playChime('tap');
+            }}
+            className="bg-white dark:bg-slate-900 border border-[#E8DFC2] dark:border-slate-800 text-stone-700 dark:text-stone-200 font-bold text-[11px] py-2.5 px-1 rounded-2xl flex flex-col items-center gap-1 shadow-[0_2px_0_#E2D7C3] active:translate-y-[2px] active:shadow-none transition-all hover:bg-stone-50 cursor-pointer"
+          >
+            <LinkIcon className="w-4 h-4 text-sky-600" />
+            <span>{t('Link')}</span>
+          </button>
+        </div>
+
+        {/* PLANS CHANGED BANNER (If Active) */}
+        {plansChanged.active && (
+          <button
+            type="button"
+            aria-label={`Plans changed. New Plan: ${t(plansChanged.newPlanTitle)}. Tap to see calm plan.`}
+            onClick={() => setShowPlansChangedModal(true)}
+            className="w-full text-left bg-amber-100/95 dark:bg-amber-950/60 border-2 border-amber-300 dark:border-amber-700/60 rounded-3xl p-4 flex items-center justify-between shadow-xs active:scale-98 transition-all cursor-pointer"
+          >
+            <div className="flex items-center gap-3">
+              <PlansChangeStorySticker size={36} className="w-9 h-9 shrink-0 drop-shadow-xs" />
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-0.5 rounded-full bg-amber-500 text-white font-black text-[10px] uppercase tracking-wider">
+                    {t('Plans Changed')}
+                  </span>
+                  <span className="text-xs font-bold text-amber-900 dark:text-amber-200">{t('Tap to see calm plan')}</span>
+                </div>
+                <h2 className="text-sm font-black text-amber-950 dark:text-amber-100 mt-0.5">
+                  {t('New Plan')}: {t(plansChanged.newPlanTitle)}
+                </h2>
+              </div>
+            </div>
+            <ArrowRight className="w-5 h-5 text-amber-700 dark:text-amber-300 shrink-0" />
+          </button>
+        )}
+
+        {/* 3. TAP TO SPEAK (AAC Communication) */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-6 h-6 rounded-lg bg-amber-100 dark:bg-amber-950/60 flex items-center justify-center text-amber-800 dark:text-amber-400">
+                <MessageSquare className="w-3.5 h-3.5" />
+              </div>
+              <div>
+                <h2 className="text-sm font-black text-stone-900 dark:text-stone-100 leading-none">{t('Tap to Speak')}</h2>
+                <span className="text-[10px] text-stone-500 dark:text-stone-400 font-bold">{t('AAC communication')}</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setChildView('aac');
+                playChime('tap');
+              }}
+              className="text-xs font-black text-amber-800 dark:text-amber-400 hover:text-amber-900 flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100/70 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 cursor-pointer active:scale-95 transition-all"
+            >
+              <span>{t('More words')}</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            {mobileAacTiles.map((tile) => (
+              <button
+                key={tile.id}
+                type="button"
+                onClick={() => {
+                  playChime('tap');
+                  speak(tile.speechText, { force: true });
+                }}
+                className={`bg-white dark:bg-slate-900 border-2 border-[#EADFCB] dark:border-slate-800 ${tile.borderHover} p-4 rounded-3xl flex flex-col items-center justify-center text-center gap-2 shadow-xs active:scale-95 transition-all cursor-pointer group`}
+              >
+                <div className={`w-16 h-16 rounded-2xl ${tile.bgTone} p-2 flex items-center justify-center`}>
+                  <img src={tile.symbolUrl} alt={tile.label} className="w-full h-full object-contain" />
+                </div>
+                <span className="text-xs font-black text-stone-900 dark:text-stone-100 group-hover:text-amber-900 dark:group-hover:text-amber-400">
+                  {tile.label}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* 4. TODAY'S ROUTINE (Next 2 Steps) */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-6 h-6 rounded-lg bg-amber-100 dark:bg-amber-950/60 flex items-center justify-center text-amber-800 dark:text-amber-400">
+                <Calendar className="w-3.5 h-3.5" />
+              </div>
+              <h2 className="text-sm font-black text-stone-900 dark:text-stone-100 leading-none">{t("Today's routine")}</h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setChildView('my-routine');
+                playChime('tap');
+              }}
+              className="text-xs font-black text-amber-800 dark:text-amber-400 hover:text-amber-900 flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100/70 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 cursor-pointer active:scale-95 transition-all"
+            >
+              <span>{t('Open schedule')}</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 border-2 border-[#EADFCB] dark:border-slate-800 rounded-3xl p-3 space-y-2 shadow-xs">
+            {displayedRoutineSteps.length === 0 ? (
+              <div className="text-center py-4 text-xs font-bold text-stone-500">
+                {t('All routine steps completed for today!')}
+              </div>
+            ) : (
+              displayedRoutineSteps.map((step, idx) => (
+                <div
+                  key={step.id}
+                  className="flex items-center justify-between p-2 rounded-2xl hover:bg-stone-50 dark:hover:bg-slate-800/50 transition-colors"
+                >
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <span className="w-6 h-6 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-950 dark:text-amber-200 font-black text-xs flex items-center justify-center shrink-0">
+                      {idx + 1}
+                    </span>
+                    <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 p-1 flex items-center justify-center shrink-0">
+                      {step.photoUrl ? (
+                        <img src={step.photoUrl} alt={step.title} className="w-full h-full object-contain" />
+                      ) : (
+                        <RoutineStickerIcon emoji={step.emoji || 'routine'} title={step.title} className="w-full h-full object-contain" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h3 className={`text-xs font-black truncate text-stone-900 dark:text-stone-100 ${step.completed ? 'line-through opacity-60' : ''}`}>
+                        {t(step.title)}
+                      </h3>
+                      <p className="text-[10px] text-stone-500 dark:text-stone-400 font-bold">
+                        {step.time || `${step.durationMin || 5} min`}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => toggleRoutineStep(step.id)}
+                    aria-label={`Mark ${step.title} complete`}
+                    className={`w-7 h-7 rounded-full border-2 flex items-center justify-center transition-all cursor-pointer ${
+                      step.completed 
+                        ? 'bg-emerald-500 border-emerald-500 text-white shadow-xs' 
+                        : 'border-stone-300 dark:border-stone-600 text-transparent hover:border-emerald-500'
+                    }`}
+                  >
+                    <Check className="w-4 h-4 stroke-[3]" />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* 5. QUICK TOOLS */}
+        <div className="space-y-2">
+          <div>
+            <h2 className="text-sm font-black text-stone-900 dark:text-stone-100 leading-none">{t('Quick tools')}</h2>
+            <span className="text-[10px] text-stone-500 dark:text-stone-400 font-bold">{t('Helpful for daily support')}</span>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            {/* Spoon Energy */}
+            <button
+              type="button"
+              onClick={() => {
+                setShowSpoonModal(true);
+                playChime('tap');
+              }}
+              className="bg-white dark:bg-slate-900 border-2 border-[#EADFCB] dark:border-slate-800 p-2.5 rounded-2xl flex flex-col items-center text-center gap-1 shadow-2xs hover:border-amber-400 cursor-pointer active:scale-95 transition-all"
+            >
+              <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 p-1 flex items-center justify-center">
+                <SpoonSticker size={24} className="w-6 h-6 object-contain" />
+              </div>
+              <div className="text-[11px] font-black text-stone-900 dark:text-stone-100 leading-tight">{t('Spoon Energy')}</div>
+              <div className="text-[9px] text-stone-500 dark:text-stone-400 font-bold">{t('Track energy')} &rsaquo;</div>
+            </button>
+
+            {/* Medication */}
+            <button
+              type="button"
+              onClick={() => {
+                setShowMedicationModal(true);
+                playChime('tap');
+              }}
+              className="bg-white dark:bg-slate-900 border-2 border-[#EADFCB] dark:border-slate-800 p-2.5 rounded-2xl flex flex-col items-center text-center gap-1 shadow-2xs hover:border-amber-400 cursor-pointer active:scale-95 transition-all"
+            >
+              <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/60 p-1 flex items-center justify-center">
+                <MedicationSticker size={24} className="w-6 h-6 object-contain" />
+              </div>
+              <div className="text-[11px] font-black text-stone-900 dark:text-stone-100 leading-tight">{t('Medication')}</div>
+              <div className="text-[9px] text-amber-700 dark:text-amber-400 font-black bg-amber-100 dark:bg-amber-950/80 px-1.5 py-0.2 rounded-full">
+                {medications?.length || 0} {t('active')} &rsaquo;
+              </div>
+            </button>
+
+            {/* Visual Timer */}
+            <button
+              type="button"
+              onClick={() => {
+                setShowPieTimerModal(true);
+                playChime('tap');
+              }}
+              className="bg-white dark:bg-slate-900 border-2 border-[#EADFCB] dark:border-slate-800 p-2.5 rounded-2xl flex flex-col items-center text-center gap-1 shadow-2xs hover:border-amber-400 cursor-pointer active:scale-95 transition-all"
+            >
+              <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/60 p-1 flex items-center justify-center">
+                <CountdownTimerSticker size={24} className="w-6 h-6 object-contain" />
+              </div>
+              <div className="text-[11px] font-black text-stone-900 dark:text-stone-100 leading-tight">{t('Visual Timer')}</div>
+              <div className="text-[9px] text-stone-500 dark:text-stone-400 font-bold">{t('Focus & calm')} &rsaquo;</div>
+            </button>
+          </div>
+        </div>
+
+        {/* 6. SENSORY SOS BUTTON */}
+        <div className="pt-1">
+          <button
+            type="button"
+            onClick={() => {
+              activateEmergencyMode();
+              playChime('tap');
+            }}
+            className="w-full bg-gradient-to-b from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white font-black text-sm py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 shadow-[0_4px_0_#991B1B,0_6px_14px_rgba(220,38,38,0.35)] active:translate-y-[3px] active:shadow-none transition-all cursor-pointer tracking-wider"
+          >
+            <ShieldAlert className="w-5 h-5 fill-current" />
+            <span>{t('SENSORY SOS')}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* ============================================================== */}
+      {/* DESKTOP & TABLET DASHBOARD STUDIO (>= md screens)              */}
+      {/* ============================================================== */}
+      <div className="hidden md:flex flex-col space-y-4">
+
       
       {/* ── TOP PROMINENT HEADER & DASHBOARD CONTROL BAR ── */}
       <div className={`${themeStyles.headerBar} rounded-2xl p-3 sm:p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row items-center justify-between gap-3`}>
@@ -275,7 +667,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
 
         {/* Right: PROMINENT EDIT DASHBOARD & QUICK ACTION BUTTONS */}
         <div className="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap">
-          {/* 🌟 PROMINENT CUSTOMIZE DASHBOARD BUTTON (Admin Clutter Shield Protected) */}
+          {/*  PROMINENT CUSTOMIZE DASHBOARD BUTTON (Admin Clutter Shield Protected) */}
           <CaregiverLockShield
             title="Dashboard Customization"
             onUnlocked={() => {
@@ -410,7 +802,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                         />
                       ) : (
                         <RoutineStickerIcon
-                          emoji={currentTheme?.mascotEmoji || '🐝'}
+                          emoji={currentTheme?.mascotEmoji || ''}
                           title={currentTheme?.mascotName || 'Bee Mascot'}
                           className="w-8 h-8 sm:w-9 sm:h-9 object-contain drop-shadow-2xs"
                         />
@@ -954,13 +1346,14 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
           </div>
         );
       })()}
+      </div>
 
       {showMascotIconPicker && (
         <React.Suspense fallback={null}>
           <IconLibraryModal
             isOpen={showMascotIconPicker}
             onClose={() => setShowMascotIconPicker(false)}
-            selectedEmoji={currentTheme?.mascotEmoji || '🐝'}
+            selectedEmoji={currentTheme?.mascotEmoji || ''}
             title={t("Choose Companion Mascot Icon")}
             onSelectIcon={(emoji, label) => {
               if (currentTheme?.id) {
