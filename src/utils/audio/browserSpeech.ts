@@ -282,20 +282,7 @@ export function speakWithBrowserSpeechSynthesis(
         }
       };
 
-      const isSynchronousPlatform = typeof navigator !== 'undefined' && (
-        /iPad|iPhone|iPod|Android/i.test(navigator.userAgent) ||
-        (navigator.platform === 'MacIntel' && (navigator as any).maxTouchPoints > 1) ||
-        Boolean((window as any).Capacitor?.isNativePlatform?.())
-      );
-
-      if (isSynchronousPlatform) {
-        dispatchSpeech();
-      } else {
-        pendingSpeakTimeout = setTimeout(() => {
-          pendingSpeakTimeout = null;
-          dispatchSpeech();
-        }, 15);
-      }
+      dispatchSpeech();
     } catch (e) {
       console.error('[AAC Speech] SpeechSynthesis error:', e);
       onStateChange?.(false, null);

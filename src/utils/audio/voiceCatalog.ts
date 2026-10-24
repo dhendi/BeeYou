@@ -257,6 +257,13 @@ export function getBestSystemVoice(langPrefix = 'en', persona?: string): SpeechS
 
   const personaObj = getVoicePersonaById(persona);
   const personaId = (personaObj.id || '').toLowerCase();
+  if (personaId === 'system') {
+    const defaultVoice = candidates.find((v) => (v as any).default === true);
+    if (defaultVoice) return defaultVoice;
+    const localVoice = candidates.find((v) => (v as any).localService === true);
+    if (localVoice) return localVoice;
+    return candidates[0] || null;
+  }
   const pref = PERSONA_SYSTEM_VOICE_PREFERENCES[personaId];
 
   const isPreferFemale = personaObj.gender === 'female';

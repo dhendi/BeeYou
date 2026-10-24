@@ -146,7 +146,8 @@ export function prewarmPhrases(phrases: string[], persona: string = 'system', la
   if (typeof window === 'undefined' || !phrases || phrases.length === 0) return;
   const personaObj = getVoicePersonaById(persona);
   const selectedPersonaId = personaObj.id;
-  const voiceToUse = selectedPersonaId === 'system' ? 'amy' : selectedPersonaId;
+  if (selectedPersonaId === 'system') return;
+  const voiceToUse = selectedPersonaId;
 
   const normalizedLang =
     (lang === 'fr_ca' || lang === 'fr-ca') ? 'fr_ca' :
