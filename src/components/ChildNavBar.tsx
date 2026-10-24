@@ -135,8 +135,8 @@ export const ChildNavBar: React.FC<ChildNavBarProps> = ({ previewTheme }) => {
   };
 
   return (
-    <nav className="fixed md:static bottom-3 left-3 right-3 md:bottom-auto md:left-auto md:right-auto max-w-md md:max-w-3xl mx-auto rounded-[32px] md:rounded-none bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-2 border-[#EADFCB] md:border-t md:border-x-0 md:border-b-0 dark:border-slate-800 shadow-[0_12px_30px_-4px_rgba(180,120,40,0.18)] md:shadow-[0_-4px_20px_rgba(0,0,0,0.03)] px-2 sm:px-4 py-1.5 sm:py-2 pb-[calc(env(safe-area-inset-bottom,0px)+0.375rem)] md:pb-[calc(env(safe-area-inset-bottom,0px)+0.5rem)] select-none transition-all z-30">
-      <div className="max-w-3xl mx-auto flex items-center justify-around gap-1 sm:gap-2">
+    <nav className="fixed bottom-3 sm:bottom-4 md:bottom-5 left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 w-auto max-w-md sm:max-w-2xl sm:min-w-[540px] md:min-w-[640px] mx-auto rounded-[32px] sm:rounded-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-2 border-[#EADFCB] dark:border-slate-800 shadow-[0_14px_35px_-4px_rgba(180,120,40,0.22),0_4px_12px_rgba(0,0,0,0.06)] dark:shadow-[0_14px_35px_-4px_rgba(0,0,0,0.6)] px-2 sm:px-6 py-1.5 sm:py-2 pb-[calc(env(safe-area-inset-bottom,0px)+0.375rem)] sm:pb-2 select-none transition-all z-30">
+      <div className="flex items-center justify-around gap-1 sm:gap-4 md:gap-6 w-full">
         {navItems.map((item) => {
           const isActive = isItemActive(item.id);
           const Icon = item.icon;
@@ -147,12 +147,12 @@ export const ChildNavBar: React.FC<ChildNavBarProps> = ({ previewTheme }) => {
               key={item.id}
               onClick={() => handleNav(item)}
               aria-current={isActive ? 'page' : undefined}
-              className={`${item.desktopOnly ? 'hidden md:flex' : 'flex'} flex-1 flex-col items-center justify-center py-1 sm:py-1.5 px-1 bg-transparent transition-all active:scale-95 cursor-pointer`}
+              className={`${item.desktopOnly ? 'hidden md:flex' : 'flex'} flex-1 sm:flex-initial flex-col items-center justify-center py-1 sm:py-1.5 px-1 sm:px-3 bg-transparent transition-all active:scale-95 cursor-pointer rounded-2xl group`}
             >
-              <div className={`w-10 h-7 rounded-full flex items-center justify-center transition-all ${
+              <div className={`w-10 sm:w-12 h-7 sm:h-8 rounded-full flex items-center justify-center transition-all ${
                 isActive 
                   ? 'bg-amber-100/90 dark:bg-amber-950/60 shadow-2xs' 
-                  : ''
+                  : 'group-hover:bg-slate-100/60 dark:group-hover:bg-slate-800/60'
               }`}>
                 <Icon
                   className={`w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2] transition-colors ${

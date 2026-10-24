@@ -1478,7 +1478,7 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
           </header>
 
           {/* Homepage Content with Preview Theme */}
-          <main className="flex-1 overflow-y-auto p-2 sm:p-4 overscroll-contain relative z-10">
+          <main className="flex-1 overflow-y-auto p-2 sm:p-4 pb-28 sm:pb-32 overscroll-contain relative z-10">
             <ChildHomeView previewTheme={previewTheme} />
           </main>
 
