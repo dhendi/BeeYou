@@ -1,71 +1,22 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useCallback, ReactNode } from 'react';
 import {
-  AACItem,
-  QuickPhrase,
-  FavoriteSentence,
-  Routine,
-  LifeAdventure,
-  LifeSkill,
-  DailyHabit,
-  SocialStory,
-  ChildProfile,
-  AppSettings,
-  AppLanguage,
-  PlansChangedState,
-  EmotionRecord,
-  EmotionType,
-  CaregiverMessage,
-  EarnedRoutineSticker,
-  AppTheme,
-  UserPersona,
-  UserAgeGroup,
-  EnabledFeatures,
-  getDefaultFeaturesForAge,
-  MedicationReminder,
-  MedicationDoseLog,
-  MoodJournalEntry,
-  DailyRecollectionEntry,
-  CycleSettings,
-  CycleDailyLog,
-  CyclePhase,
-  SubscriptionInfo,
-  SubscriptionTier,
-  BillingCycle,
-  EmergencySensorySettings,
-  FivePointScaleSettings,
-  FivePointLevelConfig,
-  DecisionWheelConfig,
-  CommunicationPassport,
-  SpoonBudgetEntry,
-  DashboardWidgetConfig,
-  DashboardWidgetId,
-  BeeYouBackupData,
-  UserAccountRole,
-  CaregiverPermissions,
-  EmergencySupportContact,
-  HelpAlertPreset,
-  CaregiverResponsePreset,
-  CalmCopingStrategy,
-  BreathingPacerConfig,
-} from '../types';
-import { normalizePersona, personaToAgeGroup } from '../utils/personaHelpers';
+  AppContextType,
+  ChildViewType,
+  STORAGE_KEY,
+} from './appContextTypes';
+import { useAppNavigationModals } from './useAppNavigationModals';
+import { useAppProfileSettings } from './useAppProfileSettings';
+import { useAppAdaptabilityState } from './useAppAdaptabilityState';
 import {
-  INITIAL_CHILD_PROFILE,
-  INITIAL_APP_SETTINGS,
-} from '../data/defaultData';
-import { playChime } from '../utils/audio';
+  exportProfileBackup,
+  importProfileBackup,
+  resetToDefaults,
+} from './appBackupRestore';
+
 import { setHapticsEnabled } from '../services/haptics';
 import { indexOfflineData } from '../utils/offlineStorage';
-import {
-  syncChildStatusToCaregiver,
-  ConnectionStatusInfo,
-} from '../services/caregiverSync';
-import { wipeDeviceStorage, getSyncSecureCaregiverPin, getSecureCaregiverPin, saveSecureCaregiverPin } from '../services/authService';
-import { setLanguage, getLanguage, subscribeToLanguage } from '../services/translator';
+import { syncChildStatusToCaregiver } from '../services/caregiverSync';
 import { AacVoiceLoadingScreen } from '../components/common/AacVoiceLoadingScreen';
-import { isVoicePackLoaded } from '../services/aacPreloadService';
-import { preloadPiperVoice } from '../services/piperTtsService';
-import { getVoicePersonaById, getDefaultVoicePersonaForLanguage } from '../data/voicePersonasData';
 
 // Domain Hooks
 import { useSpeechEngine } from '../hooks/useSpeechEngine';
@@ -83,396 +34,10 @@ import { useThemeState } from '../hooks/useThemeState';
 import { useFamilyCloudSync } from '../hooks/useFamilyCloudSync';
 import { reconcileAacItems, reconcileRoutines } from '../utils/aacHelpers';
 
-export type ChildViewType =
-  | 'home'
-  | 'aac'
-  | 'communicate'
-  | 'me'
-  | 'my-routine'
-  | 'tools'
-  | 'my-day'
-  | 'adventures'
-  | 'skills'
-  | 'feelings'
-  | 'rewards'
-  | 'scrapbook'
-  | 'more'
-  | 'settings'
-  | 'visual-timer'
-  | 'first-then'
-  | 'parent-portal'
-  | 'sound-lab'
-  | 'calm'
-  | 'sensory-studio'
-  | 'social-stories'
-  | 'caregiver-portal';
-
-export interface AppContextType {
-  // Navigation & Views
-  childView: ChildViewType;
-  setChildView: (view: ChildViewType) => void;
-  activeAdventureId: string | null;
-  setActiveAdventureId: (id: string | null) => void;
-  activeSkillId: string | null;
-  setActiveSkillId: (id: string | null) => void;
-  activeStoryId: string | null;
-  setActiveStoryId: (id: string | null) => void;
-  isParentMode: boolean;
-  setIsParentMode: (val: boolean) => void;
-  showPinModal: boolean;
-  setShowPinModal: (val: boolean) => void;
-  showQuickPhrasesDrawer: boolean;
-  setShowQuickPhrasesDrawer: (val: boolean) => void;
-  showCopingToolkit: boolean;
-  setShowCopingToolkit: (val: boolean) => void;
-  copingToolkitTab: 'breathing' | 'strategies' | 'timer' | 'grounding' | 'sound';
-  setCopingToolkitTab: (tab: 'breathing' | 'strategies' | 'timer' | 'grounding' | 'sound') => void;
-  openCopingToolkit: (tab?: 'breathing' | 'strategies' | 'timer' | 'grounding' | 'sound') => void;
-  showPlansChangedModal: boolean;
-  setShowPlansChangedModal: (val: boolean) => void;
-  showMorningBrief: boolean;
-  setShowMorningBrief: (val: boolean) => void;
-  showCaregiverModal: boolean;
-  setShowCaregiverModal: (val: boolean) => void;
-  showCaregiverAlertModal: boolean;
-  setShowCaregiverAlertModal: (val: boolean) => void;
-  showFamilyAuthModal: boolean;
-  setShowFamilyAuthModal: (val: boolean) => void;
-  showEmailVerificationModal: boolean;
-  setShowEmailVerificationModal: (val: boolean) => void;
-  showAboutMeModal: boolean;
-  setShowAboutMeModal: (val: boolean) => void;
-  incomingCaregiverMessage: CaregiverMessage | null;
-  dismissIncomingCaregiverMessage: () => void;
-  activeContextTopic: string | null;
-  setActiveContextTopic: (topic: string | null) => void;
-
-  // Real-time Caregiver Connection & Cross-Device Sync
-  connectionStatus: ConnectionStatusInfo;
-  isCaregiverConnected: boolean;
-
-  // TTS & Offline Engine
-  isSpeaking: boolean;
-  isPreparingSpeech: boolean;
-  speakingText: string | null;
-  isOffline: boolean;
-  stopSpeaking: () => void;
-  offlineVoices: SpeechSynthesisVoice[];
-
-  // AAC & Voice
-  aacItems: AACItem[];
-  sentence: AACItem[];
-  quickPhrases: QuickPhrase[];
-  favoriteSentences: FavoriteSentence[];
-  showAacGuideModal: boolean;
-  setShowAacGuideModal: (val: boolean) => void;
-  showMyDayGuideModal: boolean;
-  setShowMyDayGuideModal: (val: boolean) => void;
-  speak: (text: string, options?: { force?: boolean; voicePersona?: string; previewAudio?: boolean; voiceURI?: string; gestureTime?: number }) => Promise<void>;
-  announce: (text: string, options?: { force?: boolean }) => Promise<void>;
-  addToSentence: (item: AACItem, options?: { gestureTime?: number }) => void;
-  speakSentence: (gestureTime?: number) => Promise<void>;
-  clearSentence: () => void;
-  removeLastFromSentence: () => void;
-  saveSentenceAsQuickPhrase: () => void;
-  addFavoriteSentence: (fav: Omit<FavoriteSentence, 'id' | 'usageCount'> & { usageCount?: number }) => void;
-  deleteFavoriteSentence: (id: string) => void;
-  togglePinFavoriteSentence: (id: string) => void;
-  recordSentenceSpoken: (text: string, emoji?: string) => void;
-  addAacItem: (item: Omit<AACItem, 'id' | 'motorIndex'> & { id?: string; isFavorite?: boolean }) => void;
-  updateAacItem: (item: AACItem) => void;
-  toggleAacFavorite: (id: string) => void;
-  importAacPack: (items: Array<Omit<AACItem, 'id' | 'motorIndex'>>) => void;
-  upgradeAllAacToClinicalSymbols: () => void;
-  deleteAacItem: (id: string) => void;
-  addQuickPhrase: (phrase: Omit<QuickPhrase, 'id'>) => void;
-  deleteQuickPhrase: (id: string) => void;
-
-  // Routines & My Day
-  routines: Routine[];
-  toggleRoutineStep: (routineId: string, stepId: string) => void;
-  resetRoutine: (routineId: string) => void;
-  addRoutine: (routine: Omit<Routine, 'id'> & { id?: string }) => Routine;
-  updateRoutine: (routine: Routine) => void;
-  deleteRoutine: (id: string) => void;
-  toggleFirstThen: (routineId: string, part: 'first' | 'then') => void;
-
-  // Plans Changed
-  plansChanged: PlansChangedState;
-  activatePlansChanged: (data: Partial<PlansChangedState>) => void;
-  applyPlansChangedToRoutine: (data?: Partial<PlansChangedState>) => void;
-  dismissPlansChanged: () => void;
-
-  // Adventures
-  adventures: LifeAdventure[];
-  addAdventure: (adventure: Omit<LifeAdventure, 'id'>) => void;
-  updateAdventure: (adventure: LifeAdventure) => void;
-  deleteAdventure: (id: string) => void;
-  completeAdventure: (id: string) => void;
-
-  // Skills
-  skills: LifeSkill[];
-  toggleSkillStep: (skillId: string, stepId: number) => void;
-  completeSkill: (skillId: string) => void;
-  resetSkill: (skillId: string) => void;
-  addSkill: (skill: Omit<LifeSkill, 'id'>) => void;
-  updateSkill: (skill: LifeSkill) => void;
-
-  // Daily Habits
-  habits: DailyHabit[];
-  toggleHabit: (habitId: string) => void;
-  incrementHabitCount: (habitId: string) => void;
-  addHabit: (habit: Omit<DailyHabit, 'id' | 'completedToday' | 'streakDays'>) => void;
-  deleteHabit: (id: string) => void;
-
-  // Emotions
-  emotionHistory: EmotionRecord[];
-  currentMood: EmotionType | null;
-  recordEmotion: (emotion: EmotionType, reason?: string, need?: string) => void;
-
-  // Social Stories
-  socialStories: SocialStory[];
-  addSocialStory: (story: Omit<SocialStory, 'id'>) => void;
-  updateSocialStory: (story: SocialStory) => void;
-  deleteSocialStory: (id: string) => void;
-
-  awardStars: (amount: number) => void;
-
-  // Profile & Settings
-  childProfile: ChildProfile;
-  updateChildProfile: (profile: Partial<ChildProfile>) => void;
-  settings: AppSettings;
-  updateSettings: (settings: Partial<AppSettings>) => void;
-  triggerVoicePreload: (persona?: string, lang?: string) => Promise<void>;
-  currentLanguage: AppLanguage;
-
-  // Digital Routine Stickers & Rewards
-  earnedStickers: EarnedRoutineSticker[];
-  newlyAwardedSticker: EarnedRoutineSticker | null;
-  awardRoutineSticker: (routine: Routine) => EarnedRoutineSticker;
-  dismissStickerCelebration: () => void;
-
-  // Daily Mood & Recollection
-  dailyRecollections: DailyRecollectionEntry[];
-  setDailyRecollections: React.Dispatch<React.SetStateAction<DailyRecollectionEntry[]>>;
-  showRecollectionModal: boolean;
-  setShowRecollectionModal: (val: boolean) => void;
-  addDailyRecollection: (entry: Omit<DailyRecollectionEntry, 'id' | 'timestamp'>) => void;
-  updateDailyRecollection: (id: string, updates: Partial<DailyRecollectionEntry>) => void;
-  deleteDailyRecollection: (id: string) => void;
-  clearAllDailyRecollections: () => void;
-
-  // Themes & Customization
-  themes: AppTheme[];
-  activeThemeId: string;
-  activeTheme: AppTheme;
-  setTheme: (id: string) => void;
-  buyTheme: (themeId: string) => boolean;
-  createCustomTheme: (theme: Omit<AppTheme, 'id' | 'isCustom' | 'isUnlocked'>) => AppTheme;
-  updateCustomTheme: (id: string, updates: Partial<AppTheme>) => void;
-  updateTheme: (id: string, updates: Partial<AppTheme>) => void;
-  resetThemeToPreset: (id: string) => void;
-  deleteCustomTheme: (id: string) => void;
-  showThemeModal: boolean;
-  setShowThemeModal: (val: boolean) => void;
-  editingThemeId: string | null;
-  setEditingThemeId: (id: string | null) => void;
-
-  // Onboarding & Multi-Age Adaptability & Role
-  userPersona: UserPersona;
-  setUserPersona: (persona: UserPersona) => void;
-  userAgeGroup: UserAgeGroup;
-  setUserAgeGroup: (age: UserAgeGroup) => void;
-  userRole: UserAccountRole;
-  setUserRole: (role: UserAccountRole) => void;
-  emergencyContact: EmergencySupportContact | null;
-  setEmergencyContact: (contact: EmergencySupportContact | null) => void;
-  caregiverPermissions: CaregiverPermissions;
-  updateCaregiverPermissions: (updates: Partial<CaregiverPermissions>) => void;
-  linkedDeviceCode: string;
-  setLinkedDeviceCode: (code: string) => void;
-  enabledFeatures: EnabledFeatures;
-  updateEnabledFeatures: (features: Partial<EnabledFeatures>) => void;
-  toggleFeature: (key: keyof EnabledFeatures) => void;
-  showOnboardingModal: boolean;
-  setShowOnboardingModal: (val: boolean) => void;
-  reopenOnboarding: () => void;
-  showPostOnboardingSpotlight: boolean;
-  setShowPostOnboardingSpotlight: (val: boolean) => void;
-
-  // Medication Reminders & Health Supply
-  medications: MedicationReminder[];
-  medicationLogs: MedicationDoseLog[];
-  showMedicationModal: boolean;
-  setShowMedicationModal: (val: boolean) => void;
-  addMedication: (med: Omit<MedicationReminder, 'id' | 'takenTimesToday'>) => void;
-  updateMedication: (id: string, updates: Partial<MedicationReminder>) => void;
-  deleteMedication: (id: string) => void;
-  takeMedicationDose: (medId: string, time?: string) => void;
-  undoMedicationDose: (medId: string, time?: string) => void;
-  restockMedication: (medId: string, addedCount: number) => void;
-
-  // Mood Journal
-  moodJournalEntries: MoodJournalEntry[];
-  addMoodJournalEntry: (entry: Omit<MoodJournalEntry, 'id' | 'timestamp'>) => void;
-  updateMoodJournalEntry: (id: string, updates: Partial<MoodJournalEntry>) => void;
-  deleteMoodJournalEntry: (id: string) => void;
-  showMoodJournalModal: boolean;
-  setShowMoodJournalModal: (val: boolean) => void;
-
-  // Cycle Tracker
-  cycleSettings: CycleSettings;
-  updateCycleSettings: (settings: Partial<CycleSettings>) => void;
-  cycleLogs: CycleDailyLog[];
-  logCycleDay: (log: Omit<CycleDailyLog, 'id'>) => void;
-  deleteCycleLog: (id: string) => void;
-  showCycleTrackerModal: boolean;
-  setShowCycleTrackerModal: (val: boolean) => void;
-  getCyclePhaseInfo: () => {
-    currentCycleDay: number;
-    currentPhase: CyclePhase;
-    phaseLabel: string;
-    phaseDescription: string;
-    sensoryInsight: string;
-    daysUntilNextPeriod: number;
-    nextPeriodDate: string;
-    isPeriodToday: boolean;
-  };
-
-  // Subscription & Membership Tiering
-  subscription: SubscriptionInfo;
-  isPremium: boolean;
-  isRestoring: boolean;
-  startFreeTrial: (cycle?: BillingCycle) => void;
-  activateSubscription: (cycle?: BillingCycle) => void;
-  cancelSubscription: () => void;
-  restorePurchases: () => Promise<{ success: boolean; restored: boolean; message: string }>;
-  purchaseSubscription: (
-    cycle: BillingCycle,
-    simulateScenario?: 'success' | 'payment_declined' | 'user_cancelled' | 'network_interrupted' | 'parental_approval_pending'
-  ) => Promise<{ success: boolean; subscription: SubscriptionInfo; error?: string; errorCode?: string }>;
-  setSubscriptionTier: (tier: SubscriptionTier) => void;
-  setBillingCycle: (cycle: BillingCycle) => void;
-  showPaywallModal: boolean;
-  setShowPaywallModal: (val: boolean) => void;
-  paywallTriggerReason: string;
-  triggerUpgrade: (reason?: string) => void;
-  getTrialDaysRemaining: () => number;
-
-  // Emergency Sensory Red Button & Safe Mode
-  emergencyMode: EmergencySensorySettings;
-  setEmergencyMode: (val: Partial<EmergencySensorySettings>) => void;
-  showEmergencyModal: boolean;
-  setShowEmergencyModal: (val: boolean) => void;
-  activateEmergencyMode: () => void;
-  deactivateEmergencyMode: () => void;
-  isSafeModeActive: boolean;
-  activateSafeMode: () => void;
-  deactivateSafeMode: () => void;
-
-  // Incredible 5-Point Scale
-  fivePointSettings: FivePointScaleSettings;
-  updateFivePointSettings: (updates: Partial<FivePointScaleSettings>) => void;
-  updateFivePointLevel: (level: number, updates: Partial<FivePointLevelConfig>) => void;
-  showFivePointModal: boolean;
-  setShowFivePointModal: (val: boolean) => void;
-
-  // Decision Wheel
-  decisionWheelConfig: DecisionWheelConfig;
-  updateDecisionWheelConfig: (config: Partial<DecisionWheelConfig>) => void;
-  showDecisionWheelModal: boolean;
-  setShowDecisionWheelModal: (val: boolean) => void;
-
-  // Communication Passport
-  communicationPassport: CommunicationPassport;
-  updateCommunicationPassport: (updates: Partial<CommunicationPassport>) => void;
-  showPassportModal: boolean;
-  setShowPassportModal: (val: boolean) => void;
-
-  // Spoon Theory Budget
-  spoonEntries: SpoonBudgetEntry[];
-  addSpoonEntry: (entry: Omit<SpoonBudgetEntry, 'id'>) => void;
-  updateSpoonEntry: (id: string, updates: Partial<SpoonBudgetEntry>) => void;
-  getTodaySpoonEntry: () => SpoonBudgetEntry | null;
-  showSpoonModal: boolean;
-  setShowSpoonModal: (val: boolean) => void;
-
-  // Visual Pie Clock & Fidget
-  showPieTimerModal: boolean;
-  setShowPieTimerModal: (val: boolean) => void;
-  showFidgetModal: boolean;
-  setShowFidgetModal: (val: boolean) => void;
-
-  // AAC Context Scene & Keyboard
-  aacActiveScene: string | null;
-  setAacActiveScene: (scene: string | null) => void;
-  showAacKeyboardModal: boolean;
-  setShowAacKeyboardModal: (val: boolean) => void;
-
-  // Accessibility
-  showAccessibilityModal: boolean;
-  setShowAccessibilityModal: (val: boolean) => void;
-
-  // Customizable Dashboard
-  dashboardWidgets: DashboardWidgetConfig[];
-  setDashboardWidgets: (widgets: DashboardWidgetConfig[]) => void;
-  toggleDashboardWidget: (id: DashboardWidgetId) => void;
-  reorderDashboardWidgets: (fromIndex: number, toIndex: number) => void;
-  resetDashboardWidgets: () => void;
-  showDashboardCustomizer: boolean;
-  setShowDashboardCustomizer: (val: boolean) => void;
-
-  // Help Alerts & Caregiver Responses
-  helpAlertPresets: HelpAlertPreset[];
-  addHelpAlertPreset: (preset: Omit<HelpAlertPreset, 'id'>) => void;
-  updateHelpAlertPreset: (id: string, updates: Partial<HelpAlertPreset>) => void;
-  deleteHelpAlertPreset: (id: string) => void;
-  resetHelpAlertPresets: () => void;
-  caregiverResponses: CaregiverResponsePreset[];
-  addCaregiverResponse: (response: Omit<CaregiverResponsePreset, 'id'>) => void;
-  updateCaregiverResponse: (id: string, updates: Partial<CaregiverResponsePreset>) => void;
-  deleteCaregiverResponse: (id: string) => void;
-  resetCaregiverResponses: () => void;
-  showEditAlertsModal: boolean;
-  setShowEditAlertsModal: (val: boolean) => void;
-
-  // Calm Down Tools & Breathing Pacer
-  calmStrategies: CalmCopingStrategy[];
-  addCalmStrategy: (strategy: Omit<CalmCopingStrategy, 'id'>) => void;
-  updateCalmStrategy: (id: string, updates: Partial<CalmCopingStrategy>) => void;
-  deleteCalmStrategy: (id: string) => void;
-  resetCalmStrategies: () => void;
-  breathingConfig: BreathingPacerConfig;
-  updateBreathingConfig: (config: Partial<BreathingPacerConfig>) => void;
-  resetBreathingConfig: () => void;
-  showEditCalmModal: boolean;
-  setShowEditCalmModal: (val: boolean) => void;
-
-  // Printable Schedules & Scrapbook
-  showPrintScheduleModal: boolean;
-  setShowPrintScheduleModal: (val: boolean) => void;
-  printScheduleConfig: {
-    mode: 'checklist' | 'cards' | 'first-then' | 'scrapbook';
-    routineId?: string;
-    pageIndex?: number;
-  };
-  openPrintSchedule: (config?: Partial<{
-    mode: 'checklist' | 'cards' | 'first-then' | 'scrapbook';
-    routineId?: string;
-    pageIndex?: number;
-  }>) => void;
-
-  // Backup & Restore
-  exportProfileBackup: () => BeeYouBackupData;
-  importProfileBackup: (importedJson: string | object) => { success: boolean; message: string };
-
-  // Utilities
-  resetToDefaults: () => void;
-}
+// Re-export types for seamless backward compatibility
+export type { ChildViewType, AppContextType };
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
-
-const STORAGE_KEY = 'beeyou_app_state_v1';
 
 // Automatically migrate any cached /assets/stickers/*.png paths in localStorage to .webp
 if (typeof window !== 'undefined') {
@@ -491,441 +56,44 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
   children,
   initialRole,
 }) => {
-  // Navigation & View Modals
-  const [childView, setChildView] = useState<ChildViewType>('home');
-  const [activeAdventureId, setActiveAdventureId] = useState<string | null>(null);
-  const [activeSkillId, setActiveSkillId] = useState<string | null>(null);
-  const [activeStoryId, setActiveStoryId] = useState<string | null>(null);
-  const [isParentMode, setIsParentMode] = useState<boolean>(() => {
-    if (initialRole === 'caregiver') return true;
-    if (initialRole === 'child') return false;
-    if (typeof window !== 'undefined') {
-      if (window.location.port === '3001' || window.location.pathname.startsWith('/caregiver')) return true;
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('role') === 'caregiver' || params.get('mode') === 'caregiver') return true;
-      if (params.get('role') === 'child') return false;
-    }
-    return false;
-  });
-  const [showPinModal, setShowPinModal] = useState<boolean>(false);
-  const [showQuickPhrasesDrawer, setShowQuickPhrasesDrawer] = useState<boolean>(false);
-  const [showCopingToolkit, setShowCopingToolkit] = useState<boolean>(false);
-  const [copingToolkitTab, setCopingToolkitTab] = useState<'breathing' | 'strategies' | 'timer' | 'grounding' | 'sound'>('breathing');
+  // 1. Navigation & Modal View States
+  const nav = useAppNavigationModals(initialRole);
 
-  const openCopingToolkit = useCallback((tab?: 'breathing' | 'strategies' | 'timer' | 'grounding' | 'sound') => {
-    if (tab) setCopingToolkitTab(tab);
-    setShowCopingToolkit(true);
-  }, []);
-
-  // Printable Schedules & Scrapbook Studio State
-  const [showPrintScheduleModal, setShowPrintScheduleModal] = useState<boolean>(false);
-  const [printScheduleConfig, setPrintScheduleConfig] = useState<{
-    mode: 'checklist' | 'cards' | 'first-then' | 'scrapbook';
-    routineId?: string;
-    pageIndex?: number;
-  }>({
-    mode: 'checklist',
-  });
-
-  const openPrintSchedule = useCallback((config?: Partial<{
-    mode: 'checklist' | 'cards' | 'first-then' | 'scrapbook';
-    routineId?: string;
-    pageIndex?: number;
-  }>) => {
-    setPrintScheduleConfig((prev) => ({
-      mode: config?.mode || prev.mode || 'checklist',
-      routineId: config?.routineId ?? prev.routineId,
-      pageIndex: config?.pageIndex ?? prev.pageIndex ?? 0,
-    }));
-    setShowPrintScheduleModal(true);
-    playChime('tap');
-  }, []);
-
-  const [showAboutMeModal, setShowAboutMeModal] = useState<boolean>(false);
-  const [activeContextTopic, setActiveContextTopic] = useState<string | null>(null);
-
-  // Root Profile & Settings
-  const [childProfile, setChildProfile] = useState<ChildProfile>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.childProfile) {
-          // Clean legacy mock demo user data if present
-          if (parsed.childProfile.name === 'Leo') {
-            parsed.childProfile.name = '';
-          }
-          if (parsed.childProfile.aboutMe?.emergencyContacts?.some((c: any) => c.name?.includes('Sarah'))) {
-            parsed.childProfile.aboutMe.emergencyContacts = [];
-            parsed.childProfile.aboutMe.allergiesOrMedical = [];
-            parsed.childProfile.aboutMe.bloodType = '';
-            parsed.childProfile.aboutMe.speechSummary = '';
-          }
-          return parsed.childProfile;
-        }
-      }
-    } catch (e) {}
-    return INITIAL_CHILD_PROFILE;
-  });
-
-  const [settings, setSettings] = useState<AppSettings>(() => {
-    const secPin = getSyncSecureCaregiverPin();
-    const storedLang = typeof window !== 'undefined' ? (localStorage.getItem('beeyou_lang') as AppLanguage) : null;
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.settings) {
-          const loaded = { ...INITIAL_APP_SETTINGS, ...parsed.settings };
-          if (secPin) loaded.pin = secPin;
-          if (!loaded.voiceRate || loaded.voiceRate <= 0.85) loaded.voiceRate = 1.0;
-          if (storedLang && storedLang !== loaded.language) {
-            loaded.language = storedLang;
-          }
-          return loaded;
-        }
-      }
-    } catch (e) {}
-    return {
-      ...INITIAL_APP_SETTINGS,
-      language: storedLang || INITIAL_APP_SETTINGS.language,
-      pin: secPin || INITIAL_APP_SETTINGS.pin,
-    };
-  });
-
-  // Active synchronized language state
-  const [currentLanguage, setCurrentLanguage] = useState<AppLanguage>(() => {
-    const stored = typeof window !== 'undefined' ? (localStorage.getItem('beeyou_lang') as AppLanguage) : null;
-    return stored || settings.language || 'en';
-  });
-
-  useEffect(() => {
-    return subscribeToLanguage((lang) => {
-      const validLang = (lang as AppLanguage) || 'en';
-      setCurrentLanguage(validLang);
-      setSettings((prev) => (prev.language === validLang ? prev : { ...prev, language: validLang }));
-    });
-  }, []);
-
-  // Re-sync secure PIN from device storage asynchronously
-  useEffect(() => {
-    getSecureCaregiverPin().then((secPin) => {
-      if (secPin) {
-        setSettings((prev) => (prev.pin !== secPin ? { ...prev, pin: secPin } : prev));
-      }
-    });
-  }, []);
-
-  const updateChildProfile = (profile: Partial<ChildProfile>) => {
-    setChildProfile((prev) => ({ ...prev, ...profile }));
-  };
-
-  
-
-  // Onboarding, Multi-Age Adaptability & Account Role
-  const [userPersona, setUserPersonaState] = useState<UserPersona>(() => {
-    try {
-      const savedPersona = localStorage.getItem('beeyou_user_persona');
-      if (savedPersona === 'child' || savedPersona === 'teen' || savedPersona === 'adult') {
-        return savedPersona;
-      }
-      const savedAge = localStorage.getItem('beeyou_user_age_group');
-      return normalizePersona(savedAge);
-    } catch (e) {}
-    return 'child';
-  });
-
-  const [userAgeGroup, setUserAgeGroupState] = useState<UserAgeGroup>(() => {
-    try {
-      const savedPersona = localStorage.getItem('beeyou_user_persona');
-      if (savedPersona) return personaToAgeGroup(normalizePersona(savedPersona));
-      const saved = localStorage.getItem('beeyou_user_age_group');
-      if (saved === 'kid' || saved === 'teen' || saved === 'adult') return saved;
-    } catch (e) {}
-    return 'kid';
-  });
-
-  const [userRole, setUserRoleState] = useState<UserAccountRole>(() => {
-    if (initialRole === 'caregiver') return 'caregiver';
-    if (initialRole === 'child') return 'child_dependent';
-    try {
-      if (typeof window !== 'undefined') {
-        if (window.location.port === '3001' || window.location.pathname.startsWith('/caregiver')) return 'caregiver';
-        const params = new URLSearchParams(window.location.search);
-        const role = params.get('role') || params.get('mode');
-        if (role === 'caregiver') return 'caregiver';
-        if (role === 'child') return 'child_dependent';
-
-        const sess = sessionStorage.getItem('beeyou_user_role');
-        if (
-          sess === 'child_dependent' ||
-          sess === 'teen_dependent' ||
-          sess === 'independent_adult' ||
-          sess === 'caregiver'
-        ) {
-          return sess as UserAccountRole;
-        }
-
-        if (window.location.port === '3000') return 'child_dependent';
-      }
-      const saved = localStorage.getItem('beeyou_user_role');
-      if (
-        saved === 'child_dependent' ||
-        saved === 'teen_dependent' ||
-        saved === 'independent_adult' ||
-        saved === 'caregiver'
-      ) {
-        return saved;
-      }
-    } catch (e) {}
-    return 'child_dependent';
-  });
-
-  const setUserRole = (role: UserAccountRole) => {
-    setUserRoleState(role);
-    try {
-      if (typeof window !== 'undefined') {
-        sessionStorage.setItem('beeyou_user_role', role);
-      }
-      localStorage.setItem('beeyou_user_role', role);
-    } catch (e) {}
-  };
-
-  const [enabledFeatures, setEnabledFeatures] = useState<EnabledFeatures>(() => {
-    try {
-      const saved = localStorage.getItem('beeyou_enabled_features');
-      if (saved) return JSON.parse(saved);
-    } catch (e) {}
-    return getDefaultFeaturesForAge('kid');
-  });
-
-  const [showOnboardingModal, setShowOnboardingModal] = useState<boolean>(() => {
-    if (initialRole === 'caregiver') return false;
-    try {
-      if (typeof window !== 'undefined') {
-        const params = new URLSearchParams(window.location.search);
-        if (params.get('role') === 'caregiver' || params.get('mode') === 'caregiver') return false;
-        if (window.location.port === '3001' || window.location.pathname.startsWith('/caregiver')) return false;
-        const sessionView = sessionStorage.getItem('beeyou_active_device_view');
-        if (sessionView === 'caregiver') return false;
-      }
-      const completed = localStorage.getItem('beeyou_onboarding_completed');
-      if (completed === 'true') return false;
-      const localView = localStorage.getItem('beeyou_active_device_view');
-      if (localView === 'caregiver') return false;
-      const famAccount = localStorage.getItem('beeyou_family_account');
-      if (famAccount) {
-        const parsed = JSON.parse(famAccount);
-        if (parsed?.email && !parsed.isDemoAccount) return false;
-      }
-    } catch (e) {}
-    return true;
-  });
-
-  const [showPostOnboardingSpotlight, setShowPostOnboardingSpotlight] = useState<boolean>(false);
-
-  const setUserPersona = (persona: UserPersona) => {
-    setUserPersonaState(persona);
-    const mappedAge = personaToAgeGroup(persona);
-    setUserAgeGroupState(mappedAge);
-    try {
-      localStorage.setItem('beeyou_user_persona', persona);
-      localStorage.setItem('beeyou_user_age_group', mappedAge);
-    } catch (e) {}
-  };
-
-  const setUserAgeGroup = (age: UserAgeGroup) => {
-    setUserAgeGroupState(age);
-    const mappedPersona = normalizePersona(age);
-    setUserPersonaState(mappedPersona);
-    try {
-      localStorage.setItem('beeyou_user_age_group', age);
-      localStorage.setItem('beeyou_user_persona', mappedPersona);
-    } catch (e) {}
-  };
-
-  const normalizeFeatures = (updates: Partial<EnabledFeatures>, base?: EnabledFeatures): EnabledFeatures => {
-    const next = { ...(base || enabledFeatures), ...updates };
-    if (updates.aac !== undefined) next.aacCommunication = updates.aac;
-    if (updates.aacCommunication !== undefined) next.aac = updates.aacCommunication;
-    if (updates.routines !== undefined) next.firstThenSchedules = updates.routines;
-    if (updates.firstThenSchedules !== undefined) next.routines = updates.firstThenSchedules;
-    if (updates.caregiverMessaging !== undefined) next.emergencyAlertSOS = updates.caregiverMessaging;
-    if (updates.emergencyAlertSOS !== undefined) next.caregiverMessaging = updates.emergencyAlertSOS;
-    if (updates.sensoryTools !== undefined) next.sensoryBreathingPacer = updates.sensoryTools;
-    if (updates.sensoryBreathingPacer !== undefined) next.sensoryTools = updates.sensoryBreathingPacer;
-    return next;
-  };
-
-  const updateEnabledFeatures = (updates: Partial<EnabledFeatures>) => {
-    const wasAacActive =
-      enabledFeatures?.aacCommunication !== false &&
-      enabledFeatures?.aac !== false &&
-      settings.features?.aacCommunication !== false &&
-      settings.features?.aac !== false;
-
-    const nextFeatures = normalizeFeatures(updates, enabledFeatures);
-    const willAacBeActive =
-      nextFeatures?.aacCommunication !== false &&
-      nextFeatures?.aac !== false;
-
-    setEnabledFeatures((prev) => {
-      const next = normalizeFeatures(updates, prev);
-      try {
-        localStorage.setItem('beeyou_enabled_features', JSON.stringify(next));
-      } catch (e) {}
-      return next;
-    });
-    setSettings((prev) => ({
-      ...prev,
-      features: normalizeFeatures(updates, prev.features),
-    }));
-
-    // When activating AAC from a disabled state, display loading screen until voices are prepared
-    if (!wasAacActive && willAacBeActive) {
-      const p = settings.voicePersona || 'system';
-      const l = settings.language || 'en';
-      if (p !== 'system' && !isVoicePackLoaded(p, l)) {
-        triggerVoicePreload(p, l, true);
-      }
-    }
-  };
-
-  const toggleFeature = (key: keyof EnabledFeatures) => {
-    updateEnabledFeatures({ [key]: !enabledFeatures[key] });
-  };
-
-  const reopenOnboarding = () => {
-    setShowOnboardingModal(true);
-  };
-
-  // 1. Subscription Hook
+  // 2. Subscription Hook
   const subscriptionState = useSubscriptionState();
 
-  // Basic tier safeguard: Ensure basic users are strictly set to the default free voice ('system')
-  useEffect(() => {
-    if (!subscriptionState.isPremium && settings.voicePersona && settings.voicePersona !== 'system') {
-      setSettings((prev) => ({ ...prev, voicePersona: 'system' }));
-    }
-  }, [subscriptionState.isPremium, settings.voicePersona]);
-
-  const [voiceLoadingState, setVoiceLoadingState] = useState<{
-    isOpen: boolean;
-    persona: string;
-    language: string;
-  }>({
-    isOpen: false,
-    persona: 'system',
-    language: 'en',
+  // 3. Profile & Settings Hook
+  const profileSettings = useAppProfileSettings({
+    isPremium: subscriptionState.isPremium,
+    triggerUpgrade: subscriptionState.triggerUpgrade,
   });
 
-  const triggerVoicePreload = useCallback(async (persona?: string, lang?: string, force = false) => {
-    const targetPersona = !subscriptionState.isPremium ? 'system' : (persona || settings.voicePersona || 'system');
-    const p = targetPersona;
-    const l = lang || settings.language || 'en';
-    if (p === 'system') {
-      // System native voice runs 100% on-device via Web Speech API, zero download required
-      return;
-    }
+  // 4. Adaptability & Onboarding State Hook
+  const adaptability = useAppAdaptabilityState({
+    initialRole,
+    settings: profileSettings.settings,
+    setSettings: profileSettings.setSettings,
+    triggerVoicePreload: profileSettings.triggerVoicePreload,
+  });
 
-    const aacActive =
-      enabledFeatures?.aacCommunication !== false &&
-      enabledFeatures?.aac !== false &&
-      settings.features?.aacCommunication !== false &&
-      settings.features?.aac !== false;
-
-    // If AAC is not enabled, skip voice preloading unless explicitly forced by activating AAC
-    if (!aacActive && !force) {
-      return;
-    }
-
-    setVoiceLoadingState({
-      isOpen: true,
-      persona: p,
-      language: l,
-    });
-  }, [settings.voicePersona, settings.language, settings.features, enabledFeatures, subscriptionState.isPremium]);
-
-  const updateSettings = (newSettings: Partial<AppSettings>) => {
-    if (newSettings.pin) {
-      saveSecureCaregiverPin(newSettings.pin).catch(() => {});
-    }
-
-    // Basic tier restriction: Only the default system voice is available to use for basic users
-    if (!subscriptionState.isPremium && newSettings.voicePersona && newSettings.voicePersona !== 'system') {
-      newSettings.voicePersona = 'system';
-      subscriptionState.triggerUpgrade('Piper on-device neural voices are a BeeYou Plus feature! Start your 15-day free trial.');
-    }
-
-    // Basic tier restriction: Only the primary default installed device voice is available for basic users
-    if (!subscriptionState.isPremium && newSettings.selectedVoiceURI) {
-      newSettings.selectedVoiceURI = '';
-      subscriptionState.triggerUpgrade('Selecting alternate device voices is a BeeYou Plus feature! Start your 15-day free trial.');
-    }
-
-    if (newSettings.language) {
-      setLanguage(newSettings.language).catch(() => {});
-
-      // Automatically switch to dedicated default voice for new language if persona is not explicitly specified
-      if (!newSettings.voicePersona && newSettings.language !== settings.language) {
-        const currentVoice = getVoicePersonaById(settings.voicePersona);
-        const newNormLang = newSettings.language.toLowerCase().split(/[-_]/)[0];
-        const currentVoiceLang = (currentVoice.language || 'en').toLowerCase().split(/[-_]/)[0];
-
-        // If the current persona is not dedicated to the new language, auto-switch to new language default for premium users
-        if (subscriptionState.isPremium && currentVoice.id !== 'system' && currentVoiceLang !== newNormLang) {
-          newSettings.voicePersona = getDefaultVoicePersonaForLanguage(newSettings.language);
-        }
-      }
-    }
-
-    const wasAacActive =
-      enabledFeatures?.aacCommunication !== false &&
-      enabledFeatures?.aac !== false &&
-      settings.features?.aacCommunication !== false &&
-      settings.features?.aac !== false;
-
-    const willAacBeActive = newSettings.features
-      ? (newSettings.features.aacCommunication !== false && newSettings.features.aac !== false)
-      : wasAacActive;
-
-    const isActivatingAac = !wasAacActive && willAacBeActive;
-
-    if (newSettings.voicePersona || newSettings.language || isActivatingAac) {
-      const p = newSettings.voicePersona || settings.voicePersona || 'system';
-      const l = newSettings.language || settings.language || 'en';
-      const pObj = getVoicePersonaById(p);
-      if (p !== 'system' && pObj.piperVoice && willAacBeActive) {
-        if (!isVoicePackLoaded(p, l) || isActivatingAac || (newSettings.voicePersona && newSettings.voicePersona !== settings.voicePersona)) {
-          triggerVoicePreload(p, l, true);
-        } else {
-          // Warm up target voice in memory eagerly upon selection
-          preloadPiperVoice(p, l).catch(() => {});
-        }
-      }
-    }
-    setSettings((prev) => ({ ...prev, ...newSettings }));
-  };
-
-
-  // 2. Speech Engine Hook
+  // 5. Speech Engine Hook
   const speechEngine = useSpeechEngine({
-    settings,
+    settings: profileSettings.settings,
     isPremium: subscriptionState.isPremium,
   });
 
-  // 3. Gamification Hook
+  // 6. Gamification Hook
   const gamification = useGamificationState({
-    childName: childProfile.name,
+    childName: profileSettings.childProfile.name,
     isPremium: subscriptionState.isPremium,
-    soundEffects: settings.soundEffects,
+    soundEffects: profileSettings.settings.soundEffects,
     triggerUpgrade: subscriptionState.triggerUpgrade,
     speak: speechEngine.speak,
   });
 
-  // 4. Routines & Schedule Hook
+  // 7. Routines & Schedule Hook
   const routinesSchedule = useRoutinesSchedule({
-    soundEffects: settings.soundEffects,
+    soundEffects: profileSettings.settings.soundEffects,
     isPremium: subscriptionState.isPremium,
     triggerUpgrade: subscriptionState.triggerUpgrade,
     onRoutineCompleted: (routine) => {
@@ -933,76 +101,76 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     },
   });
 
-  // 5. AAC Communication Hook
+  // 8. AAC Communication Hook
   const aacComm = useAacCommunication({
-    language: settings.language,
-    soundEffects: settings.soundEffects,
-    autoSpeakSentence: settings.autoSpeakSentence,
-    childName: childProfile.name,
+    language: profileSettings.settings.language,
+    soundEffects: profileSettings.settings.soundEffects,
+    autoSpeakSentence: profileSettings.settings.autoSpeakSentence,
+    childName: profileSettings.childProfile.name,
     currentMood: gamification.currentMood,
     speak: speechEngine.speak,
   });
 
-  // 6. Sensory & Regulation Tools Hook
+  // 9. Sensory & Regulation Tools Hook
   const sensoryTools = useSensoryToolsState({
-    childName: childProfile.name,
-    soundEffects: settings.soundEffects,
+    childName: profileSettings.childProfile.name,
+    soundEffects: profileSettings.settings.soundEffects,
   });
 
-  // 7. Custom Dashboard Tools & Help Alerts Hook
+  // 10. Custom Dashboard Tools & Help Alerts Hook
   const customTools = useCustomToolsState({
-    userAgeGroup,
-    soundEffects: settings.soundEffects,
+    userAgeGroup: adaptability.userAgeGroup,
+    soundEffects: profileSettings.settings.soundEffects,
   });
 
-  // 8. Medication Reminders Hook
+  // 11. Medication Reminders Hook
   const medication = useMedicationState({
     isPremium: subscriptionState.isPremium,
-    soundEffects: settings.soundEffects,
+    soundEffects: profileSettings.settings.soundEffects,
     triggerUpgrade: subscriptionState.triggerUpgrade,
     awardStars: gamification.awardStars,
     announce: speechEngine.announce,
   });
 
-  // 9. Mood Journal Hook
+  // 12. Mood Journal Hook
   const moodJournal = useMoodJournalState({
-    soundEffects: settings.soundEffects,
+    soundEffects: profileSettings.settings.soundEffects,
     announce: speechEngine.announce,
   });
 
-  // 10. Cycle Tracker Hook
+  // 13. Cycle Tracker Hook
   const cycleTracker = useCycleTrackerState({
-    soundEffects: settings.soundEffects,
+    soundEffects: profileSettings.settings.soundEffects,
     announce: speechEngine.announce,
   });
 
-  // 11. Daily Recollections Hook
+  // 14. Daily Recollections Hook
   const recollections = useRecollectionsState({
-    soundEffects: settings.soundEffects,
-    childName: childProfile.name,
+    soundEffects: profileSettings.settings.soundEffects,
+    childName: profileSettings.childProfile.name,
     recordEmotion: gamification.recordEmotion,
     awardStars: gamification.awardStars,
     speak: speechEngine.speak,
   });
 
-  // 12. Themes Hook
+  // 15. Themes Hook
   const themeState = useThemeState({
     isPremium: subscriptionState.isPremium,
     stars: gamification.earnedStickers.length,
-    soundEffects: settings.soundEffects,
-    spokenAnnouncements: !!settings.spokenAnnouncements,
+    soundEffects: profileSettings.settings.soundEffects,
+    spokenAnnouncements: !!profileSettings.settings.spokenAnnouncements,
     triggerUpgrade: subscriptionState.triggerUpgrade,
     deductStars: (amount: number) => gamification.awardStars(-amount),
     speak: speechEngine.speak,
   });
 
-  // 13. Family Cloud Sync Hook
+  // 16. Family Cloud Sync Hook
   const familyCloudSync = useFamilyCloudSync({
-    userRole,
-    isParentMode,
-    childName: childProfile.name,
+    userRole: adaptability.userRole,
+    isParentMode: nav.isParentMode,
+    childName: profileSettings.childProfile.name,
     currentMood: gamification.currentMood,
-    childView,
+    childView: nav.childView,
     stars: gamification.earnedStickers.length,
     habitsCompletedToday: gamification.habits.filter((h) => h.completedToday).length,
     totalHabits: gamification.habits.length,
@@ -1021,15 +189,15 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
 
   // Keep haptics enabled status in sync with user settings
   useEffect(() => {
-    setHapticsEnabled(settings.hapticsEnabled ?? false);
-  }, [settings.hapticsEnabled]);
+    setHapticsEnabled(profileSettings.settings.hapticsEnabled ?? false);
+  }, [profileSettings.settings.hapticsEnabled]);
 
   // Root Storage Persistence Effect
   useEffect(() => {
     try {
       // Data Minimization: strip PIN and credentials before saving to unencrypted localStorage
-      const { pin: _pin, ...safeSettings } = settings;
-      const safeChildProfile = { ...childProfile, pin: undefined };
+      const { pin: _pin, ...safeSettings } = profileSettings.settings;
+      const safeChildProfile = { ...profileSettings.childProfile, pin: undefined };
 
       const stateToSave = {
         aacItems: aacComm.aacItems,
@@ -1053,24 +221,24 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
         socialStories: gamification.socialStories,
         skills: gamification.skills,
         habits: gamification.habits,
-        childName: childProfile.name,
+        childName: profileSettings.childProfile.name,
       });
 
       syncChildStatusToCaregiver({
-        childName: childProfile.name,
+        childName: profileSettings.childProfile.name,
         currentMood: gamification.currentMood,
         habitsCompletedToday: gamification.habits.filter((h) => h.completedToday).length,
         totalHabits: gamification.habits.length,
         currentActivity: `In ${
-          childView === 'my-day'
+          nav.childView === 'my-day'
             ? 'Visual Schedule'
-            : childView === 'aac'
+            : nav.childView === 'aac'
             ? 'AAC Speech Board'
-            : childView === 'skills'
+            : nav.childView === 'skills'
             ? 'Life Skills'
-            : childView === 'adventures'
+            : nav.childView === 'adventures'
             ? 'Life Adventures'
-            : childView === 'feelings'
+            : nav.childView === 'feelings'
             ? 'Feelings Check-in'
             : 'BeeYou'
         }`,
@@ -1092,20 +260,17 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     gamification.emotionHistory,
     gamification.currentMood,
     gamification.earnedStickers.length,
-    childProfile,
-    settings,
-    childView,
+    profileSettings.childProfile,
+    profileSettings.settings,
+    nav.childView,
     speechEngine.isOffline,
   ]);
 
-  // Profile Backup & Restore Functions
-  const exportProfileBackup = (): BeeYouBackupData => {
-    const backup: BeeYouBackupData = {
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      app: 'BeeYou',
-      childProfile,
-      settings,
+  // Profile Backup & Restore Callbacks
+  const handleExportProfileBackup = useCallback(() => {
+    return exportProfileBackup({
+      childProfile: profileSettings.childProfile,
+      settings: profileSettings.settings,
       aacItems: aacComm.aacItems,
       quickPhrases: aacComm.quickPhrases,
       routines: routinesSchedule.routines,
@@ -1116,111 +281,113 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       dailyRecollections: recollections.dailyRecollections,
       medications: medication.medications,
       cycleSettings: cycleTracker.cycleSettings,
-      userAgeGroup,
-      enabledFeatures,
+      userAgeGroup: adaptability.userAgeGroup,
+      enabledFeatures: adaptability.enabledFeatures,
       activeThemeId: themeState.activeTheme?.id || 'classic',
-    };
+      soundEffects: profileSettings.settings.soundEffects,
+    });
+  }, [
+    profileSettings.childProfile,
+    profileSettings.settings,
+    aacComm.aacItems,
+    aacComm.quickPhrases,
+    routinesSchedule.routines,
+    gamification.adventures,
+    gamification.skills,
+    gamification.habits,
+    gamification.socialStories,
+    recollections.dailyRecollections,
+    medication.medications,
+    cycleTracker.cycleSettings,
+    adaptability.userAgeGroup,
+    adaptability.enabledFeatures,
+    themeState.activeTheme?.id,
+  ]);
 
-    try {
-      const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(backup, null, 2))}`;
-      const downloadAnchor = document.createElement('a');
-      downloadAnchor.setAttribute('href', jsonString);
-      const safeName = (childProfile.name || 'beeyou').toLowerCase().replace(/[^a-z0-9]/g, '-');
-      const dateStr = new Date().toISOString().split('T')[0];
-      downloadAnchor.setAttribute('download', `beeyou-backup-${safeName}-${dateStr}.json`);
-      document.body.appendChild(downloadAnchor);
-      downloadAnchor.click();
-      downloadAnchor.remove();
-      if (settings.soundEffects) playChime('complete');
-    } catch (e) {
-      console.error('Export download error', e);
-    }
+  const handleImportProfileBackup = useCallback((importedJson: string | object) => {
+    return importProfileBackup(
+      importedJson,
+      {
+        setChildProfile: profileSettings.setChildProfile,
+        setSettings: profileSettings.setSettings,
+        setAacItems: aacComm.setAacItems,
+        setQuickPhrases: aacComm.setQuickPhrases,
+        setRoutines: routinesSchedule.setRoutines,
+        setAdventures: gamification.setAdventures,
+        setSkills: gamification.setSkills,
+        setHabits: gamification.setHabits,
+        setSocialStories: gamification.setSocialStories,
+        setDailyRecollections: recollections.setDailyRecollections,
+        setMedications: medication.setMedications,
+        setCycleSettings: cycleTracker.setCycleSettings,
+        setUserAgeGroup: adaptability.setUserAgeGroup,
+        updateEnabledFeatures: adaptability.updateEnabledFeatures,
+        setTheme: themeState.setTheme,
+      },
+      profileSettings.settings.soundEffects
+    );
+  }, [
+    profileSettings.setChildProfile,
+    profileSettings.setSettings,
+    profileSettings.settings.soundEffects,
+    aacComm.setAacItems,
+    aacComm.setQuickPhrases,
+    routinesSchedule.setRoutines,
+    gamification.setAdventures,
+    gamification.setSkills,
+    gamification.setHabits,
+    gamification.setSocialStories,
+    recollections.setDailyRecollections,
+    medication.setMedications,
+    cycleTracker.setCycleSettings,
+    adaptability.setUserAgeGroup,
+    adaptability.updateEnabledFeatures,
+    themeState.setTheme,
+  ]);
 
-    return backup;
-  };
-
-  const importProfileBackup = (importedJson: string | object): { success: boolean; message: string } => {
-    try {
-      const data: any = typeof importedJson === 'string' ? JSON.parse(importedJson) : importedJson;
-      if (!data || typeof data !== 'object') {
-        return { success: false, message: 'Invalid backup file format.' };
-      }
-
-      if (data.childProfile) setChildProfile(data.childProfile);
-      if (data.settings) setSettings(data.settings);
-      if (Array.isArray(data.aacItems) && data.aacItems.length > 0) aacComm.setAacItems(data.aacItems);
-      if (Array.isArray(data.quickPhrases)) aacComm.setQuickPhrases(data.quickPhrases);
-      if (Array.isArray(data.routines) && data.routines.length > 0) routinesSchedule.setRoutines(data.routines);
-      if (Array.isArray(data.adventures)) gamification.setAdventures(data.adventures);
-      if (Array.isArray(data.skills)) gamification.setSkills(data.skills);
-      if (Array.isArray(data.habits)) gamification.setHabits(data.habits);
-      if (Array.isArray(data.socialStories)) gamification.setSocialStories(data.socialStories);
-      if (Array.isArray(data.dailyRecollections)) recollections.setDailyRecollections(data.dailyRecollections);
-      if (Array.isArray(data.medications)) medication.setMedications(data.medications);
-      if (data.cycleSettings) cycleTracker.setCycleSettings(data.cycleSettings);
-      if (data.userAgeGroup) setUserAgeGroup(data.userAgeGroup);
-      if (data.enabledFeatures) updateEnabledFeatures(data.enabledFeatures);
-      if (data.activeThemeId) themeState.setTheme(data.activeThemeId);
-
-      if (settings.soundEffects) playChime('complete');
-      return {
-        success: true,
-        message: `Successfully restored profile backup for ${data.childProfile?.name || 'child'}!`,
-      };
-    } catch (err: any) {
-      return { success: false, message: `Failed to restore: ${err.message || 'Unknown error'}` };
-    }
-  };
-
-  const resetToDefaults = async () => {
-    try {
-      await wipeDeviceStorage();
-    } catch {}
-    if (settings.soundEffects) playChime('clear');
-    if (typeof window !== 'undefined') {
-      window.location.reload();
-    }
-  };
+  const handleResetToDefaults = useCallback(() => {
+    return resetToDefaults(profileSettings.settings.soundEffects);
+  }, [profileSettings.settings.soundEffects]);
 
   const contextValue: AppContextType = {
     // Navigation & Views
-    childView,
-    setChildView,
-    activeAdventureId,
-    setActiveAdventureId,
-    activeSkillId,
-    setActiveSkillId,
-    activeStoryId,
-    setActiveStoryId,
-    isParentMode,
-    setIsParentMode,
-    showPinModal,
-    setShowPinModal,
-    showQuickPhrasesDrawer,
-    setShowQuickPhrasesDrawer,
-    showCopingToolkit,
-    setShowCopingToolkit,
-    copingToolkitTab,
-    setCopingToolkitTab,
-    openCopingToolkit,
-    showPlansChangedModal: routinesSchedule.showPlansChangedModal,
-    setShowPlansChangedModal: routinesSchedule.setShowPlansChangedModal,
-    showMorningBrief: routinesSchedule.showMorningBrief,
-    setShowMorningBrief: routinesSchedule.setShowMorningBrief,
-    showCaregiverModal: familyCloudSync.showCaregiverModal,
-    setShowCaregiverModal: familyCloudSync.setShowCaregiverModal,
-    showCaregiverAlertModal: familyCloudSync.showCaregiverAlertModal,
-    setShowCaregiverAlertModal: familyCloudSync.setShowCaregiverAlertModal,
-    showFamilyAuthModal: familyCloudSync.showFamilyAuthModal,
-    setShowFamilyAuthModal: familyCloudSync.setShowFamilyAuthModal,
-    showEmailVerificationModal: familyCloudSync.showEmailVerificationModal,
-    setShowEmailVerificationModal: familyCloudSync.setShowEmailVerificationModal,
-    showAboutMeModal,
-    setShowAboutMeModal,
+    childView: nav.childView,
+    setChildView: nav.setChildView,
+    activeAdventureId: nav.activeAdventureId,
+    setActiveAdventureId: nav.setActiveAdventureId,
+    activeSkillId: nav.activeSkillId,
+    setActiveSkillId: nav.setActiveSkillId,
+    activeStoryId: nav.activeStoryId,
+    setActiveStoryId: nav.setActiveStoryId,
+    isParentMode: nav.isParentMode,
+    setIsParentMode: nav.setIsParentMode,
+    showPinModal: nav.showPinModal,
+    setShowPinModal: nav.setShowPinModal,
+    showQuickPhrasesDrawer: nav.showQuickPhrasesDrawer,
+    setShowQuickPhrasesDrawer: nav.setShowQuickPhrasesDrawer,
+    showCopingToolkit: nav.showCopingToolkit,
+    setShowCopingToolkit: nav.setShowCopingToolkit,
+    copingToolkitTab: nav.copingToolkitTab,
+    setCopingToolkitTab: nav.setCopingToolkitTab,
+    openCopingToolkit: nav.openCopingToolkit,
+    showPlansChangedModal: nav.showPlansChangedModal,
+    setShowPlansChangedModal: nav.setShowPlansChangedModal,
+    showMorningBrief: nav.showMorningBrief,
+    setShowMorningBrief: nav.setShowMorningBrief,
+    showCaregiverModal: nav.showCaregiverModal,
+    setShowCaregiverModal: nav.setShowCaregiverModal,
+    showCaregiverAlertModal: nav.showCaregiverAlertModal,
+    setShowCaregiverAlertModal: nav.setShowCaregiverAlertModal,
+    showFamilyAuthModal: nav.showFamilyAuthModal,
+    setShowFamilyAuthModal: nav.setShowFamilyAuthModal,
+    showEmailVerificationModal: nav.showEmailVerificationModal,
+    setShowEmailVerificationModal: nav.setShowEmailVerificationModal,
+    showAboutMeModal: nav.showAboutMeModal,
+    setShowAboutMeModal: nav.setShowAboutMeModal,
     incomingCaregiverMessage: familyCloudSync.incomingCaregiverMessage,
     dismissIncomingCaregiverMessage: familyCloudSync.dismissIncomingCaregiverMessage,
-    activeContextTopic,
-    setActiveContextTopic,
+    activeContextTopic: nav.activeContextTopic,
+    setActiveContextTopic: nav.setActiveContextTopic,
 
     // Real-time Caregiver Connection & Cross-Device Sync
     connectionStatus: familyCloudSync.connectionStatus,
@@ -1314,12 +481,12 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     awardStars: gamification.awardStars,
 
     // Profile & Settings
-    childProfile,
-    updateChildProfile,
-    settings,
-    updateSettings,
-    triggerVoicePreload,
-    currentLanguage,
+    childProfile: profileSettings.childProfile,
+    updateChildProfile: profileSettings.updateChildProfile,
+    settings: profileSettings.settings,
+    updateSettings: profileSettings.updateSettings,
+    triggerVoicePreload: profileSettings.triggerVoicePreload,
+    currentLanguage: profileSettings.currentLanguage,
 
     // Digital Routine Stickers & Rewards
     earnedStickers: gamification.earnedStickers,
@@ -1354,26 +521,26 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     setEditingThemeId: themeState.setEditingThemeId,
 
     // Onboarding & Multi-Age Adaptability & Role
-    userPersona,
-    setUserPersona,
-    userAgeGroup,
-    setUserAgeGroup,
-    userRole,
-    setUserRole,
+    userPersona: adaptability.userPersona,
+    setUserPersona: adaptability.setUserPersona,
+    userAgeGroup: adaptability.userAgeGroup,
+    setUserAgeGroup: adaptability.setUserAgeGroup,
+    userRole: adaptability.userRole,
+    setUserRole: adaptability.setUserRole,
     emergencyContact: familyCloudSync.emergencyContact,
     setEmergencyContact: familyCloudSync.setEmergencyContact,
     caregiverPermissions: familyCloudSync.caregiverPermissions,
     updateCaregiverPermissions: familyCloudSync.updateCaregiverPermissions,
     linkedDeviceCode: familyCloudSync.linkedDeviceCode,
     setLinkedDeviceCode: familyCloudSync.setLinkedDeviceCode,
-    enabledFeatures,
-    updateEnabledFeatures,
-    toggleFeature,
-    showOnboardingModal,
-    setShowOnboardingModal,
-    reopenOnboarding,
-    showPostOnboardingSpotlight,
-    setShowPostOnboardingSpotlight,
+    enabledFeatures: adaptability.enabledFeatures,
+    updateEnabledFeatures: adaptability.updateEnabledFeatures,
+    toggleFeature: adaptability.toggleFeature,
+    showOnboardingModal: adaptability.showOnboardingModal,
+    setShowOnboardingModal: adaptability.setShowOnboardingModal,
+    reopenOnboarding: adaptability.reopenOnboarding,
+    showPostOnboardingSpotlight: adaptability.showPostOnboardingSpotlight,
+    setShowPostOnboardingSpotlight: adaptability.setShowPostOnboardingSpotlight,
 
     // Medication Reminders & Health Supply
     medications: medication.medications,
@@ -1512,30 +679,30 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     setShowEditCalmModal: customTools.setShowEditCalmModal,
 
     // Printable Schedules & Scrapbook
-    showPrintScheduleModal,
-    setShowPrintScheduleModal,
-    printScheduleConfig,
-    openPrintSchedule,
+    showPrintScheduleModal: nav.showPrintScheduleModal,
+    setShowPrintScheduleModal: nav.setShowPrintScheduleModal,
+    printScheduleConfig: nav.printScheduleConfig,
+    openPrintSchedule: nav.openPrintSchedule,
 
     // Backup & Restore
-    exportProfileBackup,
-    importProfileBackup,
+    exportProfileBackup: handleExportProfileBackup,
+    importProfileBackup: handleImportProfileBackup,
 
     // Utilities
-    resetToDefaults,
+    resetToDefaults: handleResetToDefaults,
   };
 
   const handleVoiceLoadingComplete = useCallback(() => {
-    setVoiceLoadingState((prev) => ({ ...prev, isOpen: false }));
-  }, []);
+    profileSettings.setVoiceLoadingState((prev) => ({ ...prev, isOpen: false }));
+  }, [profileSettings.setVoiceLoadingState]);
 
   return (
     <AppContext.Provider value={contextValue}>
       {children}
       <AacVoiceLoadingScreen
-        isOpen={voiceLoadingState.isOpen}
-        persona={voiceLoadingState.persona}
-        language={voiceLoadingState.language}
+        isOpen={profileSettings.voiceLoadingState.isOpen}
+        persona={profileSettings.voiceLoadingState.persona}
+        language={profileSettings.voiceLoadingState.language}
         onComplete={handleVoiceLoadingComplete}
       />
     </AppContext.Provider>
