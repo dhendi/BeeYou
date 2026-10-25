@@ -13,7 +13,8 @@ import {
   CheckCircle2,
   RefreshCw,
   Palette,
-  ExternalLink
+  ExternalLink,
+  Package
 } from 'lucide-react';
 import { 
   AacSymbolItem, 
@@ -204,7 +205,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
       photoUrl: symbol.imageUrl,
       label: symbol.label,
       speechText: symbol.label,
-      emoji: '🖼️',
+      emoji: '',
       symbolId: symbol.id,
       symbolSource: 'mulberry',
       category: targetCat,
@@ -241,7 +242,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
       photoUrl: selectedSymbol.imageUrl,
       label: labelToUse,
       speechText: customSpeech.trim() || labelToUse,
-      emoji: '🖼️',
+      emoji: '',
       symbolId: selectedSymbol.id,
       symbolSource: selectedSymbol.source,
       category: customCategory,
@@ -304,8 +305,8 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
         {/* Header */}
         <div className="bg-gradient-to-r from-indigo-700 via-indigo-600 to-purple-700 p-4 sm:p-5 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center text-xl shrink-0">
-              🌿
+            <div className="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
+              <BookOpen className="w-5 h-5 text-white" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -335,7 +336,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                 title="Apply official Mulberry Symbols to all AAC buttons in BeeYou"
               >
                 <Star className="w-3.5 h-3.5" />
-                <span>{upgradedAll ? 'Symbols Upgraded ✓' : 'Upgrade All to Mulberry'}</span>
+                <span>{upgradedAll ? 'Symbols Upgraded' : 'Upgrade All to Mulberry'}</span>
               </button>
             )}
 
@@ -513,14 +514,14 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                     onChange={(e) => setCustomCategory(e.target.value as AACCategory)}
                     className="px-2.5 py-1 rounded-xl bg-white border border-emerald-300 font-bold text-xs text-slate-800 outline-none shadow-2xs cursor-pointer"
                   >
-                    <option value="core">⭐ Core Board</option>
-                    <option value="food">🍕 Food</option>
-                    <option value="drinks">🧃 Drinks</option>
-                    <option value="activities">🎮 Play & Fun</option>
-                    <option value="places">🏠 Places</option>
-                    <option value="people">👥 People</option>
-                    <option value="feelings">💛 Feelings</option>
-                    <option value="sensory">🎧 Sensory</option>
+                    <option value="core">Core Board</option>
+                    <option value="food">Food</option>
+                    <option value="drinks">Drinks</option>
+                    <option value="activities">Play & Fun</option>
+                    <option value="places">Places</option>
+                    <option value="people">People</option>
+                    <option value="feelings">Feelings</option>
+                    <option value="sensory">Sensory</option>
                   </select>
                 </div>
               </div>
@@ -545,7 +546,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                     {isSearching ? 'Searching Mulberry Symbols library...' : `Results (${displayedResults.length})`}
                   </span>
                   <span className="text-[11px] text-slate-500 font-medium">
-                    {quickAddMode ? '⚡ Tap any tile to add right away' : 'Tap to customize & add'}
+                    {quickAddMode ? 'Tap any tile to add right away' : 'Tap to customize & add'}
                   </span>
                 </div>
 
@@ -657,13 +658,15 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                 <div>
                   <h3 className="font-black text-sm">Pre-built Standard Button Packs</h3>
                   <p className="text-xs text-purple-800 mt-0.5">
-                    1-Tap install high-frequency vocabulary designed for clinical AAC devices.
+                    1-Tap install high-frequency vocabulary directly onto the Core AAC Board.
                   </p>
                 </div>
-                <span className="text-2xl">📦</span>
+                <div className="w-10 h-10 rounded-2xl bg-purple-100 flex items-center justify-center shrink-0">
+                  <Package className="w-5 h-5 text-purple-700" />
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
                 {INDUSTRY_AAC_PACKS.map((pack) => {
                   const isImported = importedPackId === pack.id;
                   return (
@@ -673,7 +676,9 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                     >
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-2xl p-2 rounded-2xl bg-purple-100">{pack.icon}</span>
+                          <span className="text-xs font-black px-2.5 py-1 rounded-xl bg-purple-100 text-purple-900 uppercase tracking-wider">
+                            {pack.icon}
+                          </span>
                           <span className="text-[10px] font-black uppercase tracking-wider bg-purple-100 text-purple-800 px-2 py-0.5 rounded-full">
                             {pack.badge}
                           </span>
@@ -702,28 +707,19 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                         onClick={() => {
                           if (onImportPack) {
                             onImportPack(pack);
-                            setImportedPackId(pack.id);
-                            playChime('complete');
-                            setTimeout(() => setImportedPackId(null), 3000);
                           }
+                          setImportedPackId(pack.id);
+                          playChime('complete');
+                          onClose();
                         }}
-                        className={`w-full py-2 rounded-xl text-xs font-black transition cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs ${
+                        className={`w-full py-2.5 rounded-xl text-xs font-black transition cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs ${
                           isImported
                             ? 'bg-emerald-600 text-white'
                             : 'bg-purple-600 hover:bg-purple-700 text-white'
                         }`}
                       >
-                        {isImported ? (
-                          <>
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Installed to Board!</span>
-                          </>
-                        ) : (
-                          <>
-                            <Star className="w-3.5 h-3.5" />
-                            <span>Install Pack Words</span>
-                          </>
-                        )}
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Install Pack to Core Board</span>
                       </button>
                     </div>
                   );
@@ -780,7 +776,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
               <div className="p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-emerald-950 space-y-2">
                 <div className="flex items-center justify-between">
                   <h4 className="font-black text-sm text-emerald-900 flex items-center gap-1.5">
-                    <span>🌿 Mulberry Symbols Attribution</span>
+                    <span>Mulberry Symbols Attribution</span>
                   </h4>
                   <span className="text-[10px] font-black bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full">
                     CC BY-SA License
@@ -960,15 +956,15 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                       onChange={(e) => setCustomCategory(e.target.value as any)}
                       className="w-full px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-xs outline-none"
                     >
-                      <option value="core">Core Words ⭐</option>
-                      <option value="food">Food 🍕</option>
-                      <option value="drinks">Drinks 🧃</option>
-                      <option value="activities">Play & Fun 🎮</option>
-                      <option value="feelings">Feelings 💛</option>
-                      <option value="sensory">Sensory 🎧</option>
-                      <option value="places">Places 🏠</option>
-                      <option value="people">People 👥</option>
-                      <option value="actions">Actions 🏃</option>
+                      <option value="core">Core Words</option>
+                      <option value="food">Food</option>
+                      <option value="drinks">Drinks</option>
+                      <option value="activities">Play & Fun</option>
+                      <option value="feelings">Feelings</option>
+                      <option value="sensory">Sensory</option>
+                      <option value="places">Places</option>
+                      <option value="people">People</option>
+                      <option value="actions">Actions</option>
                     </select>
                   </div>
                 </div>
@@ -1007,7 +1003,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                   : 'bg-slate-200 hover:bg-slate-300 text-slate-700'
               }`}
             >
-              {addedIds.size > 0 ? '✓ Done / View on AAC Board' : 'Close'}
+              {addedIds.size > 0 ? 'Done / View on AAC Board' : 'Close'}
             </button>
             
             {selectedSymbol && (

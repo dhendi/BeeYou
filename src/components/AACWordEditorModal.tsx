@@ -49,6 +49,7 @@ interface AACWordEditorModalProps {
   onDelete?: (id: string) => void;
   defaultCategory?: AACCategory | 'all';
   existingItems?: AACItem[];
+  onImportPack?: (pack: any) => void;
 }
 
 const CATEGORY_OPTIONS: { id: AACCategory; label: string; iconSrc: string }[] = [
@@ -150,6 +151,7 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
   onDelete,
   defaultCategory,
   existingItems = [],
+  onImportPack,
 }) => {
   const { settings, isPremium } = useApp();
   const [label, setLabel] = useState('');
@@ -1359,6 +1361,13 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
           onSelectSymbol={handleSelectSymbol}
           initialSearch={label}
           activeCategory={category}
+          onImportPack={(pack) => {
+            if (onImportPack) {
+              onImportPack(pack);
+            }
+            setShowSymbolPicker(false);
+            onClose();
+          }}
         />
       )}
     </div>,

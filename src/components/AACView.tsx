@@ -345,9 +345,9 @@ export const AACView: React.FC = () => {
             return stage1Items.length >= 4 ? stage1Items : filteredItems.slice(0, 4);
           }
           if (gridStage === 2) {
-            // Stage 2: 12 motor planning expansion words
+            // Stage 2: 12 motor planning expansion words plus custom/pack words
             const stage2Ids = ['want', 'more', 'go', 'like', 'stop', 'help', 'yes', 'no', 'me', 'you', 'eat', 'play'];
-            const stage2Items = filteredItems.filter((i) => stage2Ids.includes(i.id.toLowerCase()));
+            const stage2Items = filteredItems.filter((i) => stage2Ids.includes(i.id.toLowerCase()) || i.isCustom);
             return stage2Items.length >= 8 ? stage2Items : filteredItems.slice(0, 12);
           }
         }
@@ -739,6 +739,26 @@ export const AACView: React.FC = () => {
             onDelete={(id) => {
               deleteAacItem(id);
             }}
+            onImportPack={(pack) => {
+              const corePackItems = pack.items.map((it: any) => ({
+                ...it,
+                category: 'core' as AACCategory,
+                isFavorite: true,
+              }));
+              importAacPack(corePackItems);
+              const phrases = pack.items.map((it: any) => it.speechText || it.label).filter(Boolean);
+              if (phrases.length > 0) {
+                prewarmPhrases(phrases, effectivePersona, settings?.language || 'en');
+              }
+              setActiveCategory('core');
+              setSearchQuery('');
+              setGridStage(3);
+              try {
+                localStorage.setItem(STORAGE_KEYS.GRID_STAGE, '3');
+              } catch {}
+              setShowWordEditor(false);
+              setEditingItem(null);
+            }}
           />
         </React.Suspense>
       )}
@@ -770,11 +790,23 @@ export const AACView: React.FC = () => {
               }
             }}
             onImportPack={(pack) => {
-              importAacPack(pack.items);
+              const corePackItems = pack.items.map((it: any) => ({
+                ...it,
+                category: 'core' as AACCategory,
+                isFavorite: true,
+              }));
+              importAacPack(corePackItems);
               const phrases = pack.items.map((it: any) => it.speechText || it.label).filter(Boolean);
               if (phrases.length > 0) {
                 prewarmPhrases(phrases, effectivePersona, settings?.language || 'en');
               }
+              setActiveCategory('core');
+              setSearchQuery('');
+              setGridStage(3);
+              try {
+                localStorage.setItem(STORAGE_KEYS.GRID_STAGE, '3');
+              } catch {}
+              setShowSymbolPicker(false);
             }}
             onUpgradeAll={upgradeAllAacToClinicalSymbols}
           />

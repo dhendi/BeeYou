@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { AACItem, QuickPhrase, FavoriteSentence } from '../types';
+import { AACItem, QuickPhrase, FavoriteSentence, AACCategory } from '../types';
 import {
   DEFAULT_AAC_ITEMS,
   DEFAULT_QUICK_PHRASES,
@@ -338,27 +338,53 @@ export function useAacCommunication({
 
   const importAacPack = (items: Array<Omit<AACItem, 'id' | 'motorIndex'>>) => {
     setAacItems((prev) => {
-      const existingLabels = new Set(prev.map((i) => i.label.toLowerCase()));
-      const newItems: AACItem[] = [];
+      const existingLabelMap = new Map<string, AACItem>();
+      prev.forEach((item) => {
+        existingLabelMap.set(item.label.toLowerCase().trim(), item);
+      });
+
+      const newItemsToAdd: AACItem[] = [];
       let nextIndex = prev.length;
 
       for (const item of items) {
-        if (!existingLabels.has(item.label.toLowerCase())) {
-          newItems.push({
+        const key = item.label.toLowerCase().trim();
+        const existing = existingLabelMap.get(key);
+        if (!existing) {
+          const newItem: AACItem = {
             id: `aac-pack-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
             label: item.label,
             speechText: item.speechText || item.label,
             emoji: item.emoji || '',
             photoUrl: item.photoUrl,
-            category: item.category,
-            colorType: item.colorType,
+            category: 'core',
+            colorType: item.colorType || 'noun',
             motorIndex: nextIndex++,
             isCustom: true,
-          });
-          existingLabels.add(item.label.toLowerCase());
+            isFavorite: true,
+          };
+          newItemsToAdd.push(newItem);
+          existingLabelMap.set(key, newItem);
         }
       }
-      return [...prev, ...newItems];
+
+      const updatedPrev = prev.map((item) => {
+        const matchingPackItem = items.find(
+          (p) => p.label.toLowerCase().trim() === item.label.toLowerCase().trim()
+        );
+        if (matchingPackItem) {
+          return {
+            ...item,
+            category: 'core' as AACCategory,
+            isFavorite: true,
+            photoUrl: matchingPackItem.photoUrl || item.photoUrl,
+            speechText: matchingPackItem.speechText || item.speechText || item.label,
+            colorType: matchingPackItem.colorType || item.colorType,
+          };
+        }
+        return item;
+      });
+
+      return [...updatedPrev, ...newItemsToAdd];
     });
     if (soundEffects) playChime('complete');
   };
