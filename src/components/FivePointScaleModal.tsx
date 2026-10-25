@@ -9,9 +9,7 @@ export const FivePointScaleModal: React.FC = () => {
     showFivePointModal,
     setShowFivePointModal,
     fivePointSettings,
-    setShowCopingToolkit,
-    activateEmergencyMode,
-    speak,
+
     announce,
     activeTheme,
   } = useApp();
@@ -35,19 +33,6 @@ export const FivePointScaleModal: React.FC = () => {
     const levelCfg = fivePointSettings.levels.find((l) => l.level === level);
     if (levelCfg) {
       announce(`You are at level ${level}. ${levelCfg.label}. ${levelCfg.bodyFeelings}`);
-    }
-  };
-
-  const handleAction = (action: { label: string; emoji: string }, level: number) => {
-    playChime('breathe');
-    if (action.label.includes('Coping Toolkit')) {
-      setShowFivePointModal(false);
-      setShowCopingToolkit(true);
-    } else if (action.label.includes('Emergency')) {
-      setShowFivePointModal(false);
-      activateEmergencyMode();
-    } else {
-      announce(action.label);
     }
   };
 
@@ -194,27 +179,6 @@ export const FivePointScaleModal: React.FC = () => {
           );
         })}
 
-        {/* Coping actions for selected level */}
-        {selectedCfg && (
-          <div className="rounded-3xl bg-slate-900 p-5 space-y-3 animate-in fade-in" role="region" aria-label={`Coping strategies for Level ${selectedCfg.level}`}>
-            <p className="text-xs font-black uppercase tracking-widest text-slate-400">
-              Helpful right now at Level {selectedCfg.level} ({selectedCfg.label}):
-            </p>
-            {selectedCfg.actions.map((action, idx) => {
-              return (
-                <button
-                  key={idx}
-                  type="button"
-                  aria-label={`Strategy: ${action.label}`}
-                  onClick={() => handleAction(action, selectedCfg.level)}
-                  className="w-full min-h-[48px] text-left flex items-center justify-between p-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 transition-all cursor-pointer active:scale-98 focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none"
-                >
-                  <span className="font-bold text-white text-sm flex-1">{action.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
         </div>
 
         {/* Footer with Done Button */}
