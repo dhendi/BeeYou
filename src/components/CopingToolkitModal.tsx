@@ -274,33 +274,34 @@ export const CopingToolkitModal: React.FC = () => {
             : isDinoTheme
               ? 'bg-gradient-to-r from-green-700 via-emerald-800 to-amber-900'
               : 'bg-gradient-to-r from-amber-500 via-amber-600 to-yellow-500'
-        } p-4 sm:p-5 text-white flex items-center justify-between shrink-0 shadow-xs`}>
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-xs border border-white/30 flex items-center justify-center p-1.5 shadow-2xs shrink-0">
+        } p-3.5 sm:p-5 text-white flex items-center justify-between gap-2 shrink-0 shadow-xs`}>
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-white/20 backdrop-blur-xs border border-white/30 flex items-center justify-center p-1.5 shadow-2xs shrink-0">
               {headerInfo.stickerSrc ? (
                 <img
                   src={headerInfo.stickerSrc}
                   alt={headerInfo.title}
-                  className="w-9 h-9 object-contain drop-shadow-xs select-none pointer-events-none"
+                  className="w-7 h-7 sm:w-9 sm:h-9 object-contain drop-shadow-xs select-none pointer-events-none"
                   onError={(e) => {
                     (e.currentTarget as HTMLElement).style.display = 'none';
                   }}
                 />
               ) : null}
             </div>
-            <div>
-              <h2 className="text-lg sm:text-xl font-black text-white leading-tight drop-shadow-2xs">{t(headerInfo.title)}</h2>
-              <p className="text-xs text-amber-100 font-medium">{t(headerInfo.subtitle)}</p>
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-xl font-black text-white leading-tight drop-shadow-2xs">{t(headerInfo.title)}</h2>
+              <p className="text-[11px] sm:text-xs text-amber-100 font-medium leading-snug mt-0.5">{t(headerInfo.subtitle)}</p>
             </div>
           </div>
           <button
             type="button"
+            data-compact="true"
             onClick={() => {
               playChime('tap');
               stopSoundscape();
               setShowCopingToolkit(false);
             }}
-            className={`w-10 h-10 min-w-[44px] min-h-[44px] rounded-2xl bg-white/20 hover:bg-white/30 text-white active:scale-95 transition-all cursor-pointer flex items-center justify-center backdrop-blur-xs focus-visible:ring-4 ${
+            className={`w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-white/20 hover:bg-white/30 text-white active:scale-95 transition-all cursor-pointer flex items-center justify-center backdrop-blur-xs shrink-0 focus-visible:ring-4 ${
               isFrogTheme ? 'focus-visible:ring-lime-300' : isDinoTheme ? 'focus-visible:ring-green-300' : isTurtleTheme ? 'focus-visible:ring-emerald-300' : 'focus-visible:ring-amber-300'
             } focus-visible:outline-none`}
             aria-label="Close"
@@ -311,9 +312,9 @@ export const CopingToolkitModal: React.FC = () => {
 
         {/* Tab Selector - only shown when not on sound tool */}
         {activeTab !== 'sound' && (
-          <div className={`flex border-b-2 ${
+          <div className={`grid grid-cols-2 sm:flex sm:flex-wrap border-b-2 ${
             isFrogTheme ? 'border-lime-200/80 bg-[#F4F9F1]' : isDinoTheme ? 'border-green-200/80 bg-[#F2F8F1]' : isTurtleTheme ? 'border-emerald-200/80 bg-[#EEF7F2]' : 'border-amber-200/80 bg-[#FFF9EE]'
-          } p-2 gap-2 overflow-x-auto shrink-0 scrollbar-none`}>
+          } p-2 gap-1.5 sm:gap-2 shrink-0`}>
             {[
               { id: 'breathing', label: 'Deep Breathing', stickerSrc: '/assets/stickers/breathing_cloud.webp' },
               { id: 'strategies', label: 'Calm Tools', stickerSrc: '/assets/stickers/fav_love_heart.webp' },
@@ -324,11 +325,13 @@ export const CopingToolkitModal: React.FC = () => {
               return (
                 <button
                   key={tab.id}
+                  type="button"
+                  data-compact="true"
                   onClick={() => {
                     playChime('tap');
                     selectTab(tab.id as any);
                   }}
-                  className={`py-2 px-3 sm:px-3.5 rounded-2xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0 whitespace-nowrap min-h-[44px] active:scale-95 ${
+                  className={`py-2 px-2.5 sm:px-3.5 rounded-2xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer whitespace-nowrap min-h-[38px] sm:min-h-[42px] active:scale-95 ${
                     isActive
                       ? isFrogTheme
                         ? 'bg-gradient-to-r from-lime-600 to-emerald-700 text-white shadow-sm ring-2 ring-lime-400'
@@ -349,7 +352,7 @@ export const CopingToolkitModal: React.FC = () => {
                   <img
                     src={getThemedStickerSrc(tab.stickerSrc)}
                     alt={tab.label}
-                    className="w-5 h-5 object-contain select-none pointer-events-none drop-shadow-2xs"
+                    className="w-4 h-4 sm:w-5 sm:h-5 object-contain select-none pointer-events-none drop-shadow-2xs shrink-0"
                     onError={(e) => {
                       (e.currentTarget as HTMLElement).style.display = 'none';
                     }}
@@ -362,9 +365,7 @@ export const CopingToolkitModal: React.FC = () => {
         )}
 
         {/* Tab Content */}
-        <div className={`p-4 sm:p-6 overflow-y-auto flex-1 min-h-0 flex flex-col ${
-          activeTab === 'breathing' ? 'items-center justify-center text-center' : 'items-stretch justify-start text-left'
-        }`}>
+        <div className="p-3.5 sm:p-6 overflow-y-auto flex-1 min-h-0 flex flex-col items-stretch justify-start text-left">
           {/* TAB 1: BREATHING */}
           {activeTab === 'breathing' && (
             <div className="flex flex-col items-center justify-center py-4 w-full">
@@ -421,19 +422,20 @@ export const CopingToolkitModal: React.FC = () => {
 
           {/* TAB: CALM TOOLS & COPING STRATEGIES */}
           {activeTab === 'strategies' && (
-            <div className="w-full flex flex-col gap-3.5 text-left animate-in fade-in">
-              <div className="flex items-center justify-between">
-                <div>
+            <div className="w-full flex flex-col gap-3 text-left animate-in fade-in">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
                   <h3 className="text-sm sm:text-base font-black text-[#2D241E]">{t('Calming Coping Strategies')}</h3>
-                  <p className="text-xs text-[#7A4D05] font-semibold">{t('Pick a comforting activity to regulate your nervous system')}</p>
+                  <p className="text-xs text-[#7A4D05] font-semibold leading-snug">{t('Pick a comforting activity to regulate your nervous system')}</p>
                 </div>
                 <button
                   type="button"
+                  data-compact="true"
                   onClick={() => {
                     playChime('tap');
                     setShowEditCalmModal(true);
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-black border-2 border-amber-300 flex items-center justify-center cursor-pointer shadow-2xs active:scale-95"
+                  className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-black border-2 border-amber-300 flex items-center justify-center cursor-pointer shadow-2xs active:scale-95 shrink-0"
                 >
                   <span>{t('Customize')}</span>
                 </button>
@@ -443,29 +445,31 @@ export const CopingToolkitModal: React.FC = () => {
                 {calmStrategies.map((strat) => (
                   <div
                     key={strat.id}
-                    className="p-3.5 rounded-2xl bg-white hover:bg-amber-50/50 border-2 border-amber-200/80 hover:border-amber-300 transition-all flex flex-col justify-between gap-2.5 shadow-2xs group"
+                    className="p-3 sm:p-3.5 rounded-2xl bg-white hover:bg-amber-50/50 border-2 border-amber-200/80 hover:border-amber-300 transition-all flex flex-col justify-between gap-2.5 shadow-2xs group"
                   >
                     <div className="flex items-start gap-2.5">
-                      <div className="w-11 h-11 p-1 rounded-2xl bg-[#FFF2D4] border border-[#FED676] shadow-2xs group-hover:scale-105 transition shrink-0 flex items-center justify-center">
-                        <RoutineStickerIcon emoji={strat.emoji} title={strat.title} className="w-8 h-8 object-contain" />
+                      <div className="w-10 h-10 sm:w-11 sm:h-11 p-1 rounded-2xl bg-[#FFF2D4] border border-[#FED676] shadow-2xs group-hover:scale-105 transition shrink-0 flex items-center justify-center">
+                        <RoutineStickerIcon emoji={strat.emoji} title={strat.title} className="w-7 h-7 sm:w-8 sm:h-8 object-contain" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <p className="text-xs sm:text-sm font-black text-slate-800 truncate">{t(strat.title)}</p>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <p className="text-xs sm:text-sm font-black text-slate-800 leading-snug">{t(strat.title)}</p>
                           {strat.durationMin && (
                             <span className="text-[10px] font-black text-amber-950 bg-amber-100/90 border border-amber-300/80 px-2 py-0.5 rounded-md shrink-0">
                               {strat.durationMin}m
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-slate-600 mt-0.5 line-clamp-2 leading-tight font-medium">
+                        <p className="text-[11px] text-slate-600 mt-0.5 leading-snug font-medium">
                           {t(strat.instruction)}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-end gap-2 pt-1 border-t border-amber-100">
+                    <div className="flex items-center justify-end gap-2 pt-1.5 border-t border-amber-100">
                       <button
+                        type="button"
+                        data-compact="true"
                         onClick={() => {
                           speak(strat.instruction ? t(strat.instruction) : t(strat.title));
                           playChime('tap');
@@ -476,6 +480,8 @@ export const CopingToolkitModal: React.FC = () => {
                       </button>
                       {strat.durationMin && (
                         <button
+                          type="button"
+                          data-compact="true"
                           onClick={() => {
                             startBreakTimer(strat.durationMin || 3);
                             selectTab('timer');
@@ -495,13 +501,13 @@ export const CopingToolkitModal: React.FC = () => {
           {/* TAB 2: VISUAL BREAK TIMER */}
           {activeTab === 'timer' && (
             <div className="w-full flex flex-col items-center">
-              <div className="text-5xl sm:text-6xl font-black text-[#2D241E] my-4 font-mono tracking-wider drop-shadow-2xs">
+              <div className="text-4xl sm:text-6xl font-black text-[#2D241E] my-2 sm:my-4 font-mono tracking-wider drop-shadow-2xs">
                 {Math.floor(timerSecondsLeft / 60)}:
                 {String(timerSecondsLeft % 60).padStart(2, '0')}
               </div>
 
               {/* Progress bar */}
-              <div className="w-full max-w-xs bg-amber-100/80 h-4 rounded-full overflow-hidden mb-6 border-2 border-amber-300 shadow-inner">
+              <div className="w-full max-w-xs bg-amber-100/80 h-3.5 sm:h-4 rounded-full overflow-hidden mb-4 sm:mb-6 border-2 border-amber-300 shadow-inner">
                 <div
                   className="bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 h-full transition-all duration-1000 rounded-full"
                   style={{
@@ -511,12 +517,14 @@ export const CopingToolkitModal: React.FC = () => {
               </div>
 
               {/* Timer presets */}
-              <div className="flex items-center gap-2 mb-4">
+              <div className="grid grid-cols-4 gap-2 w-full max-w-xs mb-4">
                 {[1, 3, 5, 10].map((mins) => (
                   <button
                     key={mins}
+                    type="button"
+                    data-compact="true"
                     onClick={() => startBreakTimer(mins)}
-                    className={`px-4 py-2 rounded-2xl font-black text-sm border-2 transition-all cursor-pointer active:scale-95 ${
+                    className={`px-2 py-2 rounded-2xl font-black text-xs sm:text-sm border-2 transition-all cursor-pointer active:scale-95 whitespace-nowrap ${
                       timerMinutes === mins && isTimerRunning
                         ? 'bg-[#FED676] text-[#2D241E] border-amber-400 shadow-xs ring-2 ring-amber-300'
                         : 'bg-white hover:bg-amber-50 text-slate-700 border-amber-200/90'
@@ -529,6 +537,7 @@ export const CopingToolkitModal: React.FC = () => {
 
               <div className="flex items-center gap-3">
                 <button
+                  type="button"
                   onClick={() => {
                     if (isTimerRunning) {
                       pauseVisualTimer();
@@ -538,7 +547,7 @@ export const CopingToolkitModal: React.FC = () => {
                       startVisualTimer(timerMinutes * 60, 'break', t('Break Timer'));
                     }
                   }}
-                  className={`px-6 py-2.5 rounded-2xl font-black text-sm shadow-[0_3px_0_0_#B45309] transition-all active:translate-y-0.5 active:shadow-none cursor-pointer ${
+                  className={`px-5 sm:px-6 py-2.5 rounded-2xl font-black text-xs sm:text-sm shadow-[0_3px_0_0_#B45309] transition-all active:translate-y-0.5 active:shadow-none cursor-pointer ${
                     isTimerRunning
                       ? 'bg-amber-400 hover:bg-amber-500 text-amber-950 border border-amber-500'
                       : 'bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 text-white'
@@ -547,10 +556,11 @@ export const CopingToolkitModal: React.FC = () => {
                   {isTimerRunning ? t('Pause Timer') : t('Start Timer')}
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     resetVisualTimer(timerMinutes * 60);
                   }}
-                  className="px-4 py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-950 font-black text-sm border-2 border-amber-200/90 cursor-pointer active:scale-95"
+                  className="px-4 py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-950 font-black text-xs sm:text-sm border-2 border-amber-200/90 cursor-pointer active:scale-95"
                 >
                   {t('Reset')}
                 </button>
@@ -563,7 +573,7 @@ export const CopingToolkitModal: React.FC = () => {
                   playChime('tap');
                   setShowPieTimerModal(true);
                 }}
-                className="mt-6 flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-[#FFF2D4] hover:bg-[#FED676]/60 border-2 border-[#FED676] text-amber-950 text-xs font-black transition-all cursor-pointer shadow-2xs active:scale-95"
+                className="mt-4 sm:mt-6 flex items-center gap-2 px-4 py-2 rounded-2xl bg-[#FFF2D4] hover:bg-[#FED676]/60 border-2 border-[#FED676] text-amber-950 text-xs font-black transition-all cursor-pointer shadow-2xs active:scale-95"
               >
                 <img src="/assets/stickers/timer_clock.webp" alt="Pie Clock" className="w-5 h-5 object-contain drop-shadow-2xs select-none" />
                 <span>{t('Open Full Pie Clock')}</span>
@@ -644,58 +654,59 @@ export const CopingToolkitModal: React.FC = () => {
               />
             </div>
           )}
-        </div>
 
-        {/* Quick Communication Strip - hidden on dedicated sound tool */}
-        {activeTab !== 'sound' && (
-          <div className={`p-3 sm:p-4 border-t-2 ${
-            isFrogTheme
-              ? 'bg-[#F4F9F1] border-lime-200/80 text-lime-950'
-              : isDinoTheme
-              ? 'bg-[#F2F8F1] border-green-200/80 text-green-950'
-              : isTurtleTheme
-                ? 'bg-[#EEF7F2] border-emerald-200/80 text-emerald-950'
-                : 'bg-[#FFF9EE] border-amber-200/80 text-amber-950'
-          }`}>
-            <div className="text-[11px] font-black uppercase tracking-wider mb-2 text-center">
-              {t('Things you can ask for right now:')}
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              {quickNeeds.map((need, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  aria-label={`Speak phrase: ${need.text}`}
-                  onClick={() => {
-                    speak(t(need.text));
-                    playChime('tap');
-                  }}
-                  className={`px-3.5 py-2 min-h-[48px] rounded-2xl bg-white ${
-                    isFrogTheme
-                      ? 'hover:bg-lime-100/70 border-2 border-lime-200/90 hover:border-lime-400 focus-visible:ring-lime-400'
-                      : isDinoTheme
-                      ? 'hover:bg-green-100/70 border-2 border-green-200/90 hover:border-green-400 focus-visible:ring-green-400'
-                      : isTurtleTheme
-                        ? 'hover:bg-emerald-100/70 border-2 border-emerald-200/90 hover:border-emerald-400 focus-visible:ring-emerald-400'
-                        : 'hover:bg-amber-100/70 border-2 border-amber-200/90 hover:border-amber-400 focus-visible:ring-amber-400'
-                  } text-[#2D241E] font-black text-xs sm:text-sm shadow-2xs hover:shadow-xs active:scale-95 cursor-pointer flex items-center gap-2.5 transition-all focus-visible:ring-4 focus-visible:outline-none`}
-                >
-                  <img
-                    src={need.stickerSrc}
-                    alt={need.text}
-                    className="w-6 h-6 object-contain drop-shadow-2xs shrink-0 select-none pointer-events-none"
-                    onError={(e) => {
-                      (e.currentTarget as HTMLElement).style.display = 'none';
-                      const icon = e.currentTarget.parentElement?.querySelector('.need-fallback-icon');
-                      if (icon) (icon as HTMLElement).style.display = 'block';
+          {/* Quick Communication Strip - rendered inside scrollable area so it never covers up the active tool */}
+          {activeTab !== 'sound' && (
+            <div className={`mt-5 p-3 sm:p-4 rounded-2xl border-2 w-full ${
+              isFrogTheme
+                ? 'bg-[#F4F9F1] border-lime-200/80 text-lime-950'
+                : isDinoTheme
+                ? 'bg-[#F2F8F1] border-green-200/80 text-green-950'
+                : isTurtleTheme
+                  ? 'bg-[#EEF7F2] border-emerald-200/80 text-emerald-950'
+                  : 'bg-[#FFF9EE] border-amber-200/80 text-amber-950'
+            }`}>
+              <div className="text-[11px] font-black uppercase tracking-wider mb-2 text-center">
+                {t('Things you can ask for right now:')}
+              </div>
+              <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+                {quickNeeds.map((need, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    data-compact="true"
+                    aria-label={`Speak phrase: ${need.text}`}
+                    onClick={() => {
+                      speak(t(need.text));
+                      playChime('tap');
                     }}
-                  />
-                  <span>{t(need.text)}</span>
-                </button>
-              ))}
+                    className={`px-3 py-2 min-h-[40px] rounded-xl bg-white ${
+                      isFrogTheme
+                        ? 'hover:bg-lime-100/70 border border-lime-200/90 hover:border-lime-400 focus-visible:ring-lime-400'
+                        : isDinoTheme
+                        ? 'hover:bg-green-100/70 border border-green-200/90 hover:border-green-400 focus-visible:ring-green-400'
+                        : isTurtleTheme
+                          ? 'hover:bg-emerald-100/70 border border-emerald-200/90 hover:border-emerald-400 focus-visible:ring-emerald-400'
+                          : 'hover:bg-amber-100/70 border border-amber-200/90 hover:border-amber-400 focus-visible:ring-amber-400'
+                    } text-[#2D241E] font-black text-xs sm:text-sm shadow-2xs hover:shadow-xs active:scale-95 cursor-pointer flex items-center justify-center gap-2 transition-all focus-visible:ring-4 focus-visible:outline-none`}
+                  >
+                    <img
+                      src={need.stickerSrc}
+                      alt={need.text}
+                      className="w-5 h-5 object-contain drop-shadow-2xs shrink-0 select-none pointer-events-none"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLElement).style.display = 'none';
+                        const icon = e.currentTarget.parentElement?.querySelector('.need-fallback-icon');
+                        if (icon) (icon as HTMLElement).style.display = 'block';
+                      }}
+                    />
+                    <span>{t(need.text)}</span>
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );

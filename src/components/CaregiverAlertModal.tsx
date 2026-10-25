@@ -391,7 +391,7 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-xs px-2.5 sm:px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] animate-in fade-in">
+    <div className="fixed inset-0 z-[160] flex items-center justify-center bg-black/70 backdrop-blur-xs px-2.5 sm:px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] animate-in fade-in">
       <div className="w-full max-w-2xl rounded-3xl bg-[#FEFDF9] p-3.5 sm:p-6 shadow-2xl border-2 border-amber-300 text-slate-800 max-h-[calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-1.5rem)] flex flex-col overflow-hidden">
         
         {/* Header - Signature Theme Yellow */}
@@ -408,9 +408,9 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
               />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base sm:text-xl font-black text-[#2D241E] flex items-center gap-1.5 sm:gap-2 flex-wrap leading-tight">
+              <h2 className="text-sm sm:text-xl font-black text-[#2D241E] flex items-center gap-1.5 sm:gap-2 flex-wrap leading-tight">
                 <span>{isAdult ? 'Support Alert & Quick Check-in' : 'Alert / Message Caregiver'}</span>
-                <span className="shrink-0 text-[10px] font-black text-amber-950 bg-amber-200/90 border border-amber-300 px-2 py-0.5 rounded-full uppercase tracking-wider inline-flex items-center gap-1 shadow-2xs">
+                <span className="shrink-0 text-[10px] font-black text-amber-950 bg-amber-200/90 border border-amber-300 px-2 py-0.5 rounded-full uppercase tracking-wider inline-flex items-center gap-1 shadow-2xs whitespace-nowrap">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   <span>Live Sync</span>
                 </span>
@@ -436,7 +436,7 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
         </div>
 
         {/* Modal Body */}
-        <div className="mt-4 flex-1 overflow-y-auto space-y-4 pr-1">
+        <div className="mt-3 sm:mt-4 flex-1 overflow-y-auto overflow-x-hidden space-y-3.5 sm:space-y-4 pr-0.5">
           {sentAlert ? (
             /* Sent State & Waiting Reassurance */
             <div className="space-y-4 animate-in zoom-in-95">
@@ -853,22 +853,22 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
                           type="button"
                           disabled={isCustomizing}
                           onClick={() => handleSendAlert(choice)}
-                          className={`w-full p-3.5 rounded-2xl border-2 ${
+                          className={`w-full p-3 sm:p-3.5 rounded-2xl border-2 ${
                             choice.borderClass || 'border-[#FED676] hover:border-amber-400 bg-[#FEF9EE] hover:bg-[#FDF3DE]'
                           } text-left transition-all active:scale-[0.98] ${
                             isCustomizing
                               ? 'cursor-default ring-2 ring-amber-300/70 border-amber-400'
                               : 'cursor-pointer shadow-xs hover:shadow-md'
-                          } flex items-center gap-3.5`}
+                          } flex items-center gap-2.5 sm:gap-3.5`}
                         >
-                          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-2xs ${
+                          <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-2xs ${
                             choice.iconBgClass || 'bg-amber-100/90 border border-amber-300'
                           } p-1.5`}>
                             {hasSticker ? (
                               <img
                                 src={sticker}
                                 alt={choice.label}
-                                className="w-9 h-9 object-contain drop-shadow-xs select-none pointer-events-none"
+                                className="w-7 h-7 sm:w-9 sm:h-9 object-contain drop-shadow-xs select-none pointer-events-none"
                                 onError={() => {
                                   setImgErrors((prev) => ({ ...prev, [choice.id]: true }));
                                 }}
@@ -1062,12 +1062,12 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
                     value={customText}
                     onChange={(e) => setCustomText(e.target.value)}
                     placeholder="Or type a custom note to caregiver..."
-                    className="flex-1 px-4 py-2.5 rounded-2xl bg-white border-2 border-amber-200/90 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:border-amber-400 focus:ring-2 focus:ring-amber-300 shadow-inner"
+                    className="flex-1 min-w-0 px-3.5 sm:px-4 py-2.5 rounded-2xl bg-white border-2 border-amber-200/90 text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:border-amber-400 focus:ring-2 focus:ring-amber-300 shadow-inner"
                   />
                   <button
                     type="submit"
                     disabled={!customText.trim()}
-                    className="px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 disabled:opacity-40 text-amber-950 font-black text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer active:scale-95 shadow-xs border border-amber-500 transition"
+                    className="px-4 sm:px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 disabled:opacity-40 text-amber-950 font-black text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer active:scale-95 shadow-xs border border-amber-500 transition shrink-0"
                   >
                     <Send className="w-4 h-4" />
                     <span>Send</span>
@@ -1077,7 +1077,7 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
 
               {/* Native Calling & Texting Shortcuts */}
               {activePhone && (
-                <div className="pt-2 border-t border-stone-200 flex items-center justify-between">
+                <div className="pt-2 border-t border-stone-200 flex items-center justify-between flex-wrap gap-2">
                   <span className="text-xs text-slate-600 font-medium">Emergency Call:</span>
                   <div className="flex gap-2">
                     <button
@@ -1101,13 +1101,13 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
               )}
             </div>
           )}
-        </div>
 
-        {/* Prominent Non-Emergency Safety Disclaimer */}
-        <div className="mt-3 px-3.5 py-2.5 rounded-2xl bg-amber-50/70 border border-amber-200/80 text-[#7A4D05] text-[11px] leading-relaxed flex items-start gap-2 shrink-0">
-          <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-          <div>
-            <strong className="text-[#2D241E]">Safety Notice:</strong> BeeYou is an assistive communication companion and <strong>does not guarantee emergency delivery</strong>. Alerts rely on active network connectivity and may be delayed if the caregiver's device is asleep, offline, or set to Do Not Disturb. In a life-threatening or medical emergency, always speak to an adult nearby or call emergency services (911).
+          {/* Prominent Non-Emergency Safety Disclaimer inside scrollable body */}
+          <div className="px-3.5 py-2.5 rounded-2xl bg-amber-50/70 border border-amber-200/80 text-[#7A4D05] text-[11px] leading-relaxed flex items-start gap-2">
+            <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+            <div>
+              <strong className="text-[#2D241E]">Safety Notice:</strong> BeeYou is an assistive communication companion and <strong>does not guarantee emergency delivery</strong>. Alerts rely on active network connectivity and may be delayed if the caregiver's device is asleep, offline, or set to Do Not Disturb. In a life-threatening or medical emergency, always speak to an adult nearby or call emergency services (911).
+            </div>
           </div>
         </div>
 

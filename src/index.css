@@ -63,6 +63,25 @@
   flex-shrink: 0;
 }
 
+/* Prevent form inputs inside flex/grid containers from enforcing a 20ch minimum width that overflows 320px modals */
+input,
+select,
+textarea {
+  min-width: 0;
+}
+
+/* Global safe-area protection for all centered modals (prevents top camera cutout & bottom Android nav bar overlap) */
+@media screen {
+  .fixed.inset-0.flex.items-center.justify-center {
+    padding-top: max(0.75rem, calc(env(safe-area-inset-top, 0px) + 0.375rem)) !important;
+    padding-bottom: max(0.75rem, calc(env(safe-area-inset-bottom, 0px) + 0.375rem)) !important;
+  }
+
+  .fixed.inset-0.flex.items-center.justify-center > :is(div, form, section) {
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 1rem) !important;
+  }
+}
+
 /* Safe Area Inset Utility Classes for iOS Notch, Dynamic Island, and Android Camera Cutouts */
 .safe-top-inset {
   padding-top: max(0.5rem, env(safe-area-inset-top, 0px));

@@ -281,32 +281,34 @@ export const MorningBriefModal: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-label={t(timeBadgeKey)}
-      className="fixed inset-0 z-[120] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] overflow-y-auto animate-in fade-in"
+      className="fixed inset-0 z-[160] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center px-2.5 sm:px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] overflow-y-auto animate-in fade-in"
     >
-      <div className="bg-white border-3 border-amber-300 w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden my-auto flex flex-col max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)]">
+      <div className="bg-white border-3 border-amber-300 w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden my-auto flex flex-col max-h-[calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-1.5rem)]">
         {/* Modal Header */}
-        <div className="bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-300 p-4 sm:p-6 text-amber-950 relative flex items-center justify-between">
-          <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-white/80 shadow-xs flex items-center justify-center shrink-0 overflow-hidden">
+        <div className="bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-300 p-3.5 sm:p-6 text-amber-950 relative flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/80 shadow-xs flex items-center justify-center shrink-0 overflow-hidden">
               {renderTimeHeaderIcon()}
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-wider bg-amber-950/15 text-amber-950 px-2 py-0.5 rounded-full">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="text-[10px] font-black uppercase tracking-wider bg-amber-950/15 text-amber-950 px-2 py-0.5 rounded-full whitespace-nowrap">
                   {t(timeBadgeKey)}
                 </span>
-                <span className="text-xs font-bold text-amber-900/80">
+                <span className="text-[11px] sm:text-xs font-bold text-amber-900/80 whitespace-nowrap">
                   {todayFormatted}
                 </span>
               </div>
-              <h2 className="text-xl sm:text-2xl font-black mt-0.5 leading-tight">
+              <h2 className="text-lg sm:text-2xl font-black mt-0.5 leading-tight">
                 {greetingTitle}
               </h2>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
+              type="button"
+              data-compact="true"
               onClick={handleHearBrief}
               className="p-2 sm:px-3 sm:py-2 rounded-xl bg-white/80 hover:bg-white text-amber-950 font-black text-xs flex items-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-95"
               title={t('Read Aloud')}
@@ -317,6 +319,8 @@ export const MorningBriefModal: React.FC = () => {
             </button>
 
             <button
+              type="button"
+              data-compact="true"
               onClick={() => {
                 setShowMorningBrief(false);
                 playChime('tap');
@@ -330,21 +334,22 @@ export const MorningBriefModal: React.FC = () => {
         </div>
 
         {/* Modal Scrollable Body */}
-        <div className="p-4 sm:p-6 space-y-4 overflow-y-auto">
+        <div className="p-3.5 sm:p-6 space-y-4 overflow-y-auto flex-1 min-h-0">
           {/* 1. REAL-TIME NON-EDITABLE WEATHER & SENSORY COMFORT */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">
                   {t("Today's Weather & Sensory Comfort")}
                 </span>
-                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 flex items-center gap-1 shadow-2xs">
+                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 flex items-center gap-1 shadow-2xs whitespace-nowrap">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
                   {t('Live Sync')}
                 </span>
               </div>
               <button
                 type="button"
+                data-compact="true"
                 onClick={() => loadWeather(true)}
                 disabled={isRefreshingWeather}
                 title="Refresh live weather data"
@@ -422,13 +427,13 @@ export const MorningBriefModal: React.FC = () => {
                           setTempInputValue(String(currentVal));
                           setIsEditingTemp(true);
                         }}
-                        className="group flex items-center gap-1 text-xs font-black text-slate-800 hover:text-amber-900 cursor-pointer transition-colors"
+                        className="group flex items-center gap-1 text-xs font-black text-slate-800 hover:text-amber-900 cursor-pointer transition-colors whitespace-nowrap"
                         title={t('Click to edit temperature value')}
                       >
-                        <span>
+                        <span className="whitespace-nowrap">
                           {tempUnit === 'C' ? `${fahrenheitToCelsius(weatherData.tempF)}°C` : `${weatherData.tempF}°F`} • {t(getTemperatureDescription(weatherData.tempF))}
                         </span>
-                        <Edit2 className="w-2.5 h-2.5 text-slate-400 group-hover:text-amber-600 opacity-60 group-hover:opacity-100 transition-all" />
+                        <Edit2 className="w-2.5 h-2.5 text-slate-400 group-hover:text-amber-600 opacity-60 group-hover:opacity-100 transition-all shrink-0" />
                       </button>
                     )}
 
@@ -480,24 +485,24 @@ export const MorningBriefModal: React.FC = () => {
               {t('Key Activity for Today')}
             </span>
 
-            <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-50/70 via-yellow-50/60 to-amber-50/70 border-2 border-amber-200/90 flex items-center justify-between gap-3 shadow-xs">
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-14 h-14 rounded-2xl bg-white/90 border-2 border-amber-200/90 flex items-center justify-center p-1.5 shadow-2xs shrink-0">
-                  <RoutineStickerIcon emoji={keySingleEmoji} title={keySingleTitle} className="w-10 h-10 object-contain drop-shadow-2xs" />
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-amber-50/70 via-yellow-50/60 to-amber-50/70 border-2 border-amber-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+              <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/90 border-2 border-amber-200/90 flex items-center justify-center p-1.5 shadow-2xs shrink-0">
+                  <RoutineStickerIcon emoji={keySingleEmoji} title={keySingleTitle} className="w-8 h-8 sm:w-10 sm:h-10 object-contain drop-shadow-2xs" />
                 </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-black uppercase text-amber-900 bg-amber-100 border border-amber-300/80 px-2.5 py-0.5 rounded-full">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
+                    <span className="text-[10px] font-black uppercase text-amber-900 bg-amber-100 border border-amber-300/80 px-2 py-0.5 rounded-full whitespace-nowrap">
                       {keyActivityTime}
                     </span>
-                    <span className="text-xs text-amber-950 font-bold">
+                    <span className="text-xs text-amber-950 font-bold whitespace-nowrap">
                       {t('Main Focus')}
                     </span>
                   </div>
-                  <h4 className="font-black text-slate-900 text-sm sm:text-base mt-0.5 leading-snug">
+                  <h4 className="font-black text-slate-900 text-sm sm:text-base leading-snug">
                     {keyActivityTitle}
                   </h4>
-                  <p className="text-[11px] text-slate-600 font-medium">
+                  <p className="text-xs text-slate-600 font-medium leading-snug mt-0.5">
                     {t('Clear, calm steps prepared so you know exactly what is happening.')}
                   </p>
                 </div>
@@ -505,12 +510,13 @@ export const MorningBriefModal: React.FC = () => {
 
               <button
                 type="button"
+                data-compact="true"
                 onClick={() => {
                   setShowMorningBrief(false);
                   setChildView('my-day');
                   playChime('tap');
                 }}
-                className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs flex items-center gap-1 shrink-0 transition-all cursor-pointer shadow-xs active:scale-95"
+                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shrink-0 transition-all cursor-pointer shadow-xs active:scale-95"
               >
                 <span>{t('View')}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -520,19 +526,19 @@ export const MorningBriefModal: React.FC = () => {
 
           {/* 3. OPTIONAL MOOD EMOJI SELECTION */}
           <div className="space-y-2 pt-1">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1">
-                <Heart className="w-3.5 h-3.5 text-rose-500" />
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1 min-w-0">
+                <Heart className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                 <span>{t(feelingQuestionKey)}</span>
               </span>
               {selectedMood && (
-                <span className="text-[10px] font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                <span className="text-[10px] font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full shrink-0">
                   {t('Recorded!')}
                 </span>
               )}
             </div>
 
-            <div className="grid grid-cols-5 gap-2">
+            <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
               {MOOD_OPTIONS.map((mood) => {
                 const isSelected = selectedMood === mood.id;
                 const Sticker = mood.Sticker;
@@ -540,17 +546,18 @@ export const MorningBriefModal: React.FC = () => {
                   <button
                     key={mood.id}
                     type="button"
+                    data-compact="true"
                     onClick={() => handleSelectMood(mood)}
-                    className={`p-2 sm:p-2.5 rounded-2xl border-2 flex flex-col items-center justify-center transition-all cursor-pointer active:scale-95 group ${
+                    className={`px-1 py-2 sm:p-2.5 rounded-2xl border-2 flex flex-col items-center justify-center min-w-0 transition-all cursor-pointer active:scale-95 group ${
                       isSelected
                         ? 'bg-amber-100/90 border-amber-400 ring-2 ring-amber-300 text-amber-950 shadow-xs'
                         : 'bg-white hover:bg-amber-50/50 border-slate-200 hover:border-amber-200 text-slate-800'
                     }`}
                   >
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 mb-1 flex items-center justify-center group-hover:scale-105 transition-transform">
+                    <div className="w-8 h-8 sm:w-12 sm:h-12 mb-1 flex items-center justify-center group-hover:scale-105 transition-transform">
                       <Sticker className="w-full h-full object-contain drop-shadow-2xs" />
                     </div>
-                    <span className="font-black text-[11px] text-center">{t(mood.label)}</span>
+                    <span className="font-black text-[10px] sm:text-[11px] text-center leading-tight truncate w-full">{t(mood.label)}</span>
                   </button>
                 );
               })}
@@ -567,19 +574,19 @@ export const MorningBriefModal: React.FC = () => {
         </div>
 
         {/* Modal Footer with Daily Check-In & Start Button */}
-        <div className="p-4 sm:p-5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-amber-800">
-            <Star className="w-4 h-4 text-amber-500 fill-amber-400" />
-            <span>{t(checkInLabelKey)}</span>
+        <div className="p-3 sm:p-5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-amber-800 min-w-0">
+            <Star className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-500 fill-amber-400 shrink-0" />
+            <span className="leading-tight">{t(checkInLabelKey)}</span>
           </div>
 
           <button
             type="button"
             onClick={handleStartDay}
-            className="px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-sm sm:text-base flex items-center gap-2 shadow-md cursor-pointer transition-all active:scale-95"
+            className="px-3.5 sm:px-6 py-2 sm:py-3 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-xs sm:text-base flex items-center gap-1.5 sm:gap-2 shadow-md cursor-pointer transition-all active:scale-95 whitespace-nowrap shrink-0"
           >
             <span>{currentHour >= 17 ? t('Ready for Tonight!') : t('Ready for Today!')}</span>
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="w-4 h-4 shrink-0" />
           </button>
         </div>
       </div>
