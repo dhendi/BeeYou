@@ -9,6 +9,8 @@ import {
 } from '../types';
 import { normalizePersona, personaToAgeGroup } from '../utils/personaHelpers';
 import { isVoicePackLoaded } from '../services/aacPreloadService';
+import { preloadPiperVoice } from '../services/piperTtsService';
+import { prewarmCoreAudioVocabulary } from '../utils/audio/audioPreload';
 
 export interface UseAppAdaptabilityStateParams {
   initialRole?: 'caregiver' | 'child';
@@ -186,8 +188,12 @@ export function useAppAdaptabilityState({
     if (!wasAacActive && willAacBeActive) {
       const p = settings.voicePersona || 'system';
       const l = settings.language || 'en';
-      if (p !== 'system' && !isVoicePackLoaded(p, l)) {
+      if (!isVoicePackLoaded(p, l)) {
         triggerVoicePreload(p, l, true);
+      } else {
+        // Voice is already cached: hydrate RAM in background without showing full download modal
+        preloadPiperVoice(p, l).catch(() => {});
+        prewarmCoreAudioVocabulary(p, l);
       }
     }
   };

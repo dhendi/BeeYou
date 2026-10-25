@@ -243,6 +243,9 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
   const isEntitled = Boolean(isPremium || isDeviceEntitledToPremiumVoices());
 
   useEffect(() => {
+    const isAacActive = enabledFeatures?.aacCommunication !== false && enabledFeatures?.aac !== false;
+    if (!isAacActive) return;
+
     // Silently pre-warm the 9 core tactile homepage phrases on idle priority so clicks are 0ms instant
     const personaToUse = !isEntitled ? 'system' : (settings?.voicePersona || 'system');
     const lang = settings?.language || 'en';
@@ -256,7 +259,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     });
 
     prewarmPhrases(phrases, personaToUse, lang);
-  }, [settings?.voicePersona, settings?.language, isPremium, isEntitled]);
+  }, [settings?.voicePersona, settings?.language, isPremium, isEntitled, enabledFeatures?.aacCommunication, enabledFeatures?.aac]);
 
   const [lastSpokenPhrase, setLastSpokenPhrase] = useState<string | null>(null);
 

@@ -21,6 +21,7 @@ import {
   getVoicePersonaById,
   getDefaultVoicePersonaForLanguage,
 } from '../data/voicePersonasData';
+import { isDeviceEntitledToPremiumVoices } from '../utils/audio/voiceCatalog';
 import { STORAGE_KEY } from './appContextTypes';
 
 export interface UseAppProfileSettingsParams {
@@ -137,13 +138,10 @@ export function useAppProfileSettings({
   });
 
   const triggerVoicePreload = useCallback(async (persona?: string, lang?: string, force = false) => {
-    const targetPersona = !isPremium ? 'system' : (persona || settings.voicePersona || 'system');
+    const isEntitled = Boolean(isPremium || isDeviceEntitledToPremiumVoices());
+    const targetPersona = !isEntitled ? 'system' : (persona || settings.voicePersona || 'system');
     const p = targetPersona;
     const l = lang || settings.language || 'en';
-    if (p === 'system') {
-      preloadPiperVoice('system', l).catch(() => {});
-      return;
-    }
 
     const aacActive =
       enabledFeatures?.aacCommunication !== false &&
@@ -151,7 +149,7 @@ export function useAppProfileSettings({
       settings.features?.aacCommunication !== false &&
       settings.features?.aac !== false;
 
-    // If AAC is not enabled, skip voice preloading unless explicitly forced by activating AAC
+    // CRITICAL: If AAC is not enabled, skip voice preloading entirely unless explicitly forced
     if (!aacActive && !force) {
       return;
     }
@@ -211,8 +209,7 @@ export function useAppProfileSettings({
     if (newSettings.voicePersona || newSettings.language || isActivatingAac) {
       const p = newSettings.voicePersona || settings.voicePersona || 'system';
       const l = newSettings.language || settings.language || 'en';
-      const pObj = getVoicePersonaById(p);
-      if (p !== 'system' && pObj.piperVoice && willAacBeActive) {
+      if (willAacBeActive) {
         if (!isVoicePackLoaded(p, l) || isActivatingAac || (newSettings.voicePersona && newSettings.voicePersona !== settings.voicePersona)) {
           triggerVoicePreload(p, l, true);
         } else {

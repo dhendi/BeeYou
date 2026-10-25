@@ -172,7 +172,7 @@ export const AACView: React.FC = () => {
   useEffect(() => {
     const l = settings?.language || 'en';
     preloadPiperVoice(effectivePersona, l).catch(() => {});
-    if (effectivePersona !== 'system' && !isVoicePackLoaded(effectivePersona, l)) {
+    if (!isVoicePackLoaded(effectivePersona, l)) {
       triggerVoicePreload(effectivePersona, l);
     }
   }, [effectivePersona, settings?.language, isPremium]);

@@ -1,4 +1,5 @@
 import { playChime } from './chimes';
+import { Capacitor } from '@capacitor/core';
 import { getAudioContext, enableSilentModePlayback, unlockAudioHardwareNode } from './context';
 import { getVoicePersonaById, getDefaultVoicePersonaForLanguage } from '../../data/voicePersonasData';
 import { getLanguage } from '../../services/translator';
@@ -328,8 +329,19 @@ export async function speakText(
 
   // 2. Direct Whole-Sentence Native Vocalization for Multi-Word Sentences
   if (isMultiWord) {
-    // 2a. Priority for System Persona or Non-Piper Languages (e.g. Japanese, Korean): Direct Synchronous Native Browser SpeechSynthesis
-    if (selectedPersonaId === 'system' || !piperVoiceId) {
+    // 2a. Fast Local Cache Lookup (L1 RAM + L2 CacheStorage) - 0ms Instant Playback
+    const localCached = await getLocalCacheOnly(streamUrl, cacheKey);
+    if (speechId !== latestSpeechRequestId) return;
+    if (localCached && isAudioPayload(localCached.buffer)) {
+      console.log(`[AAC Speech] Playing multi-word sentence via local cache (${selectedPersonaId})`);
+      const played = await playAudioUrl(localCached.buffer, formattedText, calibratedRate, speechId, undefined, cacheKey, (t) => {
+        recordReport('local_cache', true, 0, 0, 0, t.audioDecodeMs, t.playbackSchedulingMs);
+      });
+      if (played || speechId !== latestSpeechRequestId) return;
+    }
+
+    // 2b. Priority for System Persona on platforms with working browser speech (Desktop/iOS):
+    if ((selectedPersonaId === 'system' || !piperVoiceId) && !(Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android')) {
       let sysReported = false;
       const reportSys = () => {
         if (sysReported) return;
@@ -350,18 +362,7 @@ export async function speakText(
       }
     }
 
-    // 2b. Fast Local Cache Lookup (L1 RAM + L2 CacheStorage) for neural personas
-    const localCached = await getLocalCacheOnly(streamUrl, cacheKey);
-    if (speechId !== latestSpeechRequestId) return;
-    if (localCached && isAudioPayload(localCached.buffer)) {
-      console.log(`[AAC Speech] Playing multi-word sentence via local cache (${selectedPersonaId})`);
-      const played = await playAudioUrl(localCached.buffer, formattedText, calibratedRate, speechId, undefined, cacheKey, (t) => {
-        recordReport('local_cache', true, 0, 0, 0, t.audioDecodeMs, t.playbackSchedulingMs);
-      });
-      if (played || speechId !== latestSpeechRequestId) return;
-    }
-
-    // Priority 1: Piper On-Device Neural Synthesis
+    // 2c. Piper On-Device Neural Synthesis
     if (piperVoiceId) {
       notifySpeechPreparing(true, formattedText);
       try {
@@ -417,8 +418,19 @@ export async function speakText(
   const effectiveSinglePersona = (selectedPersonaId === 'system' || !selectedPersonaId) ? voiceToStream : selectedPersonaId;
   const piperVoiceIdSingle = resolvePiperVoiceId(effectiveSinglePersona, normalizedLang);
 
-  // 3a. Priority for System Persona or Non-Piper Languages (e.g. Japanese, Korean): Direct Synchronous Native Browser SpeechSynthesis
-  if (selectedPersonaId === 'system' || !piperVoiceIdSingle) {
+  // 3a. Fast Local Cache Lookup (L1 RAM + L2 CacheStorage) - 0ms Instant Playback
+  const localCachedSingle = await getLocalCacheOnly(streamUrl, cacheKey);
+  if (speechId !== latestSpeechRequestId) return;
+  if (localCachedSingle && isAudioPayload(localCachedSingle.buffer)) {
+    console.log(`[AAC Speech] Playing single word via local cache (${selectedPersonaId})`);
+    const played = await playAudioUrl(localCachedSingle.buffer, formattedText, calibratedRate, speechId, undefined, cacheKey, (t) => {
+      recordReport('local_cache', true, 0, 0, 0, t.audioDecodeMs, t.playbackSchedulingMs);
+    });
+    if (played || speechId !== latestSpeechRequestId) return;
+  }
+
+  // 3b. Priority for System Persona on platforms with working browser speech (Desktop/iOS):
+  if ((selectedPersonaId === 'system' || !piperVoiceIdSingle) && !(Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android')) {
     let sysReported = false;
     const reportSys = () => {
       if (sysReported) return;
@@ -437,17 +449,6 @@ export async function speakText(
       reportSys();
       return;
     }
-  }
-
-  // 3b. Local Audio Cache (L1 RAM + L2 CacheStorage) for neural voices
-  const localCachedSingle = await getLocalCacheOnly(streamUrl, cacheKey);
-  if (speechId !== latestSpeechRequestId) return;
-  if (localCachedSingle && isAudioPayload(localCachedSingle.buffer)) {
-    console.log(`[AAC Speech] Playing single word via local cache (${selectedPersonaId})`);
-    const played = await playAudioUrl(localCachedSingle.buffer, formattedText, calibratedRate, speechId, undefined, cacheKey, (t) => {
-      recordReport('local_cache', true, 0, 0, 0, t.audioDecodeMs, t.playbackSchedulingMs);
-    });
-    if (played || speechId !== latestSpeechRequestId) return;
   }
 
   // 3c. Piper On-Device Neural Synthesis for Single Word

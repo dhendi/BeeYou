@@ -3,6 +3,7 @@ import { Crown, Check } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 // Clean minimalist accessible voice studio without redundant decorative icons
 import { playChime, prewarmCoreAudioVocabulary, stopSpeaking } from '../../utils/audio';
+import { isVoicePackLoaded } from '../../services/aacPreloadService';
 import { triggerHaptic, setHapticsEnabled } from '../../services/haptics';
 import { VOICE_PERSONAS, VoicePersona, getVoicePersonaById, getVoicePersonasForLanguage } from '../../data/voicePersonasData';
 import { t } from '../../services/translator';
@@ -28,6 +29,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
     triggerUpgrade,
     enabledFeatures,
     updateEnabledFeatures,
+    triggerVoicePreload,
     offlineVoices,
   } = useApp();
 
@@ -122,7 +124,13 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
       localStorage.setItem('beeyou_aac_enabled', String(next));
     } catch {}
     if (next) {
-      prewarmCoreAudioVocabulary(settings.voicePersona || 'amy', settings.language || 'en');
+      const p = settings.voicePersona || 'system';
+      const l = settings.language || 'en';
+      if (!isVoicePackLoaded(p, l)) {
+        triggerVoicePreload(p, l, true);
+      } else {
+        prewarmCoreAudioVocabulary(p, l);
+      }
       onShowNotification('AAC communication enabled! Speech voices pre-warmed for instant playback.');
     } else {
       onShowNotification('AAC communication turned off. Interface simplified for child device.');

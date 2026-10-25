@@ -210,7 +210,7 @@ export interface AppContextType {
   updateChildProfile: (profile: Partial<ChildProfile>) => void;
   settings: AppSettings;
   updateSettings: (settings: Partial<AppSettings>) => void;
-  triggerVoicePreload: (persona?: string, lang?: string) => Promise<void>;
+  triggerVoicePreload: (persona?: string, lang?: string, force?: boolean) => Promise<void>;
   currentLanguage: AppLanguage;
 
   // Digital Routine Stickers & Rewards

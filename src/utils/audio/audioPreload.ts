@@ -191,16 +191,16 @@ export function cancelBackgroundPrewarming(phraseToPreserve?: string): void {
 export function prewarmPhrases(phrases: string[], persona: string = 'system', lang: string = 'en'): void {
   if (typeof window === 'undefined' || !phrases || phrases.length === 0) return;
   const personaObj = getVoicePersonaById(persona);
-  const selectedPersonaId = personaObj.id;
-  if (selectedPersonaId === 'system') return;
-  const voiceToUse = selectedPersonaId;
 
   const normalizedLang =
     (lang === 'fr_ca' || lang === 'fr-ca') ? 'fr_ca' :
     (lang === 'zh' || lang.startsWith('zh')) ? 'zh' :
     lang.substring(0, 2);
 
-  // If this persona/language does not use Piper (e.g. Japanese, Korean, system), skip
+  const defaultVoice = getDefaultVoicePersonaForLanguage(normalizedLang);
+  const voiceToUse = (personaObj.id === 'system' || !personaObj.piperVoice) ? defaultVoice : personaObj.id;
+
+  // If this persona/language does not use Piper (e.g. Japanese, Korean), skip
   const piperVoiceId = resolvePiperVoiceId(voiceToUse, normalizedLang);
   if (!piperVoiceId) return;
 

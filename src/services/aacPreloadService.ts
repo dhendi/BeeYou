@@ -1,4 +1,4 @@
-import { getVoicePersonaById, TTS_GENERATION_VERSION } from '../data/voicePersonasData';
+import { getVoicePersonaById, getDefaultVoicePersonaForLanguage, TTS_GENERATION_VERSION } from '../data/voicePersonasData';
 import { preloadPiperVoice, isPiperVoiceReady, isPiperVoiceReadySync, synthesizeWithPiper } from './piperTtsService';
 import { cachePiperAudio, getLocalCacheOnly, getTtsCacheKey, getTtsStreamUrl } from '../utils/audio/audioCache';
 import { formatForNaturalSpeech } from '../utils/audio/speechFormatter';
@@ -15,6 +15,36 @@ export const CORE_HOME_BOARD_PHRASES = [
   'I want this',
   'I need help',
   'Please stop',
+];
+
+export const CORE_AAC_GRID_PHRASES = [
+  'Yes',
+  'No',
+  'Help',
+  'Water',
+  'More',
+  'Stop',
+  'Please',
+  'Thank you',
+  'All done',
+  'I',
+  'You',
+  'Want',
+  'Need',
+  'Like',
+  'Go',
+  'Eat',
+  'Drink',
+  'Play',
+  'Happy',
+  'Sad',
+  'Tired',
+  'Bathroom',
+];
+
+export const CORE_PRELOAD_PHRASES = [
+  ...CORE_HOME_BOARD_PHRASES,
+  ...CORE_AAC_GRID_PHRASES,
 ];
 
 export interface PreloadProgress {
@@ -35,7 +65,8 @@ const progressListenersMap = new Map<string, Set<PreloadProgressCallback>>();
 
 function getStorageKey(personaId: string, lang: string): string {
   const normLang = (lang === 'fr_ca' || lang === 'fr-ca') ? 'fr_ca' : (lang === 'zh' || lang.startsWith('zh')) ? 'zh' : lang.substring(0, 2);
-  const normVoice = (personaId === 'system' ? 'amy' : personaId).toLowerCase();
+  const defaultVoice = getDefaultVoicePersonaForLanguage(normLang);
+  const normVoice = (personaId === 'system' ? defaultVoice : personaId).toLowerCase();
   return `beeyou_vp_${normVoice}_${normLang}_${TTS_GENERATION_VERSION}`;
 }
 
@@ -43,14 +74,16 @@ function getStorageKey(personaId: string, lang: string): string {
  * Checks whether speech tiles for this voice persona and language are pre-cached and ready for instant playback.
  */
 export function isVoicePackLoaded(personaId: string = 'amy', lang: string = 'en'): boolean {
-  if (personaId === 'system') return true;
-  const personaObj = getVoicePersonaById(personaId);
-  if (!personaObj.piperVoice) return true;
   if (typeof window === 'undefined') return true;
+  const normLang = (lang === 'fr_ca' || lang === 'fr-ca') ? 'fr_ca' : (lang === 'zh' || lang.startsWith('zh')) ? 'zh' : lang.substring(0, 2);
+  const defaultVoice = getDefaultVoicePersonaForLanguage(normLang);
+  const effectiveVoice = personaId === 'system' ? defaultVoice : personaId;
+  const personaObj = getVoicePersonaById(effectiveVoice);
+  if (!personaObj.piperVoice) return true;
   try {
     const key = getStorageKey(personaId, lang);
     const vpReady = localStorage.getItem(key) === 'ready';
-    const piperReady = isPiperVoiceReadySync(personaId, lang);
+    const piperReady = isPiperVoiceReadySync(effectiveVoice, lang);
     return vpReady && piperReady;
   } catch {
     return false;
@@ -80,19 +113,14 @@ export async function preloadVoicePack(
 ): Promise<void> {
   if (typeof window === 'undefined') return;
 
-  if (personaId === 'system') {
-    markVoicePackLoaded('system', lang);
-    preloadPiperVoice('system', lang).catch(() => {});
-    onProgress?.({ loaded: 100, total: 100, percent: 100, currentPhrase: 'Voice model ready', stage: 'ready' });
-    return;
-  }
-
-  const personaObj = getVoicePersonaById(personaId);
-  const voiceToUse = personaObj.id === 'system' ? 'amy' : personaObj.id;
   const normalizedLang =
     (lang === 'fr_ca' || lang === 'fr-ca') ? 'fr_ca' :
     (lang === 'zh' || lang.startsWith('zh')) ? 'zh' :
     lang.substring(0, 2);
+
+  const defaultVoice = getDefaultVoicePersonaForLanguage(normalizedLang);
+  const personaObj = getVoicePersonaById(personaId);
+  const voiceToUse = (personaId === 'system' || !personaObj.piperVoice) ? defaultVoice : personaObj.id;
 
   const operationKey = `${voiceToUse}_${normalizedLang}`;
 
@@ -148,49 +176,50 @@ export async function preloadVoicePack(
 
     if (effectiveSignal.aborted) return;
 
-    // 2. Pre-cache the 9 Core Home Sensory Board phrases directly into RAM & CacheStorage
-    if (voiceToUse !== 'system') {
-      try {
-        const totalPhrases = CORE_HOME_BOARD_PHRASES.length;
-        for (let i = 0; i < totalPhrases; i++) {
-          if (effectiveSignal.aborted) break;
-          const phrase = CORE_HOME_BOARD_PHRASES[i];
-          const translated = normalizedLang !== 'en' ? t(phrase) : phrase;
-          const formatted = formatForNaturalSpeech(translated);
-          if (!formatted) continue;
+    // 2. Pre-cache the Core Home Sensory Board phrases and Core AAC Vocabulary directly into RAM & CacheStorage
+    try {
+      const totalPhrases = CORE_PRELOAD_PHRASES.length;
+      for (let i = 0; i < totalPhrases; i++) {
+        if (effectiveSignal.aborted) break;
+        const phrase = CORE_PRELOAD_PHRASES[i];
+        const translated = normalizedLang !== 'en' ? t(phrase) : phrase;
+        const formatted = formatForNaturalSpeech(translated);
+        if (!formatted) continue;
 
-          const cacheKey = getTtsCacheKey(voiceToUse, normalizedLang, formatted);
-          const streamUrl = getTtsStreamUrl(voiceToUse, normalizedLang, formatted);
-          const existing = await getLocalCacheOnly(streamUrl, cacheKey);
-          if (!existing) {
-            dispatchProgress({
-              loaded: 85 + Math.round(((i + 1) / totalPhrases) * 14),
-              total: 100,
-              percent: 85 + Math.round(((i + 1) / totalPhrases) * 14),
-              currentPhrase: `Pre-caching home board: "${translated}"`,
-              loadedBytes: modelLoadedBytes,
-              totalBytes: modelTotalBytes,
-              stage: 'tiles',
-            });
+        const cacheKey = getTtsCacheKey(voiceToUse, normalizedLang, formatted);
+        const streamUrl = getTtsStreamUrl(voiceToUse, normalizedLang, formatted);
+        const existing = await getLocalCacheOnly(streamUrl, cacheKey);
+        if (!existing) {
+          dispatchProgress({
+            loaded: 85 + Math.round(((i + 1) / totalPhrases) * 14),
+            total: 100,
+            percent: 85 + Math.round(((i + 1) / totalPhrases) * 14),
+            currentPhrase: `Pre-caching: "${translated}"`,
+            loadedBytes: modelLoadedBytes,
+            totalBytes: modelTotalBytes,
+            stage: 'tiles',
+          });
 
-            const buf = await synthesizeWithPiper(formatted, voiceToUse, normalizedLang, {
-              timeoutMs: 15000,
-              signal: effectiveSignal,
-              isCancelled: () => effectiveSignal.aborted,
-            });
-            if (buf && isAudioPayload(buf) && !effectiveSignal.aborted) {
-              cachePiperAudio(voiceToUse, normalizedLang, formatted, buf);
-            }
+          const buf = await synthesizeWithPiper(formatted, voiceToUse, normalizedLang, {
+            timeoutMs: 15000,
+            signal: effectiveSignal,
+            isCancelled: () => effectiveSignal.aborted,
+          });
+          if (buf && isAudioPayload(buf) && !effectiveSignal.aborted) {
+            cachePiperAudio(voiceToUse, normalizedLang, formatted, buf);
           }
         }
-      } catch (err) {
-        console.warn('[AAC Preload] Notice during home board tiles pre-caching:', err);
       }
+    } catch (err) {
+      console.warn('[AAC Preload] Notice during core vocabulary pre-caching:', err);
     }
 
     if (effectiveSignal.aborted) return;
 
     markVoicePackLoaded(personaId, normalizedLang);
+    if (personaId === 'system') {
+      markVoicePackLoaded(defaultVoice, normalizedLang);
+    }
     dispatchProgress({
       loaded: 100,
       total: 100,

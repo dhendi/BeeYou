@@ -64,11 +64,14 @@ export function useSpeechEngine({ settings, isPremium, onLanguageChanged }: UseS
   }, [settings.language]);
 
   useEffect(() => {
+    const aacActive = settings.features?.aacCommunication !== false && settings.features?.aac !== false;
+    if (!aacActive) return;
+
     const isEntitled = Boolean(isPremium || isDeviceEntitledToPremiumVoices());
     const persona = (!isEntitled) ? 'system' : (settings.voicePersona || 'system');
     preloadPiperVoice(persona, settings.language || 'en').catch(() => {});
     prewarmCoreAudioVocabulary(persona, settings.language || 'en');
-  }, [settings.voicePersona, settings.language, isPremium]);
+  }, [settings.voicePersona, settings.language, isPremium, settings.features?.aacCommunication, settings.features?.aac]);
 
   const speak = async (
     text: string,
