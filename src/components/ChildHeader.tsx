@@ -15,6 +15,7 @@ export interface ChildHeaderProps {
 
 export const ChildHeader: React.FC<ChildHeaderProps> = ({ previewTheme }) => {
   const {
+    settings,
     childProfile,
     setShowPinModal,
     setShowCaregiverModal,
@@ -139,35 +140,31 @@ export const ChildHeader: React.FC<ChildHeaderProps> = ({ previewTheme }) => {
           {/* Vertical Separator */}
           <div className="h-5 w-px bg-amber-200/80 dark:bg-slate-700 mx-0.5 shrink-0" />
 
-          {/* 4. Clear Primary Action (Hub) */}
+          {/* 4. Combined Unified Caregiver Hub & PIN Lock Button */}
           <button
             type="button"
             onClick={() => {
               playChime('tap');
-              setActiveDeviceView('caregiver');
-              try {
-                sessionStorage.setItem('beeyou_active_device_view', 'caregiver');
-                localStorage.setItem('beeyou_active_device_view', 'caregiver');
-              } catch {}
-              if (typeof window !== 'undefined') {
-                window.dispatchEvent(new CustomEvent('beeyou_role_change', { detail: { role: 'caregiver' } }));
+              if (userAgeGroup === 'adult' && !settings?.pin) {
+                setActiveDeviceView('caregiver');
+                try {
+                  sessionStorage.setItem('beeyou_active_device_view', 'caregiver');
+                  localStorage.setItem('beeyou_active_device_view', 'caregiver');
+                } catch {}
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new CustomEvent('beeyou_role_change', { detail: { role: 'caregiver' } }));
+                }
+              } else {
+                setShowPinModal(true);
               }
             }}
-            className="bg-[#E5933A] hover:bg-[#D98229] active:scale-95 text-white font-black text-xs sm:text-sm px-3 sm:px-4 py-1.5 sm:py-2 rounded-2xl flex items-center gap-1.5 shadow-xs transition-all cursor-pointer shrink-0 border border-amber-500/80"
-            title={t('Open Caregiver Hub')}
+            className="bg-[#E5933A] hover:bg-[#D98229] active:scale-95 text-white font-black text-xs sm:text-sm px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-2xl flex items-center gap-1.5 shadow-xs transition-all cursor-pointer shrink-0 border border-amber-500/80"
+            title={userAgeGroup === 'adult' ? t('Caregiver Hub & Settings') : t('Caregiver Hub (Protected by PIN)')}
+            aria-label={t('Caregiver Hub')}
           >
             <Crown className="w-3.5 h-3.5 stroke-[2.5]" />
             <span>{t('Hub')}</span>
-          </button>
-
-          {/* 5. Isolated Standalone Profile / Lock Button */}
-          <button
-            type="button"
-            onClick={() => setShowPinModal(true)}
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-2xl bg-white dark:bg-slate-800 border-2 border-amber-200/90 dark:border-slate-700 flex items-center justify-center text-stone-700 dark:text-stone-300 hover:bg-stone-50 active:scale-95 shadow-2xs transition-all cursor-pointer shrink-0"
-            title={userAgeGroup === 'adult' ? 'Settings (Protected by PIN)' : 'Caregiver PIN Lock'}
-          >
-            <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-stone-600 dark:text-stone-400" />
+            <Lock className="w-3 h-3 text-amber-200/90 ml-0.5" />
           </button>
         </div>
       </div>
