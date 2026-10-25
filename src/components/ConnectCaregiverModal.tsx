@@ -549,23 +549,18 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
           </div>
         </div>
 
-        {/* SHARED FAMILY EMAIL & DEMO ACCOUNT HERO BANNER */}
-        <div className="mt-3.5 p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/15 via-indigo-500/10 to-purple-500/15 border-2 border-amber-300 flex items-center justify-between gap-2.5 sm:gap-3 shrink-0">
+        {/* Family Sync Banner */}
+        <div className="mt-3 p-3 rounded-2xl bg-gradient-to-r from-amber-500/10 to-indigo-500/10 border border-amber-200/90 flex items-center justify-between gap-2.5 shrink-0 overflow-hidden">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold text-base shadow-xs shrink-0">
-              <Mail className="w-5 h-5" />
+            <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0">
+              <Mail className="w-4 h-4" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <h3 className="text-xs font-black text-slate-900">
-                  Shared Family Email
-                </h3>
-                <span className="px-1.5 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[9px] font-black uppercase shrink-0">
-                  Permanent Sync
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-600 font-medium line-clamp-2">
-                Only 1 email needed to link phone &amp; tablet permanently with 0 code expiry.
+              <h3 className="text-xs font-bold text-slate-900 truncate">
+                Family Account Sync
+              </h3>
+              <p className="text-[11px] text-slate-600 font-medium truncate">
+                Link all devices with one family login.
               </p>
             </div>
           </div>
@@ -579,11 +574,10 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
               }
               setShowFamilyModal(true);
             }}
-            className="px-3 py-2 sm:px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-black text-xs shadow-xs transition cursor-pointer flex items-center gap-1 shrink-0 whitespace-nowrap"
+            className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-xs shadow-xs transition cursor-pointer flex items-center gap-1 shrink-0 whitespace-nowrap"
           >
             <Zap className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-            <span className="hidden sm:inline whitespace-nowrap">Sign In / Demo</span>
-            <span className="inline sm:hidden whitespace-nowrap">Sign In</span>
+            <span>Sign In</span>
           </button>
         </div>
 
