@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { SlidersHorizontal, Sparkles } from 'lucide-react';
+import { SlidersHorizontal, Wrench } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { t } from '../services/translator';
 import {
@@ -208,7 +208,7 @@ export const ToolsView: React.FC = () => {
       <div className="bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-amber-900/50 rounded-3xl p-3 flex items-center justify-between shadow-2xs relative overflow-hidden">
         <div className="flex items-center gap-3 min-w-0 z-10">
           <div className="w-12 h-12 rounded-2xl bg-amber-100/80 dark:bg-amber-950/60 border border-amber-200/90 dark:border-amber-800/60 flex items-center justify-center shrink-0 shadow-2xs">
-            <Sparkles className="w-6 h-6 text-amber-900 dark:text-amber-300 stroke-[2.2]" />
+            <Wrench className="w-6 h-6 text-amber-900 dark:text-amber-300 stroke-[2.2]" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
