@@ -205,21 +205,21 @@ export const ToolsView: React.FC = () => {
   return (
     <div className="flex flex-col flex-1 max-w-5xl mx-auto w-full px-3 sm:px-6 py-4 pb-28 space-y-4">
       {/* 1. TOP ISLAND BANNER (Schedule Match) */}
-      <div className="bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-amber-900/50 rounded-3xl p-3 flex items-center justify-between shadow-2xs relative overflow-hidden">
-        <div className="flex items-center gap-3 min-w-0 z-10">
-          <div className="w-12 h-12 rounded-2xl bg-amber-100/80 dark:bg-amber-950/60 border border-amber-200/90 dark:border-amber-800/60 flex items-center justify-center shrink-0 shadow-2xs">
-            <Wrench className="w-6 h-6 text-amber-900 dark:text-amber-300 stroke-[2.2]" />
+      <div className="bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-amber-900/50 rounded-3xl p-3 flex items-center justify-between gap-2 shadow-2xs relative overflow-hidden">
+        <div className="flex items-center gap-2.5 sm:gap-3 flex-1 min-w-0 overflow-hidden z-10">
+          <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-2xl bg-amber-100/80 dark:bg-amber-950/60 border border-amber-200/90 dark:border-amber-800/60 flex items-center justify-center shrink-0 shadow-2xs">
+            <Wrench className="w-5 h-5 sm:w-6 sm:h-6 text-amber-900 dark:text-amber-300 stroke-[2.2]" />
           </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h1 className="text-base sm:text-lg font-black text-stone-900 dark:text-stone-100 leading-tight truncate">
+          <div className="flex-1 min-w-0 overflow-hidden">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <h1 className="text-sm sm:text-lg font-black text-stone-900 dark:text-stone-100 leading-tight truncate">
                 {userAgeGroup === 'adult' ? t('Sensory Toolkit') : t('Tools & Sensory')}
               </h1>
-              <span className="text-[10px] sm:text-xs font-black px-2 py-0.5 rounded-full bg-amber-100/80 dark:bg-amber-950/80 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200">
+              <span className="shrink-0 text-[10px] sm:text-xs font-black px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-100/80 dark:bg-amber-950/80 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200">
                 {orderedCards.length}
               </span>
             </div>
-            <p className="text-xs font-semibold text-stone-500 dark:text-stone-400 truncate mt-0.5">
+            <p className="text-[11px] sm:text-xs font-semibold text-stone-500 dark:text-stone-400 truncate mt-0.5">
               {t('Fidgets • Calming • Timers • Coping')}
             </p>
           </div>
@@ -233,10 +233,10 @@ export const ToolsView: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowCustomizer(true)}
-              className="px-3.5 py-2 min-h-[38px] rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-2xs active:scale-95 cursor-pointer transition-all border border-amber-500/80"
+              className="px-2 sm:px-3.5 py-1.5 sm:py-2 min-h-[34px] sm:min-h-[38px] rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-[11px] sm:text-sm flex items-center gap-1 sm:gap-1.5 shadow-2xs active:scale-95 cursor-pointer transition-all border border-amber-500/80"
               title={t('Customize and reorder tools')}
             >
-              <SlidersHorizontal className="w-4 h-4 opacity-80" aria-hidden="true" />
+              <SlidersHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4 opacity-80 shrink-0" aria-hidden="true" />
               <span>{t('Customize')}</span>
             </button>
           </CaregiverLockShield>

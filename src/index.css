@@ -278,8 +278,8 @@ html:has(.beeyou-text-xl) {
 }
 
 /* Large Touch Target Expansion */
-.beeyou-large-targets button,
-.beeyou-large-targets [role="button"] {
+.beeyou-large-targets button:not([data-compact="true"]),
+.beeyou-large-targets [role="button"]:not([data-compact="true"]) {
   min-height: 56px !important;
   min-width: 56px !important;
 }

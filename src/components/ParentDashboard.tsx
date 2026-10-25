@@ -485,50 +485,68 @@ export const ParentDashboard: React.FC = () => {
   return (
     <div
       ref={dashboardScrollRef}
-      className="h-[100dvh] max-h-[100dvh] w-full overflow-y-auto overscroll-contain bg-transparent flex flex-col text-slate-800 transition-colors duration-300"
+      className="h-[100dvh] max-h-[100dvh] w-full overflow-y-auto overflow-x-hidden overscroll-contain bg-transparent flex flex-col text-slate-800 pb-[calc(env(safe-area-inset-bottom,0px)+2rem)] transition-colors duration-300"
     >
       {/* Top Caregiver Header */}
-      <header className={`${activeTheme?.palette?.headerBg || 'bg-white/95 border-b border-amber-200/60'} backdrop-blur-md text-slate-900 px-3 sm:px-6 pt-[calc(env(safe-area-inset-top,0px)+0.625rem)] pb-2.5 flex items-center justify-between sticky top-0 z-30 shadow-2xs border-b border-stone-200/70 transition-colors duration-300`}>
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveDeviceView('child');
-              setIsParentMode(false);
-              playChime('tap');
-              if (typeof window !== 'undefined') {
-                sessionStorage.setItem('beeyou_active_device_view', 'child');
-                window.history.replaceState(null, '', window.location.pathname.replace(/^\/caregiver/, '') || '/');
-                window.dispatchEvent(new CustomEvent('beeyou_role_change', { detail: { role: 'child' } }));
-              }
-            }}
-            className="flex items-center gap-1 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-white/90 hover:bg-white text-slate-800 text-xs font-bold transition-all active:scale-95 cursor-pointer border border-stone-200 shadow-2xs shrink-0"
-            title={t('Return to Child View')}
-          >
-            <span className="hidden sm:inline">{t('Return to Child')}</span>
-            <span className="sm:hidden">{t('Back')}</span>
-          </button>
+      <header className={`${activeTheme?.palette?.headerBg || 'bg-white/95 border-b border-amber-200/60'} backdrop-blur-md text-slate-900 px-3 sm:px-6 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)] pb-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sticky top-0 z-30 shadow-2xs border-b border-stone-200/70 transition-colors duration-300`}>
+        <div className="flex items-center justify-between sm:justify-start gap-2 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <button
+              type="button"
+              data-compact="true"
+              onClick={() => {
+                setActiveDeviceView('child');
+                setIsParentMode(false);
+                playChime('tap');
+                if (typeof window !== 'undefined') {
+                  sessionStorage.setItem('beeyou_active_device_view', 'child');
+                  window.history.replaceState(null, '', window.location.pathname.replace(/^\/caregiver/, '') || '/');
+                  window.dispatchEvent(new CustomEvent('beeyou_role_change', { detail: { role: 'child' } }));
+                }
+              }}
+              className="flex items-center gap-1 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-white/90 hover:bg-white text-slate-800 text-xs font-bold transition-all active:scale-95 cursor-pointer border border-stone-200 shadow-2xs shrink-0"
+              title={t('Return to Child View')}
+            >
+              <span className="hidden sm:inline">{t('Return to Child')}</span>
+              <span className="sm:hidden">{t('Back')}</span>
+            </button>
 
-          <div className="flex items-center gap-1.5 min-w-0">
-            <h1 className="text-sm sm:text-base font-black tracking-tight text-slate-900 truncate">
-              {t('Caregiver Hub')}
-            </h1>
-            {childProfile.name?.trim() && (
-              <span className="text-xs text-slate-500 font-medium truncate hidden sm:inline">
-                • {childProfile.name.trim()}
-              </span>
-            )}
+            <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
+              <h1 className="text-sm sm:text-base font-black tracking-tight text-slate-900 truncate">
+                {t('Caregiver Hub')}
+              </h1>
+              {childProfile.name?.trim() && (
+                <span className="text-xs text-slate-500 font-medium truncate hidden sm:inline">
+                  • {childProfile.name.trim()}
+                </span>
+              )}
+            </div>
           </div>
+
+          {plansChanged.active && (
+            <button
+              type="button"
+              data-compact="true"
+              onClick={() => {
+                activatePlansChanged({ active: false });
+              }}
+              className="sm:hidden px-2 py-1 rounded-xl text-[10px] font-black bg-amber-500 text-white animate-pulse shadow-xs cursor-pointer shrink-0"
+              title={t('Plans Changed is active for child. Tap to turn off.')}
+            >
+              <span>{t('Plans Changed')}</span>
+            </button>
+          )}
         </div>
 
         {/* Right: Device Alerts, Feature Guide & Plans Changed Status */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 shrink-0 w-full sm:w-auto">
           {/* Device Push Notifications Toggle / Test Pill */}
           {deviceNotificationStatus === 'granted' ? (
             <button
               type="button"
+              data-compact="true"
               onClick={handleTestDeviceNotification}
-              className="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-bold transition-all active:scale-95 cursor-pointer shadow-2xs"
+              className="px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-bold transition-all active:scale-95 cursor-pointer shadow-2xs shrink-0"
               title={t('Device notifications are enabled. Tap to test vibration and sound.')}
             >
               <span className="hidden sm:inline">{t('Alerts Active')}</span>
@@ -537,8 +555,9 @@ export const ParentDashboard: React.FC = () => {
           ) : (
             <button
               type="button"
+              data-compact="true"
               onClick={handleEnableDeviceNotifications}
-              className="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 text-xs font-bold transition-all active:scale-95 cursor-pointer shadow-2xs animate-pulse"
+              className="px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 text-xs font-bold transition-all active:scale-95 cursor-pointer shadow-2xs animate-pulse shrink-0"
               title={t('Enable sound and notification alerts on this device')}
             >
               <span className="hidden sm:inline">{t('Enable Device Alerts')}</span>
@@ -552,26 +571,28 @@ export const ParentDashboard: React.FC = () => {
           {/* Sensory Preferences & 20-Voice Studio Button */}
           <button
             type="button"
+            data-compact="true"
             onClick={() => {
               setActiveTab('voice-studio');
               playChime('tap');
             }}
-            className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl text-xs font-black transition-all active:scale-95 cursor-pointer shadow-2xs flex items-center gap-1.5 border ${
+            className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-black transition-all active:scale-95 cursor-pointer shadow-2xs flex items-center gap-1 border shrink-0 ${
               activeTab === 'voice-studio'
                 ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
                 : 'bg-amber-50 hover:bg-amber-100 text-amber-950 border-amber-300'
             }`}
             title={t('Sensory, Accessibility & Voice Studio')}
           >
-            <Mic className="w-3.5 h-3.5" />
+            <Mic className="w-3.5 h-3.5 shrink-0" />
             <span className="hidden sm:inline">{t('Voice Studio & Sensory')}</span>
             <span className="sm:hidden">{t('Voices')}</span>
           </button>
 
           <button
             type="button"
+            data-compact="true"
             onClick={handleStartTour}
-            className="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/40 text-amber-950 dark:text-amber-100 text-xs font-black transition-all active:scale-95 cursor-pointer border border-amber-300/80 shadow-2xs"
+            className="px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/40 text-amber-950 dark:text-amber-100 text-xs font-black transition-all active:scale-95 cursor-pointer border border-amber-300/80 shadow-2xs shrink-0"
             title={t('Launch Interactive In-Place Coachmark Tour')}
           >
             <span className="hidden sm:inline">{t('Feature Tour (Guide)')}</span>
@@ -580,10 +601,12 @@ export const ParentDashboard: React.FC = () => {
 
           {plansChanged.active && (
             <button
+              type="button"
+              data-compact="true"
               onClick={() => {
                 activatePlansChanged({ active: false });
               }}
-              className="px-2.5 py-1 rounded-xl text-xs font-black bg-amber-500 text-white animate-pulse shadow-xs cursor-pointer"
+              className="hidden sm:inline-flex px-2.5 py-1 rounded-xl text-xs font-black bg-amber-500 text-white animate-pulse shadow-xs cursor-pointer shrink-0"
               title={t('Plans Changed is active for child. Tap to turn off.')}
             >
               <span className="text-[11px]">{t('Plans Changed Active')}</span>
@@ -627,24 +650,25 @@ export const ParentDashboard: React.FC = () => {
       )}
 
       {/* Main Layout: Sidebar Tabs / Mobile Dropdown + Content Area */}
-      <div className="flex-1 max-w-6xl mx-auto w-full flex flex-col md:flex-row p-2.5 sm:p-6 gap-3 sm:gap-5">
-        {/* Mobile Navigation: 4 Domain Quick Tabs + Categorized Select Dropdown */}
-        <div className="md:hidden flex flex-col gap-2 w-full bg-white/95 backdrop-blur-md rounded-2xl p-2.5 border-2 border-stone-200/80 shadow-xs">
-          {/* 4 Domain Filter Pills */}
-          <div className="grid grid-cols-3 gap-1.5">
+      <div className="flex-1 max-w-6xl mx-auto w-full flex flex-col md:flex-row p-2.5 sm:p-6 gap-3 sm:gap-5 min-w-0">
+        {/* Mobile Navigation: Domain Quick Tabs + Categorized Select Dropdown */}
+        <div className="md:hidden flex flex-col gap-2 w-full bg-white/95 backdrop-blur-md rounded-2xl p-2.5 border-2 border-stone-200/80 shadow-xs min-w-0">
+          {/* Domain Filter Pills */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
             {navGroups.map((group) => {
               const isGroupActive = currentNavGroup.id === group.id;
               return (
                 <button
                   key={group.id}
                   type="button"
+                  data-compact="true"
                   onClick={() => {
                     if (!group.items.some((item) => item.id === activeTab)) {
                       setActiveTab(group.items[0].id);
                       playChime('tap');
                     }
                   }}
-                  className={`flex items-center justify-center py-2 px-1 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                  className={`min-w-0 flex items-center justify-center py-2 px-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
                     isGroupActive
                       ? `${activeTheme?.palette?.primaryBg || 'bg-amber-500'} text-white shadow-xs`
                       : 'bg-stone-100 hover:bg-stone-200 text-stone-700'

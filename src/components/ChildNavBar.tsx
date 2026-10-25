@@ -129,7 +129,7 @@ export const ChildNavBar: React.FC<ChildNavBarProps> = ({ previewTheme }) => {
   return (
     <nav 
       style={{ boxShadow: navStyles.dockShadow }}
-      className={`fixed bottom-3 sm:bottom-4 md:bottom-5 left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 w-auto max-w-md sm:max-w-2xl sm:min-w-[540px] md:min-w-[640px] mx-auto rounded-[32px] sm:rounded-full ${navStyles.dockBg} backdrop-blur-xl border-2 ${navStyles.dockBorder} px-2 sm:px-6 py-1.5 sm:py-2 pb-[calc(env(safe-area-inset-bottom,0px)+0.375rem)] sm:pb-2 select-none transition-all duration-300 z-30`}
+      className={`fixed bottom-[calc(env(safe-area-inset-bottom,0px)+0.625rem)] sm:bottom-[calc(env(safe-area-inset-bottom,0px)+1rem)] md:bottom-5 left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 w-auto max-w-md sm:max-w-2xl sm:min-w-[540px] md:min-w-[640px] mx-auto rounded-full ${navStyles.dockBg} backdrop-blur-xl border-2 ${navStyles.dockBorder} px-3 sm:px-6 py-1.5 sm:py-2 select-none transition-all duration-300 z-30`}
     >
       <div className="flex items-center justify-around gap-1 sm:gap-4 md:gap-6 w-full">
         {navItems.map((item) => {
@@ -141,22 +141,23 @@ export const ChildNavBar: React.FC<ChildNavBarProps> = ({ previewTheme }) => {
             <button
               key={item.id}
               onClick={() => handleNav(item)}
+              data-compact="true"
               aria-current={isActive ? 'page' : undefined}
-              className={`${item.desktopOnly ? 'hidden md:flex' : 'flex'} flex-1 sm:flex-initial flex-col items-center justify-center py-1 sm:py-1.5 px-1 sm:px-3 bg-transparent transition-all active:scale-95 cursor-pointer rounded-2xl group`}
+              className={`${item.desktopOnly ? 'hidden md:flex' : 'flex'} flex-1 sm:flex-initial min-w-0 flex-col items-center justify-center py-0.5 sm:py-1 px-1 sm:px-3 bg-transparent transition-all active:scale-95 cursor-pointer rounded-full group`}
             >
-              <div className={`w-10 sm:w-12 h-7 sm:h-8 rounded-full flex items-center justify-center transition-all ${
+              <div className={`w-9 sm:w-12 h-6 sm:h-8 rounded-full flex items-center justify-center transition-all ${
                 isActive 
                   ? navStyles.activePillBg 
                   : navStyles.hoverBg
               }`}>
                 <Icon
-                  className={`w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2] transition-colors ${
+                  className={`w-4 h-4 sm:w-6 sm:h-6 stroke-[2.2] transition-colors ${
                     isActive ? activeColor : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-400'
                   }`}
                 />
               </div>
               <span
-                className={`text-[9px] sm:text-xs tracking-tight mt-0.5 truncate max-w-full transition-colors ${
+                className={`text-[10px] sm:text-xs leading-tight tracking-tight mt-0.5 truncate max-w-full transition-colors ${
                   isActive
                     ? `${activeColor} font-black`
                     : 'text-slate-400 dark:text-slate-500 font-bold hover:text-slate-600 dark:hover:text-slate-400'

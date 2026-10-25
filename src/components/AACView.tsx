@@ -621,7 +621,7 @@ export const AACView: React.FC = () => {
       <div
         onScroll={handleLongPressEnd}
         onTouchMove={handleLongPressEnd}
-        className="flex-1 overflow-y-auto min-h-0 pr-0.5 pb-20 scrollbar-thin mt-1"
+        className="flex-1 overflow-y-auto min-h-0 pr-0.5 pb-[calc(env(safe-area-inset-bottom,0px)+5.5rem)] scrollbar-thin mt-1"
       >
         
         {/* Active Scene Banner */}

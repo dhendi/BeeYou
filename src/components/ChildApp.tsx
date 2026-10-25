@@ -300,15 +300,15 @@ const ChildAppContent: React.FC = () => {
             reduceMotion={settings.reduceMotion}
           />
 
-          {/* Child Top Header (Desktop full header, on mobile home view the floating island header is used) */}
-          <header className={`shrink-0 z-30 relative ${childView === 'home' ? 'hidden md:block' : ''}`}>
+          {/* Child Top Header (Consistent floating header island across all views) */}
+          <div className="shrink-0 z-30 relative">
             <ChildHeader />
-          </header>
+          </div>
 
           {/* Main Content View Switcher */}
           <main 
             ref={mainScrollRef} 
-            className={`flex-1 ${childView === 'aac' ? 'overflow-hidden flex flex-col p-1 sm:p-2' : 'overflow-y-auto p-2 sm:p-4 pb-28 sm:pb-32'} overscroll-contain relative z-10`}
+            className={`flex-1 ${childView === 'aac' ? 'overflow-hidden flex flex-col p-1 sm:p-2' : 'overflow-y-auto p-2 sm:p-4 pb-[calc(env(safe-area-inset-bottom,0px)+5.5rem)] sm:pb-32'} overscroll-contain relative z-10`}
           >
             <Suspense fallback={null}>
               {childView === 'home' && <ChildHomeView />}

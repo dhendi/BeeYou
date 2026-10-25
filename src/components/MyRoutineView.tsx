@@ -210,12 +210,12 @@ export const MyRoutineView: React.FC = () => {
 
       {/* 1. TOP ISLAND BANNER (Image 2 Match) */}
       <div className="bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-amber-900/50 rounded-3xl p-3 flex items-center justify-between shadow-2xs relative overflow-hidden">
-        <div className="flex items-center gap-3 min-w-0 z-10">
+        <div className="flex items-center gap-2.5 sm:gap-3 flex-1 min-w-0 overflow-hidden z-10">
           <div className="w-12 h-12 rounded-2xl bg-amber-100/80 dark:bg-amber-950/60 border border-amber-200/90 dark:border-amber-800/60 flex items-center justify-center shrink-0 shadow-2xs">
             <CalendarDays className="w-6 h-6 text-amber-900 dark:text-amber-300 stroke-[2.2]" />
           </div>
-          <div className="min-w-0">
-            <h1 className="text-base sm:text-lg font-black text-stone-900 dark:text-stone-100 leading-tight truncate">
+          <div className="flex-1 min-w-0 overflow-hidden">
+            <h1 className="text-sm sm:text-lg font-black text-stone-900 dark:text-stone-100 leading-tight truncate">
               {t('Schedules & Calendar')}
             </h1>
             <p className="text-xs font-semibold text-stone-500 dark:text-stone-400 truncate mt-0.5">
@@ -229,7 +229,7 @@ export const MyRoutineView: React.FC = () => {
       </div>
 
       {/* 2. SEGMENTED TABS ROW (Image 2 Match: Schedules / Templates / Adventures) */}
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
         <button
           type="button"
           onClick={() => {
@@ -238,14 +238,14 @@ export const MyRoutineView: React.FC = () => {
             setActiveSkillId(null);
             playChime('tap');
           }}
-          className={`py-2 px-3 rounded-2xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer border ${
+          className={`min-w-0 py-2 px-1.5 sm:px-3 rounded-2xl font-black text-[11px] sm:text-sm flex items-center justify-center gap-1 sm:gap-2 transition-all cursor-pointer border ${
             activeSubTab === 'schedules'
               ? 'bg-[#E3F2CE] dark:bg-emerald-950/60 text-stone-900 dark:text-stone-100 border-lime-300 dark:border-emerald-700/60 shadow-xs'
               : 'bg-[#FFFDF7] dark:bg-slate-900 text-stone-700 dark:text-stone-300 border-amber-200/70 dark:border-slate-800 hover:border-amber-300'
           }`}
         >
           <CalendarIcon className={`w-4 h-4 ${activeSubTab === 'schedules' ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-500'}`} />
-          <span>{t('Schedules')}</span>
+          <span className="truncate">{t('Schedules')}</span>
         </button>
 
         <button
@@ -256,14 +256,14 @@ export const MyRoutineView: React.FC = () => {
             setActiveSkillId(null);
             playChime('tap');
           }}
-          className={`py-2 px-3 rounded-2xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer border ${
+          className={`min-w-0 py-2 px-1.5 sm:px-3 rounded-2xl font-black text-[11px] sm:text-sm flex items-center justify-center gap-1 sm:gap-2 transition-all cursor-pointer border ${
             activeSubTab === 'templates'
               ? 'bg-[#E3F2CE] dark:bg-emerald-950/60 text-stone-900 dark:text-stone-100 border-lime-300 dark:border-emerald-700/60 shadow-xs'
               : 'bg-[#FFFDF7] dark:bg-slate-900 text-stone-700 dark:text-stone-300 border-amber-200/70 dark:border-slate-800 hover:border-amber-300'
           }`}
         >
           <BookOpen className={`w-4 h-4 ${activeSubTab === 'templates' ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-500'}`} />
-          <span>{t('Templates')}</span>
+          <span className="truncate">{t('Templates')}</span>
         </button>
 
         <button
@@ -273,14 +273,14 @@ export const MyRoutineView: React.FC = () => {
             setActiveSkillId(null);
             playChime('tap');
           }}
-          className={`py-2 px-3 rounded-2xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer border ${
+          className={`min-w-0 py-2 px-1.5 sm:px-3 rounded-2xl font-black text-[11px] sm:text-sm flex items-center justify-center gap-1 sm:gap-2 transition-all cursor-pointer border ${
             activeSubTab === 'adventures'
               ? 'bg-[#E3F2CE] dark:bg-emerald-950/60 text-stone-900 dark:text-stone-100 border-lime-300 dark:border-emerald-700/60 shadow-xs'
               : 'bg-[#FFFDF7] dark:bg-slate-900 text-stone-700 dark:text-stone-300 border-amber-200/70 dark:border-slate-800 hover:border-amber-300'
           }`}
         >
           <Compass className={`w-4 h-4 ${activeSubTab === 'adventures' ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-500'}`} />
-          <span>{t('Adventures')}</span>
+          <span className="truncate">{t('Adventures')}</span>
         </button>
       </div>
 

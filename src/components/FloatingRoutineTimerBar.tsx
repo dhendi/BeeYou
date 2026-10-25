@@ -46,15 +46,15 @@ export const FloatingRoutineTimerBar: React.FC = () => {
     <div
       role="region"
       aria-label="Active Routine Timer"
-      className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+4.75rem)] left-2 right-2 sm:left-auto sm:right-4 sm:max-w-md z-40 bg-[#FCF9F2] dark:bg-stone-900 border-2 border-amber-400 dark:border-amber-600 rounded-2xl sm:rounded-3xl shadow-[0_8px_30px_rgba(0,0,0,0.18)] p-2.5 sm:p-3 flex items-center justify-between gap-2.5 animate-in slide-in-from-bottom-2 duration-200 select-none"
+      className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+4.625rem)] left-2.5 right-2.5 sm:left-auto sm:right-4 sm:max-w-md z-40 bg-[#FCF9F2] dark:bg-stone-900 border-2 border-amber-400 dark:border-amber-600 rounded-2xl sm:rounded-3xl shadow-[0_8px_30px_rgba(0,0,0,0.18)] p-2 sm:p-3 flex items-center justify-between gap-1.5 sm:gap-2.5 animate-in slide-in-from-bottom-2 duration-200 select-none"
     >
       {/* Clickable Area to Return to Routine */}
       <div
         onClick={handleOpenRoutine}
-        className="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer group"
+        className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 overflow-hidden cursor-pointer group"
         title={t('Return to routine schedule')}
       >
-        <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 flex items-center justify-center shrink-0 p-1">
+        <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 flex items-center justify-center shrink-0 p-1">
           <RoutineStickerIcon
             emoji={currentStep?.emoji || routine.emoji}
             title={currentStep?.title || routine.title}
@@ -63,7 +63,7 @@ export const FloatingRoutineTimerBar: React.FC = () => {
           />
         </div>
 
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 overflow-hidden">
           <div className="flex items-center gap-1.5">
             <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-400 truncate">
               {routine.title}
@@ -88,11 +88,11 @@ export const FloatingRoutineTimerBar: React.FC = () => {
       </div>
 
       {/* Timer Controls */}
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
         {/* Countdown display */}
         <div
           onClick={handleOpenRoutine}
-          className={`px-2.5 py-1 rounded-xl text-xs sm:text-sm font-black font-mono tracking-tight flex items-center gap-1 cursor-pointer ${
+          className={`px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-sm font-black font-mono tracking-tight flex items-center gap-1 cursor-pointer ${
             isWaiting
               ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700'
               : secondsLeft <= 30
@@ -110,7 +110,7 @@ export const FloatingRoutineTimerBar: React.FC = () => {
           <button
             type="button"
             onClick={startRoutineTimerWhenReady}
-            className="w-8 h-8 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white flex items-center justify-center transition-all cursor-pointer shadow-xs"
+            className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white flex items-center justify-center transition-all cursor-pointer shadow-xs"
             title={t('Start next step')}
             aria-label={t('Start next step')}
           >
@@ -120,7 +120,7 @@ export const FloatingRoutineTimerBar: React.FC = () => {
           <button
             type="button"
             onClick={toggleRoutineTimerPlayPause}
-            className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all cursor-pointer shadow-xs active:scale-95 ${
+            className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center transition-all cursor-pointer shadow-xs active:scale-95 ${
               isRunning
                 ? 'bg-amber-500 hover:bg-amber-600 text-white'
                 : 'bg-stone-800 hover:bg-stone-900 text-white'
@@ -140,7 +140,7 @@ export const FloatingRoutineTimerBar: React.FC = () => {
         <button
           type="button"
           onClick={() => advanceRoutineTimerStep(true)}
-          className="w-8 h-8 rounded-xl bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 active:scale-95 text-stone-700 dark:text-stone-300 flex items-center justify-center transition-all cursor-pointer"
+          className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 active:scale-95 text-stone-700 dark:text-stone-300 flex items-center justify-center transition-all cursor-pointer"
           title={t('Mark step done and advance')}
           aria-label={t('Mark step done and advance')}
         >

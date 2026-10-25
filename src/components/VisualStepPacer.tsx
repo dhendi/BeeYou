@@ -200,11 +200,11 @@ export const VisualStepPacer: React.FC<VisualStepPacerProps> = ({
       />
 
       {/* 1. TOP HEADER & CONTROLS */}
-      <div className="flex items-center justify-between gap-3 relative z-10 border-b border-stone-800/80 pb-3">
-        <div className="flex items-center gap-2.5 min-w-0">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 relative z-10 border-b border-stone-800/80 pb-3">
+        <div className="flex items-center gap-2.5 min-w-0 overflow-hidden">
           <div className="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center shrink-0">
             <RoutineStickerIcon
-              emoji={routine.emoji || '⭐'}
+              emoji={routine.emoji || 'star'}
               title={routine.title}
               size={28}
               className="w-7 h-7 object-contain"
@@ -218,7 +218,7 @@ export const VisualStepPacer: React.FC<VisualStepPacerProps> = ({
               <span>{(activeStep?.title ? t(activeStep.title) : '') || t('In Progress')}</span>
               {isStepDone && (
                 <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-black border border-emerald-500/30">
-                  ✓ {t('Completed')}
+                  {t('Completed')}
                 </span>
               )}
             </h3>
@@ -226,7 +226,7 @@ export const VisualStepPacer: React.FC<VisualStepPacerProps> = ({
         </div>
 
         {/* Toolbar Controls */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center justify-between sm:justify-end gap-1.5 shrink-0 w-full sm:w-auto">
           {/* Style toggle (Clock vs Hourglass) */}
           <div className="flex items-center bg-stone-900/90 border border-stone-800 p-0.5 rounded-xl">
             <button
@@ -240,7 +240,7 @@ export const VisualStepPacer: React.FC<VisualStepPacerProps> = ({
               }`}
               title="Time-Timer visual clock"
             >
-              ⏱️ {t('Clock')}
+              <span className="inline-flex items-center gap-1"><Clock className="w-3.5 h-3.5" /><span>{t('Clock')}</span></span>
             </button>
             <button
               type="button"
@@ -253,7 +253,7 @@ export const VisualStepPacer: React.FC<VisualStepPacerProps> = ({
               }`}
               title="Calming visual hourglass sand timer"
             >
-              ⏳ {t('Hourglass')}
+              <span className="inline-flex items-center gap-1"><Hourglass className="w-3.5 h-3.5" /><span>{t('Hourglass')}</span></span>
             </button>
           </div>
 
