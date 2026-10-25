@@ -244,7 +244,7 @@ export const MyRoutineView: React.FC = () => {
               : 'bg-[#FFFDF7] dark:bg-slate-900 text-stone-700 dark:text-stone-300 border-amber-200/70 dark:border-slate-800 hover:border-amber-300'
           }`}
         >
-          <CalendarIcon className={`w-4 h-4 ${activeSubTab === 'schedules' ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-500'}`} />
+          <CalendarIcon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${activeSubTab === 'schedules' ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-500'}`} />
           <span className="truncate">{t('Schedules')}</span>
         </button>
 
@@ -262,7 +262,7 @@ export const MyRoutineView: React.FC = () => {
               : 'bg-[#FFFDF7] dark:bg-slate-900 text-stone-700 dark:text-stone-300 border-amber-200/70 dark:border-slate-800 hover:border-amber-300'
           }`}
         >
-          <BookOpen className={`w-4 h-4 ${activeSubTab === 'templates' ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-500'}`} />
+          <BookOpen className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${activeSubTab === 'templates' ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-500'}`} />
           <span className="truncate">{t('Templates')}</span>
         </button>
 
@@ -279,8 +279,8 @@ export const MyRoutineView: React.FC = () => {
               : 'bg-[#FFFDF7] dark:bg-slate-900 text-stone-700 dark:text-stone-300 border-amber-200/70 dark:border-slate-800 hover:border-amber-300'
           }`}
         >
-          <Compass className={`w-4 h-4 ${activeSubTab === 'adventures' ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-500'}`} />
-          <span className="truncate">{t('Adventures')}</span>
+          <Compass className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${activeSubTab === 'adventures' ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-500'}`} />
+          <span>{t('Adventures')}</span>
         </button>
       </div>
 

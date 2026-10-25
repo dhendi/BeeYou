@@ -201,7 +201,7 @@ export const ToolkitCustomizerModal: React.FC<ToolkitCustomizerModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-2 px-3.5 sm:px-5 py-3 sm:py-4 bg-[#FCF9F2] border-b-2 border-[#E0D8CB]">
+        <div className="flex items-center justify-between gap-2 px-3.5 sm:px-5 py-3 sm:py-4 bg-[#FCF9F2] border-b-2 border-[#E0D8CB] shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <span className="w-9 h-9 sm:w-11 sm:h-11 bg-[#F5EFE6] rounded-2xl border border-[#E0D8CB] shadow-[inset_0_1px_3px_rgba(0,0,0,0.06)] flex items-center justify-center shrink-0">
               <SlidersHorizontal className="w-5 h-5 sm:w-6 sm:h-6 text-[#5D5045]" />
@@ -227,7 +227,7 @@ export const ToolkitCustomizerModal: React.FC<ToolkitCustomizerModalProps> = ({
         </div>
 
         {/* Quick Presets & Counter */}
-        <div className="px-3.5 sm:px-5 py-2 sm:py-2.5 bg-[#EFE9DF] border-b border-[#E0D8CB] shadow-[inset_0_2px_4px_rgba(0,0,0,0.04)] flex items-center justify-between flex-wrap gap-2 text-xs">
+        <div className="px-3.5 sm:px-5 py-2 sm:py-2.5 bg-[#EFE9DF] border-b border-[#E0D8CB] shadow-[inset_0_2px_4px_rgba(0,0,0,0.04)] flex items-center justify-between flex-wrap gap-2 text-xs shrink-0">
           <span className="font-bold text-[#6B5E52]">
             {t('Showing')}: <strong className="text-[#A76318]">{enabledCount}</strong> {t('of')} {cardsConfig.length} {t('tools')}
           </span>
@@ -265,7 +265,7 @@ export const ToolkitCustomizerModal: React.FC<ToolkitCustomizerModalProps> = ({
         </div>
 
         {/* Category Filters */}
-        <div className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 border-b border-[#E0D8CB] overflow-x-auto bg-[#FCF9F2]">
+        <div className="flex flex-wrap items-center gap-1.5 px-3.5 sm:px-5 py-2.5 border-b border-[#E0D8CB] bg-[#FCF9F2] shrink-0">
           {categories.map((cat) => (
             <button
               key={cat.id}
@@ -275,7 +275,7 @@ export const ToolkitCustomizerModal: React.FC<ToolkitCustomizerModalProps> = ({
                 setActiveCategory(cat.id);
                 playChime('tap');
               }}
-              className={`px-3 py-1.5 rounded-xl font-black text-xs transition-all cursor-pointer whitespace-nowrap ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-xl font-black text-xs transition-all cursor-pointer whitespace-nowrap ${
                 activeCategory === cat.id
                   ? 'bg-[#F5B865] text-[#4A2F0F] border border-[#E2A44E] shadow-[0_2px_6px_rgba(0,0,0,0.05),inset_0_1px_0.5px_rgba(255,255,255,0.8)]'
                   : 'bg-[#F5EFE6] hover:bg-white text-[#6B5E52] border border-[#E0D8CB]'
@@ -391,7 +391,7 @@ export const ToolkitCustomizerModal: React.FC<ToolkitCustomizerModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-3 sm:p-4 bg-[#FCF9F2] border-t-2 border-[#E0D8CB] flex items-center justify-end gap-3">
+        <div className="p-3 sm:p-4 bg-[#FCF9F2] border-t-2 border-[#E0D8CB] flex items-center justify-end gap-3 shrink-0">
           <button
             type="button"
             onClick={() => {

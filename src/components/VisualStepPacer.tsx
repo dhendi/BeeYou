@@ -214,7 +214,7 @@ export const VisualStepPacer: React.FC<VisualStepPacerProps> = ({
             <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-amber-300 block truncate">
               {routine.title ? t(routine.title) : ''} • {t('Step')} {stepIndex + 1} {t('of')} {routine.steps.length}
             </span>
-            <h3 className="text-base sm:text-lg font-black text-white truncate flex items-center gap-1.5">
+            <h3 className="text-base sm:text-lg font-black text-white leading-snug flex flex-wrap items-center gap-1.5">
               <span>{(activeStep?.title ? t(activeStep.title) : '') || t('In Progress')}</span>
               {isStepDone && (
                 <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-black border border-emerald-500/30">

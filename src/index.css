@@ -48,12 +48,19 @@
 }
 
 /* Utility to hide scrollbars while allowing smooth horizontal or vertical scrolling */
-.no-scrollbar::-webkit-scrollbar {
+.no-scrollbar::-webkit-scrollbar,
+.scrollbar-none::-webkit-scrollbar {
   display: none;
 }
-.no-scrollbar {
+.no-scrollbar,
+.scrollbar-none {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Prevent horizontal-only scroll strips from being vertically crushed inside flex-col containers */
+.overflow-x-auto:not(.overflow-y-auto) {
+  flex-shrink: 0;
 }
 
 /* Safe Area Inset Utility Classes for iOS Notch, Dynamic Island, and Android Camera Cutouts */
@@ -76,7 +83,7 @@
 /* Custom friendly scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
-  height: 6px;
+  height: 0px;
 }
 
 ::-webkit-scrollbar-track {

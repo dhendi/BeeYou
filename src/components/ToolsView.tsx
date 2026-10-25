@@ -195,7 +195,7 @@ export const ToolsView: React.FC = () => {
     : orderedCards.filter((c) => c.category === selectedCategory);
 
   const categories: { id: ToolCategory; label: string }[] = [
-    { id: 'all', label: 'All Tools' },
+    { id: 'all', label: 'All' },
     { id: 'calm', label: 'Calm & Reset' },
     { id: 'play', label: 'Sensory Play' },
     { id: 'focus', label: 'Time & Focus' },
@@ -210,16 +210,16 @@ export const ToolsView: React.FC = () => {
           <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-2xl bg-amber-100/80 dark:bg-amber-950/60 border border-amber-200/90 dark:border-amber-800/60 flex items-center justify-center shrink-0 shadow-2xs">
             <Wrench className="w-5 h-5 sm:w-6 sm:h-6 text-amber-900 dark:text-amber-300 stroke-[2.2]" />
           </div>
-          <div className="flex-1 min-w-0 overflow-hidden">
+          <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-              <h1 className="text-sm sm:text-lg font-black text-stone-900 dark:text-stone-100 leading-tight truncate">
+              <h1 className="text-sm sm:text-lg font-black text-stone-900 dark:text-stone-100 leading-tight">
                 {userAgeGroup === 'adult' ? t('Sensory Toolkit') : t('Tools & Sensory')}
               </h1>
               <span className="shrink-0 text-[10px] sm:text-xs font-black px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-100/80 dark:bg-amber-950/80 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200">
                 {orderedCards.length}
               </span>
             </div>
-            <p className="text-[11px] sm:text-xs font-semibold text-stone-500 dark:text-stone-400 truncate mt-0.5">
+            <p className="text-[11px] sm:text-xs font-semibold text-stone-500 dark:text-stone-400 leading-snug mt-0.5">
               {t('Fidgets • Calming • Timers • Coping')}
             </p>
           </div>
@@ -248,7 +248,7 @@ export const ToolsView: React.FC = () => {
       </div>
 
       {/* 2. CATEGORY FILTER PILLS (Schedule Match) */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none" role="tablist" aria-label={t('Tool Categories')}>
+      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0" role="tablist" aria-label={t('Tool Categories')}>
         {categories.map((cat) => {
           const isSelected = selectedCategory === cat.id;
           const count = cat.id === 'all'
@@ -264,7 +264,7 @@ export const ToolsView: React.FC = () => {
                 setSelectedCategory(cat.id);
                 playChime('tap');
               }}
-              className={`py-2 px-3.5 rounded-2xl font-black text-xs sm:text-sm whitespace-nowrap flex items-center gap-2 transition-all cursor-pointer border active:scale-95 ${
+              className={`py-1.5 sm:py-2 px-2.5 sm:px-3.5 rounded-2xl font-black text-[11px] sm:text-sm whitespace-nowrap flex items-center gap-1.5 sm:gap-2 transition-all cursor-pointer border active:scale-95 ${
                 isSelected
                   ? 'bg-[#E3F2CE] dark:bg-emerald-950/60 text-stone-900 dark:text-stone-100 border-lime-300 dark:border-emerald-700/60 shadow-xs'
                   : 'bg-[#FFFDF7] dark:bg-slate-900 text-stone-700 dark:text-stone-300 border-amber-200/70 dark:border-slate-800 hover:border-amber-300'
