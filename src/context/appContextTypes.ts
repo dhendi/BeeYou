@@ -7,6 +7,7 @@ import {
   Routine,
   ActiveRoutineTimer,
   ActiveVisualTimer,
+  TimerAlertSound,
   LifeAdventure,
   LifeSkill,
   DailyHabit,
@@ -384,6 +385,8 @@ export interface AppContextType {
   resetVisualTimer: (newTotalSeconds?: number) => void;
   adjustVisualTimerMinutes: (deltaMinutes: number) => void;
   setVisualTimerChime: (enabled: boolean) => void;
+  visualTimerAlertSound: TimerAlertSound;
+  setVisualTimerAlertSound: (sound: TimerAlertSound) => void;
   clearVisualTimer: () => void;
 
   // AAC Context Scene & Keyboard

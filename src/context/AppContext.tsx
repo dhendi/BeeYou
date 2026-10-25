@@ -661,6 +661,8 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     resetVisualTimer: visualTimer.resetVisualTimer,
     adjustVisualTimerMinutes: visualTimer.adjustVisualTimerMinutes,
     setVisualTimerChime: visualTimer.setVisualTimerChime,
+    visualTimerAlertSound: visualTimer.visualTimerAlertSound,
+    setVisualTimerAlertSound: visualTimer.setVisualTimerAlertSound,
     clearVisualTimer: visualTimer.clearVisualTimer,
 
     // AAC Context Scene & Keyboard

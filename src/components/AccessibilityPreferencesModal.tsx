@@ -28,8 +28,9 @@ import {
   Users,
   CheckSquare,
   Clock,
+  Play,
 } from 'lucide-react';
-import { playChime, prewarmCoreAudioVocabulary, stopSpeaking } from '../utils/audio';
+import { playChime, prewarmCoreAudioVocabulary, stopSpeaking, TIMER_ALERT_SOUNDS, playTimerAlertSound } from '../utils/audio';
 import { triggerHaptic, setHapticsEnabled } from '../services/haptics';
 import { EnabledFeatures } from '../types';
 import { FEATURE_GROUPS } from '../data/navigation';
@@ -48,6 +49,8 @@ export const AccessibilityPreferencesModal: React.FC = () => {
     triggerUpgrade,
     speak,
     offlineVoices,
+    visualTimerAlertSound,
+    setVisualTimerAlertSound,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'visuals' | 'audio' | 'features'>('visuals');
@@ -591,6 +594,86 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                   />
                   <div className="w-12 h-7 bg-[#E0D8CB] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all after:shadow-xs peer-checked:bg-[#5B8E7D]"></div>
                 </label>
+              </div>
+
+              {/* Timer Alert Sound Customization */}
+              <div className="p-4 sm:p-5 rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h4 className="font-black text-[#2D241E] text-sm sm:text-base flex items-center gap-2">
+                      <Clock className="w-4 h-4 text-[#5B8E7D]" aria-hidden="true" />
+                      {t("Timer Alert Sound")}
+                    </h4>
+                    <p className="text-xs text-[#7A6C60] font-semibold mt-0.5">
+                      {t("Choose the sound that plays when any visual pie clock or routine timer expires.")}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                  {TIMER_ALERT_SOUNDS.map((snd) => {
+                    const isSelected = (settings.timerAlertSound || visualTimerAlertSound || 'gentle_chime') === snd.id;
+                    return (
+                      <div
+                        key={snd.id}
+                        role="button"
+                        tabIndex={0}
+                        data-sound-id={snd.id}
+                        aria-label={`${t('Select')} ${t(snd.label)}`}
+                        onClick={() => {
+                          updateSettings({ timerAlertSound: snd.id });
+                          setVisualTimerAlertSound(snd.id);
+                          playTimerAlertSound(snd.id);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            updateSettings({ timerAlertSound: snd.id });
+                            setVisualTimerAlertSound(snd.id);
+                            playTimerAlertSound(snd.id);
+                          }
+                        }}
+                        className={`p-3 rounded-2xl border-2 cursor-pointer transition-all flex items-center justify-between gap-3 text-left ${
+                          isSelected
+                            ? 'bg-[#EBF3F0] border-[#5B8E7D] shadow-sm'
+                            : 'bg-white hover:bg-[#F9F7F2] border-[#E0D8CB] text-[#2D241E]'
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-black text-xs text-[#2D241E] truncate">{t(snd.label)}</span>
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">
+                              {t(snd.tag)}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-[#7A6C60] font-medium truncate mt-0.5">
+                            {t(snd.description)}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              playTimerAlertSound(snd.id);
+                            }}
+                            aria-label={`${t('Preview')} ${t(snd.label)}`}
+                            title={t('Play sound preview')}
+                            className="w-8 h-8 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-[#5B8E7D] flex items-center justify-center transition-all active:scale-95 shadow-2xs"
+                          >
+                            <Play className="w-3.5 h-3.5 fill-current ml-0.5" aria-hidden="true" />
+                          </button>
+                          {isSelected && (
+                            <div className="w-5 h-5 rounded-full bg-[#5B8E7D] text-white flex items-center justify-center shrink-0">
+                              <Check className="w-3 h-3 stroke-[3]" aria-hidden="true" />
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Gentle Tactile Haptics (Vibration) */}

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { ActiveVisualTimer } from '../types';
-import { playChime } from '../utils/audio';
+import { ActiveVisualTimer, TimerAlertSound } from '../types';
+import { playChime, playTimerAlertSound } from '../utils/audio';
 import { t } from '../services/translator';
 
 const STORAGE_KEY = 'beeyou_active_visual_timer_v1';
@@ -17,6 +17,14 @@ function formatTime(s: number): string {
 }
 
 export function useVisualTimerState({ soundEffects = true, announce }: UseVisualTimerStateProps = {}) {
+  const [visualTimerAlertSound, setVisualTimerAlertSoundState] = useState<TimerAlertSound>(() => {
+    try {
+      const saved = localStorage.getItem('beeyou_timer_alert_sound');
+      if (saved) return saved as TimerAlertSound;
+    } catch {}
+    return 'gentle_chime';
+  });
+
   // Initialize from persistent storage, evaluating wall-clock elapsed time
   const [activeVisualTimer, setActiveVisualTimer] = useState<ActiveVisualTimer | null>(() => {
     try {
@@ -67,6 +75,49 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
     }
   }, [activeVisualTimer]);
 
+  // Synchronize state across tabs, storage updates, window focus, and custom sync events
+  useEffect(() => {
+    const handleSync = () => {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return;
+        const parsed = JSON.parse(saved) as ActiveVisualTimer;
+        if (!parsed) return;
+        if (parsed.isRunning) {
+          const now = Date.now();
+          const rem = Math.max(0, Math.round((parsed.targetEndTime - now) / 1000));
+          if (rem <= 0) {
+            setActiveVisualTimer({
+              ...parsed,
+              secondsLeft: 0,
+              isRunning: false,
+              isFinished: true,
+            });
+          } else {
+            setActiveVisualTimer({
+              ...parsed,
+              secondsLeft: rem,
+            });
+          }
+        } else {
+          setActiveVisualTimer(parsed);
+        }
+      } catch {}
+    };
+
+    window.addEventListener('storage', handleSync);
+    window.addEventListener('beeyou_sync_visual_timer', handleSync);
+    window.addEventListener('visibilitychange', handleSync);
+    window.addEventListener('focus', handleSync);
+
+    return () => {
+      window.removeEventListener('storage', handleSync);
+      window.removeEventListener('beeyou_sync_visual_timer', handleSync);
+      window.removeEventListener('visibilitychange', handleSync);
+      window.removeEventListener('focus', handleSync);
+    };
+  }, []);
+
   // Main countdown interval (checks wall-clock targetEndTime every 500ms)
   useEffect(() => {
     if (!activeVisualTimer || !activeVisualTimer.isRunning) return;
@@ -88,8 +139,9 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
             : null
         );
 
-        if (activeVisualTimer.chimeEnabled && soundEffects !== false) {
-          playChime('complete');
+        if (activeVisualTimer.chimeEnabled !== false) {
+          const soundToPlay = activeVisualTimer.alertSound || (typeof window !== 'undefined' ? (localStorage.getItem('beeyou_timer_alert_sound') as TimerAlertSound) : null) || 'gentle_chime';
+          playTimerAlertSound(soundToPlay);
         }
         if (announce) {
           announce(t('Time is up! Great job.'));
@@ -133,10 +185,11 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
 
   const startVisualTimer = useCallback(
     (totalSeconds: number, source: 'pie' | 'break' = 'pie', label?: string) => {
-      const validTotal = Math.max(10, Math.min(7200, totalSeconds));
+      const validTotal = Math.max(2, Math.min(7200, totalSeconds));
       const now = Date.now();
       lastWarningRef.current = null;
 
+      const savedAlert = typeof window !== 'undefined' ? (localStorage.getItem('beeyou_timer_alert_sound') as TimerAlertSound) : null;
       const newTimer: ActiveVisualTimer = {
         totalSeconds: validTotal,
         secondsLeft: validTotal,
@@ -144,6 +197,7 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
         isRunning: true,
         isFinished: false,
         chimeEnabled: activeVisualTimer?.chimeEnabled ?? true,
+        alertSound: activeVisualTimer?.alertSound || savedAlert || visualTimerAlertSound || 'gentle_chime',
         source,
         label: label || (source === 'break' ? t('Break Timer') : t('Pie Clock')),
       };
@@ -188,7 +242,7 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
     (newTotalSeconds?: number) => {
       setActiveVisualTimer((prev) => {
         const total = newTotalSeconds ?? prev?.totalSeconds ?? 300;
-        const validTotal = Math.max(10, Math.min(7200, total));
+        const validTotal = Math.max(2, Math.min(7200, total));
         return {
           totalSeconds: validTotal,
           secondsLeft: validTotal,
@@ -242,6 +296,14 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
     });
   }, []);
 
+  const setVisualTimerAlertSound = useCallback((sound: TimerAlertSound) => {
+    setVisualTimerAlertSoundState(sound);
+    setActiveVisualTimer((prev) => (prev ? { ...prev, alertSound: sound } : null));
+    try {
+      localStorage.setItem('beeyou_timer_alert_sound', sound);
+    } catch {}
+  }, []);
+
   const setVisualTimerChime = useCallback((enabled: boolean) => {
     setActiveVisualTimer((prev) => (prev ? { ...prev, chimeEnabled: enabled } : null));
   }, []);
@@ -253,12 +315,14 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
 
   return {
     activeVisualTimer,
+    visualTimerAlertSound: activeVisualTimer?.alertSound || visualTimerAlertSound,
     startVisualTimer,
     pauseVisualTimer,
     resumeVisualTimer,
     resetVisualTimer,
     adjustVisualTimerMinutes,
     setVisualTimerChime,
+    setVisualTimerAlertSound,
     clearVisualTimer,
   };
 }

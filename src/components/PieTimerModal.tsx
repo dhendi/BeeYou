@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import { X, Play, Pause, RotateCcw, Plus, Minus, Volume2, VolumeX, Star, Clock } from 'lucide-react';
-import { playChime } from '../utils/audio';
+import { playChime, TIMER_ALERT_SOUNDS, playTimerAlertSound } from '../utils/audio';
 import { t } from '../services/translator';
 import { TurtleSandTimerSticker } from './icons/JournalStickers';
 
@@ -35,6 +35,8 @@ export const PieTimerModal: React.FC = () => {
     resetVisualTimer,
     adjustVisualTimerMinutes,
     setVisualTimerChime,
+    visualTimerAlertSound,
+    setVisualTimerAlertSound,
   } = useApp();
   const isTurtleTheme = activeTheme?.category === 'turtle' || activeTheme?.id === 'theme-turtle';
   const isDinoTheme = activeTheme?.category === 'dinosaur' || activeTheme?.id === 'theme-dino';
@@ -201,11 +203,11 @@ export const PieTimerModal: React.FC = () => {
                   : 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800'
             } border flex items-center justify-center p-1 shadow-xs`}>
               {isFrogTheme ? (
-                <span className="text-xl select-none leading-none">🐸</span>
+                <Clock className="w-5 h-5 text-lime-600" aria-hidden="true" />
               ) : isTurtleTheme ? (
                 <TurtleSandTimerSticker className="w-full h-full object-contain" />
               ) : isDinoTheme ? (
-                <span className="text-xl select-none leading-none">🦖</span>
+                <Clock className="w-5 h-5 text-green-600" aria-hidden="true" />
               ) : (
                 <Clock className="w-5 h-5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
               )}
@@ -615,6 +617,80 @@ export const PieTimerModal: React.FC = () => {
                       {isSelected && <Star className="w-3 h-3 text-amber-400 shrink-0" aria-hidden="true" />}
                       <span>{p.minutes}m</span>
                     </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Timer Alert Sound Selector */}
+            <div className="w-full flex flex-col gap-2">
+              <div className="flex items-center justify-between">
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                  {t('Timer Alert Sound')}
+                </p>
+                <span className="text-[10px] font-bold text-slate-500">
+                  {t('Plays when time is up')}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 w-full" role="group" aria-label={t('Timer Alert Sound')}>
+                {TIMER_ALERT_SOUNDS.map((snd) => {
+                  const isSelected = (visualTimerAlertSound || activeVisualTimer?.alertSound || 'gentle_chime') === snd.id;
+                  return (
+                    <div
+                      key={snd.id}
+                      role="button"
+                      tabIndex={0}
+                      data-sound-id={snd.id}
+                      aria-label={`${t('Select')} ${t(snd.label)}`}
+                      onClick={() => {
+                        setVisualTimerAlertSound(snd.id);
+                        playTimerAlertSound(snd.id);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setVisualTimerAlertSound(snd.id);
+                          playTimerAlertSound(snd.id);
+                        }
+                      }}
+                      className={`p-2.5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between gap-1.5 text-left active:scale-[0.98] ${
+                        isSelected
+                          ? isFrogTheme
+                            ? 'bg-lime-50 border-lime-500 ring-2 ring-lime-400/40 shadow-xs'
+                            : isDinoTheme
+                            ? 'bg-green-50 border-green-500 ring-2 ring-green-400/40 shadow-xs'
+                            : 'bg-amber-50 border-amber-500 ring-2 ring-amber-400/40 shadow-xs'
+                          : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-black text-xs text-slate-800 truncate">
+                          {t(snd.label)}
+                        </span>
+                        {isSelected && (
+                          <span className={`w-2 h-2 rounded-full shrink-0 ${
+                            isFrogTheme ? 'bg-lime-600' : isDinoTheme ? 'bg-green-600' : 'bg-amber-600'
+                          }`} />
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between gap-1 pt-0.5">
+                        <span className="text-[10px] font-bold text-slate-500 truncate">
+                          {t(snd.tag)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            playTimerAlertSound(snd.id);
+                          }}
+                          aria-label={`${t('Preview')} ${t(snd.label)}`}
+                          title={t('Preview sound')}
+                          className="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 flex items-center justify-center shrink-0 cursor-pointer transition-all active:scale-90"
+                        >
+                          <Play className="w-2.5 h-2.5 fill-current ml-0.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
                   );
                 })}
               </div>

@@ -89,6 +89,7 @@ export const INITIAL_APP_SETTINGS: AppSettings = {
   colorCodedActionCards: false,
   visualAlerts: true,
   soundAlerts: true,
+  timerAlertSound: 'gentle_chime',
   vibrationAlerts: true,
   hapticsEnabled: false,
   spokenAlerts: false,

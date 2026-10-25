@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Routine, PlansChangedState, ActiveRoutineTimer } from '../types';
+import { Routine, PlansChangedState, ActiveRoutineTimer, TimerAlertSound } from '../types';
 import { DEFAULT_ROUTINES, DEFAULT_PLANS_CHANGED } from '../data/defaultData';
-import { playChime } from '../utils/audio';
+import { playChime, playTimerAlertSound } from '../utils/audio';
 import { triggerHaptic } from '../services/haptics';
 import { pushFamilyStateUpdate } from '../services/familySync';
 
@@ -141,7 +141,10 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremiu
         const remaining = Math.max(0, Math.round((prev.targetEndTime - now) / 1000));
 
         if (remaining <= 0) {
-          if (soundEffects) playChime('complete');
+          if (soundEffects) {
+            const savedAlert = (typeof window !== 'undefined' ? (localStorage.getItem('beeyou_timer_alert_sound') as TimerAlertSound) : null) || 'gentle_chime';
+            playTimerAlertSound(savedAlert);
+          }
           return {
             ...prev,
             secondsLeft: 0,
@@ -173,7 +176,10 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremiu
           const now = Date.now();
           const remaining = Math.max(0, Math.round((prev.targetEndTime - now) / 1000));
           if (remaining <= 0) {
-            if (soundEffects) playChime('complete');
+            if (soundEffects) {
+              const savedAlert = (typeof window !== 'undefined' ? (localStorage.getItem('beeyou_timer_alert_sound') as TimerAlertSound) : null) || 'gentle_chime';
+              playTimerAlertSound(savedAlert);
+            }
             return {
               ...prev,
               secondsLeft: 0,

@@ -11,3 +11,4 @@ export * from './audioPreload';
 export * from './browserSpeech';
 export * from './speech';
 export * from './background';
+export * from './timerAlerts';

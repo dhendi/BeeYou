@@ -142,6 +142,14 @@ export interface ActiveRoutineTimer {
   pausedSecondsLeft?: number;
 }
 
+export type TimerAlertSound = 
+  | 'gentle_chime'
+  | 'bell'
+  | 'digital'
+  | 'melody'
+  | 'marimba'
+  | 'cosmic';
+
 export interface ActiveVisualTimer {
   totalSeconds: number;
   secondsLeft: number;
@@ -149,6 +157,7 @@ export interface ActiveVisualTimer {
   isRunning: boolean;
   isFinished: boolean;
   chimeEnabled: boolean;
+  alertSound?: TimerAlertSound;
   source: 'pie' | 'break';
   label?: string;
 }
@@ -648,6 +657,7 @@ export interface AppSettings {
   colorCodedActionCards?: boolean;
   visualAlerts?: boolean;
   soundAlerts?: boolean;
+  timerAlertSound?: TimerAlertSound;
   vibrationAlerts?: boolean;
   hapticsEnabled?: boolean;
   spokenAlerts?: boolean;
