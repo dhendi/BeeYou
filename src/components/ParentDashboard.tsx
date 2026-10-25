@@ -507,8 +507,8 @@ export const ParentDashboard: React.FC = () => {
               className="flex items-center gap-1 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-white/90 hover:bg-white text-slate-800 text-xs font-bold transition-all active:scale-95 cursor-pointer border border-stone-200 shadow-2xs shrink-0"
               title={t('Return to Child View')}
             >
-              <span className="hidden sm:inline">{t('Return to Child')}</span>
-              <span className="sm:hidden">{t('Back')}</span>
+              <span className="hidden xl:inline">{t('Return to Child')}</span>
+              <span className="xl:hidden">{t('Back')}</span>
             </button>
 
             <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
@@ -516,7 +516,7 @@ export const ParentDashboard: React.FC = () => {
                 {t('Caregiver Hub')}
               </h1>
               {childProfile.name?.trim() && (
-                <span className="text-xs text-slate-500 font-medium truncate hidden sm:inline">
+                <span className="text-xs text-slate-500 font-medium truncate hidden md:inline">
                   • {childProfile.name.trim()}
                 </span>
               )}
@@ -549,8 +549,8 @@ export const ParentDashboard: React.FC = () => {
               className="px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-bold transition-all active:scale-95 cursor-pointer shadow-2xs shrink-0"
               title={t('Device notifications are enabled. Tap to test vibration and sound.')}
             >
-              <span className="hidden sm:inline">{t('Alerts Active')}</span>
-              <span className="sm:hidden">{t('Alerts')}</span>
+              <span className="hidden xl:inline">{t('Alerts Active')}</span>
+              <span className="xl:hidden">{t('Alerts')}</span>
             </button>
           ) : (
             <button
@@ -560,8 +560,8 @@ export const ParentDashboard: React.FC = () => {
               className="px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 text-xs font-bold transition-all active:scale-95 cursor-pointer shadow-2xs animate-pulse shrink-0"
               title={t('Enable sound and notification alerts on this device')}
             >
-              <span className="hidden sm:inline">{t('Enable Device Alerts')}</span>
-              <span className="sm:hidden">{t('Alerts')}</span>
+              <span className="hidden xl:inline">{t('Enable Device Alerts')}</span>
+              <span className="xl:hidden">{t('Alerts')}</span>
             </button>
           )}
 
@@ -584,8 +584,8 @@ export const ParentDashboard: React.FC = () => {
             title={t('Sensory, Accessibility & Voice Studio')}
           >
             <Mic className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden sm:inline">{t('Voice Studio & Sensory')}</span>
-            <span className="sm:hidden">{t('Voices')}</span>
+            <span className="hidden xl:inline">{t('Voice Studio & Sensory')}</span>
+            <span className="xl:hidden">{t('Voices')}</span>
           </button>
 
           <button
@@ -595,8 +595,8 @@ export const ParentDashboard: React.FC = () => {
             className="px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/40 text-amber-950 dark:text-amber-100 text-xs font-black transition-all active:scale-95 cursor-pointer border border-amber-300/80 shadow-2xs shrink-0"
             title={t('Launch Interactive In-Place Coachmark Tour')}
           >
-            <span className="hidden sm:inline">{t('Feature Tour (Guide)')}</span>
-            <span className="sm:hidden">{t('Guide')}</span>
+            <span className="hidden xl:inline">{t('Feature Tour (Guide)')}</span>
+            <span className="xl:hidden">{t('Guide')}</span>
           </button>
 
           {plansChanged.active && (

@@ -391,42 +391,44 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-xs p-3 sm:p-4 animate-in fade-in">
-      <div className="w-full max-w-2xl rounded-3xl bg-[#FEFDF9] p-4 sm:p-6 shadow-2xl border-2 border-amber-300 text-slate-800 max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-xs px-2.5 sm:px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] animate-in fade-in">
+      <div className="w-full max-w-2xl rounded-3xl bg-[#FEFDF9] p-3.5 sm:p-6 shadow-2xl border-2 border-amber-300 text-slate-800 max-h-[calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-1.5rem)] flex flex-col overflow-hidden">
         
         {/* Header - Signature Theme Yellow */}
-        <div className="flex items-center justify-between pb-3.5 border-b-2 border-amber-200/90 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-[#FFF2D4] border-2 border-[#FED676] flex items-center justify-center p-1.5 shadow-2xs shrink-0">
+        <div className="flex items-center justify-between gap-2 pb-3 border-b-2 border-amber-200/90 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-[#FFF2D4] border-2 border-[#FED676] flex items-center justify-center p-1.5 shadow-2xs shrink-0">
               <img
                 src="/assets/stickers/alert_sos_shield.webp"
                 alt="Alert"
-                className="w-9 h-9 object-contain drop-shadow-xs select-none"
+                className="w-7 h-7 sm:w-9 sm:h-9 object-contain drop-shadow-xs select-none"
                 onError={(e) => {
                   (e.currentTarget as HTMLElement).style.display = 'none';
                 }}
               />
             </div>
-            <div>
-              <h2 className="text-lg sm:text-xl font-black text-[#2D241E] flex items-center gap-2">
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-xl font-black text-[#2D241E] flex items-center gap-1.5 sm:gap-2 flex-wrap leading-tight">
                 <span>{isAdult ? 'Support Alert & Quick Check-in' : 'Alert / Message Caregiver'}</span>
-                <span className="text-[10px] font-black text-amber-950 bg-amber-200/90 border border-amber-300 px-2.5 py-0.5 rounded-full uppercase tracking-wider inline-flex items-center gap-1.5 shadow-2xs">
+                <span className="shrink-0 text-[10px] font-black text-amber-950 bg-amber-200/90 border border-amber-300 px-2 py-0.5 rounded-full uppercase tracking-wider inline-flex items-center gap-1 shadow-2xs">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   <span>Live Sync</span>
                 </span>
               </h2>
-              <p className="text-xs text-[#7A4D05] font-semibold">
+              <p className="text-[11px] sm:text-xs text-[#7A4D05] font-semibold leading-snug mt-0.5">
                 Tap once to notify your {isAdult ? 'trusted contact' : 'caregiver'} instantly
               </p>
             </div>
           </div>
 
           <button
+            type="button"
+            data-compact="true"
             onClick={() => {
               handleReset();
               onClose();
             }}
-            className="p-2.5 rounded-2xl bg-amber-100/80 hover:bg-amber-200 text-[#2D241E] border border-amber-300/80 shadow-xs active:scale-95 transition-all cursor-pointer"
+            className="p-2 sm:p-2.5 rounded-2xl bg-amber-100/80 hover:bg-amber-200 text-[#2D241E] border border-amber-300/80 shadow-xs active:scale-95 transition-all cursor-pointer shrink-0"
             aria-label="Close"
           >
             <X className="w-5 h-5" />
@@ -735,7 +737,7 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
                   <MapPin className="w-3.5 h-3.5 text-amber-700" />
                   <span>Your Current Location:</span>
                 </div>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {[
                     { id: 'school', label: 'School', icon: School, stickerSrc: '/assets/stickers/school_building.webp' },
                     { id: 'therapy', label: 'Therapy', icon: Activity, stickerSrc: '/assets/stickers/therapy_brain.webp' },
@@ -875,8 +877,8 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
                               <Icon className={`w-5 h-5 ${choice.iconColorClass || 'text-amber-900'}`} />
                             )}
                           </div>
-                          <div className="flex-1 min-w-0 pr-4">
-                            <div className={`text-sm font-black ${choice.colorClass || 'text-[#2D241E]'} flex items-center gap-1.5`}>
+                          <div className={`flex-1 min-w-0 ${isCustomizing ? 'pr-6' : ''}`}>
+                            <div className={`text-sm font-black ${choice.colorClass || 'text-[#2D241E]'} flex items-center gap-1.5 flex-wrap leading-snug`}>
                               <span>{choice.label}</span>
                               {isPriority && (
                                 <span className="shrink-0 text-[9px] font-black tracking-wide uppercase px-1.5 py-0.5 rounded-full bg-amber-200/90 text-amber-950 border border-amber-300/80 shadow-2xs">
@@ -884,7 +886,7 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
                                 </span>
                               )}
                             </div>
-                            <div className="text-xs text-[#7A4D05] font-semibold mt-0.5 leading-snug truncate">
+                            <div className="text-xs text-[#7A4D05] font-semibold mt-0.5 leading-snug">
                               {choice.sublabel}
                             </div>
                           </div>

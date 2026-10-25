@@ -746,8 +746,8 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
                   key={st.id || idx}
                   className="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-2 group hover:border-sky-300 transition"
                 >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+                    <div className="flex items-center gap-2.5 flex-1 min-w-0 w-full">
                       <span className="w-6 h-6 rounded-full bg-sky-100 text-sky-800 text-xs font-black flex items-center justify-center shrink-0">
                         {idx + 1}
                       </span>
@@ -783,7 +783,7 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
                       )}
                     </div>
 
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="flex items-center justify-end gap-1 shrink-0 w-full sm:w-auto pt-1 sm:pt-0 border-t border-slate-200/70 sm:border-t-0">
                       <button type="button" onClick={() => handleMoveStep(idx, 'up')} disabled={idx === 0}
                         className="p-1 rounded-md text-slate-400 hover:text-slate-700 disabled:opacity-30 cursor-pointer" title="Move up">
                         <ChevronUp className="w-4 h-4" />
