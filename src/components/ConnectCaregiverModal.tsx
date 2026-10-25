@@ -522,12 +522,12 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
             </div>
             <div className="min-w-0 flex-1">
               <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
-                {isAdult ? 'Support & Emergency Contact' : 'Connect with Caregiver'}
+                {isAdult ? 'Support Contact' : 'Connect Caregiver'}
               </h2>
               <p className="text-xs text-slate-600 font-medium mt-0.5 leading-relaxed">
                 {isAdult 
-                  ? 'Optional support contact for help alerts. You own your account.'
-                  : 'Let your caregiver link this device to see your status & alerts.'}
+                  ? 'For safety and help alerts.'
+                  : 'Link device for status & alerts.'}
               </p>
             </div>
           </div>
@@ -645,7 +645,7 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
               }`}
             >
               <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
-              <span>Emergency Support Contact</span>
+              <span>Support Contact</span>
             </button>
           )}
         </div>
@@ -955,7 +955,7 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4 text-amber-600" />
-                    <span>Trusted Emergency / Support Contact</span>
+                    <span>Trusted Support Contact</span>
                   </h3>
                   {emergencyContact && (
                     <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase">
