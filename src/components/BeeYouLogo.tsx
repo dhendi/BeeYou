@@ -46,7 +46,7 @@ export const BeeMascot: React.FC<BeeMascotProps> = ({
 
   return (
     <img
-      src="/apple-touch-icon.png"
+      src="/assets/stickers/bee_mascot.webp"
       alt="BeeYou Mascot"
       width={dim}
       height={dim}
