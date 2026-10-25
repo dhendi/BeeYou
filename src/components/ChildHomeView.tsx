@@ -63,7 +63,7 @@ import { getPersonaLabel, getPersonaTokens } from '../utils/personaHelpers';
 import { AccessibleTile } from './common/AccessibleTile';
 import { getGrammaticalCategoryLabel } from '../utils/aacHelpers';
 import { t } from '../services/translator';
-import { getThemeWidgetStyles } from '../utils/themeWidgetHelper';
+import { getThemeWidgetStyles, getThemeFloatingNavStyles } from '../utils/themeWidgetHelper';
 import { getThemeIcon } from '../data/themesData';
 import { AppTheme } from '../types';
 
@@ -119,6 +119,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
 
   const currentTheme = previewTheme || activeTheme;
   const themeStyles = getThemeWidgetStyles(currentTheme);
+  const navStyles = getThemeFloatingNavStyles(currentTheme);
   const isTurtleTheme = currentTheme?.category === 'turtle' || currentTheme?.id === 'theme-turtle';
   const isDinoTheme = currentTheme?.category === 'dinosaur' || currentTheme?.id === 'theme-dino';
   const isFrogTheme = currentTheme?.category === 'frog' || currentTheme?.id === 'theme-frog';
@@ -309,7 +310,8 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
       {/* ============================================================== */}
       <div className="block md:hidden w-full max-w-md mx-auto space-y-3.5 pb-28 pt-1">
         {/* 1. FLOATING HEADER ISLAND */}
-        <div className="bg-white/95 dark:bg-slate-900/95 border-2 border-[#EADFCB] dark:border-slate-800 rounded-3xl p-3 flex items-center justify-between shadow-[0_8px_24px_-4px_rgba(180,120,40,0.12)]">
+        <div style={{ boxShadow: navStyles.headerShadow }}
+          className={`bg-white/95 dark:bg-slate-900/95 border-2 ${navStyles.headerBorder} rounded-3xl p-3 flex items-center justify-between transition-all duration-300`}>
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -317,7 +319,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                 setShowAboutMeModal(true);
                 playChime('tap');
               }}
-              className="w-11 h-11 rounded-2xl bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/60 p-1 flex items-center justify-center shadow-2xs shrink-0 cursor-pointer hover:scale-105 active:scale-95 transition-all"
+              className={`w-11 h-11 rounded-2xl ${navStyles.activePillBg} border ${navStyles.dockBorder} p-1 flex items-center justify-center shadow-2xs shrink-0 cursor-pointer hover:scale-105 active:scale-95 transition-all`}
               title="About Me"
             >
               {getThemeIcon(currentTheme) ? (
@@ -345,7 +347,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
           >
             <button
               type="button"
-              className="w-10 h-10 rounded-2xl bg-[#FCF9F2] dark:bg-slate-800 border border-[#E8DFC2] dark:border-slate-700 flex items-center justify-center text-stone-600 dark:text-stone-300 shadow-2xs hover:bg-amber-50 dark:hover:bg-slate-700 active:scale-95 transition-all cursor-pointer"
+              className={`w-10 h-10 rounded-2xl ${navStyles.headerButton} border flex items-center justify-center ${navStyles.headerIconColor} shadow-2xs hover:opacity-90 active:scale-95 transition-all cursor-pointer`}
               title={t('Settings')}
             >
               <SlidersHorizontal className="w-4 h-4" />
@@ -363,7 +365,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
           >
             <button
               type="button"
-              className="w-full bg-amber-400 dark:bg-amber-500 hover:bg-amber-500 text-amber-950 font-black text-[11px] py-2.5 px-1 rounded-2xl flex flex-col items-center gap-1 shadow-[0_3px_0_#B45309] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer"
+              className={`w-full ${currentTheme?.palette?.primaryBg || "bg-amber-400 dark:bg-amber-500"} ${currentTheme?.palette?.primaryHover || "hover:bg-amber-500"} text-white font-black text-[11px] py-2.5 px-1 rounded-2xl flex flex-col items-center gap-1 shadow-sm active:translate-y-[2px] active:shadow-none transition-all cursor-pointer`}
             >
               <SlidersHorizontal className="w-4 h-4 opacity-90" />
               <span>{t('Customize')}</span>
@@ -455,7 +457,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                 setChildView('aac');
                 playChime('tap');
               }}
-              className="text-xs font-black text-amber-800 dark:text-amber-400 hover:text-amber-900 flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100/70 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 cursor-pointer active:scale-95 transition-all"
+              className={`text-xs font-black ${navStyles.activeTextColor} flex items-center gap-1 px-2.5 py-1 rounded-full ${navStyles.badgeBg} border ${navStyles.cardBorder} cursor-pointer active:scale-95 transition-all`}
             >
               <span>{t('More words')}</span>
               <ArrowRight className="w-3 h-3" />
@@ -506,7 +508,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
             </button>
           </div>
 
-          <div className="bg-white dark:bg-slate-900 border-2 border-[#EADFCB] dark:border-slate-800 rounded-3xl p-3 space-y-2 shadow-xs">
+          <div className={`bg-white dark:bg-slate-900 border-2 ${navStyles.cardBorder} rounded-3xl p-3 space-y-2 shadow-xs transition-colors duration-300`}>
             {displayedRoutineSteps.length === 0 ? (
               <div className="text-center py-4 text-xs font-bold text-stone-500">
                 {t('All routine steps completed for today!')}
@@ -570,7 +572,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                 setShowSpoonModal(true);
                 playChime('tap');
               }}
-              className="bg-white dark:bg-slate-900 border-2 border-[#EADFCB] dark:border-slate-800 p-2.5 rounded-2xl flex flex-col items-center text-center gap-1 shadow-2xs hover:border-amber-400 cursor-pointer active:scale-95 transition-all"
+              className={`bg-white dark:bg-slate-900 border-2 ${navStyles.cardBorder} p-2.5 rounded-2xl flex flex-col items-center text-center gap-1 shadow-2xs hover:border-current cursor-pointer active:scale-95 transition-all`}
             >
               <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 p-1 flex items-center justify-center">
                 <SpoonSticker size={24} className="w-6 h-6 object-contain" />
@@ -586,13 +588,13 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                 setShowMedicationModal(true);
                 playChime('tap');
               }}
-              className="bg-white dark:bg-slate-900 border-2 border-[#EADFCB] dark:border-slate-800 p-2.5 rounded-2xl flex flex-col items-center text-center gap-1 shadow-2xs hover:border-amber-400 cursor-pointer active:scale-95 transition-all"
+              className={`bg-white dark:bg-slate-900 border-2 ${navStyles.cardBorder} p-2.5 rounded-2xl flex flex-col items-center text-center gap-1 shadow-2xs hover:border-current cursor-pointer active:scale-95 transition-all`}
             >
               <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/60 p-1 flex items-center justify-center">
                 <MedicationSticker size={24} className="w-6 h-6 object-contain" />
               </div>
               <div className="text-[11px] font-black text-stone-900 dark:text-stone-100 leading-tight">{t('Medication')}</div>
-              <div className="text-[9px] text-amber-700 dark:text-amber-400 font-black bg-amber-100 dark:bg-amber-950/80 px-1.5 py-0.2 rounded-full">
+              <div className={`text-[9px] font-black ${navStyles.badgeBg} px-1.5 py-0.2 rounded-full`}>
                 {medications?.length || 0} {t('active')} &rsaquo;
               </div>
             </button>
@@ -604,7 +606,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                 setShowPieTimerModal(true);
                 playChime('tap');
               }}
-              className="bg-white dark:bg-slate-900 border-2 border-[#EADFCB] dark:border-slate-800 p-2.5 rounded-2xl flex flex-col items-center text-center gap-1 shadow-2xs hover:border-amber-400 cursor-pointer active:scale-95 transition-all"
+              className={`bg-white dark:bg-slate-900 border-2 ${navStyles.cardBorder} p-2.5 rounded-2xl flex flex-col items-center text-center gap-1 shadow-2xs hover:border-current cursor-pointer active:scale-95 transition-all`}
             >
               <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/60 p-1 flex items-center justify-center">
                 <CountdownTimerSticker size={24} className="w-6 h-6 object-contain" />

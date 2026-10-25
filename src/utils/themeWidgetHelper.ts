@@ -541,3 +541,234 @@ export function getThemeCustomizerHeaderStyles(theme?: AppTheme | null): ThemeCu
     equippedBadgeBg: 'bg-amber-100/70 border-amber-200',
   };
 }
+
+export interface ThemeFloatingNavStyles {
+  // Capsule dock border
+  dockBorder: string;
+  // Capsule dock elevated ambient glow shadow
+  dockShadow: string;
+  // Capsule dock subtle background
+  dockBg: string;
+  // Active nav item pill background
+  activePillBg: string;
+  // Active nav item text & icon color
+  activeTextColor: string;
+  // Inactive button hover background
+  hoverBg: string;
+  // Mobile header island border
+  headerBorder: string;
+  // Mobile header island ambient shadow
+  headerShadow: string;
+  // Mobile header island button background & border
+  headerButton: string;
+  // Mobile header island button icon color
+  headerIconColor: string;
+  // Floating cards & tiles border
+  cardBorder: string;
+  // Badge / Pill tag background & text color
+  badgeBg: string;
+}
+
+const hexToRgbTuple = (hex: string): [number, number, number] | null => {
+  const clean = hex.replace('#', '').trim();
+  if (clean.length === 3) {
+    const r = parseInt(clean[0] + clean[0], 16);
+    const g = parseInt(clean[1] + clean[1], 16);
+    const b = parseInt(clean[2] + clean[2], 16);
+    return [r, g, b];
+  }
+  if (clean.length === 6) {
+    const r = parseInt(clean.substring(0, 2), 16);
+    const g = parseInt(clean.substring(2, 4), 16);
+    const b = parseInt(clean.substring(4, 6), 16);
+    return [r, g, b];
+  }
+  return null;
+};
+
+export function getThemeFloatingNavStyles(theme?: AppTheme | null): ThemeFloatingNavStyles {
+  const themeId = theme?.id || 'theme-classic';
+  const category = theme?.category || 'classic';
+
+  // 1. WISE TURTLE SANCTUARY (Emerald / Teal)
+  if (themeId === 'theme-turtle' || category === 'turtle') {
+    return {
+      dockBorder: 'border-emerald-300/80 dark:border-emerald-800/60',
+      dockShadow: '0 14px 35px -4px rgba(5, 150, 105, 0.22), 0 4px 12px rgba(0, 0, 0, 0.05)',
+      dockBg: 'bg-white/95 dark:bg-slate-900/95',
+      activePillBg: 'bg-emerald-100/90 dark:bg-emerald-950/70 shadow-2xs',
+      activeTextColor: 'text-emerald-700 dark:text-emerald-400',
+      hoverBg: 'hover:bg-emerald-50/70 dark:hover:bg-emerald-950/40',
+      headerBorder: 'border-emerald-300/80 dark:border-emerald-800/60',
+      headerShadow: '0 8px 24px -4px rgba(5, 150, 105, 0.14)',
+      headerButton: 'bg-emerald-50/90 dark:bg-slate-800 border-emerald-200 dark:border-emerald-800/60',
+      headerIconColor: 'text-emerald-800 dark:text-emerald-300',
+      cardBorder: 'border-emerald-200/90 dark:border-emerald-800/50',
+      badgeBg: 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-400',
+    };
+  }
+
+  // 2. DINOSAUR KINGDOM (Terracotta & Warm Clay)
+  if (themeId === 'theme-dino' || category === 'dinosaur') {
+    return {
+      dockBorder: 'border-amber-400/80 dark:border-amber-800/60',
+      dockShadow: '0 14px 35px -4px rgba(194, 100, 51, 0.22), 0 4px 12px rgba(0, 0, 0, 0.05)',
+      dockBg: 'bg-white/95 dark:bg-slate-900/95',
+      activePillBg: 'bg-amber-100/90 dark:bg-amber-950/70 shadow-2xs',
+      activeTextColor: 'text-amber-800 dark:text-amber-400',
+      hoverBg: 'hover:bg-amber-50/70 dark:hover:bg-amber-950/40',
+      headerBorder: 'border-amber-400/80 dark:border-amber-800/60',
+      headerShadow: '0 8px 24px -4px rgba(194, 100, 51, 0.14)',
+      headerButton: 'bg-amber-50/90 dark:bg-slate-800 border-amber-200 dark:border-amber-800/60',
+      headerIconColor: 'text-amber-800 dark:text-amber-300',
+      cardBorder: 'border-amber-200/90 dark:border-amber-800/50',
+      badgeBg: 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-400',
+    };
+  }
+
+  // 3. RIBBIT POND / TREE FROG (Vibrant Lime & Lily Pad)
+  if (themeId === 'theme-frog' || category === 'frog') {
+    return {
+      dockBorder: 'border-lime-300/80 dark:border-lime-800/60',
+      dockShadow: '0 14px 35px -4px rgba(101, 163, 13, 0.22), 0 4px 12px rgba(0, 0, 0, 0.05)',
+      dockBg: 'bg-white/95 dark:bg-slate-900/95',
+      activePillBg: 'bg-lime-100/90 dark:bg-lime-950/70 shadow-2xs',
+      activeTextColor: 'text-lime-700 dark:text-lime-400',
+      hoverBg: 'hover:bg-lime-50/70 dark:hover:bg-lime-950/40',
+      headerBorder: 'border-lime-300/80 dark:border-lime-800/60',
+      headerShadow: '0 8px 24px -4px rgba(101, 163, 13, 0.14)',
+      headerButton: 'bg-lime-50/90 dark:bg-slate-800 border-lime-200 dark:border-lime-800/60',
+      headerIconColor: 'text-lime-800 dark:text-lime-300',
+      cardBorder: 'border-lime-200/90 dark:border-lime-800/50',
+      badgeBg: 'bg-lime-100 dark:bg-lime-950/80 text-lime-800 dark:text-lime-400',
+    };
+  }
+
+  // 4. STEAM EXPRESS / TRAINS (Royal Navy & Locomotive Blue)
+  if (themeId === 'theme-trains' || category === 'train') {
+    return {
+      dockBorder: 'border-blue-200/90 dark:border-blue-800/60',
+      dockShadow: '0 14px 35px -4px rgba(30, 58, 138, 0.20), 0 4px 12px rgba(0, 0, 0, 0.05)',
+      dockBg: 'bg-white/95 dark:bg-slate-900/95',
+      activePillBg: 'bg-blue-100/90 dark:bg-blue-950/70 shadow-2xs',
+      activeTextColor: 'text-blue-700 dark:text-blue-400',
+      hoverBg: 'hover:bg-blue-50/70 dark:hover:bg-blue-950/40',
+      headerBorder: 'border-blue-200/90 dark:border-blue-800/60',
+      headerShadow: '0 8px 24px -4px rgba(30, 58, 138, 0.14)',
+      headerButton: 'bg-blue-50/90 dark:bg-slate-800 border-blue-200 dark:border-blue-800/60',
+      headerIconColor: 'text-blue-800 dark:text-blue-300',
+      cardBorder: 'border-blue-200/90 dark:border-blue-800/50',
+      badgeBg: 'bg-blue-100 dark:bg-blue-950/80 text-blue-800 dark:text-blue-400',
+    };
+  }
+
+  // 5. COSMIC EXPLORER (Galactic Purple & Violet)
+  if (themeId === 'theme-space' || category === 'space') {
+    return {
+      dockBorder: 'border-purple-300/80 dark:border-purple-800/60',
+      dockShadow: '0 14px 35px -4px rgba(124, 58, 237, 0.22), 0 4px 12px rgba(0, 0, 0, 0.05)',
+      dockBg: 'bg-white/95 dark:bg-slate-900/95',
+      activePillBg: 'bg-purple-100/90 dark:bg-purple-950/70 shadow-2xs',
+      activeTextColor: 'text-purple-700 dark:text-purple-400',
+      hoverBg: 'hover:bg-purple-50/70 dark:hover:bg-purple-950/40',
+      headerBorder: 'border-purple-300/80 dark:border-purple-800/60',
+      headerShadow: '0 8px 24px -4px rgba(124, 58, 237, 0.14)',
+      headerButton: 'bg-purple-50/90 dark:bg-slate-800 border-purple-200 dark:border-purple-800/60',
+      headerIconColor: 'text-purple-800 dark:text-purple-300',
+      cardBorder: 'border-purple-200/90 dark:border-purple-800/50',
+      badgeBg: 'bg-purple-100 dark:bg-purple-950/80 text-purple-800 dark:text-purple-400',
+    };
+  }
+
+  // 6. OCEAN SPLASH (Dolphin Cyan & Coral Azure)
+  if (themeId === 'theme-ocean' || category === 'ocean') {
+    return {
+      dockBorder: 'border-cyan-300/80 dark:border-cyan-800/60',
+      dockShadow: '0 14px 35px -4px rgba(8, 145, 178, 0.22), 0 4px 12px rgba(0, 0, 0, 0.05)',
+      dockBg: 'bg-white/95 dark:bg-slate-900/95',
+      activePillBg: 'bg-cyan-100/90 dark:bg-cyan-950/70 shadow-2xs',
+      activeTextColor: 'text-cyan-700 dark:text-cyan-400',
+      hoverBg: 'hover:bg-cyan-50/70 dark:hover:bg-cyan-950/40',
+      headerBorder: 'border-cyan-300/80 dark:border-cyan-800/60',
+      headerShadow: '0 8px 24px -4px rgba(8, 145, 178, 0.14)',
+      headerButton: 'bg-cyan-50/90 dark:bg-slate-800 border-cyan-200 dark:border-cyan-800/60',
+      headerIconColor: 'text-cyan-800 dark:text-cyan-300',
+      cardBorder: 'border-cyan-200/90 dark:border-cyan-800/50',
+      badgeBg: 'bg-cyan-100 dark:bg-cyan-950/80 text-cyan-800 dark:text-cyan-400',
+    };
+  }
+
+  // 7. SPEEDWAY RACING (Bold Red & Carbon Zinc)
+  if (themeId === 'theme-racing' || category === 'racing') {
+    return {
+      dockBorder: 'border-red-300/80 dark:border-red-900/60',
+      dockShadow: '0 14px 35px -4px rgba(220, 38, 38, 0.18), 0 4px 12px rgba(0, 0, 0, 0.05)',
+      dockBg: 'bg-white/95 dark:bg-slate-900/95',
+      activePillBg: 'bg-red-100/90 dark:bg-red-950/70 shadow-2xs',
+      activeTextColor: 'text-red-700 dark:text-red-400',
+      hoverBg: 'hover:bg-red-50/70 dark:hover:bg-red-950/40',
+      headerBorder: 'border-red-300/80 dark:border-red-900/60',
+      headerShadow: '0 8px 24px -4px rgba(220, 38, 38, 0.14)',
+      headerButton: 'bg-red-50/90 dark:bg-slate-800 border-red-200 dark:border-red-900/60',
+      headerIconColor: 'text-red-800 dark:text-red-300',
+      cardBorder: 'border-red-200/90 dark:border-red-900/50',
+      badgeBg: 'bg-red-100 dark:bg-red-950/80 text-red-800 dark:text-red-400',
+    };
+  }
+
+  // 8. FANTASY MAGIC (Enchanted Fairy Rose & Lavender)
+  if (themeId === 'theme-fantasy' || category === 'fantasy') {
+    return {
+      dockBorder: 'border-pink-300/80 dark:border-pink-800/60',
+      dockShadow: '0 14px 35px -4px rgba(219, 39, 119, 0.22), 0 4px 12px rgba(0, 0, 0, 0.05)',
+      dockBg: 'bg-white/95 dark:bg-slate-900/95',
+      activePillBg: 'bg-pink-100/90 dark:bg-pink-950/70 shadow-2xs',
+      activeTextColor: 'text-pink-700 dark:text-pink-400',
+      hoverBg: 'hover:bg-pink-50/70 dark:hover:bg-pink-950/40',
+      headerBorder: 'border-pink-300/80 dark:border-pink-800/60',
+      headerShadow: '0 8px 24px -4px rgba(219, 39, 119, 0.14)',
+      headerButton: 'bg-pink-50/90 dark:bg-slate-800 border-pink-200 dark:border-pink-800/60',
+      headerIconColor: 'text-pink-800 dark:text-pink-300',
+      cardBorder: 'border-pink-200/90 dark:border-pink-800/50',
+      badgeBg: 'bg-pink-100 dark:bg-pink-950/80 text-pink-800 dark:text-pink-400',
+    };
+  }
+
+  // 9. CUSTOM USER THEMES
+  if (theme?.isCustom && theme.palette) {
+    const rgb = theme.palette.primary ? hexToRgbTuple(theme.palette.primary) : null;
+    const shadowColor = rgb ? `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.22)` : 'rgba(180, 120, 40, 0.22)';
+    const headerShadowColor = rgb ? `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.14)` : 'rgba(180, 120, 40, 0.12)';
+
+    return {
+      dockBorder: theme.palette.primaryBorder || 'border-amber-300/80',
+      dockShadow: `0 14px 35px -4px ${shadowColor}, 0 4px 12px rgba(0, 0, 0, 0.05)`,
+      dockBg: 'bg-white/95 dark:bg-slate-900/95',
+      activePillBg: `${theme.palette.primaryLight || 'bg-amber-100/90'} shadow-2xs`,
+      activeTextColor: theme.palette.textAccent || 'text-amber-800 dark:text-amber-400',
+      hoverBg: 'hover:bg-slate-100/60 dark:hover:bg-slate-800/60',
+      headerBorder: theme.palette.primaryBorder || 'border-amber-300/80',
+      headerShadow: `0 8px 24px -4px ${headerShadowColor}`,
+      headerButton: `${theme.palette.primaryLight || 'bg-amber-50'} border ${theme.palette.primaryBorder || 'border-amber-200'}`,
+      headerIconColor: theme.palette.textAccent || 'text-amber-900',
+      cardBorder: theme.palette.primaryBorder || 'border-amber-200/90',
+      badgeBg: `${theme.palette.badgeBg || 'bg-amber-100'} ${theme.palette.textAccent || 'text-amber-800'}`,
+    };
+  }
+
+  // 10. DEFAULT SIGNATURE HONEY AMBER (Bee Classic)
+  return {
+    dockBorder: 'border-[#EADFCB] dark:border-slate-800',
+    dockShadow: '0 14px 35px -4px rgba(180, 120, 40, 0.22), 0 4px 12px rgba(0, 0, 0, 0.06)',
+    dockBg: 'bg-white/95 dark:bg-slate-900/95',
+    activePillBg: 'bg-amber-100/90 dark:bg-amber-950/60 shadow-2xs',
+    activeTextColor: 'text-amber-800 dark:text-amber-400',
+    hoverBg: 'hover:bg-amber-50/60 dark:hover:bg-slate-800/60',
+    headerBorder: 'border-[#EADFCB] dark:border-slate-800',
+    headerShadow: '0 8px 24px -4px rgba(180, 120, 40, 0.12)',
+    headerButton: 'bg-[#FCF9F2] dark:bg-slate-800 border-[#E8DFC2] dark:border-slate-700',
+    headerIconColor: 'text-stone-600 dark:text-stone-300',
+    cardBorder: 'border-[#EADFCB] dark:border-slate-800',
+    badgeBg: 'bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-400',
+  };
+}
