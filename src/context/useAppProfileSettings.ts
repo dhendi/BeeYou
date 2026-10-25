@@ -20,8 +20,8 @@ import { preloadPiperVoice } from '../services/piperTtsService';
 import {
   getVoicePersonaById,
   getDefaultVoicePersonaForLanguage,
+  getClosestVoicePersona,
 } from '../data/voicePersonasData';
-import { isDeviceEntitledToPremiumVoices } from '../utils/audio/voiceCatalog';
 import { STORAGE_KEY } from './appContextTypes';
 
 export interface UseAppProfileSettingsParams {
@@ -120,13 +120,6 @@ export function useAppProfileSettings({
     setChildProfile((prev) => ({ ...prev, ...profile }));
   };
 
-  // Basic tier safeguard: Ensure basic users are strictly set to the default free voice ('system')
-  useEffect(() => {
-    if (!isPremium && settings.voicePersona && settings.voicePersona !== 'system') {
-      setSettings((prev) => ({ ...prev, voicePersona: 'system' }));
-    }
-  }, [isPremium, settings.voicePersona]);
-
   const [voiceLoadingState, setVoiceLoadingState] = useState<{
     isOpen: boolean;
     persona: string;
@@ -138,9 +131,7 @@ export function useAppProfileSettings({
   });
 
   const triggerVoicePreload = useCallback(async (persona?: string, lang?: string, force = false) => {
-    const isEntitled = Boolean(isPremium || isDeviceEntitledToPremiumVoices());
-    const targetPersona = !isEntitled ? 'system' : (persona || settings.voicePersona || 'system');
-    const p = targetPersona;
+    const p = persona || settings.voicePersona || 'system';
     const l = lang || settings.language || 'en';
 
     // The default system voice uses native built-in speech engine: NEVER open loading modal or download
@@ -164,37 +155,25 @@ export function useAppProfileSettings({
       persona: p,
       language: l,
     });
-  }, [settings.voicePersona, settings.language, settings.features, enabledFeatures, isPremium]);
+  }, [settings.voicePersona, settings.language, settings.features, enabledFeatures]);
 
   const updateSettings = (newSettings: Partial<AppSettings>) => {
     if (newSettings.pin) {
       saveSecureCaregiverPin(newSettings.pin).catch(() => {});
     }
 
-    // Basic tier restriction: Only the default system voice is available to use for basic users
-    if (!isPremium && newSettings.voicePersona && newSettings.voicePersona !== 'system') {
-      newSettings.voicePersona = 'system';
-      triggerUpgrade('Piper on-device neural voices are a BeeYou Plus feature! Start your 15-day free trial.');
-    }
-
-    // Basic tier restriction: Only the primary default installed device voice is available for basic users
-    if (!isPremium && newSettings.selectedVoiceURI) {
-      newSettings.selectedVoiceURI = '';
-      triggerUpgrade('Selecting alternate device voices is a BeeYou Plus feature! Start your 15-day free trial.');
-    }
-
     if (newSettings.language) {
       setLanguage(newSettings.language).catch(() => {});
 
-      // Automatically switch to dedicated default voice for new language if persona is not explicitly specified
+      // Automatically switch to the closest matching voice for the new language if current persona is for a different language
       if (!newSettings.voicePersona && newSettings.language !== settings.language) {
         const currentVoice = getVoicePersonaById(settings.voicePersona);
         const newNormLang = newSettings.language.toLowerCase().split(/[-_]/)[0];
         const currentVoiceLang = (currentVoice.language || 'en').toLowerCase().split(/[-_]/)[0];
 
-        // If the current persona is not dedicated to the new language, auto-switch to new language default for premium users
-        if (isPremium && currentVoice.id !== 'system' && currentVoiceLang !== newNormLang) {
-          newSettings.voicePersona = getDefaultVoicePersonaForLanguage(newSettings.language);
+        if (currentVoice.id !== 'system' && currentVoiceLang !== newNormLang) {
+          const closestForLang = getClosestVoicePersona(currentVoice.id, newSettings.language);
+          newSettings.voicePersona = closestForLang?.id || getDefaultVoicePersonaForLanguage(newSettings.language);
         }
       }
     }

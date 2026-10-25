@@ -532,7 +532,7 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
     } else {
       const speech = speechText.trim() || label.trim() || 'BeeYou AAC';
       await speakText(speech, {
-        voicePersona: !isPremium ? 'system' : (settings?.voicePersona || 'system'),
+        voicePersona: settings?.voicePersona || 'system',
         lang: settings?.language || 'en',
       });
     }
@@ -608,7 +608,7 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
 
     const textToPrewarm = (speechText.trim() || label.trim());
     if (textToPrewarm) {
-      prewarmPhrases([textToPrewarm], !isPremium ? 'system' : (settings?.voicePersona || 'system'), settings?.language || 'en');
+      prewarmPhrases([textToPrewarm], settings?.voicePersona || 'system', settings?.language || 'en');
     }
 
     playChime('star');

@@ -137,7 +137,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                   </li>
                   <li className="flex items-start gap-1.5">
                     <Check className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                    <span>{t('Default device speech engine')}</span>
+                    <span>{t('All 20+ expressive neural & device voices')}</span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <Check className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
@@ -165,7 +165,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                 <ul className="space-y-1 text-[11px] text-slate-800 dark:text-slate-100">
                   <li className="flex items-start gap-1.5">
                     <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 stroke-[2.5]" />
-                    <span><strong>{t('All 20+ Expressive Neural Voices')}</strong></span>
+                    <span><strong>{t('Medication Reminders & Refill Alerts')}</strong></span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 stroke-[2.5]" />

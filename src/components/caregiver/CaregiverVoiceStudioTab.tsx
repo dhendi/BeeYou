@@ -57,7 +57,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
 
   const activePersona = getVoicePersonaById(settings.voicePersona);
   const systemVoiceObj = VOICE_PERSONAS.find((p) => p.id === 'system') || VOICE_PERSONAS[0];
-  const effectiveActivePersona = (!isPremium) ? systemVoiceObj : activePersona;
+  const effectiveActivePersona = activePersona;
 
   const handleAudition = async (persona: VoicePersona) => {
     if (playingVoiceId === persona.id) {
@@ -82,10 +82,6 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
   };
 
   const handleSelectVoice = (persona: VoicePersona) => {
-    if (!isPremium && persona.id !== 'system') {
-      triggerUpgrade('Piper on-device neural voices are a BeeYou Plus feature! Start your 15-day free trial.');
-      return;
-    }
     stopSpeaking();
     updateSettings({ voicePersona: persona.id });
     if (settings.soundEffects) playChime('star');
@@ -172,33 +168,6 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
           </div>
         </div>
       </div>
-
-      {/* Basic Plan Voice Notice */}
-      {!isPremium && (
-        <div className="p-4 sm:p-5 rounded-3xl bg-amber-50/90 border-2 border-amber-300 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xs">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2.5 rounded-2xl bg-amber-100 text-amber-700 shrink-0">
-              <Crown className="w-5 h-5 fill-amber-500 text-amber-600" />
-            </div>
-            <div>
-              <h4 className="font-black text-slate-900 text-sm sm:text-base">
-                {t('Basic Plan includes 1 voice (Default Free Voice)')}
-              </h4>
-              <p className="text-xs text-stone-600 font-medium">
-                {t('Upgrade to BeeYou Plus to unlock all 20+ realistic Piper on-device neural voices.')}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => triggerUpgrade('Piper on-device neural voices are a BeeYou Plus feature! Start your 15-day free trial.')}
-            className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-black text-xs sm:text-sm shrink-0 cursor-pointer shadow-xs transition-all flex items-center gap-1.5"
-          >
-            <Crown className="w-4 h-4 fill-white text-white" />
-            <span>{t('Unlock All Voices')}</span>
-          </button>
-        </div>
-      )}
 
       {/* AAC Feature Master Switch Banner */}
       <div className={`rounded-3xl border-2 p-5 shadow-xs transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
@@ -288,7 +257,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
 
       {/* Featured Free Default Voice Card */}
       <div className={`rounded-3xl border-2 p-5 shadow-xs transition-all ${
-        (!isPremium || (settings.voicePersona || 'system') === 'system')
+        (settings.voicePersona || 'system') === 'system'
           ? 'bg-emerald-50/90 border-emerald-400 shadow-xs'
           : 'bg-white border-emerald-300 hover:border-emerald-400'
       }`}>
@@ -298,7 +267,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
               <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-950 text-xs font-black">
                 {t('100% Free • Zero API Credits • Offline')}
               </span>
-              {(!isPremium || (settings.voicePersona || 'system') === 'system') && (
+              {(settings.voicePersona || 'system') === 'system' && (
                 <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-xs font-black">
                   {t('Active Default Voice')}
                 </span>
@@ -326,12 +295,12 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
               type="button"
               onClick={() => handleSelectVoice(systemVoiceObj)}
               className={`px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer shadow-2xs ${
-                (!isPremium || (settings.voicePersona || 'system') === 'system')
+                (settings.voicePersona || 'system') === 'system'
                   ? 'bg-emerald-600 text-white border border-emerald-700'
                   : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-300'
               }`}
             >
-              {(!isPremium || (settings.voicePersona || 'system') === 'system') ? t('Selected (Default Free)') : t('Use Free Voice')}
+              {(settings.voicePersona || 'system') === 'system' ? t('Selected (Default Free)') : t('Use Free Voice')}
             </button>
           </div>
         </div>
@@ -344,29 +313,21 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
                 {t('Choose Installed Device Voice')}:
               </span>
               <span className="text-[11px] font-semibold text-emerald-800">
-                {!isPremium
-                  ? `1 ${t('free voice')} • ${Math.max(0, offlineVoices.length - 1)} ${t('Plus voices')}`
-                  : `${offlineVoices.length} ${t('voices available on device')}`}
+                {`${offlineVoices.length} ${t('voices available on device')}`}
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-56 overflow-y-auto pr-1">
               {offlineVoices.map((v, index) => {
                 const isDefaultVoice = index === 0;
-                const isLocked = !isPremium && !isDefaultVoice;
                 const isVoiceSelected =
-                  !isLocked &&
-                  (settings.selectedVoiceURI === v.voiceURI ||
-                    settings.selectedVoiceURI === v.name ||
-                    (!settings.selectedVoiceURI && isDefaultVoice));
+                  settings.selectedVoiceURI === v.voiceURI ||
+                  settings.selectedVoiceURI === v.name ||
+                  (!settings.selectedVoiceURI && isDefaultVoice);
 
                 return (
                   <div
                     key={v.voiceURI}
                     onClick={() => {
-                      if (isLocked) {
-                        triggerUpgrade('Selecting alternate device voices is a BeeYou Plus feature! Start your 15-day free trial.');
-                        return;
-                      }
                       updateSettings({ voicePersona: 'system', selectedVoiceURI: v.voiceURI });
                       triggerHaptic('light', true);
                       onShowNotification(`Selected on-device voice: ${v.name}`);
@@ -374,8 +335,6 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
                     className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all flex items-center justify-between gap-2 ${
                       isVoiceSelected
                         ? 'bg-emerald-100/90 border-emerald-500 font-bold text-emerald-950 shadow-2xs'
-                        : isLocked
-                        ? 'bg-stone-50/80 hover:bg-amber-50/60 border-stone-200 hover:border-amber-300 text-slate-700'
                         : 'bg-white hover:bg-stone-50 border-stone-200 text-slate-700'
                     }`}
                   >
@@ -385,12 +344,6 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
                         {isDefaultVoice && (
                           <span className="px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-950 text-[9px] font-black shrink-0">
                             {t('Free Default')}
-                          </span>
-                        )}
-                        {isLocked && (
-                          <span className="px-1.5 py-0.2 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[9px] font-black flex items-center gap-0.5 shrink-0">
-                            <Crown className="w-2.5 h-2.5 fill-amber-500 text-amber-600" />
-                            {t('Plus')}
                           </span>
                         )}
                       </div>
@@ -412,22 +365,8 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
                       >
                         {t('Test')}
                       </button>
-                      {isLocked ? (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            triggerUpgrade('Selecting alternate device voices is a BeeYou Plus feature! Start your 15-day free trial.');
-                          }}
-                          className="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-[10px] font-black flex items-center gap-1 cursor-pointer"
-                        >
-                          <Crown className="w-2.5 h-2.5 fill-amber-500 text-amber-600" />
-                          <span>{t('Plus')}</span>
-                        </button>
-                      ) : (
-                        isVoiceSelected && (
-                          <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[3]" />
-                        )
+                      {isVoiceSelected && (
+                        <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[3]" />
                       )}
                     </div>
                   </div>
@@ -486,10 +425,9 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
         {/* Personas Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
           {filteredPersonas.map((persona) => {
-            const effectiveVoicePersona = !isPremium ? 'system' : (settings.voicePersona || 'system');
+            const effectiveVoicePersona = settings.voicePersona || 'system';
             const isSelected = effectiveVoicePersona === persona.id;
             const isPlaying = playingVoiceId === persona.id;
-            const isLockedForBasic = !isPremium && persona.id !== 'system';
 
             return (
               <div
@@ -497,8 +435,6 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
                 className={`p-4 rounded-2xl border-2 flex flex-col justify-between transition-all relative ${
                   isSelected
                     ? 'border-amber-400 bg-amber-50/60 shadow-xs'
-                    : isLockedForBasic
-                    ? 'border-stone-200/90 bg-stone-50/60 hover:border-amber-300'
                     : 'border-stone-200/90 bg-stone-50/40 hover:bg-white hover:border-amber-200'
                 }`}
               >
@@ -522,12 +458,6 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
                         {persona.piperVoice && (
                           <span className="px-1.5 py-0.2 rounded-full bg-blue-50 border border-blue-200 text-[10px] font-bold text-blue-900 shrink-0">
                             {t('On-Device')}
-                          </span>
-                        )}
-                        {isLockedForBasic && (
-                          <span className="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-[10px] font-black text-amber-900 flex items-center gap-1 shrink-0">
-                            <Crown className="w-2.5 h-2.5 fill-amber-500 text-amber-600" />
-                            {t('Plus')}
                           </span>
                         )}
                       </div>
@@ -558,31 +488,17 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
                     <span>{isPlaying ? t('Playing...') : t('Audition')}</span>
                   </button>
 
-                  {isLockedForBasic ? (
-                    <button
-                      type="button"
-                      onClick={() => triggerUpgrade('Piper on-device neural voices are a BeeYou Plus feature! Start your 15-day free trial.')}
-                      className="py-1.5 px-3 rounded-xl text-xs font-black bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95"
-                    >
-                      <Crown className="w-3.5 h-3.5 fill-amber-500 text-amber-600" />
-                      <span>{t('Unlock')}</span>
-                      <span className="px-1.5 py-0.2 rounded-full bg-amber-400 text-amber-950 text-[9px] font-black uppercase">
-                        {t('Plus')}
-                      </span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => handleSelectVoice(persona)}
-                      className={`py-1.5 px-3 rounded-xl text-xs font-black transition-all cursor-pointer shadow-2xs ${
-                        isSelected
-                          ? 'bg-amber-500 text-white border border-amber-600'
-                          : 'bg-stone-100 hover:bg-amber-100 text-stone-700 hover:text-amber-950 border border-stone-200'
-                      }`}
-                    >
-                      {isSelected ? t('Selected') : t('Use Voice')}
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleSelectVoice(persona)}
+                    className={`py-1.5 px-3 rounded-xl text-xs font-black transition-all cursor-pointer shadow-2xs ${
+                      isSelected
+                        ? 'bg-amber-500 text-white border border-amber-600'
+                        : 'bg-stone-100 hover:bg-amber-100 text-stone-700 hover:text-amber-950 border border-stone-200'
+                    }`}
+                  >
+                    {isSelected ? t('Selected') : t('Use Voice')}
+                  </button>
                 </div>
               </div>
             );

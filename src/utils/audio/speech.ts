@@ -28,7 +28,7 @@ import {
 } from './audioCache';
 import {
   PERSONA_ACOUSTIC_PROFILES,
-  isDeviceEntitledToPremiumVoices,
+  findClosestReadyNeuralPersona,
 } from './voiceCatalog';
 import {
   isAudioPayload,
@@ -174,12 +174,7 @@ export async function speakText(
 
   const rawPersona = options?.voicePersona || 'system';
   const personaObj = getVoicePersonaById(rawPersona);
-  let selectedPersonaId = personaObj.id;
-
-  // Basic tier safeguard: For basic users, only the default voice ('system') is available to use for speech vocalization
-  if (!options?.previewAudio && selectedPersonaId !== 'system' && !isDeviceEntitledToPremiumVoices()) {
-    selectedPersonaId = 'system';
-  }
+  const selectedPersonaId = personaObj.id;
 
   // Dynamically resolve active application language from options, dedicated persona, or global translation state
   const personaLang = personaObj.language && personaObj.language !== 'all' ? personaObj.language : undefined;
@@ -309,7 +304,45 @@ export async function speakText(
       }
     }
 
-    // 1d. If neural preview was not completed, chime rather than degrading to robotic speech
+    // 1d. If selected neural preview is unavailable, try closest ready neural voice or closest system voice
+    const closestPreviewNeural = findClosestReadyNeuralPersona(selectedPersonaId, normalizedLang, isPiperVoiceReadySync);
+    if (closestPreviewNeural && closestPreviewNeural.id !== selectedPersonaId) {
+      try {
+        const fallbackBuf = await synthesizeWithPiper(formattedText, closestPreviewNeural.id, normalizedLang, {
+          timeoutMs: 3500,
+          isCancelled: () => speechId !== latestSpeechRequestId,
+        });
+        if (speechId !== latestSpeechRequestId) return;
+        if (fallbackBuf && isAudioPayload(fallbackBuf)) {
+          const previewKey = `preview_piper_${closestPreviewNeural.id}_${normalizedLang}`;
+          const { onnxInferenceMs, phonemizeMs } = getLastPiperTimings();
+          const played = await playAudioUrl(fallbackBuf, formattedText, calibratedRate, speechId, undefined, previewKey, (t) => {
+            recordReport('piper', false, 0, phonemizeMs, onnxInferenceMs, t.audioDecodeMs, t.playbackSchedulingMs);
+          });
+          if (played || speechId !== latestSpeechRequestId) return;
+        }
+      } catch {}
+    }
+
+    let previewSysReported = false;
+    const reportPreviewSys = () => {
+      if (previewSysReported) return;
+      previewSysReported = true;
+      recordReport('system_speech', false, 0, 0, 0, 0, 0);
+    };
+    const previewSysSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
+      ...options,
+      voicePersona: selectedPersonaId,
+      pitch: calibratedPitch,
+      rate: calibratedRate,
+      force: true,
+      onAudibleStart: reportPreviewSys,
+    }, notifySpeechState);
+    if (previewSysSuccess || speechId !== latestSpeechRequestId) {
+      reportPreviewSys();
+      return;
+    }
+
     if (speechId === latestSpeechRequestId) {
       playChime('speak');
     }
@@ -345,7 +378,7 @@ export async function speakText(
     return;
   }
 
-  // 3. PREMIUM NEURAL PERSONAS (BeeYou Plus only - Piper on-device neural synthesis)
+  // 3. ON-DEVICE NEURAL PERSONAS (Piper on-device neural synthesis)
   const piperVoiceId = resolvePiperVoiceId(selectedPersonaId, normalizedLang);
   const cacheKey = getTtsCacheKey(selectedPersonaId, normalizedLang, formattedText);
   const streamUrl = getTtsStreamUrl(selectedPersonaId, normalizedLang, formattedText);
@@ -371,7 +404,7 @@ export async function speakText(
     if (played || speechId !== latestSpeechRequestId) return;
   }
 
-  // 3c. Piper On-Device Neural Synthesis
+  // 3c. Piper On-Device Neural Synthesis for Selected Voice
   if (piperVoiceId) {
     notifySpeechPreparing(true, formattedText);
     try {
@@ -394,11 +427,73 @@ export async function speakText(
       notifySpeechPreparing(false, null);
       console.warn('[AAC Speech] Piper synthesis error:', piperErr);
     }
+  }
 
-    // STRICT ZERO FALLBACK: For neural personas with Piper voice, do not degrade to robotic speech
-    if (speechId === latestSpeechRequestId) {
-      playChime('speak');
+  // 3d. Closest Ready Neural Voice Replacement:
+  // If the selected neural voice is unavailable or still downloading, replace with the closest
+  // neural voice persona (by gender, age/category, and vocal style) that is already ready on-device.
+  const closestNeural = findClosestReadyNeuralPersona(selectedPersonaId, normalizedLang, isPiperVoiceReadySync);
+  if (closestNeural && closestNeural.id !== selectedPersonaId) {
+    const altId = closestNeural.id;
+    const altCacheKey = getTtsCacheKey(altId, normalizedLang, formattedText);
+    const altStreamUrl = getTtsStreamUrl(altId, normalizedLang, formattedText);
+
+    const altMem = getMemoryCacheSync(altCacheKey);
+    if (altMem && isAudioPayload(altMem.buffer)) {
+      console.log(`[AAC Speech] Selected voice (${selectedPersonaId}) unavailable; playing closest neural match (${altId}) via L1 cache`);
+      const played = await playAudioUrl(altMem.buffer, formattedText, calibratedRate, speechId, undefined, altCacheKey, (t) => {
+        recordReport('local_cache', true, 0, 0, 0, t.audioDecodeMs, t.playbackSchedulingMs);
+      });
+      if (played || speechId !== latestSpeechRequestId) return;
     }
+
+    const altLocal = await getLocalCacheOnly(altStreamUrl, altCacheKey);
+    if (speechId !== latestSpeechRequestId) return;
+    if (altLocal && isAudioPayload(altLocal.buffer)) {
+      console.log(`[AAC Speech] Selected voice (${selectedPersonaId}) unavailable; playing closest neural match (${altId}) via local cache`);
+      const played = await playAudioUrl(altLocal.buffer, formattedText, calibratedRate, speechId, undefined, altCacheKey, (t) => {
+        recordReport('local_cache', true, 0, 0, 0, t.audioDecodeMs, t.playbackSchedulingMs);
+      });
+      if (played || speechId !== latestSpeechRequestId) return;
+    }
+
+    try {
+      const altPiperBuf = await synthesizeWithPiper(formattedText, altId, normalizedLang, {
+        timeoutMs: 10000,
+        isCancelled: () => speechId !== latestSpeechRequestId,
+      });
+      if (speechId !== latestSpeechRequestId) return;
+      if (altPiperBuf && isAudioPayload(altPiperBuf)) {
+        console.log(`[AAC Speech] Selected voice (${selectedPersonaId}) unavailable; playing closest neural match (${altId})`);
+        cachePiperAudio(altId, normalizedLang, formattedText, altPiperBuf);
+        const { onnxInferenceMs, phonemizeMs } = getLastPiperTimings();
+        const played = await playAudioUrl(altPiperBuf, formattedText, calibratedRate, speechId, undefined, altCacheKey, (t) => {
+          recordReport('piper', false, 0, phonemizeMs, onnxInferenceMs, t.audioDecodeMs, t.playbackSchedulingMs);
+        });
+        if (played || speechId !== latestSpeechRequestId) return;
+      }
+    } catch {}
+  }
+
+  // 3e. Closest System Voice Replacement:
+  // If no neural model is ready yet (or for native-only personas like Japanese/Korean),
+  // automatically speak using the closest matching system voice on the device.
+  let fallbackSysReported = false;
+  const reportFallbackSys = () => {
+    if (fallbackSysReported) return;
+    fallbackSysReported = true;
+    recordReport('system_speech', false, 0, 0, 0, 0, 0);
+  };
+  const fallbackSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
+    ...options,
+    voicePersona: selectedPersonaId,
+    pitch: calibratedPitch,
+    rate: calibratedRate,
+    force: options?.force,
+    onAudibleStart: reportFallbackSys,
+  }, notifySpeechState);
+  if (fallbackSuccess || speechId !== latestSpeechRequestId) {
+    reportFallbackSys();
     return;
   }
 

@@ -11,7 +11,7 @@
  * - Caches voice models in OPFS (Origin Private File System) and synthesized clips in memory
  */
 
-import { VoicePersona, VOICE_PERSONAS, getVoicePersonaById, getDefaultVoicePersonaForLanguage } from '../data/voicePersonasData';
+import { VoicePersona, VOICE_PERSONAS, getVoicePersonaById, getDefaultVoicePersonaForLanguage, getClosestVoicePersona } from '../data/voicePersonasData';
 
 export interface PiperProgressInfo {
   percent: number;
@@ -292,18 +292,35 @@ export function resolvePiperVoiceId(personaId?: string, lang: string = 'en'): st
     return '';
   }
 
+  // If specific persona is in PIPER_VOICE_MAP directly
+  if (normPersona && PIPER_VOICE_MAP[normPersona]) {
+    const persona = getVoicePersonaById(normPersona);
+    const pLang = (persona.language || 'en').toLowerCase().split(/[-_]/)[0];
+    const reqLang = normLang.split(/[-_]/)[0];
+    // If the user's selected voice is for a different language than the text being spoken,
+    // pick the closest matching voice in the target language
+    if (persona.id !== 'system' && pLang !== reqLang && reqLang !== 'all') {
+      const closestInLang = getClosestVoicePersona(normPersona, reqLang);
+      if (closestInLang && closestInLang.piperVoice) {
+        return closestInLang.piperVoice;
+      }
+    }
+    return PIPER_VOICE_MAP[normPersona];
+  }
+
   // If persona explicitly has no Piper voice (e.g. Japanese, Korean personas)
   const persona = getVoicePersonaById(normPersona);
-  if (persona && (persona.language === 'ja' || persona.language === 'ko' || persona.piperVoice === '' || persona.category === 'system')) {
+  if (persona.id.toLowerCase() === normPersona && (persona.language === 'ja' || persona.language === 'ko' || persona.piperVoice === '' || persona.category === 'system')) {
     return '';
   }
-  if (persona && persona.piperVoice) {
+  if (persona.id !== 'system' && persona.piperVoice) {
     return persona.piperVoice;
   }
 
-  // If specific persona is in PIPER_VOICE_MAP
-  if (normPersona && PIPER_VOICE_MAP[normPersona]) {
-    return PIPER_VOICE_MAP[normPersona];
+  // Closest voice replacement by language & vocal characteristics
+  const closest = getClosestVoicePersona(normPersona, normLang);
+  if (closest && closest.piperVoice) {
+    return closest.piperVoice;
   }
 
   // Language based fallback

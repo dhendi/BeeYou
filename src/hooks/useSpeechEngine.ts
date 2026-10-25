@@ -9,7 +9,6 @@ import {
   subscribeToVoiceUpdates,
   getOfflineCapableVoices,
   prewarmCoreAudioVocabulary,
-  isDeviceEntitledToPremiumVoices,
 } from '../utils/audio';
 import { t, setLanguage, getLanguage, translateDynamic } from '../services/translator';
 import { getVoicePersonaById } from '../data/voicePersonasData';
@@ -67,12 +66,11 @@ export function useSpeechEngine({ settings, isPremium, onLanguageChanged }: UseS
     const aacActive = settings.features?.aacCommunication !== false && settings.features?.aac !== false;
     if (!aacActive) return;
 
-    const isEntitled = Boolean(isPremium || isDeviceEntitledToPremiumVoices());
-    const persona = (!isEntitled) ? 'system' : (settings.voicePersona || 'system');
+    const persona = settings.voicePersona || 'system';
     if (persona === 'system') return;
     preloadPiperVoice(persona, settings.language || 'en').catch(() => {});
     prewarmCoreAudioVocabulary(persona, settings.language || 'en');
-  }, [settings.voicePersona, settings.language, isPremium, settings.features?.aacCommunication, settings.features?.aac]);
+  }, [settings.voicePersona, settings.language, settings.features?.aacCommunication, settings.features?.aac]);
 
   const speak = async (
     text: string,
@@ -85,10 +83,7 @@ export function useSpeechEngine({ settings, isPremium, onLanguageChanged }: UseS
       gestureTime?: number;
     }
   ) => {
-    const isEntitled = Boolean(isPremium || isDeviceEntitledToPremiumVoices());
-    const personaToUse = (!isEntitled && !options?.previewAudio)
-      ? 'system'
-      : (options?.voicePersona || settings.voicePersona || 'system');
+    const personaToUse = options?.voicePersona || settings.voicePersona || 'system';
     const personaObj = getVoicePersonaById(personaToUse);
     const personaLang = (personaObj.language && personaObj.language !== 'all') ? personaObj.language : undefined;
     const currentActiveLang = (options?.previewAudio && personaLang)

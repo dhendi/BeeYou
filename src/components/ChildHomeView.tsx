@@ -33,7 +33,6 @@ import {
 } from 'lucide-react';
 import { 
   playChime,
-  isDeviceEntitledToPremiumVoices,
   getLocalCacheOnly,
   getTtsCacheKey,
   getTtsStreamUrl,
@@ -245,14 +244,12 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     },
   ];
 
-  const isEntitled = Boolean(isPremium || isDeviceEntitledToPremiumVoices());
-
   useEffect(() => {
     const isAacActive = enabledFeatures?.aacCommunication !== false && enabledFeatures?.aac !== false;
     if (!isAacActive) return;
 
-    // Silently pre-warm the 9 core tactile homepage phrases on idle priority so clicks are 0ms instant (Plus personas only)
-    const personaToUse = !isEntitled ? 'system' : (settings?.voicePersona || 'system');
+    // Silently pre-warm the 9 core tactile homepage phrases on idle priority so clicks are 0ms instant
+    const personaToUse = settings?.voicePersona || 'system';
     if (personaToUse === 'system') return;
     const lang = settings?.language || 'en';
     const phrases = TACTILE_AAC_TILES.map((tile) => t(tile.speechText || tile.label));
@@ -266,7 +263,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
 
     prewarmPhrases(phrases, personaToUse, lang);
     void prewarmCoreAudioVocabulary(personaToUse, lang);
-  }, [settings?.voicePersona, settings?.language, isPremium, isEntitled, enabledFeatures?.aacCommunication, enabledFeatures?.aac]);
+  }, [settings?.voicePersona, settings?.language, enabledFeatures?.aacCommunication, enabledFeatures?.aac]);
 
   const [lastSpokenPhrase, setLastSpokenPhrase] = useState<string | null>(null);
 

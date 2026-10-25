@@ -215,7 +215,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
     setAddedIds((prev) => new Set(prev).add(String(symbol.id)));
     setToastMessage(`Added "${t(symbol.label)}" directly to your AAC board!`);
     if (symbol.label) {
-      prewarmPhrases([symbol.label], !isPremium ? 'system' : (settings?.voicePersona || 'system'), settings?.language || 'en');
+      prewarmPhrases([symbol.label], settings?.voicePersona || 'system', settings?.language || 'en');
     }
     playChime('star');
 
@@ -252,7 +252,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
     setToastMessage(`Added "${labelToUse}" to your AAC board!`);
     const phrase = (customSpeech.trim() || labelToUse).trim();
     if (phrase) {
-      prewarmPhrases([phrase], !isPremium ? 'system' : (settings?.voicePersona || 'system'), settings?.language || 'en');
+      prewarmPhrases([phrase], settings?.voicePersona || 'system', settings?.language || 'en');
     }
   };
 
@@ -903,7 +903,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                       <button
                         type="button"
                         onClick={() => speakText(customSpeech || customLabel || selectedSymbol.label, {
-                          voicePersona: !isPremium ? 'system' : (settings?.voicePersona || 'system'),
+                          voicePersona: settings?.voicePersona || 'system',
                           lang: settings?.language || 'en',
                         })}
                         className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"

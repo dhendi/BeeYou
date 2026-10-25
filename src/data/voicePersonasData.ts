@@ -864,3 +864,88 @@ export function getVoicePersonaById(id?: string | null): VoicePersona {
   );
   return found || VOICE_PERSONAS[0];
 }
+
+/**
+ * Finds the closest matching VoicePersona for a target language and optional availability filter.
+ * Matches by gender, age/category, and vocal style keywords so if a user's selected voice
+ * is unavailable, another voice with closely matching characteristics replaces it.
+ */
+export function getClosestVoicePersona(
+  targetPersonaId?: string | null,
+  lang: string = 'en',
+  isAvailableFilter?: (persona: VoicePersona) => boolean
+): VoicePersona {
+  const target = getVoicePersonaById(targetPersonaId);
+  const normLang = (lang || 'en').toLowerCase().split(/[-_]/)[0];
+
+  const langCandidates = VOICE_PERSONAS.filter((p) => {
+    if (p.id === 'system' || p.category === 'system') return false;
+    const pLang = (p.language || 'en').toLowerCase().split(/[-_]/)[0];
+    return pLang === normLang;
+  });
+
+  const pool = isAvailableFilter
+    ? langCandidates.filter(isAvailableFilter)
+    : langCandidates;
+
+  if (pool.length === 0) {
+    const defaultForLang = getVoicePersonaById(getDefaultVoicePersonaForLanguage(lang));
+    if (!isAvailableFilter || isAvailableFilter(defaultForLang)) {
+      return defaultForLang;
+    }
+    return VOICE_PERSONAS[0];
+  }
+
+  // Exact match if present in pool
+  const exact = pool.find((p) => p.id.toLowerCase() === target.id.toLowerCase());
+  if (exact) return exact;
+
+  const targetKeywords = (target.style || '')
+    .toLowerCase()
+    .split(/[\s,]+/)
+    .filter((w) => w.length > 3);
+
+  const scoreCandidate = (candidate: VoicePersona): number => {
+    let score = 0;
+
+    // 1. Gender similarity
+    if (candidate.gender === target.gender) {
+      score += 500;
+    } else if (
+      (target.gender === 'child' && candidate.gender === 'female') ||
+      (target.gender === 'female' && candidate.gender === 'child')
+    ) {
+      score += 200;
+    }
+
+    // 2. Category similarity (kids, teens, caring_women, pro_women, caring_men, pro_men)
+    if (candidate.category === target.category) {
+      score += 350;
+    } else if (
+      (target.category.includes('women') && candidate.category.includes('women')) ||
+      (target.category.includes('men') && candidate.category.includes('men')) ||
+      ((target.category === 'kids' || target.category === 'teens') &&
+        (candidate.category === 'kids' || candidate.category === 'teens'))
+    ) {
+      score += 175;
+    }
+
+    // 3. Shared vocal style traits (warm, gentle, calm, cheerful, british, etc.)
+    const candStyle = (candidate.style || '').toLowerCase();
+    for (const kw of targetKeywords) {
+      if (candStyle.includes(kw)) {
+        score += 45;
+      }
+    }
+
+    // 4. Prefer recommended primary models when tied
+    if (candidate.tagline.toLowerCase().includes('recommended')) {
+      score += 25;
+    }
+
+    return score;
+  };
+
+  const sorted = [...pool].sort((a, b) => scoreCandidate(b) - scoreCandidate(a));
+  return sorted[0] || VOICE_PERSONAS[0];
+}

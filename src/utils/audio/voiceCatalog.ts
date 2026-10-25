@@ -1,5 +1,4 @@
-import { getVoicePersonaById } from '../../data/voicePersonasData';
-import { isPremiumSubscription } from '../../services/subscriptionService';
+import { getVoicePersonaById, getClosestVoicePersona, VoicePersona } from '../../data/voicePersonasData';
 
 let cachedVoices: SpeechSynthesisVoice[] = [];
 let voicesLoaded = false;
@@ -399,17 +398,103 @@ export const PERSONA_ACOUSTIC_PROFILES: Record<string, { pitch: number; rate: nu
 };
 
 /**
- * Checks whether the current device profile holds an active Premium subscription or valid trial.
- * Used to safeguard premium Gemini AI voice personas against unauthorized Basic tier access.
+ * Resolves the requested system voice URI, or automatically replaces it with the closest
+ * matching installed system voice (by gender, accent/locale, and naturalness) if the
+ * requested voice is unavailable on this device.
  */
-export function isDeviceEntitledToPremiumVoices(): boolean {
-  if (typeof localStorage === 'undefined') return false;
-  try {
-    const raw = localStorage.getItem('beeyou_subscription');
-    if (!raw) return false;
-    const parsed = JSON.parse(raw);
-    return isPremiumSubscription(parsed);
-  } catch {
-    return false;
+export function findClosestSystemVoice(
+  requestedVoiceURI?: string,
+  langPrefix = 'en',
+  persona?: string
+): SpeechSynthesisVoice | null {
+  const voices = getAvailableVoices();
+  if (!voices || voices.length === 0) return null;
+
+  const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  const targetPrefix = (langPrefix || 'en').toLowerCase();
+  const isCanadianFrench = targetPrefix === 'fr_ca' || targetPrefix === 'fr-ca';
+
+  if (requestedVoiceURI && requestedVoiceURI.trim()) {
+    const query = requestedVoiceURI.trim().toLowerCase();
+    const exactMatch = voices.find(
+      (v) =>
+        v.voiceURI.toLowerCase() === query ||
+        v.name.toLowerCase() === query ||
+        v.voiceURI.toLowerCase().includes(query) ||
+        v.name.toLowerCase().includes(query)
+    );
+
+    if (exactMatch) {
+      const vLang = exactMatch.lang.toLowerCase();
+      const langCompatible =
+        targetPrefix === 'en' ||
+        vLang.startsWith(targetPrefix) ||
+        (isCanadianFrench && vLang.startsWith('fr'));
+
+      // Use exact match if compatible and available (or if localService when offline)
+      if (langCompatible && (!isOffline || exactMatch.localService)) {
+        return exactMatch;
+      }
+    }
+
+    // Requested voice URI is unavailable on this device (or requires network while offline).
+    // Infer gender and regional accent traits from the requested voice URI to pick the closest match!
+    const femaleHints = ['female', 'zira', 'jenny', 'aria', 'samantha', 'ava', 'zoe', 'allison', 'karen', 'serena', 'victoria', 'moira', 'fiona', 'tessa', 'ana', 'hazel', 'susan', 'kyoko', 'yuna', 'paola', 'irina'];
+    const maleHints = ['male', 'david', 'guy', 'ryan', 'daniel', 'oliver', 'evan', 'tom', 'alex', 'george', 'mark', 'christopher', 'bruce', 'otoya', 'claude', 'thorsten'];
+    const childHints = ['child', 'junior', 'kid', 'youth', 'ana'];
+
+    const wantsFemale = femaleHints.some((k) => query.includes(k));
+    const wantsMale = maleHints.some((k) => query.includes(k));
+    const wantsChild = childHints.some((k) => query.includes(k));
+    const wantsBritish = query.includes('en-gb') || query.includes('en_gb') || query.includes('uk') || query.includes('british') || query.includes('united kingdom');
+    const wantsAustralian = query.includes('en-au') || query.includes('en_au') || query.includes('australia');
+
+    const matchingVoices = voices.filter((v) => {
+      const l = v.lang.toLowerCase();
+      if (isCanadianFrench) return l.startsWith('fr');
+      return l.startsWith(targetPrefix);
+    });
+    const candidates = matchingVoices.length > 0 ? matchingVoices : (targetPrefix === 'en' ? voices : []);
+    if (candidates.length > 0) {
+      const scoreFallback = (v: SpeechSynthesisVoice): number => {
+        let s = rateVoiceNaturalness(v);
+        const n = `${v.name} ${v.voiceURI}`.toLowerCase();
+        const l = v.lang.toLowerCase();
+        if (isOffline && v.localService) s += 250;
+        if (wantsChild && childHints.some((k) => n.includes(k))) s += 500;
+        if (wantsFemale) {
+          if (femaleHints.some((k) => n.includes(k))) s += 450;
+          if (maleHints.some((k) => n.includes(k))) s -= 450;
+        } else if (wantsMale) {
+          if (maleHints.some((k) => n.includes(k))) s += 450;
+          if (femaleHints.some((k) => n.includes(k))) s -= 450;
+        }
+        if (wantsBritish && (l.includes('gb') || n.includes('uk') || n.includes('british'))) s += 200;
+        if (wantsAustralian && (l.includes('au') || n.includes('australia'))) s += 200;
+        return s;
+      };
+      const sorted = [...candidates].sort((a, b) => scoreFallback(b) - scoreFallback(a));
+      if (sorted[0]) return sorted[0];
+    }
   }
+
+  return getBestSystemVoice(langPrefix, persona);
+}
+
+/**
+ * If the user's selected neural voice persona is not yet downloaded or unavailable for the
+ * active language, finds the closest neural voice persona that IS already ready on the device.
+ */
+export function findClosestReadyNeuralPersona(
+  targetPersonaId: string,
+  langPrefix = 'en',
+  isReadyFn: (personaId: string, lang: string) => boolean
+): VoicePersona | null {
+  const closest = getClosestVoicePersona(targetPersonaId, langPrefix, (candidate) => {
+    return Boolean(candidate.piperVoice && isReadyFn(candidate.id, langPrefix));
+  });
+  if (closest && closest.id !== 'system' && closest.piperVoice && isReadyFn(closest.id, langPrefix)) {
+    return closest;
+  }
+  return null;
 }

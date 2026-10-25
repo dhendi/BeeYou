@@ -26,7 +26,6 @@ import { GridStage, DwellMode, AACButtonSize, STORAGE_KEYS } from '../types/aac'
 import { getGrammaticalCategoryLabel } from '../utils/aacHelpers';
 import { registerScrollCancel } from '../utils/touchScrollGuard';
 import { prewarmPhrases, prewarmCoreAudioVocabulary } from '../utils/audio/speech';
-import { isDeviceEntitledToPremiumVoices } from '../utils/audio';
 import { isVoicePackLoaded } from '../services/aacPreloadService';
 import { preloadPiperVoice } from '../services/piperTtsService';
 export { getGrammaticalCategoryLabel };
@@ -175,10 +174,9 @@ export const AACView: React.FC = () => {
     };
   }, []);
 
-  const isEntitled = Boolean(isPremium || isDeviceEntitledToPremiumVoices());
-  const effectivePersona = !isEntitled ? 'system' : (settings?.voicePersona || 'system');
+  const effectivePersona = settings?.voicePersona || 'system';
 
-  // Pre-warm high-frequency core communication vocabulary for 0ms offline audio playback (Plus personas only)
+  // Pre-warm high-frequency core communication vocabulary for 0ms offline audio playback
   useEffect(() => {
     if (effectivePersona === 'system') return;
     const l = settings?.language || 'en';
@@ -187,7 +185,7 @@ export const AACView: React.FC = () => {
     if (!isVoicePackLoaded(effectivePersona, l)) {
       triggerVoicePreload(effectivePersona, l);
     }
-  }, [effectivePersona, settings?.language, isPremium]);
+  }, [effectivePersona, settings?.language]);
 
 
   // Proloquo2Go Features State

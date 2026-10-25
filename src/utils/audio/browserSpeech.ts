@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { enableSilentModePlayback } from './context';
 import { getLanguage } from '../../services/translator';
-import { getAvailableVoices, getBestSystemVoice } from './voiceCatalog';
+import { getAvailableVoices, getBestSystemVoice, findClosestSystemVoice } from './voiceCatalog';
 
 export const activeUtterancesSet = new Set<SpeechSynthesisUtterance>();
 export let activeUtterance: SpeechSynthesisUtterance | null = null;
@@ -135,37 +135,18 @@ export function speakWithBrowserSpeechSynthesis(
         voices = window.speechSynthesis.getVoices();
       }
 
-      if (options?.voiceURI && voices && voices.length > 0) {
-        const query = options.voiceURI.trim().toLowerCase();
-        const explicit = voices.find(
-          (v) =>
-            v.voiceURI.toLowerCase() === query ||
-            v.name.toLowerCase() === query ||
-            v.voiceURI.toLowerCase().includes(query) ||
-            v.name.toLowerCase().includes(query)
-        );
-        if (explicit) {
-          const vLang = explicit.lang.toLowerCase();
-          const tPrefix = (options?.lang || 'en').toLowerCase();
-          if (
-            tPrefix === 'en' ||
-            vLang.startsWith(tPrefix) ||
-            (tPrefix === 'fr_ca' && vLang.startsWith('fr'))
-          ) {
-            utterance.voice = explicit;
-            utterance.lang = explicit.lang;
-          }
-        }
-      }
-
-      if (!utterance.voice && voices && voices.length > 0) {
+      if (voices && voices.length > 0) {
         const targetPrefix = 
           currentAppLang === 'fr_ca' ? 'fr_ca' :
           targetLang.substring(0, 2);
-        const bestVoice = getBestSystemVoice(targetPrefix, options?.voicePersona || 'system');
-        if (bestVoice) {
-          utterance.voice = bestVoice;
-          utterance.lang = bestVoice.lang;
+        const resolvedVoice = findClosestSystemVoice(
+          options?.voiceURI,
+          targetPrefix,
+          options?.voicePersona || 'system'
+        );
+        if (resolvedVoice) {
+          utterance.voice = resolvedVoice;
+          utterance.lang = resolvedVoice.lang;
         } else if (targetPrefix === 'en' && voices.length > 0) {
           const fallbackVoice = getBestSystemVoice('en', options?.voicePersona || 'system') || voices[0];
           if (fallbackVoice) {
