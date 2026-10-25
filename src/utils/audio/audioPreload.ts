@@ -1,6 +1,6 @@
 import { getVoicePersonaById, getDefaultVoicePersonaForLanguage } from '../../data/voicePersonasData';
 import { t } from '../../services/translator';
-import { synthesizeWithPiper, isPiperVoiceReadySync } from '../../services/piperTtsService';
+import { synthesizeWithPiper, isPiperVoiceReadySync, resolvePiperVoiceId } from '../../services/piperTtsService';
 import { formatForNaturalSpeech } from './speechFormatter';
 import {
   getLocalCacheOnly,
@@ -124,9 +124,24 @@ export async function prewarmCoreAudioVocabulary(persona: string = 'system', lan
   });
 }
 
+let currentPrewarmAbort: AbortController | null = null;
+
 /**
- * Predictive Screen Pre-loader:
- * Pre-warms words visible on the active view or newly added symbols in the background using on-device Piper TTS.
+ * Aborts any active background pre-warming loop so interactive user speech has 100% thread priority.
+ */
+export function cancelBackgroundPrewarming(): void {
+  if (currentPrewarmAbort) {
+    try {
+      currentPrewarmAbort.abort();
+    } catch {}
+    currentPrewarmAbort = null;
+  }
+}
+
+/**
+ * Predictive Custom Word & Added Phrase Pre-loader:
+ * Pre-warms explicitly added symbols or phrases in the background using on-device Piper TTS.
+ * Immediately yields if user starts speaking.
  */
 export function prewarmPhrases(phrases: string[], persona: string = 'system', lang: string = 'en'): void {
   if (typeof window === 'undefined' || !phrases || phrases.length === 0) return;
@@ -140,9 +155,20 @@ export function prewarmPhrases(phrases: string[], persona: string = 'system', la
     (lang === 'zh' || lang.startsWith('zh')) ? 'zh' :
     lang.substring(0, 2);
 
+  // If this persona/language does not use Piper (e.g. Japanese, Korean, system), skip
+  const piperVoiceId = resolvePiperVoiceId(voiceToUse, normalizedLang);
+  if (!piperVoiceId) return;
+
+  // Cancel any prior background pre-warming so tasks don't queue up
+  cancelBackgroundPrewarming();
+  const abortCtrl = new AbortController();
+  currentPrewarmAbort = abortCtrl;
+
   const idleFn = (window as any).requestIdleCallback || ((cb: any) => setTimeout(cb, 60));
   idleFn(async () => {
     for (const phrase of phrases) {
+      if (abortCtrl.signal.aborted) break;
+
       const formatted = formatForNaturalSpeech(phrase);
       if (!formatted) continue;
 
@@ -150,18 +176,24 @@ export function prewarmPhrases(phrases: string[], persona: string = 'system', la
       const streamUrl = getTtsStreamUrl(voiceToUse, normalizedLang, formatted);
 
       const existing = await getLocalCacheOnly(streamUrl, cacheKey);
-      if (existing) continue;
+      if (existing || abortCtrl.signal.aborted) continue;
 
       try {
         const buf = await synthesizeWithPiper(formatted, voiceToUse, normalizedLang, {
-          timeoutMs: 8000,
+          timeoutMs: 6000,
+          signal: abortCtrl.signal,
+          isCancelled: () => abortCtrl.signal.aborted,
         });
-        if (buf && isAudioPayload(buf)) {
+        if (buf && isAudioPayload(buf) && !abortCtrl.signal.aborted) {
           cachePiperAudio(voiceToUse, normalizedLang, formatted, buf);
         }
       } catch {}
 
+      if (abortCtrl.signal.aborted) break;
       await new Promise((resolve) => setTimeout(resolve, 80));
+    }
+    if (currentPrewarmAbort === abortCtrl) {
+      currentPrewarmAbort = null;
     }
   });
 }

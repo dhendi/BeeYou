@@ -32,6 +32,7 @@ import {
   WifiOff
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
+import { prewarmPhrases } from '../utils/audio/speech';
 import { setActiveDeviceView } from '../services/authService';
 import { resolveAacImageUrl } from '../services/symbolService';
 import { DashboardWidgetId, AACItem } from '../types';
@@ -232,6 +233,12 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
       category: 'core' as const,
     },
   ];
+
+  useEffect(() => {
+    // Silently pre-warm the 9 core tactile homepage phrases on idle priority so clicks are 0ms instant
+    const phrases = TACTILE_AAC_TILES.map((tile) => t(tile.speechText || tile.label));
+    prewarmPhrases(phrases, !isPremium ? 'system' : (settings?.voicePersona || 'system'), settings?.language || 'en');
+  }, [settings?.voicePersona, settings?.language, isPremium]);
 
   const [lastSpokenPhrase, setLastSpokenPhrase] = useState<string | null>(null);
 

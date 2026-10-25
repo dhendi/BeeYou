@@ -271,17 +271,6 @@ export const AACView: React.FC = () => {
     })
     .sort((a, b) => a.motorIndex - b.motorIndex);
 
-  // Predictive Pre-warming: Silently fetch audio for tiles visible on screen so clicks are 0ms instant
-  useEffect(() => {
-    if (filteredItems && filteredItems.length > 0) {
-      prewarmPhrases(
-        filteredItems.map((i) => (i.speechText && t(i.speechText) !== i.speechText ? t(i.speechText) : t(i.label))),
-        !isPremium ? 'system' : (settings?.voicePersona || 'system'),
-        settings?.language || 'en'
-      );
-    }
-  }, [activeCategory, filteredItems?.length, settings?.voicePersona, settings?.language, isPremium]);
-
   // Styling based on AAC Button Color Mode: Fitzgerald Key (default) vs Theme Tinted vs High Contrast White vs Neutral Monochrome
   const getColorStyles = (colorType: AACItem['colorType']) => {
     const mode = settings.aacButtonColorMode || 'fitzgerald';

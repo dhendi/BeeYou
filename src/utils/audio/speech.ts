@@ -38,6 +38,9 @@ import {
   stopBrowserSpeech,
   speakWithBrowserSpeechSynthesis,
 } from './browserSpeech';
+import {
+  cancelBackgroundPrewarming,
+} from './audioPreload';
 
 // Native Web Speech API integration: window.speechSynthesis & SpeechSynthesisUtterance
 
@@ -328,13 +331,18 @@ export async function speakText(
     return;
   }
 
+  cancelBackgroundPrewarming();
+
   const cacheKey = getTtsCacheKey(voiceToStream, normalizedLang, formattedText);
   const streamUrl = getTtsStreamUrl(voiceToStream, normalizedLang, formattedText);
 
+  const effectivePersona = (selectedPersonaId === 'system' || !selectedPersonaId) ? voiceToStream : selectedPersonaId;
+  const piperVoiceId = resolvePiperVoiceId(effectivePersona, normalizedLang);
+
   // 2. Direct Whole-Sentence Native Vocalization for Multi-Word Sentences
   if (isMultiWord) {
-    // 2a. Priority for System Persona: Direct Synchronous Native Browser SpeechSynthesis
-    if (selectedPersonaId === 'system') {
+    // 2a. Priority for System Persona or Non-Piper Languages (e.g. Japanese, Korean): Direct Synchronous Native Browser SpeechSynthesis
+    if (selectedPersonaId === 'system' || !piperVoiceId) {
       let sysReported = false;
       const reportSys = () => {
         if (sysReported) return;
@@ -343,7 +351,7 @@ export async function speakText(
       };
       const systemSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
         ...options,
-        voicePersona: 'system',
+        voicePersona: selectedPersonaId,
         pitch: calibratedPitch,
         rate: calibratedRate,
         force: options?.force,
@@ -367,19 +375,9 @@ export async function speakText(
     }
 
     // Priority 1: Piper On-Device Neural Synthesis
-    const effectivePersona = (selectedPersonaId === 'system' || !selectedPersonaId) ? voiceToStream : selectedPersonaId;
-    const piperVoiceId = resolvePiperVoiceId(effectivePersona, normalizedLang);
-    const piperReady = piperVoiceId ? isPiperVoiceReadySync(effectivePersona, normalizedLang) : false;
-    if (piperVoiceId && (piperReady || selectedPersonaId !== 'system')) {
+    if (piperVoiceId) {
       notifySpeechPreparing(true, formattedText);
       try {
-        if (!piperReady) {
-          await preloadPiperVoice(effectivePersona, normalizedLang);
-        }
-        if (speechId !== latestSpeechRequestId) {
-          notifySpeechPreparing(false, null);
-          return;
-        }
         const piperBuf = await synthesizeWithPiper(formattedText, effectivePersona, normalizedLang, {
           timeoutMs: 15000,
           isCancelled: () => speechId !== latestSpeechRequestId,
@@ -399,31 +397,6 @@ export async function speakText(
       } catch (piperErr) {
         notifySpeechPreparing(false, null);
         console.warn('[AAC Speech] Piper sentence synthesis error:', piperErr);
-      }
-    } else if (piperVoiceId) {
-      preloadPiperVoice(effectivePersona, normalizedLang).catch(() => {});
-    }
-
-    // Priority 2: Native Device Speech Synthesis (ONLY when system persona is explicitly selected)
-    if (speechId !== latestSpeechRequestId) return;
-    if (selectedPersonaId === 'system') {
-      let systemReported = false;
-      const reportSystemAudible = () => {
-        if (systemReported) return;
-        systemReported = true;
-        recordReport('system_speech', false, 0, 0, 0, 0, 0);
-      };
-      const systemSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
-        ...options,
-        voicePersona: 'system',
-        pitch: calibratedPitch,
-        rate: calibratedRate,
-        force: options?.force,
-        onAudibleStart: reportSystemAudible,
-      }, notifySpeechState);
-      if (systemSuccess || speechId !== latestSpeechRequestId) {
-        reportSystemAudible();
-        return;
       }
     }
 
@@ -449,8 +422,11 @@ export async function speakText(
   }
 
   // 3. Single Word Vocalization
-  // 3a. Priority for System Persona: Direct Synchronous Native Browser SpeechSynthesis
-  if (selectedPersonaId === 'system') {
+  const effectiveSinglePersona = (selectedPersonaId === 'system' || !selectedPersonaId) ? voiceToStream : selectedPersonaId;
+  const piperVoiceIdSingle = resolvePiperVoiceId(effectiveSinglePersona, normalizedLang);
+
+  // 3a. Priority for System Persona or Non-Piper Languages (e.g. Japanese, Korean): Direct Synchronous Native Browser SpeechSynthesis
+  if (selectedPersonaId === 'system' || !piperVoiceIdSingle) {
     let sysReported = false;
     const reportSys = () => {
       if (sysReported) return;
@@ -483,19 +459,9 @@ export async function speakText(
   }
 
   // 3c. Piper On-Device Neural Synthesis for Single Word
-  const effectiveSinglePersona = (selectedPersonaId === 'system' || !selectedPersonaId) ? voiceToStream : selectedPersonaId;
-  const piperVoiceId = resolvePiperVoiceId(effectiveSinglePersona, normalizedLang);
-  const piperReady = piperVoiceId ? isPiperVoiceReadySync(effectiveSinglePersona, normalizedLang) : false;
-  if (piperVoiceId && (piperReady || selectedPersonaId !== 'system')) {
+  if (piperVoiceIdSingle) {
     notifySpeechPreparing(true, formattedText);
     try {
-      if (!piperReady) {
-        await preloadPiperVoice(effectiveSinglePersona, normalizedLang);
-      }
-      if (speechId !== latestSpeechRequestId) {
-        notifySpeechPreparing(false, null);
-        return;
-      }
       const piperBuf = await synthesizeWithPiper(formattedText, effectiveSinglePersona, normalizedLang, {
         timeoutMs: 12000,
         isCancelled: () => speechId !== latestSpeechRequestId,
@@ -514,32 +480,6 @@ export async function speakText(
     } catch (piperErr) {
       notifySpeechPreparing(false, null);
       console.warn('[AAC Speech] Piper word synthesis error:', piperErr);
-    }
-  } else if (piperVoiceId) {
-    preloadPiperVoice(effectiveSinglePersona, normalizedLang).catch(() => {});
-  }
-
-  // 3d. Native Browser SpeechSynthesis Fallback:
-  // Only for user-selected 'system' persona. For selected non-system personas, never switch voices.
-  if (speechId !== latestSpeechRequestId) return;
-  if (selectedPersonaId === 'system') {
-    let singleSystemReported = false;
-    const reportSingleAudible = () => {
-      if (singleSystemReported) return;
-      singleSystemReported = true;
-      recordReport('system_speech', false, 0, 0, 0, 0, 0);
-    };
-    const singleSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
-      ...options,
-      voicePersona: selectedPersonaId,
-      pitch: calibratedPitch,
-      rate: calibratedRate,
-      force: options?.force,
-      onAudibleStart: reportSingleAudible,
-    }, notifySpeechState);
-    if (singleSuccess) {
-      reportSingleAudible();
-      return;
     }
   }
 

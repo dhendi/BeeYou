@@ -6,6 +6,7 @@ import {
   cachePiperAudio,
   getLocalCacheOnly,
   formatForNaturalSpeech,
+  cancelBackgroundPrewarming,
 } from '../src/utils/audio';
 import {
   resolvePiperVoiceId,
@@ -14,7 +15,7 @@ import {
 
 async function runMulberryAndNoFallbackTests() {
   console.log('========================================================================');
-  console.log('PIPER TTS MULBERRY PRE-WARM & STRICT NO-FALLBACK ENFORCEMENT SUITE');
+  console.log('PIPER TTS MULBERRY PRE-WARM, HOMEPAGE & TRANSLATED VOICES SUITE');
   console.log('========================================================================\n');
 
   let passed = 0;
@@ -63,18 +64,29 @@ async function runMulberryAndNoFallbackTests() {
     });
   }
 
-  // Suite 2: cachePiperAudio Functionality & Instant Cache Hit
-  console.log('\n--- Suite 2: In-Memory Audio Cache & Instant Hit ---');
+  // Suite 2: Homepage Phrases Verification
+  console.log('\n--- Suite 2: Homepage Phrases Verification ---');
 
-  for (const word of testMulberryWords) {
-    await runTest(`Immediate cache storage and retrieval for "${word}"`, async () => {
+  const homepagePhrases = [
+    'I want food',
+    'I want a drink',
+    'I want to play',
+    'Go somewhere',
+    'How I feel',
+    'I need a break',
+    'I want this',
+    'I need help',
+    'Please stop'
+  ];
+
+  for (const phrase of homepagePhrases) {
+    await runTest(`Homepage phrase immediate cache & retrieval: "${phrase}"`, async () => {
       const persona = 'amy';
       const lang = 'en';
-      const formatted = formatForNaturalSpeech(word);
+      const formatted = formatForNaturalSpeech(phrase);
       const cacheKey = getTtsCacheKey(persona, lang, formatted);
       const streamUrl = getTtsStreamUrl(persona, lang, formatted);
 
-      // Create a dummy WAV buffer (44-byte RIFF header)
       const fakeWav = new Uint8Array(44);
       fakeWav.set([0x52, 0x49, 0x46, 0x46]); // 'RIFF'
       fakeWav.set([0x57, 0x41, 0x56, 0x45], 8); // 'WAVE'
@@ -83,22 +95,65 @@ async function runMulberryAndNoFallbackTests() {
 
       assert(audioMemoryCache.has(cacheKey), `audioMemoryCache must have entry for ${cacheKey}`);
       const cached = await getLocalCacheOnly(streamUrl, cacheKey);
-      assert(cached, `getLocalCacheOnly must return cached entry for ${word}`);
+      assert(cached, `getLocalCacheOnly must return cached entry for ${phrase}`);
       assert(cached.buffer.byteLength === 44, 'Cached buffer must match stored byte length');
     });
   }
 
-  // Suite 3: Multi-Word Resolution
-  console.log('\n--- Suite 3: Multi-Word Voice Resolution ---');
+  // Suite 3: Translated Voice Personas Resolution (Piper)
+  console.log('\n--- Suite 3: Translated Voices Resolution (Piper Supported) ---');
 
-  runTest('Multi-word phrase "Orange fizzy drink" resolves correctly', () => {
-    const voiceId = resolvePiperVoiceId('danny', 'en');
-    assert.strictEqual(voiceId, 'en_US-danny-low');
+  const translatedPersonas = [
+    { persona: 'claude', lang: 'es', expected: 'es_MX-claude-high' },
+    { persona: 'davefx', lang: 'es', expected: 'es_ES-davefx-medium' },
+    { persona: 'upmc', lang: 'fr', expected: 'fr_FR-upmc-medium' },
+    { persona: 'gilles', lang: 'fr', expected: 'fr_FR-gilles-low' },
+    { persona: 'thorsten', lang: 'de', expected: 'de_DE-thorsten-medium' },
+    { persona: 'paola', lang: 'it', expected: 'it_IT-paola-medium' },
+    { persona: 'faber', lang: 'pt', expected: 'pt_BR-faber-medium' },
+    { persona: 'irina', lang: 'ru', expected: 'ru_RU-irina-medium' },
+    { persona: 'vais', lang: 'vi', expected: 'vi_VN-vais1000-medium' },
+    { persona: 'rapunzelina', lang: 'el', expected: 'el_GR-rapunzelina-low' },
+    { persona: 'xiaobei', lang: 'zh', expected: 'zh_CN-huayan-medium' },
+  ];
+
+  for (const { persona, lang, expected } of translatedPersonas) {
+    runTest(`Translated voice resolution: ${persona} (${lang}) -> ${expected}`, () => {
+      const voiceId = resolvePiperVoiceId(persona, lang);
+      assert.strictEqual(voiceId, expected, `Voice for ${persona} (${lang}) must resolve to ${expected}`);
+    });
+  }
+
+  // Suite 4: Non-Piper Languages (Japanese, Korean, System)
+  console.log('\n--- Suite 4: Non-Piper Languages (Browser Speech Fallback) ---');
+
+  runTest('Japanese Haruto persona correctly yields empty string for Piper routing', () => {
+    const voiceId = resolvePiperVoiceId('haruto', 'ja');
+    assert.strictEqual(voiceId, '', 'Haruto must route to browser speech (empty Piper voice)');
   });
 
-  runTest('Multi-word phrase "Chicken house" resolves correctly', () => {
-    const voiceId = resolvePiperVoiceId('amy', 'en');
-    assert.strictEqual(voiceId, 'en_US-amy-medium');
+  runTest('Japanese Sakura persona correctly yields empty string for Piper routing', () => {
+    const voiceId = resolvePiperVoiceId('sakura', 'ja');
+    assert.strictEqual(voiceId, '', 'Sakura must route to browser speech (empty Piper voice)');
+  });
+
+  runTest('Korean Minjun persona correctly yields empty string for Piper routing', () => {
+    const voiceId = resolvePiperVoiceId('minjun', 'ko');
+    assert.strictEqual(voiceId, '', 'Minjun must route to browser speech (empty Piper voice)');
+  });
+
+  runTest('Korean Seo-yeon persona correctly yields empty string for Piper routing', () => {
+    const voiceId = resolvePiperVoiceId('seo-yeon', 'ko');
+    assert.strictEqual(voiceId, '', 'Seo-yeon must route to browser speech (empty Piper voice)');
+  });
+
+  // Suite 5: Preemption & Cancellation
+  console.log('\n--- Suite 5: Preemption & Cancellation ---');
+
+  runTest('cancelBackgroundPrewarming can be called safely without error', () => {
+    assert.doesNotThrow(() => {
+      cancelBackgroundPrewarming();
+    });
   });
 
   console.log('\n========================================================================');
