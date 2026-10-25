@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Check } from 'lucide-react';
 import { t } from '../../services/translator';
 import { useApp } from '../../context/AppContext';
 import { playChime } from '../../utils/audio';
@@ -255,18 +255,89 @@ export const CaregiverSubscriptionTab: React.FC<CaregiverSubscriptionTabProps> =
               }
             </h3>
 
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed">
-              {isPremium
-                ? 'Your family has full, unrestricted access to all 30+ sensory soundscapes & frequencies, unlimited visual routines & First-Then boards, medication refill tracking, therapist IEP summaries, and cloud caregiver sync.'
-                : `Basic gives you Day 1 essential AAC communication, 2 active visual routines, 1 medication tracker, and 5 calming sounds. Upgrade to BeeYou Premium for ${subscription.billingCycle === 'yearly' ? '$89.99/year (~$7.50/mo)' : '$9.99/month'} ($0 today with a 15-day free trial) to unlock the full clinical suite.`
-              }
-            </p>
+            {isPremium ? (
+              <div className="space-y-2 py-0.5">
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-semibold">
+                  {subscription.status === 'trial'
+                    ? t('Your 15-day trial includes full, unrestricted access to:')
+                    : t('Your membership includes full, unrestricted access to:')
+                  }
+                </p>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+                  <li className="flex items-center gap-2">
+                    <span className="w-4 h-4 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                    </span>
+                    <span>30+ sensory soundscapes & frequencies</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <span className="w-4 h-4 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                    </span>
+                    <span>Unlimited routines & First-Then boards</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <span className="w-4 h-4 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                    </span>
+                    <span>Medication refill & dosage tracking</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <span className="w-4 h-4 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                    </span>
+                    <span>Therapist IEP summaries & reports</span>
+                  </li>
+                  <li className="flex items-center gap-2 sm:col-span-2">
+                    <span className="w-4 h-4 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                    </span>
+                    <span>Cloud caregiver sync & remote portal</span>
+                  </li>
+                </ul>
+              </div>
+            ) : (
+              <div className="space-y-2 py-0.5">
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-semibold">
+                  {t('Basic Plan includes essential core features:')}
+                </p>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+                  <li className="flex items-center gap-2">
+                    <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                    </span>
+                    <span>{t('Essential AAC communication')}</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                    </span>
+                    <span>{t('2 active visual routines')}</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                    </span>
+                    <span>{t('1 medication reminder')}</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                    </span>
+                    <span>{t('5 calming sensory sounds')}</span>
+                  </li>
+                </ul>
+                <p className="text-xs text-amber-800 dark:text-amber-300 font-bold pt-1">
+                  {`Upgrade to Premium for ${subscription.billingCycle === 'yearly' ? '$89.99/year (~$7.50/mo)' : '$9.99/month'} ($0 today with a 15-day free trial) to unlock the full clinical suite.`}
+                </p>
+              </div>
+            )}
 
-            <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-500 dark:text-slate-400 font-bold">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-2.5 text-xs text-slate-500 dark:text-slate-400 font-bold border-t border-amber-200/50 dark:border-slate-700/50 mt-1">
               <span>{t("No ads or tracking ever")}</span>
-              <span>•</span>
+              <span className="opacity-40">•</span>
               <span>{t("Cancel anytime in 1 tap")}</span>
-              <span>•</span>
+              <span className="opacity-40">•</span>
               <span>100% offline-ready & private</span>
             </div>
           </div>
