@@ -1,5 +1,6 @@
 import {
   AACItem,
+  AACFolder,
   QuickPhrase,
   FavoriteSentence,
   Routine,
@@ -98,6 +99,16 @@ export const INITIAL_APP_SETTINGS: AppSettings = {
 
 // Helper for official Mulberry Symbols CDN (CC BY-SA Straight Street / Paxtoncrafts Charitable Trust)
 const mulberry = (filename: string) => `https://raw.githubusercontent.com/mulberrysymbols/mulberry-symbols/master/EN/${encodeURIComponent(filename)}.svg`;
+
+export const DEFAULT_AAC_FOLDERS: AACFolder[] = [
+  { id: 'folder-food', category: 'food', label: 'Food', stickerSrc: '/assets/stickers/aac_food.webp', symbolId: 'food', colorType: 'noun', description: 'Meals, snacks & treats' },
+  { id: 'folder-drinks', category: 'drinks', label: 'Drinks', stickerSrc: '/assets/stickers/aac_drinks.webp', symbolId: 'drink', colorType: 'noun', description: 'Water, juice & milk' },
+  { id: 'folder-activities', category: 'activities', label: 'Play & Fun', stickerSrc: '/assets/stickers/aac_activities.webp', symbolId: 'play_,_to', colorType: 'noun', description: 'Games, toys & hobbies' },
+  { id: 'folder-places', category: 'places', label: 'Places', stickerSrc: '/assets/stickers/aac_places.webp', symbolId: 'house', colorType: 'noun', description: 'Home, school & park' },
+  { id: 'folder-people', category: 'people', label: 'People', stickerSrc: '/assets/stickers/aac_people.webp', symbolId: 'good_person', colorType: 'subject', description: 'Family, friends & helpers' },
+  { id: 'folder-feelings', category: 'feelings', label: 'Feelings', stickerSrc: '/assets/stickers/aac_feelings.webp', symbolId: 'happy_man', colorType: 'noun', description: 'Emotions & how I feel' },
+  { id: 'folder-sensory', category: 'sensory', label: 'Sensory', stickerSrc: '/assets/stickers/aac_sensory.webp', symbolId: 'sensory_room', colorType: 'noun', description: 'Sensory needs & regulation' },
+];
 
 export const DEFAULT_AAC_ITEMS: AACItem[] = [
   // --- CORE SUBJECTS (Yellow/Amber) ---

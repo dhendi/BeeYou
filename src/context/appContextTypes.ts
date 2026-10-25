@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   AACItem,
+  AACFolder,
   QuickPhrase,
   FavoriteSentence,
   Routine,
@@ -120,6 +121,11 @@ export interface AppContextType {
 
   // AAC & Voice
   aacItems: AACItem[];
+  aacFolders: AACFolder[];
+  setAacFolders: React.Dispatch<React.SetStateAction<AACFolder[]>>;
+  addAacFolder: (folderData: Omit<AACFolder, 'id'> & { id?: string }) => AACFolder;
+  updateAacFolder: (folder: AACFolder) => void;
+  deleteAacFolder: (id: string) => void;
   sentence: AACItem[];
   quickPhrases: QuickPhrase[];
   favoriteSentences: FavoriteSentence[];

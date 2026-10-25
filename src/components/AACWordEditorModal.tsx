@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { AACItem, AACCategory } from '../types';
+import { AACItem, AACCategory, AACFolder } from '../types';
 import { useModalBackHandler } from '../services/modalBackHandler';
 import { 
   X, 
@@ -49,6 +49,7 @@ interface AACWordEditorModalProps {
   onDelete?: (id: string) => void;
   defaultCategory?: AACCategory | 'all';
   existingItems?: AACItem[];
+  availableFolders?: AACFolder[];
   onImportPack?: (pack: any) => void;
 }
 
@@ -151,6 +152,7 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
   onDelete,
   defaultCategory,
   existingItems = [],
+  availableFolders,
   onImportPack,
 }) => {
   const { settings, isPremium } = useApp();
@@ -188,6 +190,22 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
   const [hasDrawnSomething, setHasDrawnSomething] = useState(false);
 
   // File Inputs
+  const allCategoryOptions = React.useMemo(() => {
+    const list = [...CATEGORY_OPTIONS];
+    if (availableFolders) {
+      for (const folder of availableFolders) {
+        if (!list.some((c) => c.id === folder.category)) {
+          list.push({
+            id: folder.category,
+            label: folder.label,
+            iconSrc: folder.photoUrl || folder.stickerSrc || '/assets/stickers/aac_activities.webp',
+          });
+        }
+      }
+    }
+    return list;
+  }, [availableFolders]);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
@@ -1254,7 +1272,7 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
               {t('Category Folder')}
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-              {CATEGORY_OPTIONS.map((cat) => (
+              {allCategoryOptions.map((cat) => (
                 <button
                   type="button"
                   key={cat.id}

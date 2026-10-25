@@ -32,7 +32,21 @@ export type AACCategory =
   | 'sensory'
   | 'actions'
   | 'social'
-  | 'personal';
+  | 'personal'
+  | string;
+
+export interface AACFolder {
+  id: string;
+  label: string;
+  category: AACCategory;
+  parentBoard?: string;
+  stickerSrc?: string;
+  photoUrl?: string;
+  symbolId?: string;
+  colorType?: 'noun' | 'subject' | 'social';
+  description?: string;
+  isCustom?: boolean;
+}
 
 export interface AACItem {
   id: string;

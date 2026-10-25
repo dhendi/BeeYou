@@ -410,6 +410,11 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
 
     // AAC & Voice
     aacItems: aacComm.aacItems,
+    aacFolders: aacComm.aacFolders,
+    setAacFolders: aacComm.setAacFolders,
+    addAacFolder: aacComm.addAacFolder,
+    updateAacFolder: aacComm.updateAacFolder,
+    deleteAacFolder: aacComm.deleteAacFolder,
     sentence: aacComm.sentence,
     quickPhrases: aacComm.quickPhrases,
     favoriteSentences: aacComm.favoriteSentences,

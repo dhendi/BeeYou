@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { AACItem, QuickPhrase, FavoriteSentence, AACCategory } from '../types';
+import { AACItem, QuickPhrase, FavoriteSentence, AACCategory, AACFolder } from '../types';
 import {
   DEFAULT_AAC_ITEMS,
+  DEFAULT_AAC_FOLDERS,
   DEFAULT_QUICK_PHRASES,
   DEFAULT_FAVORITE_SENTENCES,
   getFavoriteSentenceSticker,
@@ -78,6 +79,25 @@ export function useAacCommunication({
       localStorage.setItem('beeyou_aac_items', JSON.stringify(aacItems));
     } catch (e) {}
   }, [aacItems]);
+
+  const [aacFolders, setAacFolders] = useState<AACFolder[]>(() => {
+    try {
+      const saved = localStorage.getItem('beeyou_aac_folders');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed;
+        }
+      }
+    } catch (e) {}
+    return DEFAULT_AAC_FOLDERS;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('beeyou_aac_folders', JSON.stringify(aacFolders));
+    } catch (e) {}
+  }, [aacFolders]);
 
   useEffect(() => {
     try {
@@ -426,9 +446,38 @@ export function useAacCommunication({
     setQuickPhrases((prev) => prev.filter((qp) => qp.id !== id));
   };
 
+  const addAacFolder = (folderData: Omit<AACFolder, 'id'> & { id?: string }) => {
+    const newFolder: AACFolder = {
+      id: folderData.id || `folder-custom-${Date.now()}`,
+      parentBoard: folderData.parentBoard || 'core',
+      isCustom: true,
+      colorType: folderData.colorType || 'noun',
+      ...folderData,
+      category: folderData.category || folderData.id || `folder-cat-${Date.now()}`,
+    };
+    setAacFolders((prev) => [...prev, newFolder]);
+    if (soundEffects) playChime('complete');
+    return newFolder;
+  };
+
+  const updateAacFolder = (folder: AACFolder) => {
+    setAacFolders((prev) => prev.map((f) => (f.id === folder.id ? folder : f)));
+    if (soundEffects) playChime('complete');
+  };
+
+  const deleteAacFolder = (id: string) => {
+    setAacFolders((prev) => prev.filter((f) => f.id !== id));
+    if (soundEffects) playChime('complete');
+  };
+
   return {
     aacItems,
     setAacItems,
+    aacFolders,
+    setAacFolders,
+    addAacFolder,
+    updateAacFolder,
+    deleteAacFolder,
     sentence,
     quickPhrases,
     setQuickPhrases,

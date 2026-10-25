@@ -6,12 +6,13 @@ import {
   EyeOff,
   Zap,
   Plus,
+  FolderPlus,
   Edit3,
   Globe,
   Info,
   HelpCircle,
 } from 'lucide-react';
-import { AACCategory } from '../../types';
+import { AACCategory, AACFolder } from '../../types';
 import { GridStage, AACButtonSize, STORAGE_KEYS } from '../../types/aac';
 import { t } from '../../services/translator';
 import { playChime as playAudioChime } from '../../utils/audio';
@@ -50,6 +51,8 @@ export interface AACToolbarProps {
   onToggleMaskingMode: () => void;
   onToggleInstantSpeakMode: () => void;
   onAddWord: () => void;
+  onAddFolder?: () => void;
+  folders?: AACFolder[];
   onToggleEditMode: () => void;
   onOpenSymbols: () => void;
   onOpenAttribution: () => void;
@@ -77,6 +80,8 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
   onToggleMaskingMode,
   onToggleInstantSpeakMode,
   onAddWord,
+  onAddFolder,
+  folders,
   onToggleEditMode,
   onOpenSymbols,
   onOpenAttribution,
@@ -170,19 +175,26 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
               <span>Core Board</span>
             </button>
             <span className="text-[#C8BCAC] font-bold text-sm">/</span>
-            <span className="font-black text-xs sm:text-sm text-[#3E342B] flex items-center gap-1.5">
-              {categories.find((c) => c.id === activeCategory)?.iconSrc && (
-                <img
-                  src={categories.find((c) => c.id === activeCategory)?.iconSrc}
-                  alt=""
-                  aria-hidden="true"
-                  className="w-4 h-4 sm:w-5 sm:h-5 object-contain pointer-events-none drop-shadow-2xs select-none"
-                />
-              )}
-              <span className="truncate max-w-[140px] sm:max-w-none">
-                {categories.find((c) => c.id === activeCategory)?.label}
-              </span>
-            </span>
+            {(() => {
+              const currentFolder = folders?.find((f) => f.category === activeCategory);
+              const currentLabel = currentFolder?.label || categories.find((c) => c.id === activeCategory)?.label || activeCategory;
+              const currentIcon = currentFolder?.photoUrl || currentFolder?.stickerSrc || categories.find((c) => c.id === activeCategory)?.iconSrc;
+              return (
+                <span className="font-black text-xs sm:text-sm text-[#3E342B] flex items-center gap-1.5">
+                  {currentIcon && (
+                    <img
+                      src={currentIcon}
+                      alt=""
+                      aria-hidden="true"
+                      className="w-4 h-4 sm:w-5 sm:h-5 object-contain pointer-events-none drop-shadow-2xs select-none"
+                    />
+                  )}
+                  <span className="truncate max-w-[140px] sm:max-w-none">
+                    {currentLabel}
+                  </span>
+                </span>
+              );
+            })()}
           </div>
 
           <div className="flex items-center gap-1">
@@ -310,6 +322,19 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
             <Plus className="w-4 h-4 sm:w-5 sm:h-5 text-[#8B571A]" />
             <span className="hidden sm:inline whitespace-nowrap">{t('Add Word')}</span>
           </button>
+
+          {/* Add Folder Button */}
+          {onAddFolder && (
+            <button
+              type="button"
+              onClick={onAddFolder}
+              className="px-3 sm:px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-purple-300 bg-purple-100 hover:bg-purple-200 text-purple-950 flex items-center gap-1.5 transition-all cursor-pointer shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.8)] active:scale-95"
+              title="Add a folder to organize buttons"
+            >
+              <FolderPlus className="w-4 h-4 sm:w-5 sm:h-5 text-purple-700" />
+              <span className="hidden sm:inline whitespace-nowrap">{t('Add Folder')}</span>
+            </button>
+          )}
 
           {/* Edit Mode Toggle */}
           <button

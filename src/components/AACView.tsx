@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
-import { AACCategory, AACItem, FavoriteSentence } from '../types';
+import { AACCategory, AACItem, FavoriteSentence, AACFolder } from '../types';
+import { Folder, FolderPlus, Plus, Edit3, Trash2, Check } from 'lucide-react';
+import { AACFolderEditorModal } from './AACFolderEditorModal';
 import { AAC_SCENES } from '../data/aacScenesData';
 import {
   QuickChatModal,
@@ -93,6 +95,11 @@ export const AACView: React.FC = () => {
     deleteAacItem,
     importAacPack,
     upgradeAllAacToClinicalSymbols,
+    aacFolders,
+    setAacFolders,
+    addAacFolder,
+    updateAacFolder,
+    deleteAacFolder,
     isPremium,
     triggerUpgrade,
     triggerVoicePreload,
@@ -104,6 +111,9 @@ export const AACView: React.FC = () => {
   const [showWordEditor, setShowWordEditor] = useState(false);
   const [editingItem, setEditingItem] = useState<AACItem | null>(null);
   const [isEditMode, setIsEditMode] = useState(false);
+  const [showFolderEditor, setShowFolderEditor] = useState(false);
+  const [editingFolder, setEditingFolder] = useState<AACFolder | null>(null);
+  const [itemToDelete, setItemToDelete] = useState<{ id: string; label: string; isFolder?: boolean } | null>(null);
   const [instantSpeakMode, setInstantSpeakMode] = useState(false);
   const [isSentenceBarCollapsed, setIsSentenceBarCollapsed] = useState(false);
   const [isCoachMarksActive, setIsCoachMarksActive] = useState(false);
@@ -584,6 +594,11 @@ export const AACView: React.FC = () => {
             setEditingItem(null);
             setShowWordEditor(true);
           }}
+          onAddFolder={() => {
+            setEditingFolder(null);
+            setShowFolderEditor(true);
+          }}
+          folders={aacFolders}
           onToggleEditMode={() => setIsEditMode(!isEditMode)}
           onOpenSymbols={() => setShowSymbolPicker(true)}
           onOpenAttribution={() => setShowAttributionModal(true)}
@@ -642,6 +657,57 @@ export const AACView: React.FC = () => {
         )}
 
         {/* FAVORITE SENTENCES VIEW */}
+      {/* Edit Mode Active Banner */}
+      {isEditMode && (
+        <div className="bg-indigo-50 border-2 border-indigo-300 rounded-3xl p-3 sm:p-4 mb-3 flex flex-wrap items-center justify-between gap-3 shadow-xs animate-in fade-in">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+              <Edit3 className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="text-xs sm:text-sm font-black text-indigo-950">
+                {activeCategory === 'core' ? 'Core Board Edit Mode' : `Editing ${aacFolders.find(f => f.category === activeCategory)?.label || activeCategory} Board`}
+              </div>
+              <div className="text-[11px] text-indigo-700 font-medium">
+                Tap the pencil on any tile to edit, or the red trash icon to remove.
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setEditingItem(null);
+                setShowWordEditor(true);
+              }}
+              className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-xs flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Word</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingFolder(null);
+                setShowFolderEditor(true);
+              }}
+              className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-black text-xs flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95"
+            >
+              <FolderPlus className="w-3.5 h-3.5" />
+              <span>Add Folder</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsEditMode(false)}
+              className="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-black text-xs flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95"
+            >
+              <Check className="w-3.5 h-3.5" />
+              <span>Done</span>
+            </button>
+          </div>
+        </div>
+      )}
+
         {activeCategory === 'favorite_sentences' && !activeSceneData ? (
           <AACFavoritesView
             favoriteSentences={favoriteSentences}
@@ -657,7 +723,33 @@ export const AACView: React.FC = () => {
             isSentenceLongPressRef={isSentenceLongPressRef}
           />
         ) : (
-        <AACTileGrid
+        <>
+          {displayedItems.length === 0 && !searchQuery && activeCategory !== 'core' && activeCategory !== 'favorites' && activeCategory !== 'all' && (
+            <div className="p-8 rounded-3xl border-2 border-dashed border-[#D8CEBA] bg-[#FCF9F2] text-center space-y-3 my-4 animate-in fade-in">
+              <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center mx-auto">
+                <Folder className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="font-black text-sm text-slate-800">This folder is empty</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Tap below to add your first word or button to this folder.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingItem(null);
+                  setShowWordEditor(true);
+                }}
+                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs inline-flex items-center gap-1.5 shadow-xs cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add Word to this Folder</span>
+              </button>
+            </div>
+          )}
+
+          <AACTileGrid
             activeCategory={activeCategory}
             gridStage={gridStage}
             searchQuery={searchQuery}
@@ -673,6 +765,19 @@ export const AACView: React.FC = () => {
             themeId={activeTheme?.id}
             aacStyling={activeTheme?.aacStyling}
             aacButtonColorMode={settings.aacButtonColorMode}
+            folders={aacFolders}
+            onEditFolder={(folder) => {
+              setEditingFolder(folder);
+              setShowFolderEditor(true);
+            }}
+            onDeleteFolder={(folderId) => {
+              const f = aacFolders.find((folder) => folder.id === folderId);
+              setItemToDelete({ id: folderId, label: f?.label || 'Folder', isFolder: true });
+            }}
+            onDeleteTile={(itemId) => {
+              const item = aacItems.find((it) => it.id === itemId);
+              setItemToDelete({ id: itemId, label: item?.label || 'Word', isFolder: false });
+            }}
             onSelectCategory={(cat) => {
               setActiveCategory(cat);
               playChime('tap');
@@ -688,6 +793,7 @@ export const AACView: React.FC = () => {
             }}
             getColorStyles={getColorStyles}
           />
+        </>
         )}
       </div>
 
@@ -720,6 +826,7 @@ export const AACView: React.FC = () => {
             editingItem={editingItem}
             defaultCategory={activeCategory}
             existingItems={aacItems}
+            availableFolders={aacFolders}
             onSave={(wordData) => {
               if (editingItem) {
                 updateAacItem({
@@ -811,6 +918,77 @@ export const AACView: React.FC = () => {
             onUpgradeAll={upgradeAllAacToClinicalSymbols}
           />
         </React.Suspense>
+      )}
+
+      {/* AAC Folder Studio Modal */}
+      {showFolderEditor && (
+        <AACFolderEditorModal
+          isOpen={showFolderEditor}
+          onClose={() => {
+            setShowFolderEditor(false);
+            setEditingFolder(null);
+          }}
+          editingFolder={editingFolder}
+          currentBoard={activeCategory === 'all' || activeCategory === 'favorites' ? 'core' : activeCategory}
+          onSave={(folderData) => {
+            if (editingFolder) {
+              updateAacFolder({
+                ...editingFolder,
+                ...folderData,
+                id: editingFolder.id,
+                category: editingFolder.category,
+              });
+            } else {
+              addAacFolder(folderData);
+            }
+          }}
+          onDelete={(id) => {
+            deleteAacFolder(id);
+          }}
+        />
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {itemToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
+          <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl border-2 border-rose-200 text-center space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+              <Trash2 className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-base font-black text-slate-900">
+                {itemToDelete.isFolder ? 'Remove Folder?' : 'Remove Word?'}
+              </h3>
+              <p className="text-xs text-slate-600 mt-1">
+                Are you sure you want to remove <strong>"{itemToDelete.label}"</strong> from the board?
+              </p>
+            </div>
+            <div className="flex items-center gap-2 justify-center">
+              <button
+                type="button"
+                onClick={() => setItemToDelete(null)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (itemToDelete.isFolder) {
+                    deleteAacFolder(itemToDelete.id);
+                  } else {
+                    deleteAacItem(itemToDelete.id);
+                  }
+                  playChime('tap');
+                  setItemToDelete(null);
+                }}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black cursor-pointer shadow-xs"
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Mulberry Symbols Licensing & Attribution Modal */}

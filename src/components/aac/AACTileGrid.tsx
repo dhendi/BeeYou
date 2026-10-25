@@ -1,6 +1,6 @@
 import React from 'react';
-import { Folder, Lightbulb, Heart, Edit3, Mic } from 'lucide-react';
-import { AACCategory, AACItem } from '../../types';
+import { Folder, Lightbulb, Heart, Edit3, Mic, Trash2 } from 'lucide-react';
+import { AACCategory, AACItem, AACFolder } from '../../types';
 import { GridStage, AACButtonSize } from '../../types/aac';
 import { AccessibleTile } from '../common/AccessibleTile';
 import { resolveAacImageUrl } from '../../services/symbolService';
@@ -19,16 +19,7 @@ import {
   RACING_FOLDER_STICKERS,
 } from '../../data/aacThemeStickers';
 
-export const FOLDER_TILES: Array<{
-  id: string;
-  category: AACCategory;
-  label: string;
-  stickerSrc: string;
-  symbolId: string;
-  arasaacId?: number;
-  colorType: 'noun' | 'subject' | 'social';
-  description: string;
-}> = [
+export const FOLDER_TILES: Array<AACFolder> = [
   { id: 'folder-food', category: 'food', label: 'Food', stickerSrc: '/assets/stickers/aac_food.webp', symbolId: 'food', colorType: 'noun', description: 'Meals, snacks & treats' },
   { id: 'folder-drinks', category: 'drinks', label: 'Drinks', stickerSrc: '/assets/stickers/aac_drinks.webp', symbolId: 'drink', colorType: 'noun', description: 'Water, juice & milk' },
   { id: 'folder-activities', category: 'activities', label: 'Play & Fun', stickerSrc: '/assets/stickers/aac_activities.webp', symbolId: 'play_,_to', colorType: 'noun', description: 'Games, toys & hobbies' },
@@ -60,6 +51,10 @@ export interface AACTileGridProps {
   onLongPressEnd: () => void;
   onOpenInflections: (item: AACItem, inflections: WordInflection[]) => void;
   onToggleFavorite: (id: string) => void;
+  folders?: AACFolder[];
+  onEditFolder?: (folder: AACFolder) => void;
+  onDeleteFolder?: (folderId: string) => void;
+  onDeleteTile?: (itemId: string) => void;
   onEditItem: (item: AACItem) => void;
   getColorStyles: (colorType: AACItem['colorType']) => string;
 }
@@ -86,6 +81,10 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
   onLongPressEnd,
   onOpenInflections,
   onToggleFavorite,
+  folders,
+  onEditFolder,
+  onDeleteFolder,
+  onDeleteTile,
   onEditItem,
   getColorStyles,
 }) => {
@@ -125,8 +124,13 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
       } rounded-3xl border-2 shadow-[inset_0_2px_8px_rgba(0,0,0,0.06)] transition-all`}
       aria-label="Vocabulary grid"
     >
-      {/* FOLDER TILES (Rendered at top of Core View only for Full version) */}
-      {activeCategory === 'core' && gridStage === 3 && !searchQuery && !activeSceneData && FOLDER_TILES.map((folder) => {
+      {/* FOLDER TILES (Rendered for Core View or current sub-board) */}
+      {((activeCategory === 'core' && gridStage === 3) || isEditMode || (activeCategory !== 'all' && activeCategory !== 'favorites' && activeCategory !== 'favorite_sentences' && !['core', 'food', 'drinks', 'activities', 'places', 'people', 'feelings', 'sensory'].includes(activeCategory))) && !searchQuery && !activeSceneData && (folders || FOLDER_TILES)
+        .filter((f) => {
+          if (activeCategory === 'core') return !f.parentBoard || f.parentBoard === 'core';
+          return f.parentBoard === activeCategory;
+        })
+        .map((folder) => {
         const stickerSrc = isFairytaleTheme && FAIRYTALE_FOLDER_STICKERS[folder.id]
           ? FAIRYTALE_FOLDER_STICKERS[folder.id]
           : isRacingTheme && RACING_FOLDER_STICKERS[folder.id]
@@ -169,8 +173,38 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                   : 'bg-[#FCF9F2] hover:bg-white border-[#D8CEBA] text-[#2D241E]'
               }`}
             >
-              {/* Folder Top-Right Corner Tab / Badge */}
-              <div className={`absolute ${buttonSizeStyles.folderBadge} z-20 ${
+            {/* Edit Folder Button (Pencil - top left in edit mode) */}
+            {isEditMode && onEditFolder && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEditFolder(folder);
+                }}
+                className="absolute top-1 left-1 z-30 p-1.5 rounded-full bg-indigo-600 text-white hover:scale-110 transition-transform cursor-pointer shadow-xs"
+                title="Edit folder"
+              >
+                <Edit3 className="w-3 h-3" />
+              </button>
+            )}
+
+            {/* Delete Folder Button (Trash - top right in edit mode) */}
+            {isEditMode && onDeleteFolder && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDeleteFolder(folder.id);
+                }}
+                className="absolute top-1 right-1 z-30 p-1.5 rounded-full bg-rose-600 text-white hover:scale-110 transition-transform cursor-pointer shadow-xs"
+                title="Remove folder"
+              >
+                <Trash2 className="w-3 h-3" />
+              </button>
+            )}
+
+            {/* Folder Top-Right Corner Tab / Badge */}
+            <div className={`absolute ${buttonSizeStyles.folderBadge} z-20 ${isEditMode ? 'hidden' : ''} ${
                 isFrogTheme
                   ? 'bg-lime-800 text-white'
                   : isDinoTheme
@@ -310,8 +344,8 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
               </button>
             )}
 
-            {/* Heart (Favorite) Toggle Button */}
-            {!isMaskingMode && (
+            {/* Heart (Favorite) Toggle Button (when NOT in edit mode) */}
+            {!isMaskingMode && !isEditMode && (
               <button
                 type="button"
                 onClick={(e) => {
@@ -321,8 +355,6 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                 className={`absolute top-1 right-1 z-20 p-1.5 rounded-full backdrop-blur-md transition-all cursor-pointer shadow-xs ${
                   item.isFavorite
                     ? 'bg-rose-500 text-white scale-100 hover:scale-110'
-                    : isEditMode
-                    ? 'bg-white/90 text-slate-400 hover:text-rose-500 border border-slate-200'
                     : 'opacity-0 group-hover:opacity-100 bg-white/80 text-slate-400 hover:text-rose-500'
                 }`}
                 title={item.isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}
@@ -331,7 +363,7 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
               </button>
             )}
 
-            {/* Edit Word Button (Pencil) */}
+            {/* Edit Word Button (Pencil - top left) */}
             {isEditMode && (
               <button
                 type="button"
@@ -339,10 +371,25 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                   e.stopPropagation();
                   onEditItem(item);
                 }}
-                className="absolute top-1 left-1 z-20 p-1.5 rounded-full bg-indigo-600 text-white hover:scale-110 transition-transform cursor-pointer shadow-xs"
+                className="absolute top-1 left-1 z-30 p-1.5 rounded-full bg-indigo-600 text-white hover:scale-110 transition-transform cursor-pointer shadow-xs"
                 title="Edit word details"
               >
                 <Edit3 className="w-3 h-3" />
+              </button>
+            )}
+
+            {/* Delete Word Button (Trash - top right) */}
+            {isEditMode && onDeleteTile && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDeleteTile(item.id);
+                }}
+                className="absolute top-1 right-1 z-30 p-1.5 rounded-full bg-rose-600 text-white hover:scale-110 transition-transform cursor-pointer shadow-xs"
+                title="Remove word from board"
+              >
+                <Trash2 className="w-3 h-3" />
               </button>
             )}
 
