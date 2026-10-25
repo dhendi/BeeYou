@@ -41,7 +41,7 @@ import {
 import { prewarmPhrases } from '../utils/audio/speech';
 import { setActiveDeviceView } from '../services/authService';
 import { resolveAacImageUrl } from '../services/symbolService';
-import { DashboardWidgetId, AACItem } from '../types';
+import { DashboardWidgetId, AACItem, VisualScheduleStep, Routine } from '../types';
 import { isWidgetAvailable } from '../data/navigation';
 import { ContextualHelpButton } from './ContextualHelpButton';
 import {
@@ -129,6 +129,11 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     connectionStatus,
     isCaregiverConnected,
     setShowAccessibilityModal,
+    activeRoutineTimer,
+    startRoutineTimer,
+    toggleRoutineTimerPlayPause,
+    advanceRoutineTimerStep,
+    resetRoutine,
   } = useApp();
 
   const currentTheme = previewTheme || activeTheme;
@@ -282,21 +287,93 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
   );
 
 
-  // Floating Mobile Homepage Handlers & Data
-  const toggleRoutineStep = (stepId: string) => {
+  // Routine Schedule Handlers & Step Timer Controls
+  const handleToggleStepComplete = (stepId: string, e?: React.MouseEvent) => {
+    if (e) {
+      e.stopPropagation();
+    }
     if (!currentRoutine) return;
+
+    const step = currentRoutine.steps.find((s) => s.id === stepId);
+    const willBeCompleted = !step?.completed;
+
     const updatedSteps = currentRoutine.steps.map((s) => {
       if (s.id === stepId) {
-        return { ...s, completed: !s.completed };
+        return { ...s, completed: willBeCompleted };
       }
       return s;
     });
-    const updated = {
+
+    const updated: Routine = {
       ...currentRoutine,
       steps: updatedSteps,
+      firstThen: currentRoutine.firstThen
+        ? {
+            ...currentRoutine.firstThen,
+            completedFirst: updatedSteps[0]?.completed ?? false,
+            completedThen: updatedSteps[1]?.completed ?? false,
+          }
+        : undefined,
     };
+
     updateRoutine(updated);
-    playChime('star');
+    playChime(willBeCompleted ? 'star' : 'tap');
+
+    // If step was completed and it was the active timer step, advance timer
+    if (
+      willBeCompleted &&
+      activeRoutineTimer &&
+      activeRoutineTimer.routineId === currentRoutine.id &&
+      activeRoutineTimer.stepId === stepId
+    ) {
+      advanceRoutineTimerStep(false);
+    }
+  };
+
+  const toggleRoutineStep = (stepId: string) => handleToggleStepComplete(stepId);
+
+  const handleStepRowClick = (step: VisualScheduleStep) => {
+    if (!currentRoutine) return;
+    const stepIdx = currentRoutine.steps.findIndex((s) => s.id === step.id);
+    if (stepIdx === -1) return;
+
+    playChime('tap');
+
+    // If timer is already running for this exact step, toggle play/pause
+    if (
+      activeRoutineTimer &&
+      activeRoutineTimer.routineId === currentRoutine.id &&
+      activeRoutineTimer.stepId === step.id
+    ) {
+      toggleRoutineTimerPlayPause();
+      return;
+    }
+
+    // Otherwise start timer for this step
+    startRoutineTimer(currentRoutine, stepIdx);
+  };
+
+  const formatTimerSeconds = (s: number): string => {
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return `${m}:${sec.toString().padStart(2, '0')}`;
+  };
+
+  const isStepTimerActive = (stepId: string): boolean => {
+    return !!(
+      activeRoutineTimer &&
+      activeRoutineTimer.routineId === currentRoutine?.id &&
+      activeRoutineTimer.stepId === stepId &&
+      activeRoutineTimer.isRunning
+    );
+  };
+
+  const isStepTimerSelected = (stepId: string): boolean => {
+    return !!(
+      activeRoutineTimer &&
+      activeRoutineTimer.routineId === currentRoutine?.id &&
+      activeRoutineTimer.stepId === stepId
+    );
   };
 
   const mobileAacTiles = [
@@ -338,6 +415,146 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
   const displayedRoutineSteps = pendingRoutineSteps.length > 0 
     ? pendingRoutineSteps.slice(0, 2) 
     : (currentRoutine?.steps.slice(0, 2) || []);
+
+  const allRoutineStepsCompleted =
+    (currentRoutine?.steps.length || 0) > 0 &&
+    currentRoutine!.steps.every((s) => s.completed);
+
+  const renderRoutineScheduleCard = (isDesktopWidget = false) => {
+    if (!currentRoutine) return null;
+
+    return (
+      <div className={`space-y-2 ${isDesktopWidget ? 'w-full' : ''}`}>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-6 h-6 rounded-lg bg-amber-100 dark:bg-amber-950/60 flex items-center justify-center text-amber-800 dark:text-amber-400">
+              <Calendar className="w-3.5 h-3.5" />
+            </div>
+            <h2 className="text-sm font-black text-stone-900 dark:text-stone-100 leading-none">
+              {t("Today's routine")}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setChildView('my-routine');
+              playChime('tap');
+            }}
+            className="text-xs font-black text-amber-800 dark:text-amber-400 hover:text-amber-900 flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100/70 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 cursor-pointer active:scale-95 transition-all"
+          >
+            <span>{t('Open schedule')}</span>
+            <ArrowRight className="w-3 h-3" />
+          </button>
+        </div>
+
+        <div className={`bg-white dark:bg-slate-900 border-2 ${navStyles.cardBorder} rounded-3xl p-3 space-y-2 shadow-xs transition-colors duration-300`}>
+          {displayedRoutineSteps.length === 0 ? (
+            <div className="text-center py-4 text-xs font-bold text-stone-500">
+              {t('All routine steps completed for today!')}
+            </div>
+          ) : (
+            displayedRoutineSteps.map((step, idx) => {
+              const timerActive = isStepTimerActive(step.id);
+              const timerSelected = isStepTimerSelected(step.id);
+              const stepIndexInRoutine = currentRoutine.steps.findIndex((s) => s.id === step.id);
+              const stepDisplayNumber = stepIndexInRoutine !== -1 ? stepIndexInRoutine + 1 : idx + 1;
+
+              return (
+                <div
+                  key={step.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => handleStepRowClick(step)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleStepRowClick(step);
+                    }
+                  }}
+                  title={timerActive ? t('Pause step timer') : t('Start step timer')}
+                  className={`flex items-center justify-between p-2 rounded-2xl hover:bg-stone-50 dark:hover:bg-slate-800/50 transition-all cursor-pointer active:scale-[0.99] select-none ${
+                    timerActive
+                      ? 'bg-amber-50/80 dark:bg-amber-950/40 ring-2 ring-amber-400 dark:ring-amber-500 shadow-xs'
+                      : timerSelected
+                      ? 'bg-stone-50/80 dark:bg-slate-800/40 ring-1 ring-amber-300 dark:ring-amber-700'
+                      : ''
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <span
+                      className={`w-6 h-6 rounded-full font-black text-xs flex items-center justify-center shrink-0 transition-colors ${
+                        timerActive
+                          ? 'bg-amber-400 text-stone-900 animate-pulse'
+                          : 'bg-amber-100 dark:bg-amber-950 text-amber-950 dark:text-amber-200'
+                      }`}
+                    >
+                      {stepDisplayNumber}
+                    </span>
+                    <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 p-1 flex items-center justify-center shrink-0">
+                      {step.photoUrl ? (
+                        <img src={step.photoUrl} alt={step.title} className="w-full h-full object-contain" />
+                      ) : (
+                        <RoutineStickerIcon emoji={step.emoji || 'routine'} title={step.title} className="w-full h-full object-contain" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h3
+                        className={`text-xs font-black truncate text-stone-900 dark:text-stone-100 ${
+                          step.completed ? 'line-through opacity-60' : ''
+                        }`}
+                      >
+                        {t(step.title)}
+                      </h3>
+                      {timerActive && activeRoutineTimer ? (
+                        <span className="text-[10px] text-amber-600 dark:text-amber-400 font-black flex items-center gap-1">
+                          <Clock className="w-3 h-3 animate-spin" style={{ animationDuration: '4s' }} />
+                          <span>{formatTimerSeconds(activeRoutineTimer.secondsLeft)} {t('remaining')}</span>
+                        </span>
+                      ) : (
+                        <p className="text-[10px] text-stone-500 dark:text-stone-400 font-bold">
+                          {step.time || `${step.durationMin || 5} min`}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => handleToggleStepComplete(step.id, e)}
+                    aria-label={`Mark ${step.title} complete`}
+                    title={step.completed ? t('Mark incomplete') : t('Mark complete')}
+                    className={`w-7 h-7 rounded-full border-2 flex items-center justify-center transition-all cursor-pointer shrink-0 ${
+                      step.completed
+                        ? 'bg-emerald-500 border-emerald-500 text-white shadow-xs'
+                        : 'border-stone-300 dark:border-stone-600 text-transparent hover:border-emerald-500 hover:text-emerald-500'
+                    }`}
+                  >
+                    <Check className="w-4 h-4 stroke-[3]" />
+                  </button>
+                </div>
+              );
+            })
+          )}
+
+          {allRoutineStepsCompleted && (
+            <div className="flex items-center justify-between pt-1 px-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                <span>{t('All routine steps completed for today!')}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => resetRoutine(currentRoutine.id)}
+                className="text-[10px] font-black text-amber-700 dark:text-amber-400 hover:underline flex items-center gap-1 cursor-pointer"
+              >
+                <RotateCcw className="w-2.5 h-2.5" />
+                <span>{t('Reset')}</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="flex flex-col flex-1 pb-24 max-w-7xl mx-auto w-full px-2 sm:px-4 py-2 select-none">
@@ -604,76 +821,8 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
           </div>
         </div>
 
-        {/* 4. TODAY'S ROUTINE (Next 2 Steps) */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-lg bg-amber-100 dark:bg-amber-950/60 flex items-center justify-center text-amber-800 dark:text-amber-400">
-                <Calendar className="w-3.5 h-3.5" />
-              </div>
-              <h2 className="text-sm font-black text-stone-900 dark:text-stone-100 leading-none">{t("Today's routine")}</h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setChildView('my-routine');
-                playChime('tap');
-              }}
-              className="text-xs font-black text-amber-800 dark:text-amber-400 hover:text-amber-900 flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100/70 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 cursor-pointer active:scale-95 transition-all"
-            >
-              <span>{t('Open schedule')}</span>
-              <ArrowRight className="w-3 h-3" />
-            </button>
-          </div>
-
-          <div className={`bg-white dark:bg-slate-900 border-2 ${navStyles.cardBorder} rounded-3xl p-3 space-y-2 shadow-xs transition-colors duration-300`}>
-            {displayedRoutineSteps.length === 0 ? (
-              <div className="text-center py-4 text-xs font-bold text-stone-500">
-                {t('All routine steps completed for today!')}
-              </div>
-            ) : (
-              displayedRoutineSteps.map((step, idx) => (
-                <div
-                  key={step.id}
-                  className="flex items-center justify-between p-2 rounded-2xl hover:bg-stone-50 dark:hover:bg-slate-800/50 transition-colors"
-                >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <span className="w-6 h-6 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-950 dark:text-amber-200 font-black text-xs flex items-center justify-center shrink-0">
-                      {idx + 1}
-                    </span>
-                    <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 p-1 flex items-center justify-center shrink-0">
-                      {step.photoUrl ? (
-                        <img src={step.photoUrl} alt={step.title} className="w-full h-full object-contain" />
-                      ) : (
-                        <RoutineStickerIcon emoji={step.emoji || 'routine'} title={step.title} className="w-full h-full object-contain" />
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className={`text-xs font-black truncate text-stone-900 dark:text-stone-100 ${step.completed ? 'line-through opacity-60' : ''}`}>
-                        {t(step.title)}
-                      </h3>
-                      <p className="text-[10px] text-stone-500 dark:text-stone-400 font-bold">
-                        {step.time || `${step.durationMin || 5} min`}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => toggleRoutineStep(step.id)}
-                    aria-label={`Mark ${step.title} complete`}
-                    className={`w-7 h-7 rounded-full border-2 flex items-center justify-center transition-all cursor-pointer ${
-                      step.completed 
-                        ? 'bg-emerald-500 border-emerald-500 text-white shadow-xs' 
-                        : 'border-stone-300 dark:border-stone-600 text-transparent hover:border-emerald-500'
-                    }`}
-                  >
-                    <Check className="w-4 h-4 stroke-[3]" />
-                  </button>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
+                {/* 4. TODAY'S ROUTINE (Next 2 Steps) */}
+        {renderRoutineScheduleCard(false)}
 
         {/* 5. QUICK TOOLS */}
         <div className="space-y-2">
@@ -987,96 +1136,9 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
               return currentRoutine ? (
                 <div 
                   key={widget.id} 
-                  className={`${themeStyles.scheduleContainer} space-y-3 ${
-                    isFullWidth ? 'md:col-span-2' : ''
-                  }`}
+                  className={isFullWidth ? 'md:col-span-2' : ''}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className={themeStyles.scheduleHeader}>
-                      {t("Today's Schedule")} • {t(currentRoutine.title)}
-                    </span>
-                    <button
-                      onClick={() => setChildView('my-day')}
-                      className={themeStyles.scheduleLink}
-                    >
-                      <span>{t('Open Schedule')}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  <div className="space-y-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (currentRoutine.firstThen) {
-                          const updated = {
-                            ...currentRoutine,
-                            firstThen: {
-                              ...currentRoutine.firstThen,
-                              completedFirst: !currentRoutine.firstThen.completedFirst,
-                            },
-                          };
-                          updateRoutine(updated);
-                          playChime(updated.firstThen.completedFirst ? 'star' : 'tap');
-                        }
-                      }}
-                      className={themeStyles.firstStep}
-                    >
-                      <div className="min-w-0 flex-1">
-                        <span className={`font-bold text-xs sm:text-sm truncate block ${themeStyles.headerText} ${currentRoutine.firstThen?.completedFirst ? 'line-through opacity-70' : ''}`}>
-                          {currentRoutine.firstThen?.first ? `${t('First')}: ${t(currentRoutine.firstThen.first)}` : `${t('First')}: ${t(currentRoutine.steps[0]?.title || 'Start routine')}`}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <div className={themeStyles.stepIconBox}>
-                          <RoutineStickerIcon emoji={currentRoutine.firstThen?.firstEmoji || currentRoutine.steps[0]?.emoji} title={currentRoutine.firstThen?.first || currentRoutine.steps[0]?.title} size={20} className="w-full h-full object-contain" />
-                        </div>
-                        <span className={`w-6 h-6 rounded-full font-bold text-xs flex items-center justify-center border transition-all ${
-                          currentRoutine.firstThen?.completedFirst
-                            ? themeStyles.stepCheckActive
-                            : themeStyles.stepCheckInactive
-                        }`}>
-                          {currentRoutine.firstThen?.completedFirst ? '✓' : '○'}
-                        </span>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (currentRoutine.firstThen) {
-                          const updated = {
-                            ...currentRoutine,
-                            firstThen: {
-                              ...currentRoutine.firstThen,
-                              completedThen: !currentRoutine.firstThen.completedThen,
-                            },
-                          };
-                          updateRoutine(updated);
-                          playChime(updated.firstThen.completedThen ? 'star' : 'tap');
-                        }
-                      }}
-                      className={themeStyles.thenStep}
-                    >
-                      <div className="min-w-0 flex-1">
-                        <span className={`font-bold text-xs sm:text-sm truncate block ${themeStyles.headerText} ${currentRoutine.firstThen?.completedThen ? 'line-through opacity-70' : ''}`}>
-                          {currentRoutine.firstThen?.then ? `${t('Then')}: ${t(currentRoutine.firstThen.then)}` : `${t('Then')}: ${t(currentRoutine.steps[1]?.title || 'Next step')}`}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <div className={themeStyles.stepIconBox}>
-                          <RoutineStickerIcon emoji={currentRoutine.firstThen?.thenEmoji || currentRoutine.steps[1]?.emoji} title={currentRoutine.firstThen?.then || currentRoutine.steps[1]?.title} size={20} className="w-full h-full object-contain" />
-                        </div>
-                        <span className={`w-6 h-6 rounded-full font-bold text-xs flex items-center justify-center border transition-all ${
-                          currentRoutine.firstThen?.completedThen
-                            ? themeStyles.stepCheckActive
-                            : themeStyles.stepCheckInactive
-                        }`}>
-                          {currentRoutine.firstThen?.completedThen ? '✓' : '○'}
-                        </span>
-                      </div>
-                    </button>
-                  </div>
+                  {renderRoutineScheduleCard(true)}
                 </div>
               ) : null;
 
