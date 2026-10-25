@@ -24,6 +24,11 @@ export const CopingToolkitModal: React.FC = () => {
     isPremium,
     triggerUpgrade,
     setShowPieTimerModal,
+    activeVisualTimer,
+    startVisualTimer,
+    pauseVisualTimer,
+    resumeVisualTimer,
+    resetVisualTimer,
     breathingConfig,
     calmStrategies,
     setShowEditCalmModal,
@@ -44,10 +49,13 @@ export const CopingToolkitModal: React.FC = () => {
   const [breatheScale, setBreatheScale] = useState(1);
   const [breathingAudioEnabled, setBreathingAudioEnabled] = useState(false);
 
-  // Timer state
-  const [timerMinutes, setTimerMinutes] = useState(3);
-  const [timerSecondsLeft, setTimerSecondsLeft] = useState(180);
-  const [isTimerRunning, setIsTimerRunning] = useState(false);
+  // Timer state (synchronized with global activeVisualTimer)
+  const [localTimerMinutes, setLocalTimerMinutes] = useState(3);
+  const timerMinutes = activeVisualTimer?.totalSeconds
+    ? Math.max(1, Math.round(activeVisualTimer.totalSeconds / 60))
+    : localTimerMinutes;
+  const timerSecondsLeft = activeVisualTimer ? activeVisualTimer.secondsLeft : localTimerMinutes * 60;
+  const isTimerRunning = activeVisualTimer?.isRunning ?? false;
 
   // Multi-track combinable soundscape state with persistent volume memory
   const [activeSoundIds, setActiveSoundIds] = useState<SoundscapeId[]>(() => getActiveSoundscapes());
@@ -125,21 +133,6 @@ export const CopingToolkitModal: React.FC = () => {
     };
   }, [showCopingToolkit, activeTab, inhaleSec, holdSec, exhaleSec, pauseSec, settings?.soundEffects, breathingAudioEnabled]);
 
-  // Timer interval
-  useEffect(() => {
-    let interval: any = null;
-    if (isTimerRunning && timerSecondsLeft > 0) {
-      interval = setInterval(() => {
-        setTimerSecondsLeft((prev) => prev - 1);
-      }, 1000);
-    } else if (timerSecondsLeft === 0 && isTimerRunning) {
-      setIsTimerRunning(false);
-      playChime('complete');
-      announce('Break timer is complete. Great job taking care of yourself.');
-    }
-    return () => clearInterval(interval);
-  }, [isTimerRunning, timerSecondsLeft]);
-
   // Stop soundscapes whenever modal is closed or unmounted
   useEffect(() => {
     if (!showCopingToolkit) {
@@ -157,10 +150,8 @@ export const CopingToolkitModal: React.FC = () => {
   if (!showCopingToolkit) return null;
 
   const startBreakTimer = (mins: number) => {
-    setTimerMinutes(mins);
-    setTimerSecondsLeft(mins * 60);
-    setIsTimerRunning(true);
-    playChime('tap');
+    setLocalTimerMinutes(mins);
+    startVisualTimer(mins * 60, 'break', t('Break Timer'));
   };
 
   const getBreathePhaseText = (phase: string) => {
@@ -539,8 +530,13 @@ export const CopingToolkitModal: React.FC = () => {
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => {
-                    playChime('tap');
-                    setIsTimerRunning(!isTimerRunning);
+                    if (isTimerRunning) {
+                      pauseVisualTimer();
+                    } else if (activeVisualTimer && timerSecondsLeft > 0) {
+                      resumeVisualTimer();
+                    } else {
+                      startVisualTimer(timerMinutes * 60, 'break', t('Break Timer'));
+                    }
                   }}
                   className={`px-6 py-2.5 rounded-2xl font-black text-sm shadow-[0_3px_0_0_#B45309] transition-all active:translate-y-0.5 active:shadow-none cursor-pointer ${
                     isTimerRunning
@@ -552,9 +548,7 @@ export const CopingToolkitModal: React.FC = () => {
                 </button>
                 <button
                   onClick={() => {
-                    playChime('tap');
-                    setIsTimerRunning(false);
-                    setTimerSecondsLeft(timerMinutes * 60);
+                    resetVisualTimer(timerMinutes * 60);
                   }}
                   className="px-4 py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-950 font-black text-sm border-2 border-amber-200/90 cursor-pointer active:scale-95"
                 >

@@ -1,0 +1,264 @@
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { ActiveVisualTimer } from '../types';
+import { playChime } from '../utils/audio';
+import { t } from '../services/translator';
+
+const STORAGE_KEY = 'beeyou_active_visual_timer_v1';
+
+interface UseVisualTimerStateProps {
+  soundEffects?: boolean;
+  announce?: (message: string) => void;
+}
+
+function formatTime(s: number): string {
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return `${m}:${sec.toString().padStart(2, '0')}`;
+}
+
+export function useVisualTimerState({ soundEffects = true, announce }: UseVisualTimerStateProps = {}) {
+  // Initialize from persistent storage, evaluating wall-clock elapsed time
+  const [activeVisualTimer, setActiveVisualTimer] = useState<ActiveVisualTimer | null>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) return null;
+      const parsed = JSON.parse(saved) as ActiveVisualTimer;
+      if (!parsed || typeof parsed.totalSeconds !== 'number' || typeof parsed.targetEndTime !== 'number') {
+        return null;
+      }
+      const now = Date.now();
+      if (parsed.isRunning) {
+        const remaining = Math.max(0, Math.round((parsed.targetEndTime - now) / 1000));
+        if (remaining > 0) {
+          return {
+            ...parsed,
+            secondsLeft: remaining,
+          };
+        } else {
+          // Finished while app was closed / backgrounded
+          return {
+            ...parsed,
+            secondsLeft: 0,
+            isRunning: false,
+            isFinished: true,
+          };
+        }
+      } else {
+        // Paused state
+        return parsed;
+      }
+    } catch {
+      return null;
+    }
+  });
+
+  const lastWarningRef = useRef<number | null>(null);
+
+  // Sync state changes to localStorage
+  useEffect(() => {
+    try {
+      if (activeVisualTimer) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(activeVisualTimer));
+      } else {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    } catch {
+      // Storage unavailable / quota
+    }
+  }, [activeVisualTimer]);
+
+  // Main countdown interval (checks wall-clock targetEndTime every 500ms)
+  useEffect(() => {
+    if (!activeVisualTimer || !activeVisualTimer.isRunning) return;
+
+    const intervalId = setInterval(() => {
+      const now = Date.now();
+      const remaining = Math.max(0, Math.round((activeVisualTimer.targetEndTime - now) / 1000));
+
+      if (remaining <= 0) {
+        clearInterval(intervalId);
+        setActiveVisualTimer((prev) =>
+          prev
+            ? {
+                ...prev,
+                secondsLeft: 0,
+                isRunning: false,
+                isFinished: true,
+              }
+            : null
+        );
+
+        if (activeVisualTimer.chimeEnabled && soundEffects !== false) {
+          playChime('complete');
+        }
+        if (announce) {
+          announce(t('Time is up! Great job.'));
+        }
+        return;
+      }
+
+      // Audio warnings at 60s and 10s
+      if (
+        (remaining === 60 || remaining === 10) &&
+        lastWarningRef.current !== remaining &&
+        activeVisualTimer.chimeEnabled &&
+        soundEffects !== false
+      ) {
+        lastWarningRef.current = remaining;
+        playChime('breathe');
+      }
+
+      // Update seconds left if it changed
+      if (remaining !== activeVisualTimer.secondsLeft) {
+        setActiveVisualTimer((prev) =>
+          prev
+            ? {
+                ...prev,
+                secondsLeft: remaining,
+              }
+            : null
+        );
+      }
+    }, 500);
+
+    return () => clearInterval(intervalId);
+  }, [
+    activeVisualTimer?.isRunning,
+    activeVisualTimer?.targetEndTime,
+    activeVisualTimer?.secondsLeft,
+    activeVisualTimer?.chimeEnabled,
+    soundEffects,
+    announce,
+  ]);
+
+  const startVisualTimer = useCallback(
+    (totalSeconds: number, source: 'pie' | 'break' = 'pie', label?: string) => {
+      const validTotal = Math.max(10, Math.min(7200, totalSeconds));
+      const now = Date.now();
+      lastWarningRef.current = null;
+
+      const newTimer: ActiveVisualTimer = {
+        totalSeconds: validTotal,
+        secondsLeft: validTotal,
+        targetEndTime: now + validTotal * 1000,
+        isRunning: true,
+        isFinished: false,
+        chimeEnabled: activeVisualTimer?.chimeEnabled ?? true,
+        source,
+        label: label || (source === 'break' ? t('Break Timer') : t('Pie Clock')),
+      };
+
+      setActiveVisualTimer(newTimer);
+      if (soundEffects !== false) playChime('tap');
+      if (announce) {
+        announce(`${t('Timer started')}. ${formatTime(validTotal)} ${t('remaining')}.`);
+      }
+    },
+    [activeVisualTimer?.chimeEnabled, soundEffects, announce]
+  );
+
+  const pauseVisualTimer = useCallback(() => {
+    setActiveVisualTimer((prev) => {
+      if (!prev || !prev.isRunning) return prev;
+      return {
+        ...prev,
+        isRunning: false,
+      };
+    });
+    if (soundEffects !== false) playChime('tap');
+    if (announce) announce(t('Timer paused.'));
+  }, [soundEffects, announce]);
+
+  const resumeVisualTimer = useCallback(() => {
+    setActiveVisualTimer((prev) => {
+      if (!prev || prev.isRunning || prev.secondsLeft <= 0) return prev;
+      const now = Date.now();
+      return {
+        ...prev,
+        isRunning: true,
+        isFinished: false,
+        targetEndTime: now + prev.secondsLeft * 1000,
+      };
+    });
+    if (soundEffects !== false) playChime('tap');
+    if (announce) announce(t('Timer resumed.'));
+  }, [soundEffects, announce]);
+
+  const resetVisualTimer = useCallback(
+    (newTotalSeconds?: number) => {
+      setActiveVisualTimer((prev) => {
+        const total = newTotalSeconds ?? prev?.totalSeconds ?? 300;
+        const validTotal = Math.max(10, Math.min(7200, total));
+        return {
+          totalSeconds: validTotal,
+          secondsLeft: validTotal,
+          targetEndTime: Date.now() + validTotal * 1000,
+          isRunning: false,
+          isFinished: false,
+          chimeEnabled: prev?.chimeEnabled ?? true,
+          source: prev?.source ?? 'pie',
+          label: prev?.label,
+        };
+      });
+      if (soundEffects !== false) playChime('tap');
+    },
+    [soundEffects]
+  );
+
+  const adjustVisualTimerMinutes = useCallback((deltaMinutes: number) => {
+    setActiveVisualTimer((prev) => {
+      if (!prev) {
+        const initialTotal = Math.max(60, Math.min(3600, 300 + deltaMinutes * 60));
+        return {
+          totalSeconds: initialTotal,
+          secondsLeft: initialTotal,
+          targetEndTime: Date.now() + initialTotal * 1000,
+          isRunning: false,
+          isFinished: false,
+          chimeEnabled: true,
+          source: 'pie',
+        };
+      }
+
+      if (prev.isRunning) {
+        const nextSeconds = Math.max(10, Math.min(3600, prev.secondsLeft + deltaMinutes * 60));
+        const nextTotal = Math.max(prev.totalSeconds, nextSeconds);
+        return {
+          ...prev,
+          totalSeconds: nextTotal,
+          secondsLeft: nextSeconds,
+          targetEndTime: Date.now() + nextSeconds * 1000,
+        };
+      } else {
+        const nextTotal = Math.max(60, Math.min(3600, prev.totalSeconds + deltaMinutes * 60));
+        return {
+          ...prev,
+          totalSeconds: nextTotal,
+          secondsLeft: nextTotal,
+          targetEndTime: Date.now() + nextTotal * 1000,
+          isFinished: false,
+        };
+      }
+    });
+  }, []);
+
+  const setVisualTimerChime = useCallback((enabled: boolean) => {
+    setActiveVisualTimer((prev) => (prev ? { ...prev, chimeEnabled: enabled } : null));
+  }, []);
+
+  const clearVisualTimer = useCallback(() => {
+    setActiveVisualTimer(null);
+    if (soundEffects !== false) playChime('tap');
+  }, [soundEffects]);
+
+  return {
+    activeVisualTimer,
+    startVisualTimer,
+    pauseVisualTimer,
+    resumeVisualTimer,
+    resetVisualTimer,
+    adjustVisualTimerMinutes,
+    setVisualTimerChime,
+    clearVisualTimer,
+  };
+}

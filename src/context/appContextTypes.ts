@@ -5,6 +5,7 @@ import {
   FavoriteSentence,
   Routine,
   ActiveRoutineTimer,
+  ActiveVisualTimer,
   LifeAdventure,
   LifeSkill,
   DailyHabit,
@@ -368,6 +369,16 @@ export interface AppContextType {
   setShowPieTimerModal: (val: boolean) => void;
   showFidgetModal: boolean;
   setShowFidgetModal: (val: boolean) => void;
+
+  // Persistent Visual & Break Countdown Timers
+  activeVisualTimer: ActiveVisualTimer | null;
+  startVisualTimer: (totalSeconds: number, source?: 'pie' | 'break', label?: string) => void;
+  pauseVisualTimer: () => void;
+  resumeVisualTimer: () => void;
+  resetVisualTimer: (newTotalSeconds?: number) => void;
+  adjustVisualTimerMinutes: (deltaMinutes: number) => void;
+  setVisualTimerChime: (enabled: boolean) => void;
+  clearVisualTimer: () => void;
 
   // AAC Context Scene & Keyboard
   aacActiveScene: string | null;

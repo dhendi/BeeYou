@@ -128,6 +128,17 @@ export interface ActiveRoutineTimer {
   pausedSecondsLeft?: number;
 }
 
+export interface ActiveVisualTimer {
+  totalSeconds: number;
+  secondsLeft: number;
+  targetEndTime: number; // Unix timestamp: Date.now() + secondsLeft * 1000
+  isRunning: boolean;
+  isFinished: boolean;
+  chimeEnabled: boolean;
+  source: 'pie' | 'break';
+  label?: string;
+}
+
 export interface RoutineTemplate {
   id: string;
   title: string;

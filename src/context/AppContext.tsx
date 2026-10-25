@@ -25,6 +25,7 @@ import { useGamificationState } from '../hooks/useGamificationState';
 import { useRoutinesSchedule } from '../hooks/useRoutinesSchedule';
 import { useAacCommunication } from '../hooks/useAacCommunication';
 import { useSensoryToolsState } from '../hooks/useSensoryToolsState';
+import { useVisualTimerState } from '../hooks/useVisualTimerState';
 import { useCustomToolsState } from '../hooks/useCustomToolsState';
 import { useMedicationState } from '../hooks/useMedicationState';
 import { useMoodJournalState } from '../hooks/useMoodJournalState';
@@ -115,6 +116,12 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
   const sensoryTools = useSensoryToolsState({
     childName: profileSettings.childProfile.name,
     soundEffects: profileSettings.settings.soundEffects,
+  });
+
+  // 9b. Persistent Visual & Break Timers Hook
+  const visualTimer = useVisualTimerState({
+    soundEffects: profileSettings.settings.soundEffects,
+    announce: speechEngine.announce,
   });
 
   // 10. Custom Dashboard Tools & Help Alerts Hook
@@ -640,6 +647,16 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     setShowPieTimerModal: sensoryTools.setShowPieTimerModal,
     showFidgetModal: sensoryTools.showFidgetModal,
     setShowFidgetModal: sensoryTools.setShowFidgetModal,
+
+    // Persistent Visual & Break Countdown Timers
+    activeVisualTimer: visualTimer.activeVisualTimer,
+    startVisualTimer: visualTimer.startVisualTimer,
+    pauseVisualTimer: visualTimer.pauseVisualTimer,
+    resumeVisualTimer: visualTimer.resumeVisualTimer,
+    resetVisualTimer: visualTimer.resetVisualTimer,
+    adjustVisualTimerMinutes: visualTimer.adjustVisualTimerMinutes,
+    setVisualTimerChime: visualTimer.setVisualTimerChime,
+    clearVisualTimer: visualTimer.clearVisualTimer,
 
     // AAC Context Scene & Keyboard
     aacActiveScene: aacComm.aacActiveScene,

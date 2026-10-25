@@ -21,6 +21,7 @@ import { setActiveDeviceView } from '../services/authService';
 import { setPairingCode, subscribeToCloudChannel, onDevicePairingEvent } from '../services/caregiverSync';
 import { SensoryEmergencyButton } from './SensoryEmergencyButton';
 import { FloatingRoutineTimerBar } from './FloatingRoutineTimerBar';
+import { FloatingVisualTimerBar } from './FloatingVisualTimerBar';
 import { SensorySafeModeOverlay } from './SensorySafeModeOverlay';
 import { useModalBackHandler } from '../services/modalBackHandler';
 import { useMobileHardwareBack } from '../hooks/useMobileHardwareBack';
@@ -331,6 +332,9 @@ const ChildAppContent: React.FC = () => {
 
           {/* Persistent Routine Step Timer (floats across AAC, Home, Tools, Me when timer is running) */}
           <FloatingRoutineTimerBar />
+
+          {/* Persistent Visual & Break Countdown Timer (floats across all views when timer is running) */}
+          <FloatingVisualTimerBar />
 
           {/* Navigation Footer */}
           <footer className="shrink-0 z-20">

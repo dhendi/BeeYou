@@ -23,7 +23,19 @@ function formatTime(s: number) {
 }
 
 export const PieTimerModal: React.FC = () => {
-  const { showPieTimerModal, setShowPieTimerModal, announce, activeTheme } = useApp();
+  const {
+    showPieTimerModal,
+    setShowPieTimerModal,
+    announce,
+    activeTheme,
+    activeVisualTimer,
+    startVisualTimer,
+    pauseVisualTimer,
+    resumeVisualTimer,
+    resetVisualTimer,
+    adjustVisualTimerMinutes,
+    setVisualTimerChime,
+  } = useApp();
   const isTurtleTheme = activeTheme?.category === 'turtle' || activeTheme?.id === 'theme-turtle';
   const isDinoTheme = activeTheme?.category === 'dinosaur' || activeTheme?.id === 'theme-dino';
   const isFrogTheme = activeTheme?.category === 'frog' || activeTheme?.id === 'theme-frog';
@@ -35,12 +47,13 @@ export const PieTimerModal: React.FC = () => {
     return () => window.removeEventListener('beeyou_lang_changed', handleLangChanged);
   }, []);
 
-  const [totalSeconds, setTotalSeconds] = useState(300);
-  const [secondsLeft, setSecondsLeft] = useState(300);
-  const [isRunning, setIsRunning] = useState(false);
-  const [isFinished, setIsFinished] = useState(false);
-  const [chimeEnabled, setChimeEnabled] = useState(true);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [localFallbackTotal, setLocalFallbackTotal] = useState(300);
+
+  const totalSeconds = activeVisualTimer?.totalSeconds ?? localFallbackTotal;
+  const secondsLeft = activeVisualTimer?.secondsLeft ?? localFallbackTotal;
+  const isRunning = activeVisualTimer?.isRunning ?? false;
+  const isFinished = activeVisualTimer?.isFinished ?? false;
+  const chimeEnabled = activeVisualTimer?.chimeEnabled ?? true;
 
   // Proportion of remaining time (0.0 to 1.0)
   const pct = totalSeconds > 0 ? Math.max(0, Math.min(1, secondsLeft / totalSeconds)) : 0;
@@ -94,60 +107,33 @@ export const PieTimerModal: React.FC = () => {
   }, [pct]);
 
   const startTimer = useCallback(() => {
-    if (secondsLeft <= 0) return;
-    setIsRunning(true);
-    setIsFinished(false);
-    announce(`${t('Timer started')}. ${formatTime(secondsLeft)} ${t('remaining')}.`);
-  }, [secondsLeft, announce]);
+    if (activeVisualTimer && !activeVisualTimer.isRunning && activeVisualTimer.secondsLeft > 0) {
+      resumeVisualTimer();
+    } else {
+      startVisualTimer(totalSeconds, 'pie', t('Pie Clock'));
+    }
+  }, [activeVisualTimer, resumeVisualTimer, startVisualTimer, totalSeconds]);
 
   const pauseTimer = useCallback(() => {
-    setIsRunning(false);
-    announce(t('Timer paused.'));
-  }, [announce]);
+    pauseVisualTimer();
+  }, [pauseVisualTimer]);
 
-  const resetTimer = useCallback((newTotal?: number) => {
-    setIsRunning(false);
-    setIsFinished(false);
-    const tVal = newTotal ?? totalSeconds;
-    setTotalSeconds(tVal);
-    setSecondsLeft(tVal);
-  }, [totalSeconds]);
+  const resetTimer = useCallback(
+    (newTotal?: number) => {
+      const tVal = newTotal ?? totalSeconds;
+      setLocalFallbackTotal(tVal);
+      resetVisualTimer(tVal);
+    },
+    [resetVisualTimer, totalSeconds]
+  );
 
   // Adjust time by delta minutes (+1m, -1m, +5m)
-  const adjustMinutes = useCallback((deltaMinutes: number) => {
-    if (isRunning) {
-      setSecondsLeft((prev) => {
-        const next = Math.max(10, Math.min(3600, prev + deltaMinutes * 60));
-        if (next > totalSeconds) setTotalSeconds(next);
-        return next;
-      });
-    } else {
-      const nextTotal = Math.max(60, Math.min(3600, totalSeconds + deltaMinutes * 60));
-      resetTimer(nextTotal);
-    }
-  }, [isRunning, totalSeconds, resetTimer]);
-
-  useEffect(() => {
-    if (!isRunning) return;
-    intervalRef.current = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(intervalRef.current!);
-          setIsRunning(false);
-          setIsFinished(true);
-          if (chimeEnabled) playChime('complete');
-          announce(t('Time is up! Great job.'));
-          return 0;
-        }
-        // Pulse warnings at 1 minute and 10 seconds
-        if ((prev === 61 || prev === 11) && chimeEnabled) {
-          playChime('breathe');
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(intervalRef.current!);
-  }, [isRunning, chimeEnabled, announce]);
+  const adjustMinutes = useCallback(
+    (deltaMinutes: number) => {
+      adjustVisualTimerMinutes(deltaMinutes);
+    },
+    [adjustVisualTimerMinutes]
+  );
 
   // 60 tick marks around the perimeter
   const ticks = Array.from({ length: 60 }, (_, i) => {
@@ -195,7 +181,6 @@ export const PieTimerModal: React.FC = () => {
       className="fixed inset-0 z-[200] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
       onClick={() => {
         setShowPieTimerModal(false);
-        setIsRunning(false);
       }}
     >
       {/* Main Clock Card */}
@@ -244,7 +229,6 @@ export const PieTimerModal: React.FC = () => {
             type="button"
             onClick={() => {
               setShowPieTimerModal(false);
-              setIsRunning(false);
             }}
             aria-label={t('Close Pie Clock')}
             className={`w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer transition-all active:scale-95 focus-visible:ring-4 ${
@@ -533,7 +517,7 @@ export const PieTimerModal: React.FC = () => {
               <div className="flex flex-col items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setChimeEnabled(!chimeEnabled)}
+                  onClick={() => setVisualTimerChime(!chimeEnabled)}
                   aria-label={chimeEnabled ? t('Mute chime') : t('Enable chime')}
                   title={chimeEnabled ? t('Chime Sound: ON') : t('Chime Sound: MUTED')}
                   className={`w-14 h-14 rounded-2xl border-2 shadow-sm flex items-center justify-center cursor-pointer transition-all active:translate-y-0.5 active:scale-95 focus-visible:ring-4 ${
