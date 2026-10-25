@@ -25,7 +25,7 @@ import { GridStage, DwellMode, AACButtonSize, STORAGE_KEYS } from '../types/aac'
 
 import { getGrammaticalCategoryLabel } from '../utils/aacHelpers';
 import { registerScrollCancel } from '../utils/touchScrollGuard';
-import { prewarmPhrases } from '../utils/audio/speech';
+import { prewarmPhrases, prewarmCoreAudioVocabulary } from '../utils/audio/speech';
 import { isDeviceEntitledToPremiumVoices } from '../utils/audio';
 import { isVoicePackLoaded } from '../services/aacPreloadService';
 import { preloadPiperVoice } from '../services/piperTtsService';
@@ -183,6 +183,7 @@ export const AACView: React.FC = () => {
     if (effectivePersona === 'system') return;
     const l = settings?.language || 'en';
     preloadPiperVoice(effectivePersona, l).catch(() => {});
+    void prewarmCoreAudioVocabulary(effectivePersona, l);
     if (!isVoicePackLoaded(effectivePersona, l)) {
       triggerVoicePreload(effectivePersona, l);
     }
@@ -363,6 +364,24 @@ export const AACView: React.FC = () => {
         }
         return filteredItems;
       })();
+
+  // Hydrate and pre-warm all currently visible board tiles into L1 RAM & decoded AudioBuffer
+  // so the very first tap on any built-in tile ("Want", "Need", etc.) plays in 0ms
+  useEffect(() => {
+    if (effectivePersona === 'system' || !displayedItems || displayedItems.length === 0) return;
+    const l = settings?.language || 'en';
+    const visiblePhrases = displayedItems
+      .slice(0, 48)
+      .map((item) =>
+        item.speechText && t(item.speechText) !== item.speechText
+          ? t(item.speechText)
+          : t(item.label)
+      )
+      .filter(Boolean);
+    if (visiblePhrases.length > 0) {
+      prewarmPhrases(visiblePhrases, effectivePersona, l);
+    }
+  }, [effectivePersona, settings?.language, activeCategory, gridStage, aacActiveScene, displayedItems.length]);
 
   // Standardized AAC Button Density: small, medium, and large maintain identical sizes across 4, 12, and Full stages
   const gridColsClass = (() => {

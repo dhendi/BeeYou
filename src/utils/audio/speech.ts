@@ -18,6 +18,7 @@ import {
   TTS_CACHE_NAME,
   audioMemoryCache,
   decodedAudioBufferCache,
+  getMemoryCacheSync,
   getTtsStreamUrl,
   getTtsCacheKey,
   getLocalCacheOnly,
@@ -33,6 +34,7 @@ import {
   isAudioPayload,
   isAudioMp3,
   ensureWavHeader,
+  decodePcmWavSync,
   synthesizeOfflineSentence,
 } from './audioWavEngine';
 import {
@@ -348,7 +350,17 @@ export async function speakText(
   const cacheKey = getTtsCacheKey(selectedPersonaId, normalizedLang, formattedText);
   const streamUrl = getTtsStreamUrl(selectedPersonaId, normalizedLang, formattedText);
 
-  // 3a. Fast Local Cache Lookup (L1 RAM + L2 CacheStorage) - 0ms Instant Playback
+  // 3a. Instant Synchronous L1 RAM Cache Lookup (0ms playback without async microtask hop)
+  const memCached = getMemoryCacheSync(cacheKey);
+  if (memCached && isAudioPayload(memCached.buffer)) {
+    console.log(`[AAC Speech] Playing via L1 memory cache (${selectedPersonaId})`);
+    const played = await playAudioUrl(memCached.buffer, formattedText, calibratedRate, speechId, undefined, cacheKey, (t) => {
+      recordReport('local_cache', true, 0, 0, 0, t.audioDecodeMs, t.playbackSchedulingMs);
+    });
+    if (played || speechId !== latestSpeechRequestId) return;
+  }
+
+  // 3b. Local CacheStorage Lookup (L2 Disk -> promotes to L1 RAM & decodedAudioBufferCache)
   const localCached = await getLocalCacheOnly(streamUrl, cacheKey);
   if (speechId !== latestSpeechRequestId) return;
   if (localCached && isAudioPayload(localCached.buffer)) {
@@ -359,7 +371,7 @@ export async function speakText(
     if (played || speechId !== latestSpeechRequestId) return;
   }
 
-  // 3b. Piper On-Device Neural Synthesis
+  // 3c. Piper On-Device Neural Synthesis
   if (piperVoiceId) {
     notifySpeechPreparing(true, formattedText);
     try {
@@ -426,8 +438,7 @@ export async function playAudioUrl(
   if (ctx) {
     try {
       if (ctx.state === 'suspended') {
-        console.log('[AAC Speech] AudioContext suspended, attempting resume');
-        await ctx.resume().catch(() => {});
+        ctx.resume().catch(() => {});
       }
 
       if (!arrayBuffer && typeof srcOrBuffer === 'string') {
@@ -444,12 +455,6 @@ export async function playAudioUrl(
       }
 
       if (arrayBuffer) {
-        const verifiedBuffer = ensureWavHeader(arrayBuffer, 24000);
-        if (!verifiedBuffer) {
-          console.warn('[AAC Speech] Non-audio payload rejected from Web Audio decode.');
-          return false;
-        }
-
         let audioBuffer: AudioBuffer | null = null;
         let decodeDurationMs = 0;
 
@@ -457,14 +462,24 @@ export async function playAudioUrl(
           audioBuffer = decodedAudioBufferCache.get(cacheKey)!;
           decodeDurationMs = 0;
         } else {
+          const verifiedBuffer = ensureWavHeader(arrayBuffer, 24000);
+          if (!verifiedBuffer) {
+            console.warn('[AAC Speech] Non-audio payload rejected from Web Audio decode.');
+            return false;
+          }
+
           const tDecode0 = performance.now();
-          audioBuffer = await new Promise<AudioBuffer>((resolve, reject) => {
-            ctx.decodeAudioData(verifiedBuffer.slice(0), resolve, reject);
-          });
+          // Try synchronous 0ms PCM WAV decoding first (avoids async decodeAudioData thread hop)
+          audioBuffer = decodePcmWavSync(ctx, verifiedBuffer);
+          if (!audioBuffer) {
+            audioBuffer = await new Promise<AudioBuffer>((resolve, reject) => {
+              ctx.decodeAudioData(verifiedBuffer.slice(0), resolve, reject);
+            });
+          }
           decodeDurationMs = Math.round(performance.now() - tDecode0);
 
           if (cacheKey && audioBuffer) {
-            if (decodedAudioBufferCache.size >= 150) {
+            if (decodedAudioBufferCache.size >= 300) {
               const oldest = decodedAudioBufferCache.keys().next().value;
               if (oldest) decodedAudioBufferCache.delete(oldest);
             }

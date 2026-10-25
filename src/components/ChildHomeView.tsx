@@ -38,7 +38,7 @@ import {
   getTtsCacheKey,
   getTtsStreamUrl,
 } from '../utils/audio';
-import { prewarmPhrases } from '../utils/audio/speech';
+import { prewarmPhrases, prewarmCoreAudioVocabulary } from '../utils/audio/speech';
 import { setActiveDeviceView } from '../services/authService';
 import { resolveAacImageUrl } from '../services/symbolService';
 import { DashboardWidgetId, AACItem, VisualScheduleStep, Routine } from '../types';
@@ -265,6 +265,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     });
 
     prewarmPhrases(phrases, personaToUse, lang);
+    void prewarmCoreAudioVocabulary(personaToUse, lang);
   }, [settings?.voicePersona, settings?.language, isPremium, isEntitled, enabledFeatures?.aacCommunication, enabledFeatures?.aac]);
 
   const [lastSpokenPhrase, setLastSpokenPhrase] = useState<string | null>(null);

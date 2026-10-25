@@ -1,4 +1,6 @@
 import { TTS_GENERATION_VERSION } from '../../data/voicePersonasData';
+import { getAudioContext } from './context';
+import { decodePcmWavSync } from './audioWavEngine';
 
 export interface CachedAudioItem {
   blobUrl: string;
@@ -23,6 +25,38 @@ export interface SpeechLatencyReport {
 
 export const audioMemoryCache = new Map<string, CachedAudioItem>();
 export const decodedAudioBufferCache = new Map<string, AudioBuffer>();
+
+/**
+ * Synchronously retrieves a cached audio item from L1 RAM if present (0ms).
+ */
+export function getMemoryCacheSync(cacheKey: string): CachedAudioItem | null {
+  return audioMemoryCache.get(cacheKey) || null;
+}
+
+/**
+ * Pre-decodes a 16-bit PCM WAV buffer into a WebAudio AudioBuffer in RAM so the very first tap
+ * requires 0ms decoding time.
+ */
+export function warmDecodedAudioBuffer(cacheKey: string, buffer: ArrayBuffer): AudioBuffer | null {
+  if (!cacheKey || !buffer || buffer.byteLength < 44) return null;
+  if (decodedAudioBufferCache.has(cacheKey)) {
+    return decodedAudioBufferCache.get(cacheKey)!;
+  }
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return null;
+    const decoded = decodePcmWavSync(ctx, buffer);
+    if (decoded) {
+      if (decodedAudioBufferCache.size >= 300) {
+        const oldest = decodedAudioBufferCache.keys().next().value;
+        if (oldest) decodedAudioBufferCache.delete(oldest);
+      }
+      decodedAudioBufferCache.set(cacheKey, decoded);
+      return decoded;
+    }
+  } catch {}
+  return null;
+}
 
 let lastSpeechLatencyReport: SpeechLatencyReport | null = null;
 
@@ -103,12 +137,15 @@ export function getApiBaseUrl(): string {
 }
 
 /**
- * Builds version-scoped TTS stream URL with cache-busting query parameter.
+ * Builds version-scoped TTS stream URL with normalized text and cache-busting query parameter.
+ * Normalizing text ensures CacheStorage lookups never miss due to casing ("All Done" vs "All done")
+ * or trailing cadence punctuation ("I want food" vs "I want food.").
  */
 export function getTtsStreamUrl(voiceId: string, lang: string, text: string, rate?: number): string {
   const base = getApiBaseUrl();
+  const normalizedText = text.trim().replace(/[.!?]+$/, '').toLowerCase();
   const rateParam = rate && rate !== 1.0 ? `&rate=${encodeURIComponent(rate.toFixed(2))}` : '';
-  return `${base}/api/tts?lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(text)}&voice=${encodeURIComponent(voiceId)}${rateParam}&v=${encodeURIComponent(TTS_GENERATION_VERSION)}`;
+  return `${base}/api/tts?lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(normalizedText)}&voice=${encodeURIComponent(voiceId.toLowerCase())}${rateParam}&v=${encodeURIComponent(TTS_GENERATION_VERSION)}`;
 }
 
 /**
@@ -118,6 +155,19 @@ export function getTtsCacheKey(voiceId: string, lang: string, text: string, rate
   const normalized = text.trim().replace(/[.!?]+$/, '').toLowerCase();
   const rateTag = rate && rate !== 1.0 ? `_r${Math.round(rate * 100)}` : '';
   return `${voiceId.toLowerCase()}_${lang}_${normalized}${rateTag}_${TTS_GENERATION_VERSION}`;
+}
+
+let openedTtsCachePromise: Promise<Cache | null> | null = null;
+
+function getOpenedTtsCache(): Promise<Cache | null> {
+  if (typeof window === 'undefined' || !('caches' in window)) return Promise.resolve(null);
+  if (!openedTtsCachePromise) {
+    openedTtsCachePromise = caches.open(TTS_CACHE_NAME).catch(() => {
+      openedTtsCachePromise = null;
+      return null;
+    });
+  }
+  return openedTtsCachePromise;
 }
 
 /**
@@ -150,23 +200,40 @@ if (typeof window !== 'undefined') {
 export async function getLocalCacheOnly(streamUrl: string, cacheKey: string): Promise<CachedAudioItem | null> {
   // 1. Level 1: In-Memory RAM Cache (Instantaneous 0ms access)
   if (audioMemoryCache.has(cacheKey)) {
-    return audioMemoryCache.get(cacheKey)!;
+    const item = audioMemoryCache.get(cacheKey)!;
+    warmDecodedAudioBuffer(cacheKey, item.buffer);
+    return item;
   }
 
   // 2. Level 2: Browser CacheStorage API (Fast local client storage, ~5ms)
   if (typeof window !== 'undefined' && 'caches' in window) {
     try {
       const fullUrl = new URL(streamUrl, window.location.origin).href;
-      const cache = await caches.open(TTS_CACHE_NAME);
-      const match = (await cache.match(fullUrl)) || (await cache.match(streamUrl));
-      if (match) {
-        const buffer = await match.arrayBuffer();
-        if (buffer && buffer.byteLength > 44) {
-          const blob = new Blob([buffer], { type: 'audio/wav' });
-          const blobUrl = URL.createObjectURL(blob);
-          const entry: CachedAudioItem = { blobUrl, buffer };
-          audioMemoryCache.set(cacheKey, entry);
-          return entry;
+      const canonicalKeyUrl = new URL(`/__tts_cache__/${encodeURIComponent(cacheKey)}`, window.location.origin).href;
+      const cache = await getOpenedTtsCache();
+      if (cache) {
+        const match =
+          (await cache.match(canonicalKeyUrl)) ||
+          (await cache.match(fullUrl)) ||
+          (await cache.match(streamUrl));
+        if (match) {
+          const buffer = await match.arrayBuffer();
+          if (buffer && buffer.byteLength > 44) {
+            const blob = new Blob([buffer], { type: 'audio/wav' });
+            const blobUrl = URL.createObjectURL(blob);
+            const entry: CachedAudioItem = { blobUrl, buffer };
+            if (audioMemoryCache.size >= 400) {
+              const oldestKey = audioMemoryCache.keys().next().value;
+              if (oldestKey) {
+                const oldEntry = audioMemoryCache.get(oldestKey);
+                if (oldEntry?.blobUrl) URL.revokeObjectURL(oldEntry.blobUrl);
+                audioMemoryCache.delete(oldestKey);
+              }
+            }
+            audioMemoryCache.set(cacheKey, entry);
+            warmDecodedAudioBuffer(cacheKey, buffer);
+            return entry;
+          }
         }
       }
     } catch {
@@ -225,16 +292,16 @@ export async function getOrFetchAudioItem(streamUrl: string, cacheKey: string): 
                 'cache-control': 'public, max-age=31536000, immutable',
               },
             });
-            caches.open(TTS_CACHE_NAME)
-              .then((cache) => cache.put(fullUrl, responseToCache))
+            getOpenedTtsCache()
+              .then((cache) => cache?.put(fullUrl, responseToCache))
               .catch((err) => console.warn('[CacheStorage] Write warning:', err));
           }
 
           const blob = new Blob([buffer], { type: contentType || 'audio/wav' });
           const blobUrl = URL.createObjectURL(blob);
 
-          // LRU Eviction guard for Level 1 memory cache (max 250 entries)
-          if (audioMemoryCache.size > 250) {
+          // LRU Eviction guard for Level 1 memory cache (max 400 entries)
+          if (audioMemoryCache.size >= 400) {
             const oldestKey = audioMemoryCache.keys().next().value;
             if (oldestKey) {
               const oldEntry = audioMemoryCache.get(oldestKey);
@@ -245,6 +312,7 @@ export async function getOrFetchAudioItem(streamUrl: string, cacheKey: string): 
 
           const entry: CachedAudioItem = { blobUrl, buffer };
           audioMemoryCache.set(cacheKey, entry);
+          warmDecodedAudioBuffer(cacheKey, buffer);
           return entry;
         }
       }
@@ -278,15 +346,29 @@ export function cachePiperAudio(
   const streamUrl = getTtsStreamUrl(personaId, lang, formattedText);
   const blob = new Blob([piperBuf], { type: 'audio/wav' });
   const blobUrl = URL.createObjectURL(blob);
+  if (audioMemoryCache.size >= 400) {
+    const oldestKey = audioMemoryCache.keys().next().value;
+    if (oldestKey) {
+      const oldEntry = audioMemoryCache.get(oldestKey);
+      if (oldEntry?.blobUrl) URL.revokeObjectURL(oldEntry.blobUrl);
+      audioMemoryCache.delete(oldestKey);
+    }
+  }
   audioMemoryCache.set(cacheKey, { blobUrl, buffer: piperBuf });
+  warmDecodedAudioBuffer(cacheKey, piperBuf);
   if (typeof window !== 'undefined' && 'caches' in window) {
     const fullUrl = new URL(streamUrl, window.location.origin).href;
-    const resToCache = new Response(piperBuf.slice(0), {
-      headers: {
-        'content-type': 'audio/wav',
-        'cache-control': 'public, max-age=31536000, immutable',
-      },
-    });
-    caches.open(TTS_CACHE_NAME).then((c) => c.put(fullUrl, resToCache)).catch(() => {});
+    const canonicalKeyUrl = new URL(`/__tts_cache__/${encodeURIComponent(cacheKey)}`, window.location.origin).href;
+    const headers = {
+      'content-type': 'audio/wav',
+      'cache-control': 'public, max-age=31536000, immutable',
+    };
+    getOpenedTtsCache()
+      .then((c) => {
+        if (!c) return;
+        c.put(fullUrl, new Response(piperBuf.slice(0), { headers })).catch(() => {});
+        c.put(canonicalKeyUrl, new Response(piperBuf.slice(0), { headers })).catch(() => {});
+      })
+      .catch(() => {});
   }
 }
