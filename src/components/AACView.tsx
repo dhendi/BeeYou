@@ -738,6 +738,10 @@ export const AACView: React.FC = () => {
               } else {
                 addAacItem(wordData);
               }
+              const textToPrewarm = (wordData.speechText || wordData.label || '').trim();
+              if (textToPrewarm) {
+                prewarmPhrases([textToPrewarm], !isPremium ? 'system' : (settings?.voicePersona || 'system'), settings?.language || 'en');
+              }
             }}
             onDelete={(id) => {
               deleteAacItem(id);
@@ -767,9 +771,17 @@ export const AACView: React.FC = () => {
                 colorType: sym.colorType || 'noun',
                 isFavorite: true,
               });
+              const textToPrewarm = (sym.speechText || sym.label || '').trim();
+              if (textToPrewarm) {
+                prewarmPhrases([textToPrewarm], !isPremium ? 'system' : (settings?.voicePersona || 'system'), settings?.language || 'en');
+              }
             }}
             onImportPack={(pack) => {
               importAacPack(pack.items);
+              const phrases = pack.items.map((it: any) => it.speechText || it.label).filter(Boolean);
+              if (phrases.length > 0) {
+                prewarmPhrases(phrases, !isPremium ? 'system' : (settings?.voicePersona || 'system'), settings?.language || 'en');
+              }
             }}
             onUpgradeAll={upgradeAllAacToClinicalSymbols}
           />

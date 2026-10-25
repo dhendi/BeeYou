@@ -25,6 +25,8 @@ import {
 } from '../services/symbolService';
 import { AACCategory, AACItem } from '../types';
 import { playChime, speakText } from '../utils/audio';
+import { prewarmPhrases } from '../utils/audio/speech';
+import { useApp } from '../context/AppContext';
 import { t } from '../services/translator';
 import { ParentalGateModal } from './common/ParentalGateModal';
 
@@ -62,6 +64,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
   onImportPack,
   onUpgradeAll,
 }) => {
+  const { settings, isPremium } = useApp();
   const [activeTab, setActiveTab] = useState<'search' | 'packs' | 'upload' | 'guide'>('search');
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [searchResults, setSearchResults] = useState<AacSymbolItem[]>(CURATED_AAC_SYMBOLS);
@@ -210,6 +213,9 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
 
     setAddedIds((prev) => new Set(prev).add(String(symbol.id)));
     setToastMessage(`Added "${t(symbol.label)}" directly to your AAC board!`);
+    if (symbol.label) {
+      prewarmPhrases([symbol.label], !isPremium ? 'system' : (settings?.voicePersona || 'system'), settings?.language || 'en');
+    }
     playChime('star');
 
     // Auto clear toast after 3 seconds
@@ -243,6 +249,10 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
     });
     setAddedIds((prev) => new Set(prev).add(String(selectedSymbol.id)));
     setToastMessage(`Added "${labelToUse}" to your AAC board!`);
+    const phrase = (customSpeech.trim() || labelToUse).trim();
+    if (phrase) {
+      prewarmPhrases([phrase], !isPremium ? 'system' : (settings?.voicePersona || 'system'), settings?.language || 'en');
+    }
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -896,7 +906,10 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                       />
                       <button
                         type="button"
-                        onClick={() => speakText(customSpeech || customLabel || selectedSymbol.label)}
+                        onClick={() => speakText(customSpeech || customLabel || selectedSymbol.label, {
+                          voicePersona: !isPremium ? 'system' : (settings?.voicePersona || 'system'),
+                          lang: settings?.language || 'en',
+                        })}
                         className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
                         title="Listen to speech"
                       >

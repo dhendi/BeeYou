@@ -599,7 +599,7 @@ export async function synthesizeWithPiper(
 
     if (isCancelled()) return null;
 
-    const effectiveTimeout = opts.timeoutMs || 4500;
+    const effectiveTimeout = opts.timeoutMs || 15000;
 
     const timeoutPromise = new Promise<null>((resolve) =>
       setTimeout(() => resolve(null), effectiveTimeout)
@@ -622,10 +622,6 @@ export async function synthesizeWithPiper(
         });
 
         if (!wavBlob) {
-          if ((piper as any).TtsSession?._instance) {
-            (piper as any).TtsSession._instance = null;
-          }
-          activeLoadedVoiceId = null;
           return null;
         }
 
@@ -652,10 +648,14 @@ export async function synthesizeWithPiper(
         return null;
       } catch (err: any) {
         console.warn(`[AAC Speech] Piper synthesis failed for voice ${voiceId} (words: ${cleanText.split(/\s+/).length}):`, err?.message || err);
-        if ((piper as any).TtsSession?._instance) {
-          (piper as any).TtsSession._instance = null;
+        const errMsg = String(err?.message || err);
+        // Only clear session if fatal runtime corruption occurred
+        if (errMsg.includes('Session is already closed') || errMsg.includes('memory access out of bounds')) {
+          if ((piper as any).TtsSession?._instance) {
+            (piper as any).TtsSession._instance = null;
+          }
+          activeLoadedVoiceId = null;
         }
-        activeLoadedVoiceId = null;
         return null;
       }
     }, { isCancelled });

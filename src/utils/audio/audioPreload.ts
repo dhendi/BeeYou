@@ -9,6 +9,7 @@ import {
   getTtsStreamUrl,
   audioMemoryCache,
   TTS_CACHE_NAME,
+  cachePiperAudio,
 } from './audioCache';
 import { isAudioPayload } from './audioWavEngine';
 
@@ -111,22 +112,10 @@ export async function prewarmCoreAudioVocabulary(persona: string = 'system', lan
 
         try {
           const buf = await synthesizeWithPiper(formatted, voiceToUse, normalizedLang, {
-            timeoutMs: 2000,
+            timeoutMs: 4000,
           });
           if (buf && isAudioPayload(buf)) {
-            const blob = new Blob([buf], { type: 'audio/wav' });
-            const blobUrl = URL.createObjectURL(blob);
-            audioMemoryCache.set(cacheKey, { blobUrl, buffer: buf });
-            if (typeof window !== 'undefined' && 'caches' in window) {
-              const fullUrl = new URL(streamUrl, window.location.origin).href;
-              const resToCache = new Response(buf.slice(0), {
-                headers: {
-                  'content-type': 'audio/wav',
-                  'cache-control': 'public, max-age=31536000, immutable',
-                },
-              });
-              caches.open(TTS_CACHE_NAME).then((c) => c.put(fullUrl, resToCache)).catch(() => {});
-            }
+            cachePiperAudio(voiceToUse, normalizedLang, formatted, buf);
           }
         } catch {}
         await new Promise((r) => setTimeout(r, 60));
@@ -137,7 +126,7 @@ export async function prewarmCoreAudioVocabulary(persona: string = 'system', lan
 
 /**
  * Predictive Screen Pre-loader:
- * Pre-warms words visible on the active view in the background.
+ * Pre-warms words visible on the active view or newly added symbols in the background using on-device Piper TTS.
  */
 export function prewarmPhrases(phrases: string[], persona: string = 'system', lang: string = 'en'): void {
   if (typeof window === 'undefined' || !phrases || phrases.length === 0) return;
@@ -151,9 +140,7 @@ export function prewarmPhrases(phrases: string[], persona: string = 'system', la
     (lang === 'zh' || lang.startsWith('zh')) ? 'zh' :
     lang.substring(0, 2);
 
-  if (typeof navigator !== 'undefined' && !navigator.onLine) return;
-
-  const idleFn = (window as any).requestIdleCallback || ((cb: any) => setTimeout(cb, 100));
+  const idleFn = (window as any).requestIdleCallback || ((cb: any) => setTimeout(cb, 60));
   idleFn(async () => {
     for (const phrase of phrases) {
       const formatted = formatForNaturalSpeech(phrase);
@@ -166,7 +153,12 @@ export function prewarmPhrases(phrases: string[], persona: string = 'system', la
       if (existing) continue;
 
       try {
-        await getOrFetchAudioItem(streamUrl, cacheKey);
+        const buf = await synthesizeWithPiper(formatted, voiceToUse, normalizedLang, {
+          timeoutMs: 8000,
+        });
+        if (buf && isAudioPayload(buf)) {
+          cachePiperAudio(voiceToUse, normalizedLang, formatted, buf);
+        }
       } catch {}
 
       await new Promise((resolve) => setTimeout(resolve, 80));

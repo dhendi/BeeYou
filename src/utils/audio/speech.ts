@@ -22,6 +22,7 @@ import {
   getLocalCacheOnly,
   setLastSpeechLatencyReport,
   logLatencyBreakdown,
+  cachePiperAudio,
 } from './audioCache';
 import {
   PERSONA_ACOUSTIC_PROFILES,
@@ -369,30 +370,25 @@ export async function speakText(
     const effectivePersona = (selectedPersonaId === 'system' || !selectedPersonaId) ? voiceToStream : selectedPersonaId;
     const piperVoiceId = resolvePiperVoiceId(effectivePersona, normalizedLang);
     const piperReady = piperVoiceId ? isPiperVoiceReadySync(effectivePersona, normalizedLang) : false;
-    if (piperReady || (selectedPersonaId === 'system' && piperVoiceId)) {
+    if (piperVoiceId && (piperReady || selectedPersonaId !== 'system')) {
       notifySpeechPreparing(true, formattedText);
       try {
+        if (!piperReady) {
+          await preloadPiperVoice(effectivePersona, normalizedLang);
+        }
+        if (speechId !== latestSpeechRequestId) {
+          notifySpeechPreparing(false, null);
+          return;
+        }
         const piperBuf = await synthesizeWithPiper(formattedText, effectivePersona, normalizedLang, {
-          timeoutMs: 4500,
+          timeoutMs: 15000,
           isCancelled: () => speechId !== latestSpeechRequestId,
         });
         notifySpeechPreparing(false, null);
         if (speechId !== latestSpeechRequestId) return;
         if (piperBuf && isAudioPayload(piperBuf)) {
           console.log(`[AAC Speech] Playing multi-word sentence via Piper on-device neural engine (${effectivePersona})`);
-          const blob = new Blob([piperBuf], { type: 'audio/wav' });
-          const blobUrl = URL.createObjectURL(blob);
-          audioMemoryCache.set(cacheKey, { blobUrl, buffer: piperBuf });
-          if (typeof window !== 'undefined' && 'caches' in window) {
-            const fullUrl = new URL(streamUrl, window.location.origin).href;
-            const resToCache = new Response(piperBuf.slice(0), {
-              headers: {
-                'content-type': 'audio/wav',
-                'cache-control': 'public, max-age=31536000, immutable',
-              },
-            });
-            caches.open(TTS_CACHE_NAME).then((c) => c.put(fullUrl, resToCache)).catch(() => {});
-          }
+          cachePiperAudio(effectivePersona, normalizedLang, formattedText, piperBuf);
 
           const { onnxInferenceMs, phonemizeMs } = getLastPiperTimings();
           const played = await playAudioUrl(piperBuf, formattedText, calibratedRate, speechId, undefined, cacheKey, (t) => {
@@ -408,10 +404,9 @@ export async function speakText(
       preloadPiperVoice(effectivePersona, normalizedLang).catch(() => {});
     }
 
-    // Priority 2: Instant Device Speech Synthesis Fallback (for non-system personas where browser speech has not run yet)
+    // Priority 2: Native Device Speech Synthesis (ONLY when system persona is explicitly selected)
     if (speechId !== latestSpeechRequestId) return;
-    if (selectedPersonaId !== 'system') {
-      console.log(`[AAC Speech] Multi-word sentence falling back to system speech synthesis (${selectedPersonaId})`);
+    if (selectedPersonaId === 'system') {
       let systemReported = false;
       const reportSystemAudible = () => {
         if (systemReported) return;
@@ -420,7 +415,7 @@ export async function speakText(
       };
       const systemSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
         ...options,
-        voicePersona: selectedPersonaId,
+        voicePersona: 'system',
         pitch: calibratedPitch,
         rate: calibratedRate,
         force: options?.force,
@@ -491,11 +486,18 @@ export async function speakText(
   const effectiveSinglePersona = (selectedPersonaId === 'system' || !selectedPersonaId) ? voiceToStream : selectedPersonaId;
   const piperVoiceId = resolvePiperVoiceId(effectiveSinglePersona, normalizedLang);
   const piperReady = piperVoiceId ? isPiperVoiceReadySync(effectiveSinglePersona, normalizedLang) : false;
-  if (piperReady || (selectedPersonaId === 'system' && piperVoiceId)) {
+  if (piperVoiceId && (piperReady || selectedPersonaId !== 'system')) {
     notifySpeechPreparing(true, formattedText);
     try {
+      if (!piperReady) {
+        await preloadPiperVoice(effectiveSinglePersona, normalizedLang);
+      }
+      if (speechId !== latestSpeechRequestId) {
+        notifySpeechPreparing(false, null);
+        return;
+      }
       const piperBuf = await synthesizeWithPiper(formattedText, effectiveSinglePersona, normalizedLang, {
-        timeoutMs: 3500,
+        timeoutMs: 12000,
         isCancelled: () => speechId !== latestSpeechRequestId,
       });
       notifySpeechPreparing(false, null);
@@ -503,19 +505,7 @@ export async function speakText(
       if (piperBuf && isAudioPayload(piperBuf)) {
         console.log(`[AAC Speech] Playing single word via Piper neural synthesis (${effectiveSinglePersona})`);
         const { onnxInferenceMs, phonemizeMs } = getLastPiperTimings();
-        const blob = new Blob([piperBuf], { type: 'audio/wav' });
-        const blobUrl = URL.createObjectURL(blob);
-        audioMemoryCache.set(cacheKey, { blobUrl, buffer: piperBuf });
-        if (typeof window !== 'undefined' && 'caches' in window) {
-          const fullUrl = new URL(streamUrl, window.location.origin).href;
-          const resToCache = new Response(piperBuf.slice(0), {
-            headers: {
-              'content-type': 'audio/wav',
-              'cache-control': 'public, max-age=31536000, immutable',
-            },
-          });
-          caches.open(TTS_CACHE_NAME).then((c) => c.put(fullUrl, resToCache)).catch(() => {});
-        }
+        cachePiperAudio(effectiveSinglePersona, normalizedLang, formattedText, piperBuf);
         const played = await playAudioUrl(piperBuf, formattedText, calibratedRate, speechId, undefined, cacheKey, (t) => {
           recordReport('piper', false, 0, phonemizeMs, onnxInferenceMs, t.audioDecodeMs, t.playbackSchedulingMs);
         });
@@ -530,9 +520,9 @@ export async function speakText(
   }
 
   // 3d. Native Browser SpeechSynthesis Fallback:
+  // Only for user-selected 'system' persona. For selected non-system personas, never switch voices.
   if (speechId !== latestSpeechRequestId) return;
-  if (selectedPersonaId !== 'system') {
-    console.log(`[AAC Speech] Single word falling back to system speech synthesis (${selectedPersonaId})`);
+  if (selectedPersonaId === 'system') {
     let singleSystemReported = false;
     const reportSingleAudible = () => {
       if (singleSystemReported) return;

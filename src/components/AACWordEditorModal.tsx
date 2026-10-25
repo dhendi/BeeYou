@@ -29,6 +29,8 @@ import {
   Smile
 } from 'lucide-react';
 import { playChime, playAudioUrl, speakText } from '../utils/audio';
+import { prewarmPhrases } from '../utils/audio/speech';
+import { useApp } from '../context/AppContext';
 import { AACSymbolPickerModal } from './AACSymbolPickerModal';
 import { t } from '../services/translator';
 
@@ -149,6 +151,7 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
   defaultCategory,
   existingItems = [],
 }) => {
+  const { settings, isPremium } = useApp();
   const [label, setLabel] = useState('');
   const [speechText, setSpeechText] = useState('');
   const [emoji, setEmoji] = useState('💬');
@@ -508,7 +511,10 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
       await playAudioUrl(audioDataUrl, label || 'Test');
     } else {
       const speech = speechText.trim() || label.trim() || 'BeeYou AAC';
-      await speakText(speech);
+      await speakText(speech, {
+        voicePersona: !isPremium ? 'system' : (settings?.voicePersona || 'system'),
+        lang: settings?.language || 'en',
+      });
     }
   };
 
@@ -579,6 +585,11 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
       audioRecordedBy: audioDataUrl ? finalSpeaker : undefined,
       audioRecordedAt: audioDataUrl ? new Date().toISOString() : undefined,
     });
+
+    const textToPrewarm = (speechText.trim() || label.trim());
+    if (textToPrewarm) {
+      prewarmPhrases([textToPrewarm], !isPremium ? 'system' : (settings?.voicePersona || 'system'), settings?.language || 'en');
+    }
 
     playChime('star');
     onClose();
