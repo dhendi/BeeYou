@@ -5,7 +5,6 @@ import { playChime } from '../utils/audio';
 import { setActiveDeviceView } from '../services/authService';
 import { t } from '../services/translator';
 
-import { LanguageDropdown } from './LanguageDropdown';
 import { AppTheme } from '../types';
 import { BeeMascotSticker } from './icons/JournalStickers';
 import { getThemeIcon } from '../data/themesData';
@@ -70,14 +69,7 @@ export const ChildHeader: React.FC<ChildHeaderProps> = ({ previewTheme }) => {
 
         {/* Right Action Groups (Image Mockup Match) */}
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          {/* 2. Accessible Language Selector */}
-          <LanguageDropdown
-            align="left"
-            buttonClassName="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-2xl bg-[#FFFDF7] dark:bg-slate-800 hover:bg-amber-50 text-stone-900 dark:text-stone-100 font-extrabold text-xs sm:text-sm border-2 border-amber-200/90 dark:border-slate-700 shadow-2xs transition-all active:scale-95 cursor-pointer shrink-0"
-          />
 
-          {/* Vertical Separator */}
-          <div className="h-5 w-px bg-amber-200/80 dark:bg-slate-700 mx-0.5 shrink-0" />
 
           {/* 3. Grouped Utility Actions Capsule (Link, Help, Sensory) */}
           <div className="bg-[#FFFDF7] dark:bg-slate-800/90 border-2 border-amber-200/90 dark:border-slate-700 rounded-2xl p-0.5 sm:p-1 flex items-center gap-0.5 shadow-2xs shrink-0">
