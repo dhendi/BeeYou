@@ -14,7 +14,6 @@ import {
   Wind,
   Sun,
   Heart,
-  ShieldAlert,
   Moon,
   Pill,
   BookOpen,
@@ -106,7 +105,6 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     setShowMedicationModal,
     moodJournalEntries,
     setShowMoodJournalModal,
-    activateEmergencyMode,
     setShowFivePointModal,
     setShowPassportModal,
     setShowSpoonModal,
@@ -706,20 +704,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
           </div>
         </div>
 
-        {/* 6. SENSORY SOS BUTTON */}
-        <div className="pt-1">
-          <button
-            type="button"
-            onClick={() => {
-              activateEmergencyMode();
-              playChime('tap');
-            }}
-            className="w-full bg-gradient-to-b from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white font-black text-sm py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 shadow-[0_4px_0_#991B1B,0_6px_14px_rgba(220,38,38,0.35)] active:translate-y-[3px] active:shadow-none transition-all cursor-pointer tracking-wider"
-          >
-            <ShieldAlert className="w-5 h-5 fill-current" />
-            <span>{t('SENSORY SOS')}</span>
-          </button>
-        </div>
+        {/* 6. SENSORY SOS BUTTON REMOVED IN FAVOR OF FLOATING SENSORY SOS */}
       </div>
 
       {/* ============================================================== */}
