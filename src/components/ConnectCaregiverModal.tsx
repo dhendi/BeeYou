@@ -512,11 +512,11 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
         <div className="flex items-start justify-between pb-3.5 border-b border-stone-200/80 gap-2 sm:gap-3 shrink-0">
           <div className="flex items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
             <div className="relative shrink-0 mt-0.5">
-              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl overflow-hidden border border-amber-200/90 bg-[#FDE49E] shadow-xs flex items-center justify-center">
+              <div className="h-9 sm:h-10 px-2 rounded-2xl bg-amber-100/70 border border-amber-200/90 shadow-xs flex items-center justify-center">
                 <img
-                  src="/apple-touch-icon.png"
-                  alt="BeeYou Logo"
-                  className="w-full h-full object-cover select-none"
+                  src="/logo.png"
+                  alt="BeeYou"
+                  className="h-5 sm:h-6 w-auto object-contain select-none"
                   draggable={false}
                 />
               </div>
@@ -526,10 +526,10 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
               </span>
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 leading-tight">
                 {isAdult ? 'Support Contact' : 'Connect Caregiver'}
               </h2>
-              <p className="text-xs text-slate-600 font-medium mt-0.5 leading-relaxed">
+              <p className="text-xs text-slate-600 font-medium mt-0.5 leading-snug">
                 {isAdult 
                   ? 'For safety and help alerts.'
                   : 'Link device for status & alerts.'}
