@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal, Heart } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
@@ -12,6 +12,7 @@ import {
   SpoonSticker,
   TurtleBambooSpoonsSticker,
   EveningMoonSticker,
+  BeeMascotSticker,
 } from './icons/JournalStickers';
 import {
   MeCustomizerModal,
@@ -201,37 +202,48 @@ export const MeView: React.FC = () => {
 
   return (
     <div className="flex flex-col flex-1 max-w-4xl mx-auto w-full px-3 sm:px-5 py-3 pb-24 space-y-4">
-      {/* Header */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              {t('Me')}
-            </h1>
-            <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700">
-              {orderedCards.length}
-            </span>
+      {/* 1. TOP ISLAND BANNER (Schedule Match) */}
+      <div className="bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-amber-900/50 rounded-3xl p-3 flex items-center justify-between shadow-2xs relative overflow-hidden">
+        <div className="flex items-center gap-3 min-w-0 z-10">
+          <div className="w-12 h-12 rounded-2xl bg-amber-100/80 dark:bg-amber-950/60 border border-amber-200/90 dark:border-amber-800/60 flex items-center justify-center shrink-0 shadow-2xs">
+            <Heart className="w-6 h-6 text-amber-900 dark:text-amber-300 stroke-[2.2]" />
           </div>
-          <p className="text-xs sm:text-sm text-slate-600 font-semibold mt-0.5">
-            {t('Feelings, health reminders, energy tracking, and personal reflections.')}
-          </p>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="text-base sm:text-lg font-black text-stone-900 dark:text-stone-100 leading-tight truncate">
+                {t('Me & Wellbeing')}
+              </h1>
+              <span className="text-[10px] sm:text-xs font-black px-2 py-0.5 rounded-full bg-amber-100/80 dark:bg-amber-950/80 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200">
+                {orderedCards.length}
+              </span>
+            </div>
+            <p className="text-xs font-semibold text-stone-500 dark:text-stone-400 truncate mt-0.5">
+              {t('Feelings • Reminders • Energy • Reflection')}
+            </p>
+          </div>
         </div>
 
-        <CaregiverLockShield
-          title="Me Customization"
-          onUnlocked={() => setShowCustomizer(true)}
-        >
-          <button
-            type="button"
-            onClick={() => setShowCustomizer(true)}
-            className="px-3.5 py-2 min-h-[40px] rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-sm flex items-center gap-2 shadow-2xs active:scale-95 cursor-pointer transition-all border border-amber-500/80 shrink-0 self-start sm:self-auto"
-            title={t('Customize and reorder Me cards')}
+        <div className="flex items-center gap-2 z-10 shrink-0">
+          <CaregiverLockShield
+            title="Me Customization"
+            onUnlocked={() => setShowCustomizer(true)}
           >
-            <SlidersHorizontal className="w-4 h-4 opacity-80" aria-hidden="true" />
-            <span>{t('Customize')}</span>
-          </button>
-        </CaregiverLockShield>
-      </header>
+            <button
+              type="button"
+              onClick={() => setShowCustomizer(true)}
+              className="px-3.5 py-2 min-h-[38px] rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-2xs active:scale-95 cursor-pointer transition-all border border-amber-500/80"
+              title={t('Customize and reorder Me cards')}
+            >
+              <SlidersHorizontal className="w-4 h-4 opacity-80" aria-hidden="true" />
+              <span>{t('Customize')}</span>
+            </button>
+          </CaregiverLockShield>
+        </div>
+
+        <div className="w-16 h-16 opacity-20 pointer-events-none absolute right-2 -bottom-1">
+          <BeeMascotSticker className="w-full h-full object-contain" />
+        </div>
+      </div>
 
       {/* Grid of Personal & Wellness Tools or Empty State */}
       {orderedCards.length === 0 ? (

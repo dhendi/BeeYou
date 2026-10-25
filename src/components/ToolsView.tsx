@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal, Sparkles } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { t } from '../services/translator';
 import {
@@ -16,6 +16,7 @@ import {
   TurtleSandTimerSticker,
   TurtleWoodenWheelSticker,
   TurtleBambooThermometerSticker,
+  BeeMascotSticker,
 } from './icons/JournalStickers';
 import { playChime } from '../utils/audio';
 import { getThemeWidgetStyles } from '../utils/themeWidgetHelper';
@@ -203,39 +204,50 @@ export const ToolsView: React.FC = () => {
 
   return (
     <div className="flex flex-col flex-1 max-w-5xl mx-auto w-full px-3 sm:px-6 py-4 pb-28 space-y-4">
-      {/* Header */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              {userAgeGroup === 'adult' ? t('Toolkit') : t('Tools')}
-            </h1>
-            <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700">
-              {orderedCards.length}
-            </span>
+      {/* 1. TOP ISLAND BANNER (Schedule Match) */}
+      <div className="bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-amber-900/50 rounded-3xl p-3 flex items-center justify-between shadow-2xs relative overflow-hidden">
+        <div className="flex items-center gap-3 min-w-0 z-10">
+          <div className="w-12 h-12 rounded-2xl bg-amber-100/80 dark:bg-amber-950/60 border border-amber-200/90 dark:border-amber-800/60 flex items-center justify-center shrink-0 shadow-2xs">
+            <Sparkles className="w-6 h-6 text-amber-900 dark:text-amber-300 stroke-[2.2]" />
           </div>
-          <p className="text-xs sm:text-sm text-slate-600 font-semibold">
-            {t('Fidget toys, calm breathing pacers, visual countdown timers, and decision tools.')}
-          </p>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="text-base sm:text-lg font-black text-stone-900 dark:text-stone-100 leading-tight truncate">
+                {userAgeGroup === 'adult' ? t('Sensory Toolkit') : t('Tools & Sensory')}
+              </h1>
+              <span className="text-[10px] sm:text-xs font-black px-2 py-0.5 rounded-full bg-amber-100/80 dark:bg-amber-950/80 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200">
+                {orderedCards.length}
+              </span>
+            </div>
+            <p className="text-xs font-semibold text-stone-500 dark:text-stone-400 truncate mt-0.5">
+              {t('Fidgets • Calming • Timers • Coping')}
+            </p>
+          </div>
         </div>
 
-        <CaregiverLockShield
-          title="Toolkit Customization"
-          onUnlocked={() => setShowCustomizer(true)}
-        >
-          <button
-            type="button"
-            onClick={() => setShowCustomizer(true)}
-            className="px-3.5 py-2 min-h-[40px] rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-sm flex items-center gap-2 shadow-2xs active:scale-95 cursor-pointer transition-all border border-amber-500/80 shrink-0 self-start sm:self-auto"
-            title={t('Customize and reorder tools')}
+        <div className="flex items-center gap-2 z-10 shrink-0">
+          <CaregiverLockShield
+            title="Toolkit Customization"
+            onUnlocked={() => setShowCustomizer(true)}
           >
-            <SlidersHorizontal className="w-4 h-4 opacity-80" aria-hidden="true" />
-            <span>{t('Customize')}</span>
-          </button>
-        </CaregiverLockShield>
-      </header>
+            <button
+              type="button"
+              onClick={() => setShowCustomizer(true)}
+              className="px-3.5 py-2 min-h-[38px] rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-2xs active:scale-95 cursor-pointer transition-all border border-amber-500/80"
+              title={t('Customize and reorder tools')}
+            >
+              <SlidersHorizontal className="w-4 h-4 opacity-80" aria-hidden="true" />
+              <span>{t('Customize')}</span>
+            </button>
+          </CaregiverLockShield>
+        </div>
 
-      {/* Category Filter Pills */}
+        <div className="w-16 h-16 opacity-20 pointer-events-none absolute right-2 -bottom-1">
+          <BeeMascotSticker className="w-full h-full object-contain" />
+        </div>
+      </div>
+
+      {/* 2. CATEGORY FILTER PILLS (Schedule Match) */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none" role="tablist" aria-label={t('Tool Categories')}>
         {categories.map((cat) => {
           const isSelected = selectedCategory === cat.id;
@@ -248,31 +260,22 @@ export const ToolsView: React.FC = () => {
               key={cat.id}
               role="tab"
               aria-selected={isSelected}
-              onClick={() => setSelectedCategory(cat.id)}
-              className={`px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black whitespace-nowrap transition-all cursor-pointer min-h-[42px] flex items-center gap-1.5 active:scale-95 border-2 focus-visible:ring-4 ${
-                isFrogTheme
-                  ? 'focus-visible:ring-lime-500/70'
-                  : isDinoTheme
-                  ? 'focus-visible:ring-green-500/70'
-                  : isTurtleTheme
-                  ? 'focus-visible:ring-emerald-500/70'
-                  : 'focus-visible:ring-amber-500/70'
-              } focus-visible:outline-none ${
+              onClick={() => {
+                setSelectedCategory(cat.id);
+                playChime('tap');
+              }}
+              className={`py-2 px-3.5 rounded-2xl font-black text-xs sm:text-sm whitespace-nowrap flex items-center gap-2 transition-all cursor-pointer border active:scale-95 ${
                 isSelected
-                  ? isFrogTheme
-                    ? 'bg-lime-700 text-white border-lime-700 shadow-sm'
-                    : isDinoTheme
-                    ? 'bg-green-700 text-white border-green-700 shadow-sm'
-                    : isTurtleTheme
-                    ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm'
-                    : 'bg-slate-900 text-white border-slate-900 shadow-sm'
-                  : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'
+                  ? 'bg-[#E3F2CE] dark:bg-emerald-950/60 text-stone-900 dark:text-stone-100 border-lime-300 dark:border-emerald-700/60 shadow-xs'
+                  : 'bg-[#FFFDF7] dark:bg-slate-900 text-stone-700 dark:text-stone-300 border-amber-200/70 dark:border-slate-800 hover:border-amber-300'
               }`}
             >
               <span>{t(cat.label)}</span>
               <span
                 className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                  isSelected ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                  isSelected
+                    ? 'bg-lime-200/80 dark:bg-emerald-900/80 text-emerald-950 dark:text-emerald-200'
+                    : 'bg-amber-100/80 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200'
                 }`}
               >
                 {count}
