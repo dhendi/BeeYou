@@ -7,7 +7,6 @@ export const activeUtterancesSet = new Set<SpeechSynthesisUtterance>();
 export let activeUtterance: SpeechSynthesisUtterance | null = null;
 
 let pendingSpeakTimeout: any = null;
-let lastCancelTimestamp = 0;
 let lastSpokenTextNormalized = '';
 let lastSpokenTimestamp = 0;
 
@@ -30,14 +29,18 @@ export function stopBrowserSpeech(): void {
         (u as any).__beeyouCancelled = true;
       } catch {}
     });
+    const hadActiveUtterance = activeUtterance !== null;
     if (activeUtterance) {
       (activeUtterance as any).__beeyouCancelled = true;
     }
-    try {
-      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+    // Only cancel if our application actually had an active utterance speaking
+    // This avoids triggering Chromium's IPC cancellation bug when the engine is idle
+    if (hadActiveUtterance) {
+      try {
         window.speechSynthesis.cancel();
-        lastCancelTimestamp = Date.now();
-      }
+      } catch {}
+    }
+    try {
       if (window.speechSynthesis.paused) {
         window.speechSynthesis.resume();
       }
@@ -254,55 +257,38 @@ export function speakWithBrowserSpeechSynthesis(
       };
 
       // Start Watchdog: if native speech engine silently drops or hangs on utterance.speak(),
-      // wait a safe 2000ms window before releasing fallback, without firing destructive cancel commands
+      // wait a safe 8000ms window before releasing fallback, without firing destructive cancel commands
       startWatchdogTimer = setTimeout(() => {
         if (!started && !finished) {
           console.warn('[AAC Speech] SpeechSynthesis did not start within window, releasing fallback');
           (utterance as any).__beeyouCancelled = true;
           cleanup(false);
         }
-      }, 2000);
+      }, 8000);
 
       // Watchdog timeout in case onend never fires on buggy Android Chrome versions
-      const approxDurationMs = Math.max(2500, (formattedText.split(' ').length / 1.5) * 1000 + 3500);
+      const approxDurationMs = Math.max(3000, (formattedText.split(' ').length / 1.2) * 1000 + 4000);
       setTimeout(() => {
         if (!finished && activeUtterance === utterance) {
           cleanup(started);
         }
       }, approxDurationMs);
 
-      // Safe dispatch: ensure cancel has flushed through Chromium's IPC before speaking
-      if (pendingSpeakTimeout) {
-        clearTimeout(pendingSpeakTimeout);
-        pendingSpeakTimeout = null;
+      // CRITICAL FOR BROWSER AUTOPLAY & HARDWARE ACTIVATION:
+      // Dispatch speak() synchronously directly inside the user gesture activation callstack.
+      // Wrapping speak() in setTimeout causes Chrome/Edge to drop transient user activation,
+      // which silently blocks audio playback on real user devices.
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
       }
+      window.speechSynthesis.speak(utterance);
 
-      const timeSinceCancel = Date.now() - lastCancelTimestamp;
-      const minDelay = 35;
-      const dispatchDelay = Math.max(10, minDelay - timeSinceCancel);
-
-      const dispatchSpeech = () => {
-        if (finished || (utterance as any).__beeyouCancelled) {
-          cleanup(false);
-          return;
+      // Secondary un-pause guard for Chromium background thread
+      setTimeout(() => {
+        if (!started && !finished && window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
         }
-        try {
-          if (window.speechSynthesis.paused) {
-            window.speechSynthesis.resume();
-          }
-          window.speechSynthesis.speak(utterance);
-          setTimeout(() => {
-            if (!started && !finished && window.speechSynthesis.paused) {
-              window.speechSynthesis.resume();
-            }
-          }, 40);
-        } catch (err) {
-          console.error('[AAC Speech] Speech dispatch error:', err);
-          cleanup(false);
-        }
-      };
-
-      pendingSpeakTimeout = setTimeout(dispatchSpeech, dispatchDelay);
+      }, 50);
     } catch (e) {
       console.error('[AAC Speech] SpeechSynthesis error:', e);
       onStateChange?.(false, null);
