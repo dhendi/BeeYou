@@ -46,7 +46,6 @@ export interface AppTheme {
   costStars: number;
   isUnlocked: boolean;
   isCustom?: boolean;
-  targetAudience?: 'kid' | 'teen' | 'adult' | 'all';
 
   palette: ThemePalette;
   wallpaperPattern: WallpaperPattern;
@@ -284,7 +283,6 @@ export const PRESET_THEMES: AppTheme[] = [
     description: 'Warm Japanese oat milk canvas, tactile debossed silicone trays, and ergonomic pillowed action pads.',
     costStars: 0,
     isUnlocked: true,
-    targetAudience: 'all',
     palette: {
       primary: '#d97706',
       primaryBg: 'bg-amber-500',
@@ -406,15 +404,6 @@ export function getThemedAacEmoji(item: AACItem, theme?: AppTheme): string {
   return item.emoji || '💬';
 }
 
-/**
- * Filters themes by age group (kid, teen, adult) while allowing access to all if desired
- */
-export function getThemesForAgeGroup(ageGroup: 'kid' | 'teen' | 'adult', allThemes: AppTheme[]): AppTheme[] {
-  return allThemes.filter((t) => {
-    if (!t.targetAudience || t.targetAudience === 'all') return true;
-    return t.targetAudience === ageGroup;
-  });
-}
 
 /**
  * Suggests an optimal starting theme based on user age group and their special interests

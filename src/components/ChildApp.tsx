@@ -27,7 +27,6 @@ import { useMobileHardwareBack } from '../hooks/useMobileHardwareBack';
 
 // Lazy-loaded child views
 const AACView = lazy(() => import('./AACView').then((m) => ({ default: m.AACView })));
-const CommunicateView = lazy(() => import('./CommunicateView').then((m) => ({ default: m.CommunicateView })));
 const MeView = lazy(() => import('./MeView').then((m) => ({ default: m.MeView })));
 const MyRoutineView = lazy(() => import('./MyRoutineView').then((m) => ({ default: m.MyRoutineView })));
 const MyDayView = lazy(() => import('./MyDayView').then((m) => ({ default: m.MyDayView })));
@@ -124,7 +123,6 @@ const ChildAppContent: React.FC = () => {
   useEffect(() => {
     const timer = setTimeout(() => {
       import('./AACView');
-      import('./CommunicateView');
     }, 400);
     return () => clearTimeout(timer);
   }, []);
@@ -146,7 +144,7 @@ const ChildAppContent: React.FC = () => {
     settings?.features?.aac !== false;
 
   useEffect(() => {
-    if (!isAacEnabled && (childView === 'aac' || childView === 'communicate')) {
+    if (!isAacEnabled && childView === 'aac') {
       setChildView('home');
     }
   }, [isAacEnabled, childView, setChildView]);
@@ -308,7 +306,6 @@ const ChildAppContent: React.FC = () => {
             <Suspense fallback={null}>
               {childView === 'home' && <ChildHomeView />}
               {childView === 'aac' && <AACView />}
-              {childView === 'communicate' && <CommunicateView />}
               {childView === 'me' && <MeView />}
               {childView === 'my-routine' && <MyRoutineView />}
               {childView === 'tools' && <ToolsView />}

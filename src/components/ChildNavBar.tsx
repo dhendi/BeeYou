@@ -3,7 +3,6 @@ import { useApp } from '../context/AppContext';
 import { 
   Home,
   Volume2,
-  MessageSquare, 
   Heart,
   CalendarDays, 
   LayoutGrid
@@ -48,8 +47,6 @@ export const ChildNavBar: React.FC<ChildNavBarProps> = ({ previewTheme }) => {
         return navStyles.activeTextColor;
       case 'aac':
         return 'text-sky-600 dark:text-sky-400';
-      case 'communicate':
-        return 'text-indigo-600 dark:text-indigo-400';
       case 'me':
         return 'text-rose-500 dark:text-rose-400';
       case 'my-routine':
@@ -96,13 +93,6 @@ export const ChildNavBar: React.FC<ChildNavBarProps> = ({ previewTheme }) => {
       icon: Heart,
       show: true,
       desktopOnly: false,
-    },
-    {
-      id: 'communicate',
-      label: 'Communicate',
-      icon: MessageSquare,
-      show: isAacEnabled,
-      desktopOnly: true,
     },
   ];
 

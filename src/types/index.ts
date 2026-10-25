@@ -896,7 +896,6 @@ export type {
 } from '../data/themesData';
 
 export {
-  getThemesForAgeGroup,
   suggestThemeForUser,
   getThemedAacEmoji,
   getThemeIcon,

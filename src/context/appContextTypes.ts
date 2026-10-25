@@ -55,7 +55,6 @@ export const STORAGE_KEY = 'beeyou_app_state_v1';
 export type ChildViewType =
   | 'home'
   | 'aac'
-  | 'communicate'
   | 'me'
   | 'my-routine'
   | 'tools'
@@ -64,17 +63,7 @@ export type ChildViewType =
   | 'skills'
   | 'feelings'
   | 'rewards'
-  | 'scrapbook'
-  | 'more'
-  | 'settings'
-  | 'visual-timer'
-  | 'first-then'
-  | 'parent-portal'
-  | 'sound-lab'
-  | 'calm'
-  | 'sensory-studio'
-  | 'social-stories'
-  | 'caregiver-portal';
+  | 'scrapbook';
 
 export interface AppContextType {
   // Navigation & Views
