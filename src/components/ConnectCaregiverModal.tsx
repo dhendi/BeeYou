@@ -509,55 +509,62 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
       <div className="w-full max-w-xl rounded-3xl bg-[#FAF8F5] p-4 sm:p-6 shadow-2xl border-2 border-amber-200/90 text-slate-800 max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] flex flex-col overflow-hidden">
         
         {/* Header */}
-        <div className="flex items-center justify-between pb-3.5 border-b border-stone-200/80">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-amber-100 border border-amber-200 text-amber-800 flex items-center justify-center font-bold shadow-xs">
-              <BeeMascot size="xs" pose="listening" />
+        <div className="flex items-start justify-between pb-3.5 border-b border-stone-200/80 gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
+            <div className="relative shrink-0 mt-0.5">
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-amber-100 border border-amber-200 text-amber-800 flex items-center justify-center font-bold shadow-xs">
+                <BeeMascot size="xs" pose="listening" />
+              </div>
+              <span className="absolute -bottom-0.5 -right-0.5 flex h-3 w-3" title="Active Connection">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 border-2 border-[#FAF8F5]"></span>
+              </span>
             </div>
-            <div>
-              <h2 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
-                <span>{isAdult ? 'Support & Emergency Contact' : 'Connect with Caregiver'}</span>
-                <span className="flex h-2.5 w-2.5 relative">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-                </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
+                {isAdult ? 'Support & Emergency Contact' : 'Connect with Caregiver'}
               </h2>
-              <p className="text-xs text-slate-600 font-medium">
+              <p className="text-xs text-slate-600 font-medium mt-0.5 leading-relaxed">
                 {isAdult 
                   ? 'Optional support contact for help alerts. You own your account.'
                   : 'Let your caregiver link this device to see your status & alerts.'}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <ContextualHelpButton topic="device_connection" label="How pairing works" variant="pill" />
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 pt-0.5">
+            <ContextualHelpButton
+              topic="device_connection"
+              label="How pairing works"
+              shortLabel="Pairing Help"
+              variant="pill"
+            />
             <button
               type="button"
               aria-label="Close caregiver connect modal"
               onClick={onClose}
-              className="w-10 h-10 min-w-[48px] min-h-[48px] rounded-2xl hover:bg-stone-200/70 text-slate-400 hover:text-slate-700 transition cursor-pointer flex items-center justify-center focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-stone-100 hover:bg-stone-200 active:scale-95 text-stone-500 hover:text-stone-800 transition-all cursor-pointer flex items-center justify-center shrink-0 border border-stone-200/80"
             >
-              <X className="w-5 h-5" aria-hidden="true" />
+              <X className="w-4 h-4 sm:w-4.5 sm:h-4.5" aria-hidden="true" />
             </button>
           </div>
         </div>
 
         {/* SHARED FAMILY EMAIL & DEMO ACCOUNT HERO BANNER */}
-        <div className="mt-3.5 p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/15 via-indigo-500/10 to-purple-500/15 border-2 border-amber-300 flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2.5">
+        <div className="mt-3.5 p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/15 via-indigo-500/10 to-purple-500/15 border-2 border-amber-300 flex items-center justify-between gap-2.5 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold text-base shadow-xs shrink-0">
               <Mail className="w-5 h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-1.5">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 <h3 className="text-xs font-black text-slate-900">
-                  Shared Family Email (Recommended)
+                  Shared Family Email
                 </h3>
-                <span className="px-1.5 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[9px] font-black uppercase">
+                <span className="px-1.5 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[9px] font-black uppercase shrink-0">
                   Permanent Sync
                 </span>
               </div>
-              <p className="text-[11px] text-slate-600 font-medium">
+              <p className="text-[11px] text-slate-600 font-medium line-clamp-2">
                 Only 1 email needed to link phone &amp; tablet permanently with 0 code expiry.
               </p>
             </div>
@@ -572,10 +579,11 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
               }
               setShowFamilyModal(true);
             }}
-            className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-black text-xs shadow-xs transition cursor-pointer flex items-center gap-1 shrink-0"
+            className="px-3 py-2 sm:px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-black text-xs shadow-xs transition cursor-pointer flex items-center gap-1 shrink-0 whitespace-nowrap"
           >
-            <Zap className="w-3.5 h-3.5 text-amber-300" />
-            <span>Sign In / Demo</span>
+            <Zap className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+            <span className="hidden sm:inline whitespace-nowrap">Sign In / Demo</span>
+            <span className="inline sm:hidden whitespace-nowrap">Sign In</span>
           </button>
         </div>
 
