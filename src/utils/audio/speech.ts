@@ -311,27 +311,14 @@ export async function speakText(
       }
     }
 
-    // 1d. Native Browser Speech Synthesis Fallback
-    if (speechId !== latestSpeechRequestId) return;
-    if (selectedPersonaId !== 'system') {
-      const browserSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
-        ...options,
-        voicePersona: selectedPersonaId,
-        pitch: calibratedPitch,
-        rate: calibratedRate,
-        force: options?.force,
-      }, notifySpeechState);
-      if (browserSuccess || speechId !== latestSpeechRequestId) return;
-    }
-
-    // 1d. Sensory chime fallback if audio generation failed completely
+    // 1d. If neural preview was not completed, chime rather than degrading to robotic speech
     if (speechId === latestSpeechRequestId) {
       playChime('speak');
     }
     return;
   }
 
-  cancelBackgroundPrewarming();
+  cancelBackgroundPrewarming(formattedText);
 
   const cacheKey = getTtsCacheKey(voiceToStream, normalizedLang, formattedText);
   const streamUrl = getTtsStreamUrl(voiceToStream, normalizedLang, formattedText);
@@ -398,10 +385,15 @@ export async function speakText(
         notifySpeechPreparing(false, null);
         console.warn('[AAC Speech] Piper sentence synthesis error:', piperErr);
       }
+
+      // STRICT ZERO FALLBACK: For neural personas with Piper voice, do not degrade to robotic or stitched voices
+      if (speechId === latestSpeechRequestId) {
+        playChime('speak');
+      }
+      return;
     }
 
-    // Priority 3: Offline pre-recorded word stitching emergency fallback
-    console.log(`[AAC Speech] System speech synthesis unavailable or dropped, attempting offline word stitching (${voiceToStream})`);
+    // Priority 3: Offline pre-recorded word stitching emergency fallback (only for non-Piper languages)
     try {
       const stitchedWav = await synthesizeOfflineSentence(formattedText, voiceToStream, options?.sentenceWords);
       if (speechId !== latestSpeechRequestId) return;
@@ -463,7 +455,7 @@ export async function speakText(
     notifySpeechPreparing(true, formattedText);
     try {
       const piperBuf = await synthesizeWithPiper(formattedText, effectiveSinglePersona, normalizedLang, {
-        timeoutMs: 12000,
+        timeoutMs: 15000,
         isCancelled: () => speechId !== latestSpeechRequestId,
       });
       notifySpeechPreparing(false, null);
@@ -481,12 +473,19 @@ export async function speakText(
       notifySpeechPreparing(false, null);
       console.warn('[AAC Speech] Piper word synthesis error:', piperErr);
     }
+
+    // STRICT ZERO FALLBACK: For neural personas with Piper voice, do not degrade to robotic speech
+    if (speechId === latestSpeechRequestId) {
+      playChime('speak');
+    }
+    return;
   }
 
   if (speechId === latestSpeechRequestId) {
     playChime('speak');
   }
 }
+
 
 /**
  * Audio playback engine with dual-tier support:

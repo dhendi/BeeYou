@@ -485,7 +485,7 @@ export async function preloadPiperVoice(
               console.warn(`[Piper TTS] Model warm-up notice for ${voiceId}:`, warmErr);
             }
           }),
-          new Promise((r) => setTimeout(r, 12000)),
+          new Promise((r) => setTimeout(r, 20000)),
         ]);
       }
 
@@ -601,12 +601,18 @@ export async function synthesizeWithPiper(
 
     const effectiveTimeout = opts.timeoutMs || 15000;
 
+    let timedOut = false;
     const timeoutPromise = new Promise<null>((resolve) =>
-      setTimeout(() => resolve(null), effectiveTimeout)
+      setTimeout(() => {
+        timedOut = true;
+        resolve(null);
+      }, effectiveTimeout)
     );
 
+    const isSynthesisCancelled = () => Boolean(isCancelled() || timedOut);
+
     const executionPromise = runWithPiperLock(async () => {
-      if (isCancelled()) return null;
+      if (isSynthesisCancelled()) return null;
 
       // If changing active voice, clear previous singleton instance so new ONNX model is loaded
       if (activeLoadedVoiceId !== voiceId && (piper as any).TtsSession?._instance) {
@@ -621,7 +627,7 @@ export async function synthesizeWithPiper(
           voiceId: voiceId as any,
         });
 
-        if (!wavBlob) {
+        if (!wavBlob || isSynthesisCancelled()) {
           return null;
         }
 
@@ -658,10 +664,19 @@ export async function synthesizeWithPiper(
         }
         return null;
       }
-    }, { isCancelled });
+    }, { isCancelled: isSynthesisCancelled, signal: opts.signal });
 
-    const result = await Promise.race([executionPromise, timeoutPromise]);
-    if (!result && !isCancelled()) {
+    const racers: Promise<any>[] = [executionPromise, timeoutPromise];
+    if (opts.signal) {
+      racers.push(
+        new Promise<null>((resolve) => {
+          opts.signal!.addEventListener('abort', () => resolve(null), { once: true });
+        })
+      );
+    }
+
+    const result = await Promise.race(racers);
+    if (!result && !isCancelled() && timedOut) {
       console.warn(`[AAC Speech] Piper synthesis timed out or lock busy after ${effectiveTimeout}ms for voice ${voiceId}`);
     }
     return result;

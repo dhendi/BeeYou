@@ -24,6 +24,7 @@ import { GridStage, DwellMode, AACButtonSize, STORAGE_KEYS } from '../types/aac'
 import { getGrammaticalCategoryLabel } from '../utils/aacHelpers';
 import { registerScrollCancel } from '../utils/touchScrollGuard';
 import { prewarmPhrases } from '../utils/audio/speech';
+import { isDeviceEntitledToPremiumVoices } from '../utils/audio';
 import { isVoicePackLoaded } from '../services/aacPreloadService';
 import { preloadPiperVoice } from '../services/piperTtsService';
 export { getGrammaticalCategoryLabel };
@@ -164,15 +165,17 @@ export const AACView: React.FC = () => {
     };
   }, []);
 
+  const isEntitled = Boolean(isPremium || isDeviceEntitledToPremiumVoices());
+  const effectivePersona = !isEntitled ? 'system' : (settings?.voicePersona || 'system');
+
   // Pre-warm high-frequency core communication vocabulary for 0ms offline audio playback
   useEffect(() => {
-    const p = !isPremium ? 'system' : (settings?.voicePersona || 'system');
     const l = settings?.language || 'en';
-    preloadPiperVoice(p, l).catch(() => {});
-    if (p !== 'system' && !isVoicePackLoaded(p, l)) {
-      triggerVoicePreload(p, l);
+    preloadPiperVoice(effectivePersona, l).catch(() => {});
+    if (effectivePersona !== 'system' && !isVoicePackLoaded(effectivePersona, l)) {
+      triggerVoicePreload(effectivePersona, l);
     }
-  }, [settings?.voicePersona, settings?.language, isPremium]);
+  }, [effectivePersona, settings?.language, isPremium]);
 
 
   // Proloquo2Go Features State
@@ -729,7 +732,7 @@ export const AACView: React.FC = () => {
               }
               const textToPrewarm = (wordData.speechText || wordData.label || '').trim();
               if (textToPrewarm) {
-                prewarmPhrases([textToPrewarm], !isPremium ? 'system' : (settings?.voicePersona || 'system'), settings?.language || 'en');
+                prewarmPhrases([textToPrewarm], effectivePersona, settings?.language || 'en');
               }
             }}
             onDelete={(id) => {
@@ -762,14 +765,14 @@ export const AACView: React.FC = () => {
               });
               const textToPrewarm = (sym.speechText || sym.label || '').trim();
               if (textToPrewarm) {
-                prewarmPhrases([textToPrewarm], !isPremium ? 'system' : (settings?.voicePersona || 'system'), settings?.language || 'en');
+                prewarmPhrases([textToPrewarm], effectivePersona, settings?.language || 'en');
               }
             }}
             onImportPack={(pack) => {
               importAacPack(pack.items);
               const phrases = pack.items.map((it: any) => it.speechText || it.label).filter(Boolean);
               if (phrases.length > 0) {
-                prewarmPhrases(phrases, !isPremium ? 'system' : (settings?.voicePersona || 'system'), settings?.language || 'en');
+                prewarmPhrases(phrases, effectivePersona, settings?.language || 'en');
               }
             }}
             onUpgradeAll={upgradeAllAacToClinicalSymbols}

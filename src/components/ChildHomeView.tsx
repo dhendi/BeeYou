@@ -31,7 +31,13 @@ import {
   Wifi,
   WifiOff
 } from 'lucide-react';
-import { playChime } from '../utils/audio';
+import { 
+  playChime,
+  isDeviceEntitledToPremiumVoices,
+  getLocalCacheOnly,
+  getTtsCacheKey,
+  getTtsStreamUrl,
+} from '../utils/audio';
 import { prewarmPhrases } from '../utils/audio/speech';
 import { setActiveDeviceView } from '../services/authService';
 import { resolveAacImageUrl } from '../services/symbolService';
@@ -234,11 +240,23 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     },
   ];
 
+  const isEntitled = Boolean(isPremium || isDeviceEntitledToPremiumVoices());
+
   useEffect(() => {
     // Silently pre-warm the 9 core tactile homepage phrases on idle priority so clicks are 0ms instant
+    const personaToUse = !isEntitled ? 'system' : (settings?.voicePersona || 'system');
+    const lang = settings?.language || 'en';
     const phrases = TACTILE_AAC_TILES.map((tile) => t(tile.speechText || tile.label));
-    prewarmPhrases(phrases, !isPremium ? 'system' : (settings?.voicePersona || 'system'), settings?.language || 'en');
-  }, [settings?.voicePersona, settings?.language, isPremium]);
+
+    // Eagerly populate RAM memory cache from local CacheStorage for 0ms instant taps
+    phrases.forEach((phrase) => {
+      const cacheKey = getTtsCacheKey(personaToUse, lang, phrase);
+      const streamUrl = getTtsStreamUrl(personaToUse, lang, phrase);
+      getLocalCacheOnly(streamUrl, cacheKey).catch(() => {});
+    });
+
+    prewarmPhrases(phrases, personaToUse, lang);
+  }, [settings?.voicePersona, settings?.language, isPremium, isEntitled]);
 
   const [lastSpokenPhrase, setLastSpokenPhrase] = useState<string | null>(null);
 
@@ -247,7 +265,8 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     setLastSpokenPhrase(speech);
     playChime('tap');
     // Immediately speak the communicative phrase aloud on the spot with force override
-    speak(speech, { force: true });
+    const tTap = performance.now();
+    speak(speech, { force: true, gestureTime: tTap });
   };
 
   const isWidgetEnabled = (id: string) => {
@@ -565,7 +584,8 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                 type="button"
                 onClick={() => {
                   playChime('tap');
-                  speak(tile.speechText, { force: true });
+                  const tTap = performance.now();
+                  speak(tile.speechText, { force: true, gestureTime: tTap });
                 }}
                 className={`bg-white dark:bg-slate-900 border-2 border-[#EADFCB] dark:border-slate-800 ${tile.borderHover} p-4 rounded-3xl flex flex-col items-center justify-center text-center gap-2 shadow-xs active:scale-95 transition-all cursor-pointer group`}
               >

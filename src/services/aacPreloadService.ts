@@ -1,5 +1,21 @@
 import { getVoicePersonaById, TTS_GENERATION_VERSION } from '../data/voicePersonasData';
-import { preloadPiperVoice, isPiperVoiceReady, isPiperVoiceReadySync } from './piperTtsService';
+import { preloadPiperVoice, isPiperVoiceReady, isPiperVoiceReadySync, synthesizeWithPiper } from './piperTtsService';
+import { cachePiperAudio, getLocalCacheOnly, getTtsCacheKey, getTtsStreamUrl } from '../utils/audio/audioCache';
+import { formatForNaturalSpeech } from '../utils/audio/speechFormatter';
+import { isAudioPayload } from '../utils/audio/audioWavEngine';
+import { t } from './translator';
+
+export const CORE_HOME_BOARD_PHRASES = [
+  'I want food',
+  'I want a drink',
+  'I want to play',
+  'Go somewhere',
+  'How I feel',
+  'I need a break',
+  'I want this',
+  'I need help',
+  'Please stop',
+];
 
 export interface PreloadProgress {
   loaded: number;
@@ -128,6 +144,48 @@ export async function preloadVoicePack(
       });
     } catch (piperErr) {
       console.warn('[AAC Preload] Piper voice model download notice:', piperErr);
+    }
+
+    if (effectiveSignal.aborted) return;
+
+    // 2. Pre-cache the 9 Core Home Sensory Board phrases directly into RAM & CacheStorage
+    if (voiceToUse !== 'system') {
+      try {
+        const totalPhrases = CORE_HOME_BOARD_PHRASES.length;
+        for (let i = 0; i < totalPhrases; i++) {
+          if (effectiveSignal.aborted) break;
+          const phrase = CORE_HOME_BOARD_PHRASES[i];
+          const translated = normalizedLang !== 'en' ? t(phrase) : phrase;
+          const formatted = formatForNaturalSpeech(translated);
+          if (!formatted) continue;
+
+          const cacheKey = getTtsCacheKey(voiceToUse, normalizedLang, formatted);
+          const streamUrl = getTtsStreamUrl(voiceToUse, normalizedLang, formatted);
+          const existing = await getLocalCacheOnly(streamUrl, cacheKey);
+          if (!existing) {
+            dispatchProgress({
+              loaded: 85 + Math.round(((i + 1) / totalPhrases) * 14),
+              total: 100,
+              percent: 85 + Math.round(((i + 1) / totalPhrases) * 14),
+              currentPhrase: `Pre-caching home board: "${translated}"`,
+              loadedBytes: modelLoadedBytes,
+              totalBytes: modelTotalBytes,
+              stage: 'tiles',
+            });
+
+            const buf = await synthesizeWithPiper(formatted, voiceToUse, normalizedLang, {
+              timeoutMs: 15000,
+              signal: effectiveSignal,
+              isCancelled: () => effectiveSignal.aborted,
+            });
+            if (buf && isAudioPayload(buf) && !effectiveSignal.aborted) {
+              cachePiperAudio(voiceToUse, normalizedLang, formatted, buf);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('[AAC Preload] Notice during home board tiles pre-caching:', err);
+      }
     }
 
     if (effectiveSignal.aborted) return;
