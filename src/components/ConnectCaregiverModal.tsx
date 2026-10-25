@@ -512,8 +512,13 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
         <div className="flex items-start justify-between pb-3.5 border-b border-stone-200/80 gap-2 sm:gap-3 shrink-0">
           <div className="flex items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
             <div className="relative shrink-0 mt-0.5">
-              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-amber-100 border border-amber-200 text-amber-800 flex items-center justify-center font-bold shadow-xs">
-                <BeeMascot size="xs" pose="listening" />
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl overflow-hidden border border-amber-200/90 bg-[#FDE49E] shadow-xs flex items-center justify-center">
+                <img
+                  src="/apple-touch-icon.png"
+                  alt="BeeYou Logo"
+                  className="w-full h-full object-cover select-none"
+                  draggable={false}
+                />
               </div>
               <span className="absolute -bottom-0.5 -right-0.5 flex h-3 w-3" title="Active Connection">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
