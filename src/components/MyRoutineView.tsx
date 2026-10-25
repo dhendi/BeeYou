@@ -24,7 +24,7 @@ const RoutineCustomizerModal = lazy(() => import('./RoutineCustomizerModal').the
 import { Routine, RoutineTemplate } from '../types';
 import { getCurrentTimeRoutine } from '../utils/routineTimeHelper';
 import { t } from '../services/translator';
-import { TurtleArchedBridgeSticker, DinoRexSticker } from './icons/JournalStickers';
+import { TurtleArchedBridgeSticker, DinoRexSticker, BeeMascotSticker } from './icons/JournalStickers';
 
 export const MyRoutineView: React.FC = () => {
   const {
@@ -208,144 +208,131 @@ export const MyRoutineView: React.FC = () => {
         </div>
       )}
 
-      {/* Top Banner: Sub-tabs and Quick Tools */}
-      <div className={`flex items-center justify-between flex-wrap gap-2 bg-white/90 backdrop-blur-md p-2.5 rounded-2xl border ${activeTheme?.palette?.primaryBorder || 'border-stone-200'} shadow-2xs`}>
-        {/* Segmented Routine Sub-tabs */}
-        <div className={`flex items-center gap-1 ${activeTheme?.palette?.primaryLight || 'bg-stone-100'} p-1 rounded-xl overflow-x-auto scrollbar-none`}>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveSubTab('schedules');
-              setActiveAdventureId(null);
-              setActiveSkillId(null);
-              playChime('tap');
-            }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer shrink-0 ${
-              activeSubTab === 'schedules'
-                ? `${activeTheme?.palette?.primaryBg || 'bg-amber-500'} text-white shadow-xs`
-                : `${activeTheme?.palette?.textAccent ? 'text-stone-700 hover:text-stone-900' : 'text-stone-600 hover:text-stone-900'}`
-            }`}
-          >
-            <CalendarIcon className="w-3.5 h-3.5" />
-            <span>{t('Schedules & Calendar')}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveSubTab('templates');
-              setActiveAdventureId(null);
-              setActiveSkillId(null);
-              playChime('tap');
-            }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer shrink-0 ${
-              activeSubTab === 'templates'
-                ? `${activeTheme?.palette?.primaryBg || 'bg-amber-500'} text-white shadow-xs`
-                : `${activeTheme?.palette?.textAccent ? 'text-stone-700 hover:text-stone-900' : 'text-stone-600 hover:text-stone-900'}`
-            }`}
-          >
-            <BookOpen className="w-3.5 h-3.5" />
-            <span>{t('Templates Library')}</span>
-          </button>
-
-          {enabledFeatures?.socialStories !== false && (
-            <button
-              type="button"
-              onClick={() => {
-                setActiveSubTab('adventures');
-                setActiveSkillId(null);
-                playChime('tap');
-              }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer shrink-0 ${
-                activeSubTab === 'adventures'
-                  ? `${activeTheme?.palette?.primaryBg || 'bg-amber-500'} text-white shadow-xs`
-                  : `${activeTheme?.palette?.textAccent ? 'text-stone-700 hover:text-stone-900' : 'text-stone-600 hover:text-stone-900'}`
-              }`}
-            >
-              <Compass className="w-3.5 h-3.5" />
-              <span>{userAgeGroup === 'adult' ? t('Guides') : userAgeGroup === 'teen' ? t('Scenarios') : t('Adventures')}</span>
-            </button>
-          )}
-
-          {enabledFeatures?.lifeSkills !== false && (
-            <button
-              type="button"
-              onClick={() => {
-                setActiveSubTab('skills');
-                setActiveAdventureId(null);
-                playChime('tap');
-              }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer shrink-0 ${
-                activeSubTab === 'skills'
-                  ? `${activeTheme?.palette?.primaryBg || 'bg-amber-500'} text-white shadow-xs`
-                  : `${activeTheme?.palette?.textAccent ? 'text-stone-700 hover:text-stone-900' : 'text-stone-600 hover:text-stone-900'}`
-              }`}
-            >
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>{t('Life Skills')}</span>
-            </button>
-          )}
+      {/* 1. TOP ISLAND BANNER (Image 2 Match) */}
+      <div className="bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-amber-900/50 rounded-3xl p-3 flex items-center justify-between shadow-2xs relative overflow-hidden">
+        <div className="flex items-center gap-3 min-w-0 z-10">
+          <div className="w-12 h-12 rounded-2xl bg-amber-100/80 dark:bg-amber-950/60 border border-amber-200/90 dark:border-amber-800/60 flex items-center justify-center shrink-0 shadow-2xs">
+            <CalendarDays className="w-6 h-6 text-amber-900 dark:text-amber-300 stroke-[2.2]" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-base sm:text-lg font-black text-stone-900 dark:text-stone-100 leading-tight truncate">
+              {t('Schedules & Calendar')}
+            </h1>
+            <p className="text-xs font-semibold text-stone-500 dark:text-stone-400 truncate mt-0.5">
+              {t('Routines • Plans • Templates')}
+            </p>
+          </div>
         </div>
-
-        {/* Quick Actions (Plans Changed, Timer, Brief) */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              setShowPlansChangedModal(true);
-              playChime('tap');
-            }}
-            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-black border transition-all cursor-pointer active:scale-95 ${
-              plansChanged.active
-                ? `${activeTheme?.palette?.primaryBg || 'bg-amber-500'} text-white ${activeTheme?.palette?.primaryBorder || 'border-amber-600'} animate-pulse shadow-xs`
-                : `${activeTheme?.palette?.primaryLight || 'bg-stone-50'} hover:opacity-90 ${activeTheme?.palette?.textAccent || 'text-stone-700'} ${activeTheme?.palette?.primaryBorder || 'border-stone-200'}`
-            }`}
-            title="Plans Changed transition tool"
-          >
-            <AlertTriangle className={`w-3.5 h-3.5 ${plansChanged.active ? 'text-white' : activeTheme?.palette?.primaryBg?.replace('bg-', 'text-') || 'text-amber-500'}`} />
-            <span className="hidden sm:inline">{t('Plans Changed')}</span>
-            <span className="sm:hidden">{t('Plans')}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setShowPieTimerModal(true);
-              playChime('tap');
-            }}
-            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-black ${activeTheme?.palette?.primaryLight || 'bg-stone-50'} hover:opacity-90 ${activeTheme?.palette?.textAccent || 'text-stone-700'} border ${activeTheme?.palette?.primaryBorder || 'border-stone-200'} transition-all cursor-pointer active:scale-95`}
-            title="Visual Countdown Timer"
-          >
-            <Clock className={`w-3.5 h-3.5 ${activeTheme?.palette?.primaryBg?.replace('bg-', 'text-') || 'text-indigo-500'}`} />
-            <span className="hidden sm:inline">{t('Timer')}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setShowMorningBrief(true);
-              playChime('tap');
-            }}
-            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-black ${activeTheme?.palette?.primaryLight || 'bg-stone-50'} hover:opacity-90 ${activeTheme?.palette?.textAccent || 'text-stone-700'} border ${activeTheme?.palette?.primaryBorder || 'border-stone-200'} transition-all cursor-pointer active:scale-95`}
-            title="Morning Briefing"
-          >
-            <Sun className={`w-3.5 h-3.5 ${activeTheme?.palette?.primaryBg?.replace('bg-', 'text-') || 'text-amber-500'}`} />
-            <span className="hidden sm:inline">{t('Brief')}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              openPrintSchedule({ mode: 'checklist', routineId: selectedRoutineId });
-              playChime('tap');
-            }}
-            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-black ${activeTheme?.palette?.primaryLight || 'bg-stone-50'} hover:opacity-90 ${activeTheme?.palette?.textAccent || 'text-stone-700'} border ${activeTheme?.palette?.primaryBorder || 'border-stone-200'} transition-all cursor-pointer active:scale-95 shadow-2xs`}
-            title="Print Visual Schedule or PECS Flashcards"
-          >
-            <Printer className={`w-3.5 h-3.5 ${activeTheme?.palette?.primaryBg?.replace('bg-', 'text-') || 'text-amber-600'}`} />
-            <span className="hidden sm:inline">{t('Print')}</span>
-          </button>
+        <div className="w-16 h-16 opacity-20 pointer-events-none absolute right-2 -bottom-1">
+          <BeeMascotSticker className="w-full h-full object-contain" />
         </div>
+      </div>
+
+      {/* 2. SEGMENTED TABS ROW (Image 2 Match: Schedules / Templates / Adventures) */}
+      <div className="grid grid-cols-3 gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            setActiveSubTab('schedules');
+            setActiveAdventureId(null);
+            setActiveSkillId(null);
+            playChime('tap');
+          }}
+          className={`py-2 px-3 rounded-2xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer border ${
+            activeSubTab === 'schedules'
+              ? 'bg-[#E3F2CE] dark:bg-emerald-950/60 text-stone-900 dark:text-stone-100 border-lime-300 dark:border-emerald-700/60 shadow-xs'
+              : 'bg-[#FFFDF7] dark:bg-slate-900 text-stone-700 dark:text-stone-300 border-amber-200/70 dark:border-slate-800 hover:border-amber-300'
+          }`}
+        >
+          <CalendarIcon className={`w-4 h-4 ${activeSubTab === 'schedules' ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-500'}`} />
+          <span>{t('Schedules')}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveSubTab('templates');
+            setActiveAdventureId(null);
+            setActiveSkillId(null);
+            playChime('tap');
+          }}
+          className={`py-2 px-3 rounded-2xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer border ${
+            activeSubTab === 'templates'
+              ? 'bg-[#E3F2CE] dark:bg-emerald-950/60 text-stone-900 dark:text-stone-100 border-lime-300 dark:border-emerald-700/60 shadow-xs'
+              : 'bg-[#FFFDF7] dark:bg-slate-900 text-stone-700 dark:text-stone-300 border-amber-200/70 dark:border-slate-800 hover:border-amber-300'
+          }`}
+        >
+          <BookOpen className={`w-4 h-4 ${activeSubTab === 'templates' ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-500'}`} />
+          <span>{t('Templates')}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveSubTab('adventures');
+            setActiveSkillId(null);
+            playChime('tap');
+          }}
+          className={`py-2 px-3 rounded-2xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer border ${
+            activeSubTab === 'adventures'
+              ? 'bg-[#E3F2CE] dark:bg-emerald-950/60 text-stone-900 dark:text-stone-100 border-lime-300 dark:border-emerald-700/60 shadow-xs'
+              : 'bg-[#FFFDF7] dark:bg-slate-900 text-stone-700 dark:text-stone-300 border-amber-200/70 dark:border-slate-800 hover:border-amber-300'
+          }`}
+        >
+          <Compass className={`w-4 h-4 ${activeSubTab === 'adventures' ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-500'}`} />
+          <span>{t('Adventures')}</span>
+        </button>
+      </div>
+
+      {/* 3. QUICK ACTION PILLS (Image 2 Match: Plans / Timer / Focus / Print) */}
+      <div className="grid grid-cols-4 gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            setShowPlansChangedModal(true);
+            playChime('tap');
+          }}
+          className="bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-slate-800 hover:border-amber-400 rounded-2xl py-2 px-1 flex flex-col items-center justify-center gap-1 shadow-2xs active:scale-95 transition-all cursor-pointer"
+        >
+          <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+          <span className="text-[11px] font-black text-stone-900 dark:text-stone-100">{t('Plans')}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setShowPieTimerModal(true);
+            playChime('tap');
+          }}
+          className="bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-slate-800 hover:border-amber-400 rounded-2xl py-2 px-1 flex flex-col items-center justify-center gap-1 shadow-2xs active:scale-95 transition-all cursor-pointer"
+        >
+          <Clock className="w-5 h-5 text-amber-700 dark:text-amber-400" />
+          <span className="text-[11px] font-black text-stone-900 dark:text-stone-100">{t('Timer')}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setShowMorningBrief(true);
+            playChime('tap');
+          }}
+          className="bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-slate-800 hover:border-amber-400 rounded-2xl py-2 px-1 flex flex-col items-center justify-center gap-1 shadow-2xs active:scale-95 transition-all cursor-pointer"
+        >
+          <Sun className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+          <span className="text-[11px] font-black text-stone-900 dark:text-stone-100">{t('Focus')}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            openPrintSchedule({ mode: 'checklist', routineId: selectedRoutineId });
+            playChime('tap');
+          }}
+          className="bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-slate-800 hover:border-amber-400 rounded-2xl py-2 px-1 flex flex-col items-center justify-center gap-1 shadow-2xs active:scale-95 transition-all cursor-pointer"
+        >
+          <Printer className="w-5 h-5 text-amber-700 dark:text-amber-400" />
+          <span className="text-[11px] font-black text-stone-900 dark:text-stone-100">{t('Print')}</span>
+        </button>
       </div>
 
       {/* Subtab Content Area */}

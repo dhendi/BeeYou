@@ -14,7 +14,11 @@ import {
   BookOpen,
   Pause,
   Printer,
-  Lock
+  Lock,
+  Sun,
+  Moon,
+  Puzzle,
+  Sparkles
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
@@ -28,6 +32,105 @@ import {
   getTimeOrderedCategoryOrder,
   sortRoutinesByTime
 } from '../utils/routineTimeHelper';
+
+
+const ToothIcon: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
+  <svg
+    className={className}
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    stroke="currentColor"
+    strokeWidth="0.5"
+  >
+    <path d="M7 2C4.5 2 2.5 4 2.5 6.5C2.5 9 3.5 12 4.5 15C5.5 18 6 22 7.5 22C9 22 9.5 19 10 16C10.5 13 11 13 12 13C13 13 13.5 13 14 16C14.5 19 15 22 16.5 22C18 22 18.5 18 19.5 15C20.5 12 21.5 9 21.5 6.5C21.5 4 19.5 2 17 2C14.5 2 13.5 3.5 12 3.5C10.5 3.5 9.5 2 7 2Z" />
+  </svg>
+);
+
+const getCategoryIcon = (categoryId: string) => {
+  switch (categoryId) {
+    case 'morning':
+      return <Sun className="w-4 h-4 text-amber-700" />;
+    case 'school':
+      return <BookOpen className="w-4 h-4 text-sky-700" />;
+    case 'after-school':
+    case 'evening':
+      return <Sun className="w-4 h-4 text-amber-800" />;
+    case 'bedtime':
+      return <Moon className="w-4 h-4 text-indigo-700" />;
+    default:
+      return <Puzzle className="w-4 h-4 text-rose-700" />;
+  }
+};
+
+const getCategoryIconStyle = (categoryId: string) => {
+  switch (categoryId) {
+    case 'morning':
+      return 'bg-[#FFF4DC] border-amber-200/80';
+    case 'school':
+      return 'bg-[#EBF5FF] border-sky-200/80';
+    case 'after-school':
+    case 'evening':
+      return 'bg-[#FFF0D4] border-amber-200/80';
+    case 'bedtime':
+      return 'bg-[#EEF2FF] border-indigo-200/80';
+    default:
+      return 'bg-[#FFEBEB] border-rose-200/80';
+  }
+};
+
+const renderRoutineCardIcon = (routine: Routine) => {
+  const title = (routine.title || '').toLowerCase();
+  const id = (routine.id || '').toLowerCase();
+
+  if (title.includes('dentist') || title.includes('tooth') || id.includes('dentist')) {
+    return <ToothIcon className="w-6 h-6 text-amber-700" />;
+  }
+  if (
+    title.includes('evening') ||
+    title.includes('reset') ||
+    title.includes('bedtime') ||
+    title.includes('sleep') ||
+    id.includes('evening') ||
+    id.includes('bed') ||
+    id.includes('selfcare')
+  ) {
+    return <Moon className="w-6 h-6 text-indigo-600 stroke-[2.2]" />;
+  }
+  if (title.includes('morning') || title.includes('wake') || id.includes('morning') || id.includes('prep')) {
+    return <Sun className="w-6 h-6 text-amber-600 stroke-[2.2]" />;
+  }
+  if (title.includes('school') || title.includes('study') || id.includes('school')) {
+    return <BookOpen className="w-6 h-6 text-sky-600 stroke-[2.2]" />;
+  }
+  return <RoutineStickerIcon emoji={routine.emoji} title={routine.title} className="w-7 h-7 object-contain" />;
+};
+
+const getRoutineCardIconBoxStyle = (routine: Routine) => {
+  const title = (routine.title || '').toLowerCase();
+  const id = (routine.id || '').toLowerCase();
+
+  if (title.includes('dentist') || title.includes('tooth') || id.includes('dentist')) {
+    return 'bg-[#FFF5EB] dark:bg-amber-950/60 border-amber-200/90 dark:border-amber-800/60';
+  }
+  if (
+    title.includes('evening') ||
+    title.includes('reset') ||
+    title.includes('bedtime') ||
+    title.includes('sleep') ||
+    id.includes('evening') ||
+    id.includes('bed') ||
+    id.includes('selfcare')
+  ) {
+    return 'bg-[#EEF2FF] dark:bg-indigo-950/60 border-indigo-100/90 dark:border-indigo-800/60';
+  }
+  if (title.includes('morning') || title.includes('wake') || id.includes('morning') || id.includes('prep')) {
+    return 'bg-[#FFF8E7] dark:bg-amber-950/60 border-amber-200/90 dark:border-amber-800/60';
+  }
+  if (title.includes('school') || title.includes('study') || id.includes('school')) {
+    return 'bg-[#EBF5FF] dark:bg-sky-950/60 border-sky-200/90 dark:border-sky-800/60';
+  }
+  return 'bg-[#FFF9EE] dark:bg-slate-800 border-amber-200/80 dark:border-slate-700';
+};
 
 interface MyDayViewProps {
   selectedCalendarDate?: Date;
@@ -92,22 +195,8 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
   const currentActiveRoutine = getCurrentTimeRoutine(validRoutines, targetDate);
   const currentPeriod = getTimePeriodCategory(targetDate);
 
-  // Set of expanded routine card IDs
-  const [expandedRoutineIds, setExpandedRoutineIds] = useState<Set<string>>(() => {
-    const initial = new Set<string>();
-    // Default: expand the selected routine or the time-appropriate routine
-    if (selectedRoutineIdProp) {
-      initial.add(selectedRoutineIdProp);
-    } else {
-      const timeRoutine = getCurrentTimeRoutine(validRoutines, targetDate);
-      if (timeRoutine) {
-        initial.add(timeRoutine.id);
-      } else if (validRoutines.length > 0) {
-        initial.add(validRoutines[0].id);
-      }
-    }
-    return initial;
-  });
+  // Set of expanded routine card IDs - starts collapsed for clean overview (Image 2 Match)
+  const [expandedRoutineIds, setExpandedRoutineIds] = useState<Set<string>>(new Set());
 
   // Set of collapsed category sections
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
@@ -123,7 +212,7 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
   const isTimerRunning = activeRoutineTimer?.isRunning ?? false;
   const isWaitingForNext = activeRoutineTimer?.isWaitingForNext ?? false;
 
-  // Sync expanded routine when parent prop, active timer, or calendar date changes
+  // Sync expanded routine only when active timer runs
   React.useEffect(() => {
     if (activeRoutineTimer?.routineId) {
       setExpandedRoutineIds((prev) => {
@@ -131,23 +220,8 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
         next.add(activeRoutineTimer.routineId);
         return next;
       });
-    } else if (selectedRoutineIdProp) {
-      setExpandedRoutineIds((prev) => {
-        const next = new Set(prev);
-        next.add(selectedRoutineIdProp);
-        return next;
-      });
-    } else {
-      const timeRoutine = getCurrentTimeRoutine(validRoutines, targetDate);
-      if (timeRoutine) {
-        setExpandedRoutineIds((prev) => {
-          const next = new Set(prev);
-          next.add(timeRoutine.id);
-          return next;
-        });
-      }
     }
-  }, [selectedRoutineIdProp, selectedCalendarDate, activeRoutineTimer?.routineId]);
+  }, [activeRoutineTimer?.routineId]);
 
   // Recurrence text helper matching mockup format: "46m · 🔄 Daily"
   const getRecurrenceText = (assignedDays?: number[]) => {
@@ -270,8 +344,8 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
       {/* Empty State when no routines are scheduled for this day */}
       {categorizedGroups.length === 0 && (
         <div className="bg-white rounded-[2.5rem] p-8 sm:p-12 border-2 border-stone-200 text-center space-y-3 shadow-xs">
-          <div className={`w-16 h-16 mx-auto rounded-3xl ${activeTheme?.palette?.primaryLight || 'bg-amber-50'} border ${activeTheme?.palette?.primaryBorder || 'border-amber-200'} flex items-center justify-center text-3xl`}>
-            ☀️
+          <div className={`w-16 h-16 mx-auto rounded-3xl ${activeTheme?.palette?.primaryLight || 'bg-amber-50'} border ${activeTheme?.palette?.primaryBorder || 'border-amber-200'} flex items-center justify-center`}>
+            <Sun className="w-8 h-8 text-amber-500" />
           </div>
           <h4 className="text-base sm:text-lg font-black text-stone-900">
             {t('No Routines Scheduled for This Day')}
@@ -289,51 +363,54 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
 
         return (
           <section key={group.id} className="space-y-3">
-            {/* Section Header: e.g. "^ 🔆 Morning · 1         +" */}
-            <div className="flex items-center justify-between text-stone-500 font-bold text-sm px-2 py-0.5">
-              <button
-                type="button"
-                onClick={() => toggleCategory(group.id)}
-                className="flex items-center gap-1.5 hover:text-stone-800 transition-colors cursor-pointer"
-              >
-                {isCollapsed ? (
-                  <ChevronDown className="w-4 h-4 stroke-[2.5]" />
-                ) : (
-                  <ChevronUp className="w-4 h-4 stroke-[2.5]" />
-                )}
-                <div className="w-5 h-5 flex items-center justify-center shrink-0">
-                  <RoutineStickerIcon emoji={group.emoji} title={group.label} className="w-5 h-5 object-contain" />
+            {/* Section Header: Image 2 Match Full-Width Pill Banner */}
+            <div
+              onClick={() => toggleCategory(group.id)}
+              className="w-full bg-[#FFF9EE] dark:bg-slate-900/90 border-2 border-amber-200/90 dark:border-slate-800 rounded-2xl p-2.5 px-3.5 flex items-center justify-between cursor-pointer hover:bg-[#FFF5DF] dark:hover:bg-slate-800 transition-all select-none shadow-2xs"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border ${getCategoryIconStyle(group.id)}`}>
+                  {getCategoryIcon(group.id)}
                 </div>
-                <span className="text-stone-700 font-extrabold">{t(group.label)}</span>
-                <span>·</span>
-                <span>{group.routines.length}</span>
-                {isCurrentPeriod && (
-                  <span className={`ml-1.5 px-2 py-0.5 rounded-full ${activeTheme?.palette?.badgeBg || 'bg-amber-100/90'} ${activeTheme?.palette?.textAccent || 'text-amber-800'} text-[10px] font-black border ${activeTheme?.palette?.primaryBorder || 'border-amber-300'} flex items-center gap-1 shadow-2xs`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${activeTheme?.palette?.primaryBg || 'bg-amber-600'} inline-block`} />
-                    <span>{t('Now')}</span>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-stone-900 dark:text-stone-100 font-extrabold text-sm truncate">
+                    {t(group.label)}
                   </span>
-                )}
-              </button>
+                  <span className="text-stone-400 font-bold">•</span>
+                  <span className="text-stone-700 dark:text-stone-300 font-extrabold text-sm">
+                    {group.routines.length}
+                  </span>
+                  {isCurrentPeriod && (
+                    <span className="ml-1.5 px-2.5 py-0.5 rounded-full bg-[#DCF3B5] dark:bg-emerald-950/80 text-lime-900 dark:text-emerald-300 border border-lime-300 dark:border-emerald-700/60 font-black text-xs inline-flex items-center gap-1 shadow-2xs">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 inline-block" />
+                      <span>{t('Now')}</span>
+                    </span>
+                  )}
+                </div>
+              </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  if (!isPremium && routines.length >= 2) {
-                    triggerUpgrade('Free plan includes 2 active visual routines. Upgrade to BeeYou Plus for unlimited routines and First-Then schedules!');
-                    return;
-                  }
-                  onOpenCustomizer?.({ category: group.id as any });
-                }}
-                className="text-stone-400 hover:text-stone-800 text-2xl font-light leading-none p-1 -m-1 transition-colors cursor-pointer flex items-center gap-1.5"
-                title={t('Add routine')}
-              >
-                <span>+</span>
-                {!isPremium && routines.length >= 2 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[9px] font-black uppercase tracking-wider shadow-2xs">
-                    Plus
-                  </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!isPremium && routines.length >= 2) {
+                      triggerUpgrade('Free plan includes 2 active visual routines. Upgrade to BeeYou Plus for unlimited routines and First-Then schedules!');
+                      return;
+                    }
+                    onOpenCustomizer?.({ category: group.id as any });
+                  }}
+                  className="w-7 h-7 rounded-lg bg-white/80 dark:bg-slate-800 border border-amber-200/80 text-stone-600 dark:text-stone-300 hover:text-stone-900 flex items-center justify-center font-bold text-sm transition-colors cursor-pointer"
+                  title={t('Add routine')}
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+                {isCollapsed ? (
+                  <ChevronDown className="w-4 h-4 text-stone-500 stroke-[2.5]" />
+                ) : (
+                  <ChevronUp className="w-4 h-4 text-stone-500 stroke-[2.5]" />
                 )}
-              </button>
+              </div>
             </div>
 
             {/* Routine Cards in this category */}
@@ -341,7 +418,7 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
               <div className="space-y-3.5">
                 {group.routines.map((routine) => {
                   const isExpanded = expandedRoutineIds.has(routine.id);
-                  const isLocked = !isPremium && !validRoutines.slice(0, 2).some(r => r.id === routine.id);
+                  const isLocked = !isPremium && !validRoutines.slice(0, 10).some(r => r.id === routine.id);
                   const isCurrentRoutine = isToday && routine.id === currentActiveRoutine?.id;
                   const totalMinutes = getTotalMinutes(routine.steps);
                   const recurrenceText = getRecurrenceText(routine.assignedDays);
@@ -350,17 +427,13 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
                   return (
                     <div
                       key={routine.id}
-                      className={`bg-white rounded-[2rem] sm:rounded-[2.4rem] p-5 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.03)] border transition-all ${
+                      className={`bg-white dark:bg-slate-900 rounded-[28px] p-3.5 sm:p-4 shadow-2xs border-2 transition-all ${
                         isCurrentRoutine
-                          ? `${activeTheme?.palette?.primaryBorder || 'border-amber-400'} ring-2 shadow-md`
-                          : 'border-stone-200/80'
+                          ? 'border-amber-400 ring-2 ring-amber-400/40 shadow-md'
+                          : 'border-amber-200/90 dark:border-slate-800'
                       }`}
-                      style={{
-                        borderColor: isCurrentRoutine ? (activeTheme?.palette?.primary || '#f59e0b') : undefined,
-                        boxShadow: isCurrentRoutine ? `0 0 0 2px ${activeTheme?.palette?.primary || '#f59e0b'}33, 0 4px 20px rgba(0,0,0,0.05)` : undefined,
-                      }}
                     >
-                      {/* Collapsed Routine Header: Chevron, Title, Subtitle, Play Button */}
+                      {/* Collapsed Routine Header: 48x48 Icon Box + Title/Meta + Dark Play Button (Image 2 Match) */}
                       <div
                         className="flex items-center justify-between gap-3 cursor-pointer select-none"
                         onClick={() => {
@@ -372,48 +445,40 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
                         }}
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          {isExpanded ? (
-                            <ChevronUp className="w-5 h-5 text-stone-500 shrink-0 stroke-[2.5]" />
-                          ) : (
-                            <ChevronDown className="w-5 h-5 text-stone-400 shrink-0 stroke-[2.5]" />
-                          )}
+                          {/* 48x48 Clean Rounded Icon Container */}
+                          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border shadow-2xs ${getRoutineCardIconBoxStyle(routine)}`}>
+                            {renderRoutineCardIcon(routine)}
+                          </div>
 
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <h3 className="text-base sm:text-lg font-black text-stone-900 tracking-tight flex items-center gap-2 truncate">
-                                <span>{renderRoutineTitle(routine.title)}</span>
-                                <div className="w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center shrink-0">
-                                  <RoutineStickerIcon emoji={routine.emoji} title={routine.title} className="w-6 h-6 sm:w-7 sm:h-7 object-contain" />
-                                </div>
+                              <h3 className="text-base sm:text-lg font-black text-stone-900 dark:text-stone-100 tracking-tight truncate leading-snug">
+                                {renderRoutineTitle(routine.title)}
                               </h3>
                               {isCurrentRoutine && (
-                                <span className={`px-2 py-0.5 rounded-full ${activeTheme?.palette?.primaryBg || 'bg-amber-400'} text-white text-[10px] sm:text-[11px] font-black border ${activeTheme?.palette?.primaryBorder || 'border-amber-500/70'} flex items-center gap-1 shadow-2xs shrink-0`}>
-                                  <span className="w-1.5 h-1.5 rounded-full bg-white inline-block animate-ping" />
-                                  <span>{t('Current Now')}</span>
+                                <span className="px-2 py-0.5 rounded-full bg-amber-400 text-stone-950 text-[10px] font-black border border-amber-500/70 inline-flex items-center gap-1 shadow-2xs shrink-0">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-stone-950 inline-block animate-ping" />
+                                  <span>{t('Now')}</span>
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs sm:text-sm font-semibold text-stone-400 flex items-center gap-1.5 mt-0.5 flex-wrap">
+                            <div className="text-xs sm:text-sm font-semibold text-stone-500 dark:text-stone-400 flex items-center gap-1.5 mt-0.5 flex-wrap">
                               {routine.time && (
                                 <>
-                                  <span className="flex items-center gap-1 text-stone-700 font-bold bg-stone-100 px-2 py-0.5 rounded-md text-[11px] sm:text-xs">
-                                    <Clock className="w-3.5 h-3.5 text-stone-500 shrink-0" />
-                                    <span>{routine.time}</span>
-                                  </span>
-                                  <span>·</span>
+                                  <Clock className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                                  <span className="text-stone-700 dark:text-stone-300 font-bold">{routine.time}</span>
+                                  <span>•</span>
                                 </>
                               )}
                               <span>{totalMinutes}{t('m')}</span>
-                              <span>·</span>
-                              <span className="flex items-center gap-1">
-                                <RotateCw className="w-3.5 h-3.5 text-sky-500 shrink-0" />
-                                <span>{t(recurrenceText)}</span>
-                              </span>
-                            </p>
+                              <span>•</span>
+                              <RotateCw className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                              <span>{t(recurrenceText)}</span>
+                            </div>
                           </div>
                         </div>
 
-                        {/* Circular Dark Play Button or Lock Plus Button */}
+                        {/* Circular Dark Charcoal Play Button or Lock Plus Button */}
                         {isLocked ? (
                           <button
                             type="button"
@@ -434,7 +499,7 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
                               e.stopPropagation();
                               startRoutineTimer(routine);
                             }}
-                            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#1E232A] hover:bg-[#2D3748] active:scale-95 text-white flex items-center justify-center shadow-md transition-all cursor-pointer shrink-0"
+                            className="w-12 h-12 rounded-full bg-[#202738] hover:bg-stone-900 active:scale-95 text-white flex items-center justify-center shadow-md transition-all cursor-pointer shrink-0"
                             title={t('Start Routine Timer')}
                           >
                             <Play className="w-5 h-5 fill-white text-white ml-0.5" />

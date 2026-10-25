@@ -131,9 +131,9 @@ export const RoutineCalendarStrip: React.FC<RoutineCalendarStripProps> = ({
   const dayNamesShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
   return (
-    <div className="bg-[#FCF9F2] border border-[#EBE3D5] rounded-[24px] p-3 sm:p-4 shadow-[0_2px_12px_rgba(0,0,0,0.02)] space-y-3 animate-in fade-in">
+    <div className="bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-slate-800 rounded-3xl p-3 sm:p-4 shadow-2xs space-y-3 animate-in fade-in">
       {/* 1. Header Bar: Month, Navigation & Action Buttons */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-[#EBE3D5]">
+      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-amber-100/90 dark:border-slate-800">
         {/* Month & Week Navigation */}
         <div className="flex items-center gap-2">
           <button
@@ -149,9 +149,9 @@ export const RoutineCalendarStrip: React.FC<RoutineCalendarStripProps> = ({
           >
             <div 
               data-testid="calendar-strip-icon"
-              className={`w-7 h-7 rounded-lg ${activeTheme?.palette?.primaryBg || 'bg-amber-500'} text-white flex items-center justify-center font-black shadow-xs shrink-0 group-hover:scale-105 transition-transform`}
+              className="w-7 h-7 rounded-lg bg-amber-100/90 dark:bg-amber-950/60 border border-amber-200/90 text-amber-900 dark:text-amber-300 flex items-center justify-center font-black shadow-2xs shrink-0 group-hover:scale-105 transition-transform"
             >
-              <CalendarIcon className="w-3.5 h-3.5" />
+              <CalendarIcon className="w-4 h-4 stroke-[2.2]" />
             </div>
             <div className="flex items-center gap-1.5">
               <h3 
@@ -181,18 +181,18 @@ export const RoutineCalendarStrip: React.FC<RoutineCalendarStripProps> = ({
 
         {/* Action Controls: Week Nav, Templates, New Routine, Day Manager */}
         <div className="flex items-center gap-1.5 flex-wrap">
-          {/* Previous / Next Week */}
-          <div className="flex items-center bg-[#F5EFE6] rounded-xl border border-[#E8DFC2] p-0.5">
+          {/* Previous / Next Week (Image 2 Match) */}
+          <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => {
                 setWeekOffset((prev) => prev - 1);
                 playChime('tap');
               }}
-              className="p-1 rounded-lg hover:bg-white text-stone-700 transition-all cursor-pointer"
+              className="w-8 h-8 rounded-xl bg-[#FFF9EE] dark:bg-slate-800 hover:bg-white text-stone-700 dark:text-stone-300 border border-amber-200/80 dark:border-slate-700 flex items-center justify-center transition-all cursor-pointer shadow-2xs active:scale-95"
               title="Previous week"
             >
-              <ChevronLeft className="w-3.5 h-3.5" />
+              <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               type="button"
@@ -200,10 +200,10 @@ export const RoutineCalendarStrip: React.FC<RoutineCalendarStripProps> = ({
                 setWeekOffset((prev) => prev + 1);
                 playChime('tap');
               }}
-              className="p-1 rounded-lg hover:bg-white text-stone-700 transition-all cursor-pointer"
+              className="w-8 h-8 rounded-xl bg-[#FFF9EE] dark:bg-slate-800 hover:bg-white text-stone-700 dark:text-stone-300 border border-amber-200/80 dark:border-slate-700 flex items-center justify-center transition-all cursor-pointer shadow-2xs active:scale-95"
               title="Next week"
             >
-              <ChevronRight className="w-3.5 h-3.5" />
+              <ChevronRight className="w-4 h-4" />
             </button>
           </div>
 
@@ -214,14 +214,14 @@ export const RoutineCalendarStrip: React.FC<RoutineCalendarStripProps> = ({
               onOpenTemplatesLibrary();
               playChime('tap');
             }}
-            className="px-2.5 py-1.5 rounded-xl bg-[#F5EFE6] hover:bg-white text-stone-800 border border-[#E8DFC2] font-black text-xs flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer active:scale-95"
+            className="hidden sm:flex px-2.5 py-1.5 rounded-xl bg-[#FFF9EE] hover:bg-white text-stone-800 border border-amber-200/80 font-black text-xs items-center gap-1.5 transition-all shadow-2xs cursor-pointer active:scale-95"
             title="Browse pre-built routine templates library"
           >
             <BookOpen className="w-3.5 h-3.5 text-sky-600" />
             <span className="hidden sm:inline">{t('Templates')}</span>
           </button>
 
-          {/* New Custom Routine */}
+          {/* New Custom Routine (Desktop / Tablet) */}
           <button
             type="button"
             onClick={() => {
@@ -232,7 +232,7 @@ export const RoutineCalendarStrip: React.FC<RoutineCalendarStripProps> = ({
               onOpenCustomizer();
               playChime('tap');
             }}
-            className={`px-2.5 py-1.5 rounded-xl ${activeTheme?.palette?.primaryBg ? `${activeTheme.palette.primaryBg} text-white hover:opacity-90` : 'bg-[#F5B865] hover:bg-[#EEAC53] text-stone-950'} font-black text-xs flex items-center gap-1 transition-all shadow-2xs cursor-pointer active:scale-95 border ${activeTheme?.palette?.primaryBorder || 'border-[#E2A44E]'}`}
+            className={`hidden sm:inline-flex px-2.5 py-1.5 rounded-xl ${activeTheme?.palette?.primaryBg ? `${activeTheme.palette.primaryBg} text-white hover:opacity-90` : 'bg-[#F5B865] hover:bg-[#EEAC53] text-stone-950'} font-black text-xs items-center gap-1 transition-all shadow-2xs cursor-pointer active:scale-95 border ${activeTheme?.palette?.primaryBorder || 'border-[#E2A44E]'}`}
             title="Create a new routine from scratch"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -252,7 +252,7 @@ export const RoutineCalendarStrip: React.FC<RoutineCalendarStripProps> = ({
                 setShowDayManager(!showDayManager);
                 playChime('tap');
               }}
-              className={`px-2.5 py-1.5 rounded-xl font-black text-xs flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer border ${
+              className={`hidden sm:inline-flex px-2.5 py-1.5 rounded-xl font-black text-xs items-center gap-1.5 transition-all shadow-2xs cursor-pointer border ${
                 showDayManager
                   ? `${activeTheme?.palette?.primaryBg || 'bg-amber-600'} hover:opacity-90 text-white ${activeTheme?.palette?.primaryBorder || 'border-amber-600'}`
                   : 'bg-[#F5EFE6] hover:bg-white text-stone-800 border-[#E8DFC2]'
@@ -269,7 +269,7 @@ export const RoutineCalendarStrip: React.FC<RoutineCalendarStripProps> = ({
                 setShowDayManager(!showDayManager);
                 playChime('tap');
               }}
-              className={`px-2.5 py-1.5 rounded-xl font-black text-xs flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer border ${
+              className={`hidden sm:inline-flex px-2.5 py-1.5 rounded-xl font-black text-xs items-center gap-1.5 transition-all shadow-2xs cursor-pointer border ${
                 showDayManager
                   ? `${activeTheme?.palette?.primaryBg || 'bg-amber-600'} hover:opacity-90 text-white ${activeTheme?.palette?.primaryBorder || 'border-amber-600'}`
                   : 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600'
@@ -279,38 +279,37 @@ export const RoutineCalendarStrip: React.FC<RoutineCalendarStripProps> = ({
               <span>{showDayManager ? t('Close Editor') : t('Edit Days')}</span>
             </button>
           ) : (
-            <CaregiverLockShield
-              title={t('Caregiver PIN: Schedule & Calendar')}
-              onUnlocked={() => {
-                setIsParentMode(true);
-                setShowDayManager(true);
-                playChime('complete');
-              }}
-            >
-              <button
-                type="button"
-                className="px-2.5 py-1.5 rounded-xl bg-[#F5EFE6] hover:bg-white text-stone-800 border border-[#E8DFC2] font-black text-xs flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer"
-                title="Enter 4-digit caregiver PIN to edit schedule"
+            <div className="hidden sm:block">
+              <CaregiverLockShield
+                title={t('Caregiver PIN: Schedule & Calendar')}
+                onUnlocked={() => {
+                  setIsParentMode(true);
+                  setShowDayManager(true);
+                  playChime('complete');
+                }}
               >
-                <Lock className="w-3.5 h-3.5 text-stone-500" />
-                <span className="hidden sm:inline">{t('Edit Days')}</span>
-              </button>
-            </CaregiverLockShield>
+                <button
+                  type="button"
+                  className="px-2.5 py-1.5 rounded-xl bg-[#F5EFE6] hover:bg-white text-stone-800 border border-[#E8DFC2] font-black text-xs flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer"
+                  title="Enter 4-digit caregiver PIN to edit schedule"
+                >
+                  <Lock className="w-3.5 h-3.5 text-stone-500" />
+                  <span className="hidden sm:inline">{t('Edit Days')}</span>
+                </button>
+              </CaregiverLockShield>
+            </div>
           )}
         </div>
       </div>
 
-      {/* 2. Sleek Seven-Day Interactive Strip */}
-      <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+      {/* 2. Sleek Seven-Day Interactive Strip (Image 2 Match: Golden Amber Pill for Today/Selected, Clean Capsules) */}
+      <div className="grid grid-cols-7 gap-1 sm:gap-2">
         {daysOfWeek.map((dayDate) => {
           const isSelected = isSameDay(dayDate, selectedDate);
           const isToday = isSameDay(dayDate, today);
           const dayIndex = dayDate.getDay();
-          const count = routines.filter((r) => isRoutineOnDay(r, dayIndex)).length;
 
-          const selectedDayTextColor = activeTheme?.palette?.primaryBorder
-            ? activeTheme.palette.primaryBorder.replace('border-', 'text-').replace('-400', '-300').replace('-500', '-300')
-            : 'text-amber-300';
+          const isHighlight = isSelected || (isToday && isSameDay(selectedDate, today));
 
           return (
             <button
@@ -321,43 +320,39 @@ export const RoutineCalendarStrip: React.FC<RoutineCalendarStripProps> = ({
                 playChime('tap');
               }}
               className={`py-2 px-1 rounded-2xl flex flex-col items-center justify-center text-center transition-all cursor-pointer border min-h-[58px] sm:min-h-[64px] ${
-                isSelected
-                  ? 'bg-stone-900 text-white border-stone-900 shadow-md ring-2 scale-[1.02]'
+                isHighlight
+                  ? 'bg-[#F9D67A] text-stone-900 border-2 border-amber-400 shadow-xs ring-1 ring-amber-400/50 scale-[1.02]'
                   : isToday
-                  ? `${activeTheme?.palette?.primaryLight || 'bg-amber-100'} hover:opacity-90 ${activeTheme?.palette?.textAccent || 'text-amber-950'} ${activeTheme?.palette?.primaryBorder || 'border-amber-300'} shadow-2xs`
-                  : 'bg-[#F5EFE6] hover:bg-white text-stone-800 border-[#E8DFC2] shadow-2xs'
+                  ? 'bg-[#FFF3D6] text-amber-950 border-2 border-amber-300 shadow-2xs'
+                  : 'bg-[#FFF9EE] dark:bg-slate-850 hover:bg-white text-stone-800 dark:text-stone-200 border border-amber-100/90 dark:border-slate-800 shadow-2xs'
               }`}
-              style={{
-                borderColor: isSelected ? (activeTheme?.palette?.primary || '#f59e0b') : undefined,
-                boxShadow: isSelected ? `0 0 0 2px ${activeTheme?.palette?.primary || '#f59e0b'}` : undefined,
-              }}
             >
               {/* Day name */}
               <span
-                className={`text-[10px] font-black uppercase tracking-wider ${
-                  isSelected ? selectedDayTextColor : isToday ? (activeTheme?.palette?.textAccent || 'text-amber-800') : 'text-stone-500'
+                className={`text-[10px] font-extrabold uppercase tracking-wider ${
+                  isHighlight ? 'text-amber-950 font-black' : 'text-stone-400 dark:text-stone-400'
                 }`}
               >
                 {dayNamesShort[dayIndex]}
               </span>
 
               {/* Date number */}
-              <span className="text-sm sm:text-base font-black my-0.5 leading-none">
+              <span
+                className={`text-sm sm:text-base font-black my-0.5 leading-none ${
+                  isHighlight ? 'text-stone-900' : 'text-stone-800 dark:text-stone-200'
+                }`}
+              >
                 {dayDate.getDate()}
               </span>
 
-              {/* Minimalist dot indicator */}
-              <div className="flex items-center justify-center gap-1 text-[9px] font-bold">
+              {/* Status indicator: Clean Today badge */}
+              <div className="flex items-center justify-center min-h-[14px]">
                 {isToday ? (
-                  <span className={`px-1.5 py-0.2 rounded-full ${activeTheme?.palette?.primaryBg || 'bg-amber-400'} text-white font-black text-[7px] tracking-tight`}>
+                  <span className="px-1.5 py-0.2 rounded-full bg-[#DCF3B5] text-lime-950 border border-lime-400/80 font-black text-[7px] uppercase tracking-tight">
                     TODAY
                   </span>
-                ) : count > 0 ? (
-                  <span className={`text-[9px] font-bold ${isSelected ? 'text-stone-300' : 'text-stone-400'}`}>
-                    {count} {count === 1 ? 'task' : 'tasks'}
-                  </span>
                 ) : (
-                  <span className="text-stone-300 text-[10px]">•</span>
+                  <span className="opacity-0 text-[10px] leading-none">•</span>
                 )}
               </div>
             </button>

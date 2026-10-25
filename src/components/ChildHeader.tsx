@@ -9,6 +9,8 @@ import { t } from '../services/translator';
 import { LanguageDropdown } from './LanguageDropdown';
 import { CaregiverLockShield } from './CaregiverLockShield';
 import { AppTheme } from '../types';
+import { BeeMascotSticker } from './icons/JournalStickers';
+import { getThemeIcon } from '../data/themesData';
 
 export interface ChildHeaderProps {
   previewTheme?: AppTheme;
@@ -39,11 +41,25 @@ export const ChildHeader: React.FC<ChildHeaderProps> = ({ previewTheme }) => {
 
   return (
     <header className={`${effectiveTheme?.palette?.headerBg || 'bg-white/95 border-b border-amber-200/60'} backdrop-blur-md px-2.5 sm:px-5 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)] pb-2 flex items-center justify-between sticky top-0 z-30 shadow-2xs transition-colors duration-300`}>
-      {/* Left: Child Name */}
+      {/* Left: Mascot Brand & Child Name */}
       <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-        <h1 className="text-sm sm:text-base font-extrabold text-[#1E293B] tracking-tight leading-none truncate">
-          {childProfile.name}
-        </h1>
+        <div className="w-8 h-8 rounded-full bg-amber-100/90 dark:bg-amber-950/70 p-0.5 flex items-center justify-center shrink-0 shadow-2xs">
+          {getThemeIcon(effectiveTheme) ? (
+            <img src={getThemeIcon(effectiveTheme)} alt="Mascot" className="w-full h-full object-contain" />
+          ) : (
+            <BeeMascotSticker className="w-full h-full object-contain" />
+          )}
+        </div>
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className="text-base sm:text-lg font-black text-stone-900 dark:text-stone-100 tracking-tight leading-none">
+            BeeYou
+          </span>
+          {childProfile.name?.trim() && (
+            <span className="hidden sm:inline text-xs font-bold text-stone-400 dark:text-stone-500 truncate max-w-[120px]">
+              ({childProfile.name.trim()})
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Center: Plans Changed Alert Indicator (if active) */}
