@@ -547,7 +547,7 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
 
   const handleReadTheme = (theme: AppTheme) => {
     playChime('tap');
-    speakText(`${theme.name} theme. Mascot: ${theme.mascotName}. ${theme.description}`);
+    speakText(`${theme.name} theme.`);
   };
 
   const filteredThemes = themes.filter((t) => {
@@ -715,9 +715,6 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
                   <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-black uppercase tracking-wider flex items-center gap-1">
                     <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Active Theme
                   </span>
-                  <span className="text-xs font-bold text-slate-500">
-                    Mascot: {activeTheme.mascotName}
-                  </span>
                 </div>
                 <h3 className="text-lg sm:text-xl font-black text-slate-800 mt-0.5 truncate">
                   {activeTheme.name}
@@ -865,9 +862,6 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
                               </span>
                             ) : null}
                           </div>
-                          <span className="text-xs font-bold text-slate-500">
-                            Mascot: {theme.mascotName}
-                          </span>
                         </div>
                       </div>
 
@@ -876,7 +870,7 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
                           type="button"
                           onClick={() => handleReadTheme(theme)}
                           className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors cursor-pointer"
-                          title="Listen to theme description"
+                          title="Listen to theme name"
                         >
                           <Volume2 className="w-4 h-4" />
                         </button>
@@ -897,10 +891,7 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
                       </div>
                     </div>
 
-                    {/* Description */}
-                    <p className="text-xs text-slate-600 font-medium mb-3">
-                      {theme.description}
-                    </p>
+
 
                     {/* Color Swatch & Pattern */}
                     <div className="bg-slate-50 p-2.5 rounded-2xl border border-slate-100 mb-3 space-y-2">
@@ -1437,7 +1428,7 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
                     </h3>
                   </div>
                   <p className="text-[10px] text-white/70 truncate hidden md:block">
-                    Mascot: {previewTheme.mascotName} • "{previewTheme.greetingMessage}"
+                    "{previewTheme.greetingMessage}"
                   </p>
                 </div>
               </div>
