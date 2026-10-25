@@ -19,11 +19,7 @@ import {
   X,
   UploadCloud,
   Image as ImageIcon,
-  Layers,
-  HelpCircle,
-  Smile,
-  Headphones,
-  Briefcase
+  HelpCircle
 } from 'lucide-react';
 import { playChime, speakText } from '../utils/audio';
 import { PRESET_THEMES, getThemeIcon } from '../data/themesData';
@@ -276,7 +272,6 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'shop' | 'studio'>(() => (!isPremium && defaultMode === 'studio' ? 'shop' : defaultMode));
-  const [ageFilter, setAgeFilter] = useState<'all' | 'kid' | 'teen' | 'adult' | 'custom'>('all');
 
   // Ensure basic plan users cannot access or stay on studio tab
   useEffect(() => {
@@ -550,13 +545,6 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
     speakText(`${theme.name} theme.`);
   };
 
-  const filteredThemes = themes.filter((t) => {
-    if (ageFilter === 'all') return true;
-    if (ageFilter === 'custom') return t.isCustom;
-    if (t.targetAudience === 'all') return true;
-    return t.targetAudience === ageFilter;
-  });
-
   const editingThemeObject = targetEditingThemeId ? themes.find((t) => t.id === targetEditingThemeId) : null;
   const headerStyles = getThemeCustomizerHeaderStyles(activeTheme);
 
@@ -769,38 +757,11 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
             </div>
           </div>
 
-          {/* Age Group & Category Filter Pills */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 pb-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-black text-slate-500 mr-1">Filter Themes:</span>
-              {[
-                { id: 'all', label: 'All Themes', icon: Layers },
-                { id: 'kid', label: 'Kids (3–11)', icon: Smile },
-                { id: 'teen', label: 'Teens (12–17)', icon: Headphones },
-                { id: 'adult', label: 'Adults (18+)', icon: Briefcase },
-                { id: 'custom', label: 'Custom Creations', icon: Palette },
-              ].map((f) => {
-                const IconComp = f.icon;
-                return (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => {
-                      setAgeFilter(f.id as any);
-                      playChime('tap');
-                    }}
-                    className={`px-3 py-1.5 rounded-full font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
-                      ageFilter === f.id
-                        ? 'bg-amber-500 text-white shadow-xs font-black'
-                        : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
-                    }`}
-                  >
-                    <IconComp className="w-3.5 h-3.5" />
-                    <span>{f.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+          {/* Catalog Header & Action */}
+          <div className="flex items-center justify-between gap-2 pt-1 pb-1">
+            <h3 className="text-sm sm:text-base font-black text-slate-800">
+              Available Themes
+            </h3>
 
             <button
               type="button"
@@ -819,7 +780,7 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
 
           {/* Grid of All Themes */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
-            {filteredThemes.map((theme) => {
+            {themes.map((theme) => {
               const isEquipped = theme.id === activeThemeId;
 
               return (
