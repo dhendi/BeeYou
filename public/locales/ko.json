@@ -5612,5 +5612,7 @@
   "Start When Ready": "준비되면 시작",
   "Resume": "다시 시작",
   "Step Done → Next": "단계 완료 → 다음",
-  "Finish Routine": "루틴 완료"
+  "Finish Routine": "루틴 완료",
+  "Downloading neural voice model for offline speech.": "오프라인 음성 모델을 다운로드하는 중입니다.",
+  "Voice model ready for communication.": "음성 모델 준비가 완료되었습니다."
 }

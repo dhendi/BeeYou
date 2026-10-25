@@ -5605,5 +5605,7 @@
   "Start When Ready": "準備ができたら開始",
   "Resume": "再開",
   "Step Done → Next": "ステップ完了 → 次へ",
-  "Finish Routine": "ルーティン完了"
+  "Finish Routine": "ルーティン完了",
+  "Downloading neural voice model for offline speech.": "オフライン音声モデルをダウンロードしています。",
+  "Voice model ready for communication.": "音声モデルの準備が完了しました。"
 }

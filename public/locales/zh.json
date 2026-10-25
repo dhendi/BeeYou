@@ -5612,5 +5612,7 @@
   "Start When Ready": "准备好后开始",
   "Resume": "继续",
   "Step Done → Next": "完成本步 → 下一步",
-  "Finish Routine": "完成例程"
+  "Finish Routine": "完成例程",
+  "Downloading neural voice model for offline speech.": "正在下载离线神经网络语音模型。",
+  "Voice model ready for communication.": "语音模型已就绪，可随时发音沟通。"
 }

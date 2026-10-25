@@ -5605,5 +5605,7 @@
   "Start When Ready": "Empezar cuando estés listo",
   "Resume": "Reanudar",
   "Step Done → Next": "Paso listo → Siguiente",
-  "Finish Routine": "Terminar rutina"
+  "Finish Routine": "Terminar rutina",
+  "Downloading neural voice model for offline speech.": "Descargando modelo de voz para hablar sin conexión.",
+  "Voice model ready for communication.": "Modelo de voz listo para comunicarse."
 }

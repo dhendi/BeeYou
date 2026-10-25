@@ -5612,5 +5612,7 @@
   "Start When Ready": "Bắt đầu khi sẵn sàng",
   "Resume": "Tiếp tục",
   "Step Done → Next": "Xong bước → Tiếp theo",
-  "Finish Routine": "Hoàn thành lịch trình"
+  "Finish Routine": "Hoàn thành lịch trình",
+  "Downloading neural voice model for offline speech.": "Đang tải mô hình giọng nói để sử dụng ngoại tuyến.",
+  "Voice model ready for communication.": "Mô hình giọng nói đã sẵn sàng giao tiếp."
 }

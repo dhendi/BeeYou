@@ -5612,5 +5612,7 @@
   "Start When Ready": "Начать, когда готов",
   "Resume": "Возобновить",
   "Step Done → Next": "Шаг выполнен → Далее",
-  "Finish Routine": "Завершить рутину"
+  "Finish Routine": "Завершить рутину",
+  "Downloading neural voice model for offline speech.": "Загрузка голосовой модели для работы без интернета.",
+  "Voice model ready for communication.": "Голосовая модель готова к общению."
 }

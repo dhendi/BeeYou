@@ -1,11 +1,5 @@
-import { getPrimarySpokenPhrasesForLanguage, getSpokenPhrasesForLanguage } from '../data/aacVocabularyCatalog';
 import { getVoicePersonaById, TTS_GENERATION_VERSION } from '../data/voicePersonasData';
-import { preloadPiperVoice, isPiperVoiceReady, isPiperVoiceReadySync, synthesizeWithPiper } from './piperTtsService';
-import {
-  formatForNaturalSpeech,
-  cachePiperAudio,
-} from '../utils/audio/speech';
-import { t } from './translator';
+import { preloadPiperVoice, isPiperVoiceReady, isPiperVoiceReadySync } from './piperTtsService';
 
 export interface PreloadProgress {
   loaded: number;
@@ -59,8 +53,8 @@ export function markVoicePackLoaded(personaId: string = 'amy', lang: string = 'e
 }
 
 /**
- * Preloads all primary AAC speech tiles into device RAM and persistent browser CacheStorage.
- * Emits real-time progress callbacks for the loading screen.
+ * Preloads the Piper on-device neural voice model into persistent browser storage.
+ * Emits real-time download and engine progress callbacks for the loading screen.
  */
 export async function preloadVoicePack(
   personaId: string = 'amy',
@@ -73,7 +67,7 @@ export async function preloadVoicePack(
   if (personaId === 'system') {
     markVoicePackLoaded('system', lang);
     preloadPiperVoice('system', lang).catch(() => {});
-    onProgress?.({ loaded: 82, total: 82, percent: 100, currentPhrase: 'Ready' });
+    onProgress?.({ loaded: 100, total: 100, percent: 100, currentPhrase: 'Voice model ready', stage: 'ready' });
     return;
   }
 
@@ -105,11 +99,6 @@ export async function preloadVoicePack(
   const effectiveSignal = signal || controller.signal;
 
   const promise = (async () => {
-    // Primary board items (Core + Categories + Quick Phrases)
-    const primaryItems = getPrimarySpokenPhrasesForLanguage(normalizedLang, (key) => t(key));
-    const total = primaryItems.length;
-    let loaded = 0;
-
     const dispatchProgress = (p: PreloadProgress) => {
       const listeners = progressListenersMap.get(operationKey);
       if (listeners) {
@@ -119,19 +108,12 @@ export async function preloadVoicePack(
       }
     };
 
-    if (total === 0) {
-      dispatchProgress({ loaded: 0, total: 0, percent: 100, currentPhrase: 'Ready' });
-      markVoicePackLoaded(personaId, normalizedLang);
-      return;
-    }
-
-    // Preload Piper on-device neural voice model first
-    let piperReady = false;
+    // Preload Piper on-device neural voice model
     let modelTotalBytes = 0;
     let modelLoadedBytes = 0;
 
     try {
-      piperReady = await preloadPiperVoice(voiceToUse, normalizedLang, (pInfo) => {
+      await preloadPiperVoice(voiceToUse, normalizedLang, (pInfo) => {
         modelTotalBytes = pInfo.totalBytes || modelTotalBytes;
         modelLoadedBytes = pInfo.loadedBytes || modelLoadedBytes;
         dispatchProgress({
@@ -150,52 +132,16 @@ export async function preloadVoicePack(
 
     if (effectiveSignal.aborted) return;
 
-    // Pre-warm core speech tiles on-device with Piper so first tap has zero delay
-    const coreTilesToWarm = primaryItems.slice(0, 12);
-    const numCoreTiles = coreTilesToWarm.length;
-
-    for (let i = 0; i < numCoreTiles; i++) {
-      if (effectiveSignal.aborted) break;
-      const item = coreTilesToWarm[i];
-      if (!item) continue;
-
-      const formatted = formatForNaturalSpeech(item.phrase);
-      if (formatted) {
-        try {
-          const piperBuf = await synthesizeWithPiper(formatted, voiceToUse, normalizedLang, {
-            timeoutMs: 3000,
-            signal: effectiveSignal,
-          });
-          if (piperBuf) {
-            cachePiperAudio(voiceToUse, normalizedLang, formatted, piperBuf);
-          }
-        } catch {}
-      }
-
-      const tilePercent = Math.min(100, 85 + Math.round(((i + 1) / numCoreTiles) * 15));
-      dispatchProgress({
-        loaded: i + 1,
-        total: numCoreTiles,
-        percent: tilePercent,
-        currentPhrase: 'Preparing your voice...',
-        loadedBytes: modelTotalBytes,
-        totalBytes: modelTotalBytes,
-        stage: 'tiles',
-      });
-    }
-
-    if (!effectiveSignal.aborted) {
-      markVoicePackLoaded(personaId, normalizedLang);
-      dispatchProgress({
-        loaded: numCoreTiles,
-        total: numCoreTiles,
-        percent: 100,
-        currentPhrase: 'Ready',
-        loadedBytes: modelTotalBytes,
-        totalBytes: modelTotalBytes,
-        stage: 'ready',
-      });
-    }
+    markVoicePackLoaded(personaId, normalizedLang);
+    dispatchProgress({
+      loaded: 100,
+      total: 100,
+      percent: 100,
+      currentPhrase: 'Voice model ready',
+      loadedBytes: modelTotalBytes,
+      totalBytes: modelTotalBytes,
+      stage: 'ready',
+    });
   })()
     .finally(() => {
       inFlightPreloadPromises.delete(operationKey);

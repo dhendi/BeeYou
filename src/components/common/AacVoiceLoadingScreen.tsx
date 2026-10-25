@@ -12,9 +12,8 @@ const SYNC_LOADING_STRINGS: Record<string, Record<string, string>> = {
     'Loading Your Voice': 'Preparando tu voz',
     'Voice Ready!': '¡Voz lista!',
     'Voice Pack Ready!': '¡Voz lista!',
-    'Pre-caching core speech tiles for instant playback.': 'Preparando casillas de voz para comunicación instantánea.',
-    'Pre-caching every speech tile for instantaneous communication.': 'Preparando casillas de voz para comunicación instantánea.',
-    'All AAC tiles are cached for instant 0ms speech.': 'Todas las casillas están listas para hablar al instante.',
+    'Downloading neural voice model for offline speech.': 'Descargando modelo de voz para hablar sin conexión.',
+    'Voice model ready for communication.': 'Modelo de voz listo para comunicarse.',
     'Speech Tiles Ready': 'Casillas listas',
     'Speech Tiles Cached': 'Casillas listas',
     'Voice Model': 'Modelo de voz',
@@ -36,9 +35,8 @@ const SYNC_LOADING_STRINGS: Record<string, Record<string, string>> = {
     'Loading Your Voice': 'Préparation de votre voix',
     'Voice Ready!': 'Voix prête !',
     'Voice Pack Ready!': 'Voix prête !',
-    'Pre-caching core speech tiles for instant playback.': 'Mise en mémoire des cases pour une parole instantanée.',
-    'Pre-caching every speech tile for instantaneous communication.': 'Mise en mémoire des cases pour une parole instantanée.',
-    'All AAC tiles are cached for instant 0ms speech.': 'Toutes les cases CAA sont prêtes pour parler sans délai.',
+    'Downloading neural voice model for offline speech.': 'Téléchargement du modèle vocal pour la synthèse hors ligne.',
+    'Voice model ready for communication.': 'Modèle vocal prêt pour la communication.',
     'Speech Tiles Ready': 'Cases prêtes',
     'Speech Tiles Cached': 'Cases prêtes',
     'Voice Model': 'Modèle vocal',
@@ -60,9 +58,8 @@ const SYNC_LOADING_STRINGS: Record<string, Record<string, string>> = {
     'Loading Your Voice': 'Préparation de votre voix québécoise',
     'Voice Ready!': 'Voix québécoise prête !',
     'Voice Pack Ready!': 'Voix québécoise prête !',
-    'Pre-caching core speech tiles for instant playback.': 'Mise en mémoire des cases pour une parole immédiate.',
-    'Pre-caching every speech tile for instantaneous communication.': 'Mise en mémoire des cases pour une parole immédiate.',
-    'All AAC tiles are cached for instant 0ms speech.': 'Toutes les cases CAA sont prêtes pour parler sans délai.',
+    'Downloading neural voice model for offline speech.': 'Téléchargement du modèle vocal québécois hors ligne.',
+    'Voice model ready for communication.': 'Modèle vocal prêt pour la communication.',
     'Speech Tiles Ready': 'Cases prêtes',
     'Speech Tiles Cached': 'Cases prêtes',
     'Voice Model': 'Modèle vocal',
@@ -84,9 +81,8 @@ const SYNC_LOADING_STRINGS: Record<string, Record<string, string>> = {
     'Loading Your Voice': 'Bereite deine Stimme vor',
     'Voice Ready!': 'Stimme bereit!',
     'Voice Pack Ready!': 'Stimme bereit!',
-    'Pre-caching core speech tiles for instant playback.': 'Lade Sprachfelder für sofortige Sprachausgabe vor.',
-    'Pre-caching every speech tile for instantaneous communication.': 'Jedes Sprachfeld wird für sofortige Kommunikation vorgeladen.',
-    'All AAC tiles are cached for instant 0ms speech.': 'Alle UK-Karten sind für sofortige Sprache bereit.',
+    'Downloading neural voice model for offline speech.': 'Lade Sprachmodell für Offline-Nutzung herunter.',
+    'Voice model ready for communication.': 'Sprachmodell bereit zur Kommunikation.',
     'Speech Tiles Ready': 'Sprachfelder bereit',
     'Speech Tiles Cached': 'Sprachfelder bereit',
     'Voice Model': 'Sprachmodell',
@@ -107,15 +103,17 @@ const SYNC_LOADING_STRINGS: Record<string, Record<string, string>> = {
     'Preparing your voice...': 'Preparazione della tua voce...',
     'Loading Your Voice': 'Caricamento della tua voce',
     'Voice Ready!': 'Pacchetto vocale pronto!',
-    'Pre-caching every speech tile for instantaneous communication.': 'Pre-caricamento di ogni casella per una comunicazione istantanea.',
-    'All AAC tiles are cached for instant 0ms speech.': 'Tutte le tessere CAA sono pronte per una voce immediata a 0 ms.',
+    'Downloading neural voice model for offline speech.': 'Download del modello vocale per la sintesi vocale offline.',
+    'Voice model ready for communication.': 'Modello vocale pronto per la comunicazione.',
     'Speech Tiles Cached': 'Tessere vocali salvate',
     'Ready for communication!': 'Pronto per comunicare!',
     'Connecting to neural speech engine...': 'Connessione al motore vocale...',
     'Preparing speech cache...': 'Preparazione della voce...',
     'Continue to app': 'Continua con l\'app',
+    'Downloading voice model...': 'Download del modello vocale...',
     'Downloading neural voice model...': 'Download del modello vocale neurale...',
     'Preparing neural speech engine...': 'Preparazione del motore vocale neurale...',
+    'Speech engine ready': 'Motore vocale pronto',
     'Voice model ready': 'Modello vocale pronto',
     'Voice': 'Voce',
   },
@@ -124,15 +122,17 @@ const SYNC_LOADING_STRINGS: Record<string, Record<string, string>> = {
     'Preparing your voice...': 'Preparando sua voz...',
     'Loading Your Voice': 'Carregando sua voz',
     'Voice Ready!': 'Pacote de voz pronto!',
-    'Pre-caching every speech tile for instantaneous communication.': 'Pré-carregando cada botão para comunicação instantânea.',
-    'All AAC tiles are cached for instant 0ms speech.': 'Todos os cartões de CAA estão prontos para fala imediata.',
+    'Downloading neural voice model for offline speech.': 'Baixando modelo de voz para fala offline.',
+    'Voice model ready for communication.': 'Modelo de voz pronto para comunicação.',
     'Speech Tiles Cached': 'Botões de voz salvos',
     'Ready for communication!': 'Pronto para comunicação!',
     'Connecting to neural speech engine...': 'Conectando ao motor de voz...',
     'Preparing speech cache...': 'Preparando a voz...',
     'Continue to app': 'Continuar para o aplicativo',
+    'Downloading voice model...': 'Baixando modelo de voz...',
     'Downloading neural voice model...': 'Baixando modelo de voz neural...',
     'Preparing neural speech engine...': 'Preparando motor de voz neural...',
+    'Speech engine ready': 'Motor de voz pronto',
     'Voice model ready': 'Modelo de voz pronto',
     'Voice': 'Voz',
   },
@@ -141,15 +141,17 @@ const SYNC_LOADING_STRINGS: Record<string, Record<string, string>> = {
     'Preparing your voice...': 'Подготовка вашего голоса...',
     'Loading Your Voice': 'Загрузка вашего голоса',
     'Voice Ready!': 'Голосовой пакет готов!',
-    'Pre-caching every speech tile for instantaneous communication.': 'Кэширование карточек для мгновенной речи.',
-    'All AAC tiles are cached for instant 0ms speech.': 'Все карточки ААК готовы к мгновенному озвучиванию.',
+    'Downloading neural voice model for offline speech.': 'Загрузка голосовой модели для работы без интернета.',
+    'Voice model ready for communication.': 'Голосовая модель готова к общению.',
     'Speech Tiles Cached': 'Карточки подготовлены',
     'Ready for communication!': 'Готов к общению!',
     'Connecting to neural speech engine...': 'Подключение к голосовому движку...',
     'Preparing speech cache...': 'Подготовка голосовой памяти...',
     'Continue to app': 'Перейти в приложение',
+    'Downloading voice model...': 'Загрузка модели голоса...',
     'Downloading neural voice model...': 'Загрузка нейросетевой модели...',
     'Preparing neural speech engine...': 'Инициализация голосовой нейросети...',
+    'Speech engine ready': 'Голосовой движок готов',
     'Voice model ready': 'Голосовая модель готова',
     'Voice': 'Голос',
   },
@@ -158,15 +160,17 @@ const SYNC_LOADING_STRINGS: Record<string, Record<string, string>> = {
     'Preparing your voice...': 'Đang chuẩn bị giọng nói...',
     'Loading Your Voice': 'Đang tải giọng nói của bạn',
     'Voice Ready!': 'Gói giọng nói đã sẵn sàng!',
-    'Pre-caching every speech tile for instantaneous communication.': 'Đang chuẩn bị từng thẻ AAC để phát giọng nói tức thì.',
-    'All AAC tiles are cached for instant 0ms speech.': 'Tất cả thẻ AAC đã được lưu để phát âm 0ms ngay lập tức.',
+    'Downloading neural voice model for offline speech.': 'Đang tải mô hình giọng nói để sử dụng ngoại tuyến.',
+    'Voice model ready for communication.': 'Mô hình giọng nói đã sẵn sàng giao tiếp.',
     'Speech Tiles Cached': 'Thẻ giọng nói đã lưu',
     'Ready for communication!': 'Sẵn sàng giao tiếp!',
     'Connecting to neural speech engine...': 'Đang kết nối động cơ giọng nói...',
     'Preparing speech cache...': 'Đang chuẩn bị bộ nhớ giọng nói...',
     'Continue to app': 'Tiếp tục vào ứng dụng',
+    'Downloading voice model...': 'Đang tải mô hình giọng nói...',
     'Downloading neural voice model...': 'Đang tải mô hình giọng nói nơ-ron...',
     'Preparing neural speech engine...': 'Đang chuẩn bị động cơ phát âm nơ-ron...',
+    'Speech engine ready': 'Động cơ giọng nói đã sẵn sàng',
     'Voice model ready': 'Mô hình giọng nói đã sẵn sàng',
     'Voice': 'Giọng nói',
   },
@@ -175,15 +179,17 @@ const SYNC_LOADING_STRINGS: Record<string, Record<string, string>> = {
     'Preparing your voice...': '正在准备您的专属语音...',
     'Loading Your Voice': '正在载入您的专属语音',
     'Voice Ready!': '语音包已准备就绪！',
-    'Pre-caching every speech tile for instantaneous communication.': '正在预存每个交流卡片，实现即时发声。',
-    'All AAC tiles are cached for instant 0ms speech.': '所有辅助沟通卡片已缓存，零延迟极速发声。',
+    'Downloading neural voice model for offline speech.': '正在下载离线神经网络语音模型。',
+    'Voice model ready for communication.': '语音模型已就绪，可随时发音沟通。',
     'Speech Tiles Cached': '已缓存卡片',
     'Ready for communication!': '准备好沟通交流了！',
     'Connecting to neural speech engine...': '正在连接神经网络语音引擎...',
     'Preparing speech cache...': '正在准备发声缓存...',
     'Continue to app': '进入应用',
+    'Downloading voice model...': '正在下载语音模型...',
     'Downloading neural voice model...': '正在下载神经网络语音模型...',
     'Preparing neural speech engine...': '正在准备神经网络发声引擎...',
+    'Speech engine ready': '语音引擎就绪',
     'Voice model ready': '语音模型已就绪',
     'Voice': '发音角色',
   },
@@ -192,17 +198,51 @@ const SYNC_LOADING_STRINGS: Record<string, Record<string, string>> = {
     'Preparing your voice...': 'Προετοιμασία της φωνής σας...',
     'Loading Your Voice': 'Φόρτωση της φωνής σας',
     'Voice Ready!': 'Το πακέτο φωνής είναι έτοιμο!',
-    'Pre-caching every speech tile for instantaneous communication.': 'Προσωρινή αποθήκευση κάθε κάρτας για άμεση ομιλία.',
-    'All AAC tiles are cached for instant 0ms speech.': 'Όλες οι κάρτες ΕΕΚ είναι έτοιμες για άμεση εκφώνηση.',
+    'Downloading neural voice model for offline speech.': 'Λήψη νευρωνικού μοντέλου φωνής για ομιλία χωρίς διαδίκτυο.',
+    'Voice model ready for communication.': 'Το μοντέλο φωνής είναι έτοιμο για επικοινωνία.',
     'Speech Tiles Cached': 'Κάρτες αποθηκευμένες',
     'Ready for communication!': 'Έτοιμο για επικοινωνία!',
     'Connecting to neural speech engine...': 'Σύνδεση με τη μηχανή φωνής...',
     'Preparing speech cache...': 'Προετοιμασία μνήμης φωνής...',
     'Continue to app': 'Συνέχεια στην εφαρμογή',
+    'Downloading voice model...': 'Λήψη μοντέλου φωνής...',
     'Downloading neural voice model...': 'Λήψη νευρωνικού μοντέλου φωνής...',
     'Preparing neural speech engine...': 'Προετοιμασία νευρωνικής μηχανής ομιλίας...',
+    'Speech engine ready': 'Μηχανή φωνής έτοιμη',
     'Voice model ready': 'Το μοντέλο φωνής είναι έτοιμο',
     'Voice': 'Φωνή',
+  },
+  ja: {
+    'Preparing Your Voice': '音声を準備しています',
+    'Preparing your voice...': '音声を準備しています...',
+    'Loading Your Voice': '音声を読み込んでいます',
+    'Voice Ready!': '音声の準備が完了しました！',
+    'Downloading neural voice model for offline speech.': 'オフライン音声モデルをダウンロードしています。',
+    'Voice model ready for communication.': '音声モデルの準備が完了しました。',
+    'Ready for communication!': '準備が完了しました！',
+    'Continue to app': 'アプリへ進む',
+    'Downloading voice model...': '音声モデルをダウンロード中...',
+    'Downloading neural voice model...': '音声モデルをダウンロード中...',
+    'Preparing neural speech engine...': '音声エンジンを初期化中...',
+    'Speech engine ready': '音声エンジン準備完了',
+    'Voice model ready': '音声モデル準備完了',
+    'Voice': '音声',
+  },
+  ko: {
+    'Preparing Your Voice': '음성 데이터를 준비하는 중',
+    'Preparing your voice...': '음성 데이터를 준비하는 중...',
+    'Loading Your Voice': '음성을 불러오는 중',
+    'Voice Ready!': '음성 준비 완료!',
+    'Downloading neural voice model for offline speech.': '오프라인 음성 모델을 다운로드하는 중입니다.',
+    'Voice model ready for communication.': '음성 모델 준비가 완료되었습니다.',
+    'Ready for communication!': '의사소통 준비 완료!',
+    'Continue to app': '앱으로 이동',
+    'Downloading voice model...': '음성 모델 다운로드 중...',
+    'Downloading neural voice model...': '음성 모델 다운로드 중...',
+    'Preparing neural speech engine...': '음성 엔진 초기화 중...',
+    'Speech engine ready': '음성 엔진 준비 완료',
+    'Voice model ready': '음성 모델 준비 완료',
+    'Voice': '음성',
   },
 };
 
@@ -232,9 +272,9 @@ export const AacVoiceLoadingScreen: React.FC<AacVoiceLoadingScreenProps> = ({
   const [, setRevision] = useState(0);
   const [progress, setProgress] = useState<PreloadProgress>({
     loaded: 0,
-    total: 83,
+    total: 100,
     percent: 0,
-    currentPhrase: 'Preparing speech cache...',
+    currentPhrase: 'Downloading voice model...',
   });
   const [isFinished, setIsFinished] = useState(false);
   const personaObj = getVoicePersonaById(persona);
@@ -253,8 +293,9 @@ export const AacVoiceLoadingScreen: React.FC<AacVoiceLoadingScreenProps> = ({
     }
   }, [language]);
 
-  const formatProgressPhrase = (_phrase: string): string => {
-    return translateLoadingText('Preparing your voice...', currentUiLang);
+  const formatProgressPhrase = (phrase: string): string => {
+    if (!phrase) return translateLoadingText('Downloading voice model...', currentUiLang);
+    return translateLoadingText(phrase, currentUiLang);
   };
 
   // Keep a stable ref to onComplete to avoid triggering re-renders or restarting preloads
@@ -275,9 +316,9 @@ export const AacVoiceLoadingScreen: React.FC<AacVoiceLoadingScreenProps> = ({
       highestLoadedRef.current = 0;
       setProgress({
         loaded: 0,
-        total: 82,
+        total: 100,
         percent: 0,
-        currentPhrase: 'Preparing speech cache...',
+        currentPhrase: 'Downloading voice model...',
       });
       return;
     }
@@ -293,9 +334,9 @@ export const AacVoiceLoadingScreen: React.FC<AacVoiceLoadingScreenProps> = ({
     highestLoadedRef.current = 0;
     setProgress({
       loaded: 0,
-      total: 82,
+      total: 100,
       percent: 0,
-      currentPhrase: 'Preparing speech cache...',
+      currentPhrase: 'Downloading voice model...',
     });
 
     let isSubscribed = true;
@@ -313,7 +354,7 @@ export const AacVoiceLoadingScreen: React.FC<AacVoiceLoadingScreenProps> = ({
       }, 300);
     }, 30000);
 
-    // Trigger genuine background pre-caching of neural voice model and core AAC tiles
+    // Trigger background download of neural voice model
     preloadVoicePack(
       persona,
       language,
@@ -389,8 +430,8 @@ export const AacVoiceLoadingScreen: React.FC<AacVoiceLoadingScreenProps> = ({
         </h3>
         <p className="text-xs sm:text-sm text-[#7A6C60] font-semibold mt-1 max-w-xs">
           {isFinished
-            ? translateLoadingText('All AAC tiles are cached for instant 0ms speech.', currentUiLang)
-            : translateLoadingText('Pre-caching core speech tiles for instant playback.', currentUiLang)}
+            ? translateLoadingText('Voice model ready for communication.', currentUiLang)
+            : translateLoadingText('Downloading neural voice model for offline speech.', currentUiLang)}
         </p>
 
         {/* Live Progress Bar */}

@@ -5612,5 +5612,7 @@
   "Start When Ready": "Έναρξη όταν είσαι έτοιμος",
   "Resume": "Συνέχεια",
   "Step Done → Next": "Βήμα ολοκληρώθηκε → Επόμενο",
-  "Finish Routine": "Ολοκλήρωση ρουτίνας"
+  "Finish Routine": "Ολοκλήρωση ρουτίνας",
+  "Downloading neural voice model for offline speech.": "Λήψη νευρωνικού μοντέλου φωνής για ομιλία χωρίς διαδίκτυο.",
+  "Voice model ready for communication.": "Το μοντέλο φωνής είναι έτοιμο για επικοινωνία."
 }
