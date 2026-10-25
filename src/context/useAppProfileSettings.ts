@@ -143,6 +143,11 @@ export function useAppProfileSettings({
     const p = targetPersona;
     const l = lang || settings.language || 'en';
 
+    // The default system voice uses native built-in speech engine: NEVER open loading modal or download
+    if (p === 'system') {
+      return;
+    }
+
     const aacActive =
       enabledFeatures?.aacCommunication !== false &&
       enabledFeatures?.aac !== false &&
@@ -209,7 +214,7 @@ export function useAppProfileSettings({
     if (newSettings.voicePersona || newSettings.language || isActivatingAac) {
       const p = newSettings.voicePersona || settings.voicePersona || 'system';
       const l = newSettings.language || settings.language || 'en';
-      if (willAacBeActive) {
+      if (willAacBeActive && p !== 'system') {
         if (!isVoicePackLoaded(p, l) || isActivatingAac || (newSettings.voicePersona && newSettings.voicePersona !== settings.voicePersona)) {
           triggerVoicePreload(p, l, true);
         } else {

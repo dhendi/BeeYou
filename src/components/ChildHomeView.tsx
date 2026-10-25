@@ -246,8 +246,9 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     const isAacActive = enabledFeatures?.aacCommunication !== false && enabledFeatures?.aac !== false;
     if (!isAacActive) return;
 
-    // Silently pre-warm the 9 core tactile homepage phrases on idle priority so clicks are 0ms instant
+    // Silently pre-warm the 9 core tactile homepage phrases on idle priority so clicks are 0ms instant (Plus personas only)
     const personaToUse = !isEntitled ? 'system' : (settings?.voicePersona || 'system');
+    if (personaToUse === 'system') return;
     const lang = settings?.language || 'en';
     const phrases = TACTILE_AAC_TILES.map((tile) => t(tile.speechText || tile.label));
 

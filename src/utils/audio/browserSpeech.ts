@@ -7,6 +7,7 @@ export const activeUtterancesSet = new Set<SpeechSynthesisUtterance>();
 export let activeUtterance: SpeechSynthesisUtterance | null = null;
 
 let pendingSpeakTimeout: any = null;
+let lastCancelTimestamp = 0;
 let lastSpokenTextNormalized = '';
 let lastSpokenTimestamp = 0;
 
@@ -35,6 +36,7 @@ export function stopBrowserSpeech(): void {
     try {
       if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
         window.speechSynthesis.cancel();
+        lastCancelTimestamp = Date.now();
       }
       if (window.speechSynthesis.paused) {
         window.speechSynthesis.resume();
@@ -66,8 +68,7 @@ export function speakWithBrowserSpeechSynthesis(
   return new Promise((resolve) => {
     if (
       typeof window === 'undefined' ||
-      !('speechSynthesis' in window) ||
-      (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android')
+      !('speechSynthesis' in window)
     ) {
       onStateChange?.(false, null);
       resolve(false);
@@ -92,17 +93,17 @@ export function speakWithBrowserSpeechSynthesis(
     lastSpokenTimestamp = now;
 
     try {
-      // 1. Wake up / unpause SpeechSynthesis on Android
+      // 1. Wake up / unpause SpeechSynthesis
       if (window.speechSynthesis.paused) {
         window.speechSynthesis.resume();
       }
 
-      // 2. Create and retain utterance to prevent Android Chrome GC bug
+      // 2. Create and retain utterance to prevent GC bug
       const utterance = new SpeechSynthesisUtterance(formattedText);
       activeUtterance = utterance;
       activeUtterancesSet.add(utterance);
 
-      // Natural Human Cadence Calibration (Calibrated for persona acoustic differentiation)
+      // Natural Human Cadence Calibration
       utterance.pitch = Math.max(0.5, Math.min(1.85, options?.pitch ?? 1.0));
       utterance.rate = Math.max(0.55, Math.min(1.4, options?.rate ?? 0.96));
 
@@ -149,7 +150,7 @@ export function speakWithBrowserSpeechSynthesis(
             (tPrefix === 'fr_ca' && vLang.startsWith('fr'))
           ) {
             utterance.voice = explicit;
-            utterance.lang = explicit.lang; // Synchronize utterance.lang with voice to fix iOS WebKit voice override
+            utterance.lang = explicit.lang;
           }
         }
       }
@@ -158,12 +159,12 @@ export function speakWithBrowserSpeechSynthesis(
         const targetPrefix = 
           currentAppLang === 'fr_ca' ? 'fr_ca' :
           targetLang.substring(0, 2);
-        const bestVoice = getBestSystemVoice(targetPrefix, options?.voicePersona || 'amy');
+        const bestVoice = getBestSystemVoice(targetPrefix, options?.voicePersona || 'system');
         if (bestVoice) {
           utterance.voice = bestVoice;
           utterance.lang = bestVoice.lang;
         } else if (targetPrefix === 'en' && voices.length > 0) {
-          const fallbackVoice = getBestSystemVoice('en', options?.voicePersona || 'amy') || voices[0];
+          const fallbackVoice = getBestSystemVoice('en', options?.voicePersona || 'system') || voices[0];
           if (fallbackVoice) {
             utterance.voice = fallbackVoice;
             utterance.lang = fallbackVoice.lang;
@@ -207,23 +208,23 @@ export function speakWithBrowserSpeechSynthesis(
 
       utterance.onerror = (err) => {
         const errorType = (err as any)?.error;
-        if (
-          (utterance as any).__beeyouCancelled ||
-          errorType === 'interrupted' ||
-          errorType === 'canceled'
-        ) {
+        if ((utterance as any).__beeyouCancelled) {
           cleanup(false);
           return;
         }
 
-        if (utterance.voice && !finished) {
+        // Chromium cancel race protection: if cancelled / interrupted without intentional user cancel,
+        // retry once cleanly after a brief tick
+        if ((errorType === 'interrupted' || errorType === 'canceled') && !finished) {
           try {
-            const fallbackUtterance = new SpeechSynthesisUtterance(formattedText);
-            fallbackUtterance.lang = targetLang;
-            fallbackUtterance.pitch = utterance.pitch;
-            fallbackUtterance.rate = utterance.rate;
-            activeUtterancesSet.add(fallbackUtterance);
-            fallbackUtterance.onstart = () => {
+            const retryUtterance = new SpeechSynthesisUtterance(formattedText);
+            retryUtterance.lang = utterance.lang;
+            retryUtterance.pitch = utterance.pitch;
+            retryUtterance.rate = utterance.rate;
+            if (utterance.voice) retryUtterance.voice = utterance.voice;
+            activeUtterancesSet.add(retryUtterance);
+            activeUtterance = retryUtterance;
+            retryUtterance.onstart = () => {
               started = true;
               if (startWatchdogTimer) {
                 clearTimeout(startWatchdogTimer);
@@ -232,15 +233,20 @@ export function speakWithBrowserSpeechSynthesis(
               onStateChange?.(true, formattedText);
               options?.onAudibleStart?.();
             };
-            fallbackUtterance.onend = () => {
-              activeUtterancesSet.delete(fallbackUtterance);
+            retryUtterance.onend = () => {
+              activeUtterancesSet.delete(retryUtterance);
               cleanup(true);
             };
-            fallbackUtterance.onerror = () => {
-              activeUtterancesSet.delete(fallbackUtterance);
+            retryUtterance.onerror = () => {
+              activeUtterancesSet.delete(retryUtterance);
               cleanup(false);
             };
-            window.speechSynthesis.speak(fallbackUtterance);
+            setTimeout(() => {
+              if (!finished && !(retryUtterance as any).__beeyouCancelled) {
+                if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+                window.speechSynthesis.speak(retryUtterance);
+              }
+            }, 35);
             return;
           } catch {}
         }
@@ -265,11 +271,15 @@ export function speakWithBrowserSpeechSynthesis(
         }
       }, approxDurationMs);
 
-      // Safe dispatch: ensure cancel has flushed before speaking
+      // Safe dispatch: ensure cancel has flushed through Chromium's IPC before speaking
       if (pendingSpeakTimeout) {
         clearTimeout(pendingSpeakTimeout);
         pendingSpeakTimeout = null;
       }
+
+      const timeSinceCancel = Date.now() - lastCancelTimestamp;
+      const minDelay = 35;
+      const dispatchDelay = Math.max(10, minDelay - timeSinceCancel);
 
       const dispatchSpeech = () => {
         if (finished || (utterance as any).__beeyouCancelled) {
@@ -281,13 +291,18 @@ export function speakWithBrowserSpeechSynthesis(
             window.speechSynthesis.resume();
           }
           window.speechSynthesis.speak(utterance);
+          setTimeout(() => {
+            if (!started && !finished && window.speechSynthesis.paused) {
+              window.speechSynthesis.resume();
+            }
+          }, 40);
         } catch (err) {
           console.error('[AAC Speech] Speech dispatch error:', err);
           cleanup(false);
         }
       };
 
-      dispatchSpeech();
+      pendingSpeakTimeout = setTimeout(dispatchSpeech, dispatchDelay);
     } catch (e) {
       console.error('[AAC Speech] SpeechSynthesis error:', e);
       onStateChange?.(false, null);

@@ -280,11 +280,11 @@ async function getPiperModule(): Promise<typeof import('@mintplex-labs/piper-tts
  */
 export function resolvePiperVoiceId(personaId?: string, lang: string = 'en'): string {
   const normLang = (lang || 'en').toLowerCase().trim();
-  let normPersona = (personaId || '').toLowerCase().trim();
+  const normPersona = (personaId || '').toLowerCase().trim();
 
-  // If system persona or unspecified, resolve to the default Piper persona for the language (e.g. 'amy' for English)
+  // The default system voice never uses Piper (system native voice only)
   if (!normPersona || normPersona === 'system') {
-    normPersona = getDefaultVoicePersonaForLanguage(normLang);
+    return '';
   }
 
   // Explicit check for languages with NO Piper models (e.g. Japanese, Korean)
@@ -293,14 +293,12 @@ export function resolvePiperVoiceId(personaId?: string, lang: string = 'en'): st
   }
 
   // If persona explicitly has no Piper voice (e.g. Japanese, Korean personas)
-  if (normPersona && normPersona !== 'system') {
-    const persona = getVoicePersonaById(normPersona);
-    if (persona && (persona.language === 'ja' || persona.language === 'ko' || (persona.piperVoice === '' && persona.category !== 'system'))) {
-      return '';
-    }
-    if (persona && persona.piperVoice) {
-      return persona.piperVoice;
-    }
+  const persona = getVoicePersonaById(normPersona);
+  if (persona && (persona.language === 'ja' || persona.language === 'ko' || persona.piperVoice === '' || persona.category === 'system')) {
+    return '';
+  }
+  if (persona && persona.piperVoice) {
+    return persona.piperVoice;
   }
 
   // If specific persona is in PIPER_VOICE_MAP

@@ -1,7 +1,7 @@
 import { playChime } from './chimes';
 import { Capacitor } from '@capacitor/core';
 import { getAudioContext, enableSilentModePlayback, unlockAudioHardwareNode } from './context';
-import { getVoicePersonaById, getDefaultVoicePersonaForLanguage } from '../../data/voicePersonasData';
+import { getVoicePersonaById } from '../../data/voicePersonasData';
 import { getLanguage } from '../../services/translator';
 import {
   synthesizeWithPiper,
@@ -198,14 +198,6 @@ export async function speakText(
   const calibratedPitch = Math.max(0.5, Math.min(1.85, userBasePitch * profile.pitch));
   const calibratedRate = Math.max(0.55, Math.min(1.6, userBaseRate * profile.rate));
 
-  const voiceToStream = selectedPersonaId === 'system' ? getDefaultVoicePersonaForLanguage(normalizedLang) : selectedPersonaId;
-  const isConstructedSentence = Boolean(
-    options?.sentenceWords && options.sentenceWords.length > 1
-  );
-  const isMultiWord = Boolean(
-    isConstructedSentence || formattedText.trim().split(/\s+/).length > 1
-  );
-
   const tVoiceResolved = performance.now();
   const voiceResolutionMs = Math.round(tVoiceResolved - tHandlerStart);
 
@@ -263,6 +255,10 @@ export async function speakText(
         reportSys();
         return;
       }
+      if (speechId === latestSpeechRequestId) {
+        playChime('speak');
+      }
+      return;
     }
 
     // 1b. Fast instant preview for neural personas using pre-rendered local audio
@@ -289,18 +285,17 @@ export async function speakText(
       }
     }
 
-    // 1c. On-device Piper neural preview
-    const effectivePreviewPersona = (selectedPersonaId === 'system' || !selectedPersonaId) ? voiceToStream : selectedPersonaId;
-    const piperVoiceId = resolvePiperVoiceId(effectivePreviewPersona, normalizedLang);
+    // 1c. On-device Piper neural preview for premium neural personas
+    const piperVoiceId = resolvePiperVoiceId(selectedPersonaId, normalizedLang);
     if (piperVoiceId) {
       try {
-        const piperBuf = await synthesizeWithPiper(formattedText, effectivePreviewPersona, normalizedLang, {
+        const piperBuf = await synthesizeWithPiper(formattedText, selectedPersonaId, normalizedLang, {
           timeoutMs: 3500,
           isCancelled: () => speechId !== latestSpeechRequestId,
         });
         if (speechId !== latestSpeechRequestId) return;
         if (piperBuf && isAudioPayload(piperBuf)) {
-          const previewKey = `preview_piper_${effectivePreviewPersona}_${normalizedLang}`;
+          const previewKey = `preview_piper_${selectedPersonaId}_${normalizedLang}`;
           const { onnxInferenceMs, phonemizeMs } = getLastPiperTimings();
           const played = await playAudioUrl(piperBuf, formattedText, calibratedRate, speechId, undefined, previewKey, (t) => {
             recordReport('piper', false, 0, phonemizeMs, onnxInferenceMs, t.audioDecodeMs, t.playbackSchedulingMs);
@@ -321,150 +316,63 @@ export async function speakText(
 
   cancelBackgroundPrewarming(formattedText);
 
-  const cacheKey = getTtsCacheKey(voiceToStream, normalizedLang, formattedText);
-  const streamUrl = getTtsStreamUrl(voiceToStream, normalizedLang, formattedText);
-
-  const effectivePersona = (selectedPersonaId === 'system' || !selectedPersonaId) ? voiceToStream : selectedPersonaId;
-  const piperVoiceId = resolvePiperVoiceId(effectivePersona, normalizedLang);
-
-  // 2. Direct Whole-Sentence Native Vocalization for Multi-Word Sentences
-  if (isMultiWord) {
-    // 2a. Fast Local Cache Lookup (L1 RAM + L2 CacheStorage) - 0ms Instant Playback
-    const localCached = await getLocalCacheOnly(streamUrl, cacheKey);
-    if (speechId !== latestSpeechRequestId) return;
-    if (localCached && isAudioPayload(localCached.buffer)) {
-      console.log(`[AAC Speech] Playing multi-word sentence via local cache (${selectedPersonaId})`);
-      const played = await playAudioUrl(localCached.buffer, formattedText, calibratedRate, speechId, undefined, cacheKey, (t) => {
-        recordReport('local_cache', true, 0, 0, 0, t.audioDecodeMs, t.playbackSchedulingMs);
-      });
-      if (played || speechId !== latestSpeechRequestId) return;
-    }
-
-    // 2b. Priority for System Persona on platforms with working browser speech (Desktop/iOS):
-    if ((selectedPersonaId === 'system' || !piperVoiceId) && !(Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android')) {
-      let sysReported = false;
-      const reportSys = () => {
-        if (sysReported) return;
-        sysReported = true;
-        recordReport('system_speech', false, 0, 0, 0, 0, 0);
-      };
-      const systemSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
-        ...options,
-        voicePersona: selectedPersonaId,
-        pitch: calibratedPitch,
-        rate: calibratedRate,
-        force: options?.force,
-        onAudibleStart: reportSys,
-      }, notifySpeechState);
-      if (systemSuccess || speechId !== latestSpeechRequestId) {
-        reportSys();
-        return;
-      }
-    }
-
-    // 2c. Piper On-Device Neural Synthesis
-    if (piperVoiceId) {
-      notifySpeechPreparing(true, formattedText);
-      try {
-        const piperBuf = await synthesizeWithPiper(formattedText, effectivePersona, normalizedLang, {
-          timeoutMs: 15000,
-          isCancelled: () => speechId !== latestSpeechRequestId,
-        });
-        notifySpeechPreparing(false, null);
-        if (speechId !== latestSpeechRequestId) return;
-        if (piperBuf && isAudioPayload(piperBuf)) {
-          console.log(`[AAC Speech] Playing multi-word sentence via Piper on-device neural engine (${effectivePersona})`);
-          cachePiperAudio(effectivePersona, normalizedLang, formattedText, piperBuf);
-
-          const { onnxInferenceMs, phonemizeMs } = getLastPiperTimings();
-          const played = await playAudioUrl(piperBuf, formattedText, calibratedRate, speechId, undefined, cacheKey, (t) => {
-            recordReport('piper', false, 0, phonemizeMs, onnxInferenceMs, t.audioDecodeMs, t.playbackSchedulingMs);
-          });
-          if (played || speechId !== latestSpeechRequestId) return;
-        }
-      } catch (piperErr) {
-        notifySpeechPreparing(false, null);
-        console.warn('[AAC Speech] Piper sentence synthesis error:', piperErr);
-      }
-
-      // STRICT ZERO FALLBACK: For neural personas with Piper voice, do not degrade to robotic or stitched voices
-      if (speechId === latestSpeechRequestId) {
-        playChime('speak');
-      }
-      return;
-    }
-
-    // Priority 3: Offline pre-recorded word stitching emergency fallback (only for non-Piper languages)
-    try {
-      const stitchedWav = await synthesizeOfflineSentence(formattedText, voiceToStream, options?.sentenceWords);
-      if (speechId !== latestSpeechRequestId) return;
-      if (stitchedWav && isAudioPayload(stitchedWav)) {
-        console.log(`[AAC Speech] Playing multi-word sentence via stitched offline recordings (${voiceToStream})`);
-        const played = await playAudioUrl(stitchedWav, formattedText, calibratedRate, speechId);
-        if (played || speechId !== latestSpeechRequestId) return;
-      }
-    } catch (stitchErr) {
-      console.warn('[AAC Speech] Offline sentence stitching error:', stitchErr);
-    }
-
-    // Final fallback: non-intrusive speak chime if all synthesis mechanisms failed
-    if (speechId === latestSpeechRequestId) {
-      playChime('speak');
-    }
-    return;
-  }
-
-  // 3. Single Word Vocalization
-  const effectiveSinglePersona = (selectedPersonaId === 'system' || !selectedPersonaId) ? voiceToStream : selectedPersonaId;
-  const piperVoiceIdSingle = resolvePiperVoiceId(effectiveSinglePersona, normalizedLang);
-
-  // 3a. Fast Local Cache Lookup (L1 RAM + L2 CacheStorage) - 0ms Instant Playback
-  const localCachedSingle = await getLocalCacheOnly(streamUrl, cacheKey);
-  if (speechId !== latestSpeechRequestId) return;
-  if (localCachedSingle && isAudioPayload(localCachedSingle.buffer)) {
-    console.log(`[AAC Speech] Playing single word via local cache (${selectedPersonaId})`);
-    const played = await playAudioUrl(localCachedSingle.buffer, formattedText, calibratedRate, speechId, undefined, cacheKey, (t) => {
-      recordReport('local_cache', true, 0, 0, 0, t.audioDecodeMs, t.playbackSchedulingMs);
-    });
-    if (played || speechId !== latestSpeechRequestId) return;
-  }
-
-  // 3b. Priority for System Persona on platforms with working browser speech (Desktop/iOS):
-  if ((selectedPersonaId === 'system' || !piperVoiceIdSingle) && !(Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android')) {
+  // 2. DEFAULT FREE SYSTEM VOICE (Always uses device native Web Speech API - Never Piper)
+  if (selectedPersonaId === 'system') {
     let sysReported = false;
     const reportSys = () => {
       if (sysReported) return;
       sysReported = true;
       recordReport('system_speech', false, 0, 0, 0, 0, 0);
     };
-    const singleSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
+    const systemSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
       ...options,
-      voicePersona: selectedPersonaId,
+      voicePersona: 'system',
       pitch: calibratedPitch,
       rate: calibratedRate,
       force: options?.force,
       onAudibleStart: reportSys,
     }, notifySpeechState);
-    if (singleSuccess || speechId !== latestSpeechRequestId) {
+    if (systemSuccess || speechId !== latestSpeechRequestId) {
       reportSys();
       return;
     }
+    // If native speech fails or is unavailable on this device, chime safely (never Piper)
+    if (speechId === latestSpeechRequestId) {
+      playChime('speak');
+    }
+    return;
   }
 
-  // 3c. Piper On-Device Neural Synthesis for Single Word
-  if (piperVoiceIdSingle) {
+  // 3. PREMIUM NEURAL PERSONAS (BeeYou Plus only - Piper on-device neural synthesis)
+  const piperVoiceId = resolvePiperVoiceId(selectedPersonaId, normalizedLang);
+  const cacheKey = getTtsCacheKey(selectedPersonaId, normalizedLang, formattedText);
+  const streamUrl = getTtsStreamUrl(selectedPersonaId, normalizedLang, formattedText);
+
+  // 3a. Fast Local Cache Lookup (L1 RAM + L2 CacheStorage) - 0ms Instant Playback
+  const localCached = await getLocalCacheOnly(streamUrl, cacheKey);
+  if (speechId !== latestSpeechRequestId) return;
+  if (localCached && isAudioPayload(localCached.buffer)) {
+    console.log(`[AAC Speech] Playing via local cache (${selectedPersonaId})`);
+    const played = await playAudioUrl(localCached.buffer, formattedText, calibratedRate, speechId, undefined, cacheKey, (t) => {
+      recordReport('local_cache', true, 0, 0, 0, t.audioDecodeMs, t.playbackSchedulingMs);
+    });
+    if (played || speechId !== latestSpeechRequestId) return;
+  }
+
+  // 3b. Piper On-Device Neural Synthesis
+  if (piperVoiceId) {
     notifySpeechPreparing(true, formattedText);
     try {
-      const piperBuf = await synthesizeWithPiper(formattedText, effectiveSinglePersona, normalizedLang, {
+      const piperBuf = await synthesizeWithPiper(formattedText, selectedPersonaId, normalizedLang, {
         timeoutMs: 15000,
         isCancelled: () => speechId !== latestSpeechRequestId,
       });
       notifySpeechPreparing(false, null);
       if (speechId !== latestSpeechRequestId) return;
       if (piperBuf && isAudioPayload(piperBuf)) {
-        console.log(`[AAC Speech] Playing single word via Piper neural synthesis (${effectiveSinglePersona})`);
+        console.log(`[AAC Speech] Playing via Piper neural engine (${selectedPersonaId})`);
+        cachePiperAudio(selectedPersonaId, normalizedLang, formattedText, piperBuf);
         const { onnxInferenceMs, phonemizeMs } = getLastPiperTimings();
-        cachePiperAudio(effectiveSinglePersona, normalizedLang, formattedText, piperBuf);
         const played = await playAudioUrl(piperBuf, formattedText, calibratedRate, speechId, undefined, cacheKey, (t) => {
           recordReport('piper', false, 0, phonemizeMs, onnxInferenceMs, t.audioDecodeMs, t.playbackSchedulingMs);
         });
@@ -472,7 +380,7 @@ export async function speakText(
       }
     } catch (piperErr) {
       notifySpeechPreparing(false, null);
-      console.warn('[AAC Speech] Piper word synthesis error:', piperErr);
+      console.warn('[AAC Speech] Piper synthesis error:', piperErr);
     }
 
     // STRICT ZERO FALLBACK: For neural personas with Piper voice, do not degrade to robotic speech

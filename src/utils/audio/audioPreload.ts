@@ -84,12 +84,17 @@ export async function prewarmCoreAudioVocabulary(persona: string = 'system', lan
   const personaObj = getVoicePersonaById(persona);
   const selectedPersonaId = personaObj.id;
 
+  // System voice uses device native speech API: zero Piper downloads, caching, or prewarming
+  if (selectedPersonaId === 'system') {
+    return;
+  }
+
   const normalizedLang =
     (lang === 'fr_ca' || lang === 'fr-ca') ? 'fr_ca' :
     (lang === 'zh' || lang.startsWith('zh')) ? 'zh' :
     lang.substring(0, 2);
 
-  const voiceToUse = selectedPersonaId === 'system' ? getDefaultVoicePersonaForLanguage(normalizedLang) : selectedPersonaId;
+  const voiceToUse = selectedPersonaId;
   const throttleKey = `${voiceToUse}_${normalizedLang}`;
   const now = Date.now();
   if (prewarmThrottleMap.has(throttleKey) && now - prewarmThrottleMap.get(throttleKey)! < 60000) {
@@ -192,13 +197,15 @@ export function prewarmPhrases(phrases: string[], persona: string = 'system', la
   if (typeof window === 'undefined' || !phrases || phrases.length === 0) return;
   const personaObj = getVoicePersonaById(persona);
 
+  // System voice uses device native speech API: zero Piper prewarming
+  if (personaObj.id === 'system') return;
+
   const normalizedLang =
     (lang === 'fr_ca' || lang === 'fr-ca') ? 'fr_ca' :
     (lang === 'zh' || lang.startsWith('zh')) ? 'zh' :
     lang.substring(0, 2);
 
-  const defaultVoice = getDefaultVoicePersonaForLanguage(normalizedLang);
-  const voiceToUse = (personaObj.id === 'system' || !personaObj.piperVoice) ? defaultVoice : personaObj.id;
+  const voiceToUse = personaObj.id;
 
   // If this persona/language does not use Piper (e.g. Japanese, Korean), skip
   const piperVoiceId = resolvePiperVoiceId(voiceToUse, normalizedLang);

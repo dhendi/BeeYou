@@ -69,6 +69,7 @@ export function useSpeechEngine({ settings, isPremium, onLanguageChanged }: UseS
 
     const isEntitled = Boolean(isPremium || isDeviceEntitledToPremiumVoices());
     const persona = (!isEntitled) ? 'system' : (settings.voicePersona || 'system');
+    if (persona === 'system') return;
     preloadPiperVoice(persona, settings.language || 'en').catch(() => {});
     prewarmCoreAudioVocabulary(persona, settings.language || 'en');
   }, [settings.voicePersona, settings.language, isPremium, settings.features?.aacCommunication, settings.features?.aac]);

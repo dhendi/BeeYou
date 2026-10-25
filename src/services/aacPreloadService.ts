@@ -65,25 +65,25 @@ const progressListenersMap = new Map<string, Set<PreloadProgressCallback>>();
 
 function getStorageKey(personaId: string, lang: string): string {
   const normLang = (lang === 'fr_ca' || lang === 'fr-ca') ? 'fr_ca' : (lang === 'zh' || lang.startsWith('zh')) ? 'zh' : lang.substring(0, 2);
-  const defaultVoice = getDefaultVoicePersonaForLanguage(normLang);
-  const normVoice = (personaId === 'system' ? defaultVoice : personaId).toLowerCase();
+  const normVoice = personaId.toLowerCase();
   return `beeyou_vp_${normVoice}_${normLang}_${TTS_GENERATION_VERSION}`;
 }
 
 /**
  * Checks whether speech tiles for this voice persona and language are pre-cached and ready for instant playback.
  */
-export function isVoicePackLoaded(personaId: string = 'amy', lang: string = 'en'): boolean {
+export function isVoicePackLoaded(personaId: string = 'system', lang: string = 'en'): boolean {
   if (typeof window === 'undefined') return true;
+  // The default system voice uses device built-in speech engine: zero downloads, always ready
+  if (personaId === 'system') return true;
+
   const normLang = (lang === 'fr_ca' || lang === 'fr-ca') ? 'fr_ca' : (lang === 'zh' || lang.startsWith('zh')) ? 'zh' : lang.substring(0, 2);
-  const defaultVoice = getDefaultVoicePersonaForLanguage(normLang);
-  const effectiveVoice = personaId === 'system' ? defaultVoice : personaId;
-  const personaObj = getVoicePersonaById(effectiveVoice);
+  const personaObj = getVoicePersonaById(personaId);
   if (!personaObj.piperVoice) return true;
   try {
-    const key = getStorageKey(personaId, lang);
+    const key = getStorageKey(personaId, normLang);
     const vpReady = localStorage.getItem(key) === 'ready';
-    const piperReady = isPiperVoiceReadySync(effectiveVoice, lang);
+    const piperReady = isPiperVoiceReadySync(personaId, normLang);
     return vpReady && piperReady;
   } catch {
     return false;
@@ -94,9 +94,10 @@ export function isVoicePackLoaded(personaId: string = 'amy', lang: string = 'en'
  * Marks voice pack as ready in local storage.
  */
 export function markVoicePackLoaded(personaId: string = 'amy', lang: string = 'en'): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || personaId === 'system') return;
+  const normLang = (lang === 'fr_ca' || lang === 'fr-ca') ? 'fr_ca' : (lang === 'zh' || lang.startsWith('zh')) ? 'zh' : lang.substring(0, 2);
   try {
-    const key = getStorageKey(personaId, lang);
+    const key = getStorageKey(personaId, normLang);
     localStorage.setItem(key, 'ready');
   } catch {}
 }
@@ -113,14 +114,21 @@ export async function preloadVoicePack(
 ): Promise<void> {
   if (typeof window === 'undefined') return;
 
+  // The default system voice uses device built-in speech engine: NEVER download Piper models or voice packs
+  if (personaId === 'system') {
+    return;
+  }
+
   const normalizedLang =
     (lang === 'fr_ca' || lang === 'fr-ca') ? 'fr_ca' :
     (lang === 'zh' || lang.startsWith('zh')) ? 'zh' :
     lang.substring(0, 2);
 
-  const defaultVoice = getDefaultVoicePersonaForLanguage(normalizedLang);
   const personaObj = getVoicePersonaById(personaId);
-  const voiceToUse = (personaId === 'system' || !personaObj.piperVoice) ? defaultVoice : personaObj.id;
+  if (!personaObj.piperVoice) {
+    return;
+  }
+  const voiceToUse = personaObj.id;
 
   const operationKey = `${voiceToUse}_${normalizedLang}`;
 
@@ -217,9 +225,6 @@ export async function preloadVoicePack(
     if (effectiveSignal.aborted) return;
 
     markVoicePackLoaded(personaId, normalizedLang);
-    if (personaId === 'system') {
-      markVoicePackLoaded(defaultVoice, normalizedLang);
-    }
     dispatchProgress({
       loaded: 100,
       total: 100,
@@ -244,7 +249,8 @@ export async function preloadVoicePack(
  * Cancels any active preload operation for this voice and language.
  */
 export function abortVoicePackPreload(personaId: string = 'amy', lang: string = 'en'): void {
-  const normVoice = (personaId === 'system' ? 'amy' : personaId).toLowerCase();
+  if (personaId === 'system') return;
+  const normVoice = personaId.toLowerCase();
   const normLang = (lang === 'fr_ca' || lang === 'fr-ca') ? 'fr_ca' : (lang === 'zh' || lang.startsWith('zh')) ? 'zh' : lang.substring(0, 2);
   const key = `${normVoice}_${normLang}`;
   if (activePreloadAbortControllers.has(key)) {

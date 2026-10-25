@@ -168,8 +168,9 @@ export const AACView: React.FC = () => {
   const isEntitled = Boolean(isPremium || isDeviceEntitledToPremiumVoices());
   const effectivePersona = !isEntitled ? 'system' : (settings?.voicePersona || 'system');
 
-  // Pre-warm high-frequency core communication vocabulary for 0ms offline audio playback
+  // Pre-warm high-frequency core communication vocabulary for 0ms offline audio playback (Plus personas only)
   useEffect(() => {
+    if (effectivePersona === 'system') return;
     const l = settings?.language || 'en';
     preloadPiperVoice(effectivePersona, l).catch(() => {});
     if (!isVoicePackLoaded(effectivePersona, l)) {
