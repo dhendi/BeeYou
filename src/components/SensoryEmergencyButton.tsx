@@ -10,9 +10,9 @@ interface SensoryEmergencyButtonProps {
 export const SensoryEmergencyButton: React.FC<SensoryEmergencyButtonProps> = ({
   className = '',
 }) => {
-  const { activateSafeMode, isSafeModeActive, enabledFeatures } = useApp();
+  const { activateSafeMode, isSafeModeActive, showEmergencyModal, enabledFeatures } = useApp();
 
-  if (isSafeModeActive || enabledFeatures?.emergencyAlertSOS !== true) return null;
+  if (isSafeModeActive || showEmergencyModal || enabledFeatures?.emergencyAlertSOS !== true) return null;
 
   return (
     <div

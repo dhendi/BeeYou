@@ -111,6 +111,8 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
   const activateSafeMode = () => {
     const timestamp = new Date().toISOString();
     setIsSafeModeActive(true);
+    setShowEmergencyModal(true);
+    setEmergencyModeState((prev) => ({ ...prev, isActive: true, activatedAt: timestamp }));
     try {
       localStorage.setItem('beeyou_safe_mode_active', 'true');
     } catch {}
@@ -126,6 +128,8 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
 
   const deactivateSafeMode = () => {
     setIsSafeModeActive(false);
+    setShowEmergencyModal(false);
+    setEmergencyModeState((prev) => ({ ...prev, isActive: false }));
     try {
       localStorage.removeItem('beeyou_safe_mode_active');
     } catch {}
@@ -133,14 +137,30 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
   };
 
   const activateEmergencyMode = () => {
-    setEmergencyModeState((prev) => ({ ...prev, isActive: true, activatedAt: new Date().toISOString() }));
+    const timestamp = new Date().toISOString();
+    setEmergencyModeState((prev) => ({ ...prev, isActive: true, activatedAt: timestamp }));
     setShowEmergencyModal(true);
+    setIsSafeModeActive(true);
+    try {
+      localStorage.setItem('beeyou_safe_mode_active', 'true');
+    } catch {}
     if (soundEffects) playChime('clear');
+    sendEmergencySafeModeEvent({
+      childName: childName || 'Child',
+      activatedAt: timestamp,
+      reason: 'Sensory Emergency Mode Activated',
+    }).catch((err) => {
+      console.warn('Failed to send silent emergency mode event:', err);
+    });
   };
 
   const deactivateEmergencyMode = () => {
     setEmergencyModeState((prev) => ({ ...prev, isActive: false }));
     setShowEmergencyModal(false);
+    setIsSafeModeActive(false);
+    try {
+      localStorage.removeItem('beeyou_safe_mode_active');
+    } catch {}
   };
 
   // 2. 5-Point Scale

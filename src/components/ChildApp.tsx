@@ -254,10 +254,16 @@ const ChildAppContent: React.FC = () => {
     }
   }, [settings.textSize, settings.dyslexiaFont, settings.highContrast]);
 
-  if (isSafeModeActive) {
+  if (isSafeModeActive || showEmergencyModal) {
     return (
-      <div className="h-[100dvh] max-h-[100dvh] w-full bg-black overflow-hidden relative select-none touch-none">
+      <div className="h-[100dvh] max-h-[100dvh] w-full bg-gray-950 overflow-hidden relative select-none">
         <SensorySafeModeOverlay />
+        {showCaregiverAlertModal && (
+          <CaregiverAlertModal
+            isOpen={showCaregiverAlertModal}
+            onClose={() => setShowCaregiverAlertModal(false)}
+          />
+        )}
       </div>
     );
   }
