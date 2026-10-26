@@ -131,6 +131,7 @@ export function useAppProfileSettings({
             ? {
                 ...p,
                 name: updated.name?.trim() || p.name || 'Profile 1',
+                avatarEmoji: updated.avatarEmoji || p.avatarEmoji || '🐝',
                 profileData: updated,
               }
             : p

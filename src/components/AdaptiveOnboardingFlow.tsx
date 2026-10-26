@@ -49,6 +49,7 @@ import {
   ConnectHeartSticker,
 } from './icons/JournalStickers';
 import { AacVoiceLoadingScreen } from './common/AacVoiceLoadingScreen';
+import { getProfileSnapshot, saveProfileSnapshot } from '../context/profileSnapshotManager';
 
 interface AdaptiveOnboardingFlowProps {
   isOpen: boolean;
@@ -79,7 +80,16 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
     startFreeTrial,
     setSubscriptionTier,
     setShowEmailVerificationModal,
+    isPremium,
+    activeProfileId,
+    savedProfiles,
   } = useApp();
+
+  const PROFILE_EMOJIS = ['🐝', '🐢', '🦖', '🚀', '🦄', '🦁', '🌟', '🎨'];
+  const [selectedEmoji, setSelectedEmoji] = useState<string>(() => {
+    const activeProf = savedProfiles?.find((p) => p.id === activeProfileId);
+    return activeProf?.avatarEmoji || (childProfile as any).avatarEmoji || '🐝';
+  });
 
   const ONBOARDING_STEP_KEY = 'beeyou_onboarding_current_step';
   const ONBOARDING_NAME_KEY = 'beeyou_onboarding_name';
@@ -148,7 +158,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
       const saved = sessionStorage.getItem(ONBOARDING_NAME_KEY);
       if (saved !== null && saved !== undefined && saved !== '') return saved;
     } catch {}
-    if (childProfile.name && !['Leo','Alex','Jordan','Sarah (Mom)','Mom'].includes(childProfile.name)) return childProfile.name;
+    if (childProfile.name) return childProfile.name;
     return '';
   });
 
@@ -167,13 +177,24 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
       if (!saved) {
         setStep(1);
         setSelectedPersona(userPersona || 'child');
-        if (childProfile.name && !['Leo','Alex','Jordan','Sarah (Mom)','Mom'].includes(childProfile.name)) {
+        const activeProf = savedProfiles?.find((p) => p.id === activeProfileId);
+        setSelectedEmoji(activeProf?.avatarEmoji || (childProfile as any).avatarEmoji || '🐝');
+        if (childProfile.name) {
           setName(childProfile.name);
+        } else {
+          setName('');
         }
+        setFeaturesState({
+          ...getDefaultFeaturesForAge(personaToAgeGroup(userPersona || 'child')),
+          ...enabledFeatures,
+          emergencyAlertSOS: enabledFeatures?.emergencyAlertSOS === true,
+        });
+        const tokens = getPersonaTokens(userPersona || 'child');
+        setSelectedThemeId(tokens.suggestedThemeId);
       }
     }
     prevIsOpenRef.current = isOpen;
-  }, [isOpen, userPersona, childProfile.name]);
+  }, [isOpen, userPersona, childProfile.name, activeProfileId, savedProfiles, enabledFeatures]);
 
   // Step 3 Modular Toolkit Customization State
   const [featuresState, setFeaturesState] = useState<EnabledFeatures>(() => ({
@@ -258,21 +279,28 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
   };
 
   const finalizeOnboarding = (withTrial = false) => {
-    if (withTrial) {
-      startFreeTrial(selectedCycle);
-      // Start with on-device native speech out of the box
-      updateSettings({ voicePersona: 'system' });
-    } else {
-      setSubscriptionTier('basic');
-      updateSettings({ voicePersona: 'system' });
+    if (!isPremium) {
+      if (withTrial) {
+        startFreeTrial(selectedCycle);
+        // Start with on-device native speech out of the box
+        updateSettings({ voicePersona: 'system' });
+      } else {
+        setSubscriptionTier('basic');
+        updateSettings({ voicePersona: 'system' });
+      }
     }
+
+    const finalName = name.trim() || childProfile.name || 'Primary Profile';
+    const mappedAge = personaToAgeGroup(selectedPersona);
 
     // 1. Commit persona & profile to state
     setUserPersona(selectedPersona);
     updateChildProfile({
-      name: name.trim(),
+      name: finalName,
       pronouns: '',
-      ageGroup: personaToAgeGroup(selectedPersona),
+      ageGroup: mappedAge,
+      avatarEmoji: selectedEmoji,
+      onboardingCompleted: true,
     });
 
     // 2. Commit modular features
@@ -283,7 +311,8 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
 
     // 3. Set active theme (Basic only gets default theme)
     const tokens = getPersonaTokens(selectedPersona);
-    setTheme(withTrial ? (selectedThemeId || tokens.suggestedThemeId) : 'theme-classic');
+    const themeToSet = selectedThemeId || tokens.suggestedThemeId;
+    setTheme(isPremium || withTrial ? themeToSet : 'theme-classic');
 
     // 4. Set pairing code
     if (currentPairingCode) {
@@ -301,6 +330,24 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
       sessionStorage.removeItem(ONBOARDING_PAIRING_KEY);
     } catch {}
 
+    // 6. Persist to active profile snapshot immediately
+    if (activeProfileId) {
+      const snap = getProfileSnapshot(activeProfileId);
+      if (snap) {
+        snap.name = finalName;
+        snap.avatarEmoji = selectedEmoji;
+        snap.onboardingCompleted = true;
+        snap.childProfile.name = finalName;
+        snap.childProfile.avatarEmoji = selectedEmoji;
+        snap.childProfile.onboardingCompleted = true;
+        snap.userAgeGroup = mappedAge;
+        snap.enabledFeatures = featuresState;
+        snap.activeThemeId = isPremium || withTrial ? themeToSet : 'theme-classic';
+        saveProfileSnapshot(activeProfileId, snap);
+      }
+    }
+
+    playChime('complete');
     onClose();
   };
 
@@ -350,7 +397,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                 {t('Step')} {step} {t('of')} {totalSteps} • {step === 1 && t('Welcome to BeeYou')}
                 {step === 2 && t('Role & Profile')}
                 {step === 3 && t('Modular Toolkit Customization')}
-                {step === 4 && t('BeeYou Plus & Free Trial')}
+                {step === 4 && (isPremium ? t('Personalize & Complete') : t('BeeYou Plus & Free Trial'))}
               </span>
             </div>
 
@@ -579,6 +626,32 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                   />
                 </div>
               </div>
+
+              {/* Avatar Emoji Selection */}
+              <div className="pt-1 space-y-2">
+                <label className="block text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  {t('Profile Mascot / Avatar Emoji')}
+                </label>
+                <div className="flex items-center gap-2 flex-wrap">
+                  {PROFILE_EMOJIS.map((em) => (
+                    <button
+                      key={em}
+                      type="button"
+                      onClick={() => {
+                        playChime('tap');
+                        setSelectedEmoji(em);
+                      }}
+                      className={`w-11 h-11 rounded-2xl flex items-center justify-center text-xl cursor-pointer transition-all ${
+                        selectedEmoji === em
+                          ? 'bg-amber-300 dark:bg-amber-500/40 ring-3 ring-amber-500 scale-110 shadow-sm'
+                          : 'bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 hover:border-amber-300'
+                      }`}
+                    >
+                      {em}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
 
@@ -718,8 +791,86 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
             </div>
           )}
 
-          {/* ════════════════ STEP 4: SUBSCRIPTION & 15-DAY FREE TRIAL ════════════════ */}
-          {step === 4 && (
+          {/* ════════════════ STEP 4: SUBSCRIPTION OR PROFILE COMPLETE ════════════════ */}
+          {step === 4 && isPremium && (
+            <div className="space-y-4 sm:space-y-5 animate-in fade-in max-w-xl mx-auto w-full my-auto">
+              <div className="text-center space-y-1.5">
+                <div className="flex items-center justify-center gap-2">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-400/30 flex items-center justify-center text-3xl">
+                    {selectedEmoji || '🌟'}
+                  </div>
+                  <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                    {name ? `${name} ${t('is Ready!')}` : t('Profile Ready!')}
+                  </h2>
+                </div>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 font-medium max-w-md mx-auto leading-relaxed">
+                  {t('BeeYou Plus is active! Pick a sensory theme below to personalize this profile.')}
+                </p>
+              </div>
+
+              {/* Theme Picker Grid */}
+              <div className="space-y-2">
+                <label className="block text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  {t('Choose a Sensory Theme')}
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {[
+                    { id: 'theme-turtle', name: 'Wise Turtle', emoji: '🐢', bg: 'bg-emerald-500/20 border-emerald-400' },
+                    { id: 'theme-dino', name: 'Dino Kingdom', emoji: '🦖', bg: 'bg-amber-500/20 border-amber-400' },
+                    { id: 'theme-classic', name: 'Honey Bee', emoji: '🐝', bg: 'bg-yellow-500/20 border-yellow-400' },
+                    { id: 'theme-space', name: 'Space Explorer', emoji: '🚀', bg: 'bg-indigo-500/20 border-indigo-400' },
+                    { id: 'theme-fairy', name: 'Magic Garden', emoji: '🦄', bg: 'bg-pink-500/20 border-pink-400' },
+                    { id: 'theme-sensory-calm', name: 'Calm Sage', emoji: '🌿', bg: 'bg-teal-500/20 border-teal-400' },
+                  ].map((thm) => (
+                    <button
+                      key={thm.id}
+                      type="button"
+                      onClick={() => {
+                        playChime('tap');
+                        setSelectedThemeId(thm.id);
+                      }}
+                      className={`p-3 rounded-2xl border-2 flex items-center gap-2.5 text-left transition cursor-pointer ${
+                        selectedThemeId === thm.id
+                          ? `${thm.bg} ring-2 ring-amber-500 scale-[1.02] shadow-xs`
+                          : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 hover:border-slate-300'
+                      }`}
+                    >
+                      <span className="text-2xl">{thm.emoji}</span>
+                      <div className="min-w-0">
+                        <span className="text-xs font-black text-slate-900 dark:text-white block truncate">
+                          {thm.name}
+                        </span>
+                        <span className="text-[10px] text-slate-500 font-bold block">
+                          {selectedThemeId === thm.id ? t('Selected') : t('Tap to pick')}
+                        </span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Profile Highlights summary */}
+              <div className="py-2.5 px-4 rounded-xl bg-amber-50/80 dark:bg-slate-800/60 border border-amber-200 dark:border-slate-700 flex items-center justify-around gap-2 text-xs font-bold text-slate-700 dark:text-slate-300">
+                <span className="flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 stroke-[2.5]" />
+                  <span>{t('Personalized Routines')}</span>
+                </span>
+                <span className="text-slate-300 dark:text-slate-600">•</span>
+                <span className="flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 stroke-[2.5]" />
+                  <span>{t('Isolated AAC Board')}</span>
+                </span>
+                <span className="text-slate-300 dark:text-slate-600">•</span>
+                <span className="flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 stroke-[2.5]" />
+                  <span>{t('All Voices Unlocked')}</span>
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* ════════════════ STEP 4: SUBSCRIPTION & 15-DAY FREE TRIAL (BASIC USERS) ════════════════ */}
+          {step === 4 && !isPremium && (
             <div className="space-y-3 sm:space-y-3.5 animate-in fade-in max-w-xl mx-auto w-full my-auto">
               <div className="text-center space-y-1">
                 <div className="flex items-center justify-center gap-2">
@@ -912,6 +1063,15 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
               className="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm flex items-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer transition active:scale-95"
             >
               <span>{step === 1 ? t('Get Started') : t('Continue')}</span>
+              <ArrowRight className="w-4 h-4 stroke-3" />
+            </button>
+          ) : isPremium ? (
+            <button
+              type="button"
+              onClick={() => handleComplete(true)}
+              className="w-full sm:w-auto ml-auto px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer transition active:scale-95"
+            >
+              <span>{t('Complete Setup & Open App')}</span>
               <ArrowRight className="w-4 h-4 stroke-3" />
             </button>
           ) : (

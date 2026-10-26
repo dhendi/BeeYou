@@ -583,6 +583,7 @@ export interface ChildProfile {
     waiting: string;
   };
   communicationPreference: string;
+  avatarEmoji?: string;
   activeSticker?: string;
   activeTitle?: string;
   onboardingCompleted?: boolean;

@@ -413,6 +413,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
         skills: gamification.skills,
         habits: gamification.habits,
         socialStories: gamification.socialStories,
+        onboardingCompleted: localStorage.getItem('beeyou_onboarding_completed') === 'true',
       };
     },
     [
@@ -549,6 +550,27 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       // 5. Update active profile ID
       profileSettings.setActiveProfileId(profileId);
 
+      // 6. Check target profile's onboarding status
+      if (targetSnap.onboardingCompleted === false) {
+        try {
+          sessionStorage.removeItem('beeyou_onboarding_current_step');
+          sessionStorage.removeItem('beeyou_onboarding_name');
+          sessionStorage.removeItem('beeyou_onboarding_persona');
+          sessionStorage.removeItem('beeyou_onboarding_pairing');
+          localStorage.setItem('beeyou_onboarding_completed', 'false');
+        } catch {}
+        adaptability.setShowOnboardingModal(true);
+        if (nav.isParentMode) {
+          nav.setIsParentMode(false);
+        }
+        nav.setChildView('home');
+      } else {
+        try {
+          localStorage.setItem('beeyou_onboarding_completed', 'true');
+        } catch {}
+        adaptability.setShowOnboardingModal(false);
+      }
+
       if (profileSettings.settings.soundEffects) {
         playChime('tap');
       }
@@ -564,6 +586,10 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       profileSettings.settings.soundEffects,
       takeCurrentSnapshot,
       applySnapshot,
+      adaptability.setShowOnboardingModal,
+      nav.isParentMode,
+      nav.setIsParentMode,
+      nav.setChildView,
     ]
   );
 
@@ -588,9 +614,10 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
         saveProfileSnapshot(profileSettings.activeProfileId, currentSnap);
       }
 
-      // 2. Create clean default snapshot for new profile
+      // 2. Create clean default snapshot for new profile with onboardingCompleted: false
       const newId = `profile-${Date.now()}`;
       const newSnap = createDefaultProfileSnapshot(newId, cleanName, avatarEmoji);
+      newSnap.onboardingCompleted = false;
       saveProfileSnapshot(newId, newSnap);
 
       // 3. Add to saved profiles list
@@ -606,6 +633,20 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       // 4. Switch to new profile immediately
       applySnapshot(newSnap);
       profileSettings.setActiveProfileId(newId);
+
+      // 5. Trigger fresh onboarding for the new profile
+      try {
+        sessionStorage.removeItem('beeyou_onboarding_current_step');
+        sessionStorage.removeItem('beeyou_onboarding_name');
+        sessionStorage.removeItem('beeyou_onboarding_persona');
+        sessionStorage.removeItem('beeyou_onboarding_pairing');
+        localStorage.setItem('beeyou_onboarding_completed', 'false');
+      } catch {}
+      adaptability.setShowOnboardingModal(true);
+      if (nav.isParentMode) {
+        nav.setIsParentMode(false);
+      }
+      nav.setChildView('home');
 
       if (profileSettings.settings.soundEffects) {
         playChime('star');
@@ -627,6 +668,10 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       profileSettings.settings.soundEffects,
       takeCurrentSnapshot,
       applySnapshot,
+      adaptability.setShowOnboardingModal,
+      nav.isParentMode,
+      nav.setIsParentMode,
+      nav.setChildView,
     ]
   );
 

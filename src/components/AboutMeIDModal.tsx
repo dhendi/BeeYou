@@ -339,6 +339,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
                     if (addChildProfile(newProfileLabel.trim() || `Profile ${savedProfiles.length + 1}`)) {
                       setNewProfileLabel('');
                       setShowNewProfileInput(false);
+                      onClose();
                     }
                   }}
                   className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-black cursor-pointer"

@@ -222,7 +222,7 @@ export const CaregiverProfileManagerCard: React.FC<CaregiverProfileManagerCardPr
               }}
               className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs cursor-pointer shadow-2xs"
             >
-              {t('Create Profile')}
+              {t('Create & Onboard Profile')}
             </button>
             <button
               type="button"
