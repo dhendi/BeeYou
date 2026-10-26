@@ -55,15 +55,10 @@ export const ChildHeader: React.FC<ChildHeaderProps> = ({ previewTheme }) => {
               <BeeMascotSticker className="w-full h-full object-contain" />
             )}
           </button>
-          <div className="flex items-center gap-1.5 min-w-0 shrink-0">
-            <span className="text-sm sm:text-lg font-black text-stone-900 dark:text-stone-100 tracking-tight leading-none shrink-0">
-              BeeYou
+          <div className="flex items-center min-w-0">
+            <span className="text-sm sm:text-lg font-black text-stone-900 dark:text-stone-100 tracking-tight leading-none truncate max-w-[130px] sm:max-w-[220px]">
+              {childProfile.name?.trim() ? `${t('Hello')} ${childProfile.name.trim()}` : t('Hello')}
             </span>
-            {childProfile.name?.trim() && (
-              <span className="hidden md:inline text-xs font-bold text-stone-400 dark:text-stone-500 truncate max-w-[120px]">
-                ({childProfile.name.trim()})
-              </span>
-            )}
           </div>
         </div>
 
