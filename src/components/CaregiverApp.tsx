@@ -78,7 +78,9 @@ const CaregiverAppContent: React.FC = () => {
         <Suspense fallback={
           <div className={`h-screen w-screen ${activeTheme?.palette?.appBg || 'bg-[#FEF9F1]'}`} />
         }>
-        <ParentDashboard />
+        <div className="print:hidden">
+          <ParentDashboard />
+        </div>
         <ConnectCaregiverModal 
           isOpen={showCaregiverModal} 
           onClose={() => setShowCaregiverModal(false)} 

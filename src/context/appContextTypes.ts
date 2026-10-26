@@ -443,13 +443,13 @@ export interface AppContextType {
   showPrintScheduleModal: boolean;
   setShowPrintScheduleModal: (val: boolean) => void;
   printScheduleConfig: {
-    mode: 'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'scrapbook' | 'iep-report';
+    mode: 'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'iep-report';
     routineId?: string;
     pageIndex?: number;
     aacCategory?: string;
   };
   openPrintSchedule: (config?: Partial<{
-    mode: 'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'scrapbook' | 'iep-report';
+    mode: 'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'iep-report';
     routineId?: string;
     pageIndex?: number;
     aacCategory?: string;

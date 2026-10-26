@@ -139,17 +139,15 @@ textarea {
   }
 }
 
-/* Printable Visual Schedules & Scrapbook Styles */
+/* Printable Visual Schedules & AAC Communication Boards */
 @media print {
   @page {
-    size: auto;
-    margin: 6mm;
+    size: portrait;
+    margin: 8mm;
   }
 
   html, 
-  body, 
-  #root,
-  #root > div {
+  body {
     height: auto !important;
     min-height: 0 !important;
     max-height: none !important;
@@ -161,16 +159,40 @@ textarea {
     margin: 0 !important;
   }
 
-  /* Hide app chrome, modals navigation, and everything marked .no-print */
+  #root,
+  #root > div,
+  #root > div > div {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: transparent !important;
+    position: static !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  /* Completely hide all screen-only chrome, headers, footers, navigation, sidebars, and home screens */
   header,
   footer,
   nav,
   aside,
-  .no-print {
+  main:not(.print-modal-main),
+  .no-print,
+  #main-content,
+  #root > div > :not(.print-schedule-root):not(:has(.print-schedule-root)),
+  #root > div > div > :not(.print-schedule-root) {
     display: none !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
   }
 
-  /* Neutralize the modal backdrop container during print so it does not hide or clip the document */
+  /* Neutralize the modal backdrop container during print so it aligns right at the top */
   .print-schedule-root,
   #beeyou-print-modal-backdrop {
     position: static !important;
@@ -185,8 +207,11 @@ textarea {
     height: auto !important;
     min-height: 0 !important;
     max-height: none !important;
+    border: none !important;
+    box-shadow: none !important;
   }
 
+  .print-modal-main,
   .print-schedule-root > main,
   #beeyou-print-modal-backdrop > main {
     background: transparent !important;
@@ -194,42 +219,37 @@ textarea {
     margin: 0 !important;
     overflow: visible !important;
     display: block !important;
+    position: static !important;
     height: auto !important;
     min-height: 0 !important;
     max-height: none !important;
+    border: none !important;
   }
 
-  body * {
-    visibility: hidden;
-  }
-
-  #beeyou-printable-document,
-  #beeyou-printable-document * {
-    visibility: visible !important;
+  /* The actual printable sheet */
+  #beeyou-printable-document {
+    position: static !important;
+    display: block !important;
+    left: auto !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    z-index: auto !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 
-  .no-print,
-  .no-print * {
-    display: none !important;
-    visibility: hidden !important;
-  }
-
-  #beeyou-printable-document {
-    position: relative !important;
-    left: auto !important;
-    top: auto !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    min-height: 0 !important;
-    margin: 0 auto !important;
-    padding: 6mm !important;
-    box-shadow: none !important;
-    border: none !important;
-    background: #ffffff !important;
-    color: #0f172a !important;
-    z-index: 999999 !important;
+  #beeyou-printable-document * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   .print-page-break {

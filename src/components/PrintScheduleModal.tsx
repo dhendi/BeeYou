@@ -9,7 +9,6 @@ import {
   CheckSquare, 
   Scissors, 
   ArrowRight, 
-  BookOpen, 
   Palette, 
   Star, 
   Clock, 
@@ -28,13 +27,6 @@ import {
 } from 'lucide-react';
 import { RoutineStickerIcon } from './icons/JournalStickers';
 import { resolveAacImageUrl } from '../services/symbolService';
-import { 
-  ScrapbookPageData, 
-  SCRAPBOOK_STORAGE_KEY, 
-  DEFAULT_SCRAPBOOK_PAGES, 
-  SCRAPBOOK_THEME_CONFIG,
-  ScrapbookTheme
-} from './StickerScrapbookView';
 import { Routine, VisualScheduleStep } from '../types';
 
 export const PrintScheduleModal: React.FC = () => {
@@ -66,9 +58,9 @@ export const PrintScheduleModal: React.FC = () => {
   const activeLang = settings?.language || getLanguage() || 'en';
   const dateLocale = activeLang === 'en' ? 'en-US' : (activeLang === 'fr_ca' ? 'fr-CA' : activeLang);
 
-  // Active print mode: 'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'scrapbook' | 'iep-report'
-  const [activeMode, setActiveMode] = useState<'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'scrapbook' | 'iep-report'>(
-    printScheduleConfig.mode || 'checklist'
+  // Active print mode: 'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'iep-report'
+  const [activeMode, setActiveMode] = useState<'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'iep-report'>(
+    (printScheduleConfig.mode && (printScheduleConfig.mode as any) !== 'scrapbook') ? printScheduleConfig.mode : 'checklist'
   );
 
   // IEP Report Filters & Customization
@@ -82,7 +74,7 @@ export const PrintScheduleModal: React.FC = () => {
   const [aacLayoutStyle, setAacLayoutStyle] = useState<'grid' | 'cards'>('grid');
 
   useEffect(() => {
-    if (printScheduleConfig.mode) {
+    if (printScheduleConfig.mode && (printScheduleConfig.mode as any) !== 'scrapbook') {
       setActiveMode(printScheduleConfig.mode);
     }
     if (printScheduleConfig.routineId) {
@@ -98,11 +90,6 @@ export const PrintScheduleModal: React.FC = () => {
     if (printScheduleConfig.routineId) return printScheduleConfig.routineId;
     return routines[0]?.id || 'routine-morning';
   });
-
-  // Selected scrapbook page index
-  const [selectedPageIndex, setSelectedPageIndex] = useState<number>(
-    printScheduleConfig.pageIndex ?? 0
-  );
 
   // Color mode: 'color' vs 'bw' (ink saver)
   const [colorMode, setColorMode] = useState<'color' | 'bw'>('color');
@@ -120,20 +107,7 @@ export const PrintScheduleModal: React.FC = () => {
   // Include Holding Board in PECS mode
   const [includeHolderBoard, setIncludeHolderBoard] = useState<boolean>(true);
 
-  // Load scrapbook pages
-  const [scrapbookPages, setScrapbookPages] = useState<ScrapbookPageData[]>(() => {
-    try {
-      const saved = localStorage.getItem(SCRAPBOOK_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {}
-    return DEFAULT_SCRAPBOOK_PAGES;
-  });
-
   const selectedRoutine = routines.find((r) => r.id === selectedRoutineId) || routines[0];
-  const activeScrapbookPage = scrapbookPages[selectedPageIndex] || scrapbookPages[0];
 
   const printableRef = useRef<HTMLDivElement>(null);
 
@@ -224,12 +198,11 @@ export const PrintScheduleModal: React.FC = () => {
   };
 
   const childName = childProfile.name?.trim() || t('Child');
-  const theme = SCRAPBOOK_THEME_CONFIG[activeScrapbookPage?.theme || 'bedroom'] || SCRAPBOOK_THEME_CONFIG.bedroom;
 
   return (
     <div 
       id="beeyou-print-modal-backdrop"
-      className="print-schedule-root fixed inset-0 z-[200] bg-slate-900/70 backdrop-blur-md flex flex-col justify-between overflow-hidden animate-in fade-in duration-200"
+      className="print-schedule-root fixed inset-0 z-[200] bg-slate-900/70 backdrop-blur-md flex flex-col justify-between overflow-hidden animate-in fade-in duration-200 print:static print:inset-auto print:bg-transparent print:p-0 print:m-0 print:h-auto print:overflow-visible print:block print:border-none print:shadow-none"
     >
       {/* TOP CONTROLS & SETTINGS TOOLBAR (Hidden during physical print) */}
       <header className="no-print bg-white border-b border-stone-200 shadow-sm p-3 sm:p-4 shrink-0 z-10 flex flex-col gap-2.5 sm:gap-3">
@@ -243,7 +216,7 @@ export const PrintScheduleModal: React.FC = () => {
                 {t('Print & Export Visual Schedules')}
               </h2>
               <p className="text-xs text-stone-500 font-medium hidden sm:block truncate">
-                {t('Physical schedules, PECS cards & scrapbook posters for home, school, or fridge!')}
+                {t('Physical visual schedules, PECS cards, AAC communication books & IEP reports for home, school, or fridge!')}
               </p>
             </div>
           </div>
@@ -367,22 +340,6 @@ export const PrintScheduleModal: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                setActiveMode('scrapbook');
-                playChime('tap');
-              }}
-              className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                activeMode === 'scrapbook'
-                  ? 'bg-white text-stone-900 shadow-2xs'
-                  : 'text-stone-500 hover:text-stone-900'
-              }`}
-            >
-              <BookOpen className="w-3.5 h-3.5 text-purple-500" />
-              <span>{t('Scrapbook Poster')}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
                 if (!isPremium) {
                   triggerUpgrade(t('Doctor, Therapist & IEP Progress Reports with 30-Day and 90-Day trends are exclusive to BeeYou Plus!'));
                   return;
@@ -489,22 +446,6 @@ export const PrintScheduleModal: React.FC = () => {
               </>
             )}
 
-            {/* Scrapbook page selector */}
-            {activeMode === 'scrapbook' && (
-              <select
-                aria-label={t('Select scrapbook page to print')}
-                value={selectedPageIndex}
-                onChange={(e) => setSelectedPageIndex(Number(e.target.value))}
-                className="bg-stone-100 border border-stone-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-stone-800 cursor-pointer focus:ring-2 focus:ring-amber-400 max-w-[200px] truncate"
-              >
-                {scrapbookPages.map((p, idx) => (
-                  <option key={p.id} value={idx}>
-                    {t('Page')} {idx + 1}: {t(p.title)} ({p.stickers.length} {t('stickers')})
-                  </option>
-                ))}
-              </select>
-            )}
-
             {/* Color Mode Toggle (Color vs Ink-Saver Grayscale) */}
             <div className="flex items-center gap-1 bg-stone-100 p-0.5 rounded-xl border border-stone-200 shrink-0">
               <button
@@ -559,11 +500,11 @@ export const PrintScheduleModal: React.FC = () => {
       </header>
 
       {/* PRINTABLE PREVIEW CANVAS (The exact sheet that gets printed) */}
-      <main className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 bg-stone-900/50">
+      <main className="print-modal-main flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 bg-stone-900/50 print:p-0 print:m-0 print:bg-transparent print:overflow-visible print:block print:h-auto print:static">
         <div
           ref={printableRef}
           id="beeyou-printable-document"
-          className={`printable-document w-full max-w-[850px] min-h-[1050px] mx-auto my-2 sm:my-6 bg-white text-stone-900 p-6 sm:p-10 pb-12 sm:pb-14 shadow-2xl rounded-2xl border border-stone-300 relative transition-all ${
+          className={`printable-document w-full max-w-[850px] min-h-[1050px] mx-auto my-2 sm:my-6 bg-white text-stone-900 p-6 sm:p-10 pb-12 sm:pb-14 shadow-2xl rounded-2xl border border-stone-300 relative transition-all print:m-0 print:p-0 print:max-w-none print:min-h-0 print:border-none print:shadow-none print:rounded-none print:static ${
             colorMode === 'bw' ? 'grayscale contrast-125' : ''
           }`}
           style={{
@@ -677,7 +618,7 @@ export const PrintScheduleModal: React.FC = () => {
                       {t('When all steps are completed:')}
                     </span>
                     <span className="text-[11px] text-stone-500 font-medium">
-                      {t('Great perseverance! Celebrate with your caregiver or add a sticker to your Scrapbook.')}
+                      {t('Great perseverance! Celebrate with your caregiver or take a calm sensory break.')}
                     </span>
                   </div>
                 </div>
@@ -938,82 +879,7 @@ export const PrintScheduleModal: React.FC = () => {
           )}
 
           {/* ============================================================== */}
-          {/* 4. STICKER SCRAPBOOK POSTER */}
-          {/* ============================================================== */}
-          {activeMode === 'scrapbook' && (
-            <div className="space-y-4">
-              {/* Scrapbook Header Frame */}
-              <div className="flex items-center justify-between border-b-2 border-amber-300 pb-3">
-                <div className="flex items-center gap-2.5">
-                  <span className="text-2xl">🎨</span>
-                  <div>
-                    <h2 className="text-xl sm:text-2xl font-black text-stone-900">
-                      {t(activeScrapbookPage.title || 'My Sticker Scrapbook')}
-                    </h2>
-                    <p className="text-xs text-stone-500 font-medium">
-                      {t('Artist:')} <strong>{childName}</strong> • {t('Theme:')} {t(theme.name)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="text-right">
-                  <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-black text-xs">
-                    {t('Page')} {selectedPageIndex + 1} {t('of')} {scrapbookPages.length}
-                  </span>
-                  <div className="text-[10px] text-stone-400 font-bold mt-1">
-                    {t('BeeYou Routine Rewards Album')}
-                  </div>
-                </div>
-              </div>
-
-              {/* Scrapbook Canvas Poster */}
-              <div
-                className={`relative w-full aspect-[4/3] rounded-3xl border-4 ${theme.pageBorder} ${theme.bgClass} shadow-inner overflow-hidden p-6`}
-              >
-                {/* Placed Stickers */}
-                {activeScrapbookPage.stickers.map((stk) => {
-                  const sizeBase = 72;
-                  const finalSize = sizeBase * (stk.sizeMultiplier || 1);
-
-                  return (
-                    <div
-                      key={stk.id}
-                      className="absolute select-none pointer-events-none drop-shadow-md"
-                      style={{
-                        left: `${stk.x}%`,
-                        top: `${stk.y}%`,
-                        transform: `translate(-50%, -50%) rotate(${stk.rotation || 0}deg)`,
-                      }}
-                    >
-                      <RoutineStickerIcon
-                        emoji={stk.emoji}
-                        title={stk.title}
-                        size={finalSize}
-                        className="object-contain"
-                      />
-                    </div>
-                  );
-                })}
-
-                {/* Empty page state notice */}
-                {activeScrapbookPage.stickers.length === 0 && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center text-stone-400">
-                    <Star className="w-8 h-8 mb-2 opacity-50" />
-                    <span className="text-sm font-bold">{t('This page is waiting for your stickers!')}</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Poster Certificate Ribbon */}
-              <div className="border-t-2 border-dashed border-stone-200 pt-3 flex items-center justify-between text-xs text-stone-500 font-bold">
-                <span>⭐ {t('Official Routine Sticker Album Collection')}</span>
-                <span>{t('Date')}: {new Date().toLocaleDateString(dateLocale)}</span>
-              </div>
-            </div>
-          )}
-
-          {/* ============================================================== */}
-          {/* 5. PRINTABLE AAC COMMUNICATION BOARD / BOOK */}
+          {/* 4. PRINTABLE AAC COMMUNICATION BOARD / BOOK */}
           {/* ============================================================== */}
           {activeMode === 'aac' && (() => {
             const filteredAac = (aacItems || []).filter((item) => {

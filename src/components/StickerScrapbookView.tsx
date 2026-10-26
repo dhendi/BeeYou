@@ -23,8 +23,7 @@ import {
   X,
   Layers,
   Eye,
-  RefreshCw,
-  Printer
+  RefreshCw
 } from 'lucide-react';
 
 export type ScrapbookTheme = 'bedroom' | 'park' | 'starry' | 'kraft';
@@ -173,7 +172,7 @@ export const SCRAPBOOK_THEME_CONFIG: Record<
 const THEME_CONFIG = SCRAPBOOK_THEME_CONFIG;
 
 export const StickerScrapbookView: React.FC = () => {
-  const { earnedStickers, childProfile, openPrintSchedule, isPremium, triggerUpgrade } = useApp();
+  const { earnedStickers, childProfile, isPremium, triggerUpgrade } = useApp();
 
   // Load pages from localStorage or fallback
   const [pages, setPages] = useState<ScrapbookPageData[]>(() => {
@@ -455,29 +454,6 @@ export const StickerScrapbookView: React.FC = () => {
             >
               <Eye className="w-3.5 h-3.5 text-amber-600" />
               <span>Full Poster</span>
-            </button>
-
-            {/* Print / Export Scrapbook Page */}
-            <button
-              type="button"
-              onClick={() => {
-                if (!isPremium) {
-                  triggerUpgrade('Printing & exporting scrapbook reward posters is a BeeYou Plus feature! Start your 15-day free trial.');
-                  return;
-                }
-                openPrintSchedule({ mode: 'scrapbook', pageIndex: activePageIndex });
-                playChime('tap');
-              }}
-              className="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95"
-              title="Print or export this scrapbook page"
-            >
-              <Printer className="w-3.5 h-3.5" />
-              <span>Print Page</span>
-              {!isPremium && (
-                <span className="px-1.5 py-0.2 rounded-full bg-amber-300 text-amber-950 text-[9px] font-black uppercase">
-                  Plus
-                </span>
-              )}
             </button>
 
             {/* Clear page */}

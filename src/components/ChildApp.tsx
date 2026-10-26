@@ -301,14 +301,14 @@ const ChildAppContent: React.FC = () => {
           />
 
           {/* Child Top Header (Consistent floating header island across all views) */}
-          <div className="shrink-0 z-30 relative">
+          <div className="shrink-0 z-30 relative print:hidden">
             <ChildHeader />
           </div>
 
           {/* Main Content View Switcher */}
           <main 
             ref={mainScrollRef} 
-            className={`flex-1 ${childView === 'aac' ? 'overflow-hidden flex flex-col p-1 sm:p-2' : 'overflow-y-auto p-2 sm:p-4 pb-[calc(env(safe-area-inset-bottom,0px)+5.5rem)] sm:pb-32'} overscroll-contain relative`}
+            className={`flex-1 ${childView === 'aac' ? 'overflow-hidden flex flex-col p-1 sm:p-2' : 'overflow-y-auto p-2 sm:p-4 pb-[calc(env(safe-area-inset-bottom,0px)+5.5rem)] sm:pb-32'} overscroll-contain relative print:hidden`}
           >
             <Suspense fallback={null}>
               {childView === 'home' && <ChildHomeView />}
@@ -327,25 +327,35 @@ const ChildAppContent: React.FC = () => {
 
           {/* Persistent High-Contrast Sensory Emergency Button (only if user explicitly turned it on) */}
           {enabledFeatures?.emergencyAlertSOS === true && (
-            <SensoryEmergencyButton />
+            <div className="print:hidden">
+              <SensoryEmergencyButton />
+            </div>
           )}
 
           {/* Persistent Routine Step Timer (floats across AAC, Home, Tools, Me when timer is running) */}
-          <FloatingRoutineTimerBar />
+          <div className="print:hidden">
+            <FloatingRoutineTimerBar />
+          </div>
 
           {/* Persistent Visual & Break Countdown Timer (floats across all views when timer is running) */}
-          <FloatingVisualTimerBar />
+          <div className="print:hidden">
+            <FloatingVisualTimerBar />
+          </div>
 
           {/* Navigation Footer */}
-          <footer className="shrink-0 z-20">
+          <footer className="shrink-0 z-20 print:hidden">
             <ChildNavBar />
           </footer>
 
           {/* Real-time Caregiver Message Toast */}
-          <CaregiverMessageToast />
+          <div className="print:hidden">
+            <CaregiverMessageToast />
+          </div>
 
           {/* Offline Status & Diagnostic Indicator */}
-          <OfflineIndicator />
+          <div className="print:hidden">
+            <OfflineIndicator />
+          </div>
         </>
       )}
 
