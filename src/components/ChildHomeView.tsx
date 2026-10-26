@@ -39,6 +39,7 @@ import {
   getTtsStreamUrl,
 } from '../utils/audio';
 import { prewarmPhrases, prewarmCoreAudioVocabulary } from '../utils/audio/speech';
+import { getDefaultVoicePersonaForLanguage } from '../data/voicePersonasData';
 import { setActiveDeviceView } from '../services/authService';
 import { resolveAacImageUrl } from '../services/symbolService';
 import { DashboardWidgetId, AACItem, VisualScheduleStep, Routine } from '../types';
@@ -250,8 +251,10 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     if (!isAacActive) return;
 
     // Silently pre-warm the 9 core tactile homepage phrases on idle priority so clicks are 0ms instant
-    const personaToUse = settings?.voicePersona || 'system';
-    if (personaToUse === 'system') return;
+    const rawPersona = settings?.voicePersona || 'system';
+    const personaToUse = rawPersona === 'system'
+      ? (getDefaultVoicePersonaForLanguage(settings?.language || 'en') || 'amy')
+      : rawPersona;
     const lang = settings?.language || 'en';
     const phrases = TACTILE_AAC_TILES.map((tile) => t(tile.speechText || tile.label));
 

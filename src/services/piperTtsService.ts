@@ -282,14 +282,19 @@ export function resolvePiperVoiceId(personaId?: string, lang: string = 'en'): st
   const normLang = (lang || 'en').toLowerCase().trim();
   const normPersona = (personaId || '').toLowerCase().trim();
 
-  // The default system voice never uses Piper (system native voice only)
-  if (!normPersona || normPersona === 'system') {
+  if (!normPersona) {
     return '';
   }
 
   // Explicit check for languages with NO Piper models (e.g. Japanese, Korean)
   if (normLang.startsWith('ja') || normLang.startsWith('ko')) {
     return '';
+  }
+
+  // The default system voice seamlessly uses the default Piper neural voice for the active language
+  if (normPersona === 'system') {
+    const defaultVoice = getDefaultVoicePersonaForLanguage(normLang);
+    return PIPER_VOICE_MAP[defaultVoice] || PIPER_VOICE_MAP.amy;
   }
 
   // If specific persona is in PIPER_VOICE_MAP directly

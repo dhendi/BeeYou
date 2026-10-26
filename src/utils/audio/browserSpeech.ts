@@ -238,14 +238,14 @@ export function speakWithBrowserSpeechSynthesis(
       };
 
       // Start Watchdog: if native speech engine silently drops or hangs on utterance.speak(),
-      // wait a safe 8000ms window before releasing fallback, without firing destructive cancel commands
+      // wait a responsive 1200ms window before releasing fallback, without firing destructive cancel commands
       startWatchdogTimer = setTimeout(() => {
         if (!started && !finished) {
           console.warn('[AAC Speech] SpeechSynthesis did not start within window, releasing fallback');
           (utterance as any).__beeyouCancelled = true;
           cleanup(false);
         }
-      }, 8000);
+      }, 1200);
 
       // Watchdog timeout in case onend never fires on buggy Android Chrome versions
       const approxDurationMs = Math.max(3000, (formattedText.split(' ').length / 1.2) * 1000 + 4000);

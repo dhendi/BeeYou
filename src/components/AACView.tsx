@@ -25,6 +25,7 @@ import { GridStage, DwellMode, AACButtonSize, STORAGE_KEYS } from '../types/aac'
 
 import { getGrammaticalCategoryLabel } from '../utils/aacHelpers';
 import { registerScrollCancel } from '../utils/touchScrollGuard';
+import { getDefaultVoicePersonaForLanguage } from '../data/voicePersonasData';
 import { prewarmPhrases, prewarmCoreAudioVocabulary } from '../utils/audio/speech';
 import { isVoicePackLoaded } from '../services/aacPreloadService';
 import { preloadPiperVoice } from '../services/piperTtsService';
@@ -175,18 +176,20 @@ export const AACView: React.FC = () => {
     };
   }, []);
 
-  const effectivePersona = settings?.voicePersona || 'system';
+  const rawPersona = settings?.voicePersona || 'system';
+  const effectivePersona = rawPersona === 'system'
+    ? (getDefaultVoicePersonaForLanguage(settings?.language || 'en') || 'amy')
+    : rawPersona;
 
   // Pre-warm high-frequency core communication vocabulary for 0ms offline audio playback
   useEffect(() => {
-    if (effectivePersona === 'system') return;
     const l = settings?.language || 'en';
     preloadPiperVoice(effectivePersona, l).catch(() => {});
     void prewarmCoreAudioVocabulary(effectivePersona, l);
-    if (!isVoicePackLoaded(effectivePersona, l)) {
+    if (rawPersona !== 'system' && !isVoicePackLoaded(effectivePersona, l)) {
       triggerVoicePreload(effectivePersona, l);
     }
-  }, [effectivePersona, settings?.language]);
+  }, [effectivePersona, rawPersona, settings?.language]);
 
 
   // Proloquo2Go Features State
@@ -367,7 +370,7 @@ export const AACView: React.FC = () => {
   // Hydrate and pre-warm all currently visible board tiles into L1 RAM & decoded AudioBuffer
   // so the very first tap on any built-in tile ("Want", "Need", etc.) plays in 0ms
   useEffect(() => {
-    if (effectivePersona === 'system' || !displayedItems || displayedItems.length === 0) return;
+    if (!displayedItems || displayedItems.length === 0) return;
     const l = settings?.language || 'en';
     const visiblePhrases = displayedItems
       .slice(0, 48)

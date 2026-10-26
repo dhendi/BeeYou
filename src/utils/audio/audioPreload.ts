@@ -1,4 +1,4 @@
-import { getVoicePersonaById } from '../../data/voicePersonasData';
+import { getVoicePersonaById, getDefaultVoicePersonaForLanguage } from '../../data/voicePersonasData';
 import { t } from '../../services/translator';
 import { synthesizeWithPiper, preloadPiperVoice, resolvePiperVoiceId } from '../../services/piperTtsService';
 import { formatForNaturalSpeech } from './speechFormatter';
@@ -259,10 +259,9 @@ export function cancelBackgroundPrewarming(phraseToPreserve?: string): void {
 export async function prewarmCoreAudioVocabulary(persona: string = 'system', lang: string = 'en'): Promise<void> {
   if (typeof window === 'undefined') return;
   const personaObj = getVoicePersonaById(persona);
-  const voiceToUse = personaObj.id;
-
-  // System voice uses device native speech API: zero Piper downloads, caching, or prewarming
-  if (voiceToUse === 'system') return;
+  const voiceToUse = (personaObj.id === 'system' || !personaObj.id)
+    ? (getDefaultVoicePersonaForLanguage(lang) || 'amy')
+    : personaObj.id;
 
   const normalizedLang = normalizeLangCode(lang);
   if (!resolvePiperVoiceId(voiceToUse, normalizedLang)) return;
@@ -301,10 +300,9 @@ export async function prewarmCoreAudioVocabulary(persona: string = 'system', lan
 export function prewarmPhrases(phrases: string[], persona: string = 'system', lang: string = 'en'): void {
   if (typeof window === 'undefined' || !phrases || phrases.length === 0) return;
   const personaObj = getVoicePersonaById(persona);
-  const voiceToUse = personaObj.id;
-
-  // System voice uses device native speech API: zero Piper prewarming
-  if (voiceToUse === 'system') return;
+  const voiceToUse = (personaObj.id === 'system' || !personaObj.id)
+    ? (getDefaultVoicePersonaForLanguage(lang) || 'amy')
+    : personaObj.id;
 
   const normalizedLang = normalizeLangCode(lang);
   if (!resolvePiperVoiceId(voiceToUse, normalizedLang)) return;

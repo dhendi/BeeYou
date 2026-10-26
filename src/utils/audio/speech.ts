@@ -1,7 +1,7 @@
 import { playChime } from './chimes';
 import { Capacitor } from '@capacitor/core';
 import { getAudioContext, enableSilentModePlayback, unlockAudioHardwareNode } from './context';
-import { getVoicePersonaById } from '../../data/voicePersonasData';
+import { getVoicePersonaById, getDefaultVoicePersonaForLanguage } from '../../data/voicePersonasData';
 import { getLanguage } from '../../services/translator';
 import {
   synthesizeWithPiper,
@@ -174,7 +174,7 @@ export async function speakText(
 
   const rawPersona = options?.voicePersona || 'system';
   const personaObj = getVoicePersonaById(rawPersona);
-  const selectedPersonaId = personaObj.id;
+  let selectedPersonaId = personaObj.id;
 
   // Dynamically resolve active application language from options, dedicated persona, or global translation state
   const personaLang = personaObj.language && personaObj.language !== 'all' ? personaObj.language : undefined;
@@ -252,10 +252,8 @@ export async function speakText(
         reportSys();
         return;
       }
-      if (speechId === latestSpeechRequestId) {
-        playChime('speak');
-      }
-      return;
+      // If native Web Speech is unavailable or fails on this device, seamlessly fall back to default neural voice
+      selectedPersonaId = getDefaultVoicePersonaForLanguage(normalizedLang) || 'amy';
     }
 
     // 1b. Fast instant preview for neural personas using pre-rendered local audio
@@ -351,7 +349,7 @@ export async function speakText(
 
   cancelBackgroundPrewarming(formattedText);
 
-  // 2. DEFAULT FREE SYSTEM VOICE (Always uses device native Web Speech API - Never Piper)
+  // 2. DEFAULT FREE SYSTEM VOICE (Uses device native Web Speech API if supported, falls back to default Piper neural voice)
   if (selectedPersonaId === 'system') {
     let sysReported = false;
     const reportSys = () => {
@@ -371,11 +369,10 @@ export async function speakText(
       reportSys();
       return;
     }
-    // If native speech fails or is unavailable on this device, chime safely (never Piper)
-    if (speechId === latestSpeechRequestId) {
-      playChime('speak');
-    }
-    return;
+    // If native speech fails or is unavailable on this device (e.g. Android WebView),
+    // seamlessly fall back to the default neural voice for this language
+    console.log(`[AAC Speech] System voice unavailable on device; seamlessly falling back to default neural voice for language "${normalizedLang}"`);
+    selectedPersonaId = getDefaultVoicePersonaForLanguage(normalizedLang) || 'amy';
   }
 
   // 3. ON-DEVICE NEURAL PERSONAS (Piper on-device neural synthesis)

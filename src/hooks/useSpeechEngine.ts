@@ -11,7 +11,7 @@ import {
   prewarmCoreAudioVocabulary,
 } from '../utils/audio';
 import { t, setLanguage, getLanguage, translateDynamic } from '../services/translator';
-import { getVoicePersonaById } from '../data/voicePersonasData';
+import { getVoicePersonaById, getDefaultVoicePersonaForLanguage } from '../data/voicePersonasData';
 import { preloadPiperVoice } from '../services/piperTtsService';
 
 interface UseSpeechEngineProps {
@@ -67,9 +67,9 @@ export function useSpeechEngine({ settings, isPremium, onLanguageChanged }: UseS
     if (!aacActive) return;
 
     const persona = settings.voicePersona || 'system';
-    if (persona === 'system') return;
-    preloadPiperVoice(persona, settings.language || 'en').catch(() => {});
-    prewarmCoreAudioVocabulary(persona, settings.language || 'en');
+    const effectivePersona = persona === 'system' ? (getDefaultVoicePersonaForLanguage(settings.language || 'en') || 'amy') : persona;
+    preloadPiperVoice(effectivePersona, settings.language || 'en').catch(() => {});
+    prewarmCoreAudioVocabulary(effectivePersona, settings.language || 'en');
   }, [settings.voicePersona, settings.language, settings.features?.aacCommunication, settings.features?.aac]);
 
   const speak = async (
