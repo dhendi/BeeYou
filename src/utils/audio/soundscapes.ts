@@ -305,8 +305,13 @@ export function playSoundscape(id: SoundscapeId, volume?: number, isPremiumUser 
       return;
     }
 
-    // Sensory room multi-sound mixing (allow up to 4 simultaneous sounds for free tier, unlimited for premium)
-    if (!isPremiumUser && activeSoundTracks.size >= 4) {
+    // Free tier plays 1 sound at a time. BeeYou Plus unlocks blending up to 3 simultaneous sound layers.
+    if (!isPremiumUser && activeSoundTracks.size >= 1) {
+      const existingIds = Array.from(activeSoundTracks.keys());
+      existingIds.forEach((oldId) => {
+        if (oldId !== id) stopSoundscape(oldId);
+      });
+    } else if (isPremiumUser && activeSoundTracks.size >= 3) {
       const oldestId = activeSoundTracks.keys().next().value;
       if (oldestId) {
         stopSoundscape(oldestId);

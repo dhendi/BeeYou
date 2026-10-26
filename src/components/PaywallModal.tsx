@@ -149,7 +149,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                   </li>
                   <li className="flex items-start gap-1.5">
                     <Check className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                    <span>{t('Default honey theme & 5 free sounds')}</span>
+                    <span>{t('Play 1 calming sound at a time (5 free sounds)')}</span>
                   </li>
                 </ul>
               </div>
@@ -178,6 +178,10 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                   <li className="flex items-start gap-1.5">
                     <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 stroke-[2.5]" />
                     <span><strong>{t('Doctor / IEP / Therapist Report Export')}</strong> {t('(30-day & 90-day trends)')}</span>
+                  </li>
+                  <li className="flex items-start gap-1.5">
+                    <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 stroke-[2.5]" />
+                    <span><strong>{t('3-Layer Soundscape Mixer & All 35+ Calming Sounds')}</strong></span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 stroke-[2.5]" />

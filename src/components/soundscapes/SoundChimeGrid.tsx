@@ -36,7 +36,10 @@ import {
   WashingMachine,
   Droplets,
   Sprout,
-  Umbrella
+  Umbrella,
+  Crown,
+  Sparkles,
+  SlidersHorizontal
 } from 'lucide-react';
 import { 
   playSoundscape, 
@@ -677,6 +680,50 @@ interface SoundChimeGridProps {
 
 export const FREE_SOUNDSCAPE_IDS: SoundscapeId[] = ['rain', 'ocean', 'stream', 'white_noise', 'kitten'];
 
+export interface SoundscapePreset {
+  id: string;
+  name: string;
+  description: string;
+  emoji: string;
+  soundIds: SoundscapeId[];
+  volumes: Record<string, number>;
+}
+
+export const SOUNDSCAPE_PRESETS: SoundscapePreset[] = [
+  {
+    id: 'rainy-cabin',
+    name: 'Cozy Rainy Cabin',
+    description: 'Gentle rain, crackling fireplace, and calming 396Hz frequency',
+    emoji: '🌧️',
+    soundIds: ['rain', 'fireplace', 'anxiety_396hz'],
+    volumes: { rain: 0.65, fireplace: 0.50, anxiety_396hz: 0.40 },
+  },
+  {
+    id: 'ocean-sanctuary',
+    name: 'Deep Ocean Sanctuary',
+    description: 'Rolling ocean surf, Tibetan singing bowls, and 528Hz healing tone',
+    emoji: '🌊',
+    soundIds: ['ocean', 'tibetan_bowl', 'release_528hz'],
+    volumes: { ocean: 0.60, tibetan_bowl: 0.45, release_528hz: 0.35 },
+  },
+  {
+    id: 'forest-twilight',
+    name: 'Forest River Twilight',
+    description: 'Babbling stream, evening crickets, and gentle wind chimes',
+    emoji: '🌲',
+    soundIds: ['stream', 'crickets', 'wind_chimes'],
+    volumes: { stream: 0.55, crickets: 0.40, wind_chimes: 0.35 },
+  },
+  {
+    id: 'safe-sensory-sleep',
+    name: 'Sensory Safe Sleep',
+    description: 'Purring kitten, warm brown noise, and soothing maternal heartbeat',
+    emoji: '🐱',
+    soundIds: ['kitten', 'brown_noise', 'heartbeat_womb'],
+    volumes: { kitten: 0.60, brown_noise: 0.45, heartbeat_womb: 0.35 },
+  },
+];
+
 export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
   activeSoundIds,
   soundVolumes,
@@ -693,6 +740,22 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
     preloadSoundscapes();
   }, []);
 
+  const applyPreset = (preset: SoundscapePreset) => {
+    triggerHaptic('medium');
+    if (!isPremium) {
+      if (onTriggerUpgrade) {
+        onTriggerUpgrade(t('1-Tap Calming Soundscape Presets & 3-layer Soundscape Mixing are exclusive to BeeYou Plus!'));
+      }
+      return;
+    }
+    stopSoundscape();
+    preset.soundIds.forEach((sid) => {
+      const vol = preset.volumes[sid] || 0.5;
+      onVolumeChange(sid, vol);
+      playSoundscape(sid, vol, true);
+    });
+  };
+
   const toggleSound = (id: SoundscapeId) => {
     triggerHaptic('light');
     if (activeSoundIds.includes(id)) {
@@ -700,9 +763,19 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
     } else {
       if (!isPremium && !FREE_SOUNDSCAPE_IDS.includes(id)) {
         if (onTriggerUpgrade) {
-          onTriggerUpgrade('Unlock all 35+ sensory room soundscapes, soothing frequencies, and ambient noise with BeeYou Plus!');
+          onTriggerUpgrade(t('Unlock all 35+ sensory room soundscapes, soothing frequencies, and ambient noise with BeeYou Plus!'));
         }
         return;
+      }
+      if (!isPremium && activeSoundIds.length >= 1) {
+        if (onTriggerUpgrade) {
+          onTriggerUpgrade(t('Layering 2–3 calming sounds together in the Soundscape Mixer is exclusive to BeeYou Plus! Free plan plays 1 sound at a time. Upgrade to blend up to 3 calming sound layers with custom volume sliders.'));
+        }
+        return;
+      }
+      if (isPremium && activeSoundIds.length >= 3) {
+        const oldest = activeSoundIds[0];
+        if (oldest) stopSoundscape(oldest);
       }
       const vol = soundVolumes[id] ?? getSavedSoundscapeVolume(id);
       playSoundscape(id, vol, isPremium);
@@ -777,10 +850,12 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
               </span>
               <div className="flex items-baseline gap-1.5 truncate">
                 <h3 className="text-xs sm:text-sm font-black tracking-wide uppercase text-amber-950 dark:text-amber-200">
-                  {t('Top Sound Mixer')}
+                  {t('Soundscape Mixer')}
                 </h3>
                 <span className="text-[11px] font-bold text-amber-800/80 dark:text-amber-300/80">
-                  ({activeSoundIds.length} {activeSoundIds.length === 1 ? t('sound playing') : t('sounds blended')})
+                  {isPremium 
+                    ? `(${activeSoundIds.length} / 3 ${t('layers blended')})` 
+                    : `(1 ${t('sound active')} • ${t('Free')})`}
                 </span>
               </div>
             </div>
@@ -885,8 +960,70 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
               );
             })}
           </div>
+
+          {/* Free User Soundscape Mixer Upgrade Banner */}
+          {!isPremium && (
+            <div 
+              onClick={() => onTriggerUpgrade?.(t('Upgrade to BeeYou Plus to blend up to 3 calming sound layers simultaneously with individual volume sliders!'))}
+              className="mt-2.5 p-2 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/60 flex items-center justify-between gap-2 cursor-pointer transition-all"
+            >
+              <div className="flex items-center gap-1.5 text-xs text-amber-950 dark:text-amber-200 font-bold">
+                <Crown className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                <span>{t('Free tier plays 1 sound at a time. Tap to unlock 3-layer blending with BeeYou Plus!')}</span>
+              </div>
+              <span className="text-[10px] font-black uppercase text-amber-800 dark:text-amber-300 bg-amber-200/80 dark:bg-amber-400/20 px-2 py-0.5 rounded-full shrink-0">
+                Plus
+              </span>
+            </div>
+          )}
         </div>
       )}
+
+      {/* ── PRE-BUILT 1-TAP SOUNDSCAPE BLENDS ── */}
+      <div className="mb-3.5 shrink-0">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-xs font-black uppercase tracking-wider text-amber-950 dark:text-amber-200 flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+            <span>{t('1-Tap Calming Soundscape Blends')}</span>
+          </span>
+          <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+            {isPremium ? t('3-Sound Blend Unlocked') : t('Plus Only 👑')}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {SOUNDSCAPE_PRESETS.map((preset) => {
+            const isPresetActive = isPremium && preset.soundIds.every(sid => activeSoundIds.includes(sid));
+
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => applyPreset(preset)}
+                className={`p-2.5 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between gap-1 shadow-2xs active:scale-95 ${
+                  isPresetActive
+                    ? 'bg-amber-400/20 border-amber-500 ring-2 ring-amber-400/50'
+                    : 'bg-white/80 dark:bg-white/5 border-amber-200/80 dark:border-white/10 hover:border-amber-400'
+                }`}
+                title={preset.description}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-base">{preset.emoji}</span>
+                  {!isPremium && <Crown className="w-3 h-3 text-amber-500" />}
+                </div>
+                <div>
+                  <div className="text-xs font-black text-slate-800 dark:text-slate-100 truncate">
+                    {t(preset.name)}
+                  </div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium truncate">
+                    {preset.soundIds.length} {t('layers blended')}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       {/* ── CATEGORY GROUP TABS (All, Ambiance, City, Animal, Focus) ── */}
       <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-3 mb-3 shrink-0 border-b border-amber-900/10 dark:border-white/10">
