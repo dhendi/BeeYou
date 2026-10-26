@@ -624,6 +624,10 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
+                                  if (!isPremium) {
+                                    triggerUpgrade('Printing visual schedules, PECS flashcards, and First-Then boards is a BeeYou Plus feature! Start your 15-day free trial.');
+                                    return;
+                                  }
                                   openPrintSchedule({ mode: 'checklist', routineId: routine.id });
                                   playChime('tap');
                                 }}
@@ -632,6 +636,11 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
                               >
                                 <Printer className="w-3 h-3 opacity-80" />
                                 <span>{t('Print Schedule / Cards')}</span>
+                                {!isPremium && (
+                                  <span className="px-1 py-0.2 rounded bg-amber-200/80 text-amber-950 text-[9px] font-black uppercase">
+                                    Plus
+                                  </span>
+                                )}
                               </button>
                             </div>
                             {completedCount > 0 && (

@@ -11,6 +11,8 @@ import {
   Globe,
   Info,
   HelpCircle,
+  Printer,
+  Crown,
 } from 'lucide-react';
 import { AACCategory, AACFolder } from '../../types';
 import { GridStage, AACButtonSize, STORAGE_KEYS } from '../../types/aac';
@@ -57,6 +59,8 @@ export interface AACToolbarProps {
   onOpenSymbols: () => void;
   onOpenAttribution: () => void;
   onOpenGuide: () => void;
+  onPrintBoard?: () => void;
+  isPremium?: boolean;
   onChangeButtonSize: (size: AACButtonSize) => void;
   onChangeGridStage: (stage: GridStage) => void;
   playChime: typeof playAudioChime;
@@ -86,6 +90,8 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
   onOpenSymbols,
   onOpenAttribution,
   onOpenGuide,
+  onPrintBoard,
+  isPremium,
   onChangeButtonSize,
   onChangeGridStage,
   playChime,
@@ -381,6 +387,28 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
               <Info className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
           </div>
+
+          {/* Print Communication Board / PECS Book Button */}
+          {onPrintBoard && (
+            <button
+              type="button"
+              onClick={() => {
+                onPrintBoard();
+                playChime('tap');
+              }}
+              className="px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-amber-300 bg-[#FFFDF7] hover:bg-amber-50 text-amber-950 flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95"
+              title="Print physical AAC Communication Book or PECS Cards"
+            >
+              <Printer className="w-4 h-4 sm:w-5 sm:h-5 text-amber-700 shrink-0" />
+              <span className="whitespace-nowrap">{t('Print Board')}</span>
+              {!isPremium && (
+                <span className="px-1.5 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-950 text-[9px] font-black flex items-center gap-0.5 shrink-0">
+                  <Crown className="w-2.5 h-2.5 fill-amber-500 text-amber-600" />
+                  <span>{t('Plus')}</span>
+                </span>
+              )}
+            </button>
+          )}
 
           {/* AAC Guide Button */}
           <button

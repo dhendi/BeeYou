@@ -102,6 +102,7 @@ export const AACView: React.FC = () => {
     isPremium,
     triggerUpgrade,
     triggerVoicePreload,
+    openPrintSchedule,
   } = useApp();
 
   const [activeCategory, setActiveCategory] = useState<AACCategory | 'all' | 'favorite_sentences'>('core');
@@ -620,6 +621,17 @@ export const AACView: React.FC = () => {
           onOpenSymbols={() => setShowSymbolPicker(true)}
           onOpenAttribution={() => setShowAttributionModal(true)}
           onOpenGuide={() => setIsCoachMarksActive(true)}
+          isPremium={isPremium}
+          onPrintBoard={() => {
+            if (!isPremium) {
+              triggerUpgrade('Printing physical AAC communication books & PECS boards is a BeeYou Plus feature! Start your 15-day free trial.');
+              return;
+            }
+            openPrintSchedule({
+              mode: 'aac',
+              aacCategory: activeCategory === 'favorite_sentences' ? 'core' : activeCategory,
+            });
+          }}
           onChangeButtonSize={handleSetButtonSize}
           onChangeGridStage={(stage) => {
             setGridStage(stage);

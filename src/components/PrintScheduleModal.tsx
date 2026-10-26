@@ -16,9 +16,13 @@ import {
   Check, 
   Layers,
   Sun,
-  Smile
+  Smile,
+  MessageSquare,
+  Pill,
+  Crown
 } from 'lucide-react';
 import { RoutineStickerIcon } from './icons/JournalStickers';
+import { resolveAacImageUrl } from '../services/symbolService';
 import { 
   ScrapbookPageData, 
   SCRAPBOOK_STORAGE_KEY, 
@@ -34,8 +38,13 @@ export const PrintScheduleModal: React.FC = () => {
     setShowPrintScheduleModal,
     printScheduleConfig,
     routines,
+    aacItems,
+    aacFolders,
+    medications,
     childProfile,
     settings,
+    isPremium,
+    triggerUpgrade,
   } = useApp();
 
   // Re-render when language changes
@@ -51,10 +60,28 @@ export const PrintScheduleModal: React.FC = () => {
 
   if (!showPrintScheduleModal) return null;
 
-  // Active print mode: 'checklist' | 'cards' | 'first-then' | 'scrapbook'
-  const [activeMode, setActiveMode] = useState<'checklist' | 'cards' | 'first-then' | 'scrapbook'>(
+  // Active print mode: 'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'scrapbook'
+  const [activeMode, setActiveMode] = useState<'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'scrapbook'>(
     printScheduleConfig.mode || 'checklist'
   );
+
+  // Selected AAC category to print
+  const [selectedAacCategory, setSelectedAacCategory] = useState<string>(
+    printScheduleConfig.aacCategory || 'core'
+  );
+  const [aacLayoutStyle, setAacLayoutStyle] = useState<'grid' | 'cards'>('grid');
+
+  useEffect(() => {
+    if (printScheduleConfig.mode) {
+      setActiveMode(printScheduleConfig.mode);
+    }
+    if (printScheduleConfig.routineId) {
+      setSelectedRoutineId(printScheduleConfig.routineId);
+    }
+    if (printScheduleConfig.aacCategory) {
+      setSelectedAacCategory(printScheduleConfig.aacCategory);
+    }
+  }, [printScheduleConfig]);
 
   // Selected routine ID to print
   const [selectedRoutineId, setSelectedRoutineId] = useState<string>(() => {
@@ -106,6 +133,10 @@ export const PrintScheduleModal: React.FC = () => {
   };
 
   const handlePrint = () => {
+    if (!isPremium) {
+      triggerUpgrade('Printing & exporting visual schedules, AAC communication books, PECS cards, and medication charts is a BeeYou Plus feature! Start your 15-day free trial.');
+      return;
+    }
     playChime('star');
     // Ensure all images and layouts are committed before opening print dialog
     setTimeout(() => {
@@ -115,6 +146,10 @@ export const PrintScheduleModal: React.FC = () => {
 
   // Instant PNG download using HTML SVG foreignObject rasterization
   const handleDownloadImage = async () => {
+    if (!isPremium) {
+      triggerUpgrade('Exporting printable communication boards, visual schedules, and medication charts is a BeeYou Plus feature! Start your 15-day free trial.');
+      return;
+    }
     if (!printableRef.current) return;
     playChime('complete');
 
@@ -288,6 +323,38 @@ export const PrintScheduleModal: React.FC = () => {
             <button
               type="button"
               onClick={() => {
+                setActiveMode('aac');
+                playChime('tap');
+              }}
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                activeMode === 'aac'
+                  ? 'bg-white text-stone-900 shadow-2xs'
+                  : 'text-stone-500 hover:text-stone-900'
+              }`}
+            >
+              <MessageSquare className="w-3.5 h-3.5 text-indigo-500" />
+              <span>{t('AAC Board / Book')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setActiveMode('medications');
+                playChime('tap');
+              }}
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                activeMode === 'medications'
+                  ? 'bg-white text-stone-900 shadow-2xs'
+                  : 'text-stone-500 hover:text-stone-900'
+              }`}
+            >
+              <Pill className="w-3.5 h-3.5 text-rose-500" />
+              <span>{t('Medication Chart')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
                 setActiveMode('scrapbook');
                 playChime('tap');
               }}
@@ -305,7 +372,7 @@ export const PrintScheduleModal: React.FC = () => {
           {/* Contextual Options */}
           <div className="flex items-center gap-2 flex-wrap">
             {/* Routine selector (for checklist, cards, first-then) */}
-            {activeMode !== 'scrapbook' && (
+            {(activeMode === 'checklist' || activeMode === 'cards' || activeMode === 'first-then') && (
               <select
                 aria-label={t('Select routine to print')}
                 value={selectedRoutineId}
@@ -318,6 +385,47 @@ export const PrintScheduleModal: React.FC = () => {
                   </option>
                 ))}
               </select>
+            )}
+
+            {/* AAC Category & Layout Selector */}
+            {activeMode === 'aac' && (
+              <>
+                <select
+                  aria-label={t('Select AAC board category to print')}
+                  value={selectedAacCategory}
+                  onChange={(e) => setSelectedAacCategory(e.target.value)}
+                  className="bg-stone-100 border border-stone-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-stone-800 cursor-pointer focus:ring-2 focus:ring-amber-400 max-w-[200px] truncate"
+                >
+                  <option value="core">{t('Core Words Board')}</option>
+                  <option value="all">{t('All Vocabulary Tiles')}</option>
+                  <option value="favorites">{t('Favorite Tiles')}</option>
+                  {(aacFolders || []).map((f) => (
+                    <option key={f.id} value={f.category}>
+                      {t(f.label)}
+                    </option>
+                  ))}
+                </select>
+                <div className="flex items-center gap-1 bg-stone-100 p-0.5 rounded-xl border border-stone-200 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setAacLayoutStyle('grid')}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                      aacLayoutStyle === 'grid' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500'
+                    }`}
+                  >
+                    {t('Pointing Board')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAacLayoutStyle('cards')}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                      aacLayoutStyle === 'cards' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500'
+                    }`}
+                  >
+                    {t('Cut-Out Cards')}
+                  </button>
+                </div>
+              </>
             )}
 
             {/* Scrapbook page selector */}
@@ -839,6 +947,238 @@ export const PrintScheduleModal: React.FC = () => {
               <div className="border-t-2 border-dashed border-stone-200 pt-3 flex items-center justify-between text-xs text-stone-500 font-bold">
                 <span>⭐ {t('Official Routine Sticker Album Collection')}</span>
                 <span>{t('Date')}: {new Date().toLocaleDateString(dateLocale)}</span>
+              </div>
+            </div>
+          )}
+
+          {/* ============================================================== */}
+          {/* 5. PRINTABLE AAC COMMUNICATION BOARD / BOOK */}
+          {/* ============================================================== */}
+          {activeMode === 'aac' && (() => {
+            const filteredAac = (aacItems || []).filter((item) => {
+              if (selectedAacCategory === 'all') return true;
+              if (selectedAacCategory === 'favorites') return Boolean(item.isFavorite);
+              return item.category === selectedAacCategory;
+            }).slice(0, aacLayoutStyle === 'cards' ? 12 : 24);
+
+            const categoryTitle =
+              selectedAacCategory === 'core'
+                ? t('Core Communication Board')
+                : selectedAacCategory === 'all'
+                ? t('Complete Vocabulary Sheet')
+                : selectedAacCategory === 'favorites'
+                ? t('Favorite Words Board')
+                : t((aacFolders || []).find((f) => f.category === selectedAacCategory)?.label || selectedAacCategory);
+
+            const getFitzgeraldBorder = (colorType?: string) => {
+              switch (colorType) {
+                case 'subject': return 'border-amber-400 bg-amber-50/70';
+                case 'verb': return 'border-emerald-400 bg-emerald-50/70';
+                case 'adjective': return 'border-sky-400 bg-sky-50/70';
+                case 'social': return 'border-pink-400 bg-pink-50/70';
+                case 'emergency': return 'border-rose-500 bg-rose-50/80';
+                default: return 'border-orange-300 bg-orange-50/50';
+              }
+            };
+
+            return (
+              <div className="space-y-5">
+                {/* Header */}
+                <div className="flex items-center justify-between border-b-4 border-indigo-500 pb-3">
+                  <div>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-indigo-700 block">
+                      {t("{childName}'s Printable AAC Communication Book").replace('{childName}', childName)}
+                    </span>
+                    <h1 className="text-2xl sm:text-3xl font-black text-stone-900">
+                      {categoryTitle}
+                    </h1>
+                    <p className="text-xs text-stone-500 font-medium">
+                      {aacLayoutStyle === 'cards'
+                        ? t('Cut along dashed lines, laminate, and attach Velcro dots for physical PECS binders.')
+                        : t('Point to any symbol below to communicate words and build sentences anywhere.')}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-[11px] font-bold text-stone-400 uppercase tracking-widest">
+                      {t('BeeYou AAC Board')}
+                    </div>
+                    <div className="text-xs font-black text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200 mt-1">
+                      {filteredAac.length} {t('Symbols')}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Quick Point Sentence Starter Strip */}
+                <div className="grid grid-cols-4 gap-2.5 p-3 rounded-2xl bg-stone-50 border-2 border-stone-300 print-avoid-break">
+                  {[
+                    { label: t('I want'), color: 'border-emerald-400 bg-emerald-50 text-emerald-950' },
+                    { label: t('I feel'), color: 'border-sky-400 bg-sky-50 text-sky-950' },
+                    { label: t('Help please'), color: 'border-rose-400 bg-rose-50 text-rose-950' },
+                    { label: t('All done'), color: 'border-amber-400 bg-amber-50 text-amber-950' },
+                  ].map((starter, i) => (
+                    <div
+                      key={i}
+                      className={`p-2 rounded-xl border-2 ${starter.color} text-center font-black text-xs sm:text-sm`}
+                    >
+                      {starter.label}
+                    </div>
+                  ))}
+                </div>
+
+                {/* AAC Tiles Grid */}
+                <div
+                  className={`grid gap-3 ${
+                    aacLayoutStyle === 'cards'
+                      ? 'grid-cols-2 sm:grid-cols-3'
+                      : 'grid-cols-3 sm:grid-cols-4'
+                  }`}
+                >
+                  {filteredAac.map((item) => {
+                    const imgUrl = resolveAacImageUrl(item);
+                    const colorStyle = getFitzgeraldBorder(item.colorType);
+                    return (
+                      <div
+                        key={item.id}
+                        className={`rounded-2xl p-3 flex flex-col items-center justify-between text-center print-avoid-break ${
+                          aacLayoutStyle === 'cards'
+                            ? 'border-2 border-dashed border-stone-500 bg-white min-h-[155px]'
+                            : `border-3 ${colorStyle} min-h-[130px]`
+                        }`}
+                      >
+                        {aacLayoutStyle === 'cards' && (
+                          <div className="w-3.5 h-3.5 rounded-full border border-stone-300 bg-stone-100 flex items-center justify-center text-[7px] text-stone-400 font-bold mb-1">
+                            +
+                          </div>
+                        )}
+                        <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-white border border-stone-200/80 flex items-center justify-center p-1.5 my-1">
+                          {imgUrl ? (
+                            <img
+                              src={imgUrl}
+                              alt={t(item.label)}
+                              className="w-full h-full object-contain"
+                            />
+                          ) : (
+                            <RoutineStickerIcon
+                              emoji={item.emoji || '💬'}
+                              title={item.label}
+                              size={44}
+                              className="w-11 h-11 object-contain"
+                            />
+                          )}
+                        </div>
+                        <span className="font-black text-xs sm:text-sm text-stone-900 leading-tight block w-full truncate mt-1">
+                          {t(item.label)}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Fitzgerald Color Key Footer */}
+                <div className="pt-3 border-t-2 border-dashed border-stone-300 flex items-center justify-between flex-wrap gap-2 text-[10px] font-bold text-stone-500">
+                  <span>{t('Fitzgerald Key: Yellow = People • Green = Actions • Orange = Things • Blue = Feelings • Pink = Social')}</span>
+                  <span>{t('Date')}: {new Date().toLocaleDateString(dateLocale)}</span>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* ============================================================== */}
+          {/* 6. PRINTABLE MEDICATION REMINDER & 7-DAY DOSE CHART */}
+          {/* ============================================================== */}
+          {activeMode === 'medications' && (
+            <div className="space-y-6">
+              {/* Header */}
+              <div className="flex items-center justify-between border-b-4 border-rose-400 pb-4">
+                <div>
+                  <span className="text-[11px] font-black uppercase tracking-wider text-rose-700 block">
+                    {t("{childName}'s Health & Care Log").replace('{childName}', childName)}
+                  </span>
+                  <h1 className="text-2xl sm:text-3xl font-black text-stone-900">
+                    {t('Weekly Medication & Dose Check-Off Chart')}
+                  </h1>
+                  <p className="text-xs text-stone-500 font-medium">
+                    {t('Post on the refrigerator or share with school nurses, babysitters, and family caregivers.')}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <div className="text-[11px] font-bold text-stone-400 uppercase tracking-widest">
+                    {t('Week Of')}
+                  </div>
+                  <div className="text-xs font-black text-rose-700 bg-rose-50 px-3 py-1 rounded-lg border border-rose-200 mt-1">
+                    ____ / ____ / 202__
+                  </div>
+                </div>
+              </div>
+
+              {/* Medications Table */}
+              {(!medications || medications.length === 0) ? (
+                <div className="p-8 rounded-2xl border-2 border-dashed border-stone-300 text-center text-stone-500 font-bold text-sm">
+                  {t('No medications added yet. Add a medication in Medication Reminders to generate your chart.')}
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {medications.map((med) => (
+                    <div
+                      key={med.id}
+                      className="rounded-2xl border-2 border-stone-300 p-4 bg-white space-y-3 print-avoid-break"
+                    >
+                      <div className="flex items-start justify-between gap-4 border-b border-stone-200 pb-2.5">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-base sm:text-lg font-black text-stone-900">
+                              {med.name}
+                            </h3>
+                            <span className="px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-rose-900 text-xs font-black">
+                              {med.dosage} {med.unit}
+                            </span>
+                          </div>
+                          {med.instructions && (
+                            <p className="text-xs text-stone-600 font-semibold mt-0.5">
+                              {t('Instructions')}: {med.instructions}
+                            </p>
+                          )}
+                        </div>
+                        <div className="text-right text-xs font-bold text-stone-500 shrink-0">
+                          <div>{t('Schedule')}: <strong>{(med.times || []).join(', ')}</strong></div>
+                          <div>{t('Supply Left')}: {med.totalQuantity} {med.unit}</div>
+                        </div>
+                      </div>
+
+                      {/* 7-Day Check-Off Grid per Scheduled Time */}
+                      <div className="space-y-2">
+                        {(med.times && med.times.length > 0 ? med.times : ['Daily']).map((doseTime, tIdx) => (
+                          <div key={tIdx} className="flex items-center justify-between gap-2 text-xs">
+                            <span className="font-black text-stone-700 w-20 shrink-0">
+                              {doseTime}
+                            </span>
+                            <div className="grid grid-cols-7 gap-1.5 flex-1">
+                              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
+                                <div
+                                  key={day}
+                                  className="border-2 border-stone-300 rounded-xl p-1.5 flex flex-col items-center justify-center gap-1 bg-stone-50/50"
+                                >
+                                  <span className="text-[9px] font-black uppercase text-stone-500">{t(day)}</span>
+                                  <div className="w-5 h-5 rounded-md border-2 border-stone-400 bg-white" />
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Emergency & Doctor Contact Notes Footer */}
+              <div className="mt-6 pt-4 border-t-2 border-dashed border-stone-300 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-bold text-stone-600">
+                <div>
+                  <span>{t('Prescribing Doctor / Pharmacy:')} ___________________________</span>
+                </div>
+                <div>
+                  <span>{t('Allergies / Special Notes:')} ___________________________</span>
+                </div>
               </div>
             </div>
           )}

@@ -12,7 +12,8 @@ import {
   Plus,
   Check,
   CalendarDays,
-  Printer
+  Printer,
+  Crown
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { MyDayView } from './MyDayView';
@@ -325,13 +326,20 @@ export const MyRoutineView: React.FC = () => {
         <button
           type="button"
           onClick={() => {
+            if (!isPremium) {
+              triggerUpgrade('Printing visual schedules, PECS flashcards, and First-Then boards is a BeeYou Plus feature! Start your 15-day free trial.');
+              return;
+            }
             openPrintSchedule({ mode: 'checklist', routineId: selectedRoutineId });
             playChime('tap');
           }}
-          className="bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-slate-800 hover:border-amber-400 rounded-2xl py-2 px-1 flex flex-col items-center justify-center gap-1 shadow-2xs active:scale-95 transition-all cursor-pointer"
+          className="bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-slate-800 hover:border-amber-400 rounded-2xl py-2 px-1 flex flex-col items-center justify-center gap-1 shadow-2xs active:scale-95 transition-all cursor-pointer relative"
         >
           <Printer className="w-5 h-5 text-amber-700 dark:text-amber-400" />
-          <span className="text-[11px] font-black text-stone-900 dark:text-stone-100">{t('Print')}</span>
+          <span className="text-[11px] font-black text-stone-900 dark:text-stone-100 flex items-center gap-0.5">
+            <span>{t('Print')}</span>
+            {!isPremium && <Crown className="w-2.5 h-2.5 fill-amber-500 text-amber-600 shrink-0" />}
+          </span>
         </button>
       </div>
 

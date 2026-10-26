@@ -17,7 +17,9 @@ import {
   Check,
   ShieldAlert,
   Info,
-  Lock
+  Lock,
+  Printer,
+  Crown
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
@@ -39,6 +41,7 @@ export const MedicationRemindersModal: React.FC = () => {
     userAgeGroup,
     isPremium,
     triggerUpgrade,
+    openPrintSchedule,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'schedule' | 'inventory' | 'history'>('schedule');
@@ -311,27 +314,53 @@ export const MedicationRemindersModal: React.FC = () => {
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              if (!isPremium && medications.length >= 1) {
-                triggerUpgrade('Free plan includes 1 medication reminder. Upgrade to BeeYou Plus for unlimited medications, pill inventory tracking, and refill alerts!');
-                return;
-              }
-              setIsAddingMed(!isAddingMed);
-              playChime('tap');
-            }}
-            className="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer active:scale-95 transition-all shrink-0"
-            title="Add a new medication reminder"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Medication</span>
-            {!isPremium && medications.length >= 1 && (
-              <span className="px-1.5 py-0.2 rounded-full bg-amber-400 text-amber-950 text-[9px] font-black uppercase tracking-wider shadow-2xs ml-0.5">
-                Plus
-              </span>
-            )}
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                if (!isPremium) {
+                  triggerUpgrade('Printing physical medication schedules & 7-day dose charts is a BeeYou Plus feature! Start your 15-day free trial.');
+                  return;
+                }
+                setShowMedicationModal(false);
+                openPrintSchedule({ mode: 'medications' });
+                playChime('tap');
+              }}
+              className="px-2.5 sm:px-3 py-2 rounded-xl bg-white hover:bg-amber-50 text-amber-950 border border-amber-300 font-black text-xs flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer active:scale-95 transition-all shrink-0"
+              title="Print 7-day medication dose chart"
+            >
+              <Printer className="w-3.5 h-3.5 text-amber-700" />
+              <span>{t('Print Chart')}</span>
+              {!isPremium && (
+                <span className="px-1.5 py-0.2 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-[9px] font-black flex items-center gap-0.5 uppercase tracking-wider">
+                  <Crown className="w-2.5 h-2.5 fill-amber-500 text-amber-600" />
+                  <span>Plus</span>
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (!isPremium && medications.length >= 1) {
+                  triggerUpgrade('Free plan includes 1 medication reminder. Upgrade to BeeYou Plus for unlimited medications, pill inventory tracking, and refill alerts!');
+                  return;
+                }
+                setIsAddingMed(!isAddingMed);
+                playChime('tap');
+              }}
+              className="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer active:scale-95 transition-all shrink-0"
+              title="Add a new medication reminder"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Medication</span>
+              {!isPremium && medications.length >= 1 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-amber-400 text-amber-950 text-[9px] font-black uppercase tracking-wider shadow-2xs ml-0.5">
+                  Plus
+                </span>
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Content Body */}

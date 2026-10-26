@@ -173,7 +173,7 @@ export const SCRAPBOOK_THEME_CONFIG: Record<
 const THEME_CONFIG = SCRAPBOOK_THEME_CONFIG;
 
 export const StickerScrapbookView: React.FC = () => {
-  const { earnedStickers, childProfile, openPrintSchedule } = useApp();
+  const { earnedStickers, childProfile, openPrintSchedule, isPremium, triggerUpgrade } = useApp();
 
   // Load pages from localStorage or fallback
   const [pages, setPages] = useState<ScrapbookPageData[]>(() => {
@@ -461,6 +461,10 @@ export const StickerScrapbookView: React.FC = () => {
             <button
               type="button"
               onClick={() => {
+                if (!isPremium) {
+                  triggerUpgrade('Printing & exporting scrapbook reward posters is a BeeYou Plus feature! Start your 15-day free trial.');
+                  return;
+                }
                 openPrintSchedule({ mode: 'scrapbook', pageIndex: activePageIndex });
                 playChime('tap');
               }}
@@ -469,6 +473,11 @@ export const StickerScrapbookView: React.FC = () => {
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Print Page</span>
+              {!isPremium && (
+                <span className="px-1.5 py-0.2 rounded-full bg-amber-300 text-amber-950 text-[9px] font-black uppercase">
+                  Plus
+                </span>
+              )}
             </button>
 
             {/* Clear page */}

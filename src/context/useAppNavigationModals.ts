@@ -31,17 +31,19 @@ export function useAppNavigationModals(initialRole?: 'caregiver' | 'child') {
   // Printable Schedules & Scrapbook Studio State
   const [showPrintScheduleModal, setShowPrintScheduleModal] = useState<boolean>(false);
   const [printScheduleConfig, setPrintScheduleConfig] = useState<{
-    mode: 'checklist' | 'cards' | 'first-then' | 'scrapbook';
+    mode: 'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'scrapbook';
     routineId?: string;
     pageIndex?: number;
+    aacCategory?: string;
   }>({
     mode: 'checklist',
   });
 
   const openPrintSchedule = useCallback((config?: Partial<{
-    mode: 'checklist' | 'cards' | 'first-then' | 'scrapbook';
+    mode: 'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'scrapbook';
     routineId?: string;
     pageIndex?: number;
+    aacCategory?: string;
   }>) => {
     if (config) {
       setPrintScheduleConfig((prev) => ({ ...prev, ...config }));

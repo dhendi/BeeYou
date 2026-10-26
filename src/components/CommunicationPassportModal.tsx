@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useApp } from '../context/AppContext';
-import { X, Plus, Trash2, Printer, Share2, ChevronDown, ChevronUp } from 'lucide-react';
+import { X, Plus, Trash2, Printer, Share2, ChevronDown, ChevronUp, Crown } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { RoutineStickerIcon } from './icons/JournalStickers';
 
@@ -13,6 +13,8 @@ export const CommunicationPassportModal: React.FC = () => {
     communicationPassport,
     updateCommunicationPassport,
     childProfile,
+    isPremium,
+    triggerUpgrade,
   } = useApp();
 
   const [editingSection, setEditingSection] = useState<Section | null>(null);
@@ -41,6 +43,10 @@ export const CommunicationPassportModal: React.FC = () => {
   };
 
   const handlePrint = () => {
+    if (!isPremium) {
+      triggerUpgrade('Printing & saving PDF Communication Passports is a BeeYou Plus feature! Start your 15-day free trial.');
+      return;
+    }
     playChime('star');
     setTimeout(() => {
       window.print();
@@ -134,6 +140,12 @@ export const CommunicationPassportModal: React.FC = () => {
           >
             <Printer className="w-3.5 h-3.5" />
             <span>Print / Save PDF</span>
+            {!isPremium && (
+              <span className="px-1.5 py-0.2 rounded-full bg-amber-400 text-amber-950 text-[9px] font-black flex items-center gap-0.5 uppercase">
+                <Crown className="w-2.5 h-2.5 fill-amber-950 text-amber-950" />
+                <span>Plus</span>
+              </span>
+            )}
           </button>
           <button
             type="button"

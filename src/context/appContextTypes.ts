@@ -438,14 +438,16 @@ export interface AppContextType {
   showPrintScheduleModal: boolean;
   setShowPrintScheduleModal: (val: boolean) => void;
   printScheduleConfig: {
-    mode: 'checklist' | 'cards' | 'first-then' | 'scrapbook';
+    mode: 'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'scrapbook';
     routineId?: string;
     pageIndex?: number;
+    aacCategory?: string;
   };
   openPrintSchedule: (config?: Partial<{
-    mode: 'checklist' | 'cards' | 'first-then' | 'scrapbook';
+    mode: 'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'scrapbook';
     routineId?: string;
     pageIndex?: number;
+    aacCategory?: string;
   }>) => void;
 
   // Backup & Restore
