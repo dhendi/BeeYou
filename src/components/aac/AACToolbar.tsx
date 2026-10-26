@@ -280,6 +280,12 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
           >
             <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5 text-[#51488C]" />
             <span className="whitespace-nowrap">{t('Quick Chat')}</span>
+            {!isPremium && (
+              <span className="px-1.5 py-0.5 rounded-md bg-amber-100/90 border border-amber-400 text-amber-950 text-[9px] font-black flex items-center gap-0.5 shrink-0">
+                <Crown className="w-2.5 h-2.5 fill-amber-500 text-amber-600" />
+                <span>{t('Plus')}</span>
+              </span>
+            )}
           </button>
 
           {/* Motor Masking Mode */}

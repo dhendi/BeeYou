@@ -605,7 +605,13 @@ export const AACView: React.FC = () => {
             setActiveCategory(catId);
             setSearchQuery('');
           }}
-          onOpenQuickChat={() => setShowQuickChatDrawer(true)}
+          onOpenQuickChat={() => {
+            if (!isPremium) {
+              triggerUpgrade('Quick Chat expressions with instant social and urgent phrases are exclusive to BeeYou Plus! Start your 15-day free trial.');
+              return;
+            }
+            setShowQuickChatDrawer(true);
+          }}
           onToggleMaskingMode={() => setIsMaskingMode(!isMaskingMode)}
           onToggleInstantSpeakMode={() => setInstantSpeakMode(!instantSpeakMode)}
           onAddWord={() => {

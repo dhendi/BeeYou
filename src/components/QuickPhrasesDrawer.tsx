@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { 
   X, 
@@ -55,13 +55,22 @@ export const QuickPhrasesDrawer: React.FC = () => {
     speak,
     setShowCopingToolkit,
     activeTheme,
+    isPremium,
+    triggerUpgrade,
   } = useApp();
 
   const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
 
   useModalBackHandler(showQuickPhrasesDrawer, () => setShowQuickPhrasesDrawer(false));
 
-  if (!showQuickPhrasesDrawer) return null;
+  useEffect(() => {
+    if (showQuickPhrasesDrawer && !isPremium) {
+      setShowQuickPhrasesDrawer(false);
+      triggerUpgrade('Quick Phrases and Quick Chat are exclusive to BeeYou Plus! Start your 15-day free trial.');
+    }
+  }, [showQuickPhrasesDrawer, isPremium, setShowQuickPhrasesDrawer, triggerUpgrade]);
+
+  if (!showQuickPhrasesDrawer || !isPremium) return null;
 
   const handlePhraseClick = (text: string) => {
     speak(text);

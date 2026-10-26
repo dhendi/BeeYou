@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { 
   X, 
   Smile, 
@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { playChime } from '../../utils/audio';
 import { t } from '../../services/translator';
+import { useApp } from '../../context/AppContext';
 
 export interface QuickChatPhrase {
   text: string;
@@ -96,7 +97,16 @@ export const QuickChatModal: React.FC<QuickChatModalProps> = ({
   onClose,
   onSpeakPhrase,
 }) => {
-  if (!isOpen) return null;
+  const { isPremium, triggerUpgrade } = useApp();
+
+  useEffect(() => {
+    if (isOpen && !isPremium) {
+      onClose();
+      triggerUpgrade('Quick Chat expressions with instant social and urgent phrases are exclusive to BeeYou Plus! Start your 15-day free trial.');
+    }
+  }, [isOpen, isPremium, onClose, triggerUpgrade]);
+
+  if (!isOpen || !isPremium) return null;
 
   return (
     <div 

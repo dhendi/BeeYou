@@ -76,6 +76,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
 
   return (
     <div 
+      id="beeyou-paywall-modal"
       role="dialog"
       aria-modal="true"
       className="fixed inset-0 z-[300] bg-slate-900/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
@@ -171,7 +172,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                 <ul className="space-y-1 text-[11px] text-slate-800 dark:text-slate-100">
                   <li className="flex items-start gap-1.5">
                     <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 stroke-[2.5]" />
-                    <span><strong>{t('Custom AAC Tiles, Photos & Caregiver Voice Recording')}</strong></span>
+                    <span><strong>{t('Custom AAC Tiles, Quick Chat & Caregiver Voice Recording')}</strong></span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 stroke-[2.5]" />
