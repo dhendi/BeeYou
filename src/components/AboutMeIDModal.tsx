@@ -6,7 +6,7 @@ import {
   UserAgeGroup 
 } from '../types';
 import { playChime, speakText } from '../utils/audio';
-import { X, Trash2 } from 'lucide-react';
+import { X, Trash2, Plus, Crown, Users } from 'lucide-react';
 
 interface AboutMeIDModalProps {
   isOpen: boolean;
@@ -20,12 +20,21 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
     userAgeGroup,
     setShowCaregiverAlertModal,
     activeTheme,
-    settings
+    settings,
+    isPremium,
+    triggerUpgrade,
+    savedProfiles,
+    activeProfileId,
+    switchChildProfile,
+    addChildProfile,
+    deleteChildProfile,
   } = useApp();
 
   const [isEditing, setIsEditing] = useState(false);
   const [copiedPhoneId, setCopiedPhoneId] = useState<string | null>(null);
   const [isWalletView, setIsWalletView] = useState(false);
+  const [showNewProfileInput, setShowNewProfileInput] = useState(false);
+  const [newProfileLabel, setNewProfileLabel] = useState('');
 
   // Fallback About Me data if profile doesn't have it yet
   const defaultAboutMe: AboutMeCardData = {
@@ -254,6 +263,91 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
 
         {/* MODAL CONTENT BODY (Scrollable) */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
+          {/* 0. MULTI-PROFILE SWITCHER (Up to 5 Profiles for BeeYou Plus) */}
+          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2">
+                <Users className="w-4 h-4 text-amber-600" />
+                <span className="text-xs font-black text-slate-800">Profiles ({savedProfiles.length}/{isPremium ? 5 : 1})</span>
+              </div>
+              {savedProfiles.length < 5 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!isPremium && savedProfiles.length >= 1) {
+                      triggerUpgrade('BeeYou Basic includes 1 profile. Upgrade to BeeYou Plus to create up to 5 profiles for siblings, classroom students, or Home vs. School setups!');
+                      return;
+                    }
+                    setShowNewProfileInput(!showNewProfileInput);
+                  }}
+                  className="px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-black flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Profile</span>
+                  {!isPremium && (
+                    <span className="px-1.5 py-0.5 rounded-md bg-amber-300 text-amber-950 text-[9px] font-black flex items-center gap-0.5">
+                      <Crown className="w-2.5 h-2.5 fill-amber-600 text-amber-700" />
+                      <span>Plus (Up to 5)</span>
+                    </span>
+                  )}
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              {savedProfiles.map((prof) => (
+                <div
+                  key={prof.id}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-black shrink-0 ${
+                    prof.id === activeProfileId
+                      ? 'bg-amber-400 border-amber-500 text-amber-950 shadow-2xs'
+                      : 'bg-white border-slate-200 text-slate-700 hover:border-amber-300'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => switchChildProfile(prof.id)}
+                    className="flex items-center gap-1 cursor-pointer"
+                  >
+                    <span>{prof.avatarEmoji || '🐝'}</span>
+                    <span>{prof.name}</span>
+                  </button>
+                  {savedProfiles.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => deleteChildProfile(prof.id)}
+                      className="text-slate-400 hover:text-rose-600 cursor-pointer ml-1"
+                      title="Delete profile"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+            {showNewProfileInput && isPremium && savedProfiles.length < 5 && (
+              <div className="flex items-center gap-2 pt-1">
+                <input
+                  type="text"
+                  value={newProfileLabel}
+                  onChange={(e) => setNewProfileLabel(e.target.value)}
+                  placeholder="New profile name (e.g. Lucas, School Setup)"
+                  className="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (addChildProfile(newProfileLabel.trim() || `Profile ${savedProfiles.length + 1}`)) {
+                      setNewProfileLabel('');
+                      setShowNewProfileInput(false);
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-black cursor-pointer"
+                >
+                  Save Profile
+                </button>
+              </div>
+            )}
+          </div>
 
           {/* 1. WALLET CARD COMPACT VIEW (If enabled) */}
           {isWalletView && !isEditing && (

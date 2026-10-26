@@ -215,6 +215,11 @@ export interface AppContextType {
   // Profile & Settings
   childProfile: ChildProfile;
   updateChildProfile: (profile: Partial<ChildProfile>) => void;
+  savedProfiles: SavedChildProfile[];
+  activeProfileId: string;
+  switchChildProfile: (profileId: string) => void;
+  addChildProfile: (name: string, avatarEmoji?: string) => boolean;
+  deleteChildProfile: (profileId: string) => void;
   settings: AppSettings;
   updateSettings: (settings: Partial<AppSettings>) => void;
   triggerVoicePreload: (persona?: string, lang?: string, force?: boolean) => Promise<void>;
@@ -456,4 +461,12 @@ export interface AppContextType {
 
   // Utilities
   resetToDefaults: () => void;
+}
+
+export interface SavedChildProfile {
+  id: string;
+  name: string;
+  avatarEmoji: string;
+  voicePersona?: string;
+  profileData: ChildProfile;
 }

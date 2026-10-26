@@ -503,6 +503,11 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     // Profile & Settings
     childProfile: profileSettings.childProfile,
     updateChildProfile: profileSettings.updateChildProfile,
+    savedProfiles: profileSettings.savedProfiles,
+    activeProfileId: profileSettings.activeProfileId,
+    switchChildProfile: profileSettings.switchChildProfile,
+    addChildProfile: profileSettings.addChildProfile,
+    deleteChildProfile: profileSettings.deleteChildProfile,
     settings: profileSettings.settings,
     updateSettings: profileSettings.updateSettings,
     triggerVoicePreload: profileSettings.triggerVoicePreload,

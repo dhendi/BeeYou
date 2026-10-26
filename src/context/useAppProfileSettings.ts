@@ -22,7 +22,13 @@ import {
   getDefaultVoicePersonaForLanguage,
   getClosestVoicePersona,
 } from '../data/voicePersonasData';
-import { STORAGE_KEY } from './appContextTypes';
+import { STORAGE_KEY, SavedChildProfile } from './appContextTypes';
+import { playChime } from '../utils/audio';
+
+const SAVED_PROFILES_KEY = 'beeyou_saved_profiles_v1';
+const ACTIVE_PROFILE_ID_KEY = 'beeyou_active_profile_id_v1';
+export const MAX_FREE_PROFILES = 1;
+export const MAX_PLUS_PROFILES = 5;
 
 export interface UseAppProfileSettingsParams {
   isPremium: boolean;
@@ -117,7 +123,113 @@ export function useAppProfileSettings({
   }, []);
 
   const updateChildProfile = (profile: Partial<ChildProfile>) => {
-    setChildProfile((prev) => ({ ...prev, ...profile }));
+    setChildProfile((prev) => {
+      const updated = { ...prev, ...profile };
+      setSavedProfiles((list) =>
+        list.map((p) =>
+          p.id === activeProfileId
+            ? {
+                ...p,
+                name: updated.name?.trim() || p.name || 'Profile 1',
+                profileData: updated,
+              }
+            : p
+        )
+      );
+      return updated;
+    });
+  };
+
+  const [savedProfiles, setSavedProfiles] = useState<SavedChildProfile[]>(() => {
+    try {
+      const raw = localStorage.getItem(SAVED_PROFILES_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed;
+        }
+      }
+    } catch {}
+    return [
+      {
+        id: 'profile-1',
+        name: childProfile.name?.trim() || 'Primary Profile',
+        avatarEmoji: '🐝',
+        voicePersona: settings.voicePersona || 'system',
+        profileData: childProfile,
+      },
+    ];
+  });
+
+  const [activeProfileId, setActiveProfileId] = useState<string>(() => {
+    try {
+      const savedId = localStorage.getItem(ACTIVE_PROFILE_ID_KEY);
+      if (savedId) return savedId;
+    } catch {}
+    return 'profile-1';
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SAVED_PROFILES_KEY, JSON.stringify(savedProfiles));
+    } catch {}
+  }, [savedProfiles]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(ACTIVE_PROFILE_ID_KEY, activeProfileId);
+    } catch {}
+  }, [activeProfileId]);
+
+  const switchChildProfile = (profileId: string) => {
+    const target = savedProfiles.find((p) => p.id === profileId);
+    if (!target) return;
+    setActiveProfileId(target.id);
+    setChildProfile(target.profileData);
+    if (target.voicePersona && target.voicePersona !== settings.voicePersona) {
+      updateSettings({ voicePersona: target.voicePersona });
+    }
+    if (settings.soundEffects) playChime('tap');
+  };
+
+  const addChildProfile = (name: string, avatarEmoji = '🐝'): boolean => {
+    const cleanName = name.trim() || `Profile ${savedProfiles.length + 1}`;
+    if (!isPremium && savedProfiles.length >= MAX_FREE_PROFILES) {
+      triggerUpgrade(
+        'BeeYou Basic includes 1 profile. Upgrade to BeeYou Plus to create up to 5 profiles for siblings, classroom students, or Home vs. School setups!'
+      );
+      return false;
+    }
+    if (savedProfiles.length >= MAX_PLUS_PROFILES) {
+      return false;
+    }
+    const newProfileObj: ChildProfile = {
+      ...INITIAL_CHILD_PROFILE,
+      name: cleanName,
+    };
+    const newEntry: SavedChildProfile = {
+      id: `profile-${Date.now()}`,
+      name: cleanName,
+      avatarEmoji,
+      voicePersona: settings.voicePersona || 'system',
+      profileData: newProfileObj,
+    };
+    setSavedProfiles((prev) => [...prev, newEntry]);
+    setActiveProfileId(newEntry.id);
+    setChildProfile(newProfileObj);
+    if (settings.soundEffects) playChime('star');
+    return true;
+  };
+
+  const deleteChildProfile = (profileId: string) => {
+    if (savedProfiles.length <= 1) return;
+    const remaining = savedProfiles.filter((p) => p.id !== profileId);
+    setSavedProfiles(remaining);
+    if (activeProfileId === profileId && remaining.length > 0) {
+      setActiveProfileId(remaining[0].id);
+      setChildProfile(remaining[0].profileData);
+    }
+    if (settings.soundEffects) playChime('clear');
   };
 
   const [voiceLoadingState, setVoiceLoadingState] = useState<{
@@ -209,6 +321,11 @@ export function useAppProfileSettings({
     childProfile,
     setChildProfile,
     updateChildProfile,
+    savedProfiles,
+    activeProfileId,
+    switchChildProfile,
+    addChildProfile,
+    deleteChildProfile,
     settings,
     setSettings,
     updateSettings,
