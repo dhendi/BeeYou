@@ -162,6 +162,7 @@ export function useCycleTrackerState({ soundEffects, announce }: UseCycleTracker
     cycleSettings,
     setCycleSettings,
     cycleLogs,
+    setCycleLogs,
     showCycleTrackerModal,
     setShowCycleTrackerModal,
     updateCycleSettings,

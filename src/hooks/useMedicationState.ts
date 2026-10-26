@@ -192,6 +192,7 @@ export function useMedicationState({
     medications,
     setMedications,
     medicationLogs,
+    setMedicationLogs,
     showMedicationModal,
     setShowMedicationModal,
     addMedication,

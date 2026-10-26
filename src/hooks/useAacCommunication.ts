@@ -482,6 +482,7 @@ export function useAacCommunication({
     quickPhrases,
     setQuickPhrases,
     favoriteSentences,
+    setFavoriteSentences,
     showAacGuideModal,
     setShowAacGuideModal,
     showAacKeyboardModal,

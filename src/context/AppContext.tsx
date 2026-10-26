@@ -1,8 +1,9 @@
-import React, { createContext, useContext, useEffect, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useCallback, useRef, ReactNode } from 'react';
 import {
   AppContextType,
   ChildViewType,
   STORAGE_KEY,
+  SavedChildProfile,
 } from './appContextTypes';
 import { useAppNavigationModals } from './useAppNavigationModals';
 import { useAppProfileSettings } from './useAppProfileSettings';
@@ -12,6 +13,15 @@ import {
   importProfileBackup,
   resetToDefaults,
 } from './appBackupRestore';
+import {
+  ProfileSnapshot,
+  getProfileSnapshot,
+  saveProfileSnapshot,
+  deleteProfileSnapshot,
+  createDefaultProfileSnapshot,
+  applySnapshotToLocalStorage,
+} from './profileSnapshotManager';
+import { playChime } from '../utils/audio';
 
 import { setHapticsEnabled } from '../services/haptics';
 import { indexOfflineData } from '../utils/offlineStorage';
@@ -368,6 +378,297 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     return resetToDefaults(profileSettings.settings.soundEffects);
   }, [profileSettings.settings.soundEffects]);
 
+  // Multi-Profile Isolation & Snapshot Coordination
+  const isSwitchingProfileRef = useRef(false);
+
+  const takeCurrentSnapshot = useCallback(
+    (profileId: string): ProfileSnapshot => {
+      const targetProf = profileSettings.savedProfiles.find((p) => p.id === profileId);
+      return {
+        id: profileId,
+        name: profileSettings.childProfile.name || targetProf?.name || 'Child',
+        avatarEmoji: targetProf?.avatarEmoji || '🐝',
+        updatedAt: new Date().toISOString(),
+        childProfile: profileSettings.childProfile,
+        settings: profileSettings.settings,
+        aacItems: aacComm.aacItems,
+        aacFolders: aacComm.aacFolders,
+        quickPhrases: aacComm.quickPhrases,
+        favoriteSentences: aacComm.favoriteSentences,
+        routines: routinesSchedule.routines,
+        plansChanged: routinesSchedule.plansChanged,
+        medications: medication.medications,
+        medicationLogs: medication.medicationLogs,
+        dailyRecollections: recollections.dailyRecollections,
+        moodJournalEntries: moodJournal.moodJournalEntries,
+        currentMood: gamification.currentMood,
+        emotionHistory: gamification.emotionHistory,
+        cycleSettings: cycleTracker.cycleSettings,
+        cycleLogs: cycleTracker.cycleLogs,
+        userAgeGroup: adaptability.userAgeGroup,
+        enabledFeatures: adaptability.enabledFeatures,
+        activeThemeId: themeState.activeTheme?.id || 'classic',
+        earnedStickers: gamification.earnedStickers,
+        adventures: gamification.adventures,
+        skills: gamification.skills,
+        habits: gamification.habits,
+        socialStories: gamification.socialStories,
+      };
+    },
+    [
+      profileSettings.childProfile,
+      profileSettings.savedProfiles,
+      profileSettings.settings,
+      aacComm.aacItems,
+      aacComm.aacFolders,
+      aacComm.quickPhrases,
+      aacComm.favoriteSentences,
+      routinesSchedule.routines,
+      routinesSchedule.plansChanged,
+      medication.medications,
+      medication.medicationLogs,
+      recollections.dailyRecollections,
+      moodJournal.moodJournalEntries,
+      gamification.currentMood,
+      gamification.emotionHistory,
+      cycleTracker.cycleSettings,
+      cycleTracker.cycleLogs,
+      adaptability.userAgeGroup,
+      adaptability.enabledFeatures,
+      themeState.activeTheme?.id,
+      gamification.earnedStickers,
+      gamification.adventures,
+      gamification.skills,
+      gamification.habits,
+      gamification.socialStories,
+    ]
+  );
+
+  const applySnapshot = useCallback(
+    (snap: ProfileSnapshot) => {
+      if (snap.childProfile) profileSettings.setChildProfile(snap.childProfile);
+      if (snap.settings) profileSettings.setSettings(snap.settings);
+      if (Array.isArray(snap.aacItems)) aacComm.setAacItems(snap.aacItems);
+      if (Array.isArray(snap.aacFolders)) aacComm.setAacFolders(snap.aacFolders);
+      if (Array.isArray(snap.quickPhrases)) aacComm.setQuickPhrases(snap.quickPhrases);
+      if (Array.isArray(snap.favoriteSentences)) aacComm.setFavoriteSentences(snap.favoriteSentences);
+      if (Array.isArray(snap.routines)) routinesSchedule.setRoutines(snap.routines);
+      if (snap.plansChanged) routinesSchedule.setPlansChanged(snap.plansChanged);
+      if (Array.isArray(snap.medications)) medication.setMedications(snap.medications);
+      if (Array.isArray(snap.medicationLogs)) medication.setMedicationLogs(snap.medicationLogs);
+      if (Array.isArray(snap.dailyRecollections)) recollections.setDailyRecollections(snap.dailyRecollections);
+      if (Array.isArray(snap.moodJournalEntries)) moodJournal.setMoodJournalEntries(snap.moodJournalEntries);
+      if (snap.currentMood) gamification.setCurrentMood(snap.currentMood as any);
+      if (Array.isArray(snap.emotionHistory)) gamification.setEmotionHistory(snap.emotionHistory);
+      if (snap.cycleSettings) cycleTracker.setCycleSettings(snap.cycleSettings);
+      if (Array.isArray(snap.cycleLogs)) cycleTracker.setCycleLogs(snap.cycleLogs);
+      if (snap.userAgeGroup) adaptability.setUserAgeGroup(snap.userAgeGroup);
+      if (snap.enabledFeatures) adaptability.updateEnabledFeatures(snap.enabledFeatures);
+      if (snap.activeThemeId) themeState.setTheme(snap.activeThemeId);
+      if (Array.isArray(snap.earnedStickers)) gamification.setEarnedStickers(snap.earnedStickers);
+      if (Array.isArray(snap.adventures)) gamification.setAdventures(snap.adventures);
+      if (Array.isArray(snap.skills)) gamification.setSkills(snap.skills);
+      if (Array.isArray(snap.habits)) gamification.setHabits(snap.habits);
+      if (Array.isArray(snap.socialStories)) gamification.setSocialStories(snap.socialStories);
+
+      // Mirror to primary localStorage keys
+      applySnapshotToLocalStorage(snap);
+    },
+    [
+      profileSettings.setChildProfile,
+      profileSettings.setSettings,
+      aacComm.setAacItems,
+      aacComm.setAacFolders,
+      aacComm.setQuickPhrases,
+      aacComm.setFavoriteSentences,
+      routinesSchedule.setRoutines,
+      routinesSchedule.setPlansChanged,
+      medication.setMedications,
+      medication.setMedicationLogs,
+      recollections.setDailyRecollections,
+      moodJournal.setMoodJournalEntries,
+      gamification.setCurrentMood,
+      gamification.setEmotionHistory,
+      cycleTracker.setCycleSettings,
+      cycleTracker.setCycleLogs,
+      adaptability.setUserAgeGroup,
+      adaptability.updateEnabledFeatures,
+      themeState.setTheme,
+      gamification.setEarnedStickers,
+      gamification.setAdventures,
+      gamification.setSkills,
+      gamification.setHabits,
+      gamification.setSocialStories,
+    ]
+  );
+
+  // Initialize active profile snapshot on initial mount
+  useEffect(() => {
+    if (!profileSettings.activeProfileId) return;
+    const existing = getProfileSnapshot(profileSettings.activeProfileId);
+    if (!existing) {
+      const snap = takeCurrentSnapshot(profileSettings.activeProfileId);
+      saveProfileSnapshot(profileSettings.activeProfileId, snap);
+    }
+  }, [profileSettings.activeProfileId, takeCurrentSnapshot]);
+
+  // Continuously sync active profile state to its dedicated snapshot
+  useEffect(() => {
+    if (isSwitchingProfileRef.current) return;
+    if (!profileSettings.activeProfileId) return;
+    const snap = takeCurrentSnapshot(profileSettings.activeProfileId);
+    saveProfileSnapshot(profileSettings.activeProfileId, snap);
+  }, [profileSettings.activeProfileId, takeCurrentSnapshot]);
+
+  const handleSwitchChildProfile = useCallback(
+    (profileId: string) => {
+      if (profileId === profileSettings.activeProfileId) return;
+      isSwitchingProfileRef.current = true;
+
+      // 1. Snapshot current profile state before switching
+      if (profileSettings.activeProfileId) {
+        const currentSnap = takeCurrentSnapshot(profileSettings.activeProfileId);
+        saveProfileSnapshot(profileSettings.activeProfileId, currentSnap);
+      }
+
+      // 2. Find target profile entry
+      const target = profileSettings.savedProfiles.find((p) => p.id === profileId);
+      const targetName = target?.name || 'Child';
+      const targetEmoji = target?.avatarEmoji || '🐝';
+
+      // 3. Load or create target snapshot
+      let targetSnap = getProfileSnapshot(profileId);
+      if (!targetSnap) {
+        targetSnap = createDefaultProfileSnapshot(profileId, targetName, targetEmoji);
+        saveProfileSnapshot(profileId, targetSnap);
+      }
+
+      // 4. Apply target profile's snapshot to all states and localStorage
+      applySnapshot(targetSnap);
+
+      // 5. Update active profile ID
+      profileSettings.setActiveProfileId(profileId);
+
+      if (profileSettings.settings.soundEffects) {
+        playChime('tap');
+      }
+
+      setTimeout(() => {
+        isSwitchingProfileRef.current = false;
+      }, 150);
+    },
+    [
+      profileSettings.activeProfileId,
+      profileSettings.savedProfiles,
+      profileSettings.setActiveProfileId,
+      profileSettings.settings.soundEffects,
+      takeCurrentSnapshot,
+      applySnapshot,
+    ]
+  );
+
+  const handleAddChildProfile = useCallback(
+    (name: string, avatarEmoji = '🐝'): boolean => {
+      const cleanName = name.trim() || `Profile ${profileSettings.savedProfiles.length + 1}`;
+      if (!subscriptionState.isPremium && profileSettings.savedProfiles.length >= 1) {
+        subscriptionState.triggerUpgrade(
+          'BeeYou Basic includes 1 profile. Upgrade to BeeYou Plus to create up to 5 profiles for siblings, classroom students, or Home vs. School setups!'
+        );
+        return false;
+      }
+      if (profileSettings.savedProfiles.length >= 5) {
+        return false;
+      }
+
+      isSwitchingProfileRef.current = true;
+
+      // 1. Snapshot current profile before creating new one
+      if (profileSettings.activeProfileId) {
+        const currentSnap = takeCurrentSnapshot(profileSettings.activeProfileId);
+        saveProfileSnapshot(profileSettings.activeProfileId, currentSnap);
+      }
+
+      // 2. Create clean default snapshot for new profile
+      const newId = `profile-${Date.now()}`;
+      const newSnap = createDefaultProfileSnapshot(newId, cleanName, avatarEmoji);
+      saveProfileSnapshot(newId, newSnap);
+
+      // 3. Add to saved profiles list
+      const newEntry: SavedChildProfile = {
+        id: newId,
+        name: cleanName,
+        avatarEmoji,
+        voicePersona: 'system',
+        profileData: newSnap.childProfile,
+      };
+      profileSettings.setSavedProfiles((prev) => [...prev, newEntry]);
+
+      // 4. Switch to new profile immediately
+      applySnapshot(newSnap);
+      profileSettings.setActiveProfileId(newId);
+
+      if (profileSettings.settings.soundEffects) {
+        playChime('star');
+      }
+
+      setTimeout(() => {
+        isSwitchingProfileRef.current = false;
+      }, 150);
+
+      return true;
+    },
+    [
+      subscriptionState.isPremium,
+      subscriptionState.triggerUpgrade,
+      profileSettings.savedProfiles.length,
+      profileSettings.activeProfileId,
+      profileSettings.setSavedProfiles,
+      profileSettings.setActiveProfileId,
+      profileSettings.settings.soundEffects,
+      takeCurrentSnapshot,
+      applySnapshot,
+    ]
+  );
+
+  const handleDeleteChildProfile = useCallback(
+    (profileId: string) => {
+      if (profileSettings.savedProfiles.length <= 1) return;
+
+      deleteProfileSnapshot(profileId);
+
+      const remaining = profileSettings.savedProfiles.filter((p) => p.id !== profileId);
+      profileSettings.setSavedProfiles(remaining);
+
+      // If active profile was deleted, switch to first remaining profile
+      if (profileSettings.activeProfileId === profileId && remaining.length > 0) {
+        isSwitchingProfileRef.current = true;
+        const nextProfile = remaining[0];
+        let targetSnap = getProfileSnapshot(nextProfile.id);
+        if (!targetSnap) {
+          targetSnap = createDefaultProfileSnapshot(nextProfile.id, nextProfile.name, nextProfile.avatarEmoji);
+          saveProfileSnapshot(nextProfile.id, targetSnap);
+        }
+        applySnapshot(targetSnap);
+        profileSettings.setActiveProfileId(nextProfile.id);
+        setTimeout(() => {
+          isSwitchingProfileRef.current = false;
+        }, 150);
+      }
+
+      if (profileSettings.settings.soundEffects) {
+        playChime('clear');
+      }
+    },
+    [
+      profileSettings.savedProfiles,
+      profileSettings.activeProfileId,
+      profileSettings.setSavedProfiles,
+      profileSettings.setActiveProfileId,
+      profileSettings.settings.soundEffects,
+      applySnapshot,
+    ]
+  );
+
   const contextValue: AppContextType = {
     // Navigation & Views
     childView: nav.childView,
@@ -517,9 +818,9 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     updateChildProfile: profileSettings.updateChildProfile,
     savedProfiles: profileSettings.savedProfiles,
     activeProfileId: profileSettings.activeProfileId,
-    switchChildProfile: profileSettings.switchChildProfile,
-    addChildProfile: profileSettings.addChildProfile,
-    deleteChildProfile: profileSettings.deleteChildProfile,
+    switchChildProfile: handleSwitchChildProfile,
+    addChildProfile: handleAddChildProfile,
+    deleteChildProfile: handleDeleteChildProfile,
     settings: profileSettings.settings,
     updateSettings: profileSettings.updateSettings,
     triggerVoicePreload: profileSettings.triggerVoicePreload,

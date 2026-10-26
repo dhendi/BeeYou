@@ -62,6 +62,7 @@ export function useMoodJournalState({ soundEffects, announce }: UseMoodJournalSt
 
   return {
     moodJournalEntries,
+    setMoodJournalEntries,
     showMoodJournalModal,
     setShowMoodJournalModal,
     addMoodJournalEntry,
