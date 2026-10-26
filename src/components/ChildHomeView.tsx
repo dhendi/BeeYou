@@ -29,7 +29,8 @@ import {
   Lock,
   Crown,
   Wifi,
-  WifiOff
+  WifiOff,
+  Bell
 } from 'lucide-react';
 import { 
   playChime,
@@ -597,9 +598,11 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
               playChime('tap');
             }}
             className="bg-white dark:bg-slate-900 border border-[#E8DFC2] dark:border-slate-800 text-stone-700 dark:text-stone-200 font-bold text-[11px] py-2.5 px-1 rounded-2xl flex flex-col items-center gap-1 shadow-[0_2px_0_#E2D7C3] active:translate-y-[2px] active:shadow-none transition-all hover:bg-stone-50 cursor-pointer"
+            title={t('Caregiver Alerts')}
+            aria-label={t('Caregiver Alerts')}
           >
-            <Heart className="w-4 h-4 text-rose-500" />
-            <span>{t('Favorites')}</span>
+            <Bell className="w-4 h-4 text-rose-500" />
+            <span className="leading-tight text-center">{t('Caregiver Alerts')}</span>
           </button>
 
           <button
@@ -840,7 +843,21 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
             <Palette className={`w-4 h-4 ${isTurtleTheme ? 'text-emerald-700' : isFrogTheme ? 'text-lime-700' : isDinoTheme ? 'text-amber-800' : (currentTheme?.palette?.textAccent || 'text-amber-600')}`} aria-hidden="true" />
           </button>
 
-          {/* Caregiver Alert / Connect */}
+          {/* Caregiver Alerts */}
+          <button
+            type="button"
+            aria-label="Caregiver Alerts"
+            onClick={() => {
+              setShowCaregiverAlertModal(true);
+              playChime('tap');
+            }}
+            className={`p-2.5 min-w-[44px] min-h-[44px] rounded-xl ${themeStyles.headerButton} shadow-xs active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0 focus-visible:ring-4 focus-visible:outline-none`}
+            title="Caregiver Alerts"
+          >
+            <Bell className="w-4 h-4 text-rose-500" aria-hidden="true" />
+          </button>
+
+          {/* Caregiver Pairing & Connect */}
           <button
             type="button"
             aria-label="Caregiver Pairing and Connect"
@@ -855,7 +872,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
             className={`p-2.5 min-w-[44px] min-h-[44px] rounded-xl ${themeStyles.headerButton} shadow-xs active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0 focus-visible:ring-4 focus-visible:outline-none`}
             title="Caregiver Pairing & Connect"
           >
-            <Heart className="w-4 h-4 text-rose-500" aria-hidden="true" />
+            <LinkIcon className="w-4 h-4 text-sky-600" aria-hidden="true" />
           </button>
         </div>
       </div>
