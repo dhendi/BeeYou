@@ -392,12 +392,6 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
             >
               <Globe className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600 shrink-0" />
               <span className="whitespace-nowrap">{t('Symbols')}</span>
-              {!isPremium && (
-                <span className="px-1.5 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-950 text-[9px] font-black flex items-center gap-0.5 shrink-0">
-                  <Crown className="w-2.5 h-2.5 fill-amber-500 text-amber-600" />
-                  <span>{t('Plus')}</span>
-                </span>
-              )}
             </button>
             <button
               type="button"

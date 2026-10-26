@@ -136,7 +136,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                 <ul className="space-y-1 text-[11px] text-slate-600 dark:text-slate-300">
                   <li className="flex items-start gap-1.5">
                     <Check className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                    <span>{t('Core AAC board with built-in vocabulary & folders')}</span>
+                    <span>{t('Core AAC board & complete Mulberry Symbols library')}</span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <Check className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />

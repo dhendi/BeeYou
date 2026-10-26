@@ -633,10 +633,6 @@ export const AACView: React.FC = () => {
           folders={aacFolders}
           onToggleEditMode={() => setIsEditMode(!isEditMode)}
           onOpenSymbols={() => {
-            if (!isPremium) {
-              triggerUpgrade('Adding custom words & symbol packs from the 3,400+ Mulberry Symbol Library is a BeeYou Plus feature! Start your 15-day free trial.');
-              return;
-            }
             setShowSymbolPicker(true);
           }}
           onOpenAttribution={() => setShowAttributionModal(true)}
