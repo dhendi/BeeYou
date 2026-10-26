@@ -14,6 +14,7 @@ import {
 } from '../../services/caregiverSync';
 import { resolveEmergencyAlert } from '../../services/familySync';
 import { CaregiverAlert } from '../../types';
+import { CaregiverProfileManagerCard } from './CaregiverProfileManagerCard';
 
 interface CaregiverLiveHubTabProps {
   activeAlerts: CaregiverAlert[];
@@ -94,6 +95,9 @@ export const CaregiverLiveHubTab: React.FC<CaregiverLiveHubTabProps> = ({
 
   return (
     <div className="space-y-6 animate-in fade-in pb-10">
+      {/* 0. ACTIVE PROFILE SWITCHER, BACKUP & QR TRANSFER */}
+      <CaregiverProfileManagerCard onShowNotification={showNotification} />
+
       {/* 1. HERO LIVE CONNECTION & CHILD SNAPSHOT CARD */}
       <div
         data-tour="caregiver-live-card"
