@@ -456,9 +456,9 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremiu
   };
 
   const addRoutine = (routine: Omit<Routine, 'id'> & { id?: string }): Routine => {
-    if (isPremium === false && routines.length >= 2) {
+    if (isPremium === false && routines.length >= 1) {
       if (triggerUpgrade) {
-        triggerUpgrade('Free plan includes 2 active visual routines. Upgrade to BeeYou Plus for unlimited routines, schedules, and First-Then boards!');
+        triggerUpgrade('BeeYou Basic includes 1 free daily active routine. Upgrade to BeeYou Plus to unlock our library of pre-built 1-tap routine packs and unlimited routines!');
       }
       return routines[0];
     }

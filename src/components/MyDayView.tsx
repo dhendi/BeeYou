@@ -321,6 +321,12 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
     };
   }).filter((group) => group.routines.length > 0);
 
+  const activeRoutinesForDate = categorizedGroups.flatMap((g) => g.routines);
+  const freeUnlockedRoutineId =
+    (currentActiveRoutine && activeRoutinesForDate.some((r) => r.id === currentActiveRoutine.id)
+      ? currentActiveRoutine.id
+      : activeRoutinesForDate[0]?.id) || validRoutines[0]?.id;
+
   return (
     <div className="w-full max-w-3xl mx-auto space-y-6 pb-20 select-none">
       {/* Visual Step Pacer Banner (if activated via Play ▶ button) */}
@@ -394,8 +400,8 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (!isPremium && routines.length >= 2) {
-                      triggerUpgrade('Free plan includes 2 active visual routines. Upgrade to BeeYou Plus for unlimited routines and First-Then schedules!');
+                    if (!isPremium && routines.length >= 1) {
+                      triggerUpgrade('BeeYou Basic includes 1 free daily active routine. Upgrade to BeeYou Plus to unlock our library of pre-built 1-tap routine packs and unlimited routines!');
                       return;
                     }
                     onOpenCustomizer?.({ category: group.id as any });
@@ -418,7 +424,7 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
               <div className="space-y-3.5">
                 {group.routines.map((routine) => {
                   const isExpanded = expandedRoutineIds.has(routine.id);
-                  const isLocked = !isPremium && !validRoutines.slice(0, 10).some(r => r.id === routine.id);
+                  const isLocked = !isPremium && routine.id !== freeUnlockedRoutineId;
                   const isCurrentRoutine = isToday && routine.id === currentActiveRoutine?.id;
                   const totalMinutes = getTotalMinutes(routine.steps);
                   const recurrenceText = getRecurrenceText(routine.assignedDays);
@@ -438,7 +444,7 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
                         className="flex items-center justify-between gap-3 cursor-pointer select-none"
                         onClick={() => {
                           if (isLocked) {
-                            triggerUpgrade('Free plan includes 2 active visual routines. Upgrade to BeeYou Plus for unlimited routines and First-Then schedules!');
+                            triggerUpgrade('BeeYou Basic includes 1 free daily active routine. Upgrade to BeeYou Plus to unlock our library of pre-built 1-tap routine packs and unlimited routines!');
                             return;
                           }
                           toggleRoutineExpanded(routine.id);
@@ -484,7 +490,7 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              triggerUpgrade('Free plan includes 2 active visual routines. Upgrade to BeeYou Plus for unlimited routines and First-Then schedules!');
+                              triggerUpgrade('BeeYou Basic includes 1 free daily active routine. Upgrade to BeeYou Plus to unlock our library of pre-built 1-tap routine packs and unlimited routines!');
                             }}
                             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs font-black shadow-xs cursor-pointer active:scale-95 transition-all shrink-0"
                             title={t('Unlock with BeeYou Plus')}

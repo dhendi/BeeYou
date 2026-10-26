@@ -95,8 +95,8 @@ export const MyRoutineView: React.FC = () => {
 
   // Quick 1-Tap Import from Pre-Built Templates Library
   const handleQuickImportTemplate = (template: RoutineTemplate) => {
-    if (!isPremium && routines.length >= 2) {
-      triggerUpgrade('Free plan includes 2 active visual routines. Upgrade to BeeYou Plus for unlimited routines, schedules, and First-Then boards!');
+    if (!isPremium) {
+      triggerUpgrade('Pre-built 1-tap routine packs and unlimited visual schedules are a BeeYou Plus feature! Start your 15-day free trial.');
       return;
     }
     const newRoutine = addRoutine({
@@ -133,8 +133,8 @@ export const MyRoutineView: React.FC = () => {
 
   // Customize a template before saving
   const handleCustomizeTemplate = (template: RoutineTemplate) => {
-    if (!isPremium && routines.length >= 2) {
-      triggerUpgrade('Free plan includes 2 active visual routines. Upgrade to BeeYou Plus for unlimited routines, schedules, and First-Then boards!');
+    if (!isPremium) {
+      triggerUpgrade('Pre-built 1-tap routine packs and unlimited visual schedules are a BeeYou Plus feature! Start your 15-day free trial.');
       return;
     }
     setCustomizingRoutine({
@@ -175,8 +175,8 @@ export const MyRoutineView: React.FC = () => {
       setSelectedRoutineId(existingId);
       showToast(`${t('Updated')} "${routineData.title}"!`);
     } else {
-      if (!isPremium && routines.length >= 2) {
-        triggerUpgrade('Free plan includes 2 active visual routines. Upgrade to BeeYou Plus for unlimited routines, schedules, and First-Then boards!');
+      if (!isPremium && routines.length >= 1) {
+        triggerUpgrade('BeeYou Basic includes 1 free daily active routine. Upgrade to BeeYou Plus to unlock our library of pre-built 1-tap routine packs and unlimited routines!');
         return;
       }
       const created = addRoutine(routineData);
@@ -264,7 +264,8 @@ export const MyRoutineView: React.FC = () => {
           }`}
         >
           <BookOpen className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${activeSubTab === 'templates' ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-500'}`} />
-          <span className="truncate">{t('Templates')}</span>
+          <span className="truncate">{t('1-Tap Packs')}</span>
+          {!isPremium && <Crown className="w-3 h-3 fill-amber-500 text-amber-600 shrink-0" />}
         </button>
 
         <button
@@ -354,8 +355,8 @@ export const MyRoutineView: React.FC = () => {
               routines={routines}
               onOpenTemplatesLibrary={() => setActiveSubTab('templates')}
               onOpenCustomizer={(initial) => {
-                if (!isPremium && (!initial ? routines.length >= 2 : !routines.slice(0, 2).some(r => r.id === initial.id))) {
-                  triggerUpgrade('Free plan includes 2 active visual routines. Upgrade to BeeYou Plus for unlimited routines, schedules, and First-Then boards!');
+                if (!isPremium && (!initial ? routines.length >= 1 : !routines.slice(0, 1).some(r => r.id === initial.id))) {
+                  triggerUpgrade('BeeYou Basic includes 1 free daily active routine. Upgrade to BeeYou Plus to unlock our library of pre-built 1-tap routine packs and unlimited routines!');
                   return;
                 }
                 setCustomizingRoutine(initial || null);
@@ -374,8 +375,8 @@ export const MyRoutineView: React.FC = () => {
               onSelectRoutineId={setSelectedRoutineId}
               onOpenTemplatesLibrary={() => setActiveSubTab('templates')}
               onOpenCustomizer={(initial) => {
-                if (!isPremium && (!initial ? routines.length >= 2 : !routines.slice(0, 2).some(r => r.id === initial.id))) {
-                  triggerUpgrade('Free plan includes 2 active visual routines. Upgrade to BeeYou Plus for unlimited routines, schedules, and First-Then boards!');
+                if (!isPremium && (!initial ? routines.length >= 1 : !routines.slice(0, 1).some(r => r.id === initial.id))) {
+                  triggerUpgrade('BeeYou Basic includes 1 free daily active routine. Upgrade to BeeYou Plus to unlock our library of pre-built 1-tap routine packs and unlimited routines!');
                   return;
                 }
                 setCustomizingRoutine(initial || null);

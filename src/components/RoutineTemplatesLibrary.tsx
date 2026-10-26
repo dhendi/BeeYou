@@ -31,7 +31,7 @@ export const RoutineTemplatesLibrary: React.FC<RoutineTemplatesLibraryProps> = (
   onCustomizeTemplate,
   existingRoutineTitles,
 }) => {
-  const { activeTheme } = useApp();
+  const { activeTheme, isPremium } = useApp();
   const isTurtleTheme = activeTheme?.category === 'turtle' || activeTheme?.id === 'theme-turtle';
   const isDinoTheme = activeTheme?.category === 'dinosaur' || activeTheme?.id === 'theme-dino';
   const isFrogTheme = activeTheme?.category === 'frog' || activeTheme?.id === 'theme-frog';
@@ -453,7 +453,7 @@ export const RoutineTemplatesLibrary: React.FC<RoutineTemplatesLibraryProps> = (
                     title="Add directly to child active routines"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>{isAlreadyImported ? 'Import Again' : '1-Tap Import'}</span>
+                    <span>{isAlreadyImported ? 'Import Again' : isPremium ? '1-Tap Import' : '1-Tap Import • Plus'}</span>
                   </button>
                 </div>
               </div>
