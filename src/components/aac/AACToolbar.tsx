@@ -323,10 +323,16 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
             type="button"
             onClick={onAddWord}
             className="px-3 sm:px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-[#E2A44E] bg-[#FDE293] hover:bg-[#FCD876] text-[#4A2F0F] flex items-center gap-1.5 transition-all cursor-pointer shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.8)] active:scale-95"
-            title="Add a custom word or favorite phrase"
+            title="Add a custom word, photo, or recorded caregiver/child voice"
           >
             <Plus className="w-4 h-4 sm:w-5 sm:h-5 text-[#8B571A]" />
             <span className="hidden sm:inline whitespace-nowrap">{t('Add Word')}</span>
+            {!isPremium && (
+              <span className="px-1.5 py-0.5 rounded-md bg-amber-100/90 border border-amber-400 text-amber-950 text-[9px] font-black flex items-center gap-0.5 shrink-0">
+                <Crown className="w-2.5 h-2.5 fill-amber-500 text-amber-600" />
+                <span>{t('Plus')}</span>
+              </span>
+            )}
           </button>
 
           {/* Add Folder Button */}
@@ -335,10 +341,16 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
               type="button"
               onClick={onAddFolder}
               className="px-3 sm:px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-purple-300 bg-purple-100 hover:bg-purple-200 text-purple-950 flex items-center gap-1.5 transition-all cursor-pointer shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.8)] active:scale-95"
-              title="Add a folder to organize buttons"
+              title="Add a custom folder to organize buttons"
             >
               <FolderPlus className="w-4 h-4 sm:w-5 sm:h-5 text-purple-700" />
               <span className="hidden sm:inline whitespace-nowrap">{t('Add Folder')}</span>
+              {!isPremium && (
+                <span className="px-1.5 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-950 text-[9px] font-black flex items-center gap-0.5 shrink-0">
+                  <Crown className="w-2.5 h-2.5 fill-amber-500 text-amber-600" />
+                  <span>{t('Plus')}</span>
+                </span>
+              )}
             </button>
           )}
 
@@ -374,6 +386,12 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
             >
               <Globe className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600 shrink-0" />
               <span className="whitespace-nowrap">{t('Symbols')}</span>
+              {!isPremium && (
+                <span className="px-1.5 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-950 text-[9px] font-black flex items-center gap-0.5 shrink-0">
+                  <Crown className="w-2.5 h-2.5 fill-amber-500 text-amber-600" />
+                  <span>{t('Plus')}</span>
+                </span>
+              )}
             </button>
             <button
               type="button"

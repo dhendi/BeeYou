@@ -133,7 +133,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                 <ul className="space-y-1 text-[11px] text-slate-600 dark:text-slate-300">
                   <li className="flex items-start gap-1.5">
                     <Check className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                    <span>{t('Full AAC board (custom words, photos & symbols)')}</span>
+                    <span>{t('Core AAC board with built-in vocabulary & folders')}</span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <Check className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
@@ -165,7 +165,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                 <ul className="space-y-1 text-[11px] text-slate-800 dark:text-slate-100">
                   <li className="flex items-start gap-1.5">
                     <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 stroke-[2.5]" />
-                    <span><strong>{t('Medication Reminders & Refill Alerts')}</strong></span>
+                    <span><strong>{t('Custom AAC Tiles, Photos & Caregiver/Child Voice Recording')}</strong></span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 stroke-[2.5]" />

@@ -609,16 +609,30 @@ export const AACView: React.FC = () => {
           onToggleMaskingMode={() => setIsMaskingMode(!isMaskingMode)}
           onToggleInstantSpeakMode={() => setInstantSpeakMode(!instantSpeakMode)}
           onAddWord={() => {
+            if (!isPremium) {
+              triggerUpgrade('Creating custom AAC tiles with your own photos, drawings, and caregiver/child voice recordings is a BeeYou Plus feature! Start your 15-day free trial.');
+              return;
+            }
             setEditingItem(null);
             setShowWordEditor(true);
           }}
           onAddFolder={() => {
+            if (!isPremium) {
+              triggerUpgrade('Creating custom AAC folders is a BeeYou Plus feature! Start your 15-day free trial.');
+              return;
+            }
             setEditingFolder(null);
             setShowFolderEditor(true);
           }}
           folders={aacFolders}
           onToggleEditMode={() => setIsEditMode(!isEditMode)}
-          onOpenSymbols={() => setShowSymbolPicker(true)}
+          onOpenSymbols={() => {
+            if (!isPremium) {
+              triggerUpgrade('Adding custom words & symbol packs from the 3,400+ Mulberry Symbol Library is a BeeYou Plus feature! Start your 15-day free trial.');
+              return;
+            }
+            setShowSymbolPicker(true);
+          }}
           onOpenAttribution={() => setShowAttributionModal(true)}
           onOpenGuide={() => setIsCoachMarksActive(true)}
           isPremium={isPremium}
@@ -706,6 +720,10 @@ export const AACView: React.FC = () => {
             <button
               type="button"
               onClick={() => {
+                if (!isPremium) {
+                  triggerUpgrade('Creating custom AAC tiles with your own photos, drawings, and caregiver/child voice recordings is a BeeYou Plus feature! Start your 15-day free trial.');
+                  return;
+                }
                 setEditingItem(null);
                 setShowWordEditor(true);
               }}
@@ -717,6 +735,10 @@ export const AACView: React.FC = () => {
             <button
               type="button"
               onClick={() => {
+                if (!isPremium) {
+                  triggerUpgrade('Creating custom AAC folders is a BeeYou Plus feature! Start your 15-day free trial.');
+                  return;
+                }
                 setEditingFolder(null);
                 setShowFolderEditor(true);
               }}
@@ -767,6 +789,10 @@ export const AACView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
+                  if (!isPremium) {
+                    triggerUpgrade('Creating custom AAC tiles with your own photos, drawings, and caregiver/child voice recordings is a BeeYou Plus feature! Start your 15-day free trial.');
+                    return;
+                  }
                   setEditingItem(null);
                   setShowWordEditor(true);
                 }}
@@ -796,6 +822,10 @@ export const AACView: React.FC = () => {
             aacButtonColorMode={settings.aacButtonColorMode}
             folders={aacFolders}
             onEditFolder={(folder) => {
+              if (!isPremium) {
+                triggerUpgrade('Customizing AAC folders is a BeeYou Plus feature! Start your 15-day free trial.');
+                return;
+              }
               setEditingFolder(folder);
               setShowFolderEditor(true);
             }}
@@ -817,6 +847,10 @@ export const AACView: React.FC = () => {
             onOpenInflections={(item, inflections) => setInflectionTarget({ item, inflections })}
             onToggleFavorite={toggleAacFavorite}
             onEditItem={(item) => {
+              if (!isPremium) {
+                triggerUpgrade('Customizing AAC tiles, uploading family photos, and recording caregiver/child voices is a BeeYou Plus feature! Start your 15-day free trial.');
+                return;
+              }
               setEditingItem(item);
               setShowWordEditor(true);
             }}

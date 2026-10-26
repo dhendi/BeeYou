@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Crown, Check } from 'lucide-react';
+import { Crown, Check, Mic, Plus, Play } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { AACItem } from '../../types';
+import { AACWordEditorModal } from '../AACWordEditorModal';
 // Clean minimalist accessible voice studio without redundant decorative icons
-import { playChime, prewarmCoreAudioVocabulary, stopSpeaking } from '../../utils/audio';
+import { playChime, playAudioUrl, prewarmCoreAudioVocabulary, stopSpeaking } from '../../utils/audio';
 import { isVoicePackLoaded } from '../../services/aacPreloadService';
 import { triggerHaptic, setHapticsEnabled } from '../../services/haptics';
 import { VOICE_PERSONAS, VoicePersona, getVoicePersonaById, getVoicePersonasForLanguage } from '../../data/voicePersonasData';
@@ -31,11 +33,19 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
     updateEnabledFeatures,
     triggerVoicePreload,
     offlineVoices,
+    aacItems,
+    aacFolders,
+    addAacItem,
+    updateAacItem,
+    deleteAacItem,
   } = useApp();
 
   const [voiceCategoryFilter, setVoiceCategoryFilter] = useState<'featured' | 'all' | 'free' | 'kids' | 'teens' | 'caring' | 'pro'>('featured');
   const [showAllCatalog, setShowAllCatalog] = useState(false);
   const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
+  const [showCustomTileModal, setShowCustomTileModal] = useState(false);
+  const [editingCustomItem, setEditingCustomItem] = useState<AACItem | null>(null);
+  const recordedVoiceTiles = (aacItems || []).filter((item) => Boolean(item.audioDataUrl));
 
   const FEATURED_VOICE_IDS = ['system', 'amy', 'ryan', 'lessac', 'danny'];
 
@@ -253,6 +263,104 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
             <span>{playingVoiceId === effectiveActivePersona.id ? t('Speaking...') : t('Audition Sample')}</span>
           </button>
         </div>
+      </div>
+
+      {/* Custom Caregiver & Child Voice Recording Studio (BeeYou Plus) */}
+      <div className="rounded-3xl bg-purple-50/80 border-2 border-purple-200/90 p-5 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="px-2.5 py-0.5 rounded-full bg-purple-600 text-white text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
+                <Mic className="w-3 h-3" />
+                <span>{t('Custom Caregiver & Child Voice Studio')}</span>
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
+                <Crown className="w-3 h-3 fill-amber-500 text-amber-600" />
+                <span>{t('BeeYou Plus')}</span>
+              </span>
+            </div>
+            <h3 className="text-base sm:text-lg font-black text-slate-900 mt-1.5">
+              {t("Record Mom, Dad, or Your Child's Own Voice on Custom AAC Tiles")}
+            </h3>
+            <p className="text-xs text-slate-600 font-medium max-w-2xl mt-0.5">
+              {t('Create custom words with real family photos and record up to 15 seconds of familiar caregiver or child audio for comforting, personalized communication.')}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (!isPremium) {
+                triggerUpgrade('Recording custom caregiver or child voices and creating custom AAC tiles is a BeeYou Plus feature! Start your 15-day free trial.');
+                return;
+              }
+              setEditingCustomItem(null);
+              setShowCustomTileModal(true);
+              playChime('tap');
+            }}
+            className="px-4 py-2.5 rounded-2xl bg-purple-600 hover:bg-purple-700 active:scale-95 text-white font-black text-xs sm:text-sm shadow-xs transition-all cursor-pointer shrink-0 flex items-center gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{t('Record Custom Voice Tile')}</span>
+            {!isPremium && (
+              <span className="px-1.5 py-0.5 rounded-md bg-amber-300 text-amber-950 text-[9px] font-black flex items-center gap-0.5">
+                <Crown className="w-2.5 h-2.5 fill-amber-700 text-amber-800" />
+                <span>{t('Plus')}</span>
+              </span>
+            )}
+          </button>
+        </div>
+
+        {recordedVoiceTiles.length > 0 && (
+          <div className="pt-3 border-t border-purple-200/70">
+            <div className="text-[11px] font-black uppercase tracking-wider text-purple-900 mb-2">
+              {t('Recorded Family Voice Tiles')} ({recordedVoiceTiles.length})
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+              {recordedVoiceTiles.map((tile) => (
+                <div
+                  key={tile.id}
+                  className="p-3 rounded-2xl bg-white border border-purple-200 flex items-center justify-between gap-2 shadow-2xs"
+                >
+                  <div className="min-w-0">
+                    <div className="font-black text-xs text-slate-900 truncate">{tile.label}</div>
+                    <div className="text-[10px] font-bold text-purple-700 truncate">
+                      🎙️ {tile.audioRecordedBy || t('Caregiver')}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (tile.audioDataUrl) {
+                          void playAudioUrl(tile.audioDataUrl, tile.speechText || tile.label);
+                        }
+                      }}
+                      className="px-2.5 py-1.5 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 text-[11px] font-black flex items-center gap-1 cursor-pointer"
+                    >
+                      <Play className="w-3 h-3 fill-purple-700" />
+                      <span>{t('Play')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!isPremium) {
+                          triggerUpgrade('Editing custom voice tiles is a BeeYou Plus feature!');
+                          return;
+                        }
+                        setEditingCustomItem(tile);
+                        setShowCustomTileModal(true);
+                      }}
+                      className="px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-[11px] font-bold cursor-pointer"
+                    >
+                      {t('Edit')}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Featured Free Default Voice Card */}
@@ -733,6 +841,37 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
           </div>
         </div>
       </div>
+
+      {showCustomTileModal && (
+        <AACWordEditorModal
+          isOpen={showCustomTileModal}
+          onClose={() => {
+            setShowCustomTileModal(false);
+            setEditingCustomItem(null);
+          }}
+          editingItem={editingCustomItem}
+          existingItems={aacItems}
+          availableFolders={aacFolders}
+          onSave={(wordData) => {
+            if (editingCustomItem) {
+              updateAacItem({
+                ...editingCustomItem,
+                ...wordData,
+                id: editingCustomItem.id,
+                motorIndex: editingCustomItem.motorIndex,
+              });
+              onShowNotification(t('Custom voice tile updated!'));
+            } else {
+              addAacItem(wordData);
+              onShowNotification(t('Custom voice tile saved to AAC board!'));
+            }
+          }}
+          onDelete={(id) => {
+            deleteAacItem(id);
+            onShowNotification(t('Custom tile removed.'));
+          }}
+        />
+      )}
     </div>
   );
 };

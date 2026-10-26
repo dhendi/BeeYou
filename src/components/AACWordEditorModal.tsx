@@ -155,7 +155,7 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
   availableFolders,
   onImportPack,
 }) => {
-  const { settings, isPremium } = useApp();
+  const { settings, isPremium, triggerUpgrade } = useApp();
   const [label, setLabel] = useState('');
   const [speechText, setSpeechText] = useState('');
   const [emoji, setEmoji] = useState('💬');
@@ -382,6 +382,10 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
 
   // ─── Caregiver Voice Recording ──────────────────────────────────────────────
   const handleStartRecording = async () => {
+    if (!isPremium) {
+      triggerUpgrade('Recording custom caregiver or child voices on AAC tiles is a BeeYou Plus feature! Start your 15-day free trial.');
+      return;
+    }
     setMicError(null);
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -587,6 +591,10 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!label.trim()) return;
+    if (!isPremium) {
+      triggerUpgrade('Creating custom AAC tiles with your own photos, drawings, and caregiver/child voice recordings is a BeeYou Plus feature! Start your 15-day free trial.');
+      return;
+    }
 
     const finalSpeaker = audioRecordedBy === 'Custom' 
       ? (customSpeaker.trim() || 'Caregiver') 
@@ -761,7 +769,7 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
                 </div>
                 <div>
                   <h4 className="text-xs font-black text-purple-950 uppercase tracking-wider">
-                    {t('Caregiver Voice Studio')}
+                    {t('Caregiver & Child Voice Studio (Plus)')}
                   </h4>
                   <p className="text-[11px] text-purple-900/80 font-medium">
                     {t('Record Mom, Dad, or your child\'s voice for emotional grounding')}
