@@ -95,6 +95,24 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
   const [regLoading, setRegLoading] = useState(false);
   const [regError, setRegError] = useState<string | null>(null);
 
+  // Account deletion state
+  const [showDeleteModal, setShowDeleteModal] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      return (
+        params.get('action') === 'delete-account' ||
+        params.get('delete') === 'true' ||
+        window.location.pathname === '/delete-account'
+      );
+    }
+    return false;
+  });
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteResult, setDeleteResult] = useState<AccountDeletionResult | null>(null);
+  const [acknowledgedSubNotice, setAcknowledgedSubNotice] = useState(false);
+
   if (!isOpen) return null;
 
   const applyAccountToContext = (account: FamilyAccount, asRole: 'child' | 'caregiver') => {
@@ -380,23 +398,6 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
       console.error('Logout error:', err);
     }
   };
-
-  const [showDeleteModal, setShowDeleteModal] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      return (
-        params.get('action') === 'delete-account' ||
-        params.get('delete') === 'true' ||
-        window.location.pathname === '/delete-account'
-      );
-    }
-    return false;
-  });
-  const [deletePassword, setDeletePassword] = useState('');
-  const [deleteLoading, setDeleteLoading] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [deleteResult, setDeleteResult] = useState<AccountDeletionResult | null>(null);
-  const [acknowledgedSubNotice, setAcknowledgedSubNotice] = useState(false);
 
   const hasActiveSubscription = Boolean(
     subscription && (

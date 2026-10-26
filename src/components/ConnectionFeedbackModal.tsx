@@ -36,18 +36,20 @@ export const ConnectionFeedbackModal: React.FC<ConnectionFeedbackModalProps> = (
   onRetry,
   onOpenCamera,
 }) => {
-  if (!state || !state.isOpen) return null;
-
-  const isSuccess = state.type === 'success';
-  const isCaregiver = state.role === 'caregiver';
+  const isOpen = Boolean(state && state.isOpen);
+  const isSuccess = state?.type === 'success';
+  const isCaregiver = state?.role === 'caregiver';
 
   useEffect(() => {
+    if (!isOpen) return;
     if (isSuccess) {
       playChime('complete');
     } else {
       playChime('tap');
     }
-  }, [isSuccess]);
+  }, [isOpen, isSuccess]);
+
+  if (!isOpen || !state) return null;
 
   return (
     <div className="fixed inset-0 z-[160] flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">

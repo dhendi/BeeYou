@@ -66,8 +66,6 @@ export const PrintScheduleModal: React.FC = () => {
   const activeLang = settings?.language || getLanguage() || 'en';
   const dateLocale = activeLang === 'en' ? 'en-US' : (activeLang === 'fr_ca' ? 'fr-CA' : activeLang);
 
-  if (!showPrintScheduleModal) return null;
-
   // Active print mode: 'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'scrapbook' | 'iep-report'
   const [activeMode, setActiveMode] = useState<'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'scrapbook' | 'iep-report'>(
     printScheduleConfig.mode || 'checklist'
@@ -138,6 +136,8 @@ export const PrintScheduleModal: React.FC = () => {
   const activeScrapbookPage = scrapbookPages[selectedPageIndex] || scrapbookPages[0];
 
   const printableRef = useRef<HTMLDivElement>(null);
+
+  if (!showPrintScheduleModal) return null;
 
   const handleClose = () => {
     setShowPrintScheduleModal(false);
