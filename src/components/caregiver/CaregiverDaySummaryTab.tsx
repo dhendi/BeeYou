@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Trash2 } from 'lucide-react';
+import { Trash2, Printer, FileText, Crown, TrendingUp, Sparkles, Activity, ShieldCheck, HeartPulse } from 'lucide-react';
 import { t } from '../../services/translator';
 import { playChime } from '../../utils/audio';
 import { getAlertHistory } from '../../services/caregiverSync';
@@ -30,6 +30,7 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
     getCyclePhaseInfo,
     isPremium,
     triggerUpgrade,
+    openPrintSchedule,
   } = useApp();
 
   const habitsCompletedToday = habits.filter((h) => h.completedToday).length;
@@ -38,19 +39,27 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
   const completedRoutinesCount = routines.filter((r) => r.steps.length > 0 && r.steps.every((s) => s.completed)).length;
 
   const [copiedReport, setCopiedReport] = useState(false);
-  const [filterPeriod, setFilterPeriod] = useState<'7days' | '30days' | 'all'>('7days');
+  const [filterPeriod, setFilterPeriod] = useState<'today' | '7days' | '30days' | '90days' | 'all'>('7days');
 
-  // Compute 7-day limit vs Unlimited for Premium
+  // Compute 7-day limit vs 30/90 days for BeeYou Plus
   const sortedRecollections = useMemo(() => {
     return [...dailyRecollections].sort((a, b) => b.timestamp - a.timestamp);
   }, [dailyRecollections]);
 
   const displayedRecollections = useMemo(() => {
+    if (filterPeriod === 'today') {
+      const todayStr = new Date().toDateString();
+      const todayEntries = sortedRecollections.filter((e) => new Date(e.date).toDateString() === todayStr);
+      return todayEntries.length > 0 ? todayEntries : sortedRecollections.slice(0, 1);
+    }
     if (!isPremium || filterPeriod === '7days') {
       return sortedRecollections.slice(0, 7);
     }
     if (filterPeriod === '30days') {
       return sortedRecollections.slice(0, 30);
+    }
+    if (filterPeriod === '90days') {
+      return sortedRecollections.slice(0, 90);
     }
     return sortedRecollections;
   }, [sortedRecollections, isPremium, filterPeriod]);
@@ -92,13 +101,19 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
       }
     });
 
+    const periodLabel = 
+      filterPeriod === 'today' ? 'Today Snapshot' :
+      filterPeriod === '7days' ? 'Past 7 Days' :
+      filterPeriod === '30days' ? 'Past 30 Days (Monthly Trend)' :
+      filterPeriod === '90days' ? 'Past 90 Days (Quarterly IEP Review)' : 'All Time Clinical History';
+
     const lines: string[] = [
       `==================================================`,
-      `BEEYOU CLINICAL & THERAPY DAY-TO-DAY SUMMARY`,
+      `BEEYOU CLINICAL, DOCTOR & IEP PROGRESS REPORT`,
       `Child: ${childName} | Date Generated: ${new Date().toLocaleDateString()}`,
-      `Period: ${isPremium && filterPeriod === 'all' ? 'All Time History' : 'Past 7 Days'} | Days Recorded: ${totalDays}`,
-      `Positive Regulation Days: ${positiveRatio}% (${greatOrGoodCount}/${totalDays})`,
-      `Difficult / Sensory Challenge Days: ${difficultCount}/${totalDays}`,
+      `Evaluation Window: ${periodLabel} | Days Recorded: ${totalDays}`,
+      `Positive Regulation Days: ${positiveRatio}% (${greatOrGoodCount}/${totalDays || 1})`,
+      `Difficult / Sensory Challenge Days: ${difficultCount}/${totalDays || 1}`,
       `==================================================\n`,
 
       `1. ROUTINE & HABIT ADHERENCE:`,
@@ -228,6 +243,24 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
 
           <button
             type="button"
+            onClick={() => {
+              playChime('tap');
+              if (!isPremium) {
+                triggerUpgrade(t('BeeYou Basic includes Today and 7-day summaries. Upgrade to BeeYou Plus to print or export clinical Doctor, Therapist & IEP Progress Reports with 30-day and 90-day trend analytics!'));
+                return;
+              }
+              openPrintSchedule({ mode: 'iep-report' });
+            }}
+            className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs flex items-center gap-1.5 justify-center cursor-pointer shadow-sm transition active:scale-95"
+            title={t('Print Doctor / IEP Report')}
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>{t('Print Doctor / IEP Report')}</span>
+            {!isPremium && <Crown className="w-3 h-3 text-amber-950 ml-0.5" />}
+          </button>
+
+          <button
+            type="button"
             onClick={handleCopyTherapistSummary}
             className={`px-4 py-2 rounded-xl font-black text-xs flex items-center justify-center cursor-pointer shadow-sm transition active:scale-95 ${
               copiedReport 
@@ -303,6 +336,18 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
             <button
               type="button"
               onClick={() => {
+                setFilterPeriod('today');
+                playChime('tap');
+              }}
+              className={`px-3 py-1 rounded-lg transition ${
+                filterPeriod === 'today' ? 'bg-white text-slate-900 shadow-2xs font-black' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {t('Today')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
                 setFilterPeriod('7days');
                 playChime('tap');
               }}
@@ -316,33 +361,52 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
               type="button"
               onClick={() => {
                 if (!isPremium) {
-                  triggerUpgrade(t('Unlock 30-day and unlimited clinical history with BeeYou Premium!'));
+                  triggerUpgrade(t('BeeYou Basic includes Today and 7-day summaries. Upgrade to BeeYou Plus to unlock 30-day and 90-day trend analytics and clinical IEP report exports!'));
                   return;
                 }
                 setFilterPeriod('30days');
                 playChime('tap');
               }}
-              className={`px-3 py-1 rounded-lg transition ${
+              className={`px-3 py-1 rounded-lg transition flex items-center gap-1 ${
                 filterPeriod === '30days' ? 'bg-white text-slate-900 shadow-2xs font-black' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               <span>{t('Past 30 Days')}</span>
+              {!isPremium && <Crown className="w-3 h-3 text-amber-500" />}
             </button>
             <button
               type="button"
               onClick={() => {
                 if (!isPremium) {
-                  triggerUpgrade(t('Unlock unlimited history archives with BeeYou Premium!'));
+                  triggerUpgrade(t('BeeYou Basic includes Today and 7-day summaries. Upgrade to BeeYou Plus to unlock 30-day and 90-day trend analytics and clinical IEP report exports!'));
+                  return;
+                }
+                setFilterPeriod('90days');
+                playChime('tap');
+              }}
+              className={`px-3 py-1 rounded-lg transition flex items-center gap-1 ${
+                filterPeriod === '90days' ? 'bg-white text-slate-900 shadow-2xs font-black' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <span>{t('Past 90 Days')}</span>
+              {!isPremium && <Crown className="w-3 h-3 text-amber-500" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (!isPremium) {
+                  triggerUpgrade(t('BeeYou Basic includes Today and 7-day summaries. Upgrade to BeeYou Plus to unlock unlimited history archives and clinical IEP report exports!'));
                   return;
                 }
                 setFilterPeriod('all');
                 playChime('tap');
               }}
-              className={`px-3 py-1 rounded-lg transition ${
+              className={`px-3 py-1 rounded-lg transition flex items-center gap-1 ${
                 filterPeriod === 'all' ? 'bg-white text-slate-900 shadow-2xs font-black' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               <span>{t('All History')}</span>
+              {!isPremium && <Crown className="w-3 h-3 text-amber-500" />}
             </button>
           </div>
 
@@ -365,13 +429,111 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
         {!isPremium && (
           <button
             type="button"
-            onClick={() => triggerUpgrade(t('Upgrade to BeeYou Premium for unlimited therapy logs and IEP export reports.'))}
+            onClick={() => triggerUpgrade(t('BeeYou Basic includes Today and 7-day summaries. Upgrade to BeeYou Plus to unlock 30-day and 90-day trend analytics and clinical IEP report exports!'))}
             className="text-xs font-bold text-amber-700 hover:text-amber-800 self-start sm:self-auto cursor-pointer"
           >
-            <span>{t('Regular plan: Past 7 days only. Tap for unlimited.')}</span>
+            <span>{t('Regular plan: Past 7 days only. Tap for 30/90-day trends.')}</span>
           </button>
         )}
       </div>
+
+      {/* 30-Day & 90-Day Clinical & IEP Progress Trends Section */}
+      {isPremium ? (
+        <section className="bg-linear-to-r from-blue-500/10 via-indigo-500/5 to-blue-500/10 rounded-3xl p-5 border-2 border-blue-200/90 shadow-xs space-y-4">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-2xs">
+                <TrendingUp className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-black text-slate-900">
+                  {t('Clinical, Doctor & IEP Progress Trends')} ({filterPeriod === '30days' ? t('30 Days') : filterPeriod === '90days' ? t('90 Days') : filterPeriod === 'all' ? t('All History') : t('7 Days')})
+                </h3>
+                <p className="text-xs text-slate-500 font-medium">
+                  {t('Multi-week behavioral regulation, sensory triggers, and visual schedule milestone patterns.')}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  playChime('tap');
+                  openPrintSchedule({ mode: 'iep-report' });
+                }}
+                className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>{t('Print IEP Report')}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="p-3 bg-white/95 rounded-2xl border border-blue-200 shadow-2xs">
+              <span className="text-[11px] font-bold text-slate-500 uppercase">{t('Positive Regulation')}</span>
+              <div className="text-xl sm:text-2xl font-black text-emerald-600 mt-0.5">
+                {displayedRecollections.length > 0
+                  ? Math.round((displayedRecollections.filter(e => e.overallDay === 'great' || e.overallDay === 'good').length / displayedRecollections.length) * 100)
+                  : 100}%
+              </div>
+              <span className="text-[10px] text-slate-400 font-semibold">{t('Calm & Regulated Days')}</span>
+            </div>
+
+            <div className="p-3 bg-white/95 rounded-2xl border border-blue-200 shadow-2xs">
+              <span className="text-[11px] font-bold text-slate-500 uppercase">{t('Restful Sleep')}</span>
+              <div className="text-xl sm:text-2xl font-black text-indigo-600 mt-0.5">
+                {displayedRecollections.length > 0
+                  ? Math.round((displayedRecollections.filter(e => e.sleepQuality === 'slept_well').length / displayedRecollections.length) * 100)
+                  : 100}%
+              </div>
+              <span className="text-[10px] text-slate-400 font-semibold">{t('Consistent Sleep Stability')}</span>
+            </div>
+
+            <div className="p-3 bg-white/95 rounded-2xl border border-blue-200 shadow-2xs">
+              <span className="text-[11px] font-bold text-slate-500 uppercase">{t('Routine Adherence')}</span>
+              <div className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">
+                {routines.length > 0 ? Math.round((completedRoutinesCount / routines.length) * 100) : 100}%
+              </div>
+              <span className="text-[10px] text-slate-400 font-semibold">{t('Visual Schedules Finished')}</span>
+            </div>
+
+            <div className="p-3 bg-white/95 rounded-2xl border border-blue-200 shadow-2xs">
+              <span className="text-[11px] font-bold text-slate-500 uppercase">{t('Prescriptions')}</span>
+              <div className="text-xl sm:text-2xl font-black text-rose-600 mt-0.5">
+                {medications.filter(m => m.active).length} {t('Active')}
+              </div>
+              <span className="text-[10px] text-slate-400 font-semibold">{t('Medication Logs Tracked')}</span>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <div className="bg-linear-to-r from-amber-500/10 via-amber-400/5 to-amber-500/10 rounded-3xl p-5 border-2 border-amber-300 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-black text-amber-950 flex items-center gap-1.5">
+                <TrendingUp className="w-4 h-4 text-amber-600" />
+                {t('Doctor, Therapist & IEP Progress Trends (30-Day & 90-Day)')}
+              </span>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-200 text-amber-900 border border-amber-300">
+                Plus
+              </span>
+            </div>
+            <p className="text-xs text-amber-900 font-medium max-w-xl">
+              {t('Free plan includes Today and 7-day logs. Upgrade to BeeYou Plus to unlock 30-day and 90-day clinical trend analytics and 1-tap printable progress reports for your pediatrician and IEP team.')}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => triggerUpgrade(t('Upgrade to BeeYou Plus to unlock 30-day and 90-day trend analytics and printable Doctor/IEP reports!'))}
+            className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition shrink-0"
+          >
+            <Crown className="w-3.5 h-3.5" />
+            <span>{t('Unlock Trends with Plus')}</span>
+          </button>
+        </div>
+      )}
 
       {/* TIMELINE LIST OF DAY-TO-DAY ENTRIES */}
       <section className="space-y-3.5">

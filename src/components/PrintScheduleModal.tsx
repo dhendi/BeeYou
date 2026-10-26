@@ -19,7 +19,12 @@ import {
   Smile,
   MessageSquare,
   Pill,
-  Crown
+  Crown,
+  FileText,
+  TrendingUp,
+  ShieldCheck,
+  HeartPulse,
+  Activity
 } from 'lucide-react';
 import { RoutineStickerIcon } from './icons/JournalStickers';
 import { resolveAacImageUrl } from '../services/symbolService';
@@ -41,6 +46,9 @@ export const PrintScheduleModal: React.FC = () => {
     aacItems,
     aacFolders,
     medications,
+    dailyRecollections,
+    moodJournalEntries,
+    habits,
     childProfile,
     settings,
     isPremium,
@@ -60,10 +68,14 @@ export const PrintScheduleModal: React.FC = () => {
 
   if (!showPrintScheduleModal) return null;
 
-  // Active print mode: 'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'scrapbook'
-  const [activeMode, setActiveMode] = useState<'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'scrapbook'>(
+  // Active print mode: 'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'scrapbook' | 'iep-report'
+  const [activeMode, setActiveMode] = useState<'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'scrapbook' | 'iep-report'>(
     printScheduleConfig.mode || 'checklist'
   );
+
+  // IEP Report Filters & Customization
+  const [iepPeriod, setIepPeriod] = useState<'30days' | '90days' | 'all'>('30days');
+  const [iepFocus, setIepFocus] = useState<'iep' | 'pediatrician' | 'ot' | 'slp'>('iep');
 
   // Selected AAC category to print
   const [selectedAacCategory, setSelectedAacCategory] = useState<string>(
@@ -367,10 +379,59 @@ export const PrintScheduleModal: React.FC = () => {
               <BookOpen className="w-3.5 h-3.5 text-purple-500" />
               <span>{t('Scrapbook Poster')}</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (!isPremium) {
+                  triggerUpgrade(t('Doctor, Therapist & IEP Progress Reports with 30-Day and 90-Day trends are exclusive to BeeYou Plus!'));
+                  return;
+                }
+                setActiveMode('iep-report');
+                playChime('tap');
+              }}
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                activeMode === 'iep-report'
+                  ? 'bg-white text-stone-900 shadow-2xs'
+                  : 'text-stone-500 hover:text-stone-900'
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5 text-blue-600" />
+              <span>{t('Doctor / IEP Report')}</span>
+              {!isPremium && <Crown className="w-3 h-3 text-amber-500 ml-0.5" />}
+            </button>
           </div>
 
           {/* Contextual Options */}
           <div className="flex items-center gap-2 flex-wrap">
+            {/* IEP Period & Focus Selector */}
+            {activeMode === 'iep-report' && (
+              <>
+                <select
+                  aria-label={t('Select clinical evaluation period')}
+                  value={iepPeriod}
+                  onChange={(e) => setIepPeriod(e.target.value as any)}
+                  className="bg-stone-100 border border-stone-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-stone-800 cursor-pointer focus:ring-2 focus:ring-amber-400 max-w-[200px] truncate"
+                >
+                  <option value="30days">{t('30-Day Trends (Past Month)')}</option>
+                  <option value="90days">{t('90-Day Trends (Quarterly IEP)')}</option>
+                  <option value="all">{t('All-Time Clinical History')}</option>
+                </select>
+
+                <select
+                  aria-label={t('Select report focus or recipient')}
+                  value={iepFocus}
+                  onChange={(e) => setIepFocus(e.target.value as any)}
+                  className="bg-stone-100 border border-stone-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-stone-800 cursor-pointer focus:ring-2 focus:ring-amber-400 max-w-[220px] truncate"
+                >
+                  <option value="iep">{t('School IEP & Special Ed Team')}</option>
+                  <option value="pediatrician">{t('Pediatrician / Clinical Review')}</option>
+                  <option value="ot">{t('Occupational Therapist (OT)')}</option>
+                  <option value="slp">{t('Speech-Language Pathologist (SLP)')}</option>
+                </select>
+              </>
+            )}
+
             {/* Routine selector (for checklist, cards, first-then) */}
             {(activeMode === 'checklist' || activeMode === 'cards' || activeMode === 'first-then') && (
               <select
@@ -1182,6 +1243,217 @@ export const PrintScheduleModal: React.FC = () => {
               </div>
             </div>
           )}
+
+          {/* ============================================================== */}
+          {/* 7. PRINTABLE DOCTOR / THERAPIST / IEP CLINICAL PROGRESS REPORT */}
+          {/* ============================================================== */}
+          {activeMode === 'iep-report' && (() => {
+            const sorted = [...(dailyRecollections || [])].sort((a, b) => b.timestamp - a.timestamp);
+            const reportList = iepPeriod === '30days' 
+              ? sorted.slice(0, 30) 
+              : iepPeriod === '90days' 
+                ? sorted.slice(0, 90) 
+                : sorted;
+            const totalReportDays = reportList.length || 1;
+            const greatOrGood = reportList.filter(e => e.overallDay === 'great' || e.overallDay === 'good').length;
+            const posRatio = Math.round((greatOrGood / totalReportDays) * 100);
+            const wellSleep = reportList.filter(e => e.sleepQuality === 'slept_well').length;
+            const sleepRatio = Math.round((wellSleep / totalReportDays) * 100);
+
+            // Energy breakdown
+            const calmDays = reportList.filter(e => e.energyLevel === 'calm').length;
+            const highDays = reportList.filter(e => e.energyLevel === 'high').length;
+            const overstimDays = reportList.filter(e => e.energyLevel === 'overstimulated').length;
+            const lowDays = reportList.filter(e => e.energyLevel === 'low').length;
+
+            // Challenges counts
+            const challengeMap: Record<string, number> = {};
+            reportList.forEach(e => {
+              if (e.mainChallenge && e.mainChallenge !== 'none') {
+                challengeMap[e.mainChallenge] = (challengeMap[e.mainChallenge] || 0) + 1;
+              }
+            });
+
+            // Wins counts
+            const winMap: Record<string, number> = {};
+            reportList.forEach(e => {
+              if (e.bestWin) {
+                winMap[e.bestWin] = (winMap[e.bestWin] || 0) + 1;
+              }
+            });
+
+            const completedRoutines = routines.filter(r => r.steps.length > 0 && r.steps.every(s => s.completed)).length;
+
+            const focusTitle = 
+              iepFocus === 'iep' ? 'School IEP & Special Education Progress Report' :
+              iepFocus === 'pediatrician' ? 'Pediatric Clinical & Neurodevelopmental Review' :
+              iepFocus === 'ot' ? 'Occupational Therapy Sensory & Motor Review' :
+              'Speech-Language Pathology & AAC Progress Review';
+
+            return (
+              <div className="space-y-6">
+                {/* Clinical Header */}
+                <div className="flex items-start justify-between border-b-4 border-blue-600 pb-4 gap-4">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 border border-blue-300 text-[10px] font-black uppercase tracking-wider">
+                        {t('BeeYou Plus Clinical Analytics')}
+                      </span>
+                      <span className="text-xs font-bold text-stone-500">
+                        {iepPeriod === '30days' ? t('30-Day Evaluation Window') : iepPeriod === '90days' ? t('90-Day Quarterly Window') : t('All-Time Evaluation Window')}
+                      </span>
+                    </div>
+                    <h1 className="text-2xl sm:text-3xl font-black text-stone-900 mt-1">
+                      {t(focusTitle)}
+                    </h1>
+                    <p className="text-xs text-stone-600 font-semibold mt-0.5">
+                      {t('Confidential clinical summary prepared for physicians, therapists, and educational evaluation teams.')}
+                    </p>
+                  </div>
+                  <div className="text-right text-xs shrink-0">
+                    <div className="font-black text-stone-900 text-sm">{childProfile.name || 'Child'}</div>
+                    <div className="text-stone-500 font-bold">{t('Date')}: {new Date().toLocaleDateString(dateLocale)}</div>
+                    <div className="text-stone-500 font-bold">{t('Recorded Days')}: {totalReportDays}</div>
+                  </div>
+                </div>
+
+                {/* Executive Scorecards Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="p-3.5 rounded-2xl border-2 border-stone-200 bg-emerald-50/40">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 block">{t('Positive Regulation')}</span>
+                    <div className="text-2xl font-black text-emerald-700 mt-0.5">{posRatio}%</div>
+                    <span className="text-[10px] text-stone-500 font-bold">{greatOrGood} of {totalReportDays} days regulated</span>
+                  </div>
+
+                  <div className="p-3.5 rounded-2xl border-2 border-stone-200 bg-blue-50/40">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-blue-800 block">{t('Sleep Restfulness')}</span>
+                    <div className="text-2xl font-black text-blue-700 mt-0.5">{sleepRatio}%</div>
+                    <span className="text-[10px] text-stone-500 font-bold">{wellSleep} restful nights logged</span>
+                  </div>
+
+                  <div className="p-3.5 rounded-2xl border-2 border-stone-200 bg-amber-50/40">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 block">{t('Schedule Mastery')}</span>
+                    <div className="text-2xl font-black text-amber-700 mt-0.5">
+                      {routines.length > 0 ? Math.round((completedRoutines / routines.length) * 100) : 100}%
+                    </div>
+                    <span className="text-[10px] text-stone-500 font-bold">{completedRoutines} of {routines.length || 1} routines done</span>
+                  </div>
+
+                  <div className="p-3.5 rounded-2xl border-2 border-stone-200 bg-rose-50/40">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-rose-800 block">{t('Prescriptions')}</span>
+                    <div className="text-2xl font-black text-rose-700 mt-0.5">{medications.filter(m => m.active).length}</div>
+                    <span className="text-[10px] text-stone-500 font-bold">{t('Active medical treatments')}</span>
+                  </div>
+                </div>
+
+                {/* Section 1: Emotional & Sensory Regulation Distribution */}
+                <div className="rounded-2xl border-2 border-stone-200 p-4 space-y-3 bg-white print-avoid-break">
+                  <h3 className="text-xs font-black uppercase tracking-wider text-stone-700 border-b border-stone-100 pb-1.5 flex items-center justify-between">
+                    <span>1. {t('Sensory & Emotional State Distribution')}</span>
+                    <span className="text-[10px] font-normal text-stone-400">{t('Based on daily check-ins')}</span>
+                  </h3>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
+                      <div className="font-bold text-stone-600">{t('Calm & Regulated')}</div>
+                      <div className="text-lg font-black text-emerald-700">{calmDays} <span className="text-xs font-normal text-stone-500">({Math.round((calmDays / totalReportDays) * 100)}%)</span></div>
+                    </div>
+                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
+                      <div className="font-bold text-stone-600">{t('High Energy / Seeking')}</div>
+                      <div className="text-lg font-black text-amber-700">{highDays} <span className="text-xs font-normal text-stone-500">({Math.round((highDays / totalReportDays) * 100)}%)</span></div>
+                    </div>
+                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
+                      <div className="font-bold text-stone-600">{t('Overstimulated / Overload')}</div>
+                      <div className="text-lg font-black text-rose-700">{overstimDays} <span className="text-xs font-normal text-stone-500">({Math.round((overstimDays / totalReportDays) * 100)}%)</span></div>
+                    </div>
+                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
+                      <div className="font-bold text-stone-600">{t('Low Energy / Fatigued')}</div>
+                      <div className="text-lg font-black text-indigo-700">{lowDays} <span className="text-xs font-normal text-stone-500">({Math.round((lowDays / totalReportDays) * 100)}%)</span></div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Section 2: Identified Sensory Triggers & Behavioral Patterns */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 print-avoid-break">
+                  <div className="rounded-2xl border-2 border-stone-200 p-4 space-y-2 bg-white">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-stone-700 border-b border-stone-100 pb-1.5">
+                      2. {t('Identified Sensory Triggers')}
+                    </h3>
+                    {Object.keys(challengeMap).length === 0 ? (
+                      <p className="text-xs text-stone-500 italic py-2">{t('No persistent triggers logged during this period.')}</p>
+                    ) : (
+                      <div className="space-y-1.5 pt-1">
+                        {Object.entries(challengeMap).slice(0, 5).map(([trigger, count]) => (
+                          <div key={trigger} className="flex items-center justify-between text-xs py-1 px-2 rounded-lg bg-stone-50">
+                            <span className="font-bold text-stone-800 capitalize">{trigger.replace(/_/g, ' ')}</span>
+                            <span className="font-black text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">{count} {t('times')}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border-2 border-stone-200 p-4 space-y-2 bg-white">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-stone-700 border-b border-stone-100 pb-1.5">
+                      3. {t('Effective Calming & Coping Strategies')}
+                    </h3>
+                    {Object.keys(winMap).length === 0 ? (
+                      <p className="text-xs text-stone-500 italic py-2">{t('Consistent progress recorded across visual schedules.')}</p>
+                    ) : (
+                      <div className="space-y-1.5 pt-1">
+                        {Object.entries(winMap).slice(0, 5).map(([win, count]) => (
+                          <div key={win} className="flex items-center justify-between text-xs py-1 px-2 rounded-lg bg-stone-50">
+                            <span className="font-bold text-stone-800 capitalize">{win.replace(/_/g, ' ')}</span>
+                            <span className="font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">{count} {t('times')}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Section 4: Recommended IEP Accommodations Checklist */}
+                <div className="rounded-2xl border-2 border-stone-200 p-4 space-y-3 bg-white print-avoid-break">
+                  <h3 className="text-xs font-black uppercase tracking-wider text-stone-700 border-b border-stone-100 pb-1.5">
+                    4. {t('Recommended School IEP & Clinical Accommodations')}
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-semibold text-stone-700">
+                    <label className="flex items-center gap-2 p-2 rounded-lg bg-stone-50/70 border border-stone-200">
+                      <div className="w-4 h-4 rounded border-2 border-blue-600 flex items-center justify-center text-blue-600 font-black text-xs">✓</div>
+                      <span>{t('Visual step schedule pacer with customizable countdowns')}</span>
+                    </label>
+                    <label className="flex items-center gap-2 p-2 rounded-lg bg-stone-50/70 border border-stone-200">
+                      <div className="w-4 h-4 rounded border-2 border-blue-600 flex items-center justify-center text-blue-600 font-black text-xs">✓</div>
+                      <span>{t('Sensory quiet space & de-escalation toolkit access')}</span>
+                    </label>
+                    <label className="flex items-center gap-2 p-2 rounded-lg bg-stone-50/70 border border-stone-200">
+                      <div className="w-4 h-4 rounded border-2 border-blue-600 flex items-center justify-center text-blue-600 font-black text-xs">✓</div>
+                      <span>{t('AAC Speech device availability across classroom settings')}</span>
+                    </label>
+                    <label className="flex items-center gap-2 p-2 rounded-lg bg-stone-50/70 border border-stone-200">
+                      <div className="w-4 h-4 rounded border-2 border-blue-600 flex items-center justify-center text-blue-600 font-black text-xs">✓</div>
+                      <span>{t('Advance notice & visual transition alerts before plan changes')}</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Section 5: Clinician & Therapist Signature Area */}
+                <div className="rounded-2xl border-2 border-dashed border-stone-300 p-4 space-y-4 text-xs bg-stone-50/50 print-avoid-break">
+                  <div className="font-bold text-stone-700">
+                    {t('Clinician / Evaluator Notes & Observations:')}
+                  </div>
+                  <div className="h-14 border-b border-stone-300" />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2 font-bold text-stone-700">
+                    <div>
+                      <span>{t('Clinician / Therapist Signature:')} ____________________________________</span>
+                    </div>
+                    <div>
+                      <span>{t('Date & Credential:')} ____________________________________</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Subtle Watermark Logo on Lower Right */}
           <div 

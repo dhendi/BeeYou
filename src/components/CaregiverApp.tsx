@@ -17,6 +17,7 @@ const ConnectCaregiverModal = lazy(() => import('./ConnectCaregiverModal').then(
 const AdaptiveOnboardingFlow = lazy(() => import('./AdaptiveOnboardingFlow').then(m => ({ default: m.AdaptiveOnboardingFlow })));
 const FamilyAuthModal = lazy(() => import('./FamilyAuthModal').then(m => ({ default: m.FamilyAuthModal })));
 const PaywallModal = lazy(() => import('./PaywallModal').then(m => ({ default: m.PaywallModal })));
+const PrintScheduleModal = lazy(() => import('./PrintScheduleModal').then(m => ({ default: m.PrintScheduleModal })));
 
 const CaregiverAppContent: React.FC = () => {
   const {
@@ -33,6 +34,8 @@ const CaregiverAppContent: React.FC = () => {
     setShowPaywallModal,
     paywallTriggerReason,
     setShowAccessibilityModal,
+    showPrintScheduleModal,
+    setShowPrintScheduleModal,
     activeTheme,
   } = useApp();
 
@@ -43,6 +46,7 @@ const CaregiverAppContent: React.FC = () => {
   useModalBackHandler(showEmailVerificationModal, () => setShowEmailVerificationModal(false));
   useModalBackHandler(showAccessibilityModal, () => setShowAccessibilityModal(false));
   useModalBackHandler(showPaywallModal, () => setShowPaywallModal(false));
+  useModalBackHandler(showPrintScheduleModal, () => setShowPrintScheduleModal(false));
 
   useEffect(() => {
     setActiveDeviceView('caregiver');
@@ -98,6 +102,7 @@ const CaregiverAppContent: React.FC = () => {
             reason={paywallTriggerReason}
           />
         )}
+        {showPrintScheduleModal && <PrintScheduleModal />}
       </Suspense>
       </div>
     </div>

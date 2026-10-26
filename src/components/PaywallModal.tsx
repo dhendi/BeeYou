@@ -145,6 +145,10 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                   </li>
                   <li className="flex items-start gap-1.5">
                     <Check className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                    <span>{t('Today & 7-day check-in summary')}</span>
+                  </li>
+                  <li className="flex items-start gap-1.5">
+                    <Check className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
                     <span>{t('Default honey theme & 5 free sounds')}</span>
                   </li>
                 </ul>
@@ -165,11 +169,19 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                 <ul className="space-y-1 text-[11px] text-slate-800 dark:text-slate-100">
                   <li className="flex items-start gap-1.5">
                     <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 stroke-[2.5]" />
-                    <span><strong>{t('Custom AAC Tiles, Photos & Caregiver/Child Voice Recording')}</strong></span>
+                    <span><strong>{t('Custom AAC Tiles, Photos & Caregiver Voice Recording')}</strong></span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 stroke-[2.5]" />
-                    <span><strong>{t('Unlimited Routines & 1-Tap Routine Packs')}</strong> {t('+ Printable Books')}</span>
+                    <span><strong>{t('Unlimited Routines & 1-Tap Routine Packs')}</strong></span>
+                  </li>
+                  <li className="flex items-start gap-1.5">
+                    <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 stroke-[2.5]" />
+                    <span><strong>{t('Doctor / IEP / Therapist Report Export')}</strong> {t('(30-day & 90-day trends)')}</span>
+                  </li>
+                  <li className="flex items-start gap-1.5">
+                    <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 stroke-[2.5]" />
+                    <span><strong>{t('Printable AAC Books, Charts & Scrapbook Posters')}</strong></span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 stroke-[2.5]" />

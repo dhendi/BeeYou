@@ -31,7 +31,7 @@ export function useAppNavigationModals(initialRole?: 'caregiver' | 'child') {
   // Printable Schedules & Scrapbook Studio State
   const [showPrintScheduleModal, setShowPrintScheduleModal] = useState<boolean>(false);
   const [printScheduleConfig, setPrintScheduleConfig] = useState<{
-    mode: 'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'scrapbook';
+    mode: 'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'scrapbook' | 'iep-report';
     routineId?: string;
     pageIndex?: number;
     aacCategory?: string;
@@ -40,7 +40,7 @@ export function useAppNavigationModals(initialRole?: 'caregiver' | 'child') {
   });
 
   const openPrintSchedule = useCallback((config?: Partial<{
-    mode: 'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'scrapbook';
+    mode: 'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'scrapbook' | 'iep-report';
     routineId?: string;
     pageIndex?: number;
     aacCategory?: string;
