@@ -275,6 +275,10 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
 
   // Profile Backup & Restore Callbacks
   const handleExportProfileBackup = useCallback(() => {
+    if (!subscriptionState.isPremium) {
+      subscriptionState.triggerUpgrade('Full Profile & AAC Backup (.json) is exclusive to BeeYou Plus! Upgrade to safeguard and export all custom voice tiles, routines, and child profiles.');
+      return null as any;
+    }
     return exportProfileBackup({
       childProfile: profileSettings.childProfile,
       settings: profileSettings.settings,
@@ -294,6 +298,8 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       soundEffects: profileSettings.settings.soundEffects,
     });
   }, [
+    subscriptionState.isPremium,
+    subscriptionState.triggerUpgrade,
     profileSettings.childProfile,
     profileSettings.settings,
     aacComm.aacItems,
@@ -312,6 +318,10 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
   ]);
 
   const handleImportProfileBackup = useCallback((importedJson: string | object) => {
+    if (!subscriptionState.isPremium) {
+      subscriptionState.triggerUpgrade('Restoring Profile & AAC backups is exclusive to BeeYou Plus! Upgrade to restore your child\'s custom tiles, schedules, and settings.');
+      return { success: false, message: 'BeeYou Plus required.' };
+    }
     return importProfileBackup(
       importedJson,
       {
@@ -334,6 +344,8 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       profileSettings.settings.soundEffects
     );
   }, [
+    subscriptionState.isPremium,
+    subscriptionState.triggerUpgrade,
     profileSettings.setChildProfile,
     profileSettings.setSettings,
     profileSettings.settings.soundEffects,

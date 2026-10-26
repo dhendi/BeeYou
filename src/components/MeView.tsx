@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
-import { SlidersHorizontal, Heart, Plus, Crown, Users, Trash2 } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { SlidersHorizontal, Heart, Plus, Crown, Users, Trash2, Download, Upload, QrCode, Database } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
 import { getThemeWidgetStyles } from '../utils/themeWidgetHelper';
+import { QrBoardTransferModal } from './QrBoardTransferModal';
 import {
   ThermometerSticker,
   MedicationSticker,
@@ -46,12 +47,70 @@ export const MeView: React.FC = () => {
     switchChildProfile,
     addChildProfile,
     deleteChildProfile,
+    exportProfileBackup,
+    importProfileBackup,
   } = useApp();
 
   const [showAddProfileForm, setShowAddProfileForm] = useState(false);
   const [newProfileName, setNewProfileName] = useState('');
   const [newProfileEmoji, setNewProfileEmoji] = useState('🐝');
+  const [showQrTransferModal, setShowQrTransferModal] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const PROFILE_EMOJIS = ['🐝', '🐢', '🦊', '🦋', '🦖', '🌈', '⭐', '🧸'];
+
+  const handleExportBackup = () => {
+    if (!isPremium) {
+      triggerUpgrade(
+        'Full Profile & AAC Backup (.json) is exclusive to BeeYou Plus! Upgrade to safeguard and export all custom voice tiles, routines, and child profiles.'
+      );
+      return;
+    }
+    const res = exportProfileBackup();
+    if (res) {
+      playChime('complete');
+    }
+  };
+
+  const handleTriggerRestore = () => {
+    if (!isPremium) {
+      triggerUpgrade(
+        'Restoring Profile & AAC backups is exclusive to BeeYou Plus! Upgrade to restore your child\'s custom tiles, schedules, and settings.'
+      );
+      return;
+    }
+    fileInputRef.current?.click();
+  };
+
+  const handleFileImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const text = event.target?.result as string;
+        if (!text) return;
+        const res = importProfileBackup(text);
+        if (res.success) {
+          playChime('complete');
+        } else {
+          playChime('clear');
+        }
+      } catch (err) {}
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const handleOpenQrTransfer = () => {
+    if (!isPremium) {
+      triggerUpgrade(
+        '1-Tap QR Board Transfer is exclusive to BeeYou Plus! Instantly beam custom communication boards and routines to school tablets and family phones.'
+      );
+      return;
+    }
+    setShowQrTransferModal(true);
+  };
 
   const themeStyles = getThemeWidgetStyles(activeTheme);
   const isColorCoded = settings?.colorCodedActionCards === true;
@@ -383,6 +442,57 @@ export const MeView: React.FC = () => {
             </div>
           </div>
         )}
+
+        {/* Profile Backup, Restore & QR Board Transfer Row */}
+        <div className="pt-2 border-t border-amber-200/60 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap text-xs">
+          <div className="flex items-center gap-1.5 text-stone-600 dark:text-stone-300 font-bold">
+            <Database className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+            <span className="text-[11px] font-black">{t('Backup & QR Transfer')}</span>
+          </div>
+
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              onClick={handleExportBackup}
+              className="px-2.5 py-1 rounded-xl bg-white dark:bg-slate-800 border border-amber-300 dark:border-slate-700 text-stone-700 dark:text-stone-200 hover:bg-amber-50 text-[11px] font-black flex items-center gap-1 shadow-2xs cursor-pointer active:scale-95 transition"
+              title={t('Download full profile backup (.json)')}
+            >
+              <Download className="w-3 h-3 text-amber-700 dark:text-amber-400" />
+              <span>{t('Backup')}</span>
+              {!isPremium && <Crown className="w-2.5 h-2.5 text-amber-700 fill-amber-500" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleTriggerRestore}
+              className="px-2.5 py-1 rounded-xl bg-white dark:bg-slate-800 border border-amber-300 dark:border-slate-700 text-stone-700 dark:text-stone-200 hover:bg-amber-50 text-[11px] font-black flex items-center gap-1 shadow-2xs cursor-pointer active:scale-95 transition"
+              title={t('Restore profile from file (.json)')}
+            >
+              <Upload className="w-3 h-3 text-amber-700 dark:text-amber-400" />
+              <span>{t('Restore')}</span>
+              {!isPremium && <Crown className="w-2.5 h-2.5 text-amber-700 fill-amber-500" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleOpenQrTransfer}
+              className="px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 border border-amber-500 text-[11px] font-black flex items-center gap-1 shadow-2xs cursor-pointer active:scale-95 transition"
+              title={t('Beam communication board to another device via QR scan')}
+            >
+              <QrCode className="w-3 h-3 stroke-[2.5]" />
+              <span>{t('1-Tap QR Transfer')}</span>
+              {!isPremium && <Crown className="w-2.5 h-2.5 text-amber-900 fill-amber-700" />}
+            </button>
+          </div>
+        </div>
+
+        <input
+          type="file"
+          ref={fileInputRef}
+          accept=".json,application/json"
+          className="hidden"
+          onChange={handleFileImport}
+        />
       </div>
 
       {/* Grid of Personal & Wellness Tools or Empty State */}
@@ -455,6 +565,12 @@ export const MeView: React.FC = () => {
         cardsConfig={cardsConfig}
         onChange={handleUpdateConfig}
         onReset={handleResetConfig}
+      />
+
+      {/* QR Board & Profile Transfer Modal */}
+      <QrBoardTransferModal
+        isOpen={showQrTransferModal}
+        onClose={() => setShowQrTransferModal(false)}
       />
     </div>
   );

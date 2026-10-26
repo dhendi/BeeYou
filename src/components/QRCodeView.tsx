@@ -7,6 +7,7 @@ interface QRCodeViewProps {
   title?: string;
   subtitle?: string;
   className?: string;
+  directValue?: boolean;
 }
 
 export const QRCodeView: React.FC<QRCodeViewProps> = ({
@@ -15,6 +16,7 @@ export const QRCodeView: React.FC<QRCodeViewProps> = ({
   title,
   subtitle,
   className = '',
+  directValue = false,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [dataUrl, setDataUrl] = useState<string>('');
@@ -22,12 +24,15 @@ export const QRCodeView: React.FC<QRCodeViewProps> = ({
   useEffect(() => {
     if (!value) return;
 
-    // Generate pairing URL so phone cameras can directly open BeeYou with code
-    const pairingUrl = typeof window !== 'undefined' 
-      ? `${window.location.origin}${window.location.pathname}?code=${encodeURIComponent(value)}&caregiver=true`
-      : `https://beeyou.app/?code=${encodeURIComponent(value)}&caregiver=true`;
+    // Use direct value if requested or if already a URL/JSON, else generate pairing URL
+    let targetContent = value;
+    if (!directValue && !value.startsWith('http') && !value.startsWith('{')) {
+      targetContent = typeof window !== 'undefined' 
+        ? `${window.location.origin}${window.location.pathname}?code=${encodeURIComponent(value)}&caregiver=true`
+        : `https://beeyou.app/?code=${encodeURIComponent(value)}&caregiver=true`;
+    }
 
-    QRCode.toDataURL(pairingUrl, {
+    QRCode.toDataURL(targetContent, {
       width: size * 2,
       margin: 1.5,
       color: {

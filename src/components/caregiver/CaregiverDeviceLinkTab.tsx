@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { t } from '../../services/translator';
 import { useApp } from '../../context/AppContext';
 import { playChime } from '../../utils/audio';
 import { getPairingCode, unlinkDeviceSession } from '../../services/caregiverSync';
 import { logoutFamilyAccount, wipeDeviceStorage, deleteFamilyAccount, updateCaregiverPin } from '../../services/authService';
-import { ShieldCheck, CheckCircle2, AlertTriangle, AlertCircle } from 'lucide-react';
+import { ShieldCheck, CheckCircle2, AlertTriangle, AlertCircle, Download, Upload, QrCode, Crown, Database } from 'lucide-react';
 import { QRCodeView } from '../QRCodeView';
+import { QrBoardTransferModal } from '../QrBoardTransferModal';
 import { CaregiverLivePortal } from '../CaregiverLivePortal';
 import { LegalModal } from '../LegalModals';
 import { hashPin } from '../../utils/security';
@@ -24,6 +25,10 @@ export const CaregiverDeviceLinkTab: React.FC<CaregiverDeviceLinkTabProps> = ({
     childProfile,
     connectionStatus,
     settings,
+    isPremium,
+    triggerUpgrade,
+    exportProfileBackup,
+    importProfileBackup,
   } = useApp();
 
   const [confirmWipe, setConfirmWipe] = useState(false);
@@ -31,6 +36,67 @@ export const CaregiverDeviceLinkTab: React.FC<CaregiverDeviceLinkTabProps> = ({
   const [legalModalTab, setLegalModalTab] = useState<'privacy' | 'terms' | null>(null);
   const [isRunningAudit, setIsRunningAudit] = useState(false);
   const [auditResult, setAuditResult] = useState<SecurityAuditReport | null>(null);
+  const [showQrTransferModal, setShowQrTransferModal] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleExportBackup = () => {
+    if (!isPremium) {
+      triggerUpgrade(
+        'Full Profile & AAC Backup (.json) is exclusive to BeeYou Plus! Upgrade to safeguard and export all custom voice tiles, routines, and child profiles.'
+      );
+      return;
+    }
+    const res = exportProfileBackup();
+    if (res) {
+      playChime('complete');
+      onShowNotification(t('Full backup file downloaded successfully!'));
+    }
+  };
+
+  const handleTriggerRestore = () => {
+    if (!isPremium) {
+      triggerUpgrade(
+        'Restoring Profile & AAC backups is exclusive to BeeYou Plus! Upgrade to restore your child\'s custom tiles, schedules, and settings.'
+      );
+      return;
+    }
+    fileInputRef.current?.click();
+  };
+
+  const handleFileImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const text = event.target?.result as string;
+        if (!text) return;
+        const res = importProfileBackup(text);
+        if (res.success) {
+          playChime('complete');
+          onShowNotification(res.message);
+        } else {
+          playChime('clear');
+          onShowNotification(res.message);
+        }
+      } catch (err: any) {
+        onShowNotification(err.message || 'Error reading backup file.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const handleOpenQrTransfer = () => {
+    if (!isPremium) {
+      triggerUpgrade(
+        '1-Tap QR Board Transfer is exclusive to BeeYou Plus! Instantly beam custom communication boards and routines to school tablets and family phones.'
+      );
+      return;
+    }
+    setShowQrTransferModal(true);
+  };
 
   const handleRunDiagnostics = async () => {
     setIsRunningAudit(true);
@@ -454,6 +520,127 @@ export const CaregiverDeviceLinkTab: React.FC<CaregiverDeviceLinkTabProps> = ({
         </div>
       </div>
 
+      {/* BeeYou Plus: Full Backup, Restore & QR Board Transfer */}
+      <div className="p-6 rounded-3xl bg-gradient-to-r from-amber-50/90 via-amber-100/40 to-orange-50/70 border-2 border-amber-300 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Database className="w-5 h-5 text-amber-700 shrink-0" />
+              <h3 className="text-base font-black text-slate-900">
+                {t("Full Profile & AAC Backup, Restore & QR Board Transfer")}
+              </h3>
+              <span className="px-2.5 py-0.5 rounded-full bg-amber-400 text-amber-950 font-black text-[10px] flex items-center gap-1 shadow-2xs">
+                <Crown className="w-3 h-3 fill-amber-700 text-amber-800" />
+                {isPremium ? t("BeeYou Plus Active") : t("Plus Feature")}
+              </span>
+            </div>
+            <p className="text-xs text-slate-600 font-medium mt-1 leading-relaxed">
+              {t("Safeguard custom AAC communication boards, recorded family voice tiles, daily routines, and child profiles. Transfer setups between school iPads, family tablets, and phones in seconds.")}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+          {/* Button 1: Download Full Backup (.json) */}
+          <button
+            type="button"
+            onClick={handleExportBackup}
+            className="p-4 rounded-2xl border-2 border-amber-300 bg-white hover:bg-amber-50 text-left transition cursor-pointer active:scale-95 shadow-2xs group flex flex-col justify-between"
+          >
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <div className="w-9 h-9 rounded-xl bg-amber-100 group-hover:bg-amber-200 text-amber-800 flex items-center justify-center transition">
+                  <Download className="w-4 h-4" />
+                </div>
+                {!isPremium && (
+                  <span className="px-2 py-0.5 rounded-md bg-amber-200 text-amber-950 text-[10px] font-black flex items-center gap-1">
+                    <Crown className="w-2.5 h-2.5 text-amber-700 fill-amber-600" />
+                    Plus
+                  </span>
+                )}
+              </div>
+              <span className="text-xs font-black text-slate-800 block">
+                {t("Download Full Backup (.json)")}
+              </span>
+              <span className="text-[11px] text-slate-500 font-medium block mt-0.5 leading-relaxed">
+                {t("Exports an offline copy of all custom AAC boards, routines, and profile data.")}
+              </span>
+            </div>
+            <span className="text-[10px] font-bold text-amber-800 mt-2 flex items-center gap-1">
+              {isPremium ? t("1-Tap Export") : t("Plus Exclusive")} &rarr;
+            </span>
+          </button>
+
+          {/* Button 2: Restore from Backup File (.json) */}
+          <button
+            type="button"
+            onClick={handleTriggerRestore}
+            className="p-4 rounded-2xl border-2 border-amber-300 bg-white hover:bg-amber-50 text-left transition cursor-pointer active:scale-95 shadow-2xs group flex flex-col justify-between"
+          >
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <div className="w-9 h-9 rounded-xl bg-amber-100 group-hover:bg-amber-200 text-amber-800 flex items-center justify-center transition">
+                  <Upload className="w-4 h-4" />
+                </div>
+                {!isPremium && (
+                  <span className="px-2 py-0.5 rounded-md bg-amber-200 text-amber-950 text-[10px] font-black flex items-center gap-1">
+                    <Crown className="w-2.5 h-2.5 text-amber-700 fill-amber-600" />
+                    Plus
+                  </span>
+                )}
+              </div>
+              <span className="text-xs font-black text-slate-800 block">
+                {t("Restore Profile & AAC (.json)")}
+              </span>
+              <span className="text-[11px] text-slate-500 font-medium block mt-0.5 leading-relaxed">
+                {t("Load and recover tiles, routines, and settings from a previously saved backup.")}
+              </span>
+            </div>
+            <span className="text-[10px] font-bold text-amber-800 mt-2 flex items-center gap-1">
+              {isPremium ? t("Upload & Restore") : t("Plus Exclusive")} &rarr;
+            </span>
+          </button>
+
+          {/* Button 3: 1-Tap QR Board Transfer */}
+          <button
+            type="button"
+            onClick={handleOpenQrTransfer}
+            className="p-4 rounded-2xl border-2 border-amber-300 bg-white hover:bg-amber-50 text-left transition cursor-pointer active:scale-95 shadow-2xs group flex flex-col justify-between"
+          >
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <div className="w-9 h-9 rounded-xl bg-amber-100 group-hover:bg-amber-200 text-amber-800 flex items-center justify-center transition">
+                  <QrCode className="w-4 h-4" />
+                </div>
+                {!isPremium && (
+                  <span className="px-2 py-0.5 rounded-md bg-amber-200 text-amber-950 text-[10px] font-black flex items-center gap-1">
+                    <Crown className="w-2.5 h-2.5 text-amber-700 fill-amber-600" />
+                    Plus
+                  </span>
+                )}
+              </div>
+              <span className="text-xs font-black text-slate-800 block">
+                {t("1-Tap QR Board Transfer")}
+              </span>
+              <span className="text-[11px] text-slate-500 font-medium block mt-0.5 leading-relaxed">
+                {t("Instantly beam communication boards to a school iPad or secondary device via QR scan.")}
+              </span>
+            </div>
+            <span className="text-[10px] font-bold text-amber-800 mt-2 flex items-center gap-1">
+              {isPremium ? t("Beam Board") : t("Plus Exclusive")} &rarr;
+            </span>
+          </button>
+        </div>
+
+        <input
+          type="file"
+          ref={fileInputRef}
+          accept=".json,application/json"
+          className="hidden"
+          onChange={handleFileImport}
+        />
+      </div>
+
       {/* Device Security & Clean Handoff */}
       <div className="p-6 rounded-3xl bg-white border-2 border-slate-200 shadow-xs space-y-4">
         <div>
@@ -654,6 +841,12 @@ export const CaregiverDeviceLinkTab: React.FC<CaregiverDeviceLinkTabProps> = ({
           initialTab={legalModalTab}
         />
       )}
+
+      <QrBoardTransferModal
+        isOpen={showQrTransferModal}
+        onClose={() => setShowQrTransferModal(false)}
+        onShowNotification={onShowNotification}
+      />
     </div>
   );
 };

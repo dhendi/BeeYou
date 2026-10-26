@@ -76,6 +76,8 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
 
   return (
     <div 
+      role="dialog"
+      aria-modal="true"
       className="fixed inset-0 z-[300] bg-slate-900/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
       onClick={onClose}
     >
@@ -149,7 +151,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                   </li>
                   <li className="flex items-start gap-1.5">
                     <Check className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                    <span>{t('Play 1 calming sound at a time (5 free sounds)')}</span>
+                    <span>{t('Local storage on tablet (1 profile)')}</span>
                   </li>
                 </ul>
               </div>
@@ -193,7 +195,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                   </li>
                   <li className="flex items-start gap-1.5">
                     <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 stroke-[2.5]" />
-                    <span><strong>{t('All 35+ Soundscapes')}</strong> {t('& All Themed Worlds')}</span>
+                    <span><strong>{t('Full Backup, Restore & QR Board Transfer')}</strong></span>
                   </li>
                 </ul>
               </div>
