@@ -1,371 +1,570 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
-import { Sparkles, Palette, RotateCcw, Volume2 } from 'lucide-react';
+import { Palette, Sparkles, RotateCcw, Droplets } from 'lucide-react';
 import { t } from '../../services/translator';
 import { audioEngine, triggerHaptic, FidgetToyProps } from './FidgetAudioEngine';
 
-type SlimeRecipe = 'cosmic' | 'matcha' | 'peach' | 'ocean';
+type SlimePalette = 'galaxy' | 'gold' | 'matcha' | 'rainbow';
 
-interface RecipeConfig {
+interface PaletteConfig {
   name: string;
-  gradient: [string, string, string];
-  glow: string;
-  specular: string;
-  glitterColor: string;
+  colors: [number, number, number][]; // RGB values (0-1)
   dotColor: string;
+  glow: string;
 }
 
-const RECIPES: Record<SlimeRecipe, RecipeConfig> = {
-  cosmic: {
-    name: 'Cosmic Nebula',
-    gradient: ['#f472b6', '#c084fc', '#6366f1'],
-    glow: 'rgba(192, 132, 252, 0.45)',
-    specular: 'rgba(255, 255, 255, 0.65)',
-    glitterColor: '#e0e7ff',
-    dotColor: 'bg-purple-400',
+const PALETTES: Record<SlimePalette, PaletteConfig> = {
+  galaxy: {
+    name: 'Neon Galaxy',
+    colors: [
+      [0.6, 0.1, 0.9],
+      [0.1, 0.6, 1.0],
+      [0.9, 0.2, 0.6],
+      [0.3, 0.8, 1.0],
+    ],
+    dotColor: 'bg-fuchsia-500',
+    glow: 'rgba(217, 70, 239, 0.4)',
+  },
+  gold: {
+    name: 'Liquid Gold',
+    colors: [
+      [1.0, 0.7, 0.1],
+      [1.0, 0.4, 0.1],
+      [0.9, 0.8, 0.3],
+      [1.0, 0.2, 0.3],
+    ],
+    dotColor: 'bg-amber-400',
+    glow: 'rgba(251, 191, 36, 0.4)',
   },
   matcha: {
     name: 'Matcha Gel',
-    gradient: ['#a7f3d0', '#34d399', '#059669'],
-    glow: 'rgba(52, 211, 153, 0.45)',
-    specular: 'rgba(255, 255, 255, 0.65)',
-    glitterColor: '#fef08a',
+    colors: [
+      [0.2, 0.8, 0.4],
+      [0.1, 0.6, 0.7],
+      [0.5, 0.9, 0.3],
+      [0.2, 0.7, 0.5],
+    ],
     dotColor: 'bg-emerald-400',
+    glow: 'rgba(52, 211, 153, 0.4)',
   },
-  peach: {
-    name: 'Sunset Peach',
-    gradient: ['#fed7aa', '#fb923c', '#f43f5e'],
-    glow: 'rgba(251, 146, 60, 0.45)',
-    specular: 'rgba(255, 255, 255, 0.65)',
-    glitterColor: '#fef3c7',
-    dotColor: 'bg-amber-400',
-  },
-  ocean: {
-    name: 'Ocean Jelly',
-    gradient: ['#bae6fd', '#38bdf8', '#2563eb'],
-    glow: 'rgba(56, 189, 248, 0.45)',
-    specular: 'rgba(255, 255, 255, 0.65)',
-    glitterColor: '#cffafe',
+  rainbow: {
+    name: 'Rainbow Pearl',
+    colors: [
+      [1.0, 0.2, 0.3],
+      [1.0, 0.7, 0.1],
+      [0.2, 0.8, 0.3],
+      [0.1, 0.6, 1.0],
+      [0.8, 0.2, 0.9],
+    ],
     dotColor: 'bg-sky-400',
+    glow: 'rgba(56, 189, 248, 0.4)',
   },
 };
 
-const NUM_NODES = 24;
-const BASE_RADIUS = 88;
-
-interface SlimeNode {
-  baseAngle: number;
-  r: number;
-  vr: number;
-}
-
-interface GlitterParticle {
-  angle: number;
-  distRatio: number;
-  size: number;
-  alpha: number;
-}
-
 export const SquishySlimeToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled }) => {
-  const [recipe, setRecipe] = useState<SlimeRecipe>('cosmic');
-  const [squishCount, setSquishCount] = useState<number>(0);
-
+  const [palette, setPalette] = useState<SlimePalette>('galaxy');
+  const [splatCount, setSplatCount] = useState<number>(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const pointerRef = useRef<{ x: number; y: number; isDown: boolean; startX: number; startY: number }>({
-    x: 0,
-    y: 0,
-    isDown: false,
-    startX: 0,
-    startY: 0,
-  });
 
-  const centerRef = useRef<{ x: number; y: number; vx: number; vy: number }>({
-    x: 180,
-    y: 160,
-    vx: 0,
-    vy: 0,
-  });
+  const currentPalette = PALETTES[palette];
 
-  // Soft-body perimeter nodes
-  const nodesRef = useRef<SlimeNode[]>(
-    Array.from({ length: NUM_NODES }, (_, i) => ({
-      baseAngle: (i * 2 * Math.PI) / NUM_NODES,
-      r: BASE_RADIUS,
-      vr: 0,
-    }))
-  );
-
-  // Floating internal glitter particles
-  const glitterRef = useRef<GlitterParticle[]>(
-    Array.from({ length: 22 }, () => ({
-      angle: Math.random() * Math.PI * 2,
-      distRatio: 0.15 + Math.random() * 0.65,
-      size: 1.5 + Math.random() * 2.5,
-      alpha: 0.4 + Math.random() * 0.5,
-    }))
-  );
-
-  const currentRecipe = RECIPES[recipe];
-
-  // Soft-body physics simulation & rendering
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
 
+    // Initialize WebGL context
+    const gl = (canvas.getContext('webgl') || canvas.getContext('experimental-webgl')) as WebGLRenderingContext | null;
+    if (!gl) return;
+
+    // Helper to compile shader
+    const compileShader = (type: number, source: string) => {
+      const s = gl.createShader(type)!;
+      gl.shaderSource(s, source);
+      gl.compileShader(s);
+      return s;
+    };
+
+    // Helper to create program
+    const createProgram = (vsSource: string, fsSource: string) => {
+      const p = gl.createProgram()!;
+      gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vsSource));
+      gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSource));
+      gl.linkProgram(p);
+      return p;
+    };
+
+    // Full-screen Quad Vertex Shader
+    const baseVS = `
+      precision mediump float;
+      attribute vec2 aPosition;
+      varying vec2 vUv;
+      varying vec2 vL;
+      varying vec2 vR;
+      varying vec2 vT;
+      varying vec2 vB;
+      uniform vec2 texelSize;
+      void main () {
+        vUv = aPosition * 0.5 + 0.5;
+        vL = vUv - vec2(texelSize.x, 0.0);
+        vR = vUv + vec2(texelSize.x, 0.0);
+        vT = vUv + vec2(0.0, texelSize.y);
+        vB = vUv - vec2(0.0, texelSize.y);
+        gl_Position = vec4(aPosition, 0.0, 1.0);
+      }
+    `;
+
+    // Splat Fragment Shader (adds dye color and velocity impulse at pointer)
+    const splatFS = `
+      precision mediump float;
+      varying vec2 vUv;
+      uniform sampler2D uTarget;
+      uniform float aspectRatio;
+      uniform vec3 color;
+      uniform vec2 point;
+      uniform float radius;
+      void main () {
+        vec2 p = vUv - point.xy;
+        p.x *= aspectRatio;
+        vec3 splat = exp(-dot(p, p) / radius) * color;
+        vec3 base = texture2D(uTarget, vUv).xyz;
+        gl_FragColor = vec4(base + splat, 1.0);
+      }
+    `;
+
+    // Advection Fragment Shader (moves dye and velocity along vector field)
+    const advectionFS = `
+      precision mediump float;
+      varying vec2 vUv;
+      uniform sampler2D uVelocity;
+      uniform sampler2D uSource;
+      uniform vec2 texelSize;
+      uniform float dt;
+      uniform float dissipation;
+      void main () {
+        vec2 coord = vUv - dt * texture2D(uVelocity, vUv).xy * texelSize;
+        gl_FragColor = dissipation * texture2D(uSource, coord);
+        gl_FragColor.a = 1.0;
+      }
+    `;
+
+    // Curl (Vorticity) Shader (detects fluid swirls)
+    const curlFS = `
+      precision mediump float;
+      varying vec2 vL;
+      varying vec2 vR;
+      varying vec2 vT;
+      varying vec2 vB;
+      uniform sampler2D uVelocity;
+      void main () {
+        float L = texture2D(uVelocity, vL).y;
+        float R = texture2D(uVelocity, vR).y;
+        float T = texture2D(uVelocity, vT).x;
+        float B = texture2D(uVelocity, vB).x;
+        float vorticity = R - L - T + B;
+        gl_FragColor = vec4(0.5 * vorticity, 0.0, 0.0, 1.0);
+      }
+    `;
+
+    // Vorticity confinement force shader (re-injects swirls back into velocity)
+    const vorticityFS = `
+      precision mediump float;
+      varying vec2 vUv;
+      varying vec2 vL;
+      varying vec2 vR;
+      varying vec2 vT;
+      varying vec2 vB;
+      uniform sampler2D uVelocity;
+      uniform sampler2D uCurl;
+      uniform float curl;
+      uniform float dt;
+      void main () {
+        float L = texture2D(uCurl, vL).x;
+        float R = texture2D(uCurl, vR).x;
+        float T = texture2D(uCurl, vT).x;
+        float B = texture2D(uCurl, vB).x;
+        float C = texture2D(uCurl, vUv).x;
+        vec2 force = 0.5 * vec2(abs(T) - abs(B), abs(R) - abs(L));
+        force /= length(force) + 0.0001;
+        force *= curl * C;
+        force.y *= -1.0;
+        vec2 vel = texture2D(uVelocity, vUv).xy;
+        gl_FragColor = vec4(vel + force * dt, 0.0, 1.0);
+      }
+    `;
+
+    // Divergence Shader
+    const divergenceFS = `
+      precision mediump float;
+      varying vec2 vL;
+      varying vec2 vR;
+      varying vec2 vT;
+      varying vec2 vB;
+      uniform sampler2D uVelocity;
+      void main () {
+        float L = texture2D(uVelocity, vL).x;
+        float R = texture2D(uVelocity, vR).x;
+        float T = texture2D(uVelocity, vT).y;
+        float B = texture2D(uVelocity, vB).y;
+        float div = 0.5 * (R - L + T - B);
+        gl_FragColor = vec4(div, 0.0, 0.0, 1.0);
+      }
+    `;
+
+    // Pressure Poisson solver (Jacobi relaxation)
+    const pressureFS = `
+      precision mediump float;
+      varying vec2 vUv;
+      varying vec2 vL;
+      varying vec2 vR;
+      varying vec2 vT;
+      varying vec2 vB;
+      uniform sampler2D uPressure;
+      uniform sampler2D uDivergence;
+      void main () {
+        float L = texture2D(uPressure, vL).x;
+        float R = texture2D(uPressure, vR).x;
+        float T = texture2D(uPressure, vT).x;
+        float B = texture2D(uPressure, vB).x;
+        float divergence = texture2D(uDivergence, vUv).x;
+        float pressure = (L + R + T + B - divergence) * 0.25;
+        gl_FragColor = vec4(pressure, 0.0, 0.0, 1.0);
+      }
+    `;
+
+    // Gradient Subtraction Shader (makes velocity field incompressible)
+    const gradientSubtractFS = `
+      precision mediump float;
+      varying vec2 vUv;
+      varying vec2 vL;
+      varying vec2 vR;
+      varying vec2 vT;
+      varying vec2 vB;
+      uniform sampler2D uPressure;
+      uniform sampler2D uVelocity;
+      void main () {
+        float L = texture2D(uPressure, vL).x;
+        float R = texture2D(uPressure, vR).x;
+        float T = texture2D(uPressure, vT).x;
+        float B = texture2D(uPressure, vB).x;
+        vec2 velocity = texture2D(uVelocity, vUv).xy;
+        velocity.xy -= vec2(R - L, T - B);
+        gl_FragColor = vec4(velocity, 0.0, 1.0);
+      }
+    `;
+
+    // Display Render Shader (vibrant tone mapping & glow)
+    const displayFS = `
+      precision mediump float;
+      varying vec2 vUv;
+      uniform sampler2D uTexture;
+      void main () {
+        vec3 c = texture2D(uTexture, vUv).rgb;
+        // Tone mapping & velvety specular curve
+        c = c / (1.0 + c);
+        c = pow(c, vec3(1.0 / 1.55));
+        gl_FragColor = vec4(c, 1.0);
+      }
+    `;
+
+    // Compile programs
+    const splatProgram = createProgram(baseVS, splatFS);
+    const advectionProgram = createProgram(baseVS, advectionFS);
+    const curlProgram = createProgram(baseVS, curlFS);
+    const vorticityProgram = createProgram(baseVS, vorticityFS);
+    const divergenceProgram = createProgram(baseVS, divergenceFS);
+    const pressureProgram = createProgram(baseVS, pressureFS);
+    const gradientSubtractProgram = createProgram(baseVS, gradientSubtractFS);
+    const displayProgram = createProgram(baseVS, displayFS);
+
+    // Setup full-screen quad geometry
+    const quadBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, -1, 1, 1, 1, 1, -1]), gl.STATIC_DRAW);
+
+    // Framebuffer helper
+    const simRes = 128;
+    const dyeRes = 256;
+
+    const createFBO = (w: number, h: number) => {
+      const tex = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+
+      const fbo = gl.createFramebuffer()!;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+
+      return { fbo, tex, w, h };
+    };
+
+    const createDoubleFBO = (w: number, h: number) => {
+      let fbo1 = createFBO(w, h);
+      let fbo2 = createFBO(w, h);
+      return {
+        read: () => fbo1,
+        write: () => fbo2,
+        swap: () => {
+          const t = fbo1;
+          fbo1 = fbo2;
+          fbo2 = t;
+        },
+      };
+    };
+
+    let density = createDoubleFBO(dyeRes, dyeRes);
+    let velocity = createDoubleFBO(simRes, simRes);
+    let divergence = createFBO(simRes, simRes);
+    let curl = createFBO(simRes, simRes);
+    let pressure = createDoubleFBO(simRes, simRes);
+
+    const blit = (destination: WebGLFramebuffer | null, w: number, h: number) => {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, destination);
+      gl.viewport(0, 0, w, h);
+      gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.enableVertexAttribArray(0);
+      gl.drawArrays(gl.TRIANGLE_FAN, 0, 4);
+    };
+
+    // Splat helper
+    const splat = (x: number, y: number, dx: number, dy: number, color: [number, number, number]) => {
+      // 1. Splat velocity
+      gl.useProgram(splatProgram);
+      gl.uniform1i(gl.getUniformLocation(splatProgram, 'uTarget'), 0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, velocity.read().tex);
+      gl.uniform1f(gl.getUniformLocation(splatProgram, 'aspectRatio'), canvas.width / canvas.height);
+      gl.uniform2f(gl.getUniformLocation(splatProgram, 'point'), x, y);
+      gl.uniform3f(gl.getUniformLocation(splatProgram, 'color'), dx, dy, 0.0);
+      gl.uniform1f(gl.getUniformLocation(splatProgram, 'radius'), 0.0016);
+      blit(velocity.write().fbo, simRes, simRes);
+      velocity.swap();
+
+      // 2. Splat dye color
+      gl.uniform1i(gl.getUniformLocation(splatProgram, 'uTarget'), 0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, density.read().tex);
+      gl.uniform3f(gl.getUniformLocation(splatProgram, 'color'), color[0] * 0.35, color[1] * 0.35, color[2] * 0.35);
+      gl.uniform1f(gl.getUniformLocation(splatProgram, 'radius'), 0.0024);
+      blit(density.write().fbo, dyeRes, dyeRes);
+      density.swap();
+    };
+
+    // Seed initial fluid splash
+    for (let i = 0; i < 4; i++) {
+      const sx = 0.3 + Math.random() * 0.4;
+      const sy = 0.3 + Math.random() * 0.4;
+      const c = currentPalette.colors[i % currentPalette.colors.length];
+      splat(sx, sy, (Math.random() - 0.5) * 60, (Math.random() - 0.5) * 60, c);
+    }
+
+    // Animation frame loop
     let animId: number;
-    const originX = canvas.width / 2;
-    const originY = canvas.height / 2;
+    let lastTime = Date.now();
 
-    const render = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const update = () => {
+      const now = Date.now();
+      const dt = Math.min(0.033, (now - lastTime) / 1000);
+      lastTime = now;
 
-      const center = centerRef.current;
-      const pointer = pointerRef.current;
-      const nodes = nodesRef.current;
+      // 1. Compute curl (vorticity)
+      gl.useProgram(curlProgram);
+      gl.uniform2f(gl.getUniformLocation(curlProgram, 'texelSize'), 1.0 / simRes, 1.0 / simRes);
+      gl.uniform1i(gl.getUniformLocation(curlProgram, 'uVelocity'), 0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, velocity.read().tex);
+      blit(curl.fbo, simRes, simRes);
 
-      // Elastic return to center
-      if (pointer.isDown) {
-        // Drag center toward pointer with damping
-        const dx = pointer.x - center.x;
-        const dy = pointer.y - center.y;
-        center.vx += dx * 0.08;
-        center.vy += dy * 0.08;
-      } else {
-        const dx = originX - center.x;
-        const dy = originY - center.y;
-        center.vx += dx * 0.06;
-        center.vy += dy * 0.06;
+      // 2. Apply vorticity confinement force
+      gl.useProgram(vorticityProgram);
+      gl.uniform2f(gl.getUniformLocation(vorticityProgram, 'texelSize'), 1.0 / simRes, 1.0 / simRes);
+      gl.uniform1i(gl.getUniformLocation(vorticityProgram, 'uVelocity'), 0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, velocity.read().tex);
+      gl.uniform1i(gl.getUniformLocation(vorticityProgram, 'uCurl'), 1);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, curl.tex);
+      gl.uniform1f(gl.getUniformLocation(vorticityProgram, 'curl'), 28.0); // rich curling swirls
+      gl.uniform1f(gl.getUniformLocation(vorticityProgram, 'dt'), dt);
+      blit(velocity.write().fbo, simRes, simRes);
+      velocity.swap();
+
+      // 3. Compute divergence
+      gl.useProgram(divergenceProgram);
+      gl.uniform2f(gl.getUniformLocation(divergenceProgram, 'texelSize'), 1.0 / simRes, 1.0 / simRes);
+      gl.uniform1i(gl.getUniformLocation(divergenceProgram, 'uVelocity'), 0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, velocity.read().tex);
+      blit(divergence.fbo, simRes, simRes);
+
+      // 4. Solve pressure Poisson (Jacobi iteration)
+      gl.useProgram(pressureProgram);
+      gl.uniform2f(gl.getUniformLocation(pressureProgram, 'texelSize'), 1.0 / simRes, 1.0 / simRes);
+      gl.uniform1i(gl.getUniformLocation(pressureProgram, 'uDivergence'), 1);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, divergence.tex);
+
+      for (let i = 0; i < 18; i++) {
+        gl.uniform1i(gl.getUniformLocation(pressureProgram, 'uPressure'), 0);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, pressure.read().tex);
+        blit(pressure.write().fbo, simRes, simRes);
+        pressure.swap();
       }
 
-      center.vx *= 0.82;
-      center.vy *= 0.82;
-      center.x += center.vx;
-      center.y += center.vy;
+      // 5. Subtract pressure gradient from velocity
+      gl.useProgram(gradientSubtractProgram);
+      gl.uniform2f(gl.getUniformLocation(gradientSubtractProgram, 'texelSize'), 1.0 / simRes, 1.0 / simRes);
+      gl.uniform1i(gl.getUniformLocation(gradientSubtractProgram, 'uPressure'), 0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, pressure.read().tex);
+      gl.uniform1i(gl.getUniformLocation(gradientSubtractProgram, 'uVelocity'), 1);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, velocity.read().tex);
+      blit(velocity.write().fbo, simRes, simRes);
+      velocity.swap();
 
-      // Soft-body perimeter nodes simulation
-      for (let i = 0; i < NUM_NODES; i++) {
-        const node = nodes[i];
-        const prev = nodes[(i - 1 + NUM_NODES) % NUM_NODES];
-        const next = nodes[(i + 1) % NUM_NODES];
+      // 6. Advect velocity
+      gl.useProgram(advectionProgram);
+      gl.uniform2f(gl.getUniformLocation(advectionProgram, 'texelSize'), 1.0 / simRes, 1.0 / simRes);
+      gl.uniform1i(gl.getUniformLocation(advectionProgram, 'uVelocity'), 0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, velocity.read().tex);
+      gl.uniform1i(gl.getUniformLocation(advectionProgram, 'uSource'), 0);
+      gl.uniform1f(gl.getUniformLocation(advectionProgram, 'dt'), dt);
+      gl.uniform1f(gl.getUniformLocation(advectionProgram, 'dissipation'), 0.982);
+      blit(velocity.write().fbo, simRes, simRes);
+      velocity.swap();
 
-        // Restoring spring force toward BASE_RADIUS
-        let force = (BASE_RADIUS - node.r) * 0.12;
+      // 7. Advect dye
+      gl.uniform2f(gl.getUniformLocation(advectionProgram, 'texelSize'), 1.0 / dyeRes, 1.0 / dyeRes);
+      gl.uniform1i(gl.getUniformLocation(advectionProgram, 'uVelocity'), 0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, velocity.read().tex);
+      gl.uniform1i(gl.getUniformLocation(advectionProgram, 'uSource'), 1);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, density.read().tex);
+      gl.uniform1f(gl.getUniformLocation(advectionProgram, 'dissipation'), 0.988);
+      blit(density.write().fbo, dyeRes, dyeRes);
+      density.swap();
 
-        // Neighbor tension smoothing
-        force += (prev.r - node.r) * 0.08;
-        force += (next.r - node.r) * 0.08;
+      // 8. Render to screen with display tone mapping
+      gl.useProgram(displayProgram);
+      gl.uniform1i(gl.getUniformLocation(displayProgram, 'uTexture'), 0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, density.read().tex);
+      blit(null, canvas.width, canvas.height);
 
-        // Pointer compression / squish indentation
-        if (pointer.isDown) {
-          const nodeAngle = node.baseAngle;
-          const nodeWorldX = center.x + Math.cos(nodeAngle) * node.r;
-          const nodeWorldY = center.y + Math.sin(nodeAngle) * node.r;
-
-          const pDist = Math.hypot(pointer.x - nodeWorldX, pointer.y - nodeWorldY);
-          if (pDist < 60) {
-            // Compress node inward under pointer
-            const compress = (60 - pDist) * 0.35;
-            force -= compress;
-
-            // Lateral bulge (Poisson expansion on perpendicular nodes)
-            const perpIdx1 = (i + Math.floor(NUM_NODES / 4)) % NUM_NODES;
-            const perpIdx2 = (i - Math.floor(NUM_NODES / 4) + NUM_NODES) % NUM_NODES;
-            nodes[perpIdx1].vr += compress * 0.12;
-            nodes[perpIdx2].vr += compress * 0.12;
-          }
-        }
-
-        node.vr = (node.vr + force) * 0.86; // damping
-        node.r += node.vr;
-      }
-
-      // Compute world coordinates for perimeter nodes
-      const points = nodes.map((node) => ({
-        x: center.x + Math.cos(node.baseAngle) * node.r,
-        y: center.y + Math.sin(node.baseAngle) * node.r,
-      }));
-
-      // Render smooth closed Bezier blob curve
-      ctx.save();
-      ctx.beginPath();
-      const firstMidX = (points[0].x + points[NUM_NODES - 1].x) / 2;
-      const firstMidY = (points[0].y + points[NUM_NODES - 1].y) / 2;
-      ctx.moveTo(firstMidX, firstMidY);
-
-      for (let i = 0; i < NUM_NODES; i++) {
-        const curr = points[i];
-        const next = points[(i + 1) % NUM_NODES];
-        const midX = (curr.x + next.x) / 2;
-        const midY = (curr.y + next.y) / 2;
-        ctx.quadraticCurveTo(curr.x, curr.y, midX, midY);
-      }
-      ctx.closePath();
-
-      // Translucent Subsurface Gradient Fill
-      const grad = ctx.createRadialGradient(
-        center.x - 22,
-        center.y - 25,
-        15,
-        center.x,
-        center.y,
-        BASE_RADIUS + 25
-      );
-      grad.addColorStop(0, currentRecipe.gradient[0]);
-      grad.addColorStop(0.5, currentRecipe.gradient[1]);
-      grad.addColorStop(1, currentRecipe.gradient[2]);
-
-      ctx.fillStyle = grad;
-      ctx.shadowColor = currentRecipe.glow;
-      ctx.shadowBlur = 24;
-      ctx.fill();
-
-      // Rim glow stroke
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
-      ctx.stroke();
-
-      // Internal Floating Glitter Particles
-      ctx.shadowBlur = 0;
-      glitterRef.current.forEach((g) => {
-        const gx = center.x + Math.cos(g.angle) * (BASE_RADIUS * g.distRatio);
-        const gy = center.y + Math.sin(g.angle) * (BASE_RADIUS * g.distRatio);
-
-        ctx.fillStyle = currentRecipe.glitterColor;
-        ctx.globalAlpha = g.alpha;
-        ctx.beginPath();
-        ctx.arc(gx, gy, g.size, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Slow orbital drift
-        g.angle += 0.005;
-      });
-      ctx.globalAlpha = 1.0;
-
-      // Primary High-Gloss Specular Highlight Curve
-      ctx.beginPath();
-      const specX = center.x - 28;
-      const specY = center.y - 32;
-      ctx.ellipse(specX, specY, 26, 12, -Math.PI / 4, 0, Math.PI * 2);
-      ctx.fillStyle = currentRecipe.specular;
-      ctx.fill();
-
-      // Secondary Bounce Light Glint
-      ctx.beginPath();
-      ctx.ellipse(center.x + 30, center.y + 35, 14, 6, Math.PI / 5, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-      ctx.fill();
-
-      ctx.restore();
-
-      animId = requestAnimationFrame(render);
+      animId = requestAnimationFrame(update);
     };
 
-    animId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(animId);
-  }, [currentRecipe]);
+    animId = requestAnimationFrame(update);
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const px = e.clientX - rect.left;
-    const py = e.clientY - rect.top;
+    // Pointer interaction tracking
+    const pointers = new Map<number, { x: number; y: number; color: [number, number, number] }>();
+    let colorIdx = 0;
 
-    pointerRef.current = {
-      x: px,
-      y: py,
-      isDown: true,
-      startX: px,
-      startY: py,
+    const onPointerDown = (e: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      const y = 1.0 - (e.clientY - rect.top) / rect.height;
+      const c = currentPalette.colors[colorIdx % currentPalette.colors.length];
+      colorIdx++;
+
+      pointers.set(e.pointerId, { x, y, color: c });
+      splat(x, y, (Math.random() - 0.5) * 40, (Math.random() - 0.5) * 40, c);
+      setSplatCount((p) => p + 1);
+
+      audioEngine.playSquish(1.0 + (Math.random() * 0.3 - 0.15), soundEnabled);
+      triggerHaptic(20, hapticEnabled);
     };
 
-    // Apply an initial impulsive dent on closest nodes
-    const center = centerRef.current;
-    const hitAngle = Math.atan2(py - center.y, px - center.x);
-    nodesRef.current.forEach((node) => {
-      let diff = Math.abs(node.baseAngle - hitAngle);
-      if (diff > Math.PI) diff = 2 * Math.PI - diff;
-      if (diff < Math.PI / 3) {
-        node.vr -= 22 * Math.cos(diff * 1.5);
-      }
-    });
+    const onPointerMove = (e: PointerEvent) => {
+      const p = pointers.get(e.pointerId);
+      if (!p) return;
 
-    setSquishCount((p) => p + 1);
-    audioEngine.playSquish(1.0 + (Math.random() * 0.3 - 0.15), soundEnabled);
-    triggerHaptic(26, hapticEnabled);
-  };
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      const y = 1.0 - (e.clientY - rect.top) / rect.height;
+      const dx = (x - p.x) * 450;
+      const dy = (y - p.y) * 450;
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!pointerRef.current.isDown) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    pointerRef.current.x = e.clientX - rect.left;
-    pointerRef.current.y = e.clientY - rect.top;
-  };
+      splat(x, y, dx, dy, p.color);
+      p.x = x;
+      p.y = y;
+    };
 
-  const handlePointerUp = () => {
-    if (!pointerRef.current.isDown) return;
-    pointerRef.current.isDown = false;
+    const onPointerUp = (e: PointerEvent) => {
+      pointers.delete(e.pointerId);
+    };
 
-    // Satisfying snap-back wobble impulse
-    nodesRef.current.forEach((node) => {
-      node.vr += (Math.random() * 12 - 6);
-    });
+    canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerup', onPointerUp);
+    canvas.addEventListener('pointercancel', onPointerUp);
 
-    audioEngine.playSquish(0.88, soundEnabled);
-    triggerHaptic(32, hapticEnabled);
-  };
+    return () => {
+      cancelAnimationFrame(animId);
+      canvas.removeEventListener('pointerdown', onPointerDown);
+      canvas.removeEventListener('pointermove', onPointerMove);
+      canvas.removeEventListener('pointerup', onPointerUp);
+      canvas.removeEventListener('pointercancel', onPointerUp);
+    };
+  }, [currentPalette, soundEnabled, hapticEnabled]);
 
   return (
     <div className="flex flex-col items-center gap-4 w-full max-w-md mx-auto select-none">
-      {/* Recipe Picker & Stats Bar */}
+      {/* Top Header: Palettes & Slime Stats */}
       <div className="flex items-center justify-between w-full px-2">
         <div className="flex items-center gap-1.5 bg-slate-900/60 p-1 rounded-2xl border border-white/10 backdrop-blur-md shadow-inner">
           <Palette className="w-3.5 h-3.5 text-slate-400 ml-1.5 shrink-0" aria-hidden="true" />
-          {(['cosmic', 'matcha', 'peach', 'ocean'] as SlimeRecipe[]).map((r) => (
+          {(['galaxy', 'gold', 'matcha', 'rainbow'] as SlimePalette[]).map((p) => (
             <button
-              key={r}
+              key={p}
               type="button"
-              onClick={() => { setRecipe(r); triggerHaptic(14, hapticEnabled); }}
-              title={RECIPES[r].name}
-              aria-label={RECIPES[r].name}
-              className={`w-6 h-6 rounded-full transition-transform cursor-pointer ${RECIPES[r].dotColor} ${
-                recipe === r ? 'ring-2 ring-white scale-110 shadow-xs' : 'opacity-40 hover:opacity-100 hover:scale-105'
+              onClick={() => { setPalette(p); triggerHaptic(14, hapticEnabled); }}
+              title={PALETTES[p].name}
+              aria-label={PALETTES[p].name}
+              className={`w-6 h-6 rounded-full transition-transform cursor-pointer ${PALETTES[p].dotColor} ${
+                palette === p ? 'ring-2 ring-white scale-110 shadow-xs' : 'opacity-40 hover:opacity-100 hover:scale-105'
               }`}
             />
           ))}
+          <span className="text-[11px] font-bold text-slate-300 ml-1 pr-2">{currentPalette.name}</span>
         </div>
 
         <div className="text-right">
           <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-            {t('Squish Tally')}
+            {t('Liquid Swirls')}
           </p>
-          <p className="text-xs font-black text-slate-200 flex items-center gap-1.5">
-            <span className="text-pink-400 text-sm">{squishCount}</span>
-            <span className="text-slate-500">{t('squishes')}</span>
+          <p className="text-xs font-black text-slate-200 flex items-center justify-end gap-1.5">
+            <span className="text-fuchsia-400 text-sm">{splatCount}</span>
+            <span className="text-slate-500">{t('swirls')}</span>
           </p>
         </div>
       </div>
 
-      {/* Interactive Elastic Gel Canvas */}
-      <div className="relative rounded-3xl p-1 bg-gradient-to-b from-slate-900/80 via-slate-950/90 to-black/95 border-2 border-white/10 shadow-[0_20px_40px_rgba(0,0,0,0.6),inset_0_2px_8px_rgba(0,0,0,0.8)] flex items-center justify-center">
+      {/* WebGL Fluid Slime Canvas Container */}
+      <div
+        className="relative rounded-3xl p-1 bg-gradient-to-b from-slate-900 via-slate-950 to-black border-2 border-white/10 shadow-[0_24px_48px_rgba(0,0,0,0.8),inset_0_2px_8px_rgba(0,0,0,0.9)] flex items-center justify-center overflow-hidden"
+        style={{
+          boxShadow: `0 20px 45px ${currentPalette.glow}, inset 0 2px 8px rgba(0,0,0,0.9)`,
+        }}
+      >
         <canvas
           ref={canvasRef}
           width={360}
           height={320}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
           style={{ touchAction: 'none' }}
           className="rounded-2xl cursor-grab active:cursor-grabbing max-w-full block"
         />
 
-        {/* Ambient instruction hint */}
-        <div className="absolute bottom-3 text-center pointer-events-none opacity-50 text-[10px] font-bold text-slate-400">
-          {t('Poke, drag & knead the stress slime')}
+        {/* Ambient bottom instruction */}
+        <div className="absolute bottom-3 text-center pointer-events-none opacity-60 text-[10px] font-bold text-slate-300 backdrop-blur-xs px-3 py-1 rounded-full bg-black/30 border border-white/5">
+          {t('Touch, swirl & knead with multiple fingers')}
         </div>
       </div>
     </div>

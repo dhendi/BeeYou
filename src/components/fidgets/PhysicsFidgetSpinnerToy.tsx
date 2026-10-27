@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { RotateCcw, RotateCw, Zap, Shield, Sparkles, Pause } from 'lucide-react';
+import { RotateCcw, RotateCw, Zap, Shield, Pause } from 'lucide-react';
 import { t } from '../../services/translator';
 import { audioEngine, triggerHaptic, FidgetToyProps } from './FidgetAudioEngine';
 
@@ -10,84 +10,72 @@ interface SkinConfig {
   name: string;
   bodyGradient: string;
   bodyBorder: string;
-  bodyShadow: string;
   armShadow: string;
-  weightBg: string;
-  weightBorder: string;
-  weightInner: string;
-  coreCap: string;
-  coreRing: string;
-  blurGlow: string;
+  bearingRing: string;
+  ballColor: string;
+  capGradient: string;
+  capBorder: string;
+  glowColor: string;
 }
 
 const SKINS: Record<SpinnerSkin, SkinConfig> = {
   brass: {
     name: 'Machined Brass',
-    bodyGradient: 'from-amber-200 via-yellow-400 to-amber-600',
-    bodyBorder: 'border-yellow-200/80',
-    bodyShadow: 'shadow-[0_12px_28px_rgba(202,138,4,0.45),inset_0_2px_4px_rgba(255,255,255,0.8)]',
-    armShadow: 'drop-shadow(0 8px 14px rgba(161,98,7,0.5))',
-    weightBg: 'from-slate-200 via-slate-100 to-slate-400',
-    weightBorder: 'border-slate-300',
-    weightInner: 'bg-slate-700',
-    coreCap: 'from-amber-300 via-yellow-100 to-amber-500',
-    coreRing: 'border-yellow-300/80',
-    blurGlow: 'rgba(234, 179, 8, 0.45)',
+    bodyGradient: 'from-amber-300 via-yellow-400 to-amber-600',
+    bodyBorder: 'border-yellow-200/90',
+    armShadow: 'drop-shadow(0 14px 20px rgba(180,83,9,0.55))',
+    bearingRing: 'from-slate-300 via-slate-100 to-slate-400 border-slate-400',
+    ballColor: 'from-white via-slate-200 to-slate-400',
+    capGradient: 'from-amber-200 via-yellow-300 to-amber-500',
+    capBorder: 'border-yellow-200',
+    glowColor: 'rgba(234, 179, 8, 0.5)',
   },
   rainbow: {
     name: 'Titanium Iris',
     bodyGradient: 'from-pink-500 via-purple-500 to-cyan-400',
-    bodyBorder: 'border-white/60',
-    bodyShadow: 'shadow-[0_12px_28px_rgba(168,85,247,0.5),inset_0_2px_4px_rgba(255,255,255,0.7)]',
-    armShadow: 'drop-shadow(0 8px 14px rgba(168,85,247,0.5))',
-    weightBg: 'from-cyan-300 via-indigo-300 to-pink-300',
-    weightBorder: 'border-white/50',
-    weightInner: 'bg-purple-900',
-    coreCap: 'from-purple-400 via-pink-200 to-cyan-300',
-    coreRing: 'border-pink-300',
-    blurGlow: 'rgba(236, 72, 153, 0.5)',
+    bodyBorder: 'border-white/70',
+    armShadow: 'drop-shadow(0 14px 20px rgba(168,85,247,0.55))',
+    bearingRing: 'from-indigo-300 via-pink-200 to-cyan-300 border-white/60',
+    ballColor: 'from-white via-cyan-100 to-slate-300',
+    capGradient: 'from-purple-400 via-pink-300 to-cyan-300',
+    capBorder: 'border-pink-200',
+    glowColor: 'rgba(236, 72, 153, 0.5)',
   },
   carbon: {
     name: 'Stealth Carbon',
     bodyGradient: 'from-slate-800 via-zinc-900 to-black',
-    bodyBorder: 'border-cyan-400/40',
-    bodyShadow: 'shadow-[0_12px_28px_rgba(0,0,0,0.8),inset_0_2px_3px_rgba(56,189,248,0.4)]',
-    armShadow: 'drop-shadow(0 8px 16px rgba(0,0,0,0.8))',
-    weightBg: 'from-slate-700 via-zinc-800 to-slate-900',
-    weightBorder: 'border-cyan-400/60',
-    weightInner: 'bg-cyan-500 shadow-[0_0_8px_rgba(6,182,212,0.8)]',
-    coreCap: 'from-slate-800 via-zinc-900 to-black',
-    coreRing: 'border-cyan-400/70',
-    blurGlow: 'rgba(6, 182, 212, 0.45)',
+    bodyBorder: 'border-cyan-400/50',
+    armShadow: 'drop-shadow(0 14px 24px rgba(0,0,0,0.85))',
+    bearingRing: 'from-slate-700 via-zinc-800 to-slate-900 border-cyan-400/70',
+    ballColor: 'from-cyan-100 via-slate-200 to-cyan-400',
+    capGradient: 'from-slate-800 via-zinc-900 to-black',
+    capBorder: 'border-cyan-400/80',
+    glowColor: 'rgba(6, 182, 212, 0.5)',
   },
   honey: {
     name: 'Honey Amber',
     bodyGradient: 'from-amber-400 via-amber-500 to-orange-600',
     bodyBorder: 'border-amber-200/90',
-    bodyShadow: 'shadow-[0_12px_28px_rgba(245,158,11,0.5),inset_0_2px_4px_rgba(255,255,255,0.9)]',
-    armShadow: 'drop-shadow(0 8px 14px rgba(217,119,6,0.5))',
-    weightBg: 'from-yellow-200 via-amber-300 to-orange-400',
-    weightBorder: 'border-amber-300',
-    weightInner: 'bg-amber-950',
-    coreCap: 'from-amber-300 via-amber-100 to-orange-500',
-    coreRing: 'border-amber-200',
-    blurGlow: 'rgba(245, 158, 11, 0.5)',
+    armShadow: 'drop-shadow(0 14px 20px rgba(217,119,6,0.55))',
+    bearingRing: 'from-amber-200 via-orange-300 to-amber-400 border-amber-300',
+    ballColor: 'from-white via-amber-100 to-slate-300',
+    capGradient: 'from-amber-300 via-amber-100 to-orange-500',
+    capBorder: 'border-amber-200',
+    glowColor: 'rgba(245, 158, 11, 0.5)',
   },
 };
 
-const BEARINGS: Record<BearingType, { label: string; friction: number; desc: string }> = {
-  ceramic: { label: 'Ceramic Pro', friction: 0.993, desc: 'Ultra-low friction glide' },
-  steel: { label: 'Steel Hybrid', friction: 0.988, desc: 'Balanced tactile feedback' },
-  damped: { label: 'Damped', friction: 0.980, desc: 'Fast deceleration' },
+const BEARINGS: Record<BearingType, { label: string; friction: number }> = {
+  ceramic: { label: 'Ceramic Pro (Low Friction)', friction: 0.994 },
+  steel: { label: 'Steel Hybrid', friction: 0.988 },
+  damped: { label: 'Damped', friction: 0.980 },
 };
 
 export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled }) => {
   const [angle, setAngle] = useState<number>(0);
   const [rpm, setRpm] = useState<number>(0);
   const [maxRpm, setMaxRpm] = useState<number>(0);
-  const [totalSpins, setTotalSpins] = useState<number>(0);
   const [spinSeconds, setSpinSeconds] = useState<number>(0);
-  const [isSpinning, setIsSpinning] = useState<boolean>(false);
   const [skin, setSkin] = useState<SpinnerSkin>('brass');
   const [bearing, setBearing] = useState<BearingType>('ceramic');
 
@@ -96,13 +84,13 @@ export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled
   const animRef = useRef<number | null>(null);
   const isDraggingRef = useRef<boolean>(false);
   const dragCenterRef = useRef<{ cx: number; cy: number }>({ cx: 0, cy: 0 });
-  const pointerHistoryRef = useRef<{ angle: number; time: number }[]>([]);
-  const spinStartTimeRef = useRef<number | null>(null);
+  const touchHistoryRef = useRef<{ angle: number; time: number }[]>([]);
+  const spinStartRef = useRef<number | null>(null);
 
   const currentSkin = SKINS[skin];
   const currentBearing = BEARINGS[bearing];
 
-  // Physics simulation loop
+  // Physics loop
   useEffect(() => {
     let lastTickAngle = 0;
 
@@ -111,21 +99,18 @@ export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled
         // Apply bearing friction
         velocityRef.current *= currentBearing.friction;
 
-        // Stop jitter at very low speeds
         if (Math.abs(velocityRef.current) < 0.04) {
           velocityRef.current = 0;
-          setIsSpinning(false);
-          spinStartTimeRef.current = null;
+          spinStartRef.current = null;
         } else {
-          setIsSpinning(true);
-          if (!spinStartTimeRef.current) spinStartTimeRef.current = Date.now();
-          setSpinSeconds(Math.floor((Date.now() - spinStartTimeRef.current) / 1000));
+          if (!spinStartRef.current) spinStartRef.current = Date.now();
+          setSpinSeconds(Math.floor((Date.now() - spinStartRef.current) / 1000));
         }
 
         if (velocityRef.current !== 0) {
           setAngle((prev) => {
             const next = (prev + velocityRef.current) % 360;
-            // Blade pass acoustic tick (every 120 degrees of rotation)
+            // Acoustic bearing tick on blade pass
             if (Math.abs(next - lastTickAngle) >= 120 || (lastTickAngle > 300 && next < 60)) {
               lastTickAngle = next;
               audioEngine.playSpinnerTick(soundEnabled);
@@ -136,7 +121,7 @@ export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled
         }
       }
 
-      // Calculate RPM
+      // Calculate live RPM
       const currentRpm = Math.round((Math.abs(velocityRef.current) * 60) / 360 * 60);
       setRpm(currentRpm);
       if (currentRpm > 0) {
@@ -162,7 +147,7 @@ export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled
     const rad = Math.atan2(e.clientY - cy, e.clientX - cx);
     const startAngle = (rad * 180) / Math.PI;
     lastAngleRef.current = startAngle;
-    pointerHistoryRef.current = [{ angle: startAngle, time: Date.now() }];
+    touchHistoryRef.current = [{ angle: startAngle, time: Date.now() }];
     velocityRef.current = 0;
   };
 
@@ -177,8 +162,8 @@ export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled
     if (diff < -180) diff += 360;
 
     const now = Date.now();
-    pointerHistoryRef.current.push({ angle: curAngle, time: now });
-    if (pointerHistoryRef.current.length > 5) pointerHistoryRef.current.shift();
+    touchHistoryRef.current.push({ angle: curAngle, time: now });
+    if (touchHistoryRef.current.length > 5) touchHistoryRef.current.shift();
 
     setAngle((prev) => (prev + diff) % 360);
     lastAngleRef.current = curAngle;
@@ -188,8 +173,8 @@ export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled
     if (!isDraggingRef.current) return;
     isDraggingRef.current = false;
 
-    // Calculate release flick angular velocity from recent touch trajectory
-    const history = pointerHistoryRef.current;
+    // Calculate angular flick momentum
+    const history = touchHistoryRef.current;
     if (history.length >= 2) {
       const first = history[0];
       const last = history[history.length - 1];
@@ -198,14 +183,12 @@ export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled
       if (dAngle > 180) dAngle -= 360;
       if (dAngle < -180) dAngle += 360;
 
-      // Impart realistic flick speed (clamped for stability)
       const releaseVelocity = (dAngle / dt) * 18;
-      const clampedVelocity = Math.max(-65, Math.min(65, releaseVelocity));
-      velocityRef.current = clampedVelocity;
+      const clamped = Math.max(-65, Math.min(65, releaseVelocity));
+      velocityRef.current = clamped;
 
-      if (Math.abs(clampedVelocity) > 5) {
-        setTotalSpins((prev) => prev + 1);
-        spinStartTimeRef.current = Date.now();
+      if (Math.abs(clamped) > 5) {
+        spinStartRef.current = Date.now();
         audioEngine.playSpinnerTick(soundEnabled);
         triggerHaptic(25, hapticEnabled);
       }
@@ -214,24 +197,24 @@ export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled
 
   const flickPower = (speed: number) => {
     velocityRef.current = speed;
-    setTotalSpins((prev) => prev + 1);
-    spinStartTimeRef.current = Date.now();
+    spinStartRef.current = Date.now();
     audioEngine.playSpinnerTick(soundEnabled);
     triggerHaptic(35, hapticEnabled);
   };
 
-  const stopSpinner = () => {
+  const brakeSpinner = () => {
     velocityRef.current = 0;
-    setIsSpinning(false);
     triggerHaptic(20, hapticEnabled);
   };
 
-  // Blur intensity based on speed
+  // Ball bearings inside the center 608 race (8 steel spheres revolving)
+  const centerBallBearingCount = 8;
+  const outerBallBearingCount = 6;
   const blurOpacity = Math.min(0.85, rpm / 450);
 
   return (
     <div className="flex flex-col items-center gap-5 w-full max-w-md mx-auto select-none">
-      {/* Top Header: RPM Speedometer, Record & Bearing Mode */}
+      {/* Top Header: RPM Tachometer, Duration, Max Speed */}
       <div className="flex items-center justify-between w-full px-2">
         <div className="flex items-center gap-2">
           <div className="w-9 h-9 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center justify-center shadow-inner">
@@ -250,18 +233,15 @@ export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled
           </div>
         </div>
 
-        {/* Spin Duration & Total Counter */}
+        {/* Spin Duration */}
         <div className="text-right">
           <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{t('Spin Time')}</p>
-          <p className="text-xs font-bold text-slate-300">
-            {spinSeconds}s <span className="text-[10px] text-slate-500 font-semibold">({totalSpins} {t('spins')})</span>
-          </p>
+          <p className="text-xs font-mono font-bold text-slate-300">{spinSeconds}s</p>
         </div>
       </div>
 
-      {/* Skin & Bearing Pickers */}
+      {/* Skin & Bearing Type Switchers */}
       <div className="flex flex-wrap items-center justify-between w-full gap-2 px-1">
-        {/* Skin Selector */}
         <div className="flex items-center gap-1 bg-slate-900/60 p-1 rounded-2xl border border-white/10 backdrop-blur-md shadow-inner">
           {(['brass', 'rainbow', 'carbon', 'honey'] as SpinnerSkin[]).map((s) => (
             <button
@@ -279,7 +259,6 @@ export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled
           ))}
         </div>
 
-        {/* Bearing Selector */}
         <div className="flex items-center gap-1 bg-slate-900/60 p-1 rounded-2xl border border-white/10 backdrop-blur-md">
           <Shield className="w-3.5 h-3.5 text-slate-400 ml-1.5 shrink-0" aria-hidden="true" />
           {(['ceramic', 'steel', 'damped'] as BearingType[]).map((b) => (
@@ -293,32 +272,32 @@ export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              {t(BEARINGS[b].label)}
+              {t(b)}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Interactive 3D Fidget Spinner Arena */}
+      {/* Interactive 3D Fidget Spinner Arena (Multi-Race Steel Ball Bearings) */}
       <div
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         style={{ touchAction: 'none' }}
-        className="w-72 h-72 sm:w-80 sm:h-80 rounded-full bg-gradient-to-b from-slate-900/80 via-slate-950/90 to-black/90 border-2 border-white/10 flex items-center justify-center cursor-grab active:cursor-grabbing relative shadow-[inset_0_4px_24px_rgba(0,0,0,0.8),0_16px_36px_rgba(0,0,0,0.5)] backdrop-blur-md"
+        className="w-72 h-72 sm:w-80 sm:h-80 rounded-full bg-gradient-to-b from-slate-900 via-slate-950 to-black border-2 border-white/10 flex items-center justify-center cursor-grab active:cursor-grabbing relative shadow-[inset_0_4px_24px_rgba(0,0,0,0.8),0_16px_36px_rgba(0,0,0,0.6)] backdrop-blur-md"
       >
-        {/* Subtle Radial Speed Trails / High-RPM Motion Blur Aura */}
+        {/* Optical Speed Motion Blur Aura when spinning fast */}
         <div
           className="absolute inset-4 rounded-full transition-opacity duration-150 pointer-events-none"
           style={{
-            background: `radial-gradient(circle, transparent 40%, ${currentSkin.blurGlow} 65%, transparent 75%)`,
+            background: `radial-gradient(circle, transparent 40%, ${currentSkin.glowColor} 65%, transparent 75%)`,
             opacity: blurOpacity,
             filter: 'blur(10px)',
           }}
         />
 
-        {/* Revolving Tri-Blade Spinner Body */}
+        {/* Revolving Spinner Tri-Blade Assembly */}
         <div
           style={{
             transform: `rotate(${angle}deg)`,
@@ -326,27 +305,41 @@ export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled
           }}
           className="w-56 h-56 sm:w-64 sm:h-64 relative flex items-center justify-center pointer-events-none"
         >
-          {/* 3 Ergonomic Symmetric Blades at 0, 120, 240 deg */}
+          {/* 3 Symmetric Weighted Arms at 0, 120, 240 deg */}
           {[0, 120, 240].map((deg) => (
             <div
               key={deg}
               style={{ transform: `rotate(${deg}deg) translateY(-54px)` }}
               className="absolute flex flex-col items-center"
             >
-              {/* Outer Counterweight Blade Housing */}
+              {/* Arm Outer Housing with Metallic Chamfers */}
               <div
-                className={`w-16 h-16 sm:w-18 sm:h-18 rounded-full border-2 bg-gradient-to-br ${currentSkin.bodyGradient} ${currentSkin.bodyBorder} ${currentSkin.bodyShadow} flex items-center justify-center relative`}
+                className={`w-16 h-16 sm:w-18 sm:h-18 rounded-full border-2 bg-gradient-to-br ${currentSkin.bodyGradient} ${currentSkin.bodyBorder} shadow-[0_8px_16px_rgba(0,0,0,0.6),inset_0_2px_4px_rgba(255,255,255,0.7)] flex items-center justify-center relative`}
               >
-                {/* Chamfer Top Rim Highlight */}
-                <div className="absolute inset-0.5 rounded-full border border-white/40 pointer-events-none opacity-80" />
-
-                {/* Precision Counterweight Bearing Ring Insert */}
+                {/* Outer 608 Counterweight Bearing Assembly */}
                 <div
-                  className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full border-2 bg-gradient-to-b ${currentSkin.weightBg} ${currentSkin.weightBorder} shadow-[inset_0_2px_4px_rgba(0,0,0,0.6)] flex items-center justify-center`}
+                  className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full border-2 bg-gradient-to-b ${currentSkin.bearingRing} shadow-[inset_0_3px_6px_rgba(0,0,0,0.7)] flex items-center justify-center relative`}
                 >
-                  {/* Concentric Machined Inner Core */}
-                  <div className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full ${currentSkin.weightInner} shadow-inner flex items-center justify-center`}>
-                    <div className="w-1.5 h-1.5 rounded-full bg-white/40" />
+                  {/* Individual Steel Ball Bearings in Outer Race */}
+                  {Array.from({ length: outerBallBearingCount }, (_, bIdx) => {
+                    const bAngle = (bIdx * 2 * Math.PI) / outerBallBearingCount;
+                    const bx = Math.cos(bAngle) * 14;
+                    const by = Math.sin(bAngle) * 14;
+
+                    return (
+                      <div
+                        key={bIdx}
+                        style={{
+                          transform: `translate(${bx}px, ${by}px)`,
+                        }}
+                        className={`absolute w-2.5 h-2.5 rounded-full bg-gradient-to-br ${currentSkin.ballColor} border border-white/60 shadow-[0_1px_3px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.9)]`}
+                      />
+                    );
+                  })}
+
+                  {/* Inner Steel Bearing Core Bushing */}
+                  <div className="w-5 h-5 rounded-full bg-gradient-to-b from-slate-400 to-slate-700 border border-slate-500 shadow-inner flex items-center justify-center z-10">
+                    <div className="w-2 h-2 rounded-full bg-slate-950" />
                   </div>
                 </div>
               </div>
@@ -358,21 +351,43 @@ export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled
             </div>
           ))}
 
-          {/* Central Precision Ball-Bearing Core Cap */}
+          {/* Center 608 Bearing Assembly with 8 Revolving Steel Ball Bearings */}
           <div
-            className={`w-16 h-16 sm:w-18 sm:h-18 rounded-full bg-gradient-to-br ${currentSkin.coreCap} border-2 ${currentSkin.coreRing} shadow-[0_6px_16px_rgba(0,0,0,0.7),inset_0_2px_4px_rgba(255,255,255,0.8)] flex items-center justify-center z-20`}
+            className={`w-20 h-20 sm:w-22 sm:h-22 rounded-full border-2 bg-gradient-to-b ${currentSkin.bearingRing} shadow-[0_8px_20px_rgba(0,0,0,0.8),inset_0_4px_8px_rgba(0,0,0,0.8)] flex items-center justify-center relative z-10`}
           >
-            {/* Concave Finger-Rest Thumb Dish */}
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-black/30 shadow-[inset_0_4px_8px_rgba(0,0,0,0.7)] flex items-center justify-center bg-black/15">
-              <div className="w-4 h-4 rounded-full bg-white/30 border border-white/40 flex items-center justify-center">
-                <div className="w-1.5 h-1.5 rounded-full bg-black/40" />
+            {/* 8 Steel Ball Bearings Revolving around Center Ring */}
+            {Array.from({ length: centerBallBearingCount }, (_, bIdx) => {
+              const bAngle = (bIdx * 2 * Math.PI) / centerBallBearingCount + (angle * Math.PI) / 180;
+              const bx = Math.cos(bAngle) * 26;
+              const by = Math.sin(bAngle) * 26;
+
+              return (
+                <div
+                  key={bIdx}
+                  style={{
+                    transform: `translate(${bx}px, ${by}px)`,
+                  }}
+                  className={`absolute w-3 h-3 rounded-full bg-gradient-to-br ${currentSkin.ballColor} border border-white/70 shadow-[0_2px_4px_rgba(0,0,0,0.8),inset_0_1px_2px_rgba(255,255,255,0.9)]`}
+                />
+              );
+            })}
+
+            {/* Central Concave Finger Rest Cap */}
+            <div
+              className={`w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br ${currentSkin.capGradient} border-2 ${currentSkin.capBorder} shadow-[0_6px_16px_rgba(0,0,0,0.7),inset_0_2px_4px_rgba(255,255,255,0.9)] flex items-center justify-center z-20`}
+            >
+              {/* Knurled Traction Grip Ring */}
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-black/30 shadow-[inset_0_3px_6px_rgba(0,0,0,0.7)] flex items-center justify-center bg-black/15">
+                <div className="w-4 h-4 rounded-full bg-white/40 border border-white/60 flex items-center justify-center">
+                  <div className="w-1.5 h-1.5 rounded-full bg-black/50" />
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Quick Action Triggers: Flick Left, Brake, Flick Right */}
+      {/* Action Buttons: Power Spin Left, Brake, Power Spin Right */}
       <div className="flex items-center gap-2.5 w-full max-w-sm px-2">
         <button
           type="button"
@@ -385,7 +400,7 @@ export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled
 
         <button
           type="button"
-          onClick={stopSpinner}
+          onClick={brakeSpinner}
           title={t('Brake spinner')}
           aria-label={t('Brake spinner')}
           className="py-2.5 px-4 rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-400/30 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-95 backdrop-blur-md"
