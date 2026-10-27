@@ -292,14 +292,6 @@ export const CopingToolkitModal: React.FC = () => {
     subtitle: 'Safe space to pause, breathe, and reset',
   };
 
-  const quickNeeds = [
-    { text: 'I want a glass of water.', stickerSrc: getThemedStickerSrc('/assets/stickers/routine_water_drink.webp') },
-    { text: 'Can I have a hug?', stickerSrc: getThemedStickerSrc('/assets/stickers/fav_love_heart.webp') },
-    { text: 'I want to sit quietly.', stickerSrc: isTurtleTheme ? '/assets/stickers/turtle_whispering_reed_quiet.webp' : getThemedStickerSrc('/assets/stickers/fav_quiet_break.webp') },
-    { text: 'I want my comfort item.', stickerSrc: isTurtleTheme ? '/assets/stickers/turtle_cozy_shell_retreat.webp' : getThemedStickerSrc('/assets/stickers/toy_box.webp') },
-    { text: 'Can we go home?', stickerSrc: isTurtleTheme ? '/assets/stickers/turtle_moss_cottage_home.webp' : '/assets/stickers/home_house.webp' },
-  ];
-
   return (
     <div
       role="dialog"
@@ -719,58 +711,6 @@ export const CopingToolkitModal: React.FC = () => {
                 isPremium={isPremium}
                 onTriggerUpgrade={triggerUpgrade}
               />
-            </div>
-          )}
-
-          {/* Quick Communication Strip - rendered inside scrollable area so it never covers up the active tool */}
-          {activeTab !== 'sound' && (
-            <div className={`mt-5 p-3 sm:p-4 rounded-2xl border-2 w-full ${
-              isFrogTheme
-                ? 'bg-[#F4F9F1] border-lime-200/80 text-lime-950'
-                : isDinoTheme
-                ? 'bg-[#F2F8F1] border-green-200/80 text-green-950'
-                : isTurtleTheme
-                  ? 'bg-[#EEF7F2] border-emerald-200/80 text-emerald-950'
-                  : 'bg-[#FFF9EE] border-amber-200/80 text-amber-950'
-            }`}>
-              <div className="text-[11px] font-black uppercase tracking-wider mb-2 text-center">
-                {t('Things you can ask for right now:')}
-              </div>
-              <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center justify-center gap-1.5 sm:gap-2">
-                {quickNeeds.map((need, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    data-compact="true"
-                    aria-label={`Speak phrase: ${need.text}`}
-                    onClick={() => {
-                      speak(t(need.text));
-                      playChime('tap');
-                    }}
-                    className={`px-3 py-2 min-h-[40px] rounded-xl bg-white ${
-                      isFrogTheme
-                        ? 'hover:bg-lime-100/70 border border-lime-200/90 hover:border-lime-400 focus-visible:ring-lime-400'
-                        : isDinoTheme
-                        ? 'hover:bg-green-100/70 border border-green-200/90 hover:border-green-400 focus-visible:ring-green-400'
-                        : isTurtleTheme
-                          ? 'hover:bg-emerald-100/70 border border-emerald-200/90 hover:border-emerald-400 focus-visible:ring-emerald-400'
-                          : 'hover:bg-amber-100/70 border border-amber-200/90 hover:border-amber-400 focus-visible:ring-amber-400'
-                    } text-[#2D241E] font-black text-xs sm:text-sm shadow-2xs hover:shadow-xs active:scale-95 cursor-pointer flex items-center justify-center gap-2 transition-all focus-visible:ring-4 focus-visible:outline-none`}
-                  >
-                    <img
-                      src={need.stickerSrc}
-                      alt={need.text}
-                      className="w-5 h-5 object-contain drop-shadow-2xs shrink-0 select-none pointer-events-none"
-                      onError={(e) => {
-                        (e.currentTarget as HTMLElement).style.display = 'none';
-                        const icon = e.currentTarget.parentElement?.querySelector('.need-fallback-icon');
-                        if (icon) (icon as HTMLElement).style.display = 'block';
-                      }}
-                    />
-                    <span>{t(need.text)}</span>
-                  </button>
-                ))}
-              </div>
             </div>
           )}
         </div>
