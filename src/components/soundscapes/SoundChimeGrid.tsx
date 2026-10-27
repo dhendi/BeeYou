@@ -978,7 +978,7 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
       {/* ── PRE-BUILT 1-TAP SOUNDSCAPE BLENDS ── */}
       <div className="mb-3.5 shrink-0">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-black uppercase tracking-wider text-amber-950 dark:text-amber-200 flex items-center gap-1.5">
+          <span className="text-xs font-bold text-amber-950 dark:text-amber-200 flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-amber-500" />
             <span>{t('1-Tap Calming Soundscape Blends')}</span>
           </span>
@@ -1093,7 +1093,7 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
                 }`}
               >
                 {!isPremium && !FREE_SOUNDSCAPE_IDS.includes(item.id) && (
-                  <span className="absolute top-1 right-1 z-20 px-1 py-0.2 rounded-full bg-amber-400 text-amber-950 text-[8px] font-black uppercase tracking-wider shadow-2xs">
+                  <span className="absolute top-1 right-1 z-20 px-1.5 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[9px] font-bold shadow-2xs">
                     Plus
                   </span>
                 )}

@@ -393,8 +393,8 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" />
-              <span className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                {t('Step')} {step} {t('of')} {totalSteps} • {step === 1 && t('Welcome to BeeYou')}
+              <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                {t('Step')} {step} {t('of')} {totalSteps} <span className="opacity-40 mx-1">·</span> {step === 1 && t('Welcome to BeeYou')}
                 {step === 2 && t('Role & Profile')}
                 {step === 3 && t('Modular Toolkit Customization')}
                 {step === 4 && (isPremium ? t('Personalize & Complete') : t('BeeYou Plus & Free Trial'))}
@@ -510,7 +510,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                     <LanguageGlobeSticker className="w-7 h-7 sm:w-8 sm:h-8" />
                   </div>
                   <div>
-                    <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
+                    <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                       {t('Preferred Language / Idioma')}
                     </h4>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-tight">
@@ -612,7 +612,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
 
               {/* Persona-Aware Dynamic Name Field */}
               <div className="pt-1 space-y-2">
-                <label className="block text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                   {t(nameLabel)}
                 </label>
                 <div className="relative">
@@ -629,7 +629,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
 
               {/* Avatar Emoji Selection */}
               <div className="pt-1 space-y-2">
-                <label className="block text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                   {t('Profile Mascot / Avatar Emoji')}
                 </label>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -810,7 +810,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
 
               {/* Theme Picker Grid */}
               <div className="space-y-2">
-                <label className="block text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                   {t('Choose a Sensory Theme')}
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -900,7 +900,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                   }`}
                 >
                   <div>
-                    <span className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 block leading-none mb-1">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 block leading-none mb-1">
                       {t('Monthly Plan')}
                     </span>
                     <div className="flex items-baseline gap-1">
@@ -925,10 +925,10 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                 >
                   <div>
                     <div className="flex items-center gap-1.5 leading-none mb-1">
-                      <span className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                         {t('Yearly Plan')}
                       </span>
-                      <span className="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-black uppercase tracking-wider">
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">
                         {t('Save 25%')}
                       </span>
                     </div>
@@ -949,7 +949,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                       <h4 className="font-black text-slate-800 dark:text-slate-200 text-xs sm:text-sm">
                         {t('BeeYou Basic')}
                       </h4>
-                      <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-[9px] font-black uppercase tracking-wider">
+                      <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-[10px] font-bold">
                         {t('Free Forever')}
                       </span>
                     </div>
@@ -980,7 +980,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
 
                 {/* Premium Plan Card */}
                 <div className="p-3 sm:p-4 rounded-2xl bg-gradient-to-b from-amber-50 to-amber-100/70 dark:from-amber-950/40 dark:to-slate-800/80 border-2 border-amber-400 dark:border-amber-600/80 ring-1 ring-amber-300/40 shadow-xs relative flex flex-col justify-between">
-                  <div className="absolute -top-2.5 right-3 px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-white text-[9px] font-black uppercase tracking-wider shadow-xs">
+                  <div className="absolute -top-2.5 right-3 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-white text-[10px] font-bold shadow-xs">
                     {t('All Features Included')}
                   </div>
                   <div>

@@ -637,7 +637,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
               <PlansChangeStorySticker size={36} className="w-9 h-9 shrink-0 drop-shadow-xs" />
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded-full bg-amber-500 text-white font-black text-[10px] uppercase tracking-wider">
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-500 text-white font-bold text-xs">
                     {t('Plans Changed')}
                   </span>
                   <span className="text-xs font-bold text-amber-900 dark:text-amber-200">{t('Tap to see calm plan')}</span>
@@ -898,7 +898,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
             )}
             <div>
               <div className="flex items-center gap-2">
-                <span className={`px-2.5 py-0.5 rounded-full ${isTurtleTheme ? 'bg-emerald-700' : isFrogTheme ? 'bg-lime-700' : (currentTheme?.palette?.primaryBg || 'bg-amber-500')} text-white font-black text-[10px] uppercase tracking-wider`}>
+                <span className={`px-2.5 py-0.5 rounded-full ${isTurtleTheme ? 'bg-emerald-700' : isFrogTheme ? 'bg-lime-700' : (currentTheme?.palette?.primaryBg || 'bg-amber-500')} text-white font-bold text-xs`}>
                   {t('Plans Changed')}
                 </span>
                 <span className={`text-xs font-bold ${isTurtleTheme ? 'text-emerald-800' : isFrogTheme ? 'text-lime-800' : (currentTheme?.palette?.textAccent ? 'opacity-80' : 'text-amber-900')}`}>{t('Tap to see calm plan')}</span>
@@ -1274,8 +1274,8 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                 <div className="flex items-center justify-between px-1">
                   <div className="flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" />
-                    <span className="text-xs font-black uppercase tracking-wider text-amber-900/80">
-                      {t('AAC Sensory Board • Tap to Speak')}
+                    <span className="text-xs font-bold text-amber-900/80">
+                      {t('AAC Sensory Board · Tap to Speak')}
                     </span>
                   </div>
                   <button

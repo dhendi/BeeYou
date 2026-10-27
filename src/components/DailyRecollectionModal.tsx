@@ -106,7 +106,7 @@ export const DailyRecollectionModal: React.FC = () => {
           <div className="flex items-center gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 bg-amber-200/90 px-2 py-0.5 rounded-full">
+                <span className="text-xs font-bold text-amber-800 bg-amber-200/90 px-2.5 py-0.5 rounded-full">
                   Evening Check-In
                 </span>
                 <span className="text-xs font-bold text-amber-700">

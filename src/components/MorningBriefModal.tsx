@@ -339,7 +339,7 @@ export const MorningBriefModal: React.FC = () => {
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-1.5">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">
+                <span className="text-xs font-bold text-slate-500">
                   {t("Today's Weather & Sensory Comfort")}
                 </span>
                 <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 flex items-center gap-1 shadow-2xs whitespace-nowrap">
@@ -481,7 +481,7 @@ export const MorningBriefModal: React.FC = () => {
 
           {/* 2. ONE KEY SCHEDULED ACTIVITY */}
           <div className="space-y-2 pt-1">
-            <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 block">
+            <span className="text-xs font-bold text-slate-500 block">
               {t('Key Activity for Today')}
             </span>
 
@@ -527,7 +527,7 @@ export const MorningBriefModal: React.FC = () => {
           {/* 3. OPTIONAL MOOD EMOJI SELECTION */}
           <div className="space-y-2 pt-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1 min-w-0">
+              <span className="text-xs font-bold text-slate-500 flex items-center gap-1 min-w-0">
                 <Heart className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                 <span>{t(feelingQuestionKey)}</span>
               </span>

@@ -213,7 +213,7 @@ export const PieTimerModal: React.FC = () => {
               )}
             </div>
             <div>
-              <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+              <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
                 {isFrogTheme
                   ? t('Ribbit Pond Peaceful Timer')
                   : isTurtleTheme
@@ -563,7 +563,7 @@ export const PieTimerModal: React.FC = () => {
               </button>
 
               <div className="flex flex-col items-center">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                <span className="text-[11px] font-bold text-slate-400">
                   {isRunning ? t('Remaining') : t('Total Time')}
                 </span>
                 <span className="font-black text-slate-800 text-sm font-mono" aria-live="polite">
@@ -595,7 +595,7 @@ export const PieTimerModal: React.FC = () => {
 
             {/* Quick Presets Grid */}
             <div className="w-full flex flex-col gap-2">
-              <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 text-center">
+              <p className="text-xs font-bold text-slate-400 text-center">
                 {t('Preset Timers')}
               </p>
               <div className="grid grid-cols-4 gap-2 w-full" role="group" aria-label={t('Preset Timers')}>
@@ -625,7 +625,7 @@ export const PieTimerModal: React.FC = () => {
             {/* Timer Alert Sound Selector */}
             <div className="w-full flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                <p className="text-xs font-bold text-slate-400">
                   {t('Timer Alert Sound')}
                 </p>
                 <span className="text-[10px] font-bold text-slate-500">

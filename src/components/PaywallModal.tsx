@@ -140,7 +140,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                 <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
                   BeeYou Plus
                 </h3>
-                <span className="px-2 py-0.5 rounded-full bg-amber-400/90 text-amber-950 text-[10px] font-black uppercase tracking-wider">
+                <span className="px-2.5 py-0.5 rounded-full bg-amber-400/90 text-amber-950 text-xs font-bold">
                   15-Day Free Trial
                 </span>
               </div>
@@ -163,7 +163,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                   <span className="font-black text-slate-700 dark:text-slate-200 text-xs sm:text-sm">
                     {t('BeeYou Basic')}
                   </span>
-                  <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider bg-slate-100 dark:bg-slate-700 px-2 py-0.5 rounded-full">
+                  <span className="text-[10px] font-bold text-slate-500 bg-slate-100 dark:bg-slate-700 px-2.5 py-0.5 rounded-full">
                     {t('Free Forever')}
                   </span>
                 </div>
@@ -194,7 +194,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
 
             {/* Premium Plus Card */}
             <div className="p-3 rounded-2xl bg-linear-to-br from-amber-50 to-amber-100/60 dark:from-amber-950/30 dark:to-slate-800 border-2 border-amber-400 dark:border-amber-600/80 shadow-xs relative flex flex-col justify-between">
-              <div className="absolute -top-2.5 right-3 px-2 py-0.5 rounded-full bg-linear-to-r from-amber-500 to-amber-600 text-white text-[8px] font-black uppercase tracking-wider shadow-2xs">
+              <div className="absolute -top-2.5 right-3 px-2.5 py-0.5 rounded-full bg-linear-to-r from-amber-500 to-amber-600 text-white text-[10px] font-bold shadow-2xs">
                 {t('All Features Included')}
               </div>
               <div>
@@ -254,7 +254,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                 }`}
               >
                 <div>
-                  <div className="text-[10px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider">
+                  <div className="text-xs font-bold text-slate-700 dark:text-slate-200">
                     {t('Monthly')}
                   </div>
                   <div className="text-base font-black text-slate-900 dark:text-white mt-0.5">
@@ -279,10 +279,10 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
               >
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider">
+                    <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
                       {t('Yearly')}
                     </span>
-                    <span className="px-1.5 py-0.2 rounded-full bg-emerald-600 text-white text-[8px] font-black uppercase tracking-wider">
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">
                       Save 25%
                     </span>
                   </div>
