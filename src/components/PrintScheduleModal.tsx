@@ -508,7 +508,7 @@ export const PrintScheduleModal: React.FC = () => {
             colorMode === 'bw' ? 'grayscale contrast-125' : ''
           }`}
           style={{
-            fontFamily: "'Lexend', 'Figtree', system-ui, sans-serif",
+            fontFamily: "'Figtree', 'Lexend', system-ui, sans-serif",
           }}
         >
           {/* ============================================================== */}
