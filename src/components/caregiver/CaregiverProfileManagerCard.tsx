@@ -3,6 +3,7 @@ import { Users, Plus, Crown, Trash2, Database, Download, Upload, QrCode } from '
 import { useApp } from '../../context/AppContext';
 import { playChime } from '../../utils/audio';
 import { t } from '../../services/translator';
+import { PROFILE_MASCOTS, getProfileMascotIcon } from '../../data/mascotOptions';
 import { QrBoardTransferModal } from '../QrBoardTransferModal';
 
 interface CaregiverProfileManagerCardProps {
@@ -31,8 +32,6 @@ export const CaregiverProfileManagerCard: React.FC<CaregiverProfileManagerCardPr
   const [newProfileEmoji, setNewProfileEmoji] = useState('🐝');
   const [showQrTransferModal, setShowQrTransferModal] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  const PROFILE_EMOJIS = ['🐝', '🐢', '🦊', '🦋', '🦖', '🌈', '⭐', '🧸'];
 
   const handleExportBackup = () => {
     if (!isPremium) {
@@ -158,7 +157,14 @@ export const CaregiverProfileManagerCard: React.FC<CaregiverProfileManagerCardPr
                 }}
                 className="flex items-center gap-1.5 cursor-pointer"
               >
-                <span>{prof.avatarEmoji || '🐝'}</span>
+                <img
+                  src={getProfileMascotIcon(prof.avatarEmoji)}
+                  alt=""
+                  className="w-5 h-5 object-contain shrink-0 drop-shadow-2xs"
+                  onError={(e) => {
+                    (e.currentTarget as HTMLElement).style.display = 'none';
+                  }}
+                />
                 <span className="max-w-[110px] truncate">{prof.name}</span>
               </button>
               {savedProfiles.length > 1 && (
@@ -184,21 +190,31 @@ export const CaregiverProfileManagerCard: React.FC<CaregiverProfileManagerCardPr
       {/* 3. Inline Add New Profile Form (Plus users, up to 5 profiles) */}
       {showAddProfileForm && isPremium && savedProfiles.length < 5 && (
         <div className="pt-2 border-t border-amber-200/60 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center gap-2 animate-in fade-in">
-          <div className="flex items-center gap-1">
-            {PROFILE_EMOJIS.map((em) => (
-              <button
-                key={em}
-                type="button"
-                onClick={() => setNewProfileEmoji(em)}
-                className={`w-7 h-7 rounded-lg flex items-center justify-center text-sm cursor-pointer transition-all ${
-                  newProfileEmoji === em
-                    ? 'bg-amber-300 ring-2 ring-amber-500 scale-105'
-                    : 'bg-stone-100 hover:bg-stone-200'
-                }`}
-              >
-                {em}
-              </button>
-            ))}
+          <div className="flex items-center gap-1 overflow-x-auto pb-1 max-w-full scrollbar-none">
+            {PROFILE_MASCOTS.map((m) => {
+              const isSelected = newProfileEmoji === m.id || newProfileEmoji === m.emoji || newProfileEmoji === m.icon;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setNewProfileEmoji(m.id)}
+                  title={m.name}
+                  aria-label={m.name}
+                  className={`w-7 h-7 rounded-lg flex items-center justify-center p-0.5 cursor-pointer transition-all shrink-0 ${
+                    isSelected
+                      ? 'bg-amber-300 ring-2 ring-amber-500 scale-105 border border-amber-400'
+                      : 'bg-stone-100 hover:bg-stone-200'
+                  }`}
+                >
+                  <img
+                    src={m.icon}
+                    alt={m.name}
+                    className="w-full h-full object-contain pointer-events-none drop-shadow-2xs select-none"
+                    loading="lazy"
+                  />
+                </button>
+              );
+            })}
           </div>
           <input
             type="text"

@@ -4,13 +4,12 @@ import { useApp } from '../../context/AppContext';
 import { playChime } from '../../utils/audio';
 import { triggerHaptic } from '../../services/haptics';
 import { t } from '../../services/translator';
+import { PROFILE_MASCOTS, getProfileMascotIcon } from '../../data/mascotOptions';
 
 interface CaregiverHeaderProfileSwitcherProps {
   onShowNotification?: (msg: string) => void;
   className?: string;
 }
-
-const PROFILE_EMOJIS = ['🐝', '🐢', '🦊', '🦋', '🦖', '🌈', '⭐', '🧸'];
 
 export const CaregiverHeaderProfileSwitcher: React.FC<CaregiverHeaderProfileSwitcherProps> = ({
   onShowNotification,
@@ -113,7 +112,14 @@ export const CaregiverHeaderProfileSwitcher: React.FC<CaregiverHeaderProfileSwit
         className="flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100/90 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 border border-amber-300 dark:border-amber-700/60 text-slate-800 dark:text-amber-100 text-xs font-bold transition-all active:scale-95 cursor-pointer shadow-2xs shrink-0 max-w-[180px] sm:max-w-[220px]"
         title={t('Switch Child Profile')}
       >
-        <span className="text-sm shrink-0">{activeEmoji}</span>
+        <img
+          src={getProfileMascotIcon(activeEmoji)}
+          alt=""
+          className="w-4 h-4 object-contain shrink-0 drop-shadow-2xs"
+          onError={(e) => {
+            (e.currentTarget as HTMLElement).style.display = 'none';
+          }}
+        />
         <span className="truncate font-black">{activeName}</span>
         {savedProfiles.length > 1 && (
           <span className="px-1.5 py-0.2 rounded-full bg-amber-200/90 dark:bg-amber-900 text-amber-950 dark:text-amber-200 text-[10px] font-black shrink-0">
@@ -174,7 +180,14 @@ export const CaregiverHeaderProfileSwitcher: React.FC<CaregiverHeaderProfileSwit
                   }`}
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-base shrink-0">{prof.avatarEmoji || '🐝'}</span>
+                    <img
+                      src={getProfileMascotIcon(prof.avatarEmoji)}
+                      alt=""
+                      className="w-5 h-5 object-contain shrink-0 drop-shadow-2xs"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLElement).style.display = 'none';
+                      }}
+                    />
                     <span className="truncate">{prof.name}</span>
                   </div>
                   {isActive ? (
@@ -209,22 +222,32 @@ export const CaregiverHeaderProfileSwitcher: React.FC<CaregiverHeaderProfileSwit
                   </button>
                 </div>
 
-                {/* Emoji strip */}
-                <div className="flex items-center gap-1 overflow-x-auto pb-1">
-                  {PROFILE_EMOJIS.map((emoji) => (
-                    <button
-                      key={emoji}
-                      type="button"
-                      onClick={() => setNewProfileEmoji(emoji)}
-                      className={`w-7 h-7 rounded-lg flex items-center justify-center text-sm cursor-pointer transition-all shrink-0 ${
-                        newProfileEmoji === emoji
-                          ? 'bg-amber-300 dark:bg-amber-600 ring-2 ring-amber-500 scale-105'
-                          : 'bg-stone-100 dark:bg-slate-800 hover:bg-stone-200'
-                      }`}
-                    >
-                      {emoji}
-                    </button>
-                  ))}
+                {/* Mascot Icon strip */}
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+                  {PROFILE_MASCOTS.map((m) => {
+                    const isSelected = newProfileEmoji === m.id || newProfileEmoji === m.emoji || newProfileEmoji === m.icon;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setNewProfileEmoji(m.id)}
+                        title={m.name}
+                        aria-label={m.name}
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center p-0.5 cursor-pointer transition-all shrink-0 ${
+                          isSelected
+                            ? 'bg-amber-300 dark:bg-amber-600 ring-2 ring-amber-500 scale-105 border border-amber-400'
+                            : 'bg-stone-100 dark:bg-slate-800 hover:bg-stone-200'
+                        }`}
+                      >
+                        <img
+                          src={m.icon}
+                          alt={m.name}
+                          className="w-full h-full object-contain pointer-events-none drop-shadow-2xs select-none"
+                          loading="lazy"
+                        />
+                      </button>
+                    );
+                  })}
                 </div>
 
                 {/* Name input & submit */}

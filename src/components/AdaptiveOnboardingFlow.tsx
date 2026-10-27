@@ -50,6 +50,7 @@ import {
 } from './icons/JournalStickers';
 import { AacVoiceLoadingScreen } from './common/AacVoiceLoadingScreen';
 import { getProfileSnapshot, saveProfileSnapshot } from '../context/profileSnapshotManager';
+import { PROFILE_MASCOTS, getProfileMascotIcon } from '../data/mascotOptions';
 
 interface AdaptiveOnboardingFlowProps {
   isOpen: boolean;
@@ -85,10 +86,9 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
     savedProfiles,
   } = useApp();
 
-  const PROFILE_EMOJIS = ['🐝', '🐢', '🦖', '🚀', '🦄', '🦁', '🌟', '🎨'];
   const [selectedEmoji, setSelectedEmoji] = useState<string>(() => {
     const activeProf = savedProfiles?.find((p) => p.id === activeProfileId);
-    return activeProf?.avatarEmoji || (childProfile as any).avatarEmoji || '🐝';
+    return activeProf?.avatarEmoji || (childProfile as any).avatarEmoji || 'bee';
   });
 
   const ONBOARDING_STEP_KEY = 'beeyou_onboarding_current_step';
@@ -178,7 +178,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
         setStep(1);
         setSelectedPersona(userPersona || 'child');
         const activeProf = savedProfiles?.find((p) => p.id === activeProfileId);
-        setSelectedEmoji(activeProf?.avatarEmoji || (childProfile as any).avatarEmoji || '🐝');
+        setSelectedEmoji(activeProf?.avatarEmoji || (childProfile as any).avatarEmoji || 'bee');
         if (childProfile.name) {
           setName(childProfile.name);
         } else {
@@ -627,29 +627,42 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                 </div>
               </div>
 
-              {/* Avatar Emoji Selection */}
+              {/* Profile Mascot Selection */}
               <div className="pt-1 space-y-2">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  {t('Profile Mascot / Avatar Emoji')}
+                  {t('Profile Mascot')}
                 </label>
                 <div className="flex items-center gap-2 flex-wrap">
-                  {PROFILE_EMOJIS.map((em) => (
-                    <button
-                      key={em}
-                      type="button"
-                      onClick={() => {
-                        playChime('tap');
-                        setSelectedEmoji(em);
-                      }}
-                      className={`w-11 h-11 rounded-2xl flex items-center justify-center text-xl cursor-pointer transition-all ${
-                        selectedEmoji === em
-                          ? 'bg-amber-300 dark:bg-amber-500/40 ring-3 ring-amber-500 scale-110 shadow-sm'
-                          : 'bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 hover:border-amber-300'
-                      }`}
-                    >
-                      {em}
-                    </button>
-                  ))}
+                  {PROFILE_MASCOTS.map((m) => {
+                    const isSelected = selectedEmoji === m.id || selectedEmoji === m.emoji || selectedEmoji === m.icon;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => {
+                          playChime('tap');
+                          setSelectedEmoji(m.id);
+                        }}
+                        aria-label={m.name}
+                        title={m.name}
+                        className={`w-12 h-12 rounded-2xl flex items-center justify-center p-1.5 cursor-pointer transition-all active:scale-95 ${
+                          isSelected
+                            ? 'bg-amber-300 dark:bg-amber-500/40 ring-3 ring-amber-500 scale-110 shadow-sm border-2 border-amber-400'
+                            : 'bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 hover:border-amber-300'
+                        }`}
+                      >
+                        <img
+                          src={m.icon}
+                          alt={m.name}
+                          className="w-full h-full object-contain pointer-events-none drop-shadow-2xs select-none"
+                          loading="lazy"
+                          onError={(e) => {
+                            (e.currentTarget as HTMLElement).style.display = 'none';
+                          }}
+                        />
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>

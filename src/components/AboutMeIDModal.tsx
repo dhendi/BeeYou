@@ -8,6 +8,7 @@ import {
 import { playChime, speakText } from '../utils/audio';
 import { X, Trash2, Plus, Crown, Users } from 'lucide-react';
 import { t } from '../services/translator';
+import { getProfileMascotIcon } from '../data/mascotOptions';
 
 interface AboutMeIDModalProps {
   isOpen: boolean;
@@ -307,9 +308,16 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
                   <button
                     type="button"
                     onClick={() => switchChildProfile(prof.id)}
-                    className="flex items-center gap-1 cursor-pointer"
+                    className="flex items-center gap-1.5 cursor-pointer"
                   >
-                    <span>{prof.avatarEmoji || '🐝'}</span>
+                    <img
+                      src={getProfileMascotIcon(prof.avatarEmoji)}
+                      alt=""
+                      className="w-4 h-4 object-contain shrink-0 drop-shadow-2xs"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLElement).style.display = 'none';
+                      }}
+                    />
                     <span>{prof.name}</span>
                   </button>
                   {savedProfiles.length > 1 && (

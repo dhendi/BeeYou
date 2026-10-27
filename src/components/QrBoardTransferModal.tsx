@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext';
 import { QRCodeView } from './QRCodeView';
 import { getPairingCode } from '../services/caregiverSync';
 import { playChime } from '../utils/audio';
+import { getProfileMascotIcon } from '../data/mascotOptions';
 import { X, QrCode, Download, Upload, Copy, Check, Database, ShieldCheck } from 'lucide-react';
 
 interface QrBoardTransferModalProps {
@@ -230,8 +231,15 @@ export const QrBoardTransferModal: React.FC<QrBoardTransferModalProps> = ({
               </div>
 
               <div className="space-y-2 text-left flex-1">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xl">{(childProfile as any)?.avatarEmoji || '🐝'}</span>
+                <div className="flex items-center gap-2">
+                  <img
+                    src={getProfileMascotIcon((childProfile as any)?.avatarEmoji)}
+                    alt=""
+                    className="w-6 h-6 object-contain shrink-0 drop-shadow-2xs"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLElement).style.display = 'none';
+                    }}
+                  />
                   <span className="text-sm font-black text-slate-900 dark:text-white">
                     {childProfile?.name || 'Child'}'s Complete Setup
                   </span>
