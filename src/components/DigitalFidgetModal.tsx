@@ -209,9 +209,9 @@ export const DigitalFidgetModal: React.FC = () => {
       {/* Floating Bottom Sensory Dock */}
       <nav 
         aria-label={t('Sensory toys selector')}
-        className="relative z-30 px-2 sm:px-3 mb-[max(3.5rem,calc(env(safe-area-inset-bottom,0px)+2.25rem))] sm:mb-6 pb-1 flex justify-center shrink-0"
+        className="relative z-30 px-2 sm:px-3 mb-[max(3.5rem,calc(env(safe-area-inset-bottom,0px)+2.25rem))] sm:mb-6 pb-1 flex justify-center shrink-0 w-full"
       >
-        <div className="max-w-full px-2 py-1.5 sm:px-2.5 sm:py-2 rounded-2xl sm:rounded-full bg-slate-900/90 backdrop-blur-2xl border border-white/20 shadow-[0_16px_36px_rgba(0,0,0,0.6)] flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar">
+        <div className="max-w-full px-1.5 py-1 sm:px-2.5 sm:py-2 rounded-2xl sm:rounded-full bg-slate-900/90 backdrop-blur-2xl border border-white/20 shadow-[0_16px_36px_rgba(0,0,0,0.6)] flex items-center justify-center gap-1 sm:gap-1.5 overflow-x-auto touch-pan-x no-scrollbar">
           {categories.map((c) => {
             const IconComp = c.icon;
             const isActive = activeFidget === c.id;
@@ -227,16 +227,18 @@ export const DigitalFidgetModal: React.FC = () => {
                 }}
                 title={t(c.desc)}
                 aria-label={t(c.label)}
-                className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2 rounded-xl sm:rounded-full text-xs font-bold transition-all cursor-pointer shrink-0 min-h-[38px] active:scale-95 touch-manipulation select-none ${
+                className={`flex items-center justify-center gap-1.5 rounded-xl sm:rounded-full text-xs font-bold transition-all cursor-pointer shrink-0 min-h-[36px] sm:min-h-[38px] active:scale-95 touch-manipulation select-none ${
                   isActive
-                    ? isFrogTheme
-                      ? 'bg-gradient-to-r from-lime-600 to-emerald-600 text-white shadow-md'
-                      : isTurtleTheme
-                      ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md'
-                      : isDinoTheme
-                      ? 'bg-gradient-to-r from-green-600 to-emerald-600 text-white shadow-md'
-                      : 'bg-gradient-to-r from-indigo-500 to-sky-500 text-white shadow-md shadow-indigo-500/20'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-white/10'
+                    ? `px-3 sm:px-3.5 py-1.5 sm:py-2 ${
+                        isFrogTheme
+                          ? 'bg-gradient-to-r from-lime-600 to-emerald-600 text-white shadow-md'
+                          : isTurtleTheme
+                          ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md'
+                          : isDinoTheme
+                          ? 'bg-gradient-to-r from-green-600 to-emerald-600 text-white shadow-md'
+                          : 'bg-gradient-to-r from-indigo-500 to-sky-500 text-white shadow-md shadow-indigo-500/20'
+                      }`
+                    : 'w-9 h-9 sm:w-auto p-0 sm:px-3 sm:py-2 text-slate-400 hover:text-slate-200 hover:bg-white/10'
                 }`}
               >
                 <IconComp className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} aria-hidden="true" />
