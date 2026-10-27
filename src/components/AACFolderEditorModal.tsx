@@ -25,7 +25,7 @@ interface AACFolderEditorModalProps {
 }
 
 const PRESET_FOLDER_ICONS = [
-  { id: 'school', label: 'School', symbolId: 'school_building' },
+  { id: 'school', label: 'School', symbolId: 'school' },
   { id: 'toys', label: 'Toys', symbolId: 'toys' },
   { id: 'music', label: 'Music', symbolId: 'music' },
   { id: 'art', label: 'Art & Draw', symbolId: 'art' },
@@ -35,7 +35,7 @@ const PRESET_FOLDER_ICONS = [
   { id: 'home', label: 'Home', symbolId: 'house' },
   { id: 'outside', label: 'Outside', symbolId: 'park' },
   { id: 'hygiene', label: 'Hygiene', symbolId: 'toothbrush' },
-  { id: 'tech', label: 'Tablet / TV', symbolId: 'computer' },
+  { id: 'tech', label: 'Tablet / TV', symbolId: 'computer_1' },
   { id: 'medical', label: 'Health', symbolId: 'medicine' },
 ];
 
@@ -56,12 +56,14 @@ export const AACFolderEditorModal: React.FC<AACFolderEditorModalProps> = ({
   const [label, setLabel] = useState('');
   const [colorType, setColorType] = useState<AACFolder['colorType']>('noun');
   const [symbolUrl, setSymbolUrl] = useState<string>('');
+  const [previewImgError, setPreviewImgError] = useState(false);
   const [symbolQuery, setSymbolQuery] = useState('');
   const [symbolResults, setSymbolResults] = useState<Array<{ id: string; label: string; imageUrl: string }>>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   useEffect(() => {
+    setPreviewImgError(false);
     if (editingFolder) {
       setLabel(editingFolder.label || '');
       setColorType(editingFolder.colorType || 'noun');
@@ -69,12 +71,16 @@ export const AACFolderEditorModal: React.FC<AACFolderEditorModalProps> = ({
     } else {
       setLabel('');
       setColorType('noun');
-      setSymbolUrl(getMulberrySymbolUrl('school_building'));
+      setSymbolUrl(getMulberrySymbolUrl('school'));
     }
     setShowDeleteConfirm(false);
     setSymbolQuery('');
     setSymbolResults([]);
   }, [editingFolder, isOpen]);
+
+  useEffect(() => {
+    setPreviewImgError(false);
+  }, [symbolUrl]);
 
   // Live symbol search
   useEffect(() => {
@@ -215,9 +221,14 @@ export const AACFolderEditorModal: React.FC<AACFolderEditorModalProps> = ({
 
             {/* Currently Selected Symbol Preview */}
             <div className="flex items-center gap-3 p-3 rounded-2xl bg-purple-50/70 border border-purple-200 mb-3">
-              <div className="w-14 h-14 rounded-2xl bg-white border-2 border-purple-200 p-1 flex items-center justify-center shrink-0 shadow-xs">
-                {symbolUrl ? (
-                  <img src={symbolUrl} alt={label || 'Folder'} className="w-12 h-12 object-contain" />
+              <div className="w-14 h-14 rounded-2xl bg-white border-2 border-purple-200 p-1 flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
+                {symbolUrl && !previewImgError ? (
+                  <img
+                    src={symbolUrl}
+                    alt={label || 'Folder'}
+                    className="w-12 h-12 object-contain"
+                    onError={() => setPreviewImgError(true)}
+                  />
                 ) : (
                   <Folder className="w-8 h-8 text-purple-600 fill-purple-200" />
                 )}
@@ -268,7 +279,14 @@ export const AACFolderEditorModal: React.FC<AACFolderEditorModalProps> = ({
                         symbolUrl === sym.imageUrl ? 'bg-purple-100 border-purple-600 shadow-xs' : 'bg-white border-slate-200 hover:border-purple-300'
                       }`}
                     >
-                      <img src={sym.imageUrl} alt={sym.label} className="w-8 h-8 object-contain" />
+                      <img
+                        src={sym.imageUrl}
+                        alt={sym.label}
+                        className="w-8 h-8 object-contain"
+                        onError={(e) => {
+                          (e.currentTarget as HTMLImageElement).src = getMulberrySymbolUrl('school');
+                        }}
+                      />
                       <span className="text-[9px] font-black text-slate-700 truncate w-full text-center mt-0.5">
                         {sym.label}
                       </span>
@@ -300,7 +318,14 @@ export const AACFolderEditorModal: React.FC<AACFolderEditorModalProps> = ({
                         isSelected ? 'bg-purple-100 border-purple-600 shadow-xs' : 'bg-white border-slate-200 hover:border-purple-300'
                       }`}
                     >
-                      <img src={url} alt={preset.label} className="w-8 h-8 object-contain" />
+                      <img
+                        src={url}
+                        alt={preset.label}
+                        className="w-8 h-8 object-contain"
+                        onError={(e) => {
+                          (e.currentTarget as HTMLImageElement).src = getMulberrySymbolUrl('school');
+                        }}
+                      />
                       <span className="text-[9px] font-black text-slate-700 truncate w-full text-center mt-0.5">
                         {preset.label}
                       </span>

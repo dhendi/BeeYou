@@ -3,7 +3,7 @@ import { Folder, Lightbulb, Heart, Edit3, Mic, Trash2 } from 'lucide-react';
 import { AACCategory, AACItem, AACFolder } from '../../types';
 import { GridStage, AACButtonSize } from '../../types/aac';
 import { AccessibleTile } from '../common/AccessibleTile';
-import { resolveAacImageUrl } from '../../services/symbolService';
+import { resolveAacImageUrl, getMulberrySymbolUrl } from '../../services/symbolService';
 import { getWordInflections, WordInflection } from '../../utils/aacInflections';
 import { getGrammaticalCategoryLabel } from '../../utils/aacHelpers';
 import { playChime } from '../../utils/audio';
@@ -230,6 +230,9 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                   alt={folder.label}
                   className="w-full h-full object-contain rounded-lg pointer-events-none"
                   loading="lazy"
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).src = getMulberrySymbolUrl('school');
+                  }}
                 />
               </div>
 

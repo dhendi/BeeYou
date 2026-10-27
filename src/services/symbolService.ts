@@ -203,6 +203,14 @@ export const MULBERRY_WORD_MAP: Record<string, string> = {
   'tag game': 'play_,_to',
   'toy': 'toys',
   'desk': 'computer_1',
+  'computer': 'computer_1',
+  'computer_1': 'computer_1',
+  'computer_building': 'school',
+  'school_building': 'school',
+  'tablet / tv': 'computer_1',
+  'tv': 'flatscreen_tv',
+  'television': 'flatscreen_tv',
+  'tech': 'computer_1',
   'backpack': 'school_bag',
   'circle time': 'circle_time',
   'raise hand': 'help_,_to',
@@ -256,7 +264,14 @@ export const MULBERRY_WORD_MAP: Record<string, string> = {
   // Medical & Health
   'stethoscope': 'doctor_1a',
   'medicine': 'medicine',
-  'bandage': 'bandage',
+  'bandage': 'plaster',
+  'bandaid': 'plaster',
+  'plaster': 'plaster',
+  'cough': 'sneeze_cold',
+  'sick': 'sad_lady',
+  'ill_woman': 'sad_lady',
+  'crying_woman': 'sad_lady',
+  'overwhelmed': 'sad_lady',
   'shot / vaccine': 'doctor_1a',
   'hot / fever': 'hot_person',
   'cold / chills': 'drink_cold',
@@ -264,7 +279,7 @@ export const MULBERRY_WORD_MAP: Record<string, string> = {
   'open mouth': 'dentist_1a',
   'tummy': 'stomach_ache',
   'head': 'headache',
-  'throat': 'cough',
+  'throat': 'sneeze_cold',
   'ear': 'ear',
 
   // Sensory
@@ -379,7 +394,9 @@ export function resolveAacImageUrl(item: {
 
   // 6. Valid raw.githubusercontent.com / mulberry URL fallback if explicitly set on item
   if (item.photoUrl && item.photoUrl.includes('mulberry-symbols')) {
-    return item.photoUrl;
+    return item.photoUrl
+      .replace(/school_building\.svg/g, 'school.svg')
+      .replace(/\/computer\.svg/g, '/computer_1.svg');
   }
 
   // 7. Category-aware fallback
@@ -593,7 +610,7 @@ export const INDUSTRY_AAC_PACKS: IndustryAacPack[] = [
       { label: 'Too Bright', speechText: 'It is too bright here', emoji: '', photoUrl: getMulberrySymbolUrl('bright_room'), category: 'core', colorType: 'emergency' },
       { label: 'Hurt', speechText: 'Something hurts', emoji: '', photoUrl: getMulberrySymbolUrl('headache'), category: 'core', colorType: 'emergency' },
       { label: 'Tired', speechText: 'I am so tired', emoji: '', photoUrl: getMulberrySymbolUrl('sleep_male_,_to'), category: 'core', colorType: 'adjective' },
-      { label: 'Overwhelmed', speechText: 'I am feeling overwhelmed', emoji: '', photoUrl: getMulberrySymbolUrl('crying_woman'), category: 'core', colorType: 'emergency' },
+      { label: 'Overwhelmed', speechText: 'I am feeling overwhelmed', emoji: '', photoUrl: getMulberrySymbolUrl('sad_lady'), category: 'core', colorType: 'emergency' },
       { label: 'Fidget', speechText: 'I need my fidget toy', emoji: '', photoUrl: getMulberrySymbolUrl('squeeze_,_to'), category: 'core', colorType: 'noun' },
       { label: 'Breathe', speechText: 'Let us take deep breaths', emoji: '', photoUrl: getMulberrySymbolUrl('relax_,_to'), category: 'core', colorType: 'verb' },
     ],
@@ -676,7 +693,7 @@ export const INDUSTRY_AAC_PACKS: IndustryAacPack[] = [
       { label: 'Excited', speechText: 'I am so excited', emoji: '', photoUrl: getMulberrySymbolUrl('happy_man'), category: 'core', colorType: 'adjective' },
       { label: 'Frustrated', speechText: 'I feel frustrated', emoji: '', photoUrl: getMulberrySymbolUrl('angry_man'), category: 'core', colorType: 'adjective' },
       { label: 'Proud', speechText: 'I feel proud of myself', emoji: '', photoUrl: getMulberrySymbolUrl('good'), category: 'core', colorType: 'adjective' },
-      { label: 'Sick', speechText: 'I feel sick', emoji: '', photoUrl: getMulberrySymbolUrl('ill_woman'), category: 'core', colorType: 'adjective' },
+      { label: 'Sick', speechText: 'I feel sick', emoji: '', photoUrl: getMulberrySymbolUrl('sad_lady'), category: 'core', colorType: 'adjective' },
       { label: 'Confused', speechText: 'I am confused', emoji: '', photoUrl: getMulberrySymbolUrl('what'), category: 'core', colorType: 'adjective' },
     ],
   },
@@ -756,10 +773,10 @@ export const INDUSTRY_AAC_PACKS: IndustryAacPack[] = [
       { label: 'Nurse', speechText: 'Nurse', emoji: '', photoUrl: getMulberrySymbolUrl('nurse_1a'), category: 'core', colorType: 'subject' },
       { label: 'Dentist', speechText: 'Dentist appointment', emoji: '', photoUrl: getMulberrySymbolUrl('dentist_1a'), category: 'core', colorType: 'subject' },
       { label: 'Medicine', speechText: 'I need my medicine', emoji: '', photoUrl: getMulberrySymbolUrl('medicine'), category: 'core', colorType: 'noun' },
-      { label: 'Bandaid', speechText: 'I need a bandaid', emoji: '', photoUrl: getMulberrySymbolUrl('bandage'), category: 'core', colorType: 'noun' },
+      { label: 'Bandaid', speechText: 'I need a bandaid', emoji: '', photoUrl: getMulberrySymbolUrl('plaster'), category: 'core', colorType: 'noun' },
       { label: 'Tummy Hurt', speechText: 'My tummy hurts', emoji: '', photoUrl: getMulberrySymbolUrl('stomach_ache'), category: 'core', colorType: 'emergency' },
       { label: 'Headache', speechText: 'My head hurts', emoji: '', photoUrl: getMulberrySymbolUrl('headache'), category: 'core', colorType: 'emergency' },
-      { label: 'Cough', speechText: 'I have a cough', emoji: '', photoUrl: getMulberrySymbolUrl('cough'), category: 'core', colorType: 'noun' },
+      { label: 'Cough', speechText: 'I have a cough', emoji: '', photoUrl: getMulberrySymbolUrl('sneeze_cold'), category: 'core', colorType: 'noun' },
       { label: 'Fever / Hot', speechText: 'I feel too hot or feverish', emoji: '', photoUrl: getMulberrySymbolUrl('hot_person'), category: 'core', colorType: 'adjective' },
       { label: 'Cold / Chills', speechText: 'I feel cold or have chills', emoji: '', photoUrl: getMulberrySymbolUrl('drink_cold'), category: 'core', colorType: 'adjective' },
     ],

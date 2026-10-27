@@ -24,7 +24,8 @@ import {
   CURATED_AAC_SYMBOLS, 
   INDUSTRY_AAC_PACKS, 
   IndustryAacPack,
-  MULBERRY_ATTRIBUTION
+  MULBERRY_ATTRIBUTION,
+  getMulberrySymbolUrl
 } from '../services/symbolService';
 import { AACCategory, AACItem } from '../types';
 import { playChime, speakText } from '../utils/audio';
@@ -723,6 +724,9 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                               aria-hidden="true"
                               className="max-w-full max-h-full object-contain pointer-events-none drop-shadow-2xs"
                               loading="lazy"
+                              onError={(e) => {
+                                (e.currentTarget as HTMLImageElement).src = getMulberrySymbolUrl('want_,_to');
+                              }}
                             />
                           </div>
 
@@ -809,7 +813,14 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                       <div className="flex items-center gap-1 overflow-x-auto py-1">
                         {pack.items.slice(0, 5).map((it, idx) => (
                           <div key={idx} className="w-8 h-8 rounded-lg bg-slate-100 p-0.5 shrink-0 flex items-center justify-center" title={it.label}>
-                            <img src={it.photoUrl} alt={it.label} className="w-6 h-6 object-contain" />
+                            <img
+                              src={it.photoUrl}
+                              alt={it.label}
+                              className="w-6 h-6 object-contain"
+                              onError={(e) => {
+                                (e.currentTarget as HTMLImageElement).src = getMulberrySymbolUrl('want_,_to');
+                              }}
+                            />
                           </div>
                         ))}
                         {pack.items.length > 5 && (
@@ -981,6 +992,9 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                       src={selectedSymbol.imageUrl}
                       alt={customLabel || selectedSymbol.label}
                       className="max-h-16 max-w-16 object-contain"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLImageElement).src = getMulberrySymbolUrl('want_,_to');
+                      }}
                     />
                   </div>
                   <span className="font-black text-xs text-center line-clamp-1 w-full">
