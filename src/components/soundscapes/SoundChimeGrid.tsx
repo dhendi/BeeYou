@@ -50,6 +50,8 @@ import {
 import { SoundscapeId } from '../../types';
 import { t } from '../../services/translator';
 import { triggerHaptic } from '../../services/haptics';
+import { useApp } from '../../context/AppContext';
+import { ThemedSoundPodShape, SoundPodThemeCategory } from './ThemedSoundPodShape';
 
 export type SoundGroup = 'all' | 'ambiance' | 'city' | 'animal' | 'focus';
 
@@ -583,91 +585,9 @@ export const SOUND_HONEYCOMB_CATALOG: HoneycombSoundDef[] = [
 export const SOUND_CHIME_CATALOG = SOUND_HONEYCOMB_CATALOG;
 
 /**
- * BeeYou Honeycomb Pod Background Shape
- * Smooth, 6-sided rounded hexagonal cell with warm honey nectar lighting when active
+ * Backward compatibility alias to ThemedSoundPodShape
  */
-const HoneycombPodShape: React.FC<{
-  id: string;
-  isPlaying: boolean;
-  type: 'wood' | 'frequency' | 'blue';
-  isNightMode: boolean;
-}> = ({ id, isPlaying, type, isNightMode }) => {
-  return (
-    <svg
-      viewBox="0 0 80 88"
-      className="absolute inset-0 w-full h-full pointer-events-none transition-transform duration-300"
-      fill="none"
-    >
-      <defs>
-        {/* Honey Nectar Warm Glow (Active Wood / Standard) */}
-        <linearGradient id={`grad-honey-${id}`} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#FFFDF7" />
-          <stop offset="35%" stopColor="#FEE685" />
-          <stop offset="100%" stopColor="#F59E0B" />
-        </linearGradient>
-
-        {/* Electric Cyan Glow (Active Frequency) */}
-        <linearGradient id={`grad-cyan-${id}`} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#F0FDF4" />
-          <stop offset="40%" stopColor="#38BDF8" />
-          <stop offset="100%" stopColor="#0284C7" />
-        </linearGradient>
-
-        {/* Soft Sky Blue Glow (Active Special / Whispers) */}
-        <linearGradient id={`grad-blue-${id}`} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#F0F9FF" />
-          <stop offset="45%" stopColor="#93C5FD" />
-          <stop offset="100%" stopColor="#3B82F6" />
-        </linearGradient>
-      </defs>
-
-      {/* Symmetrical 6-sided rounded hexagon path */}
-      <path
-        d="M 34 7 Q 40 4 46 7 L 71 20 Q 76 23 76 29 L 76 59 Q 76 65 71 68 L 46 81 Q 40 84 34 81 L 9 68 Q 4 65 4 59 L 4 29 Q 4 23 9 20 Z"
-        fill={
-          isPlaying
-            ? type === 'frequency'
-              ? `url(#grad-cyan-${id})`
-              : type === 'blue'
-              ? `url(#grad-blue-${id})`
-              : `url(#grad-honey-${id})`
-            : isNightMode
-            ? type === 'frequency'
-              ? '#152033'
-              : type === 'blue'
-              ? '#232D42'
-              : '#231C2D'
-            : type === 'frequency'
-            ? '#1E293B'
-            : type === 'blue'
-            ? '#E2ECF8'
-            : '#FAF3E7'
-        }
-        stroke={
-          isPlaying
-            ? type === 'frequency'
-              ? '#38BDF8'
-              : type === 'blue'
-              ? '#3B82F6'
-              : '#D97706'
-            : isNightMode
-            ? type === 'frequency'
-              ? 'rgba(56, 189, 248, 0.4)'
-              : type === 'blue'
-              ? 'rgba(147, 197, 253, 0.3)'
-              : 'rgba(255, 255, 255, 0.14)'
-            : type === 'frequency'
-            ? '#0284C7'
-            : type === 'blue'
-            ? '#BACEE8'
-            : '#DECCAF'
-        }
-        strokeWidth={isPlaying ? 2.6 : 1.8}
-        className="transition-colors duration-300"
-      />
-    </svg>
-  );
-};
+export const HoneycombPodShape = ThemedSoundPodShape;
 
 interface SoundChimeGridProps {
   activeSoundIds: SoundscapeId[];
@@ -675,6 +595,7 @@ interface SoundChimeGridProps {
   onVolumeChange: (id: SoundscapeId, volume: number) => void;
   isPremium?: boolean;
   onTriggerUpgrade?: (reason?: string) => void;
+  themeCategory?: SoundPodThemeCategory;
 }
 
 export const FREE_SOUNDSCAPE_IDS: SoundscapeId[] = ['rain', 'ocean', 'stream', 'white_noise', 'kitten'];
@@ -729,7 +650,20 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
   onVolumeChange,
   isPremium = false,
   onTriggerUpgrade,
+  themeCategory,
 }) => {
+  // Dynamic theme category from AppContext if not explicitly passed as prop
+  let activeThemeCategory = themeCategory;
+  try {
+    const app = useApp();
+    if (!activeThemeCategory && app?.activeTheme?.category) {
+      activeThemeCategory = app.activeTheme.category;
+    }
+  } catch {
+    // If rendered outside AppProvider
+  }
+  activeThemeCategory = activeThemeCategory || 'classic';
+
   // Theme state: defaults to false (cozy warm cream as selected by user), with night toggle option
   const [isNightMode, setIsNightMode] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<SoundGroup>('all');
@@ -1096,12 +1030,13 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
                     Plus
                   </span>
                 )}
-                {/* Honeycomb Pod Background Shape */}
-                <HoneycombPodShape
+                {/* Custom Themed Pod Background Shape */}
+                <ThemedSoundPodShape
                   id={item.id}
                   isPlaying={isPlaying}
                   type={item.type}
                   isNightMode={isNightMode}
+                  themeCategory={activeThemeCategory}
                 />
 
                 {/* Content: Frequency Number or Vector Icon */}
