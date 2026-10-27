@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { Play, Pause, X, Check, Clock } from 'lucide-react';
+import { Play, Pause, X, Check, Clock, BellOff } from 'lucide-react';
 import { t } from '../services/translator';
 import { playChime } from '../utils/audio';
 
@@ -20,6 +20,7 @@ export const FloatingVisualTimerBar: React.FC = () => {
     pauseVisualTimer,
     resumeVisualTimer,
     clearVisualTimer,
+    stopVisualTimerAlarm,
     activeRoutineTimer,
     childView,
   } = useApp();
@@ -134,7 +135,22 @@ export const FloatingVisualTimerBar: React.FC = () => {
       </div>
 
       {/* Quick Controls */}
-      <div className="flex items-center gap-1 shrink-0">
+      <div className="flex items-center gap-1.5 shrink-0">
+        {isFinished && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              stopVisualTimerAlarm();
+            }}
+            aria-label={t('Stop Alarm')}
+            className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 active:scale-95 text-white font-black text-xs shadow-md flex items-center gap-1.5 animate-pulse cursor-pointer border border-rose-400"
+          >
+            <BellOff className="w-3.5 h-3.5 stroke-[2.5]" />
+            <span>{t('Stop')}</span>
+          </button>
+        )}
+
         {!isFinished && (
           <button
             type="button"

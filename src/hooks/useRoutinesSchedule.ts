@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Routine, PlansChangedState, ActiveRoutineTimer, TimerAlertSound } from '../types';
 import { DEFAULT_ROUTINES, DEFAULT_PLANS_CHANGED } from '../data/defaultData';
-import { playChime, playTimerAlertSound } from '../utils/audio';
+import { playChime, playTimerAlertSound, startTimerAlertLoop, stopTimerAlertLoop } from '../utils/audio';
 import { triggerHaptic } from '../services/haptics';
 import { pushFamilyStateUpdate } from '../services/familySync';
 
@@ -143,7 +143,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremiu
         if (remaining <= 0) {
           if (soundEffects) {
             const savedAlert = (typeof window !== 'undefined' ? (localStorage.getItem('beeyou_timer_alert_sound') as TimerAlertSound) : null) || 'gentle_chime';
-            playTimerAlertSound(savedAlert);
+            startTimerAlertLoop(savedAlert);
           }
           return {
             ...prev,
@@ -178,7 +178,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremiu
           if (remaining <= 0) {
             if (soundEffects) {
               const savedAlert = (typeof window !== 'undefined' ? (localStorage.getItem('beeyou_timer_alert_sound') as TimerAlertSound) : null) || 'gentle_chime';
-              playTimerAlertSound(savedAlert);
+              startTimerAlertLoop(savedAlert);
             }
             return {
               ...prev,
@@ -204,6 +204,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremiu
         document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
         window.removeEventListener('focus', handleVisibilityOrFocus);
       }
+      stopTimerAlertLoop();
     };
   }, [soundEffects]);
 
@@ -304,6 +305,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremiu
     const step = routine.steps[targetIdx] || routine.steps[0];
     const duration = step ? (step.durationMin || 5) * 60 : 300;
     const now = Date.now();
+    stopTimerAlertLoop();
 
     setActiveRoutineTimer({
       routineId: routine.id,
@@ -319,6 +321,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremiu
   };
 
   const selectRoutineTimerStep = (routine: Routine, stepIndex: number) => {
+    stopTimerAlertLoop();
     const step = routine.steps[stepIndex];
     if (!step) return;
     const duration = (step.durationMin || 5) * 60;
@@ -338,6 +341,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremiu
   };
 
   const toggleRoutineTimerPlayPause = () => {
+    stopTimerAlertLoop();
     setActiveRoutineTimer((prev) => {
       if (!prev) return null;
       if (prev.isRunning) {
@@ -365,6 +369,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremiu
   };
 
   const addRoutineTimerGraceTime = (addedSeconds: number = 120) => {
+    stopTimerAlertLoop();
     setActiveRoutineTimer((prev) => {
       if (!prev) return null;
       if (soundEffects) playChime('tap');
@@ -383,6 +388,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremiu
   };
 
   const advanceRoutineTimerStep = (markDone: boolean = true) => {
+    stopTimerAlertLoop();
     setActiveRoutineTimer((prev) => {
       if (!prev) return null;
       const routine = routines.find((r) => r.id === prev.routineId);
@@ -417,6 +423,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremiu
   };
 
   const startRoutineTimerWhenReady = () => {
+    stopTimerAlertLoop();
     setActiveRoutineTimer((prev) => {
       if (!prev) return null;
       if (soundEffects) playChime('tap');
@@ -432,6 +439,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremiu
   };
 
   const stopRoutineTimer = () => {
+    stopTimerAlertLoop();
     setActiveRoutineTimer(null);
     try {
       localStorage.removeItem('beeyou_active_routine_timer');

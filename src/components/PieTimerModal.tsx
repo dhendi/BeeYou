@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
-import { X, Play, Pause, RotateCcw, Plus, Minus, Volume2, VolumeX, Star, Clock } from 'lucide-react';
-import { playChime, TIMER_ALERT_SOUNDS, playTimerAlertSound } from '../utils/audio';
+import { X, Play, Pause, RotateCcw, Plus, Minus, Volume2, VolumeX, Star, Clock, BellOff } from 'lucide-react';
+import { playChime, TIMER_ALERT_SOUNDS, playTimerAlertSound, stopTimerAlertLoop } from '../utils/audio';
 import { t } from '../services/translator';
 import { TurtleSandTimerSticker } from './icons/JournalStickers';
 
@@ -37,6 +37,7 @@ export const PieTimerModal: React.FC = () => {
     setVisualTimerChime,
     visualTimerAlertSound,
     setVisualTimerAlertSound,
+    stopVisualTimerAlarm,
   } = useApp();
   const isTurtleTheme = activeTheme?.category === 'turtle' || activeTheme?.id === 'theme-turtle';
   const isDinoTheme = activeTheme?.category === 'dinosaur' || activeTheme?.id === 'theme-dino';
@@ -122,12 +123,17 @@ export const PieTimerModal: React.FC = () => {
 
   const resetTimer = useCallback(
     (newTotal?: number) => {
+      stopTimerAlertLoop();
       const tVal = newTotal ?? totalSeconds;
       setLocalFallbackTotal(tVal);
       resetVisualTimer(tVal);
     },
     [resetVisualTimer, totalSeconds]
   );
+
+  const stopTimerAlarm = useCallback(() => {
+    stopVisualTimerAlarm();
+  }, [stopVisualTimerAlarm]);
 
   // Adjust time by delta minutes (+1m, -1m, +5m)
   const adjustMinutes = useCallback(
@@ -182,6 +188,9 @@ export const PieTimerModal: React.FC = () => {
       aria-labelledby="pie-timer-title"
       className="fixed inset-0 z-[200] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
       onClick={() => {
+        if (isFinished) {
+          stopTimerAlarm();
+        }
         setShowPieTimerModal(false);
       }}
     >
@@ -230,6 +239,9 @@ export const PieTimerModal: React.FC = () => {
           <button
             type="button"
             onClick={() => {
+              if (isFinished) {
+                stopTimerAlarm();
+              }
               setShowPieTimerModal(false);
             }}
             aria-label={t('Close Pie Clock')}
@@ -473,16 +485,20 @@ export const PieTimerModal: React.FC = () => {
                 <span className="text-[11px] font-bold text-slate-500">{t('Reset')}</span>
               </div>
 
-              {/* Hero Play / Pause Button (Chunky, tactile 80px) */}
+              {/* Hero Play / Pause / Stop Alarm Button (Chunky, tactile 80px) */}
               <div className="flex flex-col items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={isRunning ? pauseTimer : startTimer}
+                  onClick={isFinished ? stopTimerAlarm : isRunning ? pauseTimer : startTimer}
                   disabled={secondsLeft === 0 && !isFinished}
-                  aria-label={isRunning ? t('Pause Timer') : t('Start Timer')}
-                  className="w-20 h-20 rounded-3xl shadow-xl flex items-center justify-center cursor-pointer transition-all active:translate-y-1 active:shadow-md disabled:opacity-50 focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none"
+                  aria-label={isFinished ? t('Stop Alarm') : isRunning ? t('Pause Timer') : t('Start Timer')}
+                  className={`w-20 h-20 rounded-3xl shadow-xl flex items-center justify-center cursor-pointer transition-all active:translate-y-1 active:shadow-md disabled:opacity-50 focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none ${
+                    isFinished ? 'animate-bounce ring-4 ring-rose-400/80' : ''
+                  }`}
                   style={{
-                    background: isRunning
+                    background: isFinished
+                      ? 'linear-gradient(135deg, #ef4444, #b91c1c)'
+                      : isRunning
                       ? pct > 0.5
                         ? isFrogTheme
                           ? 'linear-gradient(135deg, #a3e635, #65a30d)'
@@ -501,17 +517,21 @@ export const PieTimerModal: React.FC = () => {
                         : isDinoTheme
                         ? 'linear-gradient(135deg, #16a34a, #15803d)'
                         : 'linear-gradient(135deg, #0d9488, #0f766e)',
-                    boxShadow: `0 10px 25px -4px ${getColor()}66`,
+                    boxShadow: isFinished
+                      ? '0 10px 25px -4px rgba(239, 68, 68, 0.7)'
+                      : `0 10px 25px -4px ${getColor()}66`,
                   }}
                 >
-                  {isRunning ? (
+                  {isFinished ? (
+                    <BellOff className="w-9 h-9 text-white stroke-[2.5]" aria-hidden="true" />
+                  ) : isRunning ? (
                     <Pause className="w-9 h-9 text-white fill-white" aria-hidden="true" />
                   ) : (
                     <Play className="w-9 h-9 text-white fill-white ml-1" aria-hidden="true" />
                   )}
                 </button>
-                <span className="text-xs font-black text-slate-700">
-                  {isRunning ? t('Pause') : t('Start')}
+                <span className={`text-xs font-black ${isFinished ? 'text-rose-600 animate-pulse font-extrabold' : 'text-slate-700'}`}>
+                  {isFinished ? t('Stop Alarm') : isRunning ? t('Pause') : t('Start')}
                 </span>
               </div>
 

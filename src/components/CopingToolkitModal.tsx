@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
-import { X } from 'lucide-react';
+import { X, BellOff } from 'lucide-react';
 import { 
   playChime, 
   stopSoundscape, 
   getSavedSoundscapeVolume,
   subscribeToSoundscapes, 
   getActiveSoundscapes, 
-  SOUNDSCAPES_CATALOG 
+  SOUNDSCAPES_CATALOG,
+  stopTimerAlertLoop
 } from '../utils/audio';
 import { SoundscapeId } from '../types';
 import { t } from '../services/translator';
@@ -29,6 +30,7 @@ export const CopingToolkitModal: React.FC = () => {
     pauseVisualTimer,
     resumeVisualTimer,
     resetVisualTimer,
+    stopVisualTimerAlarm,
     breathingConfig,
     calmStrategies,
     setShowEditCalmModal,
@@ -300,6 +302,7 @@ export const CopingToolkitModal: React.FC = () => {
       className="fixed inset-0 z-[200] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
       onClick={() => {
         stopSoundscape();
+        stopTimerAlertLoop();
         setShowCopingToolkit(false);
       }}
     >
@@ -349,6 +352,7 @@ export const CopingToolkitModal: React.FC = () => {
             onClick={() => {
               playChime('tap');
               stopSoundscape();
+              stopTimerAlertLoop();
               setShowCopingToolkit(false);
             }}
             className={`w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-white/20 hover:bg-white/30 text-white active:scale-95 transition-all cursor-pointer flex items-center justify-center backdrop-blur-xs shrink-0 focus-visible:ring-4 ${
@@ -595,25 +599,38 @@ export const CopingToolkitModal: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (isTimerRunning) {
-                      pauseVisualTimer();
-                    } else if (activeVisualTimer && timerSecondsLeft > 0) {
-                      resumeVisualTimer();
-                    } else {
-                      startVisualTimer(timerMinutes * 60, 'break', t('Break Timer'));
-                    }
-                  }}
-                  className={`px-5 sm:px-6 py-2.5 rounded-2xl font-black text-xs sm:text-sm shadow-[0_3px_0_0_#B45309] transition-all active:translate-y-0.5 active:shadow-none cursor-pointer ${
-                    isTimerRunning
-                      ? 'bg-amber-400 hover:bg-amber-500 text-amber-950 border border-amber-500'
-                      : 'bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 text-white'
-                  }`}
-                >
-                  {isTimerRunning ? t('Pause Timer') : t('Start Timer')}
-                </button>
+                {activeVisualTimer?.isFinished ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stopVisualTimerAlarm();
+                    }}
+                    className="px-6 py-2.5 rounded-2xl font-black text-xs sm:text-sm bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 text-white shadow-[0_3px_0_0_#9F1239] transition-all active:translate-y-0.5 active:shadow-none cursor-pointer flex items-center gap-2 animate-bounce"
+                  >
+                    <BellOff className="w-4 h-4 stroke-[2.5]" />
+                    <span>{t('Stop Alarm')}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (isTimerRunning) {
+                        pauseVisualTimer();
+                      } else if (activeVisualTimer && timerSecondsLeft > 0) {
+                        resumeVisualTimer();
+                      } else {
+                        startVisualTimer(timerMinutes * 60, 'break', t('Break Timer'));
+                      }
+                    }}
+                    className={`px-5 sm:px-6 py-2.5 rounded-2xl font-black text-xs sm:text-sm shadow-[0_3px_0_0_#B45309] transition-all active:translate-y-0.5 active:shadow-none cursor-pointer ${
+                      isTimerRunning
+                        ? 'bg-amber-400 hover:bg-amber-500 text-amber-950 border border-amber-500'
+                        : 'bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 text-white'
+                    }`}
+                  >
+                    {isTimerRunning ? t('Pause Timer') : t('Start Timer')}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {

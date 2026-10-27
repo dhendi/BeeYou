@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ActiveVisualTimer, TimerAlertSound } from '../types';
-import { playChime, playTimerAlertSound } from '../utils/audio';
+import { playChime, playTimerAlertSound, startTimerAlertLoop, stopTimerAlertLoop } from '../utils/audio';
 import { t } from '../services/translator';
 
 const STORAGE_KEY = 'beeyou_active_visual_timer_v1';
@@ -93,6 +93,10 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
               isRunning: false,
               isFinished: true,
             });
+            if (parsed.chimeEnabled !== false) {
+              const soundToPlay = parsed.alertSound || (typeof window !== 'undefined' ? (localStorage.getItem('beeyou_timer_alert_sound') as TimerAlertSound) : null) || 'gentle_chime';
+              startTimerAlertLoop(soundToPlay);
+            }
           } else {
             setActiveVisualTimer({
               ...parsed,
@@ -141,7 +145,7 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
 
         if (activeVisualTimer.chimeEnabled !== false) {
           const soundToPlay = activeVisualTimer.alertSound || (typeof window !== 'undefined' ? (localStorage.getItem('beeyou_timer_alert_sound') as TimerAlertSound) : null) || 'gentle_chime';
-          playTimerAlertSound(soundToPlay);
+          startTimerAlertLoop(soundToPlay);
         }
         if (announce) {
           announce(t('Time is up! Great job.'));
@@ -183,8 +187,16 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
     announce,
   ]);
 
+  // Global cleanup when unmounted
+  useEffect(() => {
+    return () => {
+      stopTimerAlertLoop();
+    };
+  }, []);
+
   const startVisualTimer = useCallback(
     (totalSeconds: number, source: 'pie' | 'break' = 'pie', label?: string) => {
+      stopTimerAlertLoop();
       const validTotal = Math.max(2, Math.min(7200, totalSeconds));
       const now = Date.now();
       lastWarningRef.current = null;
@@ -212,6 +224,7 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
   );
 
   const pauseVisualTimer = useCallback(() => {
+    stopTimerAlertLoop();
     setActiveVisualTimer((prev) => {
       if (!prev || !prev.isRunning) return prev;
       return {
@@ -224,6 +237,7 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
   }, [soundEffects, announce]);
 
   const resumeVisualTimer = useCallback(() => {
+    stopTimerAlertLoop();
     setActiveVisualTimer((prev) => {
       if (!prev || prev.isRunning || prev.secondsLeft <= 0) return prev;
       const now = Date.now();
@@ -240,6 +254,7 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
 
   const resetVisualTimer = useCallback(
     (newTotalSeconds?: number) => {
+      stopTimerAlertLoop();
       setActiveVisualTimer((prev) => {
         const total = newTotalSeconds ?? prev?.totalSeconds ?? 300;
         const validTotal = Math.max(2, Math.min(7200, total));
@@ -260,6 +275,7 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
   );
 
   const adjustVisualTimerMinutes = useCallback((deltaMinutes: number) => {
+    stopTimerAlertLoop();
     setActiveVisualTimer((prev) => {
       if (!prev) {
         const initialTotal = Math.max(60, Math.min(3600, 300 + deltaMinutes * 60));
@@ -309,7 +325,23 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
   }, []);
 
   const clearVisualTimer = useCallback(() => {
+    stopTimerAlertLoop();
     setActiveVisualTimer(null);
+    if (soundEffects !== false) playChime('tap');
+  }, [soundEffects]);
+
+  const stopVisualTimerAlarm = useCallback(() => {
+    stopTimerAlertLoop();
+    setActiveVisualTimer((prev) =>
+      prev
+        ? {
+            ...prev,
+            secondsLeft: prev.totalSeconds,
+            isRunning: false,
+            isFinished: false,
+          }
+        : null
+    );
     if (soundEffects !== false) playChime('tap');
   }, [soundEffects]);
 
@@ -324,5 +356,6 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
     setVisualTimerChime,
     setVisualTimerAlertSound,
     clearVisualTimer,
+    stopVisualTimerAlarm,
   };
 }

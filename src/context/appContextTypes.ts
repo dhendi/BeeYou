@@ -395,6 +395,7 @@ export interface AppContextType {
   visualTimerAlertSound: TimerAlertSound;
   setVisualTimerAlertSound: (sound: TimerAlertSound) => void;
   clearVisualTimer: () => void;
+  stopVisualTimerAlarm: () => void;
 
   // AAC Context Scene & Keyboard
   aacActiveScene: string | null;
