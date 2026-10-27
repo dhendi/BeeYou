@@ -388,26 +388,3 @@ export function playSoundscape(id: SoundscapeId, volume?: number, isPremiumUser 
   }
 }
 
-export function toggleSoundscape(id: SoundscapeId, volume?: number, isPremiumUser = false): boolean {
-  if (activeSoundTracks.has(id)) {
-    stopSoundscape(id);
-    return false;
-  } else {
-    playSoundscape(id, volume, isPremiumUser);
-    return true;
-  }
-}
-
-export function playProceduralSoundscape(id: SoundscapeId, volume = 0.50): void {
-  playSoundscape(id, volume);
-}
-
-// Backward-compatible toggle for calming toolkit
-export function toggleSoothingNoise(enable: boolean, volume = 0.50) {
-  if (enable) {
-    playSoundscape('ocean', volume);
-  } else {
-    stopSoundscape();
-  }
-}
-

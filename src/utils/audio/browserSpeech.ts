@@ -14,10 +14,6 @@ if (typeof window !== 'undefined') {
   (window as any).__beeyouUtterances = activeUtterancesSet;
 }
 
-export function isBrowserSpeaking(): boolean {
-  return Boolean(activeUtterance) || (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.speaking);
-}
-
 export function stopBrowserSpeech(): void {
   if (pendingSpeakTimeout) {
     clearTimeout(pendingSpeakTimeout);

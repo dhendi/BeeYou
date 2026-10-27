@@ -67,26 +67,6 @@ function useIsDinoTheme(): boolean {
   return useActiveThemeCategory() === 'dinosaur';
 }
 
-export function useIsFrogTheme(): boolean {
-  return useActiveThemeCategory() === 'frog';
-}
-
-export function useIsTrainTheme(): boolean {
-  return useActiveThemeCategory() === 'train';
-}
-
-export function useIsOceanTheme(): boolean {
-  return useActiveThemeCategory() === 'ocean';
-}
-
-export function useIsFairytaleTheme(): boolean {
-  return useActiveThemeCategory() === 'fantasy';
-}
-
-export function useIsRacingTheme(): boolean {
-  return useActiveThemeCategory() === 'racing';
-}
-
 const renderStickerPng = (src: string, alt: string) => {
   const Component: React.FC<StickerProps> = ({ className = 'w-9 h-9', size, loading = 'eager' }) => {
     const theme = useActiveThemeCategory();

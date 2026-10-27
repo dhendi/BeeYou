@@ -729,13 +729,6 @@ export async function playAudioUrl(
   });
 }
 
-/**
- * Play recorded caregiver voice clip for AAC tile
- */
-export async function playVoiceRecording(src: string, label: string = 'Voice'): Promise<boolean> {
-  return playAudioUrl(src, label);
-}
-
 if (typeof window !== 'undefined') {
   (window as any).__beeyouSpeakText = speakText;
 }

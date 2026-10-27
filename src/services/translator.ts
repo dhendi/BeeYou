@@ -180,15 +180,6 @@ export function t(text: string, targetLang?: string): string {
   return englishKey;
 }
 
-export function translateItem<T extends { label?: string; speechText?: string }>(item: T): T {
-  if (!item || currentLang === 'en') return item;
-  return {
-    ...item,
-    label: item.label ? t(item.label) : item.label,
-    speechText: item.speechText ? t(item.speechText) : (item.label ? t(item.label) : item.speechText),
-  };
-}
-
 export async function translateDynamic(text: string): Promise<string> {
   if (!text || currentLang === 'en') return text;
   if (dictionary[text]) return dictionary[text];

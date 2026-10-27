@@ -128,13 +128,6 @@ export function rateVoiceNaturalness(voice: SpeechSynthesisVoice): number {
   return score;
 }
 
-/**
- * Checks if a voice is considered "Fluid / Natural Human"
- */
-export function isVoiceFluid(voice: SpeechSynthesisVoice): boolean {
-  return rateVoiceNaturalness(voice) >= 50;
-}
-
 export function querySystemVoices(): SpeechSynthesisVoice[] {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
   const voices = window.speechSynthesis.getVoices();
@@ -324,35 +317,6 @@ export function getOfflineCapableVoices(langPrefix = 'en'): SpeechSynthesisVoice
   });
 
   return filtered.sort((a, b) => rateVoiceNaturalness(b) - rateVoiceNaturalness(a));
-}
-
-/**
- * Categorizes system voices into Fluid/Natural vs Standard for parent UI
- */
-export function getCategorizedVoices(langPrefix = 'en'): {
-  fluidVoices: { voice: SpeechSynthesisVoice; score: number }[];
-  standardVoices: { voice: SpeechSynthesisVoice; score: number }[];
-  allVoices: SpeechSynthesisVoice[];
-  bestVoice: SpeechSynthesisVoice | null;
-} {
-  const voices = getAvailableVoices().filter((v) =>
-    !langPrefix || v.lang.toLowerCase().startsWith(langPrefix.toLowerCase())
-  );
-
-  const scored = voices.map((voice) => ({
-    voice,
-    score: rateVoiceNaturalness(voice),
-  })).sort((a, b) => b.score - a.score);
-
-  const fluidVoices = scored.filter((item) => item.score >= 50);
-  const standardVoices = scored.filter((item) => item.score < 50 && item.score > -200);
-
-  return {
-    fluidVoices,
-    standardVoices,
-    allVoices: scored.map((s) => s.voice),
-    bestVoice: scored[0]?.voice || null,
-  };
 }
 
 export const PERSONA_ACOUSTIC_PROFILES: Record<string, { pitch: number; rate: number }> = {
