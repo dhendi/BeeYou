@@ -113,7 +113,7 @@ export const DigitalFidgetModal: React.FC = () => {
       />
 
       {/* Floating Top Glass Navigation Bar */}
-      <header className="relative z-30 pt-safe px-4 py-3 sm:py-4 flex items-center justify-between border-b border-white/5 backdrop-blur-md shrink-0">
+      <header className="relative z-30 pt-[max(0.75rem,calc(env(safe-area-inset-top,0px)+0.5rem))] px-4 py-3 sm:py-4 flex items-center justify-between border-b border-white/5 backdrop-blur-md shrink-0">
         {/* Left: Exit Sensory Room */}
         <button
           type="button"
@@ -194,8 +194,8 @@ export const DigitalFidgetModal: React.FC = () => {
       </header>
 
       {/* Main Expansive Playground Room */}
-      <main className="relative z-10 flex-1 flex items-center justify-center p-3 sm:p-6 overflow-y-auto overflow-x-hidden">
-        <div className="w-full max-w-4xl flex items-center justify-center min-h-[360px] animate-in zoom-in-95 duration-200">
+      <main className="relative z-10 flex-1 flex items-center justify-center p-2 sm:p-6 pb-2 overflow-y-auto overflow-x-hidden">
+        <div className="w-full max-w-4xl flex items-center justify-center min-h-[280px] animate-in zoom-in-95 duration-200">
           {activeFidget === 'pop' && <PopItToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
           {activeFidget === 'bubblewrap' && <BubbleWrapToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
           {activeFidget === 'switches' && <MechanicalClickerToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
@@ -210,9 +210,9 @@ export const DigitalFidgetModal: React.FC = () => {
       {/* Floating Bottom Sensory Dock */}
       <nav 
         aria-label={t('Sensory toys selector')}
-        className="relative z-30 pb-safe px-3 mb-3 sm:mb-5 flex justify-center shrink-0"
+        className="relative z-30 px-3 mb-[max(3.5rem,calc(env(safe-area-inset-bottom,0px)+2.25rem))] sm:mb-6 pb-1 flex justify-center shrink-0"
       >
-        <div className="max-w-full px-2.5 py-1.5 rounded-2xl sm:rounded-full bg-slate-900/85 backdrop-blur-2xl border border-white/15 shadow-[0_16px_36px_rgba(0,0,0,0.6)] flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <div className="max-w-full px-2.5 py-2 rounded-2xl sm:rounded-full bg-slate-900/90 backdrop-blur-2xl border border-white/20 shadow-[0_16px_36px_rgba(0,0,0,0.6)] flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {categories.map((c) => {
             const IconComp = c.icon;
             const isActive = activeFidget === c.id;
@@ -228,7 +228,7 @@ export const DigitalFidgetModal: React.FC = () => {
                 }}
                 title={t(c.desc)}
                 aria-label={t(c.label)}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl sm:rounded-full text-xs font-bold transition-all cursor-pointer shrink-0 ${
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl sm:rounded-full text-xs font-bold transition-all cursor-pointer shrink-0 min-h-[38px] active:scale-95 touch-manipulation select-none ${
                   isActive
                     ? isFrogTheme
                       ? 'bg-gradient-to-r from-lime-600 to-emerald-600 text-white shadow-md'

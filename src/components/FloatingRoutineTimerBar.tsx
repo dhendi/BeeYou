@@ -46,7 +46,7 @@ export const FloatingRoutineTimerBar: React.FC = () => {
     <div
       role="region"
       aria-label="Active Routine Timer"
-      className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+4.625rem)] left-2.5 right-2.5 sm:left-auto sm:right-4 sm:max-w-md z-40 bg-[#FCF9F2] dark:bg-stone-900 border-2 border-amber-400 dark:border-amber-600 rounded-2xl sm:rounded-3xl shadow-[0_8px_30px_rgba(0,0,0,0.18)] p-2 sm:p-3 flex items-center justify-between gap-1.5 sm:gap-2.5 animate-in slide-in-from-bottom-2 duration-200 select-none"
+      className="fixed bottom-[max(5.875rem,calc(env(safe-area-inset-bottom,0px)+4.75rem))] left-2.5 right-2.5 sm:left-auto sm:right-4 sm:max-w-md z-40 bg-[#FCF9F2] dark:bg-stone-900 border-2 border-amber-400 dark:border-amber-600 rounded-2xl sm:rounded-3xl shadow-[0_8px_30px_rgba(0,0,0,0.18)] p-2 sm:p-3 flex items-center justify-between gap-1.5 sm:gap-2.5 animate-in slide-in-from-bottom-2 duration-200 select-none"
     >
       {/* Clickable Area to Return to Routine */}
       <div

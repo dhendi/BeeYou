@@ -276,7 +276,7 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
         style={{ perspective: '1200px' }}
       >
         <div
-          className="relative transition-transform duration-500 ease-out flex flex-col items-center justify-center p-5 sm:p-6 rounded-[2.8rem] shadow-[0_24px_48px_rgba(0,0,0,0.6),inset_0_4px_8px_rgba(255,255,255,0.25)] border-4 border-white/30"
+          className="relative transition-transform duration-500 ease-out flex flex-col items-center justify-center p-3 sm:p-6 rounded-[2.2rem] sm:rounded-[2.8rem] shadow-[0_24px_48px_rgba(0,0,0,0.6),inset_0_4px_8px_rgba(255,255,255,0.25)] border-4 border-white/30"
           style={{
             transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
             transformStyle: 'preserve-3d',
@@ -284,10 +284,10 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
           }}
         >
           {pattern.map((row, r) => (
-            <div key={r} className="flex gap-2.5 sm:gap-3.5 my-1">
+            <div key={r} className="flex gap-1.5 sm:gap-3.5 my-0.5 sm:my-1">
               {row.map((cell, c) => {
                 if (cell === 0) {
-                  return <div key={c} className="w-11 h-11 sm:w-12 sm:h-12" />;
+                  return <div key={c} className="w-9 h-9 sm:w-12 sm:h-12" />;
                 }
 
                 const key = `${r}-${c}`;
@@ -300,7 +300,7 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
                 return (
                   <div
                     key={c}
-                    className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center cursor-pointer select-none"
+                    className="relative w-9 h-9 sm:w-12 sm:h-12 rounded-full flex items-center justify-center cursor-pointer select-none"
                     style={{
                       background: 'radial-gradient(circle at 50% 50%, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.25) 100%)',
                       boxShadow: 'inset 0 3px 6px rgba(0,0,0,0.8), 0 1px 2px rgba(255,255,255,0.15)',
@@ -317,7 +317,7 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
                   >
                     {/* Authentic 3D Bi-Stable Silicone Dome */}
                     <div
-                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-full transition-all duration-150 flex items-center justify-center relative select-none"
+                      className="w-7.5 h-7.5 sm:w-10 sm:h-10 rounded-full transition-all duration-150 flex items-center justify-center relative select-none"
                       style={{
                         backgroundColor: paletteRow.fill,
                         transform: isVisualPopped ? 'scale(0.85) translateY(2px)' : 'scale(1.0) translateY(-2px)',

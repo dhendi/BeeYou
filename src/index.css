@@ -83,12 +83,18 @@ textarea {
 }
 
 /* Safe Area Inset Utility Classes for iOS Notch, Dynamic Island, and Android Camera Cutouts */
-.safe-top-inset {
-  padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+.safe-top-inset,
+.pt-safe {
+  padding-top: max(0.75rem, calc(env(safe-area-inset-top, 0px) + 0.375rem));
 }
 
-.safe-bottom-inset {
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+.safe-bottom-inset,
+.pb-safe {
+  padding-bottom: max(1.5rem, calc(env(safe-area-inset-bottom, 0px) + 1rem));
+}
+
+.mb-safe {
+  margin-bottom: max(3.25rem, calc(env(safe-area-inset-bottom, 0px) + 2rem));
 }
 
 .safe-left-inset {
