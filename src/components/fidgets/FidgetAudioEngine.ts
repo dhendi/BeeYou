@@ -281,6 +281,84 @@ export class FidgetAudioEngine {
       osc.stop(now + 0.02);
     } catch (e) {}
   }
+
+  playSwitchLatch(enabled = true) {
+    if (!enabled) return;
+    try {
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+
+      // Heavy metallic snap transient 1
+      const osc1 = this.ctx.createOscillator();
+      const gain1 = this.ctx.createGain();
+      osc1.type = 'triangle';
+      osc1.frequency.setValueAtTime(1400, now);
+      osc1.frequency.exponentialRampToValueAtTime(320, now + 0.012);
+      gain1.gain.setValueAtTime(0.35, now);
+      gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.014);
+      osc1.connect(gain1);
+      gain1.connect(this.ctx.destination);
+      osc1.start(now);
+      osc1.stop(now + 0.016);
+
+      // Chassis body resonant thunk transient 2
+      const osc2 = this.ctx.createOscillator();
+      const gain2 = this.ctx.createGain();
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(450, now + 0.008);
+      osc2.frequency.exponentialRampToValueAtTime(110, now + 0.035);
+      gain2.gain.setValueAtTime(0.28, now + 0.008);
+      gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.038);
+      osc2.connect(gain2);
+      gain2.connect(this.ctx.destination);
+      osc2.start(now + 0.008);
+      osc2.stop(now + 0.04);
+    } catch (e) {}
+  }
+
+  playSquish(pitchModifier = 1.0, enabled = true) {
+    if (!enabled) return;
+    try {
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+
+      // 1. Wet fluid friction noise
+      const len = 0.028;
+      const bufferSize = Math.max(1, Math.floor(this.ctx.sampleRate * len));
+      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
+      }
+      const noiseSource = this.ctx.createBufferSource();
+      noiseSource.buffer = buffer;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1100 * pitchModifier, now);
+      const noiseGain = this.ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.25, now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + len);
+      noiseSource.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(this.ctx.destination);
+      noiseSource.start(now);
+
+      // 2. Elastic gel wobble pop
+      const osc = this.ctx.createOscillator();
+      const oscGain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(320 * pitchModifier, now);
+      osc.frequency.exponentialRampToValueAtTime(140 * pitchModifier, now + 0.035);
+      oscGain.gain.setValueAtTime(0.32, now);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+      osc.connect(oscGain);
+      oscGain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.045);
+    } catch (e) {}
+  }
 }
 
 export const audioEngine = new FidgetAudioEngine();
