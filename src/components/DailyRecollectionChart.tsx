@@ -14,7 +14,6 @@ import {
   Trash2, 
   FileText, 
   TrendingUp, 
-  Sparkles,
   Meh,
   Frown,
   AlertCircle,
@@ -354,7 +353,7 @@ export const DailyRecollectionChart: React.FC<{ isParentPortal?: boolean; onStar
                         className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border shadow-2xs"
                         style={{ backgroundColor: rating?.bgColor || '#f1f5f9', borderColor: (rating?.color || '#cbd5e1') + '40' }}
                       >
-                        {rating?.value === 'great' && <Sparkles className="w-5 h-5 text-emerald-600" />}
+                        {rating?.value === 'great' && <Trophy className="w-5 h-5 text-emerald-600" />}
                         {rating?.value === 'good' && <Smile className="w-5 h-5 text-sky-600" />}
                         {rating?.value === 'okay' && <Meh className="w-5 h-5 text-amber-600" />}
                         {rating?.value === 'difficult' && <Frown className="w-5 h-5 text-orange-600" />}

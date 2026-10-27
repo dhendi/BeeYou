@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
-import { Palette, Sparkles, RotateCcw, Droplets, Sliders, Sun, Eye, X } from 'lucide-react';
+import { Palette, RotateCcw, Droplets, Sliders, Sun, Eye, X } from 'lucide-react';
 import { t } from '../../services/translator';
 import { audioEngine, triggerHaptic, FidgetToyProps } from './FidgetAudioEngine';
 import { createFluidSimulation, FluidEngineInstance, ColorRGB } from './PavelFluidEngine';
@@ -280,7 +280,7 @@ export const SquishySlimeToy: React.FC<FidgetToyProps> = ({ soundEnabled, haptic
         {/* Top Floating Status Pill */}
         <div className="absolute top-3 left-3 pointer-events-none flex items-center gap-2">
           <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-[11px] font-bold text-slate-300">
-            <Sparkles className="w-3 h-3 text-amber-400" />
+            <Palette className="w-3 h-3 text-amber-400" />
             <span>{currentPalette.name}</span>
             <span className="text-white/40">·</span>
             <span className="text-emerald-400 font-mono text-[10px]">
@@ -368,7 +368,7 @@ export const SquishySlimeToy: React.FC<FidgetToyProps> = ({ soundEnabled, haptic
                 {/* Multi-Scale Bloom */}
                 <div className="flex items-center justify-between p-2 rounded-xl bg-white/5 border border-white/5">
                   <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-fuchsia-400" />
+                    <Sun className="w-4 h-4 text-fuchsia-400" />
                     <div>
                       <div className="font-bold text-white leading-tight">{t('Neon Bloom Glow')}</div>
                       <div className="text-[10px] text-slate-400">{t('Multi-scale neon radiance')}</div>

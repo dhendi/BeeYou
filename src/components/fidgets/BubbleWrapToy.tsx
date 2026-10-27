@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback } from 'react';
-import { RotateCcw, Sparkles, Palette, Zap } from 'lucide-react';
+import { RotateCcw, Palette, Zap } from 'lucide-react';
 import { t } from '../../services/translator';
 import { audioEngine, triggerHaptic, FidgetToyProps } from './FidgetAudioEngine';
 

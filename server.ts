@@ -798,7 +798,7 @@ const DEFAULT_DEMO_ROUTINES = [
       { id: 'bs-2', title: 'Put on soft pajamas', emoji: '🛌', time: '8:15 PM', completed: false },
       { id: 'bs-3', title: 'Brush teeth calmly', emoji: '🪥', time: '8:25 PM', completed: false },
       { id: 'bs-4', title: 'Read bedtime story or listen to calm music', emoji: '📖', time: '8:35 PM', completed: false },
-      { id: 'bs-5', title: 'Cozy lights off and deep slow breath', emoji: '✨', time: '8:50 PM', completed: false },
+      { id: 'bs-5', title: 'Cozy lights off and deep slow breath', emoji: '🌙', time: '8:50 PM', completed: false },
     ],
   },
 ];

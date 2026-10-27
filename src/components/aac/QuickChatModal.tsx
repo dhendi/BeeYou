@@ -8,7 +8,6 @@ import {
   HelpCircle, 
   Star, 
   Heart, 
-  Sparkles, 
   ThumbsUp, 
   Check, 
   Tablet, 
@@ -54,7 +53,7 @@ export const QUICK_CHAT_GROUPS: QuickChatGroup[] = [
     title: 'Polite & Courteous',
     phrases: [
       { text: 'Please.', icon: Heart },
-      { text: 'Thank you very much!', icon: Sparkles },
+      { text: 'Thank you very much!', icon: Smile },
       { text: "You're welcome!", icon: ThumbsUp },
       { text: 'Excuse me please.', icon: Hand },
       { text: 'I love you!', icon: Heart },

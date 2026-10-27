@@ -8,7 +8,6 @@ import {
   Search,
   Palette,
   Layers,
-  Sparkles,
 } from 'lucide-react';
 import { AACFolder } from '../types';
 import { playChime } from '../utils/audio';
@@ -281,7 +280,6 @@ export const AACFolderEditorModal: React.FC<AACFolderEditorModalProps> = ({
             {/* Preset Symbols */}
             <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-2xl">
               <div className="text-[10px] font-black uppercase text-slate-500 mb-1.5 px-1 flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-amber-500" />
                 <span>{t('Popular Folder Symbols')}</span>
               </div>
               <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">

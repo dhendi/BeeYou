@@ -19,7 +19,6 @@ import {
   Footprints,
   Headphones,
   MessageCircle,
-  Sparkles,
   Star,
   Trophy
 } from 'lucide-react';
@@ -317,7 +316,7 @@ export const AdventuresView: React.FC = () => {
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <MessageSquare className="w-3.5 h-3.5 shrink-0" />
             <span>{t('Practice Mode')}</span>
           </button>
         </div>
@@ -515,7 +514,7 @@ export const AdventuresView: React.FC = () => {
         {/* SUB-TAB 4: PRACTICE SIMULATION MODE */}
         {adventureSubTab === 'practice' && (
           <div className="bg-white rounded-3xl border-2 border-slate-200 p-5 sm:p-7 shadow-sm flex flex-col items-center text-center">
-            <Sparkles className="w-10 h-10 text-amber-500 mb-2 drop-shadow-xs" />
+            <MessageSquare className="w-10 h-10 text-amber-500 mb-2 drop-shadow-xs" />
             <h3 className="text-lg font-black text-slate-800">{t('Practice Conversation')}</h3>
             <p className="text-xs sm:text-sm text-slate-600 font-medium max-w-md mt-1 mb-6">
               {t('Practice asking for a break or saying stop. See how friendly people respond when you speak your mind!')}

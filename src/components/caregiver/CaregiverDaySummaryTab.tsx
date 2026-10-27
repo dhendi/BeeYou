@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Trash2, Printer, FileText, Crown, TrendingUp, Sparkles, Activity, ShieldCheck, HeartPulse } from 'lucide-react';
+import { Trash2, Printer, FileText, Crown, TrendingUp, Activity, ShieldCheck, HeartPulse } from 'lucide-react';
 import { t } from '../../services/translator';
 import { playChime } from '../../utils/audio';
 import { getAlertHistory } from '../../services/caregiverSync';

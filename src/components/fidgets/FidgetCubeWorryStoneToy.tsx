@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { CircleDot, Gamepad2, Disc, Layers, Sparkles, RotateCcw } from 'lucide-react';
+import { CircleDot, Gamepad2, Disc, Layers, RotateCcw } from 'lucide-react';
 import { t } from '../../services/translator';
 import { audioEngine, triggerHaptic, FidgetToyProps } from './FidgetAudioEngine';
 

@@ -38,7 +38,6 @@ import {
   Sprout,
   Umbrella,
   Crown,
-  Sparkles,
   SlidersHorizontal
 } from 'lucide-react';
 import { 
@@ -979,7 +978,7 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
       <div className="mb-3.5 shrink-0">
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs font-bold text-amber-950 dark:text-amber-200 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+            <SlidersHorizontal className="w-3.5 h-3.5 text-amber-500" />
             <span>{t('1-Tap Calming Soundscape Blends')}</span>
           </span>
           <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">

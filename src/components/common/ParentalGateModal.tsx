@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { ShieldAlert, X, ExternalLink, KeyRound, Sparkles } from 'lucide-react';
+import { ShieldAlert, X, ExternalLink, KeyRound } from 'lucide-react';
 import { useModalBackHandler } from '../../services/modalBackHandler';
 import { playChime } from '../../utils/audio';
 import { useApp } from '../../context/AppContext';
@@ -114,7 +114,7 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
         <div className="p-4 bg-gradient-to-r from-amber-500 via-amber-600 to-indigo-700 text-white flex items-center justify-between shrink-0 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center text-white shadow-inner">
-              {isPurchase ? <Sparkles className="w-5 h-5 text-amber-200" /> : <ShieldAlert className="w-5 h-5 text-white" />}
+              {isPurchase ? <KeyRound className="w-5 h-5 text-amber-200" /> : <ShieldAlert className="w-5 h-5 text-white" />}
             </div>
             <div>
               <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20 text-white block w-fit">

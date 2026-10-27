@@ -18,7 +18,6 @@ import {
   Sun,
   Moon,
   Puzzle,
-  Sparkles
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';

@@ -4,7 +4,7 @@ import { useApp } from '../context/AppContext';
 import { QRCodeView } from './QRCodeView';
 import { getPairingCode } from '../services/caregiverSync';
 import { playChime } from '../utils/audio';
-import { X, QrCode, Download, Upload, Copy, Check, Sparkles, Database, ShieldCheck } from 'lucide-react';
+import { X, QrCode, Download, Upload, Copy, Check, Database, ShieldCheck } from 'lucide-react';
 
 interface QrBoardTransferModalProps {
   isOpen: boolean;
@@ -302,7 +302,7 @@ export const QrBoardTransferModal: React.FC<QrBoardTransferModalProps> = ({
                 disabled={!importCodeText.trim()}
                 className="w-full sm:flex-1 py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-amber-950 font-black text-xs flex items-center justify-center gap-2 cursor-pointer transition active:scale-95 shadow-2xs"
               >
-                <Sparkles className="w-3.5 h-3.5" />
+                <Check className="w-3.5 h-3.5" />
                 <span>{t('Import & Apply Board')}</span>
               </button>
 
