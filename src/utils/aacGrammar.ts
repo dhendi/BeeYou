@@ -373,17 +373,58 @@ export function isNounToken(token: string | AACItem): boolean {
 }
 
 function resolveLanguage(lang?: string): string {
-  if (lang) return lang;
+  if (lang) return lang.toLowerCase().replace('-', '_');
   if (typeof window !== 'undefined') {
     try {
       const stored = localStorage.getItem('beeyou_settings');
       if (stored) {
         const parsed = JSON.parse(stored);
-        if (parsed.language) return parsed.language;
+        if (parsed.language) return parsed.language.toLowerCase().replace('-', '_');
       }
     } catch {}
   }
   return 'en';
+}
+
+/**
+ * Applies natural French grammatical elision (l'élision française).
+ * Transforms 'je' -> 'j'', 'de' -> 'd'', 'ne' -> 'n'', 'le/la' -> 'l'', etc.
+ * when followed by a vowel or mute 'h'.
+ */
+export function applyFrenchElision(text: string): string {
+  if (!text) return '';
+  return text
+    // je -> j' (e.g. je ai -> j'ai, je aime -> j'aime, je écoute -> j'écoute)
+    .replace(/\b([Jj]e)\s+([aeiouyéèêëàâîïôùûhAEIOUYÉÈÊËÀÂÎÏÔÙÛH])/g, (match, p1, p2) => {
+      const isUpper = p1[0] === 'J';
+      return (isUpper ? "J'" : "j'") + p2;
+    })
+    // de -> d' (e.g. de eau -> d'eau, de aide -> d'aide)
+    .replace(/\b([Dd]e)\s+([aeiouyéèêëàâîïôùûhAEIOUYÉÈÊËÀÂÎÏÔÙÛH])/g, (match, p1, p2) => {
+      const isUpper = p1[0] === 'D';
+      return (isUpper ? "D'" : "d'") + p2;
+    })
+    // ne -> n' (e.g. ne ai -> n'ai)
+    .replace(/\b([Nn]e)\s+([aeiouyéèêëàâîïôùûhAEIOUYÉÈÊËÀÂÎÏÔÙÛH])/g, (match, p1, p2) => {
+      const isUpper = p1[0] === 'N';
+      return (isUpper ? "N'" : "n'") + p2;
+    })
+    // que -> qu'
+    .replace(/\b([Qq]ue)\s+([aeiouyéèêëàâîïôùûhAEIOUYÉÈÊËÀÂÎÏÔÙÛH])/g, (match, p1, p2) => {
+      const isUpper = p1[0] === 'Q';
+      return (isUpper ? "Qu'" : "qu'") + p2;
+    })
+    // le / la -> l'
+    .replace(/\b([Ll][ea])\s+([aeiouyéèêëàâîïôùûhAEIOUYÉÈÊËÀÂÎÏÔÙÛH])/g, (match, p1, p2) => {
+      const isUpper = p1[0] === 'L';
+      return (isUpper ? "L'" : "l'") + p2;
+    })
+    // me, te, se -> m', t', s'
+    .replace(/\b([MTSmts]e)\s+([aeiouyéèêëàâîïôùûhAEIOUYÉÈÊËÀÂÎÏÔÙÛH])/g, (match, p1, p2) => {
+      const isUpper = p1[0] === p1[0].toUpperCase();
+      const prefix = p1[0];
+      return (isUpper ? prefix.toUpperCase() + "'" : prefix.toLowerCase() + "'") + p2;
+    });
 }
 
 /**
@@ -510,6 +551,29 @@ export function autocorrectAacGrammar(tokens: (string | AACItem)[], language?: s
       }
     }
 
+    // 6. French Copula & Auxiliary insertion for states and feelings
+    if ((lang === 'fr' || lang === 'fr_ca') && intermediate.length > 0) {
+      const lastTokenText = intermediate[intermediate.length - 1]?.text?.toLowerCase();
+      if (lastTokenText === 'je' || lastTokenText === "j'") {
+        const FRENCH_AVOIR_STATES = new Set(['faim', 'soif', 'peur', 'chaud', 'froid', 'mal', 'besoin']);
+        const FRENCH_ETRE_STATES = new Set([
+          'fatigué', 'fatiguée', 'triste', 'heureux', 'heureuse', 'content', 'contente',
+          'prêt', 'prête', 'malade', 'en colère', 'calme', 'inquiet', 'inquiète',
+          'effrayé', 'effrayée', 'perdu', 'perdue', 'seul', 'seule', 'excité', 'excitée'
+        ]);
+
+        if (FRENCH_AVOIR_STATES.has(word)) {
+          intermediate.push({ text: 'ai', role: 'copula' });
+          intermediate.push({ text: word, token: origToken, role: 'noun' });
+          continue;
+        } else if (FRENCH_ETRE_STATES.has(word)) {
+          intermediate.push({ text: 'suis', role: 'copula' });
+          intermediate.push({ text: word, token: origToken, role: 'adj' });
+          continue;
+        }
+      }
+    }
+
     // Classify syntactic role
     let role: IntermediateGrammarItem['role'] = 'other';
     if (origToken && typeof origToken !== 'string') {
@@ -614,6 +678,11 @@ export function autocorrectAacGrammar(tokens: (string | AACItem)[], language?: s
     ? finalPieces.join('')
     : finalPieces.join(' ').trim();
 
+  // Apply French Elision (e.g. Je ai -> J'ai, Je aime -> J'aime, de eau -> d'eau)
+  if (lang === 'fr' || lang === 'fr_ca') {
+    sentence = applyFrenchElision(sentence);
+  }
+
   if (sentence.length > 0) {
     sentence = sentence.charAt(0).toUpperCase() + sentence.slice(1);
   }
@@ -633,6 +702,15 @@ export function normalizeAacSentenceToEnglish(text: string): string {
 
   // 1. Multi-lingual phrase normalizations
   // French
+  if (lower === 'je veux de la nourriture') {
+    return 'I want food';
+  }
+  if (lower === 'je veux une boisson') {
+    return 'I want a drink';
+  }
+  if (lower === 'je veux de l\'eau' || lower === 'je veux de leau') {
+    return 'I want water';
+  }
   if (lower.startsWith('je mon') || lower.startsWith('j\'ai besoin de mon') || lower.startsWith('j\'ai besoin de mes')) {
     return 'I need my';
   }
@@ -642,25 +720,25 @@ export function normalizeAacSentenceToEnglish(text: string): string {
   if (lower.startsWith('je veux jouer aux lego') || lower.startsWith('je veux jouer au lego')) {
     return 'I want to play lego';
   }
-  if (lower.startsWith('je veux jouer')) {
+  if (lower === 'je veux jouer') {
     return 'I want to play';
   }
-  if (lower.startsWith('je veux manger')) {
+  if (lower === 'je veux manger') {
     return 'I want to eat';
   }
-  if (lower.startsWith('je veux boire')) {
+  if (lower === 'je veux boire') {
     return 'I want to drink';
   }
-  if (lower.startsWith('j\'ai besoin d\'aide')) {
+  if (lower === 'j\'ai besoin d\'aide' || lower === 'j ai besoin d aide') {
     return 'I need help';
   }
-  if (lower.startsWith('j\'ai besoin d\'une pause')) {
+  if (lower === 'j\'ai besoin d\'une pause' || lower === 'j ai besoin d une pause') {
     return 'I need a break';
   }
-  if (lower.startsWith('j\'ai besoin')) {
+  if (lower === 'j\'ai besoin' || lower === 'j ai besoin') {
     return 'I need';
   }
-  if (lower.startsWith('je veux')) {
+  if (lower === 'je veux') {
     return 'I want';
   }
 
@@ -674,45 +752,45 @@ export function normalizeAacSentenceToEnglish(text: string): string {
   if (lower.startsWith('tôi muốn chơi lego')) {
     return 'I want to play lego';
   }
-  if (lower.startsWith('tôi muốn chơi')) {
+  if (lower === 'tôi muốn chơi') {
     return 'I want to play';
   }
-  if (lower.startsWith('tôi muốn ăn')) {
+  if (lower === 'tôi muốn ăn') {
     return 'I want to eat';
   }
-  if (lower.startsWith('tôi muốn uống')) {
+  if (lower === 'tôi muốn uống') {
     return 'I want to drink';
   }
-  if (lower.startsWith('tôi cần giúp đỡ') || lower.startsWith('tôi cần sự giúp đỡ')) {
+  if (lower === 'tôi cần giúp đỡ' || lower === 'tôi cần sự giúp đỡ') {
     return 'I need help';
   }
-  if (lower.startsWith('tôi cần nghỉ ngơi')) {
+  if (lower === 'tôi cần nghỉ ngơi') {
     return 'I need a break';
   }
-  if (lower.startsWith('tôi cần')) {
+  if (lower === 'tôi cần') {
     return 'I need';
   }
-  if (lower.startsWith('tôi muốn')) {
+  if (lower === 'tôi muốn') {
     return 'I want';
   }
 
   // Japanese
-  if (trimmed.startsWith('私必要私の') || trimmed.startsWith('私のヘッドフォンが必要') || trimmed.startsWith('私必要')) {
+  if (trimmed.startsWith('私必要私の') || trimmed.startsWith('私のヘッドフォンが必要') || trimmed === '私必要') {
     return trimmed.includes('私の') ? 'I need my' : 'I need';
   }
-  if (trimmed.startsWith('私欲しい私の') || trimmed.startsWith('私欲しい')) {
+  if (trimmed.startsWith('私欲しい私の') || trimmed === '私欲しい') {
     return trimmed.includes('私の') ? 'I want my' : 'I want';
   }
   if (trimmed.includes('レゴで遊びたい')) {
     return 'I want to play lego';
   }
-  if (trimmed.includes('遊びたい')) {
+  if (trimmed === '遊びたい') {
     return 'I want to play';
   }
-  if (trimmed.includes('食べたい')) {
+  if (trimmed === '食べたい') {
     return 'I want to eat';
   }
-  if (trimmed.includes('飲みたい')) {
+  if (trimmed === '飲みたい') {
     return 'I want to drink';
   }
 
@@ -726,25 +804,25 @@ export function normalizeAacSentenceToEnglish(text: string): string {
   if (lower.startsWith('quiero jugar legos') || lower.startsWith('quiero jugar lego')) {
     return 'I want to play lego';
   }
-  if (lower.startsWith('quiero jugar')) {
+  if (lower === 'quiero jugar') {
     return 'I want to play';
   }
-  if (lower.startsWith('quiero comer')) {
+  if (lower === 'quiero comer') {
     return 'I want to eat';
   }
-  if (lower.startsWith('quiero beber') || lower.startsWith('quiero tomar')) {
+  if (lower === 'quiero beber' || lower === 'quiero tomar') {
     return 'I want to drink';
   }
-  if (lower.startsWith('necesito ayuda')) {
+  if (lower === 'necesito ayuda') {
     return 'I need help';
   }
-  if (lower.startsWith('necesito un descanso')) {
+  if (lower === 'necesito un descanso') {
     return 'I need a break';
   }
-  if (lower.startsWith('necesito')) {
+  if (lower === 'necesito') {
     return 'I need';
   }
-  if (lower.startsWith('quiero')) {
+  if (lower === 'quiero') {
     return 'I want';
   }
 

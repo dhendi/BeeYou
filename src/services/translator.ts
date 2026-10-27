@@ -137,16 +137,26 @@ export function t(text: string, targetLang?: string): string {
     }
   }
 
-  // If text was passed in a foreign language from legacy cache, first normalize to English canonical key
-  const englishKey = normalizeAacSentenceToEnglish(text);
+  // 1. Direct dictionary match for exact text or trimmed/lowercase
+  if (dict[text]) return dict[text];
 
-  if (dict[englishKey]) return dict[englishKey];
-
-  const trimmed = englishKey.trim();
+  const trimmed = text.trim();
   if (dict[trimmed]) return dict[trimmed];
 
   const lower = trimmed.toLowerCase();
   if (lowerDict[lower]) return lowerDict[lower];
+
+  // 2. If text was passed in a foreign language from legacy cache, normalize to English canonical key
+  const englishKey = normalizeAacSentenceToEnglish(text);
+  if (englishKey !== text) {
+    if (dict[englishKey]) return dict[englishKey];
+
+    const engTrimmed = englishKey.trim();
+    if (dict[engTrimmed]) return dict[engTrimmed];
+
+    const engLower = engTrimmed.toLowerCase();
+    if (lowerDict[engLower]) return lowerDict[engLower];
+  }
 
   // Handle recognized built-in dual-label AAC vocabulary (e.g. "I / Me", "My/Mine", "Hurt / Pain", "Toilet / Potty")
   // Return only the primary word so it never speaks "slash" or repeats both options.

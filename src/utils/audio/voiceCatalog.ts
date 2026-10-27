@@ -278,7 +278,7 @@ export function getBestSystemVoice(langPrefix = 'en', persona?: string): SpeechS
     const n = v.name.toLowerCase();
 
     if (isCanadianFrench) {
-      if (v.lang.toLowerCase().includes('ca') || n.includes('canada')) score += 100;
+      if (v.lang.toLowerCase().includes('ca') || n.includes('canada') || n.includes('canad')) score += 600;
     }
 
     // Persona-specific preference boost
@@ -461,6 +461,7 @@ export function findClosestSystemVoice(
         const n = `${v.name} ${v.voiceURI}`.toLowerCase();
         const l = v.lang.toLowerCase();
         if (isOffline && v.localService) s += 250;
+        if (isCanadianFrench && (l.includes('ca') || n.includes('canada') || n.includes('canad'))) s += 600;
         if (wantsChild && childHints.some((k) => n.includes(k))) s += 500;
         if (wantsFemale) {
           if (femaleHints.some((k) => n.includes(k))) s += 450;

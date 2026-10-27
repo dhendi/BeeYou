@@ -113,17 +113,32 @@ export function useAacCommunication({
     };
     setSentence((prev) => {
       const updated = [...prev, safeItem];
-      if (updated.length >= 2 && updated[0].label.trim().toUpperCase() === 'ME') {
+      if (updated.length >= 2) {
+        const firstLabel = updated[0].label.trim().toUpperCase();
         const nextWord = (updated[1].speechText || updated[1].label).trim().toLowerCase();
         const actionVerbs = [
           'go', 'look', 'see', 'watch', 'want', 'need', 'like', 'love', 'eat', 'drink',
           'play', 'feel', 'help', 'sleep', 'read', 'draw', 'tired', 'happy', 'ready', 'sick', 'hurt',
         ];
-        if (actionVerbs.includes(nextWord)) {
+        const frenchActionVerbs = [
+          'aller', 'vais', 'va', 'veux', 'voudrais', 'besoin', 'aimer', 'aime', 'manger', 'mange',
+          'boire', 'bois', 'jouer', 'joue', 'sentir', 'sens', 'aider', 'aide', 'dormir', 'dors',
+          'lire', 'lis', 'dessiner', 'dessine', 'fatigué', 'fatigue', 'content', 'heureux',
+          'triste', 'prêt', 'pret', 'malade', 'mal', 'faim', 'soif', 'peur', 'chaud', 'froid',
+          'regarder', 'regarde', 'voir', 'vois', 'attendre', 'attends', 'écouter', 'écoute',
+        ];
+        if (firstLabel === 'ME' && actionVerbs.includes(nextWord)) {
           updated[0] = {
             ...updated[0],
             label: 'I',
             speechText: 'I',
+            originalLabel: 'I',
+          };
+        } else if ((firstLabel === 'MOI' || firstLabel === 'ME') && frenchActionVerbs.includes(nextWord)) {
+          updated[0] = {
+            ...updated[0],
+            label: 'Je',
+            speechText: 'Je',
             originalLabel: 'I',
           };
         }
@@ -225,8 +240,8 @@ export function useAacCommunication({
 
   const speakSentence = async (gestureTime?: number) => {
     if (sentence.length === 0) return;
-    // If single tile with recorded voice, prioritize playing the authentic caregiver recording
-    if (sentence.length === 1 && sentence[0].audioDataUrl) {
+    // If single tile, prioritize authentic caregiver recording if present, otherwise speak directly
+    if (sentence.length === 1) {
       const singleSpoken = sentence[0].speechText || sentence[0].label;
       const canonicalSingle = sentence[0].originalLabel || sentence[0].label;
       recordSentenceSpoken(canonicalSingle, sentence[0].emoji);
@@ -235,7 +250,11 @@ export function useAacCommunication({
         lastAacSentence: singleSpoken,
         currentMood: currentMood as any,
       }).catch(() => {});
-      await playAudioUrl(sentence[0].audioDataUrl, singleSpoken);
+      if (sentence[0].audioDataUrl) {
+        await playAudioUrl(sentence[0].audioDataUrl, singleSpoken);
+      } else {
+        await speak(singleSpoken, { gestureTime });
+      }
       return;
     }
     const fullText = autocorrectAacGrammar(sentence, language);

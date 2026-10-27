@@ -263,9 +263,11 @@ export async function handleTtsRequest(req: Request, res: ExpressResponse): Prom
 
       // 4e. Instant Google TTS generation via native fetch (~180ms response time, zero rate limits, all languages)
       const lowerNorm = (normalizedLang || '').toLowerCase();
-      const normLang = lowerNorm.startsWith('fr')
-        ? 'fr'
-        : (lowerNorm.startsWith('zh') ? 'zh-CN' : lowerNorm.substring(0, 2));
+      const normLang = (lowerNorm === 'fr_ca' || lowerNorm === 'fr-ca')
+        ? 'fr-CA'
+        : (lowerNorm.startsWith('fr')
+          ? 'fr'
+          : (lowerNorm.startsWith('zh') ? 'zh-CN' : lowerNorm.substring(0, 2)));
       
       // Split text into chunks if it exceeds Google Translate TTS length limit (180 chars)
       const textChunks: string[] = [];
