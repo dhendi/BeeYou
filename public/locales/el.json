@@ -6194,5 +6194,21 @@
   "Too many incorrect attempts. Please wait": "Πολλές λανθασμένες προσπάθειες. Περιμένετε",
   "Incorrect PIN. Please try again.": "Λανθασμένο PIN. Δοκιμάστε ξανά.",
   "Terms of Service (EULA)": "Όροι Χρήσης (EULA)",
-  "Payment will be charged to your Apple ID or Google Play account at confirmation of purchase. Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period. You can manage and cancel your subscriptions in your device account settings anytime.": "Η πληρωμή θα χρεωθεί στον λογαριασμό Apple ID ή Google Play. Η συνδρομή ανανεώνεται αυτόματα εκτός εάν απενεργοποιηθεί τουλάχιστον 24 ώρες πριν από το τέλος της τρέχουσας περιόδου."
+  "Payment will be charged to your Apple ID or Google Play account at confirmation of purchase. Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period. You can manage and cancel your subscriptions in your device account settings anytime.": "Η πληρωμή θα χρεωθεί στον λογαριασμό Apple ID ή Google Play. Η συνδρομή ανανεώνεται αυτόματα εκτός εάν απενεργοποιηθεί τουλάχιστον 24 ώρες πριν από το τέλος της τρέχουσας περιόδου.",
+  "Switch Child Profile": "Αλλαγή προφίλ παιδιού",
+  "Child Profiles": "Προφίλ παιδιών",
+  "Child": "Παιδί",
+  "Switched to profile:": "Έγινε αλλαγή στο προφίλ:",
+  "Created profile:": "Το προφίλ δημιουργήθηκε:",
+  "Switch": "Αλλαγή",
+  "New Profile": "Νέο προφίλ",
+  "Child's name...": "Όνομα παιδιού...",
+  "Add Child Profile": "Προσθήκη προφίλ παιδιού",
+  "Connecting to Store...": "Σύνδεση με το κατάστημα...",
+  "Subscribe Now": "Εγγραφή τώρα",
+  "Purchase was cancelled. No charges were made.": "Η αγορά ακυρώθηκε. Δεν έγιναν χρεώσεις.",
+  "Unable to complete purchase.": "Αδυναμία ολοκλήρωσης της αγοράς.",
+  "Payment error. Please try again.": "Σφάλμα πληρωμής. Παρακαλώ δοκιμάστε ξανά.",
+  "Manage Subscriptions": "Διαχείριση συνδρομών",
+  "Manage Store Subscriptions": "Διαχείριση συνδρομών καταστήματος"
 }

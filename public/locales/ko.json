@@ -5998,5 +5998,21 @@
   "Too many incorrect attempts. Please wait": "오류 횟수가 너무 많습니다. 잠시 기다려 주세요",
   "Incorrect PIN. Please try again.": "PIN 번호가 올바르지 않습니다. 다시 시도해 주세요.",
   "Terms of Service (EULA)": "이용약관 (EULA)",
-  "Payment will be charged to your Apple ID or Google Play account at confirmation of purchase. Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period. You can manage and cancel your subscriptions in your device account settings anytime.": "구매 확정 시 Apple ID 또는 Google Play 계정으로 요금이 청구됩니다. 현재 기간 종료 최소 24시간 전에 자동 갱신을 끄지 않으면 자동으로 갱신됩니다. 기기 설정에서 언제든 구독을 관리하거나 취소할 수 있습니다."
+  "Payment will be charged to your Apple ID or Google Play account at confirmation of purchase. Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period. You can manage and cancel your subscriptions in your device account settings anytime.": "구매 확정 시 Apple ID 또는 Google Play 계정으로 요금이 청구됩니다. 현재 기간 종료 최소 24시간 전에 자동 갱신을 끄지 않으면 자동으로 갱신됩니다. 기기 설정에서 언제든 구독을 관리하거나 취소할 수 있습니다.",
+  "Switch Child Profile": "자녀 프로필 전환",
+  "Child Profiles": "자녀 프로필",
+  "Child": "자녀",
+  "Switched to profile:": "프로필 전환 완료:",
+  "Created profile:": "프로필 생성 완료:",
+  "Switch": "전환",
+  "New Profile": "새 프로필",
+  "Child's name...": "자녀 이름...",
+  "Add Child Profile": "자녀 프로필 추가",
+  "Connecting to Store...": "스토어 연결 중...",
+  "Subscribe Now": "지금 구독하기",
+  "Purchase was cancelled. No charges were made.": "구매가 취소되었습니다. 결제되지 않았습니다.",
+  "Unable to complete purchase.": "구매를 완료할 수 없습니다.",
+  "Payment error. Please try again.": "결제 오류가 발생했습니다. 다시 시도해 주세요.",
+  "Manage Subscriptions": "구독 관리",
+  "Manage Store Subscriptions": "스토어 구독 관리"
 }

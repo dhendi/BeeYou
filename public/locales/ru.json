@@ -6203,5 +6203,21 @@
   "Too many incorrect attempts. Please wait": "Слишком много неверных попыток. Подождите",
   "Incorrect PIN. Please try again.": "Неверный PIN-код. Попробуйте снова.",
   "Terms of Service (EULA)": "Условия обслуживания (EULA)",
-  "Payment will be charged to your Apple ID or Google Play account at confirmation of purchase. Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period. You can manage and cancel your subscriptions in your device account settings anytime.": "Оплата будет списана с вашей учетной записи Apple ID или Google Play. Подписка продлевается автоматически, если её не отключить как минимум за 24 часа до окончания текущего периода."
+  "Payment will be charged to your Apple ID or Google Play account at confirmation of purchase. Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period. You can manage and cancel your subscriptions in your device account settings anytime.": "Оплата будет списана с вашей учетной записи Apple ID или Google Play. Подписка продлевается автоматически, если её не отключить как минимум за 24 часа до окончания текущего периода.",
+  "Switch Child Profile": "Сменить профиль ребёнка",
+  "Child Profiles": "Профили детей",
+  "Child": "Ребёнок",
+  "Switched to profile:": "Переключено на профиль:",
+  "Created profile:": "Создан профиль:",
+  "Switch": "Сменить",
+  "New Profile": "Новый профиль",
+  "Child's name...": "Имя ребёнка...",
+  "Add Child Profile": "Добавить профиль ребёнка",
+  "Connecting to Store...": "Подключение к магазину...",
+  "Subscribe Now": "Подписаться сейчас",
+  "Purchase was cancelled. No charges were made.": "Покупка отменена. Списаний не производилось.",
+  "Unable to complete purchase.": "Не удалось завершить покупку.",
+  "Payment error. Please try again.": "Ошибка оплаты. Пожалуйста, попробуйте снова.",
+  "Manage Subscriptions": "Управление подписками",
+  "Manage Store Subscriptions": "Управление подписками в магазине"
 }

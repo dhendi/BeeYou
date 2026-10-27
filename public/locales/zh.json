@@ -6203,5 +6203,21 @@
   "Too many incorrect attempts. Please wait": "错误次数过多，请稍候",
   "Incorrect PIN. Please try again.": "PIN 码错误，请重试。",
   "Terms of Service (EULA)": "服务条款（最终用户许可协议）",
-  "Payment will be charged to your Apple ID or Google Play account at confirmation of purchase. Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period. You can manage and cancel your subscriptions in your device account settings anytime.": "确认购买后将从您的 Apple ID 或 Google Play 账户扣款。除非在当前周期结束前至少 24 小时取消，否则订阅将自动续订。您可以随时在设备的账户设置中管理或取消订阅。"
+  "Payment will be charged to your Apple ID or Google Play account at confirmation of purchase. Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period. You can manage and cancel your subscriptions in your device account settings anytime.": "确认购买后将从您的 Apple ID 或 Google Play 账户扣款。除非在当前周期结束前至少 24 小时取消，否则订阅将自动续订。您可以随时在设备的账户设置中管理或取消订阅。",
+  "Switch Child Profile": "切换孩子档案",
+  "Child Profiles": "孩子档案",
+  "Child": "孩子",
+  "Switched to profile:": "已切换至档案：",
+  "Created profile:": "已创建档案：",
+  "Switch": "切换",
+  "New Profile": "新建档案",
+  "Child's name...": "孩子姓名...",
+  "Add Child Profile": "添加孩子档案",
+  "Connecting to Store...": "正在连接应用商店...",
+  "Subscribe Now": "立即订阅",
+  "Purchase was cancelled. No charges were made.": "购买已取消。未产生任何费用。",
+  "Unable to complete purchase.": "无法完成购买。",
+  "Payment error. Please try again.": "支付失败。请重试。",
+  "Manage Subscriptions": "管理订阅",
+  "Manage Store Subscriptions": "管理应用商店订阅"
 }

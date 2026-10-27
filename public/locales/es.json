@@ -6196,5 +6196,21 @@
   "Too many incorrect attempts. Please wait": "Demasiados intentos incorrectos. Por favor espere",
   "Incorrect PIN. Please try again.": "PIN incorrecto. Por favor, intente de nuevo.",
   "Terms of Service (EULA)": "Términos de servicio (EULA)",
-  "Payment will be charged to your Apple ID or Google Play account at confirmation of purchase. Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period. You can manage and cancel your subscriptions in your device account settings anytime.": "El pago se cargará a su cuenta de Apple ID o Google Play al confirmar la compra. La suscripción se renueva automáticamente a menos que se desactive al menos 24 horas antes del final del período actual. Puede administrar y cancelar sus suscripciones en la configuración de cuenta de su dispositivo en cualquier momento."
+  "Payment will be charged to your Apple ID or Google Play account at confirmation of purchase. Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period. You can manage and cancel your subscriptions in your device account settings anytime.": "El pago se cargará a su cuenta de Apple ID o Google Play al confirmar la compra. La suscripción se renueva automáticamente a menos que se desactive al menos 24 horas antes del final del período actual. Puede administrar y cancelar sus suscripciones en la configuración de cuenta de su dispositivo en cualquier momento.",
+  "Switch Child Profile": "Cambiar perfil del niño",
+  "Child Profiles": "Perfiles infantiles",
+  "Child": "Niño",
+  "Switched to profile:": "Cambiado al perfil:",
+  "Created profile:": "Perfil creado:",
+  "Switch": "Cambiar",
+  "New Profile": "Nuevo perfil",
+  "Child's name...": "Nombre del niño...",
+  "Add Child Profile": "Añadir perfil infantil",
+  "Connecting to Store...": "Conectando con la tienda...",
+  "Subscribe Now": "Suscribirse ahora",
+  "Purchase was cancelled. No charges were made.": "La compra fue cancelada. No se realizaron cargos.",
+  "Unable to complete purchase.": "No se pudo completar la compra.",
+  "Payment error. Please try again.": "Error en el pago. Por favor, inténtalo de nuevo.",
+  "Manage Subscriptions": "Gestionar suscripciones",
+  "Manage Store Subscriptions": "Gestionar suscripciones de la tienda"
 }

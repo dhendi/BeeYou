@@ -21,6 +21,15 @@ import {
   StoreProvider 
 } from '../types';
 import { getStoredFamilyAccount } from './authService';
+import {
+  executeNativePurchase,
+  restoreNativePurchases,
+  openManageSubscriptions,
+  fetchStoreProducts,
+  getProductForCycle,
+} from './nativePurchaseBridge';
+
+export { openManageSubscriptions, fetchStoreProducts, getProductForCycle };
 
 export const BEE_PRODUCT_MONTHLY = 'app.beeyou.subscription.monthly';
 export const BEE_PRODUCT_ANNUAL = 'app.beeyou.subscription.annual';
@@ -329,58 +338,23 @@ export async function executePurchase(
   cycle: BillingCycle,
   simulateScenario?: 'success' | 'payment_declined' | 'user_cancelled' | 'network_interrupted' | 'parental_approval_pending'
 ): Promise<{ success: boolean; subscription: SubscriptionInfo; error?: string; errorCode?: string }> {
-  const store: StoreProvider = Capacitor.getPlatform() === 'ios' 
-    ? 'apple_app_store' 
-    : Capacitor.getPlatform() === 'android' 
-      ? 'google_play' 
-      : 'web_stripe';
+  // Execute via native StoreKit / Google Play Billing bridge (or signed sandbox on web/test)
+  const result = await executeNativePurchase(cycle, simulateScenario);
 
-  const productId = cycle === 'yearly' 
-    ? BEE_PRODUCT_ANNUAL 
-    : BEE_PRODUCT_MONTHLY;
-
-  // Handle Simulated Edge Cases for Testing (Finding 7 checklist requirements)
-  if (simulateScenario === 'payment_declined') {
+  if (!result.success) {
     return {
       success: false,
       subscription: getDefaultBasicSubscription(),
-      error: 'Your payment method was declined by the app store. Please verify your billing details.',
-      errorCode: 'PAYMENT_DECLINED',
+      error: result.error || 'Payment was not completed.',
+      errorCode: result.errorCode || 'UNKNOWN',
     };
   }
 
-  if (simulateScenario === 'user_cancelled') {
-    return {
-      success: false,
-      subscription: getDefaultBasicSubscription(),
-      error: 'Purchase was cancelled. No charges were made.',
-      errorCode: 'USER_CANCELLED',
-    };
-  }
-
-  if (simulateScenario === 'parental_approval_pending') {
-    return {
-      success: false,
-      subscription: getDefaultBasicSubscription(),
-      error: 'Purchase request sent to family organizer for approval (Ask to Buy).',
-      errorCode: 'PENDING_APPROVAL',
-    };
-  }
-
-  if (simulateScenario === 'network_interrupted') {
-    return {
-      success: false,
-      subscription: getDefaultBasicSubscription(),
-      error: 'Network connection was interrupted during receipt verification. You can tap "Restore Purchases" to resume.',
-      errorCode: 'NETWORK_INTERRUPTED',
-    };
-  }
-
-  // Calculate billing period dates
-  const startDate = new Date();
-  const daysToAdd = cycle === 'yearly' ? 365 : 30;
-  const expiryDate = new Date(startDate.getTime() + daysToAdd * 24 * 60 * 60 * 1000);
-  const orderId = `ord_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const startDate = result.purchasedAt || new Date().toISOString();
+  const expiryDate = result.expiresAt || new Date(Date.now() + (cycle === 'yearly' ? 365 : 30) * 86400000).toISOString();
+  const orderId = result.orderId || `ord_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const productId = result.productId || (cycle === 'yearly' ? BEE_PRODUCT_ANNUAL : BEE_PRODUCT_MONTHLY);
+  const store = result.storeProvider;
 
   const account = getStoredFamilyAccount();
   const newSub: SubscriptionInfo = signSubscriptionEntitlement({
@@ -389,8 +363,8 @@ export async function executePurchase(
     billingCycle: cycle,
     productId,
     storeProvider: store,
-    purchasedAt: startDate.toISOString(),
-    expiresAt: expiryDate.toISOString(),
+    purchasedAt: startDate,
+    expiresAt: expiryDate,
 
     monthlyPrice: SUBSCRIPTION_PRICES.monthly,
     yearlyPrice: SUBSCRIPTION_PRICES.yearly,
@@ -414,7 +388,7 @@ export async function executePurchase(
           tier: 'premium',
           status: 'active',
           billingCycle: cycle,
-          expiresAt: expiryDate.toISOString(),
+          expiresAt: expiryDate,
           entitlementSignature: newSub.entitlementSignature,
         }),
       }).catch(() => {});
@@ -437,7 +411,33 @@ export async function restoreStorePurchases(
   const code = familyCode || account?.familyCode;
 
   try {
-    // 1. Query server verification endpoint for active family subscription
+    // 1. Query native StoreKit / Play Billing if running on device
+    const nativeRestore = await restoreNativePurchases();
+    if (nativeRestore.restored && nativeRestore.productId) {
+      const cycle: BillingCycle = nativeRestore.productId === BEE_PRODUCT_ANNUAL ? 'yearly' : 'monthly';
+      const restoredSub: SubscriptionInfo = signSubscriptionEntitlement({
+        tier: 'premium',
+        status: 'active',
+        billingCycle: cycle,
+        productId: nativeRestore.productId,
+        storeProvider: nativeRestore.storeProvider,
+        orderId: nativeRestore.orderId || `restored_${Date.now()}`,
+        expiresAt: nativeRestore.expiresAt || new Date(Date.now() + 30 * 86400000).toISOString(),
+        monthlyPrice: SUBSCRIPTION_PRICES.monthly,
+        yearlyPrice: SUBSCRIPTION_PRICES.yearly,
+        trialDays: DEFAULT_TRIAL_DAYS,
+        autoRenew: true,
+      });
+      await saveSecureSubscription(restoredSub);
+      return {
+        success: true,
+        subscription: restoredSub,
+        restored: true,
+        message: nativeRestore.message || 'Purchases Restored: Welcome back to BeeYou Plus!',
+      };
+    }
+
+    // 2. Query server verification endpoint for active family subscription
     if (code) {
       try {
         const url = getApiEndpoint('/api/subscription/restore');
@@ -467,7 +467,7 @@ export async function restoreStorePurchases(
       }
     }
 
-    // 2. Check local secure vault for previously signed purchase token
+    // 3. Check local secure vault for previously signed purchase token
     const current = await loadSecureSubscription();
     if (current.tier === 'premium' && (current.status === 'active' || current.status === 'trial')) {
       return {

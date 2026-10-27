@@ -7,7 +7,7 @@ import {
   getStoredEmailVerificationStatus, 
   checkEmailVerificationStatus 
 } from '../../services/authService';
-import { SUBSCRIPTION_PRICES } from '../../services/subscriptionService';
+import { SUBSCRIPTION_PRICES, openManageSubscriptions } from '../../services/subscriptionService';
 
 interface CaregiverSubscriptionTabProps {
   showNotification: (msg: string) => void;
@@ -414,22 +414,16 @@ export const CaregiverSubscriptionTab: React.FC<CaregiverSubscriptionTabProps> =
           • <strong>Cancellation & Management:</strong> You can manage or cancel your subscription at any time in your device settings. Any unused portion of a free trial period is forfeited upon subscription purchase.
         </p>
         <div className="flex flex-wrap items-center gap-4 pt-1 font-bold text-amber-800 dark:text-amber-400">
-          <a 
-            href="https://apps.apple.com/account/subscriptions" 
-            target="_blank" 
-            rel="noopener noreferrer" 
-            className="hover:underline flex items-center gap-1"
+          <button 
+            type="button"
+            onClick={() => {
+              playChime('tap');
+              openManageSubscriptions();
+            }}
+            className="hover:underline flex items-center gap-1 cursor-pointer"
           >
-            <span>Manage Apple Subscriptions ↗</span>
-          </a>
-          <a 
-            href="https://play.google.com/store/account/subscriptions" 
-            target="_blank" 
-            rel="noopener noreferrer" 
-            className="hover:underline flex items-center gap-1"
-          >
-            <span>Manage Google Play Subscriptions ↗</span>
-          </a>
+            <span>{t('Manage Store Subscriptions')} ↗</span>
+          </button>
           <button 
             type="button" 
             onClick={handleRestore}

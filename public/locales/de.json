@@ -6194,5 +6194,21 @@
   "Too many incorrect attempts. Please wait": "Zu viele Fehlversuche. Bitte warten Sie",
   "Incorrect PIN. Please try again.": "Falsche PIN. Bitte erneut versuchen.",
   "Terms of Service (EULA)": "Nutzungsbedingungen (EULA)",
-  "Payment will be charged to your Apple ID or Google Play account at confirmation of purchase. Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period. You can manage and cancel your subscriptions in your device account settings anytime.": "Die Zahlung wird bei Kaufbestätigung über Ihr Apple-ID- oder Google-Play-Konto abgerechnet. Das Abonnement verlängert sich automatisch, sofern es nicht mindestens 24 Stunden vor Ende des laufenden Zeitraums gekündigt wird."
+  "Payment will be charged to your Apple ID or Google Play account at confirmation of purchase. Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period. You can manage and cancel your subscriptions in your device account settings anytime.": "Die Zahlung wird bei Kaufbestätigung über Ihr Apple-ID- oder Google-Play-Konto abgerechnet. Das Abonnement verlängert sich automatisch, sofern es nicht mindestens 24 Stunden vor Ende des laufenden Zeitraums gekündigt wird.",
+  "Switch Child Profile": "Kinderprofil wechseln",
+  "Child Profiles": "Kinderprofile",
+  "Child": "Kind",
+  "Switched to profile:": "Gewechselt zu Profil:",
+  "Created profile:": "Profil erstellt:",
+  "Switch": "Wechseln",
+  "New Profile": "Neues Profil",
+  "Child's name...": "Name des Kindes...",
+  "Add Child Profile": "Kinderprofil hinzufügen",
+  "Connecting to Store...": "Verbindung zum Store wird hergestellt...",
+  "Subscribe Now": "Jetzt abonnieren",
+  "Purchase was cancelled. No charges were made.": "Kauf wurde abgebrochen. Es wurden keine Gebühren erhoben.",
+  "Unable to complete purchase.": "Kauf konnte nicht abgeschlossen werden.",
+  "Payment error. Please try again.": "Zahlungsfehler. Bitte versuchen Sie es erneut.",
+  "Manage Subscriptions": "Abonnements verwalten",
+  "Manage Store Subscriptions": "Store-Abonnements verwalten"
 }

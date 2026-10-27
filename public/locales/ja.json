@@ -5991,5 +5991,21 @@
   "Too many incorrect attempts. Please wait": "間違えが多すぎます。しばらくお待ちください",
   "Incorrect PIN. Please try again.": "暗証番号が違います。もう一度お試しください。",
   "Terms of Service (EULA)": "利用規約（EULA）",
-  "Payment will be charged to your Apple ID or Google Play account at confirmation of purchase. Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period. You can manage and cancel your subscriptions in your device account settings anytime.": "ご購入確定時にApple IDまたはGoogle Playアカウントに請求されます。現在の期間終了の24時間前までに自動更新を解除しない限り自動で更新されます。設定からいつでも解約できます。"
+  "Payment will be charged to your Apple ID or Google Play account at confirmation of purchase. Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period. You can manage and cancel your subscriptions in your device account settings anytime.": "ご購入確定時にApple IDまたはGoogle Playアカウントに請求されます。現在の期間終了の24時間前までに自動更新を解除しない限り自動で更新されます。設定からいつでも解約できます。",
+  "Switch Child Profile": "お子様のプロファイル切り替え",
+  "Child Profiles": "お子様のプロファイル",
+  "Child": "お子様",
+  "Switched to profile:": "プロファイルを切り替えました：",
+  "Created profile:": "プロファイルを作成しました：",
+  "Switch": "切り替え",
+  "New Profile": "新しいプロファイル",
+  "Child's name...": "お子様のお名前...",
+  "Add Child Profile": "プロファイルを追加",
+  "Connecting to Store...": "ストアに接続中...",
+  "Subscribe Now": "今すぐ登録",
+  "Purchase was cancelled. No charges were made.": "購入がキャンセルされました。料金は発生していません。",
+  "Unable to complete purchase.": "購入を完了できませんでした。",
+  "Payment error. Please try again.": "支払いエラーが発生しました。もう一度お試しください。",
+  "Manage Subscriptions": "サブスクリプションの管理",
+  "Manage Store Subscriptions": "ストアの定期購入を管理"
 }

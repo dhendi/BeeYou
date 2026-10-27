@@ -16,9 +16,14 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { BillingCycle } from '../types';
-import { SUBSCRIPTION_PRICES } from '../services/subscriptionService';
+import { 
+  SUBSCRIPTION_PRICES,
+  openManageSubscriptions,
+  fetchStoreProducts,
+} from '../services/subscriptionService';
 import { t } from '../services/translator';
 import { playChime } from '../utils/audio';
+import { triggerHaptic } from '../services/haptics';
 import { LegalModal } from './LegalModals';
 
 export interface PaywallModalProps {
@@ -35,6 +40,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
   const {
     subscription,
     startFreeTrial,
+    purchaseSubscription,
     restorePurchases,
     isRestoring,
     setBillingCycle,
@@ -46,14 +52,38 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
   );
   const [restoreFeedback, setRestoreFeedback] = useState<string | null>(null);
   const [legalModalTab, setLegalModalTab] = useState<'privacy' | 'terms' | null>(null);
+  const [isPurchasing, setIsPurchasing] = useState(false);
 
   if (!isOpen) return null;
 
-  const handleStartTrial = () => {
-    setBillingCycle(selectedCycle);
-    startFreeTrial(selectedCycle);
-    playChime('star');
-    onClose();
+  const handleStartTrial = async () => {
+    setIsPurchasing(true);
+    setRestoreFeedback(null);
+    playChime('tap');
+    triggerHaptic('selection');
+
+    try {
+      setBillingCycle(selectedCycle);
+      const result = await purchaseSubscription(selectedCycle);
+      if (result.success) {
+        playChime('star');
+        triggerHaptic('success');
+        onClose();
+      } else {
+        if (result.errorCode === 'USER_CANCELLED') {
+          setRestoreFeedback(t('Purchase was cancelled. No charges were made.'));
+        } else {
+          setRestoreFeedback(result.error || t('Unable to complete purchase.'));
+        }
+        playChime('alert');
+        triggerHaptic('warning');
+      }
+    } catch (err: any) {
+      setRestoreFeedback(err?.message || t('Payment error. Please try again.'));
+      playChime('alert');
+    } finally {
+      setIsPurchasing(false);
+    }
   };
 
   const handleContinueFree = () => {
@@ -64,9 +94,11 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
 
   const handleRestore = async () => {
     playChime('tap');
+    triggerHaptic('selection');
     const result = await restorePurchases();
     if (result.restored) {
       playChime('complete');
+      triggerHaptic('success');
       setRestoreFeedback(t('Purchases restored successfully!'));
       setTimeout(() => {
         onClose();
@@ -302,22 +334,44 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
             <button
               type="button"
               onClick={handleStartTrial}
-              className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer active:scale-95 transition"
+              disabled={isPurchasing}
+              className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer active:scale-95 transition"
             >
-              <span>{t('Start 15-Day Free Trial ($0 Today)')}</span>
+              <span>
+                {isPurchasing 
+                  ? t('Connecting to Store...') 
+                  : (subscription.status === 'expired' || subscription.status === 'cancelled'
+                      ? t('Subscribe Now')
+                      : t('Start 15-Day Free Trial ($0 Today)')
+                    )
+                }
+              </span>
               <ArrowRight className="w-4 h-4 stroke-[2.5]" />
             </button>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-200 dark:border-slate-800">
-            <button
-              type="button"
-              onClick={handleRestore}
-              disabled={isRestoring}
-              className="hover:text-slate-800 dark:hover:text-slate-200 font-bold underline cursor-pointer"
-            >
-              {isRestoring ? t('Restoring purchases...') : t('Restore Purchases')}
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={handleRestore}
+                disabled={isRestoring || isPurchasing}
+                className="hover:text-slate-800 dark:hover:text-slate-200 font-bold underline cursor-pointer disabled:opacity-50"
+              >
+                {isRestoring ? t('Restoring purchases...') : t('Restore Purchases')}
+              </button>
+              <span>•</span>
+              <button
+                type="button"
+                onClick={() => {
+                  playChime('tap');
+                  openManageSubscriptions();
+                }}
+                className="hover:text-slate-800 dark:hover:text-slate-200 font-bold underline cursor-pointer"
+              >
+                {t('Manage Subscriptions')}
+              </button>
+            </div>
             <div className="flex items-center gap-3">
               <button
                 type="button"

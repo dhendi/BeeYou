@@ -6187,5 +6187,21 @@
   "Too many incorrect attempts. Please wait": "Trop de tentatives incorrectes. Veuillez patienter",
   "Incorrect PIN. Please try again.": "Code PIN incorrect. Veuillez réessayer.",
   "Terms of Service (EULA)": "Conditions d'utilisation (CLUF)",
-  "Payment will be charged to your Apple ID or Google Play account at confirmation of purchase. Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period. You can manage and cancel your subscriptions in your device account settings anytime.": "Le paiement sera débité de votre compte Apple ID ou Google Play lors de la confirmation. L’abonnement se renouvelle automatiquement sauf annulation au moins 24 heures avant la fin de la période en cours. Vous pouvez gérer et annuler vos abonnements dans les réglages de votre appareil."
+  "Payment will be charged to your Apple ID or Google Play account at confirmation of purchase. Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period. You can manage and cancel your subscriptions in your device account settings anytime.": "Le paiement sera débité de votre compte Apple ID ou Google Play lors de la confirmation. L’abonnement se renouvelle automatiquement sauf annulation au moins 24 heures avant la fin de la période en cours. Vous pouvez gérer et annuler vos abonnements dans les réglages de votre appareil.",
+  "Switch Child Profile": "Changer de profil enfant",
+  "Child Profiles": "Profils d'enfants",
+  "Child": "Enfant",
+  "Switched to profile:": "Passé au profil :",
+  "Created profile:": "Profil créé :",
+  "Switch": "Changer",
+  "New Profile": "Nouveau profil",
+  "Child's name...": "Nom de l'enfant...",
+  "Add Child Profile": "Ajouter un profil enfant",
+  "Connecting to Store...": "Connexion à la boutique...",
+  "Subscribe Now": "S'abonner maintenant",
+  "Purchase was cancelled. No charges were made.": "L'achat a été annulé. Aucun débit effectué.",
+  "Unable to complete purchase.": "Impossible de finaliser l'achat.",
+  "Payment error. Please try again.": "Erreur de paiement. Veuillez réessayer.",
+  "Manage Subscriptions": "Gérer les abonnements",
+  "Manage Store Subscriptions": "Gérer les abonnements du Store"
 }

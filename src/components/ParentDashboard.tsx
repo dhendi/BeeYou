@@ -51,6 +51,7 @@ import { CaregiverSubscriptionTab } from './caregiver/CaregiverSubscriptionTab';
 import { CaregiverResourcesTab } from './caregiver/CaregiverResourcesTab';
 import { CaregiverVoiceStudioTab } from './caregiver/CaregiverVoiceStudioTab';
 import { CaregiverIncomingAlertModal } from './caregiver/CaregiverIncomingAlertModal';
+import { CaregiverHeaderProfileSwitcher } from './caregiver/CaregiverHeaderProfileSwitcher';
 
 // Shared Components
 import { FamilyAuthModal } from './FamilyAuthModal';
@@ -511,16 +512,14 @@ export const ParentDashboard: React.FC = () => {
               <span className="xl:hidden">{t('Back')}</span>
             </button>
 
-            <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
+            <div className="flex items-center gap-1.5 min-w-0">
               <h1 className="text-sm sm:text-base font-black tracking-tight text-slate-900 truncate">
                 {t('Caregiver Hub')}
               </h1>
-              {childProfile.name?.trim() && (
-                <span className="text-xs text-slate-500 font-medium truncate hidden md:inline">
-                  • {childProfile.name.trim()}
-                </span>
-              )}
             </div>
+
+            {/* Header Child Profile Switcher */}
+            <CaregiverHeaderProfileSwitcher onShowNotification={showNotification} />
           </div>
 
           {plansChanged.active && (

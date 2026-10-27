@@ -6203,5 +6203,21 @@
   "Too many incorrect attempts. Please wait": "Đã nhập sai quá nhiều lần. Vui lòng chờ",
   "Incorrect PIN. Please try again.": "Mã PIN không đúng. Vui lòng thử lại.",
   "Terms of Service (EULA)": "Điều khoản dịch vụ (EULA)",
-  "Payment will be charged to your Apple ID or Google Play account at confirmation of purchase. Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period. You can manage and cancel your subscriptions in your device account settings anytime.": "Thanh toán sẽ được tính vào tài khoản Apple ID hoặc Google Play của bạn khi xác nhận mua. Gói sẽ tự động gia hạn trừ khi hủy trước ít nhất 24 giờ."
+  "Payment will be charged to your Apple ID or Google Play account at confirmation of purchase. Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period. You can manage and cancel your subscriptions in your device account settings anytime.": "Thanh toán sẽ được tính vào tài khoản Apple ID hoặc Google Play của bạn khi xác nhận mua. Gói sẽ tự động gia hạn trừ khi hủy trước ít nhất 24 giờ.",
+  "Switch Child Profile": "Chuyển hồ sơ trẻ",
+  "Child Profiles": "Hồ sơ của trẻ",
+  "Child": "Trẻ",
+  "Switched to profile:": "Đã chuyển sang hồ sơ:",
+  "Created profile:": "Đã tạo hồ sơ:",
+  "Switch": "Chuyển",
+  "New Profile": "Hồ sơ mới",
+  "Child's name...": "Tên của trẻ...",
+  "Add Child Profile": "Thêm hồ sơ trẻ",
+  "Connecting to Store...": "Đang kết nối đến cửa hàng...",
+  "Subscribe Now": "Đăng ký ngay",
+  "Purchase was cancelled. No charges were made.": "Giao dịch mua đã bị hủy. Bạn chưa bị tính phí.",
+  "Unable to complete purchase.": "Không thể hoàn tất giao dịch mua.",
+  "Payment error. Please try again.": "Lỗi thanh toán. Vui lòng thử lại.",
+  "Manage Subscriptions": "Quản lý gói đăng ký",
+  "Manage Store Subscriptions": "Quản lý gói đăng ký trên cửa hàng"
 }
