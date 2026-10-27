@@ -2,6 +2,7 @@
 MIT License
 Copyright (c) 2017 Pavel Dobryakov
 Adapted for Lumina Sensory App
+Full WebGL Navier-Stokes Fluid Dynamics with Volumetric Sunrays, Multi-scale Bloom, and Normal Shading
 */
 
 export interface ColorRGB {
@@ -17,7 +18,17 @@ export interface FluidEngineOptions {
 
 export interface FluidEngineInstance {
   splatRandom: (amount?: number) => void;
-  setPalette: (colors: ColorRGB[]) => void;
+  clear: () => void;
+  setPalette: (colors: ColorRGB[] | null) => void;
+  setShading: (enabled: boolean) => void;
+  setBloom: (enabled: boolean) => void;
+  setSunrays: (enabled: boolean) => void;
+  setSunraysWeight: (weight: number) => void;
+  setBloomIntensity: (intensity: number) => void;
+  setVorticity: (curl: number) => void;
+  setSplatRadius: (radius: number) => void;
+  setDensityDissipation: (val: number) => void;
+  setVelocityDissipation: (val: number) => void;
   resize: () => void;
   destroy: () => void;
 }
@@ -28,35 +39,40 @@ export function createFluidSimulation(
 ): FluidEngineInstance {
   let isDestroyed = false;
 
-  let config = {
+  const config = {
     SIM_RESOLUTION: 128,
     DYE_RESOLUTION: 1024,
-    DENSITY_DISSIPATION: 0.98,
-    VELOCITY_DISSIPATION: 0.98,
+    DENSITY_DISSIPATION: 1.0,
+    VELOCITY_DISSIPATION: 0.2,
     PRESSURE: 0.8,
     PRESSURE_ITERATIONS: 20,
-    CURL: 32,
-    SPLAT_RADIUS: 0.28,
+    CURL: 30,
+    SPLAT_RADIUS: 0.25,
     SPLAT_FORCE: 6000,
     SHADING: true,
+    COLORFUL: true,
     COLOR_UPDATE_SPEED: 10,
     PAUSED: false,
-    BACK_COLOR: { r: 0.04, g: 0.04, b: 0.08 },
+    BACK_COLOR: { r: 0.0, g: 0.0, b: 0.0 },
     TRANSPARENT: false,
     BLOOM: true,
     BLOOM_ITERATIONS: 8,
     BLOOM_RESOLUTION: 256,
     BLOOM_INTENSITY: 0.8,
-    BLOOM_THRESHOLD: 0.5,
+    BLOOM_THRESHOLD: 0.6,
     BLOOM_SOFT_KNEE: 0.7,
+    SUNRAYS: true,
+    SUNRAYS_RESOLUTION: 196,
+    SUNRAYS_WEIGHT: 1.0,
   };
 
-  const isMobile = () => /Mobi|Android/i.test(navigator.userAgent);
+  const isMobile = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
 
   if (isMobile()) {
     config.DYE_RESOLUTION = 512;
     config.SIM_RESOLUTION = 64;
     config.BLOOM_ITERATIONS = 4;
+    config.SUNRAYS_RESOLUTION = 128;
   }
 
   // Pointer prototype
@@ -70,10 +86,10 @@ export function createFluidSimulation(
     deltaY = 0;
     down = false;
     moved = false;
-    color: ColorRGB = { r: 1.0, g: 0.2, b: 0.8 };
+    color: ColorRGB = { r: 0.15, g: 0.05, b: 0.15 };
   }
 
-  let pointers: Pointer[] = [];
+  const pointers: Pointer[] = [];
   pointers.push(new Pointer());
 
   // Helper HSV to RGB
@@ -97,33 +113,62 @@ export function createFluidSimulation(
 
   let activePalette: ColorRGB[] | null = options?.palette || null;
   let paletteIndex = 0;
+  let colorCycleH = Math.random();
 
   function generateColor(): ColorRGB {
     if (activePalette && activePalette.length > 0) {
-      const c = activePalette[paletteIndex % activePalette.length];
+      const base = activePalette[paletteIndex % activePalette.length];
       paletteIndex++;
-      return { r: c.r * 0.18, g: c.g * 0.18, b: c.b * 0.18 };
+      const jitter = (Math.random() - 0.5) * 0.08;
+      return {
+        r: Math.max(0.02, Math.min(1.0, base.r + jitter)) * 0.15,
+        g: Math.max(0.02, Math.min(1.0, base.g + jitter)) * 0.15,
+        b: Math.max(0.02, Math.min(1.0, base.b + jitter)) * 0.15,
+      };
     }
-    const c = HSVtoRGB(Math.random(), 1.0, 1.0);
-    c.r *= 0.16;
-    c.g *= 0.16;
-    c.b *= 0.16;
+    colorCycleH = (colorCycleH + 0.06) % 1.0;
+    const c = HSVtoRGB(colorCycleH, 1.0, 1.0);
+    c.r *= 0.15;
+    c.g *= 0.15;
+    c.b *= 0.15;
     return c;
   }
 
-  // WebGL Context
-  const params = { alpha: true, depth: false, stencil: false, antialias: false, preserveDrawingBuffer: false };
-  let gl = canvas.getContext('webgl2', params) as WebGL2RenderingContext | null;
+  let colorUpdateTimer = 0.0;
+  function updateColors(dt: number) {
+    if (!config.COLORFUL) return;
+    colorUpdateTimer += dt * config.COLOR_UPDATE_SPEED;
+    if (colorUpdateTimer >= 1.0) {
+      colorUpdateTimer = colorUpdateTimer % 1.0;
+      pointers.forEach((p) => {
+        p.color = generateColor();
+      });
+    }
+  }
+
+  // WebGL Context setup
+  const glParams = { alpha: true, depth: false, stencil: false, antialias: false, preserveDrawingBuffer: false };
+  let gl = canvas.getContext('webgl2', glParams) as WebGL2RenderingContext | null;
   const isWebGL2 = !!gl;
   if (!isWebGL2) {
-    gl = (canvas.getContext('webgl', params) || canvas.getContext('experimental-webgl', params)) as any;
+    gl = (canvas.getContext('webgl', glParams) || canvas.getContext('experimental-webgl', glParams)) as any;
   }
 
   if (!gl) {
     console.warn('WebGL not supported for fluid simulation');
     return {
       splatRandom: () => {},
+      clear: () => {},
       setPalette: () => {},
+      setShading: () => {},
+      setBloom: () => {},
+      setSunrays: () => {},
+      setSunraysWeight: () => {},
+      setBloomIntensity: () => {},
+      setVorticity: () => {},
+      setSplatRadius: () => {},
+      setDensityDissipation: () => {},
+      setVelocityDissipation: () => {},
       resize: () => {},
       destroy: () => {},
     };
@@ -141,7 +186,11 @@ export function createFluidSimulation(
 
   gl.clearColor(0.0, 0.0, 0.0, 1.0);
 
-  const halfFloatTexType = isWebGL2 ? (gl as any).HALF_FLOAT : halfFloat ? halfFloat.HALF_FLOAT_OES : gl.UNSIGNED_BYTE;
+  const halfFloatTexType = isWebGL2
+    ? (gl as any).HALF_FLOAT
+    : halfFloat
+    ? halfFloat.HALF_FLOAT_OES
+    : gl.UNSIGNED_BYTE;
 
   function supportRenderTextureFormat(glCtx: any, internalFormat: any, format: any, type: any) {
     const texture = glCtx.createTexture();
@@ -177,11 +226,17 @@ export function createFluidSimulation(
   let formatR: any;
 
   if (isWebGL2) {
-    formatRGBA = getSupportedFormat(gl, (gl as any).RGBA16F, gl.RGBA, halfFloatTexType) || { internalFormat: gl.RGBA, format: gl.RGBA };
+    formatRGBA = getSupportedFormat(gl, (gl as any).RGBA16F, gl.RGBA, halfFloatTexType) || {
+      internalFormat: gl.RGBA,
+      format: gl.RGBA,
+    };
     formatRG = getSupportedFormat(gl, (gl as any).RG16F, (gl as any).RG, halfFloatTexType) || formatRGBA;
     formatR = getSupportedFormat(gl, (gl as any).R16F, (gl as any).RED, halfFloatTexType) || formatRGBA;
   } else {
-    formatRGBA = getSupportedFormat(gl, gl.RGBA, gl.RGBA, halfFloatTexType) || { internalFormat: gl.RGBA, format: gl.RGBA };
+    formatRGBA = getSupportedFormat(gl, gl.RGBA, gl.RGBA, halfFloatTexType) || {
+      internalFormat: gl.RGBA,
+      format: gl.RGBA,
+    };
     formatRG = formatRGBA;
     formatR = formatRGBA;
   }
@@ -198,10 +253,11 @@ export function createFluidSimulation(
     config.DYE_RESOLUTION = 512;
     config.SHADING = false;
     config.BLOOM = false;
+    config.SUNRAYS = false;
   }
 
   function compileShader(type: number, source: string, keywords?: string[]) {
-    if (keywords) {
+    if (keywords && keywords.length > 0) {
       let keywordsString = '';
       keywords.forEach((keyword) => {
         keywordsString += '#define ' + keyword + '\n';
@@ -280,8 +336,10 @@ export function createFluidSimulation(
     }
   }
 
-  // Shaders
-  const baseVertexShader = compileShader(gl.VERTEX_SHADER, `
+  // Core Vertex Shaders
+  const baseVertexShader = compileShader(
+    gl.VERTEX_SHADER,
+    `
     precision highp float;
     attribute vec2 aPosition;
     varying vec2 vUv;
@@ -298,9 +356,12 @@ export function createFluidSimulation(
       vB = vUv - vec2(0.0, texelSize.y);
       gl_Position = vec4(aPosition, 0.0, 1.0);
     }
-  `);
+  `
+  );
 
-  const blurVertexShader = compileShader(gl.VERTEX_SHADER, `
+  const blurVertexShader = compileShader(
+    gl.VERTEX_SHADER,
+    `
     precision highp float;
     attribute vec2 aPosition;
     varying vec2 vUv;
@@ -314,9 +375,12 @@ export function createFluidSimulation(
       vR = vUv + texelSize * offset;
       gl_Position = vec4(aPosition, 0.0, 1.0);
     }
-  `);
+  `
+  );
 
-  const blurShader = compileShader(gl.FRAGMENT_SHADER, `
+  const blurShader = compileShader(
+    gl.FRAGMENT_SHADER,
+    `
     precision mediump float;
     varying vec2 vUv;
     varying vec2 vL;
@@ -328,18 +392,24 @@ export function createFluidSimulation(
       sum += texture2D(uTexture, vR) * 0.35294117;
       gl_FragColor = sum;
     }
-  `);
+  `
+  );
 
-  const copyShader = compileShader(gl.FRAGMENT_SHADER, `
+  const copyShader = compileShader(
+    gl.FRAGMENT_SHADER,
+    `
     precision mediump float;
     varying vec2 vUv;
     uniform sampler2D uTexture;
     void main () {
       gl_FragColor = texture2D(uTexture, vUv);
     }
-  `);
+  `
+  );
 
-  const clearShader = compileShader(gl.FRAGMENT_SHADER, `
+  const clearShader = compileShader(
+    gl.FRAGMENT_SHADER,
+    `
     precision mediump float;
     varying vec2 vUv;
     uniform sampler2D uTexture;
@@ -347,18 +417,25 @@ export function createFluidSimulation(
     void main () {
       gl_FragColor = value * texture2D(uTexture, vUv);
     }
-  `);
+  `
+  );
 
-  const colorShader = compileShader(gl.FRAGMENT_SHADER, `
+  const colorShader = compileShader(
+    gl.FRAGMENT_SHADER,
+    `
     precision mediump float;
     uniform vec4 color;
     void main () {
       gl_FragColor = color;
     }
-  `);
+  `
+  );
 
-  const splatShader = compileShader(gl.FRAGMENT_SHADER, `
+  const splatShader = compileShader(
+    gl.FRAGMENT_SHADER,
+    `
     precision highp float;
+    precision highp sampler2D;
     varying vec2 vUv;
     uniform sampler2D uTarget;
     uniform float aspectRatio;
@@ -372,47 +449,87 @@ export function createFluidSimulation(
       vec3 base = texture2D(uTarget, vUv).xyz;
       gl_FragColor = vec4(base + splat, 1.0);
     }
-  `);
+  `
+  );
 
-  const advectionShader = compileShader(gl.FRAGMENT_SHADER, `
+  const advectionShader = compileShader(
+    gl.FRAGMENT_SHADER,
+    `
     precision highp float;
+    precision highp sampler2D;
     varying vec2 vUv;
     uniform sampler2D uVelocity;
     uniform sampler2D uSource;
     uniform vec2 texelSize;
+    uniform vec2 dyeTexelSize;
     uniform float dt;
     uniform float dissipation;
-    void main () {
-      vec2 coord = vUv - dt * texture2D(uVelocity, vUv).xy * texelSize;
-      gl_FragColor = dissipation * texture2D(uSource, coord);
-      gl_FragColor.a = 1.0;
-    }
-  `);
 
-  const divergenceShader = compileShader(gl.FRAGMENT_SHADER, `
+    vec4 bilerp (sampler2D sam, vec2 uv, vec2 tsize) {
+      vec2 st = uv / tsize - 0.5;
+      vec2 iuv = floor(st);
+      vec2 fuv = fract(st);
+      vec4 a = texture2D(sam, (iuv + vec2(0.5, 0.5)) * tsize);
+      vec4 b = texture2D(sam, (iuv + vec2(1.5, 0.5)) * tsize);
+      vec4 c = texture2D(sam, (iuv + vec2(0.5, 1.5)) * tsize);
+      vec4 d = texture2D(sam, (iuv + vec2(1.5, 1.5)) * tsize);
+      return mix(mix(a, b, fuv.x), mix(c, d, fuv.x), fuv.y);
+    }
+
+    void main () {
+    #ifdef MANUAL_FILTERING
+      vec2 coord = vUv - dt * bilerp(uVelocity, vUv, texelSize).xy * texelSize;
+      vec4 result = bilerp(uSource, coord, dyeTexelSize);
+    #else
+      vec2 coord = vUv - dt * texture2D(uVelocity, vUv).xy * texelSize;
+      vec4 result = texture2D(uSource, coord);
+    #endif
+      float decay = 1.0 + dissipation * dt;
+      gl_FragColor = result / decay;
+    }
+  `,
+    ext.supportLinearFiltering ? undefined : ['MANUAL_FILTERING']
+  );
+
+  const divergenceShader = compileShader(
+    gl.FRAGMENT_SHADER,
+    `
     precision mediump float;
-    varying vec2 vL;
-    varying vec2 vR;
-    varying vec2 vT;
-    varying vec2 vB;
+    precision mediump sampler2D;
+    varying highp vec2 vUv;
+    varying highp vec2 vL;
+    varying highp vec2 vR;
+    varying highp vec2 vT;
+    varying highp vec2 vB;
     uniform sampler2D uVelocity;
     void main () {
       float L = texture2D(uVelocity, vL).x;
       float R = texture2D(uVelocity, vR).x;
       float T = texture2D(uVelocity, vT).y;
       float B = texture2D(uVelocity, vB).y;
-      vec2 C = texture2D(uVelocity, vL).xy;
+
+      vec2 C = texture2D(uVelocity, vUv).xy;
+      if (vL.x < 0.0) { L = -C.x; }
+      if (vR.x > 1.0) { R = -C.x; }
+      if (vT.y > 1.0) { T = -C.y; }
+      if (vB.y < 0.0) { B = -C.y; }
+
       float div = 0.5 * (R - L + T - B);
       gl_FragColor = vec4(div, 0.0, 0.0, 1.0);
     }
-  `);
+  `
+  );
 
-  const curlShader = compileShader(gl.FRAGMENT_SHADER, `
+  const curlShader = compileShader(
+    gl.FRAGMENT_SHADER,
+    `
     precision mediump float;
-    varying vec2 vL;
-    varying vec2 vR;
-    varying vec2 vT;
-    varying vec2 vB;
+    precision mediump sampler2D;
+    varying highp vec2 vUv;
+    varying highp vec2 vL;
+    varying highp vec2 vR;
+    varying highp vec2 vT;
+    varying highp vec2 vB;
     uniform sampler2D uVelocity;
     void main () {
       float L = texture2D(uVelocity, vL).y;
@@ -422,10 +539,14 @@ export function createFluidSimulation(
       float vorticity = R - L - T + B;
       gl_FragColor = vec4(0.5 * vorticity, 0.0, 0.0, 1.0);
     }
-  `);
+  `
+  );
 
-  const vorticityShader = compileShader(gl.FRAGMENT_SHADER, `
+  const vorticityShader = compileShader(
+    gl.FRAGMENT_SHADER,
+    `
     precision highp float;
+    precision highp sampler2D;
     varying vec2 vUv;
     varying vec2 vL;
     varying vec2 vR;
@@ -448,10 +569,14 @@ export function createFluidSimulation(
       vec2 vel = texture2D(uVelocity, vUv).xy;
       gl_FragColor = vec4(vel + force * dt, 0.0, 1.0);
     }
-  `);
+  `
+  );
 
-  const pressureShader = compileShader(gl.FRAGMENT_SHADER, `
+  const pressureShader = compileShader(
+    gl.FRAGMENT_SHADER,
+    `
     precision mediump float;
+    precision mediump sampler2D;
     varying vec2 vUv;
     varying vec2 vL;
     varying vec2 vR;
@@ -468,10 +593,14 @@ export function createFluidSimulation(
       float pressure = (L + R + T + B - divergence) * 0.25;
       gl_FragColor = vec4(pressure, 0.0, 0.0, 1.0);
     }
-  `);
+  `
+  );
 
-  const gradientSubtractShader = compileShader(gl.FRAGMENT_SHADER, `
+  const gradientSubtractShader = compileShader(
+    gl.FRAGMENT_SHADER,
+    `
     precision mediump float;
+    precision mediump sampler2D;
     varying vec2 vUv;
     varying vec2 vL;
     varying vec2 vR;
@@ -488,11 +617,15 @@ export function createFluidSimulation(
       velocity.xy -= vec2(R - L, T - B);
       gl_FragColor = vec4(velocity, 0.0, 1.0);
     }
-  `);
+  `
+  );
 
-  // Bloom Shaders
-  const bloomPrefilterShader = compileShader(gl.FRAGMENT_SHADER, `
+  // Multi-Scale Bloom Shaders
+  const bloomPrefilterShader = compileShader(
+    gl.FRAGMENT_SHADER,
+    `
     precision mediump float;
+    precision mediump sampler2D;
     varying vec2 vUv;
     uniform sampler2D uTexture;
     uniform vec3 curve;
@@ -505,36 +638,111 @@ export function createFluidSimulation(
       c *= max(rq, br - threshold) / max(br, 0.0001);
       gl_FragColor = vec4(c, 0.0);
     }
-  `);
+  `
+  );
 
-  const bloomBlurShader = compileShader(gl.FRAGMENT_SHADER, `
+  const bloomBlurShader = compileShader(
+    gl.FRAGMENT_SHADER,
+    `
     precision mediump float;
+    precision mediump sampler2D;
     varying vec2 vL;
     varying vec2 vR;
+    varying vec2 vT;
+    varying vec2 vB;
     uniform sampler2D uTexture;
     void main () {
       vec4 sum = vec4(0.0);
-      sum += texture2D(uTexture, vL) * 0.5;
-      sum += texture2D(uTexture, vR) * 0.5;
+      sum += texture2D(uTexture, vL);
+      sum += texture2D(uTexture, vR);
+      sum += texture2D(uTexture, vT);
+      sum += texture2D(uTexture, vB);
+      sum *= 0.25;
       gl_FragColor = sum;
     }
-  `);
+  `
+  );
 
-  const bloomFinalShader = compileShader(gl.FRAGMENT_SHADER, `
+  const bloomFinalShader = compileShader(
+    gl.FRAGMENT_SHADER,
+    `
     precision mediump float;
-    varying vec2 vUv;
+    precision mediump sampler2D;
     varying vec2 vL;
     varying vec2 vR;
+    varying vec2 vT;
+    varying vec2 vB;
     uniform sampler2D uTexture;
     uniform float intensity;
     void main () {
-      vec3 c = texture2D(uTexture, vUv).rgb * intensity;
-      gl_FragColor = vec4(c, 0.0);
+      vec4 sum = vec4(0.0);
+      sum += texture2D(uTexture, vL);
+      sum += texture2D(uTexture, vR);
+      sum += texture2D(uTexture, vT);
+      sum += texture2D(uTexture, vB);
+      sum *= 0.25;
+      gl_FragColor = sum * intensity;
     }
-  `);
+  `
+  );
 
+  // Volumetric Sunrays Shaders
+  const sunraysMaskShader = compileShader(
+    gl.FRAGMENT_SHADER,
+    `
+    precision highp float;
+    precision highp sampler2D;
+    varying vec2 vUv;
+    uniform sampler2D uTexture;
+    void main () {
+      vec4 c = texture2D(uTexture, vUv);
+      float br = max(c.r, max(c.g, c.b));
+      c.a = 1.0 - min(max(br * 20.0, 0.0), 0.8);
+      gl_FragColor = c;
+    }
+  `
+  );
+
+  const sunraysShader = compileShader(
+    gl.FRAGMENT_SHADER,
+    `
+    precision highp float;
+    precision highp sampler2D;
+    varying vec2 vUv;
+    uniform sampler2D uTexture;
+    uniform float weight;
+
+    #define ITERATIONS 16
+
+    void main () {
+      float Density = 0.3;
+      float Decay = 0.95;
+      float Exposure = 0.7;
+
+      vec2 coord = vUv;
+      vec2 dir = vUv - 0.5;
+      dir *= 1.0 / float(ITERATIONS) * Density;
+      float illuminationDecay = 1.0;
+
+      float color = texture2D(uTexture, vUv).a;
+
+      for (int i = 0; i < ITERATIONS; i++) {
+        coord -= dir;
+        float col = texture2D(uTexture, coord).a;
+        color += col * illuminationDecay * weight;
+        illuminationDecay *= Decay;
+      }
+
+      gl_FragColor = vec4(color * Exposure, 0.0, 0.0, 1.0);
+    }
+  `
+  );
+
+  // Display Shader with 3D Normal Shading, Sunrays, and Bloom
   const displayShaderSource = `
     precision highp float;
+    precision highp sampler2D;
+
     varying vec2 vUv;
     varying vec2 vL;
     varying vec2 vR;
@@ -542,7 +750,15 @@ export function createFluidSimulation(
     varying vec2 vB;
     uniform sampler2D uTexture;
     uniform sampler2D uBloom;
+    uniform sampler2D uSunrays;
+    uniform sampler2D uDithering;
+    uniform vec2 ditherScale;
     uniform vec2 texelSize;
+
+    vec3 linearToGamma (vec3 color) {
+      color = max(color, vec3(0.0));
+      return max(1.055 * pow(color, vec3(0.416666667)) - 0.055, vec3(0.0));
+    }
 
     void main () {
       vec3 c = texture2D(uTexture, vUv).rgb;
@@ -565,13 +781,26 @@ export function createFluidSimulation(
 
     #ifdef BLOOM
       vec3 bloom = texture2D(uBloom, vUv).rgb;
+    #endif
+
+    #ifdef SUNRAYS
+      float sunrays = texture2D(uSunrays, vUv).r;
+      c *= sunrays;
+    #ifdef BLOOM
+      bloom *= sunrays;
+    #endif
+    #endif
+
+    #ifdef BLOOM
+      float noise = texture2D(uDithering, vUv * ditherScale).r;
+      noise = noise * 2.0 - 1.0;
+      bloom += noise / 255.0;
+      bloom = linearToGamma(bloom);
       c += bloom;
     #endif
 
-      // Tone mapping & soft glow
-      c = c / (1.0 + c);
-      c = pow(c, vec3(1.0 / 1.55));
-      gl_FragColor = vec4(c, 1.0);
+      float a = max(c.r, max(c.g, c.b));
+      gl_FragColor = vec4(c, a);
     }
   `;
 
@@ -590,6 +819,8 @@ export function createFluidSimulation(
   const bloomPrefilterProgram = new Program(baseVertexShader, bloomPrefilterShader);
   const bloomBlurProgram = new Program(baseVertexShader, bloomBlurShader);
   const bloomFinalProgram = new Program(baseVertexShader, bloomFinalShader);
+  const sunraysMaskProgram = new Program(baseVertexShader, sunraysMaskShader);
+  const sunraysProgram = new Program(baseVertexShader, sunraysShader);
   const displayMaterial = new Material(baseVertexShader, displayShaderSource);
 
   // Blit helper
@@ -616,6 +847,38 @@ export function createFluidSimulation(
       gl!.drawElements(gl!.TRIANGLES, 6, gl!.UNSIGNED_SHORT, 0);
     };
   })();
+
+  function createNoiseTexture() {
+    const size = 64;
+    const data = new Uint8Array(size * size);
+    for (let i = 0; i < size * size; i++) {
+      data[i] = Math.floor(Math.random() * 256);
+    }
+    const texture = gl!.createTexture()!;
+    gl!.bindTexture(gl!.TEXTURE_2D, texture);
+    gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MIN_FILTER, gl!.LINEAR);
+    gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MAG_FILTER, gl!.LINEAR);
+    gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_S, gl!.REPEAT);
+    gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_T, gl!.REPEAT);
+    gl!.texImage2D(gl!.TEXTURE_2D, 0, (gl as any).LUMINANCE || gl!.RGBA, size, size, 0, (gl as any).LUMINANCE || gl!.RGBA, gl!.UNSIGNED_BYTE, data);
+    return {
+      texture,
+      width: size,
+      height: size,
+      attach(id: number) {
+        gl!.activeTexture(gl!.TEXTURE0 + id);
+        gl!.bindTexture(gl!.TEXTURE_2D, texture);
+        return id;
+      },
+    };
+  }
+
+  function getTextureScale(texture: any, width: number, height: number) {
+    return {
+      x: width / texture.width,
+      y: height / texture.height,
+    };
+  }
 
   function createFBO(w: number, h: number, internalFormat: any, format: any, type: any, param: any) {
     gl!.activeTexture(gl!.TEXTURE0);
@@ -686,6 +949,37 @@ export function createFluidSimulation(
   let pressure: any;
   let bloom: any;
   let bloomFramebuffers: any[] = [];
+  let sunrays: any;
+  let sunraysTemp: any;
+  let sunraysMask: any;
+  const ditheringTexture = createNoiseTexture();
+
+  function initBloomFramebuffers() {
+    const res = getResolution(config.BLOOM_RESOLUTION);
+    const texType = ext.halfFloatTexType;
+    const rgba = ext.formatRGBA;
+    const filtering = ext.supportLinearFiltering ? gl!.LINEAR : gl!.NEAREST;
+
+    bloom = createFBO(res.width, res.height, rgba.internalFormat, rgba.format, texType, filtering);
+    bloomFramebuffers = [];
+    for (let i = 0; i < config.BLOOM_ITERATIONS; i++) {
+      const width = res.width >> (i + 1);
+      const height = res.height >> (i + 1);
+      if (width < 2 || height < 2) break;
+      bloomFramebuffers.push(createFBO(width, height, rgba.internalFormat, rgba.format, texType, filtering));
+    }
+  }
+
+  function initSunraysFramebuffers() {
+    const res = getResolution(config.SUNRAYS_RESOLUTION);
+    const texType = ext.halfFloatTexType;
+    const r = ext.formatR;
+    const filtering = ext.supportLinearFiltering ? gl!.LINEAR : gl!.NEAREST;
+
+    sunrays = createFBO(res.width, res.height, r.internalFormat, r.format, texType, filtering);
+    sunraysTemp = createFBO(res.width, res.height, r.internalFormat, r.format, texType, filtering);
+    sunraysMask = createFBO(res.width, res.height, r.internalFormat, r.format, texType, filtering);
+  }
 
   function initFramebuffers() {
     const simRes = getResolution(config.SIM_RESOLUTION);
@@ -705,28 +999,22 @@ export function createFluidSimulation(
     curl = createFBO(simRes.width, simRes.height, r.internalFormat, r.format, texType, gl!.NEAREST);
     pressure = createDoubleFBO(simRes.width, simRes.height, r.internalFormat, r.format, texType, gl!.NEAREST);
 
-    // Bloom FBOs
-    const bloomRes = getResolution(config.BLOOM_RESOLUTION);
-    bloom = createFBO(bloomRes.width, bloomRes.height, rgba.internalFormat, rgba.format, texType, filtering);
-    bloomFramebuffers = [];
-    for (let i = 0; i < config.BLOOM_ITERATIONS; i++) {
-      const width = bloomRes.width >> (i + 1);
-      const height = bloomRes.height >> (i + 1);
-      if (width < 2 || height < 2) break;
-      bloomFramebuffers.push(createFBO(width, height, rgba.internalFormat, rgba.format, texType, filtering));
-    }
+    initBloomFramebuffers();
+    initSunraysFramebuffers();
   }
 
   function updateKeywords() {
     const displayKeywords: string[] = [];
     if (config.SHADING) displayKeywords.push('SHADING');
     if (config.BLOOM) displayKeywords.push('BLOOM');
+    if (config.SUNRAYS) displayKeywords.push('SUNRAYS');
     displayMaterial.setKeywords(displayKeywords);
   }
 
   function resizeCanvas() {
-    const width = Math.floor(canvas.clientWidth * (window.devicePixelRatio || 1));
-    const height = Math.floor(canvas.clientHeight * (window.devicePixelRatio || 1));
+    const pixelRatio = window.devicePixelRatio || 1;
+    const width = Math.floor(canvas.clientWidth * pixelRatio);
+    const height = Math.floor(canvas.clientHeight * pixelRatio);
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
       canvas.height = height;
@@ -735,13 +1023,31 @@ export function createFluidSimulation(
     return false;
   }
 
+  function correctRadius(radius: number) {
+    const aspectRatio = canvas.width / canvas.height;
+    if (aspectRatio > 1) return radius * aspectRatio;
+    return radius;
+  }
+
+  function correctDeltaX(delta: number) {
+    const aspectRatio = canvas.width / canvas.height;
+    if (aspectRatio < 1) return delta * aspectRatio;
+    return delta;
+  }
+
+  function correctDeltaY(delta: number) {
+    const aspectRatio = canvas.width / canvas.height;
+    if (aspectRatio > 1) return delta / aspectRatio;
+    return delta;
+  }
+
   function splat(x: number, y: number, dx: number, dy: number, color: ColorRGB) {
     splatProgram.bind();
     gl!.uniform1i(splatProgram.uniforms.uTarget, velocity.read.attach(0));
     gl!.uniform1f(splatProgram.uniforms.aspectRatio, canvas.width / canvas.height);
     gl!.uniform2f(splatProgram.uniforms.point, x, y);
     gl!.uniform3f(splatProgram.uniforms.color, dx, dy, 0.0);
-    gl!.uniform1f(splatProgram.uniforms.radius, config.SPLAT_RADIUS / 100.0);
+    gl!.uniform1f(splatProgram.uniforms.radius, correctRadius(config.SPLAT_RADIUS / 100.0));
     blit(velocity.write);
     velocity.swap();
 
@@ -815,6 +1121,31 @@ export function createFluidSimulation(
     blit(destination);
   }
 
+  function applySunrays(source: any, mask: any, destination: any) {
+    gl!.disable(gl!.BLEND);
+    sunraysMaskProgram.bind();
+    gl!.uniform1i(sunraysMaskProgram.uniforms.uTexture, source.attach(0));
+    blit(mask);
+
+    sunraysProgram.bind();
+    gl!.uniform1f(sunraysProgram.uniforms.weight, config.SUNRAYS_WEIGHT);
+    gl!.uniform1i(sunraysProgram.uniforms.uTexture, mask.attach(0));
+    blit(destination);
+  }
+
+  function blur(target: any, temp: any, iterations: number) {
+    blurProgram.bind();
+    for (let i = 0; i < iterations; i++) {
+      gl!.uniform2f(blurProgram.uniforms.texelSize, target.texelSizeX, 0.0);
+      gl!.uniform1i(blurProgram.uniforms.uTexture, target.attach(0));
+      blit(temp);
+
+      gl!.uniform2f(blurProgram.uniforms.texelSize, 0.0, target.texelSizeY);
+      gl!.uniform1i(blurProgram.uniforms.uTexture, temp.attach(0));
+      blit(target);
+    }
+  }
+
   function step(dt: number) {
     gl!.disable(gl!.BLEND);
 
@@ -868,6 +1199,9 @@ export function createFluidSimulation(
     // Advection Velocity
     advectionProgram.bind();
     gl!.uniform2f(advectionProgram.uniforms.texelSize, velocity.texelSizeX, velocity.texelSizeY);
+    if (!ext.supportLinearFiltering) {
+      gl!.uniform2f(advectionProgram.uniforms.dyeTexelSize, velocity.texelSizeX, velocity.texelSizeY);
+    }
     const velId = velocity.read.attach(0);
     gl!.uniform1i(advectionProgram.uniforms.uVelocity, velId);
     gl!.uniform1i(advectionProgram.uniforms.uSource, velId);
@@ -878,6 +1212,9 @@ export function createFluidSimulation(
 
     // Advection Dye
     gl!.uniform2f(advectionProgram.uniforms.texelSize, dye.texelSizeX, dye.texelSizeY);
+    if (!ext.supportLinearFiltering) {
+      gl!.uniform2f(advectionProgram.uniforms.dyeTexelSize, dye.texelSizeX, dye.texelSizeY);
+    }
     gl!.uniform1i(advectionProgram.uniforms.uVelocity, velocity.read.attach(0));
     gl!.uniform1i(advectionProgram.uniforms.uSource, dye.read.attach(1));
     gl!.uniform1f(advectionProgram.uniforms.dissipation, config.DENSITY_DISSIPATION);
@@ -889,15 +1226,24 @@ export function createFluidSimulation(
     if (config.BLOOM) {
       applyBloom(dye.read, bloom);
     }
-    gl!.blendFunc(gl!.ONE, gl!.ONE_MINUS_SRC_ALPHA);
-    gl!.enable(gl!.BLEND);
+    if (config.SUNRAYS) {
+      applySunrays(dye.read, sunraysMask, sunrays);
+      blur(sunrays, sunraysTemp, 1);
+    }
 
-    // Background color fill
+    if (target == null || !config.TRANSPARENT) {
+      gl!.blendFunc(gl!.ONE, gl!.ONE_MINUS_SRC_ALPHA);
+      gl!.enable(gl!.BLEND);
+    } else {
+      gl!.disable(gl!.BLEND);
+    }
+
+    // Background color clear
     colorProgram.bind();
     gl!.uniform4f(colorProgram.uniforms.color, config.BACK_COLOR.r, config.BACK_COLOR.g, config.BACK_COLOR.b, 1.0);
     blit(target);
 
-    // Display Pass with Shading & Bloom
+    // Display Pass with Normal Shading, Bloom, and Sunrays
     const width = target == null ? gl!.drawingBufferWidth : target.width;
     const height = target == null ? gl!.drawingBufferHeight : target.height;
 
@@ -908,6 +1254,12 @@ export function createFluidSimulation(
     gl!.uniform1i(displayMaterial.uniforms.uTexture!, dye.read.attach(0));
     if (config.BLOOM) {
       gl!.uniform1i(displayMaterial.uniforms.uBloom!, bloom.attach(1));
+      gl!.uniform1i(displayMaterial.uniforms.uDithering!, ditheringTexture.attach(2));
+      const scale = getTextureScale(ditheringTexture, width, height);
+      gl!.uniform2f(displayMaterial.uniforms.ditherScale!, scale.x, scale.y);
+    }
+    if (config.SUNRAYS) {
+      gl!.uniform1i(displayMaterial.uniforms.uSunrays!, sunrays.attach(3));
     }
     blit(target);
   }
@@ -918,7 +1270,7 @@ export function createFluidSimulation(
   updateKeywords();
   multipleSplats(parseInt(String(Math.random() * 8)) + 6);
 
-  // Interaction handlers
+  // Pointer interactions
   const updatePointerDownData = (pointer: Pointer, id: number, posX: number, posY: number) => {
     pointer.id = id;
     pointer.down = true;
@@ -937,8 +1289,8 @@ export function createFluidSimulation(
     pointer.prevTexcoordY = pointer.texcoordY;
     pointer.texcoordX = posX / canvas.width;
     pointer.texcoordY = 1.0 - posY / canvas.height;
-    pointer.deltaX = (pointer.texcoordX - pointer.prevTexcoordX) * 0.5;
-    pointer.deltaY = (pointer.texcoordY - pointer.prevTexcoordY) * 0.5;
+    pointer.deltaX = correctDeltaX(pointer.texcoordX - pointer.prevTexcoordX);
+    pointer.deltaY = correctDeltaY(pointer.texcoordY - pointer.prevTexcoordY);
     pointer.moved = Math.abs(pointer.deltaX) > 0 || Math.abs(pointer.deltaY) > 0;
   };
 
@@ -994,12 +1346,14 @@ export function createFluidSimulation(
     if (isDestroyed) return;
 
     const now = Date.now();
-    const dt = Math.min((now - lastUpdateTime) / 1000, 0.033);
+    const dt = Math.min((now - lastUpdateTime) / 1000, 0.016666);
     lastUpdateTime = now;
 
     if (resizeCanvas()) {
       initFramebuffers();
     }
+
+    updateColors(dt);
 
     // Process pointer splats
     pointers.forEach((p) => {
@@ -1009,7 +1363,9 @@ export function createFluidSimulation(
       }
     });
 
-    step(dt);
+    if (!config.PAUSED) {
+      step(dt);
+    }
     render(null);
 
     animId = requestAnimationFrame(loop);
@@ -1017,13 +1373,59 @@ export function createFluidSimulation(
 
   animId = requestAnimationFrame(loop);
 
+  function clearSimulation() {
+    clearProgram.bind();
+    gl!.uniform1i(clearProgram.uniforms.uTexture, dye.read.attach(0));
+    gl!.uniform1f(clearProgram.uniforms.value, 0.0);
+    blit(dye.write);
+    dye.swap();
+
+    gl!.uniform1i(clearProgram.uniforms.uTexture, velocity.read.attach(0));
+    gl!.uniform1f(clearProgram.uniforms.value, 0.0);
+    blit(velocity.write);
+    velocity.swap();
+  }
+
   return {
-    splatRandom: (amount = 4) => {
+    splatRandom: (amount = 5) => {
       multipleSplats(amount);
     },
-    setPalette: (colors: ColorRGB[]) => {
+    clear: () => {
+      clearSimulation();
+    },
+    setPalette: (colors: ColorRGB[] | null) => {
       activePalette = colors;
       paletteIndex = 0;
+    },
+    setShading: (enabled: boolean) => {
+      config.SHADING = enabled;
+      updateKeywords();
+    },
+    setBloom: (enabled: boolean) => {
+      config.BLOOM = enabled;
+      updateKeywords();
+    },
+    setSunrays: (enabled: boolean) => {
+      config.SUNRAYS = enabled;
+      updateKeywords();
+    },
+    setSunraysWeight: (weight: number) => {
+      config.SUNRAYS_WEIGHT = weight;
+    },
+    setBloomIntensity: (intensity: number) => {
+      config.BLOOM_INTENSITY = intensity;
+    },
+    setVorticity: (curl: number) => {
+      config.CURL = curl;
+    },
+    setSplatRadius: (radius: number) => {
+      config.SPLAT_RADIUS = radius;
+    },
+    setDensityDissipation: (val: number) => {
+      config.DENSITY_DISSIPATION = val;
+    },
+    setVelocityDissipation: (val: number) => {
+      config.VELOCITY_DISSIPATION = val;
     },
     resize: () => {
       if (resizeCanvas()) {
