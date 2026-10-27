@@ -27,7 +27,7 @@ import {
   MULBERRY_ATTRIBUTION,
   getMulberrySymbolUrl
 } from '../services/symbolService';
-import { AACCategory, AACItem } from '../types';
+import { AACCategory, AACItem, AACFolder } from '../types';
 import { playChime, speakText } from '../utils/audio';
 import { prewarmPhrases } from '../utils/audio/speech';
 import { useApp } from '../context/AppContext';
@@ -53,6 +53,7 @@ interface AACSymbolPickerModalProps {
   initialColorType?: 'subject' | 'verb' | 'noun' | 'adjective' | 'social' | 'emergency';
   activeCategory?: AACCategory;
   existingItems?: AACItem[];
+  availableFolders?: AACFolder[];
   onImportPack?: (pack: IndustryAacPack) => void;
   onUpgradeAll?: () => void;
 }
@@ -65,10 +66,28 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
   initialColorType = 'noun',
   activeCategory = 'core',
   existingItems = [],
+  availableFolders,
   onImportPack,
   onUpgradeAll,
 }) => {
   const { settings, isPremium, aacFolders, addAacFolder } = useApp();
+
+  const effectiveFolders = React.useMemo(() => {
+    const fromProps = availableFolders || [];
+    const fromContext = aacFolders || [];
+    const combined = [...fromProps];
+    for (const f of fromContext) {
+      if (!combined.some((c) => (c.id && c.id === f.id) || c.category === f.category)) {
+        combined.push(f);
+      }
+    }
+    return combined;
+  }, [availableFolders, aacFolders]);
+
+  const customFolders = React.useMemo(() => {
+    const standardSet = new Set(['core', 'food', 'drinks', 'activities', 'places', 'people', 'feelings', 'sensory', 'actions']);
+    return effectiveFolders.filter((f) => f.isCustom || !standardSet.has(f.category));
+  }, [effectiveFolders]);
   const [activeTab, setActiveTab] = useState<'search' | 'packs' | 'upload' | 'guide'>('search');
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [searchResults, setSearchResults] = useState<AacSymbolItem[]>(CURATED_AAC_SYMBOLS);
@@ -211,7 +230,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
 
     const targetCat = customCategory || activeCategory || symbol.category || 'core';
     const targetColor = symbol.colorType || customColor || 'noun';
-    const folderObj = aacFolders?.find((f) => f.category === targetCat);
+    const folderObj = effectiveFolders?.find((f) => f.category === targetCat);
     const folderName = folderObj?.label || (targetCat === 'core' ? 'Core Board' : targetCat);
 
     if (isSymbolAlreadyAdded(symbol)) {
@@ -255,7 +274,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
     if (!selectedSymbol) return;
 
     const targetCat = customCategory || activeCategory || 'core';
-    const folderObj = aacFolders?.find((f) => f.category === targetCat);
+    const folderObj = effectiveFolders?.find((f) => f.category === targetCat);
     const folderName = folderObj?.label || (targetCat === 'core' ? 'Core Board' : targetCat);
 
     const labelToUse = customLabel.trim() || selectedSymbol.label;
@@ -615,9 +634,9 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                           <option value="sensory">Sensory</option>
                           <option value="actions">Actions</option>
                         </optgroup>
-                        {aacFolders && aacFolders.length > 0 && (
+                        {customFolders && customFolders.length > 0 && (
                           <optgroup label="Custom Folders">
-                            {aacFolders.map((f) => (
+                            {customFolders.map((f) => (
                               <option key={f.id || f.category} value={f.category}>
                                 📁 {f.label}
                               </option>
@@ -1096,9 +1115,9 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                         <option value="people" className="text-white">People</option>
                         <option value="actions" className="text-white">Actions</option>
                       </optgroup>
-                      {aacFolders && aacFolders.length > 0 && (
+                      {customFolders && customFolders.length > 0 && (
                         <optgroup label="Custom Folders" className="text-slate-400">
-                          {aacFolders.map((f) => (
+                          {customFolders.map((f) => (
                             <option key={f.id || f.category} value={f.category} className="text-white">
                               📁 {f.label}
                             </option>

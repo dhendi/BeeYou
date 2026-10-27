@@ -964,6 +964,7 @@ export const AACView: React.FC = () => {
             onClose={() => setShowSymbolPicker(false)}
             activeCategory={activeCategory === 'all' || activeCategory === 'favorites' ? 'core' : activeCategory}
             existingItems={aacItems}
+            availableFolders={aacFolders}
             onSelectSymbol={(sym) => {
               addAacItem({
                 label: sym.label,
