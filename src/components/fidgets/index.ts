@@ -1,4 +1,5 @@
 export * from './FidgetAudioEngine';
+export * from './PavelFluidEngine';
 export * from './PopItToy';
 export * from './BubbleWrapToy';
 export * from './MechanicalClickerToy';
