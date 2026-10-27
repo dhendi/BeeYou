@@ -450,7 +450,7 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
                           toggleRoutineExpanded(routine.id);
                         }}
                       >
-                        <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
                           {/* 48x48 Clean Rounded Icon Container */}
                           <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border shadow-2xs ${getRoutineCardIconBoxStyle(routine)}`}>
                             {renderRoutineCardIcon(routine)}

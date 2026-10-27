@@ -239,14 +239,14 @@ export const MyRoutineView: React.FC = () => {
             setActiveSkillId(null);
             playChime('tap');
           }}
-          className={`min-w-0 py-2 px-1.5 sm:px-3 rounded-2xl font-black text-[11px] sm:text-sm flex items-center justify-center gap-1 sm:gap-2 transition-all cursor-pointer border ${
+          className={`min-w-0 py-2 px-1 sm:px-3 rounded-2xl font-black text-[11px] sm:text-sm flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer border ${
             activeSubTab === 'schedules'
               ? 'bg-[#E3F2CE] dark:bg-emerald-950/60 text-stone-900 dark:text-stone-100 border-lime-300 dark:border-emerald-700/60 shadow-xs'
               : 'bg-[#FFFDF7] dark:bg-slate-900 text-stone-700 dark:text-stone-300 border-amber-200/70 dark:border-slate-800 hover:border-amber-300'
           }`}
         >
           <CalendarIcon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${activeSubTab === 'schedules' ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-500'}`} />
-          <span className="truncate">{t('Schedules')}</span>
+          <span className="whitespace-nowrap">{t('Schedules')}</span>
         </button>
 
         <button
@@ -257,14 +257,14 @@ export const MyRoutineView: React.FC = () => {
             setActiveSkillId(null);
             playChime('tap');
           }}
-          className={`min-w-0 py-2 px-1.5 sm:px-3 rounded-2xl font-black text-[11px] sm:text-sm flex items-center justify-center gap-1 sm:gap-2 transition-all cursor-pointer border ${
+          className={`min-w-0 py-2 px-1 sm:px-3 rounded-2xl font-black text-[11px] sm:text-sm flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer border ${
             activeSubTab === 'templates'
               ? 'bg-[#E3F2CE] dark:bg-emerald-950/60 text-stone-900 dark:text-stone-100 border-lime-300 dark:border-emerald-700/60 shadow-xs'
               : 'bg-[#FFFDF7] dark:bg-slate-900 text-stone-700 dark:text-stone-300 border-amber-200/70 dark:border-slate-800 hover:border-amber-300'
           }`}
         >
           <BookOpen className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${activeSubTab === 'templates' ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-500'}`} />
-          <span className="truncate">{t('1-Tap Packs')}</span>
+          <span className="whitespace-nowrap">{t('Packs')}</span>
           {!isPremium && <Crown className="w-3 h-3 fill-amber-500 text-amber-600 shrink-0" />}
         </button>
 
