@@ -44,9 +44,12 @@ export const CopingToolkitModal: React.FC = () => {
 
   const activeTab: 'breathing' | 'strategies' | 'timer' | 'grounding' | 'sound' = copingToolkitTab || 'breathing';
 
-  // Breathing state
-  const [breathePhase, setBreathePhase] = useState<'Inhale...' | 'Hold...' | 'Exhale...' | 'Rest...' | string>('Inhale...');
+  // Breathing state with live countdown
+  type BreathePhaseType = 'inhale' | 'hold' | 'exhale' | 'rest';
+  const [breathePhaseType, setBreathePhaseType] = useState<BreathePhaseType>('inhale');
+  const [breatheSecondsLeft, setBreatheSecondsLeft] = useState<number>(4);
   const [breatheScale, setBreatheScale] = useState(1);
+  const [breatheTransitionDuration, setBreatheTransitionDuration] = useState<number>(4);
   const [breathingAudioEnabled, setBreathingAudioEnabled] = useState(false);
 
   // Timer state (synchronized with global activeVisualTimer)
@@ -93,43 +96,91 @@ export const CopingToolkitModal: React.FC = () => {
   const exhaleSec = breathingConfig?.exhaleSec || 4;
   const pauseSec = breathingConfig?.pauseSec ?? 1;
 
-  // Breathing loop
+  // Breathing loop with live countdown & smooth duration synchronization
   useEffect(() => {
     if (!showCopingToolkit || activeTab !== 'breathing') return;
 
-    let isSubscribed = true;
-    const cycle = async () => {
-      while (isSubscribed) {
-        setBreathePhase(`Inhale (${inhaleSec}s)`);
-        setBreatheScale(1.4);
-        if (settings?.soundEffects && breathingAudioEnabled) {
-          playChime('breathe');
-        }
-        await new Promise((r) => setTimeout(r, inhaleSec * 1000));
-        if (!isSubscribed) break;
+    let currentPhase: BreathePhaseType = 'inhale';
+    let secondsRemaining = inhaleSec;
 
-        if (holdSec > 0) {
-          setBreathePhase(`Hold gently (${holdSec}s)`);
-          await new Promise((r) => setTimeout(r, holdSec * 1000));
-          if (!isSubscribed) break;
-        }
+    setBreathePhaseType('inhale');
+    setBreatheSecondsLeft(inhaleSec);
+    setBreatheScale(1);
+    setBreatheTransitionDuration(inhaleSec);
 
-        setBreathePhase(`Exhale softly (${exhaleSec}s)`);
-        setBreatheScale(1.0);
-        await new Promise((r) => setTimeout(r, exhaleSec * 1000));
-        if (!isSubscribed) break;
+    const frameId = requestAnimationFrame(() => {
+      setBreatheScale(1.35);
+    });
 
-        if (pauseSec > 0) {
-          setBreathePhase(`Rest (${pauseSec}s)`);
-          await new Promise((r) => setTimeout(r, pauseSec * 1000));
-          if (!isSubscribed) break;
+    if (settings?.soundEffects && breathingAudioEnabled) {
+      playChime('breathe');
+    }
+
+    const interval = setInterval(() => {
+      secondsRemaining -= 1;
+
+      if (secondsRemaining > 0) {
+        setBreatheSecondsLeft(secondsRemaining);
+      } else {
+        // Phase transition when counter hits 0
+        if (currentPhase === 'inhale') {
+          if (holdSec > 0) {
+            currentPhase = 'hold';
+            secondsRemaining = holdSec;
+            setBreathePhaseType('hold');
+            setBreatheSecondsLeft(holdSec);
+            setBreatheTransitionDuration(0.3);
+          } else {
+            currentPhase = 'exhale';
+            secondsRemaining = exhaleSec;
+            setBreathePhaseType('exhale');
+            setBreatheSecondsLeft(exhaleSec);
+            setBreatheScale(1.0);
+            setBreatheTransitionDuration(exhaleSec);
+          }
+        } else if (currentPhase === 'hold') {
+          currentPhase = 'exhale';
+          secondsRemaining = exhaleSec;
+          setBreathePhaseType('exhale');
+          setBreatheSecondsLeft(exhaleSec);
+          setBreatheScale(1.0);
+          setBreatheTransitionDuration(exhaleSec);
+        } else if (currentPhase === 'exhale') {
+          if (pauseSec > 0) {
+            currentPhase = 'rest';
+            secondsRemaining = pauseSec;
+            setBreathePhaseType('rest');
+            setBreatheSecondsLeft(pauseSec);
+            setBreatheTransitionDuration(0.3);
+          } else {
+            currentPhase = 'inhale';
+            secondsRemaining = inhaleSec;
+            setBreathePhaseType('inhale');
+            setBreatheSecondsLeft(inhaleSec);
+            setBreatheScale(1.35);
+            setBreatheTransitionDuration(inhaleSec);
+            if (settings?.soundEffects && breathingAudioEnabled) {
+              playChime('breathe');
+            }
+          }
+        } else if (currentPhase === 'rest') {
+          currentPhase = 'inhale';
+          secondsRemaining = inhaleSec;
+          setBreathePhaseType('inhale');
+          setBreatheSecondsLeft(inhaleSec);
+          setBreatheScale(1.35);
+          setBreatheTransitionDuration(inhaleSec);
+          if (settings?.soundEffects && breathingAudioEnabled) {
+            playChime('breathe');
+          }
         }
       }
-    };
-    cycle();
+    }, 1000);
 
     return () => {
-      isSubscribed = false;
+      cancelAnimationFrame(frameId);
+      clearInterval(interval);
+      setBreatheScale(1);
     };
   }, [showCopingToolkit, activeTab, inhaleSec, holdSec, exhaleSec, pauseSec, settings?.soundEffects, breathingAudioEnabled]);
 
@@ -154,12 +205,19 @@ export const CopingToolkitModal: React.FC = () => {
     startVisualTimer(mins * 60, 'break', t('Break Timer'));
   };
 
-  const getBreathePhaseText = (phase: string) => {
-    if (phase.startsWith('Inhale')) return `${t('Inhale')} (${inhaleSec}s)`;
-    if (phase.startsWith('Hold')) return `${t('Hold gently')} (${holdSec}s)`;
-    if (phase.startsWith('Exhale')) return `${t('Exhale softly')} (${exhaleSec}s)`;
-    if (phase.startsWith('Rest')) return `${t('Rest')} (${pauseSec}s)`;
-    return t(phase);
+  const getBreathePhaseTitle = (phase: BreathePhaseType) => {
+    switch (phase) {
+      case 'inhale':
+        return t('Inhale');
+      case 'hold':
+        return t('Hold gently');
+      case 'exhale':
+        return t('Exhale softly');
+      case 'rest':
+        return t('Rest');
+      default:
+        return t('Breathe');
+    }
   };
 
   const getThemedStickerSrc = (src: string) => {
@@ -370,8 +428,11 @@ export const CopingToolkitModal: React.FC = () => {
           {activeTab === 'breathing' && (
             <div className="flex flex-col items-center justify-center py-4 w-full">
               <div
-                className="w-48 h-48 rounded-full bg-gradient-to-tr from-amber-300 via-amber-200 to-yellow-300 flex items-center justify-center shadow-lg transition-transform duration-1000 ease-in-out border-4 border-white ring-8 ring-amber-200/50"
-                style={{ transform: `scale(${breatheScale})` }}
+                className="w-48 h-48 rounded-full bg-gradient-to-tr from-amber-300 via-amber-200 to-yellow-300 flex items-center justify-center shadow-lg transition-transform ease-in-out border-4 border-white ring-8 ring-amber-200/50"
+                style={{
+                  transform: `scale(${breatheScale})`,
+                  transitionDuration: `${breatheTransitionDuration}s`,
+                }}
               >
                 <div className="w-34 h-34 rounded-full bg-white/95 backdrop-blur-xs flex flex-col items-center justify-center p-3 text-amber-950 shadow-inner">
                   <img
@@ -383,7 +444,13 @@ export const CopingToolkitModal: React.FC = () => {
                     }}
                   />
                   <span className="font-black text-sm sm:text-base tracking-tight leading-tight text-center text-amber-950">
-                    {getBreathePhaseText(breathePhase)}
+                    {getBreathePhaseTitle(breathePhaseType)}
+                  </span>
+                  <span
+                    key={`${breathePhaseType}-${breatheSecondsLeft}`}
+                    className="font-bold text-xs sm:text-sm text-amber-900/80 mt-0.5 tabular-nums select-none"
+                  >
+                    ({breatheSecondsLeft}s)
                   </span>
                 </div>
               </div>
