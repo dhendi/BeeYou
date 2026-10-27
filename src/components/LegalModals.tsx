@@ -355,8 +355,10 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">SIL OFL 1.1</span>
                 </h3>
                 <ul className="list-disc pl-5 space-y-1 text-xs">
-                  <li><strong>Plus Jakarta Sans:</strong> Designed by Gumpita Rahayu (TokyoType / Tokotype). Licensed under the SIL Open Font License, Version 1.1.</li>
-                  <li><strong>Outfit:</strong> Designed by Rodrigo Fuenzalida. Licensed under the SIL Open Font License, Version 1.1.</li>
+                  <li><strong>Bricolage Grotesque:</strong> Designed by Mathieu Triay. Licensed under the SIL Open Font License, Version 1.1.</li>
+                  <li><strong>Lexend:</strong> Designed by Bonnie Shaver-Troup and Thomas Jockin for neurodivergent reading fluency. Licensed under the SIL Open Font License, Version 1.1.</li>
+                  <li><strong>Sora:</strong> Designed by Barnbrook. Licensed under the SIL Open Font License, Version 1.1.</li>
+                  <li><strong>Figtree:</strong> Designed by Erik Kennedy. Licensed under the SIL Open Font License, Version 1.1.</li>
                   <li><strong>Atkinson Hyperlegible:</strong> Designed by the Braille Institute of America to enhance character distinction for low-vision readers. Licensed under the SIL Open Font License, Version 1.1.</li>
                   <li><strong>OpenDyslexic:</strong> Designed by Abbie Gonzalez to assist readers with dyslexia. Licensed under the SIL Open Font License, Version 1.1.</li>
                 </ul>
