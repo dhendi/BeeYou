@@ -150,6 +150,29 @@ const CHINESE_CORE_ACTION_VERBS = new Set([
   '有', '是', '疼', '痛'
 ]);
 
+// Japanese core action verbs
+const JAPANESE_CORE_ACTION_VERBS = new Set([
+  '食べる', '食べたい', '飲む', '飲みたい', '遊ぶ', '遊びたい', '行く', '行きたい',
+  '見る', '見たい', '聞く', '聞きたい', '欲しい', '必要', '手伝う', '手伝って',
+  '助ける', '助けて', '止まる', '止まって', 'やめる', 'やめて', '待つ', '待って',
+  '読む', '書く', '描く', 'お絵かき', 'ぬりえ', '走る', '歩く', '跳ぶ', '飛ぶ',
+  '登る', '寝る', '触る', '感じる', '開ける', '開けて', '閉める', '閉めて',
+  'あげる', 'ちょうだい', '取る', 'もらう', '探す', '作る', '話す', '歌う',
+  '踊る', '洗う', '座る', '立つ', '押す', '引く', '投げる', '乗る',
+  '運転する', '泳ぐ', '抱きしめる', '選ぶ', '痛い', '痛む'
+]);
+
+// Korean core action verbs
+const KOREAN_CORE_ACTION_VERBS = new Set([
+  '원해요', '원해', '필요해요', '필요해', '좋아해요', '사랑해요', '먹어요', '먹고 싶어요',
+  '마셔요', '마시고 싶어요', '놀아요', '놀고 싶어요', '가요', '가고 싶어요', '봐요', '보고 싶어요',
+  '들어요', '듣고 싶어요', '도와줘요', '도와주세요', '도움', '멈춰요', '그만', '그만해요',
+  '기다려요', '읽어요', '써요', '그려요', '색칠해요', '달려요', '뛰어요', '올라가요',
+  '자요', '만져요', '느껴요', '열어요', '닫아요', '줘요', '받아요', '찾아요',
+  '만들어요', '말해요', '노래해요', '춤춰요', '씻어요', '앉아요', '일어서요', '밀어요',
+  '당겨요', '던져요', '타요', '운전해요', '수영해요', '아파요', '아파'
+]);
+
 // Chinese predicate adjectives (states/feelings)
 const CHINESE_PREDICATE_ADJECTIVES = new Set([
   '累', '困', '饿', '渴', '难过', '伤心', '开心', '高兴', '害怕', '生气',
@@ -161,6 +184,21 @@ const CHINESE_PREDICATE_ADJECTIVES = new Set([
 const VIETNAMESE_PREDICATE_ADJECTIVES = new Set([
   'mệt', 'đói', 'khát', 'buồn', 'vui', 'tức giận', 'giận', 'sợ', 'sợ hãi',
   'ốm', 'bệnh', 'đau', 'khỏe', 'nóng', 'lạnh', 'chán', 'hào hứng', 'tốt', 'ngoan'
+]);
+
+// Japanese predicate adjectives (states/feelings)
+const JAPANESE_PREDICATE_ADJECTIVES = new Set([
+  '疲れた', 'お腹が空いた', 'おなかすいた', 'のどが渇いた', 'のどかわいた', '悲しい',
+  '嬉しい', 'うれしい', '楽しい', '怖い', '怒っている', 'おこっている', '病気',
+  '痛い', '寒い', '暑い', '退屈', '興奮', '良い', 'いい', '悪い', '大丈夫'
+]);
+
+// Korean predicate adjectives (states/feelings)
+const KOREAN_PREDICATE_ADJECTIVES = new Set([
+  '피곤해요', '피곤해', '배고파요', '배고파', '목말라요', '목말라', '슬퍼요', '슬퍼',
+  '기뻐요', '기뻐', '행복해요', '행복해', '즐거워요', '즐거워', '무서워요', '무서워',
+  '화나요', '화나', '아파요', '아파', '추워요', '추워', '더워요', '더워',
+  '심심해요', '심심해', '좋아요', '좋아', '괜찮아요', '괜찮아'
 ]);
 
 // Verbs that take an infinitive "to" before another verb in English
@@ -198,7 +236,9 @@ export function isVerbToken(token?: string | AACItem): boolean {
     SPANISH_CORE_ACTION_VERBS.has(clean) ||
     RUSSIAN_CORE_ACTION_VERBS.has(clean) ||
     VIETNAMESE_CORE_ACTION_VERBS.has(clean) ||
-    CHINESE_CORE_ACTION_VERBS.has(clean)
+    CHINESE_CORE_ACTION_VERBS.has(clean) ||
+    JAPANESE_CORE_ACTION_VERBS.has(clean) ||
+    KOREAN_CORE_ACTION_VERBS.has(clean)
   );
 }
 
@@ -332,8 +372,27 @@ export const LANGUAGE_SUBJECT_PRONOUNS: Record<string, Record<string, string>> =
     '你们': '你们',
     '他们': '他们',
   },
-  ja: {},
-  ko: {},
+  ja: {
+    '私': '私',
+    'わたし': '私',
+    '僕': '私',
+    'ぼく': '私',
+    'おれ': '私',
+    'あたし': '私',
+    'あなた': 'あなた',
+    '彼': '彼',
+    '彼女': '彼女',
+    '私たち': '私たち',
+  },
+  ko: {
+    '나': '나',
+    '저': '나',
+    '내가': '나',
+    '너': '너',
+    '우리': '우리',
+    '그': '그',
+    '그녀': '그녀',
+  },
 };
 
 /**
@@ -448,6 +507,60 @@ export const DUAL_LABEL_VOCABULARY: Record<string, string> = {
   'bô/phòng tắm': 'Phòng tắm',
   'của tôi / của tôi': 'Của tôi',
   'của tôi/của tôi': 'Của tôi',
+
+  // Japanese Dual-Label Compounds
+  'お母さん / お父さん': 'お母さん',
+  'お母さん/お父さん': 'お母さん',
+  'ママ / パパ': 'ママ',
+  'ママ/パパ': 'ママ',
+  '注射 / ワクチン': '注射',
+  '注射/ワクチン': '注射',
+  '熱 / 発熱': '熱',
+  '熱/発熱': '熱',
+  '寒気 / 悪寒': '寒気',
+  '寒気/悪寒': '寒気',
+  'お絵かき / ぬりえ': 'お絵かき',
+  'お絵かき/ぬりえ': 'お絵かき',
+  'タブレット / ipad': 'タブレット',
+  'タブレット/ipad': 'タブレット',
+  '昼食 / おやつ': '昼食',
+  '昼食/おやつ': '昼食',
+  'お会計 / 伝票': 'お会計',
+  'お会計/伝票': 'お会計',
+  '寝る / お昼寝': '寝る',
+  '寝る/お昼寝': '寝る',
+  'タブレット / 動画': 'タブレット',
+  'タブレット/動画': 'タブレット',
+  '鬼ごっこ / 追いかけっこ': '鬼ごっこ',
+  '鬼ごっこ/追いかけっこ': '鬼ごっこ',
+  '痛い / 転んだ': '痛い',
+  '痛い/転んだ': '痛い',
+
+  // Korean Dual-Label Compounds
+  '엄마 / 아빠': '엄마',
+  '엄마/아빠': '엄마',
+  '주사 / 백신': '주사',
+  '주사/백신': '주사',
+  '열 / 발열': '열',
+  '열/발열': '열',
+  '오한 / 떨림': '오한',
+  '오한/떨림': '오한',
+  '그림 / 색칠': '그림',
+  '그림/색칠': '그림',
+  '태블릿 / 아이패드': '태블릿',
+  '태블릿/아이패드': '태블릿',
+  '점심 / 간식': '점심',
+  '점심/간식': '점심',
+  '계산서 / 영수증': '계산서',
+  '계산서/영수증': '계산서',
+  '수면 / 낮잠': '수면',
+  '수면/낮잠': '수면',
+  '태블릿 / 영상': '태블릿',
+  '태블릿/영상': '태블릿',
+  '술래잡기 / 잡기놀이': '술래잡기',
+  '술래잡기/잡기놀이': '술래잡기',
+  '아픔 / 넘어짐': '아픔',
+  '아픔/넘어짐': '아픔',
 };
 
 const LEGITIMATE_SLASH_ABBREVIATIONS = new Set([
@@ -551,7 +664,14 @@ export function formatConjunctionSeries(series: string[], lang: string = 'en'): 
     return `${series.slice(0, -1).join('、')}和${series[series.length - 1]}`;
   }
   if (normalizedLang === 'ko') {
-    return series.join(' 와 ');
+    return series.reduce((acc, curr, idx) => {
+      if (idx === 0) return curr;
+      const prev = series[idx - 1].trim();
+      const lastChar = prev.charCodeAt(prev.length - 1);
+      const hasBatchim = lastChar >= 0xAC00 && lastChar <= 0xD7A3 && (lastChar - 0xAC00) % 28 > 0;
+      const particle = hasBatchim ? '과' : '와';
+      return `${acc}${particle} ${curr}`;
+    }, '');
   }
 
   // Western languages
@@ -595,17 +715,19 @@ export function isNounToken(token: string | AACItem): boolean {
 
   // Disqualify known function words, verbs, adjectives, and pronouns
   const isVerb = isVerbToken(token);
-  const isAdj = STATE_ADJECTIVES.has(clean) || ATTRIBUTIVE_MODIFIERS.has(clean) || CHINESE_PREDICATE_ADJECTIVES.has(clean) || VIETNAMESE_PREDICATE_ADJECTIVES.has(clean);
+  const isAdj = STATE_ADJECTIVES.has(clean) || ATTRIBUTIVE_MODIFIERS.has(clean) || CHINESE_PREDICATE_ADJECTIVES.has(clean) || VIETNAMESE_PREDICATE_ADJECTIVES.has(clean) || JAPANESE_PREDICATE_ADJECTIVES.has(clean) || KOREAN_PREDICATE_ADJECTIVES.has(clean);
   const isPronoun = [
     'i', 'me', 'my', 'you', 'your', 'he', 'him', 'his', 'she', 'her', 'we', 'us', 'they', 'them', 'it',
     'yo', 'mí', 'tú', 'él', 'ella', 'nosotros', 'ellos',
     'je', 'moi', 'tu', 'il', 'elle', 'nous', 'vous', 'ils',
     'ich', 'mich', 'mir', 'du', 'dich', 'dir', 'er', 'sie', 'es', 'wir', 'ihr',
     'tôi', 'mình', 'em', 'con', 'chúng tôi', 'chúng ta', 'bạn',
-    '我', '你', '他', '她', '它', '我们', '你们', '他们'
+    '我', '你', '他', '她', '它', '我们', '你们', '他们',
+    '私', 'わたし', '僕', 'ぼく', 'おれ', 'あたし', 'あなた', '彼', '彼女', '私たち', 'ぼくたち',
+    '나', '저', '내가', '너', '우리', '저희', '그', '그녀'
   ].includes(clean);
   const isPrepositionOrConj = PREPOSITIONS.has(clean) || CONJUNCTIONS.has(clean);
-  const isSpecial = ['yes', 'no', 'stop', 'please', 'help', 'what', 'where', 'when', 'why', 'how', 'not', 'sí', 'non', 'nein', 'ja', 'có', 'không', 'được', 'xin', '是', '不', '要', '停', '请'].includes(clean);
+  const isSpecial = ['yes', 'no', 'stop', 'please', 'help', 'what', 'where', 'when', 'why', 'how', 'not', 'sí', 'non', 'nein', 'ja', 'có', 'không', 'được', 'xin', '是', '不', '要', '停', '请', 'はい', 'いいえ', 'やめて', 'ストップ', '네', '아니오', '아니요', '그만', '제발'].includes(clean);
 
   return !isVerb && !isAdj && !isPronoun && !isPrepositionOrConj && !isSpecial;
 }
@@ -931,6 +1053,26 @@ export function autocorrectAacGrammar(tokens: (string | AACItem)[], language?: s
       }
     }
 
+    // 13. Japanese predicate adjective state smoothing (e.g. 私 + 疲れた -> 私は疲れた)
+    if (lang === 'ja' && intermediate.length > 0) {
+      const lastTokenText = intermediate[intermediate.length - 1]?.text;
+      if (['私', 'わたし', '僕', 'ぼく', 'あなた', '彼', '彼女', '私たち'].includes(lastTokenText)) {
+        if (JAPANESE_PREDICATE_ADJECTIVES.has(word)) {
+          intermediate.push({ text: 'は', role: 'particle' });
+          intermediate.push({ text: word, token: origToken, role: 'adj' });
+          continue;
+        }
+      }
+    }
+
+    // 14. Korean predicate adjective state smoothing (e.g. 나 + 피곤해요 -> 나 피곤해요)
+    if (lang === 'ko' && intermediate.length > 0) {
+      if (KOREAN_PREDICATE_ADJECTIVES.has(word)) {
+        intermediate.push({ text: word, token: origToken, role: 'adj' });
+        continue;
+      }
+    }
+
     // Classify syntactic role
     let role: IntermediateGrammarItem['role'] = 'other';
     if (origToken && typeof origToken !== 'string') {
@@ -1188,23 +1330,106 @@ export function normalizeAacSentenceToEnglish(text: string): string {
   }
 
   // Japanese
+  if (trimmed === '食べ物が欲しい' || trimmed === '食べたい' || trimmed === 'ご飯が食べたい') {
+    return 'I want food';
+  }
+  if (trimmed === '水が欲しい' || trimmed === 'お水が欲しい' || trimmed === '水' || trimmed === 'お水') {
+    return 'I want water';
+  }
+  if (trimmed === '飲み物が欲しい' || trimmed === '飲みたい') {
+    return 'I want a drink';
+  }
+  if (trimmed === '遊びたい') {
+    return 'I want to play';
+  }
+  if (trimmed === 'これが欲しい' || trimmed === 'これ欲しい') {
+    return 'I want this';
+  }
+  if (trimmed === '休憩したい' || trimmed === '休憩が必要' || trimmed === '休みたい') {
+    return 'I need a break';
+  }
+  if (trimmed === '助けて' || trimmed === '手伝って' || trimmed === '手伝ってください' || trimmed === '助けてください') {
+    return 'I need help';
+  }
+  if (trimmed === 'どこかへ行く') {
+    return 'Go somewhere';
+  }
+  if (trimmed === '今の気持ち') {
+    return 'How I feel';
+  }
+  if (trimmed === 'やめてください' || trimmed === 'やめて') {
+    return 'Please stop';
+  }
   if (trimmed.startsWith('私必要私の') || trimmed.startsWith('私のヘッドフォンが必要') || trimmed === '私必要') {
     return trimmed.includes('私の') ? 'I need my' : 'I need';
   }
   if (trimmed.startsWith('私欲しい私の') || trimmed === '私欲しい') {
     return trimmed.includes('私の') ? 'I want my' : 'I want';
   }
-  if (trimmed.includes('レゴで遊びたい')) {
+  if (trimmed.includes('レゴで遊びたい') || trimmed.includes('ブロックで遊びたい')) {
     return 'I want to play lego';
   }
-  if (trimmed === '遊びたい') {
+  if (trimmed === '私必要' || trimmed === '必要') {
+    return 'I need';
+  }
+  if (trimmed === '私欲しい' || trimmed === '欲しい') {
+    return 'I want';
+  }
+
+  // Korean
+  if (trimmed === '음식을 원해요' || trimmed === '음식 원해요' || trimmed === '음식') {
+    return 'I want food';
+  }
+  if (trimmed === '마실 것을 원해요' || trimmed === '음료를 원해요' || trimmed === '마실 것') {
+    return 'I want a drink';
+  }
+  if (trimmed === '물을 원해요' || trimmed === '물 원해요' || trimmed === '물') {
+    return 'I want water';
+  }
+  if (trimmed === '놀고 싶어요' || trimmed === '놀기') {
     return 'I want to play';
   }
-  if (trimmed === '食べたい') {
+  if (trimmed === '먹고 싶어요' || trimmed === '먹기') {
     return 'I want to eat';
   }
-  if (trimmed === '飲みたい') {
+  if (trimmed === '마시고 싶어요' || trimmed === '마시기') {
     return 'I want to drink';
+  }
+  if (trimmed === '이것을 원해요' || trimmed === '이거 원해요') {
+    return 'I want this';
+  }
+  if (trimmed === '쉬고 싶어요' || trimmed === '휴식이 필요해요' || trimmed === '휴식 필요') {
+    return 'I need a break';
+  }
+  if (trimmed === '도움이 필요해요' || trimmed === '도와주세요' || trimmed === '도움') {
+    return 'I need help';
+  }
+  if (trimmed === '어딘가 가고 싶어요') {
+    return 'Go somewhere';
+  }
+  if (trimmed === '지금 내 기분') {
+    return 'How I feel';
+  }
+  if (trimmed === '그만해 주세요' || trimmed === '그만') {
+    return 'Please stop';
+  }
+  if (trimmed.startsWith('내 헤드폰이 필요해요') || trimmed.startsWith('나의 헤드폰이 필요해요') || trimmed.startsWith('나 필요 나의')) {
+    return 'I need my';
+  }
+  if (trimmed.startsWith('내 것이 필요해요') || trimmed.startsWith('내 거 필요해요')) {
+    return 'I need my';
+  }
+  if (trimmed.startsWith('내 것을 원해요') || trimmed.startsWith('내 거 원해요')) {
+    return 'I want my';
+  }
+  if (trimmed.includes('레고 놀이 하고 싶어요') || trimmed.includes('블록 놀이 하고 싶어요') || trimmed.includes('레고 하고 싶어요')) {
+    return 'I want to play lego';
+  }
+  if (trimmed === '필요해요' || trimmed === '필요해' || trimmed === '나 필요') {
+    return 'I need';
+  }
+  if (trimmed === '원해요' || trimmed === '원해' || trimmed === '나 원해') {
+    return 'I want';
   }
 
   // Spanish

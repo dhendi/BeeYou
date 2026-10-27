@@ -160,6 +160,16 @@ export function useAacCommunication({
           '帮', '帮助', '睡', '睡觉', '读', '写', '画', '跑', '累', '困', '饿',
           '渴', '难过', '伤心', '开心', '高兴', '害怕', '生病', '疼', '痛'
         ];
+        const japaneseActionVerbs = [
+          '食べたい', '食べる', '飲みたい', '飲む', '遊びたい', '遊ぶ', '行きたい', '行く',
+          '見たい', '見る', '欲しい', '必要', '助けて', '手伝って', '疲れた', '痛い',
+          'お腹が空いた', '悲しい', '嬉しい', '楽しい'
+        ];
+        const koreanActionVerbs = [
+          '원해요', '원해', '필요해요', '필요해', '먹어요', '먹고 싶어요', '마셔요', '마시고 싶어요',
+          '놀아요', '놀고 싶어요', '가요', '가고 싶어요', '봐요', '보고 싶어요', '도와줘요',
+          '도와주세요', '피곤해요', '배고파요', '아파요', '슬퍼요', '기뻐요', '좋아요'
+        ];
         if (firstLabel === 'ME' && actionVerbs.includes(nextWord)) {
           updated[0] = {
             ...updated[0],
@@ -214,6 +224,20 @@ export function useAacCommunication({
             ...updated[0],
             label: '我',
             speechText: '我',
+            originalLabel: 'I',
+          };
+        } else if (((firstLabel === 'ME' || firstLabel === '僕' || firstLabel === 'ぼく') && language.startsWith('ja')) && japaneseActionVerbs.includes(nextWord)) {
+          updated[0] = {
+            ...updated[0],
+            label: '私',
+            speechText: '私',
+            originalLabel: 'I',
+          };
+        } else if (((firstLabel === 'ME' || firstLabel === '저' || firstLabel === '내가') && language.startsWith('ko')) && koreanActionVerbs.includes(nextWord)) {
+          updated[0] = {
+            ...updated[0],
+            label: '나',
+            speechText: '나',
             originalLabel: 'I',
           };
         }
