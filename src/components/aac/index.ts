@@ -6,4 +6,4 @@ export * from './AACSentenceStrip';
 export * from './AACFavoritesView';
 export * from './AACTileGrid';
 export * from './AACToolbar';
-export * from './WordPowerPredictor';
+export * from './SmartFlowPredictor';

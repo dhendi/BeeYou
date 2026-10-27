@@ -2,8 +2,8 @@ import { AACItem } from '../types';
 import { resolveAacImageUrl } from '../services/symbolService';
 
 /**
- * WordPower Semantic Next-Word Prediction Engine
- * Based on Nancy Inman's WordPower AAC grammatical syntax & motor planning branching.
+ * SmartFlow Semantic Next-Word Prediction Engine
+ * Provides natural grammar-based motor planning branching and visual pathfinding.
  */
 
 // Core Sentence Starters when the sentence strip is empty
@@ -111,9 +111,9 @@ function inferColorType(word: string): AACItem['colorType'] {
 }
 
 /**
- * Predicts the next most probable words given the sentence tokens.
+ * Predicts the next most probable words given the sentence tokens in SmartFlow.
  */
-export function getWordPowerPredictions(
+export function getSmartFlowPredictions(
   sentence: AACItem[] = [],
   availableItems: AACItem[] = [],
   options?: {
@@ -246,7 +246,7 @@ function resolveCandidateItems(
       });
 
       result.push({
-        id: `wp-pred-${cleanCand.replace(/\s+/g, '-')}`,
+        id: `smartflow-pred-${cleanCand.replace(/\s+/g, '-')}`,
         label: candidate,
         speechText: candidate,
         emoji: '',
@@ -263,9 +263,9 @@ function resolveCandidateItems(
 }
 
 /**
- * Checks whether a given board tile matches one of the active WordPower predictions.
+ * Checks whether a given board tile matches one of the active SmartFlow predictions.
  */
-export function isWordPowerMatch(item: AACItem, predictedItems: AACItem[]): boolean {
+export function isSmartFlowMatch(item: AACItem, predictedItems: AACItem[]): boolean {
   if (!predictedItems || predictedItems.length === 0) return false;
   const itemLabel = (item.label || '').trim().toLowerCase();
   return predictedItems.some(

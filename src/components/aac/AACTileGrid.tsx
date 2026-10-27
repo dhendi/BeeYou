@@ -57,8 +57,9 @@ export interface AACTileGridProps {
   onDeleteTile?: (itemId: string) => void;
   onEditItem: (item: AACItem) => void;
   getColorStyles: (colorType: AACItem['colorType']) => string;
-  wordPowerPredictedLabels?: Set<string>;
-  isWordPowerHighlightEnabled?: boolean;
+  smartFlowPredictedLabels?: Set<string>;
+  isSmartFlowHighlightEnabled?: boolean;
+  isSmartFlowSpotlightEnabled?: boolean;
 }
 
 export const AACTileGrid: React.FC<AACTileGridProps> = ({
@@ -89,8 +90,9 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
   onDeleteTile,
   onEditItem,
   getColorStyles,
-  wordPowerPredictedLabels,
-  isWordPowerHighlightEnabled = true,
+  smartFlowPredictedLabels,
+  isSmartFlowHighlightEnabled = true,
+  isSmartFlowSpotlightEnabled = true,
 }) => {
   const isTurtleTheme = themeCategory === 'turtle' || themeId === 'theme-turtle';
   const isDinoTheme = themeCategory === 'dinosaur' || themeId === 'theme-dino';
@@ -263,7 +265,9 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
         const inflections = getWordInflections(item.label, item.colorType);
         const hasInflections = inflections.length > 1;
         const hasThemedArt = themeCategory && themeCategory !== 'classic' && (aacButtonColorMode || 'fitzgerald') !== 'high_contrast_white';
-        const isPredictedNextWord = !isEditMode && !isMaskingMode && isWordPowerHighlightEnabled && Boolean(wordPowerPredictedLabels?.has((item.label || '').trim().toLowerCase()));
+        const hasPredictionsActive = Boolean(smartFlowPredictedLabels && smartFlowPredictedLabels.size > 0);
+        const isPredictedNextWord = !isEditMode && !isMaskingMode && isSmartFlowHighlightEnabled && Boolean(smartFlowPredictedLabels?.has((item.label || '').trim().toLowerCase()));
+        const isDimmedBySpotlight = !isEditMode && !isMaskingMode && isSmartFlowHighlightEnabled && isSmartFlowSpotlightEnabled && hasPredictionsActive && !isPredictedNextWord;
 
         // When masked and not in masking mode, render as a fixed blank placeholder (Debossed well)
         if (isMasked && !isMaskingMode) {
@@ -279,7 +283,15 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
         return (
           <div
             key={item.id}
-            className={`relative group aspect-square ${isMasked ? 'opacity-40 grayscale ring-2 ring-[#99C2A2] rounded-2xl' : ''}`}
+            className={`relative group aspect-square ${
+              isMasked
+                ? 'opacity-40 grayscale ring-2 ring-[#99C2A2] rounded-2xl'
+                : isDimmedBySpotlight
+                ? 'opacity-35 hover:opacity-85 saturate-[0.75] transition-all duration-300'
+                : isPredictedNextWord
+                ? 'z-20'
+                : 'transition-all duration-300'
+            }`}
             onMouseDown={() => onLongPressStart(item)}
             onMouseUp={onLongPressEnd}
             onMouseLeave={onLongPressEnd}
@@ -300,18 +312,20 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                 aacStyling?.tileBorderWidth || 'border-2'
               } ${
                 isPredictedNextWord
-                  ? 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-white shadow-md'
+                  ? 'ring-3 ring-indigo-600 ring-offset-2 ring-offset-white shadow-xl scale-[1.04] font-black'
                   : 'shadow-[0_4px_10px_rgba(0,0,0,0.04),inset_0_1.5px_0.5px_rgba(255,255,255,0.9)]'
               } transition-all active:scale-92 cursor-pointer relative overflow-hidden ${
                 hasThemedArt ? 'border-opacity-60' : ''
               } ${getColorStyles(item.colorType)}`}
             >
-              {/* WordPower Prediction Indicator Pip */}
+              {/* SmartFlow Prediction Next-Word Beacon Badge */}
               {isPredictedNextWord && (
                 <span
-                  className="absolute top-1.5 left-1.5 w-2 h-2 rounded-full bg-indigo-600 shadow-xs z-20 pointer-events-none"
-                  title="WordPower Predicted Next Word"
-                />
+                  className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-indigo-600 text-white font-black text-[8px] uppercase tracking-wider shadow-sm z-30 pointer-events-none animate-pulse"
+                  title="SmartFlow Next Word"
+                >
+                  NEXT
+                </span>
               )}
               {/* Mulberry Symbol Area */}
               <div className={`relative z-10 flex-1 min-h-0 w-full flex items-center justify-center transition-transform group-hover:scale-105 ${buttonSizeStyles.symbolArea}`}>

@@ -13,9 +13,9 @@ import {
   AACFavoritesView,
   AACTileGrid,
   AACToolbar,
-  WordPowerPredictor,
+  SmartFlowPredictor,
 } from './aac';
-import { getWordPowerPredictions } from '../utils/wordPowerPredictor';
+import { getSmartFlowPredictions } from '../utils/smartFlowPredictor';
 const AACSymbolPickerModal = React.lazy(() => import('./AACSymbolPickerModal').then((m) => ({ default: m.AACSymbolPickerModal })));
 const AACWordEditorModal = React.lazy(() => import('./AACWordEditorModal').then((m) => ({ default: m.AACWordEditorModal })));
 const AACGuideModal = React.lazy(() => import('./AACGuideModal').then((m) => ({ default: m.AACGuideModal })));
@@ -342,43 +342,63 @@ export const AACView: React.FC = () => {
     }
   };
 
-  // WordPower Next-Word Predictions
-  const [isWordPowerVisible, setIsWordPowerVisible] = useState<boolean>(() => {
+  // SmartFlow Next-Word Predictions & Spotlight Focus
+  const [isSmartFlowVisible, setIsSmartFlowVisible] = useState<boolean>(() => {
     try {
-      const saved = localStorage.getItem('beeyou_wordpower_predictor_visible');
+      const saved = localStorage.getItem('beeyou_smartflow_predictor_visible');
       return saved !== null ? saved === 'true' : true;
     } catch {
       return true;
     }
   });
 
-  const wordPowerPredictions = React.useMemo(() => {
-    return getWordPowerPredictions(sentence, aacItems, {
+  const [isSmartFlowSpotlight, setIsSmartFlowSpotlight] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('beeyou_smartflow_spotlight_enabled');
+      return saved !== null ? saved === 'true' : true;
+    } catch {
+      return true;
+    }
+  });
+
+  const smartFlowPredictions = React.useMemo(() => {
+    return getSmartFlowPredictions(sentence, aacItems, {
       language: settings.language,
       limit: 8,
     });
   }, [sentence, aacItems, settings.language]);
 
-  const wordPowerPredictedLabelSet = React.useMemo(() => {
+  const smartFlowPredictedLabelSet = React.useMemo(() => {
     const set = new Set<string>();
-    for (const p of wordPowerPredictions) {
+    for (const p of smartFlowPredictions) {
       if (p.label) set.add(p.label.trim().toLowerCase());
     }
     return set;
-  }, [wordPowerPredictions]);
+  }, [smartFlowPredictions]);
 
-  const handleToggleWordPowerVisible = () => {
-    setIsWordPowerVisible((prev) => {
+  const handleToggleSmartFlowVisible = () => {
+    setIsSmartFlowVisible((prev) => {
       const next = !prev;
       try {
-        localStorage.setItem('beeyou_wordpower_predictor_visible', String(next));
+        localStorage.setItem('beeyou_smartflow_predictor_visible', String(next));
       } catch {}
       return next;
     });
     playChime('tap');
   };
 
-  const handleSelectWordPowerPrediction = (item: AACItem) => {
+  const handleToggleSmartFlowSpotlight = () => {
+    setIsSmartFlowSpotlight((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('beeyou_smartflow_spotlight_enabled', String(next));
+      } catch {}
+      return next;
+    });
+    playChime('tap');
+  };
+
+  const handleSelectSmartFlowPrediction = (item: AACItem) => {
     addToSentence(item);
     playChime('tap');
     const textToPrewarm = (item.speechText || item.label || '').trim();
@@ -610,13 +630,15 @@ export const AACView: React.FC = () => {
           language={settings.language}
         />
 
-        {/* 2.5 WORDPOWER PREDICTIVE NEXT-WORD RIBBON */}
-        <WordPowerPredictor
-          predictions={wordPowerPredictions}
-          onSelectPrediction={handleSelectWordPowerPrediction}
+        {/* 2.5 SMARTFLOW PREDICTIVE NEXT-WORD RIBBON */}
+        <SmartFlowPredictor
+          predictions={smartFlowPredictions}
+          onSelectPrediction={handleSelectSmartFlowPrediction}
           getColorStyles={getColorStyles}
-          isVisible={isWordPowerVisible}
-          onToggleVisible={handleToggleWordPowerVisible}
+          isVisible={isSmartFlowVisible}
+          onToggleVisible={handleToggleSmartFlowVisible}
+          isSpotlightEnabled={isSmartFlowSpotlight}
+          onToggleSpotlight={handleToggleSmartFlowSpotlight}
           isSentenceEmpty={sentence.length === 0}
           themeCategory={activeTheme?.category}
         />
@@ -936,8 +958,9 @@ export const AACView: React.FC = () => {
               setShowWordEditor(true);
             }}
             getColorStyles={getColorStyles}
-            wordPowerPredictedLabels={wordPowerPredictedLabelSet}
-            isWordPowerHighlightEnabled={isWordPowerVisible}
+            smartFlowPredictedLabels={smartFlowPredictedLabelSet}
+            isSmartFlowHighlightEnabled={isSmartFlowVisible}
+            isSmartFlowSpotlightEnabled={isSmartFlowSpotlight}
           />
         </>
         )}
