@@ -210,7 +210,7 @@ const STAGE_3_TILES = [
   { id: 'look', label: 'LOOK', symbolUrl: getMulberrySymbolUrl('look_,_to'), emoji: '👀', color: 'verb' },
   { id: 'more', label: 'MORE', symbolUrl: getMulberrySymbolUrl('more'), emoji: '➕', color: 'descriptor', isOriginal: true },
   { id: 'good', label: 'GOOD', symbolUrl: getMulberrySymbolUrl('good'), emoji: '🌟', color: 'descriptor' },
-  { id: 'big', label: 'BIG', symbolUrl: getMulberrySymbolUrl('big'), emoji: '🐘', color: 'descriptor' },
+  { id: 'big', label: 'BIG', symbolUrl: getMulberrySymbolUrl('large'), emoji: '🐘', color: 'descriptor' },
   { id: 'stop', label: 'STOP', symbolUrl: getMulberrySymbolUrl('backstop'), emoji: '🛑', color: 'alert', isOriginal: true },
   { id: 'help', label: 'HELP', symbolUrl: getMulberrySymbolUrl('help_,_to'), emoji: '🆘', color: 'social', isOriginal: true },
   { id: 'yes', label: 'YES', symbolUrl: getMulberrySymbolUrl('good'), emoji: '✅', color: 'social' },
@@ -718,6 +718,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                           aria-hidden="true"
                           className="w-full h-full object-contain filter drop-shadow-xs pointer-events-none"
                           loading="lazy"
+                          onError={(e) => {
+                            (e.currentTarget as HTMLImageElement).src = '/assets/stickers/snack_cracker.webp';
+                          }}
                         />
                       </div>
                       <span className="font-black text-sm text-amber-950">{tTour('s4_folder', 'Snacks Folder')}</span>
@@ -727,11 +730,14 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     <div className="h-28 rounded-3xl border-2 border-stone-200 bg-stone-50 flex flex-col items-center justify-center gap-1 opacity-60">
                       <div className="w-12 h-12 flex items-center justify-center pointer-events-none">
                         <img
-                          src={getMulberrySymbolUrl('toy')}
+                          src={getMulberrySymbolUrl('toys')}
                           alt=""
                           aria-hidden="true"
                           className="w-full h-full object-contain filter drop-shadow-xs pointer-events-none"
                           loading="lazy"
+                          onError={(e) => {
+                            (e.currentTarget as HTMLImageElement).src = '/assets/stickers/toy_box.webp';
+                          }}
                         />
                       </div>
                       <span className="font-bold text-sm text-stone-600">Toys Folder</span>
@@ -741,10 +747,10 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 animate-in zoom-in-95">
                     {[
-                      { id: 'apple', defaultLabel: 'Apple', defaultSpeech: 'Apple', symbolUrl: getMulberrySymbolUrl('apple') },
-                      { id: 'crackers', defaultLabel: 'Crackers', defaultSpeech: 'Crackers', symbolUrl: getMulberrySymbolUrl('cracker') },
-                      { id: 'cookie', defaultLabel: 'Cookie', defaultSpeech: 'Cookie', symbolUrl: getMulberrySymbolUrl('cookie') },
-                      { id: 'water', defaultLabel: 'Water', defaultSpeech: 'Water', symbolUrl: getMulberrySymbolUrl('drink') },
+                      { id: 'apple', defaultLabel: 'Apple', defaultSpeech: 'Apple', symbolUrl: getMulberrySymbolUrl('apple'), fallback: '/assets/stickers/snack_cracker.webp' },
+                      { id: 'crackers', defaultLabel: 'Crackers', defaultSpeech: 'Crackers', symbolUrl: getMulberrySymbolUrl('cracker'), fallback: '/assets/stickers/snack_cracker.webp' },
+                      { id: 'cookie', defaultLabel: 'Cookie', defaultSpeech: 'Cookie', symbolUrl: getMulberrySymbolUrl('biscuit_chocolate_chip'), fallback: '/assets/stickers/snack_cracker.webp' },
+                      { id: 'water', defaultLabel: 'Water', defaultSpeech: 'Water', symbolUrl: getMulberrySymbolUrl('drink'), fallback: '/assets/stickers/routine_water_drink.webp' },
                     ].map((item) => {
                       const label = getTileL(item.id, item.defaultLabel);
                       const speech = getTileS(item.id, item.defaultSpeech);
@@ -762,6 +768,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                               aria-hidden="true"
                               className="w-full h-full object-contain filter drop-shadow-xs pointer-events-none"
                               loading="lazy"
+                              onError={(e) => {
+                                if (item.fallback) (e.currentTarget as HTMLImageElement).src = item.fallback;
+                              }}
                             />
                           </div>
                           <span className="text-xs font-black mt-0.5">{label}</span>

@@ -60,8 +60,9 @@ export const MULBERRY_ATTRIBUTION = {
  * Returns the raw SVG CDN URL for a given Mulberry symbol filename
  */
 export function getMulberrySymbolUrl(filename: string): string {
-  const cleanName = filename.replace(/\.svg$/, '');
-  return `${MULBERRY_CDN_BASE}/${encodeURIComponent(cleanName)}.svg`;
+  const cleanName = filename.replace(/\.svg$/, '').trim().toLowerCase();
+  const mapped = MULBERRY_WORD_MAP[cleanName] || cleanName;
+  return `${MULBERRY_CDN_BASE}/${encodeURIComponent(mapped)}.svg`;
 }
 
 // Legacy alias for existing imports
@@ -100,6 +101,8 @@ export const MULBERRY_WORD_MAP: Record<string, string> = {
   'wait in line': 'wait_,_to',
   'more': 'more',
   'more please': 'more',
+  'big': 'large',
+  'large': 'large',
   'all done': 'finish',
   'finished': 'finish',
   "don't / not": 'mistake_no_wrong',
