@@ -22,7 +22,7 @@ interface UseAacCommunicationProps {
   autoSpeakSentence: boolean;
   childName: string;
   currentMood: string | null;
-  speak: (text: string, options?: { force?: boolean; voicePersona?: string; previewAudio?: boolean; voiceURI?: string; sentenceWords?: string[]; gestureTime?: number }) => Promise<void>;
+  speak: (text: string, options?: { force?: boolean; voicePersona?: string; previewAudio?: boolean; voiceURI?: string; sentenceWords?: string[]; gestureTime?: number; lang?: string }) => Promise<void>;
 }
 
 export function useAacCommunication({

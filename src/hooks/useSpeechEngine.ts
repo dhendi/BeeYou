@@ -81,14 +81,15 @@ export function useSpeechEngine({ settings, isPremium, onLanguageChanged }: UseS
       voiceURI?: string;
       sentenceWords?: string[];
       gestureTime?: number;
+      lang?: string;
     }
   ) => {
     const personaToUse = options?.voicePersona || settings.voicePersona || 'system';
     const personaObj = getVoicePersonaById(personaToUse);
     const personaLang = (personaObj.language && personaObj.language !== 'all') ? personaObj.language : undefined;
-    const currentActiveLang = (options?.previewAudio && personaLang)
+    const currentActiveLang = options?.lang || (options?.previewAudio && personaLang
       ? personaLang
-      : ((settings.language && settings.language !== 'en') ? settings.language : (getLanguage() || settings.language || 'en'));
+      : ((settings.language && settings.language !== 'en') ? settings.language : (getLanguage() || settings.language || 'en')));
 
     let spoken = text;
     if (!options?.previewAudio) {
