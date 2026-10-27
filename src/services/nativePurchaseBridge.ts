@@ -102,37 +102,39 @@ export function getProductForCycle(cycle: BillingCycle): NativeProduct {
  * Queries native StoreKit / Google Play for localized pricing if available.
  */
 export async function fetchStoreProducts(): Promise<Record<BillingCycle, NativeProduct>> {
-  // If native In-App Purchase plugin is registered on device
-  try {
-    const plugins = (Capacitor as any).Plugins;
-    if (plugins?.InAppPurchases?.getProducts) {
-      const res = await plugins.InAppPurchases.getProducts({
+  if (isNativePlatform()) {
+    try {
+      const { NativePurchases, PURCHASE_TYPE } = await import('@capgo/native-purchases');
+      const res = await NativePurchases.getProducts({
         productIdentifiers: [BEE_PRODUCT_MONTHLY, BEE_PRODUCT_ANNUAL],
+        productType: PURCHASE_TYPE.SUBS,
       });
-      if (res?.products && Array.isArray(res.products)) {
+
+      if (res?.products && Array.isArray(res.products) && res.products.length > 0) {
         const updated = { ...NATIVE_PRODUCTS };
         for (const p of res.products) {
-          if (p.identifier === BEE_PRODUCT_MONTHLY) {
+          const ident = (p as any).identifier || (p as any).productIdentifier;
+          if (ident === BEE_PRODUCT_MONTHLY) {
             updated.monthly = {
               ...updated.monthly,
-              price: p.price || 9.99,
+              price: typeof p.price === 'number' ? p.price : 9.99,
               currencyCode: p.currencyCode || 'USD',
-              localizedPrice: p.localizedPrice || '$9.99',
+              localizedPrice: (p as any).priceString || (p as any).localizedPrice || '$9.99',
             };
-          } else if (p.identifier === BEE_PRODUCT_ANNUAL) {
+          } else if (ident === BEE_PRODUCT_ANNUAL) {
             updated.yearly = {
               ...updated.yearly,
-              price: p.price || 89.99,
+              price: typeof p.price === 'number' ? p.price : 89.99,
               currencyCode: p.currencyCode || 'USD',
-              localizedPrice: p.localizedPrice || '$89.99',
+              localizedPrice: (p as any).priceString || (p as any).localizedPrice || '$89.99',
             };
           }
         }
         return updated;
       }
+    } catch (err) {
+      console.warn('[NativePurchaseBridge] Native product query notice:', err);
     }
-  } catch (err) {
-    console.warn('[NativePurchaseBridge] Native product query notice:', err);
   }
 
   return NATIVE_PRODUCTS;
@@ -186,41 +188,33 @@ export async function executeNativePurchase(
   // 2. Attempt native plugin execution if running on iOS/Android
   if (isNativePlatform()) {
     try {
-      const plugins = (Capacitor as any).Plugins;
-      if (plugins?.InAppPurchases?.purchase) {
-        const purchaseRes = await plugins.InAppPurchases.purchase({
+      const { NativePurchases, PURCHASE_TYPE } = await import('@capgo/native-purchases');
+      const transaction = await NativePurchases.purchaseProduct({
+        productIdentifier: product.productId,
+        productType: PURCHASE_TYPE.SUBS,
+        planIdentifier: cycle === 'yearly' ? 'annual-plan' : 'monthly-plan',
+        autoAcknowledgePurchases: true,
+      });
+
+      if (transaction?.transactionId) {
+        const startDate = new Date();
+        const days = cycle === 'yearly' ? 365 : 30;
+        const expiryDate = new Date(startDate.getTime() + days * 24 * 60 * 60 * 1000);
+
+        return {
+          success: true,
+          orderId: transaction.transactionId,
           productId: product.productId,
-        });
-
-        if (purchaseRes?.success) {
-          const startDate = new Date();
-          const days = cycle === 'yearly' ? 365 : 30;
-          const expiryDate = new Date(startDate.getTime() + days * 24 * 60 * 60 * 1000);
-
-          return {
-            success: true,
-            orderId: purchaseRes.transactionId || `store_${Date.now()}`,
-            productId: product.productId,
-            storeProvider: provider,
-            transactionReceipt: purchaseRes.receipt || '',
-            purchasedAt: startDate.toISOString(),
-            expiresAt: expiryDate.toISOString(),
-          };
-        }
-
-        if (purchaseRes?.cancelled) {
-          return {
-            success: false,
-            storeProvider: provider,
-            error: 'Purchase was cancelled. No charges were made.',
-            errorCode: 'USER_CANCELLED',
-          };
-        }
+          storeProvider: provider,
+          transactionReceipt: transaction.receipt || transaction.jwsRepresentation || '',
+          purchasedAt: startDate.toISOString(),
+          expiresAt: expiryDate.toISOString(),
+        };
       }
     } catch (nativeErr: any) {
       console.warn('[NativePurchaseBridge] Native store purchase error:', nativeErr);
       const msg = nativeErr?.message || '';
-      if (msg.includes('cancel') || msg.includes('User cancelled')) {
+      if (msg.includes('cancel') || msg.includes('User cancelled') || msg.includes('USER_CANCELED')) {
         return {
           success: false,
           storeProvider: provider,
@@ -228,14 +222,20 @@ export async function executeNativePurchase(
           errorCode: 'USER_CANCELLED',
         };
       }
-      if (msg.includes('declined') || msg.includes('payment')) {
+      if (msg.includes('declined') || msg.includes('payment') || msg.includes('BILLING_UNAVAILABLE')) {
         return {
           success: false,
           storeProvider: provider,
-          error: 'Payment was declined by your app store account.',
+          error: 'Payment was declined or billing is unavailable on your app store account.',
           errorCode: 'PAYMENT_DECLINED',
         };
       }
+      return {
+        success: false,
+        storeProvider: provider,
+        error: nativeErr?.message || 'In-app purchase failed. Please check your app store account.',
+        errorCode: 'UNKNOWN',
+      };
     }
   }
 
@@ -263,21 +263,24 @@ export async function restoreNativePurchases(): Promise<NativeRestoreResult> {
 
   if (isNativePlatform()) {
     try {
-      const plugins = (Capacitor as any).Plugins;
-      if (plugins?.InAppPurchases?.restorePurchases) {
-        const res = await plugins.InAppPurchases.restorePurchases();
-        if (res?.transactions && Array.isArray(res.transactions) && res.transactions.length > 0) {
-          const latest = res.transactions[0];
-          return {
-            success: true,
-            restored: true,
-            orderId: latest.transactionId,
-            productId: latest.productId || BEE_PRODUCT_MONTHLY,
-            storeProvider: provider,
-            expiresAt: latest.expiresAt,
-            message: 'Purchases Restored: Welcome back to BeeYou Plus!',
-          };
-        }
+      const { NativePurchases, PURCHASE_TYPE } = await import('@capgo/native-purchases');
+      await NativePurchases.restorePurchases();
+      const purchasesRes = await NativePurchases.getPurchases({
+        productType: PURCHASE_TYPE.SUBS,
+        onlyCurrentEntitlements: true,
+      });
+
+      if (purchasesRes?.purchases && Array.isArray(purchasesRes.purchases) && purchasesRes.purchases.length > 0) {
+        const latest = purchasesRes.purchases[0];
+        return {
+          success: true,
+          restored: true,
+          orderId: latest.transactionId,
+          productId: (latest as any).productIdentifier || (latest as any).productId || BEE_PRODUCT_MONTHLY,
+          storeProvider: provider,
+          expiresAt: (latest as any).expirationDate || (latest as any).purchaseDate,
+          message: 'Purchases Restored: Welcome back to BeeYou Plus!',
+        };
       }
     } catch (nativeErr) {
       console.warn('[NativePurchaseBridge] Native restore notice:', nativeErr);
@@ -298,17 +301,24 @@ export async function restoreNativePurchases(): Promise<NativeRestoreResult> {
  * - Android: Google Play Subscriptions screen for com.beeyou.app
  * - Web: Stripe customer portal or email support
  */
-export function openManageSubscriptions(): void {
+export async function openManageSubscriptions(): Promise<void> {
   const platform = Capacitor.getPlatform();
 
+  if (isNativePlatform()) {
+    try {
+      const { NativePurchases } = await import('@capgo/native-purchases');
+      await NativePurchases.manageSubscriptions();
+      return;
+    } catch (e) {
+      console.warn('[NativePurchaseBridge] Native manage subscriptions fallback:', e);
+    }
+  }
+
   if (platform === 'ios') {
-    // Official Apple App Store subscription management URL
     window.open('https://apps.apple.com/account/subscriptions', '_system');
   } else if (platform === 'android') {
-    // Official Google Play subscription management URL
     window.open('https://play.google.com/store/account/subscriptions?package=com.beeyou.app', '_system');
   } else {
-    // Web fallback
     window.open('https://apps.apple.com/account/subscriptions', '_blank');
   }
 }

@@ -16,8 +16,48 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            def propFile = rootProject.file("release-signing.properties")
+            if (!propFile.exists()) {
+                propFile = file("release-signing.properties")
+            }
+            if (propFile.exists()) {
+                def props = new Properties()
+                props.load(new FileInputStream(propFile))
+                def sf = file(props['storeFile'] ?: 'beeyou-release-key.jks')
+                if (!sf.exists()) {
+                    sf = rootProject.file(props['storeFile'] ?: 'app/beeyou-release-key.jks')
+                }
+                if (!sf.exists() && file('beeyou-release-key.jks').exists()) {
+                    sf = file('beeyou-release-key.jks')
+                }
+                storeFile sf
+                storePassword props['storePassword']
+                keyAlias props['keyAlias']
+                keyPassword props['keyPassword']
+            } else if (System.getenv("KEYSTORE_PATH") != null) {
+                storeFile file(System.getenv("KEYSTORE_PATH"))
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASSWORD")
+            } else if (file('beeyou-release-key.jks').exists()) {
+                storeFile file('beeyou-release-key.jks')
+                storePassword(System.getenv("BEYOU_KEYSTORE_PASSWORD") ?: "beeyou2026")
+                keyAlias(System.getenv("BEYOU_KEY_ALIAS") ?: "beeyou-upload-key")
+                keyPassword(System.getenv("BEYOU_KEY_PASSWORD") ?: "beeyou2026")
+            }
+        }
+    }
     buildTypes {
         release {
+            def propFile = rootProject.file("release-signing.properties")
+            if (!propFile.exists()) {
+                propFile = file("release-signing.properties")
+            }
+            if (propFile.exists() || System.getenv("KEYSTORE_PATH") != null || file('beeyou-release-key.jks').exists()) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

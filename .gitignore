@@ -10,3 +10,7 @@ coverage/
 cloudflared.exe
 .data/
 scratch/
+
+*.jks
+*.keystore
+*release-signing.properties

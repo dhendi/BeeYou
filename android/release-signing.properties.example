@@ -1,0 +1,7 @@
+# BeeYou Android Release Signing Configuration Example
+# Copy this file to release-signing.properties and update the values with your actual production secrets.
+# Do NOT commit release-signing.properties or .jks files to git.
+storeFile=app/beeyou-release-key.jks
+storePassword=YOUR_SECURE_KEYSTORE_PASSWORD
+keyAlias=beeyou-upload-key
+keyPassword=YOUR_SECURE_KEY_PASSWORD
