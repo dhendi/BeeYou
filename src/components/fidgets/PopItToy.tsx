@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Grid, Heart, Star, Layers, CircleDot, Zap, Waves, RotateCcw } from 'lucide-react';
+import { Grid, Heart, Star, Layers, CircleDot, Zap, Waves, RotateCw, Sparkles } from 'lucide-react';
 import { t } from '../../services/translator';
 import { audioEngine, triggerHaptic, FidgetToyProps } from './FidgetAudioEngine';
 
@@ -62,14 +62,15 @@ export const SHAPE_PATTERNS: Record<PopShape, number[][]> = {
   ],
 };
 
-export const ROW_COLORS = [
-  'from-rose-400 to-rose-500 border-rose-300 text-rose-950',
-  'from-amber-400 to-amber-500 border-amber-300 text-amber-950',
-  'from-yellow-400 to-yellow-500 border-yellow-300 text-yellow-950',
-  'from-emerald-400 to-emerald-500 border-emerald-300 text-emerald-950',
-  'from-sky-400 to-sky-500 border-sky-300 text-sky-950',
-  'from-purple-400 to-purple-500 border-purple-300 text-purple-950',
-  'from-pink-400 to-pink-500 border-pink-300 text-pink-950',
+// Rich, tactile silicone colors with ambient lighting
+export const SILICONE_ROWS = [
+  { bg: 'from-[#ff758c] to-[#ff7eb3]', rim: '#f43f5e', well: '#881337', shadow: 'rgba(244,63,94,0.35)' },
+  { bg: 'from-[#ff9f43] to-[#ffb142]', rim: '#f97316', well: '#7c2d12', shadow: 'rgba(249,115,22,0.35)' },
+  { bg: 'from-[#ffd32a] to-[#ffdd59]', rim: '#eab308', well: '#713f12', shadow: 'rgba(234,179,8,0.35)' },
+  { bg: 'from-[#10ac84] to-[#1dd1a1]', rim: '#10b981', well: '#064e3b', shadow: 'rgba(16,185,129,0.35)' },
+  { bg: 'from-[#2e86de] to-[#54a0ff]', rim: '#0284c7', well: '#0c4a6e', shadow: 'rgba(2,132,199,0.35)' },
+  { bg: 'from-[#9b59b6] to-[#af7ac5]', rim: '#9333ea', well: '#581c87', shadow: 'rgba(147,51,234,0.35)' },
+  { bg: 'from-[#ff6b81] to-[#ff4757]', rim: '#ec4899', well: '#831843', shadow: 'rgba(236,72,153,0.35)' },
 ];
 
 export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled }) => {
@@ -77,10 +78,13 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
   const isTurtleTheme = activeTheme?.category === 'turtle' || activeTheme?.id === 'theme-turtle';
   const isDinoTheme = activeTheme?.category === 'dinosaur' || activeTheme?.id === 'theme-dino';
   const isFrogTheme = activeTheme?.category === 'frog' || activeTheme?.id === 'theme-frog';
+
   const [shape, setShape] = useState<PopShape>(
     isFrogTheme ? 'lily_pad' : isDinoTheme ? 'dino_footprint' : isTurtleTheme ? 'turtle_shell' : 'grid'
   );
   const [popped, setPopped] = useState<Set<string>>(new Set());
+  const [isFlipped, setIsFlipped] = useState(false);
+  const isPointerDownRef = useRef(false);
 
   const pattern = SHAPE_PATTERNS[shape];
   let totalBubbles = 0;
@@ -88,13 +92,14 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
 
   const handlePop = (r: number, c: number) => {
     const key = `${r}-${c}`;
-    const isPopped = popped.has(key);
-    const poppingIn = !isPopped;
-    
-    // Toggle pop state (can pop back and forth like real silicone pop-it!)
+    const isCurrentlyPopped = popped.has(key);
+    // When flipped, popping behaves reciprocally!
+    const effectivePopped = isFlipped ? !isCurrentlyPopped : isCurrentlyPopped;
+    const poppingIn = !effectivePopped;
+
     setPopped((prev) => {
       const next = new Set(prev);
-      if (isPopped) {
+      if (isCurrentlyPopped) {
         next.delete(key);
       } else {
         next.add(key);
@@ -102,14 +107,14 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
       return next;
     });
 
-    const pitch = 0.92 + ((r + c) * 0.03) + (Math.random() * 0.04 - 0.02);
+    const pitch = 0.94 + ((r + c) * 0.035) + (Math.random() * 0.04 - 0.02);
     audioEngine.playPopIt(poppingIn, pitch, soundEnabled);
-    triggerHaptic(poppingIn ? 24 : 16, hapticEnabled);
+    triggerHaptic(poppingIn ? 26 : 18, hapticEnabled);
   };
 
-  const handleFlipReset = () => {
-    setPopped(new Set());
-    audioEngine.playPopIt(false, 0.8, soundEnabled);
+  const handleFlip = () => {
+    setIsFlipped(!isFlipped);
+    audioEngine.playPopIt(false, 0.82, soundEnabled);
     triggerHaptic(35, hapticEnabled);
   };
 
@@ -129,15 +134,28 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
       setTimeout(() => {
         audioEngine.playPopIt(true, 0.9 + ((item.r + item.c) * 0.03), soundEnabled);
         triggerHaptic(14, hapticEnabled);
-      }, idx * 28);
+      }, idx * 26);
     });
   };
 
+  const handleReset = () => {
+    setPopped(new Set());
+    audioEngine.playPopIt(false, 0.75, soundEnabled);
+    triggerHaptic(30, hapticEnabled);
+  };
+
+  const poppedCount = isFlipped ? totalBubbles - popped.size : popped.size;
+
   return (
-    <div className="flex flex-col items-center gap-4 w-full">
-      {/* Shape Selector & Stats */}
-      <div className="flex items-center justify-between w-full px-2">
-        <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+    <div
+      className="flex flex-col items-center justify-between h-full w-full max-w-lg mx-auto select-none touch-none py-1"
+      onPointerDown={() => { isPointerDownRef.current = true; }}
+      onPointerUp={() => { isPointerDownRef.current = false; }}
+      onPointerLeave={() => { isPointerDownRef.current = false; }}
+    >
+      {/* 1. Top Shape Selector & Score Bar */}
+      <div className="flex items-center justify-between w-full px-2 mb-2">
+        <div className="flex items-center gap-1 bg-white/10 dark:bg-slate-800/80 p-1 rounded-2xl backdrop-blur-md border border-white/10 overflow-x-auto scrollbar-none">
           {[
             { id: 'grid' as const, label: 'Grid', icon: Grid },
             { id: 'heart' as const, label: 'Heart', icon: Heart },
@@ -148,99 +166,142 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
             { id: 'lily_pad' as const, label: 'Pond', icon: Waves },
           ].map((s) => {
             const Icon = s.icon;
+            const isSelected = shape === s.id;
             return (
               <button
                 key={s.id}
-                onClick={() => { setShape(s.id); setPopped(new Set()); triggerHaptic(15, hapticEnabled); }}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  shape === s.id
-                    ? isFrogTheme
-                      ? 'bg-lime-600 text-white shadow-sm'
-                      : isDinoTheme
-                      ? 'bg-green-600 text-white shadow-sm'
-                      : isTurtleTheme
-                        ? 'bg-emerald-600 text-white shadow-sm'
-                        : 'bg-white text-indigo-600 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-800'
+                type="button"
+                onClick={() => {
+                  setShape(s.id);
+                  setPopped(new Set());
+                  triggerHaptic(15, hapticEnabled);
+                }}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-black transition-all cursor-pointer shrink-0 ${
+                  isSelected
+                    ? 'bg-amber-400 text-amber-950 shadow-md scale-105'
+                    : 'text-slate-300 hover:text-white hover:bg-white/10'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
-                <span>{t(s.label)}</span>
+                <span className="hidden sm:inline">{t(s.label)}</span>
               </button>
             );
           })}
         </div>
 
-        <div className="text-right">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{t('Pops')}</p>
-          <p className={`text-sm font-black ${
-            isFrogTheme ? 'text-lime-700' : isDinoTheme ? 'text-green-700' : isTurtleTheme ? 'text-emerald-700' : 'text-indigo-600'
-          }`}>
-            {popped.size} / {totalBubbles}
-          </p>
+        <div className="flex items-center gap-2 pl-2">
+          <div className="px-3 py-1 rounded-full bg-white/10 dark:bg-slate-800/80 border border-white/10 text-xs font-black text-amber-300">
+            {poppedCount} / {totalBubbles}
+          </div>
         </div>
       </div>
 
-      {/* Pop-It Silicone Tray */}
-      <div className="p-4 rounded-3xl bg-slate-200/80 border-4 border-slate-300/80 shadow-inner flex flex-col items-center justify-center gap-2 max-w-full overflow-hidden">
-        {pattern.map((row, r) => (
-          <div key={r} className="flex gap-2">
-            {row.map((cell, c) => {
-              if (cell === 0) {
-                return <div key={c} className="w-10 h-10 sm:w-11 sm:h-11" />;
-              }
-              const key = `${r}-${c}`;
-              const isPopped = popped.has(key);
-              const colorClass = ROW_COLORS[r % ROW_COLORS.length];
+      {/* 2. 3D Silicone Pop-It Pad with Flip Container */}
+      <div
+        className="flex-1 flex items-center justify-center w-full py-2"
+        style={{ perspective: '1200px' }}
+      >
+        <div
+          className="relative transition-transform duration-500 ease-out flex flex-col items-center justify-center p-4 sm:p-5 rounded-[2.5rem] shadow-2xl border-4 border-white/20"
+          style={{
+            transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+            transformStyle: 'preserve-3d',
+            background: 'linear-gradient(135deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.06) 100%), #1e293b',
+            boxShadow: '0 24px 48px -12px rgba(0,0,0,0.7), inset 0 3px 6px rgba(255,255,255,0.3), inset 0 -4px 8px rgba(0,0,0,0.5)',
+          }}
+        >
+          {pattern.map((row, r) => (
+            <div key={r} className="flex gap-2.5 sm:gap-3 my-1">
+              {row.map((cell, c) => {
+                if (cell === 0) {
+                  return <div key={c} className="w-11 h-11 sm:w-12 sm:h-12" />;
+                }
 
-              return (
-                <button
-                  key={c}
-                  onClick={() => handlePop(r, c)}
-                  className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full transition-all duration-150 cursor-pointer flex items-center justify-center border-2 ${
-                    isPopped
-                      ? 'bg-slate-300/90 border-slate-400 shadow-inner scale-90 opacity-70'
-                      : `bg-gradient-to-b ${colorClass} shadow-md hover:scale-105 active:scale-95 active:shadow-none`
-                  }`}
-                  style={{
-                    boxShadow: isPopped 
-                      ? 'inset 0 3px 5px rgba(0,0,0,0.25)' 
-                      : '0 4px 6px rgba(0,0,0,0.15), inset 0 2px 2px rgba(255,255,255,0.6)'
-                  }}
-                >
-                  <div className={`w-3.5 h-3.5 rounded-full transition-all ${
-                    isPopped ? 'bg-slate-400/60 scale-75' : 'bg-white/40'
-                  }`} />
-                </button>
-              );
-            })}
-          </div>
-        ))}
+                const key = `${r}-${c}`;
+                const isRawPopped = popped.has(key);
+                // When flipped, the 3D visual perception inverts!
+                const isVisualPopped = isFlipped ? !isRawPopped : isRawPopped;
+                const palette = SILICONE_ROWS[r % SILICONE_ROWS.length];
+
+                return (
+                  <div
+                    key={c}
+                    className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center cursor-pointer"
+                    style={{
+                      background: 'radial-gradient(circle at 50% 50%, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.2) 100%)',
+                      boxShadow: 'inset 0 4px 6px rgba(0,0,0,0.7), 0 1px 1px rgba(255,255,255,0.1)',
+                    }}
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      handlePop(r, c);
+                    }}
+                    onPointerEnter={() => {
+                      if (isPointerDownRef.current) {
+                        handlePop(r, c);
+                      }
+                    }}
+                  >
+                    {/* 3D Silicone Dome */}
+                    <div
+                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-full transition-all duration-150 flex items-center justify-center select-none"
+                      style={{
+                        background: isVisualPopped
+                          ? `radial-gradient(circle at 50% 50%, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.1) 60%), linear-gradient(145deg, ${palette.rim}, ${palette.well})`
+                          : `radial-gradient(circle at 35% 30%, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0) 45%), linear-gradient(145deg, ${palette.rim}, ${palette.well})`,
+                        transform: isVisualPopped ? 'scale(0.86) translateY(2px)' : 'scale(1) translateY(-1px)',
+                        boxShadow: isVisualPopped
+                          ? 'inset 0 5px 8px rgba(0,0,0,0.85), inset 0 -2px 4px rgba(255,255,255,0.2), 0 1px 2px rgba(0,0,0,0.4)'
+                          : `0 6px 12px ${palette.shadow}, inset 0 2px 4px rgba(255,255,255,0.8), inset 0 -3px 6px rgba(0,0,0,0.35)`,
+                        border: isVisualPopped ? '1.5px solid rgba(0,0,0,0.4)' : '1px solid rgba(255,255,255,0.4)',
+                      }}
+                    >
+                      {/* Inner Silicone Flex Ring */}
+                      <div
+                        className="rounded-full transition-all duration-150"
+                        style={{
+                          width: isVisualPopped ? '14px' : '8px',
+                          height: isVisualPopped ? '14px' : '8px',
+                          border: isVisualPopped ? '2px solid rgba(255,255,255,0.25)' : 'none',
+                          background: isVisualPopped ? 'transparent' : 'rgba(255,255,255,0.45)',
+                          filter: isVisualPopped ? 'none' : 'blur(0.5px)',
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
       </div>
 
-      {/* Control Actions */}
-      <div className="flex items-center gap-2 w-full max-w-xs">
+      {/* 3. Bottom Tactile Action Toolbar */}
+      <div className="flex items-center justify-center gap-3 w-full max-w-sm px-2 pt-2">
         <button
-          onClick={handleFlipReset}
-          className="flex-1 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+          type="button"
+          onClick={handleFlip}
+          className="flex-1 py-2.5 px-4 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-white text-xs font-black flex items-center justify-center gap-2 border border-white/15 backdrop-blur-md shadow-lg transition cursor-pointer"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>{t('Flip & Reset')}</span>
+          <RotateCw className="w-4 h-4 text-amber-300" />
+          <span>{isFlipped ? t('Flip Back') : t('Flip Over 3D')}</span>
         </button>
+
         <button
+          type="button"
           onClick={handlePopAll}
-          className={`flex-1 py-2 px-3 rounded-xl ${
-            isFrogTheme
-              ? 'bg-lime-50 hover:bg-lime-100 text-lime-700'
-              : isDinoTheme
-              ? 'bg-green-50 hover:bg-green-100 text-green-700'
-              : isTurtleTheme
-                ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
-                : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700'
-          } text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer`}
+          className="flex-1 py-2.5 px-4 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 active:scale-95 text-slate-950 text-xs font-black flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 transition cursor-pointer"
         >
-          <Star className="w-3.5 h-3.5" />
+          <Sparkles className="w-4 h-4 stroke-[2.5]" />
           <span>{t('Pop All')}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleReset}
+          className="p-2.5 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-slate-300 hover:text-white border border-white/15 backdrop-blur-md transition cursor-pointer"
+          title={t('Reset')}
+        >
+          <Grid className="w-4 h-4" />
         </button>
       </div>
     </div>
