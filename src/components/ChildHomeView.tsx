@@ -25,7 +25,6 @@ import {
   Shield,
   RotateCcw,
   HelpCircle,
-  Link as LinkIcon,
   Lock,
   Crown,
   Wifi,
@@ -95,7 +94,6 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     setShowPlansChangedModal,
     showMorningBrief,
     setShowMorningBrief,
-    setShowCaregiverModal,
     setShowCaregiverAlertModal,
     routines,
     adventures,
@@ -566,7 +564,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
       {/* ============================================================== */}
       <div className="block md:hidden w-full max-w-md mx-auto space-y-3.5 pb-28 pt-1">
         {/* 2. ACTION PILLS ROW */}
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           <CaregiverLockShield
             title="Customize Dashboard"
             onUnlocked={() => {
@@ -606,22 +604,6 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
           >
             <Bell className="w-4 h-4 text-rose-500" />
             <span className="leading-tight text-center">{t('Caregiver Alerts')}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (!isPremium) {
-                triggerUpgrade('Caregiver Remote Live Sync & Portal is a BeeYou Plus feature! Start your 15-day free trial.');
-                return;
-              }
-              setShowCaregiverModal(true);
-              playChime('tap');
-            }}
-            className="bg-white dark:bg-slate-900 border border-[#E8DFC2] dark:border-slate-800 text-stone-700 dark:text-stone-200 font-bold text-[11px] py-2.5 px-1 rounded-2xl flex flex-col items-center gap-1 shadow-[0_2px_0_#E2D7C3] active:translate-y-[2px] active:shadow-none transition-all hover:bg-stone-50 cursor-pointer"
-          >
-            <LinkIcon className="w-4 h-4 text-sky-600" />
-            <span>{t('Link')}</span>
           </button>
         </div>
 
@@ -858,24 +840,6 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
             title="Caregiver Alerts"
           >
             <Bell className="w-4 h-4 text-rose-500" aria-hidden="true" />
-          </button>
-
-          {/* Caregiver Pairing & Connect */}
-          <button
-            type="button"
-            aria-label="Caregiver Pairing and Connect"
-            onClick={() => {
-              if (!isPremium) {
-                triggerUpgrade('Caregiver Remote Live Sync & Portal is a BeeYou Plus feature! Start your 15-day free trial.');
-                return;
-              }
-              setShowCaregiverModal(true);
-              playChime('tap');
-            }}
-            className={`p-2.5 min-w-[44px] min-h-[44px] rounded-xl ${themeStyles.headerButton} shadow-xs active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0 focus-visible:ring-4 focus-visible:outline-none`}
-            title="Caregiver Pairing & Connect"
-          >
-            <LinkIcon className="w-4 h-4 text-sky-600" aria-hidden="true" />
           </button>
         </div>
       </div>
