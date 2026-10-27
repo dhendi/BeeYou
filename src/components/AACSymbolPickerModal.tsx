@@ -367,7 +367,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
             }`}
           >
             <Search className="w-4 h-4 text-indigo-500" />
-            <span>Search 3,400+ Mulberry Symbols</span>
+            <span>{t('Search 3,400+ Mulberry Symbols')}</span>
           </button>
 
           <button
@@ -382,7 +382,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
             }`}
           >
             <Layers className="w-4 h-4 text-purple-500" />
-            <span>Curated Button Packs</span>
+            <span>{t('Curated Button Packs')}</span>
           </button>
 
           <button
@@ -397,7 +397,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
             }`}
           >
             <Upload className="w-4 h-4 text-emerald-500" />
-            <span>Upload Real Photos (Camera / File)</span>
+            <span>{t('Upload Real Photos (Camera / File)')}</span>
           </button>
 
           <button
@@ -412,7 +412,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
             }`}
           >
             <BookOpen className="w-4 h-4 text-amber-500" />
-            <span>Symbol Guide & Attribution</span>
+            <span>{t('Symbol Guide & Attribution')}</span>
           </button>
         </div>
 
@@ -719,7 +719,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                         }`}
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Install Pack to Core Board</span>
+                        <span>{t('Install Pack to Core Board')}</span>
                       </button>
                     </div>
                   );
@@ -732,9 +732,9 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
           {activeTab === 'upload' && (
             <div className="space-y-4">
               <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-950">
-                <h3 className="font-black text-sm mb-1">Upload Real Photos of People, Toys, or Meals</h3>
+                <h3 className="font-black text-sm mb-1">{t('Upload Real Photos of People, Toys, or Meals')}</h3>
                 <p className="text-xs text-emerald-800">
-                  Many autistic communicators recognize real-life photos of their actual family, bedroom, or favourite snacks faster than abstract symbols.
+                  {t('Many autistic communicators recognize real-life photos of their actual family, bedroom, or favourite snacks faster than abstract symbols.')}
                 </p>
               </div>
 
@@ -743,11 +743,11 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                   <Upload className="w-7 h-7" />
                 </div>
                 <div>
-                  <h4 className="font-black text-slate-800 text-sm">Choose an Image File</h4>
-                  <p className="text-xs text-slate-500 mt-0.5">Supports PNG, JPG, WEBP (Saved 100% offline)</p>
+                  <h4 className="font-black text-slate-800 text-sm">{t('Choose an Image File')}</h4>
+                  <p className="text-xs text-slate-500 mt-0.5">{t('Supports PNG, JPG, WEBP (Saved 100% offline)')}</p>
                 </div>
                 <label className="px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer shadow-xs active:scale-95 transition-all">
-                  <span>Browse Photos...</span>
+                  <span>{t('Browse Photos...')}</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -765,10 +765,10 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
               <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-950">
                 <h3 className="font-black text-sm mb-1 flex items-center gap-1.5">
                   <Info className="w-4 h-4 text-indigo-700" />
-                  <span>Mulberry Symbols & AAC Standards</span>
+                  <span>{t('Mulberry Symbols & AAC Standards')}</span>
                 </h3>
                 <p>
-                  BeeYou uses the open-access <strong>Mulberry Symbols</strong> set, created specifically for augmentative and alternative communication (AAC).
+                  {t('BeeYou uses the open-access Mulberry Symbols set, created specifically for augmentative and alternative communication (AAC).')}
                 </p>
               </div>
 
@@ -776,7 +776,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
               <div className="p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-emerald-950 space-y-2">
                 <div className="flex items-center justify-between">
                   <h4 className="font-black text-sm text-emerald-900 flex items-center gap-1.5">
-                    <span>Mulberry Symbols Attribution</span>
+                    <span>{t('Mulberry Symbols Attribution')}</span>
                   </h4>
                   <span className="text-[10px] font-black bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full">
                     CC BY-SA License
@@ -797,7 +797,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                     }}
                     className="font-bold text-emerald-700 hover:text-emerald-900 underline flex items-center gap-1 cursor-pointer"
                   >
-                    <span>Visit MulberrySymbols.org</span>
+                    <span>{t('Visit MulberrySymbols.org')}</span>
                     <ExternalLink className="w-3 h-3" />
                   </button>
                   <button
@@ -811,7 +811,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                     }}
                     className="font-bold text-emerald-700 hover:text-emerald-900 underline flex items-center gap-1 cursor-pointer"
                   >
-                    <span>CC BY-SA 2.0 / 4.0 License</span>
+                    <span>{t('CC BY-SA 2.0 / 4.0 License')}</span>
                     <ExternalLink className="w-3 h-3" />
                   </button>
                 </div>
@@ -847,7 +847,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
                   <Star className="w-3.5 h-3.5" />
-                  <span>Selected Button Live Preview</span>
+                  <span>{t('Selected Button Live Preview')}</span>
                 </span>
                 <span className="text-[10px] font-bold text-slate-400">
                   Fitzgerald Color Coded
@@ -918,7 +918,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                   <div>
                     <label className="text-[11px] font-bold text-slate-300 block mb-1 flex items-center gap-1">
                       <Palette className="w-3.5 h-3.5 text-amber-400" />
-                      <span>Fitzgerald Color Coding:</span>
+                      <span>{t('Fitzgerald Color Coding:')}</span>
                     </label>
                     <div className="grid grid-cols-3 gap-1.5">
                       {[
@@ -1003,7 +1003,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                   : 'bg-slate-200 hover:bg-slate-300 text-slate-700'
               }`}
             >
-              {addedIds.size > 0 ? 'Done / View on AAC Board' : 'Close'}
+              {addedIds.size > 0 ? t('Done / View on AAC Board') : t('Close')}
             </button>
             
             {selectedSymbol && (
@@ -1016,7 +1016,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                 className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black transition cursor-pointer shadow-xs flex items-center gap-1.5"
               >
                 <Check className="w-4 h-4" />
-                <span>Add "{customLabel || selectedSymbol.label}" & Close</span>
+                <span>{t('Add Word & Close')}</span>
               </button>
             )}
           </div>

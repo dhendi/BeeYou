@@ -7,6 +7,7 @@ import {
 } from '../types';
 import { playChime, speakText } from '../utils/audio';
 import { X, Trash2, Plus, Crown, Users } from 'lucide-react';
+import { t } from '../services/translator';
 
 interface AboutMeIDModalProps {
   isOpen: boolean;
@@ -186,14 +187,14 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
           <div>
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-white/30 text-white">
-                {userAgeGroup === 'adult' ? 'Advocacy & Medical Passport' : 'About Me ID Card'}
+                {userAgeGroup === 'adult' ? t('Advocacy & Medical Passport') : t('About Me ID Card')}
               </span>
               <span className="text-xs font-bold text-white/90">
-                {userAgeGroup === 'adult' ? 'Personal Profile' : 'Child Safety & AAC'}
+                {userAgeGroup === 'adult' ? t('Personal Profile') : t('Child Safety & AAC')}
               </span>
             </div>
             <h2 className="text-lg sm:text-xl font-black tracking-tight leading-tight mt-0.5">
-              {childProfile.name ? `${childProfile.name}'s ` : ''}Digital ID & Safety Card
+              {childProfile.name ? `${childProfile.name}'s ` : ''}{t('Digital ID & Safety Card')}
             </h2>
           </div>
 
@@ -205,15 +206,15 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
               }`}
               title="Toggle Wallet Badge Card View"
             >
-              <span className="hidden sm:inline">{isWalletView ? 'Detailed' : 'Wallet Card'}</span>
+              <span className="hidden sm:inline">{isWalletView ? t('Detailed') : t('Wallet Card')}</span>
             </button>
 
             <button
               type="button"
-              aria-label="Close About Me ID Card"
+              aria-label={t('Close About Me ID Card')}
               onClick={onClose}
               className="w-10 h-10 min-w-[48px] min-h-[48px] rounded-xl bg-white/20 hover:bg-white/30 text-white transition-all cursor-pointer flex items-center justify-center focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none"
-              title="Close ID Card"
+              title={t('Close ID Card')}
             >
               <X className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -228,7 +229,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
               className={`px-3.5 py-1.5 rounded-xl ${activeTheme?.palette?.primaryBg || 'bg-amber-500'} ${activeTheme?.palette?.primaryHover || 'hover:bg-amber-600'} text-white font-black text-xs shadow-xs flex items-center justify-center cursor-pointer active:scale-95 transition-all`}
               title="Speak ID Card introduction aloud"
             >
-              <span>Read ID Aloud</span>
+              <span>{t('Read ID Aloud')}</span>
             </button>
 
             <button
@@ -239,7 +240,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
               className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs shadow-xs flex items-center justify-center cursor-pointer active:scale-95 transition-all animate-pulse"
               title="Emergency SOS Alert"
             >
-              <span>SOS Alert</span>
+              <span>{t('SOS Alert')}</span>
             </button>
           </div>
 
@@ -257,7 +258,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
             }}
             className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs border border-slate-300 flex items-center justify-center cursor-pointer transition-all active:scale-95"
           >
-            <span>{isEditing ? 'Cancel Edit' : 'Edit ID Card'}</span>
+            <span>{isEditing ? t('Cancel Edit') : t('Edit ID Card')}</span>
           </button>
         </div>
 
@@ -268,7 +269,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2">
                 <Users className="w-4 h-4 text-amber-600" />
-                <span className="text-xs font-black text-slate-800">Profiles ({savedProfiles.length}/{isPremium ? 5 : 1})</span>
+                <span className="text-xs font-black text-slate-800">{t('Profiles')} ({savedProfiles.length}/{isPremium ? 5 : 1})</span>
               </div>
               {savedProfiles.length < 5 && (
                 <button
@@ -283,11 +284,11 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
                   className="px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-black flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Add Profile</span>
+                  <span>{t('Add Profile')}</span>
                   {!isPremium && (
                     <span className="px-1.5 py-0.5 rounded-md bg-amber-300 text-amber-950 text-[9px] font-black flex items-center gap-0.5">
                       <Crown className="w-2.5 h-2.5 fill-amber-600 text-amber-700" />
-                      <span>Plus (Up to 5)</span>
+                      <span>{t('Plus (Up to 5)')}</span>
                     </span>
                   )}
                 </button>
@@ -316,7 +317,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
                       type="button"
                       onClick={() => deleteChildProfile(prof.id)}
                       className="text-slate-400 hover:text-rose-600 cursor-pointer ml-1"
-                      title="Delete profile"
+                      title={t('Delete profile')}
                     >
                       <Trash2 className="w-3 h-3" />
                     </button>
@@ -330,7 +331,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
                   type="text"
                   value={newProfileLabel}
                   onChange={(e) => setNewProfileLabel(e.target.value)}
-                  placeholder="New profile name (e.g. Lucas, School Setup)"
+                  placeholder={t('New profile name (e.g. Lucas, School Setup)')}
                   className="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold"
                 />
                 <button
@@ -344,7 +345,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
                   }}
                   className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-black cursor-pointer"
                 >
-                  Save Profile
+                  {t('Save Profile')}
                 </button>
               </div>
             )}
@@ -361,32 +362,32 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
                   <div>
                     <h3 className="text-xl font-black">{childProfile.name}</h3>
                     <span className="inline-block mt-1 text-[10px] uppercase font-black px-2 py-0.5 rounded-full bg-indigo-800 text-indigo-200">
-                      AAC Communicator • ID Passport
+                      {t('AAC Communicator • ID Passport')}
                     </span>
                   </div>
                 </div>
 
                 <div className="text-right">
-                  <span className={`text-[10px] uppercase tracking-wider ${activeTheme?.palette?.primaryBorder ? activeTheme.palette.primaryBorder.replace('border-', 'text-').replace('-400', '-300') : 'text-amber-300'} font-black block`}>Blood Type</span>
+                  <span className={`text-[10px] uppercase tracking-wider ${activeTheme?.palette?.primaryBorder ? activeTheme.palette.primaryBorder.replace('border-', 'text-').replace('-400', '-300') : 'text-amber-300'} font-black block`}>{t('Blood Type')}</span>
                   <span className="text-lg font-black text-white">{aboutMe.bloodType || 'O+'}</span>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div className="bg-indigo-900/60 p-3 rounded-2xl border border-indigo-700/60">
-                  <span className={`font-bold ${activeTheme?.palette?.primaryBorder ? activeTheme.palette.primaryBorder.replace('border-', 'text-').replace('-400', '-300') : 'text-amber-300'} block mb-1`}>Diagnoses / Needs:</span>
+                  <span className={`font-bold ${activeTheme?.palette?.primaryBorder ? activeTheme.palette.primaryBorder.replace('border-', 'text-').replace('-400', '-300') : 'text-amber-300'} block mb-1`}>{t('Diagnoses / Needs:')}</span>
                   <p className="text-indigo-100 font-medium">{aboutMe.conditions.join(' • ')}</p>
                 </div>
                 <div className="bg-indigo-900/60 p-3 rounded-2xl border border-indigo-700/60">
-                  <span className={`font-bold ${activeTheme?.palette?.primaryBorder ? activeTheme.palette.primaryBorder.replace('border-', 'text-').replace('-400', '-300') : 'text-amber-300'} block mb-1`}>Key Communication Rule:</span>
-                  <p className="text-indigo-100 font-medium">Please allow 10–15 seconds to reply. I understand you clearly.</p>
+                  <span className={`font-bold ${activeTheme?.palette?.primaryBorder ? activeTheme.palette.primaryBorder.replace('border-', 'text-').replace('-400', '-300') : 'text-amber-300'} block mb-1`}>{t('Key Communication Rule:')}</span>
+                  <p className="text-indigo-100 font-medium">{t('Please allow 10–15 seconds to reply. I understand you clearly.')}</p>
                 </div>
               </div>
 
               {aboutMe.emergencyContacts?.[0] && (
                 <div className="bg-rose-950/80 border-2 border-rose-500/80 p-3.5 rounded-2xl flex items-center justify-between">
                   <div>
-                    <span className="text-[10px] font-black uppercase text-rose-300 block">Emergency Contact</span>
+                    <span className="text-[10px] font-black uppercase text-rose-300 block">{t('Emergency Contact')}</span>
                     <span className="font-black text-sm text-white">{aboutMe.emergencyContacts[0].name} ({aboutMe.emergencyContacts[0].relationship})</span>
                     <p className="text-xs text-rose-200 font-bold mt-0.5">{aboutMe.emergencyContacts[0].phone}</p>
                   </div>
@@ -394,7 +395,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
                     href={`tel:${aboutMe.emergencyContacts[0].phone.replace(/[^0-9+]/g, '')}`}
                     className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs flex items-center justify-center shadow-md tap-effect"
                   >
-                    <span>Call</span>
+                    <span>{t('Call')}</span>
                   </a>
                 </div>
               )}
@@ -417,20 +418,20 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
                         {childProfile.name}
                       </h3>
                       <span className="text-[11px] font-black uppercase text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">
-                        {userAgeGroup === 'adult' ? 'Adult • 18+' : userAgeGroup === 'teen' ? 'Teen • 12–17' : 'Child • 3–11'}
+                        {userAgeGroup === 'adult' ? t('Adult • 18+') : userAgeGroup === 'teen' ? t('Teen • 12–17') : t('Child • 3–11')}
                       </span>
                       <span className="text-[11px] font-black uppercase text-indigo-800 bg-indigo-100 px-2.5 py-0.5 rounded-full">
                         Nonbinary Hero
                       </span>
                     </div>
                     <p className="text-xs text-slate-600 font-semibold mt-1">
-                      Uses this AAC app to communicate • Please give me extra time to reply
+                      {t('Uses this AAC app to communicate • Please give me extra time to reply')}
                     </p>
                   </div>
                 </div>
 
                 <div className="text-right sm:border-l sm:border-slate-200 sm:pl-4 shrink-0">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">Blood Type</span>
+                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">{t('Blood Type')}</span>
                   <span className="text-base font-black text-slate-800">{aboutMe.bloodType || 'O+'}</span>
                 </div>
               </div>
@@ -438,7 +439,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
               {/* SECTION: WHO I AM & WHAT I HAVE (Diagnoses & Conditions) */}
               <div className="bg-white rounded-3xl border-2 border-slate-200 p-4 sm:p-5 shadow-xs space-y-2.5">
                 <div className="font-black text-sm text-indigo-900">
-                  <span>Who I Am & What I Have (Conditions & Diagnoses)</span>
+                  <span>{t('Who I Am & What I Have (Conditions & Diagnoses)')}</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {aboutMe.conditions.map((c, idx) => (
@@ -455,7 +456,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
               {/* SECTION: HOW TO COMMUNICATE WITH ME */}
               <div className="bg-white rounded-3xl border-2 border-slate-200 p-4 sm:p-5 shadow-xs space-y-2.5">
                 <div className="font-black text-sm text-sky-900">
-                  <span>How To Best Communicate With Me</span>
+                  <span>{t('How To Best Communicate With Me')}</span>
                 </div>
                 <div className="space-y-1.5">
                   {aboutMe.communicationTips.map((tip, idx) => (
@@ -473,10 +474,10 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
               <div className="bg-white rounded-3xl border-2 border-rose-200 p-4 sm:p-5 shadow-xs space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div className="font-black text-sm text-rose-900">
-                    <span>What I Am Sensitive To (Sensory Triggers)</span>
+                    <span>{t('What I Am Sensitive To (Sensory Triggers)')}</span>
                   </div>
                   <span className="text-[10px] font-black uppercase bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full">
-                    Please Be Mindful
+                    {t('Please Be Mindful')}
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -494,7 +495,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
               {/* SECTION: WHAT HELPS ME & WHAT I LIKE */}
               <div className="bg-white rounded-3xl border-2 border-emerald-200 p-4 sm:p-5 shadow-xs space-y-2.5">
                 <div className="font-black text-sm text-emerald-900">
-                  <span>What Helps Me & What I Like (Comforts & Strategies)</span>
+                  <span>{t('What Helps Me & What I Like (Comforts & Strategies)')}</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {aboutMe.comfortsAndLikes.map((item, idx) => (
@@ -512,7 +513,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
               {aboutMe.allergiesOrMedical?.length > 0 && (
                 <div className="bg-white rounded-3xl border-2 border-amber-300 p-4 sm:p-5 shadow-xs space-y-2.5">
                   <div className="font-black text-sm text-amber-900">
-                    <span>Allergies & Medical Alerts</span>
+                    <span>{t('Allergies & Medical Alerts')}</span>
                   </div>
                   <div className="space-y-1.5">
                     {aboutMe.allergiesOrMedical.map((a, idx) => (
@@ -531,9 +532,9 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
               <div className="bg-white rounded-3xl border-2 border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="font-black text-sm text-slate-900">
-                    <span>Caregivers & Emergency Contacts</span>
+                    <span>{t('Caregivers & Emergency Contacts')}</span>
                   </div>
-                  <span className="text-[10px] font-bold text-slate-500">Tap to call directly</span>
+                  <span className="text-[10px] font-bold text-slate-500">{t('Tap to call directly')}</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -551,7 +552,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
                           <span className="font-black text-sm text-slate-900">{contact.name}</span>
                           {contact.isPrimary && (
                             <span className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black uppercase">
-                              Primary
+                              {t('Primary')}
                             </span>
                           )}
                         </div>
@@ -568,17 +569,17 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
                           <button
                             onClick={() => handleCopyPhone(contact.phone, contact.id)}
                             className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-bold cursor-pointer transition-all active:scale-95"
-                            title="Copy Phone Number"
+                            title={t('Copy Phone Number')}
                           >
-                            <span>{copiedPhoneId === contact.id ? 'Copied' : 'Copy'}</span>
+                            <span>{copiedPhoneId === contact.id ? t('Copied') : t('Copy')}</span>
                           </button>
 
                           <a
                             href={`tel:${contact.phone.replace(/[^0-9+]/g, '')}`}
                             className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center justify-center shadow-xs cursor-pointer active:scale-95 transition-all"
-                            title="Call phone directly"
+                            title={t('Call phone directly')}
                           >
-                            <span>Call</span>
+                            <span>{t('Call')}</span>
                           </a>
                         </div>
                       </div>
@@ -594,13 +595,13 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
           {isEditing && (
             <div className="space-y-5 animate-in fade-in">
               <div className="bg-amber-50 border border-amber-200 p-3 rounded-2xl text-xs font-bold text-amber-900">
-                <span>You are editing this profile's About Me ID card. Save your changes at the bottom.</span>
+                <span>{t("You are editing this profile's About Me ID card. Save your changes at the bottom.")}</span>
               </div>
 
               {/* Name */}
               <div className="grid grid-cols-1 gap-3">
                 <div>
-                  <label className="text-xs font-black uppercase text-slate-600 block mb-1">Name:</label>
+                  <label className="text-xs font-black uppercase text-slate-600 block mb-1">{t('Name')}:</label>
                   <input
                     type="text"
                     value={profileName}
@@ -613,7 +614,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
               {/* Blood Type & Audio Script */}
               <div className="space-y-3">
                 <div>
-                  <label className="text-xs font-black uppercase text-slate-600 block mb-1">Blood Type (optional):</label>
+                  <label className="text-xs font-black uppercase text-slate-600 block mb-1">{t('Blood Type (optional)')}:</label>
                   <input
                     type="text"
                     value={formData.bloodType || ''}
@@ -625,7 +626,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
 
                 <div>
                   <label className="text-xs font-black uppercase text-slate-600 block mb-1">
-                    Spoken Voice Introduction Script (Read Aloud):
+                    {t('Spoken Voice Introduction Script (Read Aloud)')}:
                   </label>
                   <textarea
                     rows={3}
@@ -639,7 +640,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
               {/* Edit Conditions */}
               <div className="space-y-2">
                 <label className="text-xs font-black uppercase text-slate-700 block">
-                  Conditions / Diagnoses:
+                  {t('Conditions / Diagnoses')}:
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {formData.conditions.map((c, idx) => (
@@ -662,7 +663,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
                     onClick={() => addTag('conditions', newCondition, setNewCondition)}
                     className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold"
                   >
-                    + Add
+                    {t('+ Add')}
                   </button>
                 </div>
               </div>
@@ -670,7 +671,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
               {/* Edit Sensitivities */}
               <div className="space-y-2">
                 <label className="text-xs font-black uppercase text-slate-700 block">
-                  Sensory Sensitivities (What I'm Sensitive From):
+                  {t("Sensory Sensitivities (What I'm Sensitive From)")}:
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {formData.sensorySensitivities.map((s, idx) => (
@@ -693,7 +694,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
                     onClick={() => addTag('sensorySensitivities', newSensitivity, setNewSensitivity)}
                     className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold"
                   >
-                    + Add
+                    {t('+ Add')}
                   </button>
                 </div>
               </div>
@@ -701,7 +702,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
               {/* Edit Comforts & Likes */}
               <div className="space-y-2">
                 <label className="text-xs font-black uppercase text-slate-700 block">
-                  Comforts, Favorites & What Helps:
+                  {t('Comforts, Favorites & What Helps')}:
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {formData.comfortsAndLikes.map((item, idx) => (
@@ -724,7 +725,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
                     onClick={() => addTag('comfortsAndLikes', newComfort, setNewComfort)}
                     className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold"
                   >
-                    + Add
+                    {t('+ Add')}
                   </button>
                 </div>
               </div>
@@ -732,7 +733,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
               {/* Edit Communication Tips */}
               <div className="space-y-2">
                 <label className="text-xs font-black uppercase text-slate-700 block">
-                  Communication Tips:
+                  {t('Communication Tips')}:
                 </label>
                 <div className="space-y-1">
                   {formData.communicationTips.map((tip, idx) => (
@@ -755,7 +756,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
                     onClick={() => addTag('communicationTips', newTip, setNewTip)}
                     className="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold"
                   >
-                    + Add
+                    {t('+ Add')}
                   </button>
                 </div>
               </div>
@@ -763,7 +764,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
               {/* Edit Allergies & Medical */}
               <div className="space-y-2">
                 <label className="text-xs font-black uppercase text-slate-700 block">
-                  Allergies & Medical Alerts:
+                  {t('Allergies & Medical Alerts')}:
                 </label>
                 <div className="space-y-1">
                   {formData.allergiesOrMedical.map((a, idx) => (
@@ -786,7 +787,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
                     onClick={() => addTag('allergiesOrMedical', newAllergy, setNewAllergy)}
                     className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold"
                   >
-                    + Add
+                    {t('+ Add')}
                   </button>
                 </div>
               </div>
@@ -795,14 +796,14 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
               <div className="space-y-3 pt-2 border-t border-slate-200">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-black uppercase text-slate-700">
-                    Caregiver & Emergency Contacts:
+                    {t('Caregiver & Emergency Contacts')}:
                   </label>
                   <button
                     type="button"
                     onClick={addEmergencyContact}
                     className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold cursor-pointer"
                   >
-                    <span>Add Contact</span>
+                    <span>{t('Add Contact')}</span>
                   </button>
                 </div>
 
@@ -820,7 +821,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
                         <button
                           onClick={() => removeEmergencyContact(c.id)}
                           className="p-1 text-rose-500 hover:text-rose-700"
-                          title="Remove contact"
+                          title={t('Remove contact')}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -863,7 +864,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
         {/* MODAL FOOTER */}
         <div className="bg-slate-50 border-t border-slate-200 p-4 sm:p-5 flex items-center justify-between shrink-0">
           <div className="text-xs text-slate-500 font-medium">
-            {isEditing ? 'Remember to save changes.' : 'Confidential emergency advocacy information.'}
+            {isEditing ? t('Remember to save changes.') : t('Confidential emergency advocacy information.')}
           </div>
 
           <div className="flex items-center gap-2">
@@ -872,14 +873,14 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
                 onClick={handleSave}
                 className="px-6 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow-md flex items-center justify-center cursor-pointer active:scale-95 transition-all"
               >
-                <span>Save ID Card</span>
+                <span>{t('Save ID Card')}</span>
               </button>
             ) : (
               <button
                 onClick={onClose}
                 className="px-5 py-2.5 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs sm:text-sm cursor-pointer active:scale-95 transition-all"
               >
-                Close
+                {t('Close')}
               </button>
             )}
           </div>

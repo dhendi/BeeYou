@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { ShieldAlert, X, ExternalLink, KeyRound } from 'lucide-react';
+import { ShieldAlert, X, ExternalLink, KeyRound, Sparkles } from 'lucide-react';
 import { useModalBackHandler } from '../../services/modalBackHandler';
 import { playChime } from '../../utils/audio';
 import { useApp } from '../../context/AppContext';
 import { verifyPin, saveSecureCaregiverPin } from '../../services/authService';
+import { t } from '../../services/translator';
 
 export interface ParentalGateModalProps {
   isOpen: boolean;
@@ -12,6 +13,8 @@ export interface ParentalGateModalProps {
   onSuccess: () => void;
   targetUrlTitle?: string;
   targetUrl?: string;
+  actionType?: 'external_link' | 'in_app_purchase';
+  reason?: string;
 }
 
 export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
@@ -20,6 +23,8 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
   onSuccess,
   targetUrlTitle = 'External Website',
   targetUrl,
+  actionType = 'external_link',
+  reason,
 }) => {
   const { settings } = useApp();
   const [mode, setMode] = useState<'math' | 'pin'>('math');
@@ -58,7 +63,7 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
       onClose();
     } else {
       playChime('tap');
-      setErrorMsg('Incorrect answer. Please try again.');
+      setErrorMsg(t('Incorrect answer. Please try again.'));
       setMathAnswer('');
       // regenerate numbers on mistake
       setNum1(Math.floor(Math.random() * 6) + 6);
@@ -69,13 +74,13 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
   const handlePinSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (pinAnswer.length < 4) {
-      setErrorMsg('PIN must be 4 digits.');
+      setErrorMsg(t('PIN must be 4 digits.'));
       return;
     }
     const { valid, shouldUpgrade, upgradedHash, isLocked, remainingLockoutSeconds } = await verifyPin(pinAnswer, settings.pin);
     if (isLocked) {
       playChime('tap');
-      setErrorMsg(`Too many incorrect attempts. Please wait ${remainingLockoutSeconds || 30}s.`);
+      setErrorMsg(`${t('Too many incorrect attempts. Please wait')} ${remainingLockoutSeconds || 30}s.`);
       setPinAnswer('');
       return;
     }
@@ -94,10 +99,12 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
       onClose();
     } else {
       playChime('tap');
-      setErrorMsg('Incorrect PIN. Please try again.');
+      setErrorMsg(t('Incorrect PIN. Please try again.'));
       setPinAnswer('');
     }
   };
+
+  const isPurchase = actionType === 'in_app_purchase';
 
   return createPortal(
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-4 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
@@ -107,14 +114,14 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
         <div className="p-4 bg-gradient-to-r from-amber-500 via-amber-600 to-indigo-700 text-white flex items-center justify-between shrink-0 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center text-white shadow-inner">
-              <ShieldAlert className="w-5 h-5 text-white" />
+              {isPurchase ? <Sparkles className="w-5 h-5 text-amber-200" /> : <ShieldAlert className="w-5 h-5 text-white" />}
             </div>
             <div>
               <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20 text-white block w-fit">
-                Parental Gate (Grown-Ups Only)
+                {t('Parental Gate (Grown-Ups Only)')}
               </span>
               <h2 className="text-sm sm:text-base font-black text-white mt-0.5 tracking-tight">
-                Adult Verification Required
+                {t('Adult Verification Required')}
               </h2>
             </div>
           </div>
@@ -126,7 +133,7 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
               onClose();
             }}
             className="p-2 rounded-xl bg-black/20 hover:bg-black/30 text-white transition cursor-pointer"
-            aria-label="Close"
+            aria-label={t('Close')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -134,11 +141,26 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
 
         {/* CONTENT */}
         <div className="p-5 sm:p-6 space-y-4 text-xs sm:text-sm">
-          <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-            In compliance with child privacy safety standards, an adult must confirm before leaving the BeeYou app to visit <strong>{targetUrlTitle}</strong>.
-          </p>
+          {isPurchase ? (
+            <p className="text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
+              {reason ? (
+                <>
+                  <span className="font-bold text-slate-800 dark:text-slate-100 block mb-1">{reason}</span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    {t('In compliance with child privacy safety standards, a grown-up must confirm before viewing BeeYou Plus subscription options.')}
+                  </span>
+                </>
+              ) : (
+                t('In compliance with child privacy safety standards, a grown-up must confirm before viewing BeeYou Plus subscription options.')
+              )}
+            </p>
+          ) : (
+            <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+              {t('In compliance with child privacy safety standards, an adult must confirm before leaving the BeeYou app to visit')} <strong>{targetUrlTitle}</strong>.
+            </p>
+          )}
 
-          {targetUrl && (
+          {!isPurchase && targetUrl && (
             <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[11px] font-mono truncate flex items-center gap-2">
               <ExternalLink className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">{targetUrl}</span>
@@ -155,10 +177,10 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
             <form onSubmit={handleMathSubmit} className="space-y-4 pt-1">
               <div className="p-4 rounded-2xl bg-amber-50 dark:bg-slate-800/80 border-2 border-amber-200 dark:border-slate-700 text-center space-y-2">
                 <span className="text-xs uppercase font-black text-amber-800 dark:text-amber-400 tracking-wider">
-                  Solve to Continue:
+                  {t('Solve to Continue')}:
                 </span>
                 <div className="text-2xl font-black text-slate-800 dark:text-white tracking-wide">
-                  What is {num1} × {num2}?
+                  {num1} × {num2} = ?
                 </div>
               </div>
 
@@ -167,7 +189,7 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
                 inputMode="numeric"
                 pattern="[0-9]*"
                 autoFocus
-                placeholder="Enter answer"
+                placeholder={t('Enter answer')}
                 value={mathAnswer}
                 onChange={(e) => setMathAnswer(e.target.value)}
                 className="w-full text-center text-lg font-black tracking-widest py-3 px-4 rounded-xl bg-white dark:bg-slate-800 border-2 border-amber-300 dark:border-slate-700 focus:border-amber-500 focus:outline-none"
@@ -178,7 +200,7 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
                   type="submit"
                   className="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition cursor-pointer"
                 >
-                  <span>Continue to Website</span>
+                  <span>{isPurchase ? t('Continue to Upgrade') : t('Continue to Website')}</span>
                 </button>
                 <button
                   type="button"
@@ -188,10 +210,10 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
                     setErrorMsg(null);
                   }}
                   className="py-3 px-3 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1"
-                  title="Use PIN instead"
+                  title={t('Use PIN instead')}
                 >
                   <KeyRound className="w-4 h-4" />
-                  <span>Use PIN</span>
+                  <span>{t('Use PIN')}</span>
                 </button>
               </div>
             </form>
@@ -199,7 +221,7 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
             <form onSubmit={handlePinSubmit} className="space-y-4 pt-1">
               <div className="p-4 rounded-2xl bg-indigo-50 dark:bg-slate-800/80 border-2 border-indigo-200 dark:border-slate-700 text-center space-y-2">
                 <span className="text-xs uppercase font-black text-indigo-800 dark:text-indigo-400 tracking-wider">
-                  Enter 4-Digit Caregiver PIN:
+                  {t('Enter 4-Digit Caregiver PIN')}:
                 </span>
               </div>
 
@@ -220,7 +242,7 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
                   type="submit"
                   className="flex-1 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition cursor-pointer"
                 >
-                  <span>Verify PIN</span>
+                  <span>{t('Verify PIN')}</span>
                 </button>
                 <button
                   type="button"
@@ -231,7 +253,7 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
                   }}
                   className="py-3 px-3 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer"
                 >
-                  <span>Use Math Question</span>
+                  <span>{t('Use Math Question')}</span>
                 </button>
               </div>
             </form>
@@ -248,7 +270,7 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
             }}
             className="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-700 dark:text-slate-200 font-bold text-xs transition cursor-pointer"
           >
-            <span>Stay in BeeYou</span>
+            <span>{t('Stay in BeeYou')}</span>
           </button>
         </div>
 

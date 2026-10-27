@@ -25,6 +25,7 @@ import { FloatingVisualTimerBar } from './FloatingVisualTimerBar';
 import { SensorySafeModeOverlay } from './SensorySafeModeOverlay';
 import { useModalBackHandler } from '../services/modalBackHandler';
 import { useMobileHardwareBack } from '../hooks/useMobileHardwareBack';
+import { ParentalGateModal } from './common/ParentalGateModal';
 
 // Lazy-loaded child views
 const AACView = lazy(() => import('./AACView').then((m) => ({ default: m.AACView })));
@@ -114,6 +115,8 @@ const ChildAppContent: React.FC = () => {
     showEditCalmModal,
     showPaywallModal,
     setShowPaywallModal,
+    showParentalGateForPaywall,
+    setShowParentalGateForPaywall,
     paywallTriggerReason,
     settings,
     isParentMode,
@@ -172,6 +175,7 @@ const ChildAppContent: React.FC = () => {
   useModalBackHandler(showAacExperiencePrompt, () => setShowAacExperiencePrompt(false));
   useModalBackHandler(showCaregiverModal, () => setShowCaregiverModal(false));
   useModalBackHandler(showCaregiverAlertModal, () => setShowCaregiverAlertModal(false));
+  useModalBackHandler(showParentalGateForPaywall, () => setShowParentalGateForPaywall(false));
   useModalBackHandler(showPaywallModal, () => setShowPaywallModal(false));
   useModalBackHandler(showOnboardingModal, () => setShowOnboardingModal(false));
   useModalBackHandler(showAboutMeModal, () => setShowAboutMeModal(false));
@@ -497,6 +501,20 @@ const ChildAppContent: React.FC = () => {
             state={globalFeedbackState}
             onClose={() => setGlobalFeedbackState(null)}
             onOpenCamera={() => setShowCaregiverModal(true)}
+          />
+        )}
+
+        {/* Apple Kids Category & COPPA Compliant Parental Gate for Upgrades */}
+        {showParentalGateForPaywall && (
+          <ParentalGateModal
+            isOpen={showParentalGateForPaywall}
+            onClose={() => setShowParentalGateForPaywall(false)}
+            onSuccess={() => {
+              setShowParentalGateForPaywall(false);
+              setShowPaywallModal(true);
+            }}
+            actionType="in_app_purchase"
+            reason={paywallTriggerReason}
           />
         )}
 

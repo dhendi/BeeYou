@@ -19,6 +19,7 @@ import { BillingCycle } from '../types';
 import { SUBSCRIPTION_PRICES } from '../services/subscriptionService';
 import { t } from '../services/translator';
 import { playChime } from '../utils/audio';
+import { LegalModal } from './LegalModals';
 
 export interface PaywallModalProps {
   isOpen: boolean;
@@ -44,6 +45,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
     subscription.billingCycle || 'monthly'
   );
   const [restoreFeedback, setRestoreFeedback] = useState<string | null>(null);
+  const [legalModalTab, setLegalModalTab] = useState<'privacy' | 'terms' | null>(null);
 
   if (!isOpen) return null;
 
@@ -307,7 +309,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
             </button>
           </div>
 
-          <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200 dark:border-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-200 dark:border-slate-800">
             <button
               type="button"
               onClick={handleRestore}
@@ -316,10 +318,43 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
             >
               {isRestoring ? t('Restoring purchases...') : t('Restore Purchases')}
             </button>
-            <span>{t('App Store & Google Play Subscription Terms Apply')}</span>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  playChime('tap');
+                  setLegalModalTab('terms');
+                }}
+                className="hover:text-slate-800 dark:hover:text-slate-200 font-bold underline cursor-pointer"
+              >
+                {t('Terms of Service (EULA)')}
+              </button>
+              <span>•</span>
+              <button
+                type="button"
+                onClick={() => {
+                  playChime('tap');
+                  setLegalModalTab('privacy');
+                }}
+                className="hover:text-slate-800 dark:hover:text-slate-200 font-bold underline cursor-pointer"
+              >
+                {t('Privacy Policy')}
+              </button>
+            </div>
           </div>
+          <p className="text-[10px] text-slate-400 dark:text-slate-500 text-center leading-tight">
+            {t('Payment will be charged to your Apple ID or Google Play account at confirmation of purchase. Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period. You can manage and cancel your subscriptions in your device account settings anytime.')}
+          </p>
         </div>
       </div>
+
+      {legalModalTab && (
+        <LegalModal
+          isOpen={Boolean(legalModalTab)}
+          onClose={() => setLegalModalTab(null)}
+          initialTab={legalModalTab}
+        />
+      )}
     </div>
   );
 };

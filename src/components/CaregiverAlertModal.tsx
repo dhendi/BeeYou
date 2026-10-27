@@ -56,6 +56,7 @@ import { PredefinedAlertId, PredefinedCaregiverResponseId, HelpAlertPreset, Aler
 import { DEFAULT_HELP_ALERT_PRESETS } from '../data/defaultData';
 import { BeeMascot } from './BeeYouLogo';
 import { ContextualHelpButton } from './ContextualHelpButton';
+import { t } from '../services/translator';
 
 interface CaregiverAlertModalProps {
   isOpen: boolean;
@@ -409,14 +410,14 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
             </div>
             <div className="min-w-0">
               <h2 className="text-sm sm:text-xl font-black text-[#2D241E] flex items-center gap-1.5 sm:gap-2 flex-wrap leading-tight">
-                <span>{isAdult ? 'Support Alert & Quick Check-in' : 'Alert / Message Caregiver'}</span>
+                <span>{isAdult ? t('Support Alert & Quick Check-in') : t('Alert / Message Caregiver')}</span>
                 <span className="shrink-0 text-[10px] font-black text-amber-950 bg-amber-200/90 border border-amber-300 px-2 py-0.5 rounded-full uppercase tracking-wider inline-flex items-center gap-1 shadow-2xs whitespace-nowrap">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Live Sync</span>
+                  <span>{t('Live Sync')}</span>
                 </span>
               </h2>
               <p className="text-[11px] sm:text-xs text-[#7A4D05] font-semibold leading-snug mt-0.5">
-                Tap once to notify your {isAdult ? 'trusted contact' : 'caregiver'} instantly
+                {isAdult ? t('Tap once to notify your trusted contact instantly') : t('Tap once to notify your caregiver instantly')}
               </p>
             </div>
           </div>
@@ -525,10 +526,10 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
                 <div className="p-4 rounded-3xl bg-amber-50 border-2 border-amber-300 text-amber-950 space-y-2 shadow-xs animate-in fade-in">
                   <div className="flex items-center gap-2 font-black text-xs uppercase tracking-wider text-amber-900">
                     <WifiOff className="w-4 h-4 text-amber-700" />
-                    <span>Device Is Currently Offline</span>
+                    <span>{t('Device Is Currently Offline')}</span>
                   </div>
                   <p className="text-xs text-amber-900 leading-relaxed font-medium">
-                    Your alert is saved safely on this device. Once internet connection returns, it will send automatically.
+                    {t('Your alert is saved safely on this device. Once internet connection returns, it will send automatically.')}
                   </p>
                   <div className="flex items-center gap-2 pt-1">
                     <button
@@ -538,7 +539,7 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
                       className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-50"
                     >
                       {isRetryingOffline ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
-                      <span>Try Sending Now</span>
+                      <span>{t('Try Sending Now')}</span>
                     </button>
                     {activePhone && (
                       <button
@@ -547,7 +548,7 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
                         className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center gap-1.5 shadow-xs cursor-pointer"
                       >
                         <Phone className="w-3.5 h-3.5" />
-                        <span>Direct Phone Call</span>
+                        <span>{t('Direct Phone Call')}</span>
                       </button>
                     )}
                   </div>

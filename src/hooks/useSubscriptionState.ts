@@ -45,6 +45,7 @@ export function useSubscriptionState() {
   });
 
   const [showPaywallModal, setShowPaywallModal] = useState<boolean>(false);
+  const [showParentalGateForPaywall, setShowParentalGateForPaywall] = useState<boolean>(false);
   const [paywallTriggerReason, setPaywallTriggerReason] = useState<string>(
     'Unlock all BeeYou Premium features'
   );
@@ -213,6 +214,8 @@ export function useSubscriptionState() {
     isRestoring,
     showPaywallModal,
     setShowPaywallModal,
+    showParentalGateForPaywall,
+    setShowParentalGateForPaywall,
     paywallTriggerReason,
     triggerUpgrade,
     startFreeTrial,

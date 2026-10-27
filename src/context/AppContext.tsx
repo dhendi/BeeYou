@@ -73,10 +73,26 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
   // 2. Subscription Hook
   const subscriptionState = useSubscriptionState();
 
+  // Apple Kids Category & COPPA Compliant Safe Upgrade Trigger:
+  // If in Caregiver Mode, open paywall directly.
+  // If in Child Mode, prompt Parental Gate adult verification challenge first!
+  const handleSafeTriggerUpgrade = useCallback(
+    (reason?: string) => {
+      if (nav.isParentMode || initialRole === 'caregiver') {
+        subscriptionState.triggerUpgrade(reason);
+      } else {
+        subscriptionState.triggerUpgrade(reason);
+        subscriptionState.setShowPaywallModal(false);
+        subscriptionState.setShowParentalGateForPaywall(true);
+      }
+    },
+    [nav.isParentMode, initialRole, subscriptionState]
+  );
+
   // 3. Profile & Settings Hook
   const profileSettings = useAppProfileSettings({
     isPremium: subscriptionState.isPremium,
-    triggerUpgrade: subscriptionState.triggerUpgrade,
+    triggerUpgrade: handleSafeTriggerUpgrade,
   });
 
   // 4. Adaptability & Onboarding State Hook
@@ -98,7 +114,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     childName: profileSettings.childProfile.name,
     isPremium: subscriptionState.isPremium,
     soundEffects: profileSettings.settings.soundEffects,
-    triggerUpgrade: subscriptionState.triggerUpgrade,
+    triggerUpgrade: handleSafeTriggerUpgrade,
     speak: speechEngine.speak,
   });
 
@@ -106,7 +122,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
   const routinesSchedule = useRoutinesSchedule({
     soundEffects: profileSettings.settings.soundEffects,
     isPremium: subscriptionState.isPremium,
-    triggerUpgrade: subscriptionState.triggerUpgrade,
+    triggerUpgrade: handleSafeTriggerUpgrade,
     onRoutineCompleted: (routine) => {
       gamification.awardRoutineSticker(routine);
     },
@@ -144,7 +160,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
   const medication = useMedicationState({
     isPremium: subscriptionState.isPremium,
     soundEffects: profileSettings.settings.soundEffects,
-    triggerUpgrade: subscriptionState.triggerUpgrade,
+    triggerUpgrade: handleSafeTriggerUpgrade,
     awardStars: gamification.awardStars,
     announce: speechEngine.announce,
   });
@@ -176,7 +192,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     stars: gamification.earnedStickers.length,
     soundEffects: profileSettings.settings.soundEffects,
     spokenAnnouncements: !!profileSettings.settings.spokenAnnouncements,
-    triggerUpgrade: subscriptionState.triggerUpgrade,
+    triggerUpgrade: handleSafeTriggerUpgrade,
     deductStars: (amount: number) => gamification.awardStars(-amount),
     speak: speechEngine.speak,
   });
@@ -968,8 +984,10 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     setBillingCycle: subscriptionState.setBillingCycle,
     showPaywallModal: subscriptionState.showPaywallModal,
     setShowPaywallModal: subscriptionState.setShowPaywallModal,
+    showParentalGateForPaywall: subscriptionState.showParentalGateForPaywall,
+    setShowParentalGateForPaywall: subscriptionState.setShowParentalGateForPaywall,
     paywallTriggerReason: subscriptionState.paywallTriggerReason,
-    triggerUpgrade: subscriptionState.triggerUpgrade,
+    triggerUpgrade: handleSafeTriggerUpgrade,
     getTrialDaysRemaining: subscriptionState.getTrialDaysRemaining,
 
     // Emergency Sensory Red Button & Safe Mode

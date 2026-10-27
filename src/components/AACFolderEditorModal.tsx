@@ -282,7 +282,7 @@ export const AACFolderEditorModal: React.FC<AACFolderEditorModalProps> = ({
             <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-2xl">
               <div className="text-[10px] font-black uppercase text-slate-500 mb-1.5 px-1 flex items-center gap-1">
                 <Sparkles className="w-3 h-3 text-amber-500" />
-                <span>Popular Folder Symbols</span>
+                <span>{t('Popular Folder Symbols')}</span>
               </div>
               <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
                 {PRESET_FOLDER_ICONS.map((preset) => {

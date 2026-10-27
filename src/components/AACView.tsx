@@ -568,7 +568,7 @@ export const AACView: React.FC = () => {
           <div className="bg-[#FFF4E5] border-2 border-[#F0CA86] rounded-2xl p-2.5 flex flex-col gap-1.5 shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
             <div className="flex items-center gap-1.5 text-xs font-bold text-[#7A4B13]">
               <AlertTriangle className="w-4 h-4 text-[#D97706]" />
-              <span>Context Words: Plans Changed</span>
+              <span>{t('Context Words: Plans Changed')}</span>
             </div>
             <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-thin">
               {plansChanged.relevantPhrases.slice(0, 5).map((phrase, idx) => (
@@ -735,7 +735,7 @@ export const AACView: React.FC = () => {
               className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-xs flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Add Word</span>
+              <span>{t('Add Word')}</span>
             </button>
             <button
               type="button"
@@ -750,7 +750,7 @@ export const AACView: React.FC = () => {
               className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-black text-xs flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95"
             >
               <FolderPlus className="w-3.5 h-3.5" />
-              <span>Add Folder</span>
+              <span>{t('Add Folder')}</span>
             </button>
             <button
               type="button"
@@ -804,7 +804,7 @@ export const AACView: React.FC = () => {
                 className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs inline-flex items-center gap-1.5 shadow-xs cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                <span>Add Word to this Folder</span>
+                <span>{t('Add Word to this Folder')}</span>
               </button>
             </div>
           )}

@@ -30,16 +30,20 @@ if (typeof window !== 'undefined') {
   syncDocumentLanguage(currentLang);
 }
 
-// Load cached dictionary from localStorage on start, and revalidate in background
-if (typeof window !== 'undefined' && currentLang !== 'en') {
+// Clean up legacy bloated dictionary strings from localStorage to free 3+ MB of quota
+if (typeof localStorage !== 'undefined') {
   try {
-    const cached = localStorage.getItem(`beeyou_dict_${currentLang}`);
-    if (cached) {
-      dictionary = JSON.parse(cached);
-      localeDictionaries[currentLang] = dictionary;
-      rebuildLowerDictionary();
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('beeyou_dict_')) {
+        localStorage.removeItem(key);
+      }
     }
   } catch {}
+}
+
+// Load dictionary from Service Worker CacheStorage / HTTP cache on start
+if (typeof window !== 'undefined' && currentLang !== 'en') {
   fetch(`/locales/${currentLang}.json`)
     .then((res) => (res.ok ? res.json() : null))
     .then((data) => {
@@ -47,9 +51,6 @@ if (typeof window !== 'undefined' && currentLang !== 'en') {
         dictionary = { ...dictionary, ...data };
         localeDictionaries[currentLang] = dictionary;
         rebuildLowerDictionary();
-        try {
-          localStorage.setItem(`beeyou_dict_${currentLang}`, JSON.stringify(dictionary));
-        } catch {}
         window.dispatchEvent(new CustomEvent('beeyou_lang_changed', { detail: { lang: currentLang } }));
       }
     })
@@ -70,28 +71,23 @@ export async function setLanguage(lang: string): Promise<void> {
     dictionary = {};
     lowerDictionary = {};
   } else {
-    // 1. Instant synchronous load from localStorage cache if available
-    try {
-      const cached = localStorage.getItem(`beeyou_dict_${lang}`);
-      if (cached) {
-        dictionary = JSON.parse(cached);
-        localeDictionaries[lang] = dictionary;
-        rebuildLowerDictionary();
+    // 1. Instant synchronous load from in-memory cache if already loaded
+    if (localeDictionaries[lang]) {
+      dictionary = localeDictionaries[lang];
+      rebuildLowerDictionary();
+    } else {
+      // 2. Fetch fresh static dictionary from Service Worker CacheStorage / network
+      try {
+        const res = await fetch(`/locales/${lang}.json`);
+        if (res.ok) {
+          const freshData = await res.json();
+          dictionary = { ...dictionary, ...freshData };
+          localeDictionaries[lang] = dictionary;
+          rebuildLowerDictionary();
+        }
+      } catch (e) {
+        console.warn(`Could not load /locales/${lang}.json:`, e);
       }
-    } catch {}
-
-    // 2. Fetch fresh static dictionary from server
-    try {
-      const res = await fetch(`/locales/${lang}.json`);
-      if (res.ok) {
-        const freshData = await res.json();
-        dictionary = { ...dictionary, ...freshData };
-        localeDictionaries[lang] = dictionary;
-        rebuildLowerDictionary();
-        localStorage.setItem(`beeyou_dict_${lang}`, JSON.stringify(dictionary));
-      }
-    } catch (e) {
-      console.warn(`Could not load /locales/${lang}.json:`, e);
     }
   }
 
@@ -121,14 +117,16 @@ export function t(text: string, targetLang?: string): string {
 
   if (effectiveLang !== currentLang) {
     if (!localeDictionaries[effectiveLang]) {
-      try {
-        const cached = typeof localStorage !== 'undefined' ? localStorage.getItem(`beeyou_dict_${effectiveLang}`) : null;
-        if (cached) {
-          localeDictionaries[effectiveLang] = JSON.parse(cached);
-        }
-      } catch {}
-    }
-    if (localeDictionaries[effectiveLang]) {
+      // Background populate from CacheStorage / network for subsequent requests
+      fetch(`/locales/${effectiveLang}.json`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data) {
+            localeDictionaries[effectiveLang] = data;
+          }
+        })
+        .catch(() => {});
+    } else {
       dict = localeDictionaries[effectiveLang];
       lowerDict = {};
       for (const k in dict) {
@@ -201,9 +199,9 @@ export async function translateDynamic(text: string): Promise<string> {
       if (data?.translated) {
         dictionary[text] = data.translated;
         lowerDictionary[text.toLowerCase()] = data.translated;
-        try {
-          localStorage.setItem(`beeyou_dict_${currentLang}`, JSON.stringify(dictionary));
-        } catch {}
+        if (localeDictionaries[currentLang]) {
+          localeDictionaries[currentLang][text] = data.translated;
+        }
         return data.translated;
       }
     }

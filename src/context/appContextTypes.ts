@@ -334,6 +334,8 @@ export interface AppContextType {
   setBillingCycle: (cycle: BillingCycle) => void;
   showPaywallModal: boolean;
   setShowPaywallModal: (val: boolean) => void;
+  showParentalGateForPaywall: boolean;
+  setShowParentalGateForPaywall: (val: boolean) => void;
   paywallTriggerReason: string;
   triggerUpgrade: (reason?: string) => void;
   getTrialDaysRemaining: () => number;
