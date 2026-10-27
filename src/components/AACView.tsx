@@ -13,7 +13,9 @@ import {
   AACFavoritesView,
   AACTileGrid,
   AACToolbar,
+  WordPowerPredictor,
 } from './aac';
+import { getWordPowerPredictions } from '../utils/wordPowerPredictor';
 const AACSymbolPickerModal = React.lazy(() => import('./AACSymbolPickerModal').then((m) => ({ default: m.AACSymbolPickerModal })));
 const AACWordEditorModal = React.lazy(() => import('./AACWordEditorModal').then((m) => ({ default: m.AACWordEditorModal })));
 const AACGuideModal = React.lazy(() => import('./AACGuideModal').then((m) => ({ default: m.AACGuideModal })));
@@ -340,6 +342,51 @@ export const AACView: React.FC = () => {
     }
   };
 
+  // WordPower Next-Word Predictions
+  const [isWordPowerVisible, setIsWordPowerVisible] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('beeyou_wordpower_predictor_visible');
+      return saved !== null ? saved === 'true' : true;
+    } catch {
+      return true;
+    }
+  });
+
+  const wordPowerPredictions = React.useMemo(() => {
+    return getWordPowerPredictions(sentence, aacItems, {
+      language: settings.language,
+      limit: 8,
+    });
+  }, [sentence, aacItems, settings.language]);
+
+  const wordPowerPredictedLabelSet = React.useMemo(() => {
+    const set = new Set<string>();
+    for (const p of wordPowerPredictions) {
+      if (p.label) set.add(p.label.trim().toLowerCase());
+    }
+    return set;
+  }, [wordPowerPredictions]);
+
+  const handleToggleWordPowerVisible = () => {
+    setIsWordPowerVisible((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('beeyou_wordpower_predictor_visible', String(next));
+      } catch {}
+      return next;
+    });
+    playChime('tap');
+  };
+
+  const handleSelectWordPowerPrediction = (item: AACItem) => {
+    addToSentence(item);
+    playChime('tap');
+    const textToPrewarm = (item.speechText || item.label || '').trim();
+    if (textToPrewarm) {
+      prewarmPhrases([textToPrewarm], effectivePersona, settings.language || 'en');
+    }
+  };
+
   const activeSceneData = aacActiveScene ? AAC_SCENES.find((s) => s.id === aacActiveScene) : null;
 
   const displayedItems = activeSceneData
@@ -561,6 +608,17 @@ export const AACView: React.FC = () => {
           themeCategory={activeTheme?.category}
           themeId={activeTheme?.id}
           language={settings.language}
+        />
+
+        {/* 2.5 WORDPOWER PREDICTIVE NEXT-WORD RIBBON */}
+        <WordPowerPredictor
+          predictions={wordPowerPredictions}
+          onSelectPrediction={handleSelectWordPowerPrediction}
+          getColorStyles={getColorStyles}
+          isVisible={isWordPowerVisible}
+          onToggleVisible={handleToggleWordPowerVisible}
+          isSentenceEmpty={sentence.length === 0}
+          themeCategory={activeTheme?.category}
         />
 
         {/* 3. CONTEXTUAL AAC STRIP (Plans changed / Dentist visit) */}
@@ -878,6 +936,8 @@ export const AACView: React.FC = () => {
               setShowWordEditor(true);
             }}
             getColorStyles={getColorStyles}
+            wordPowerPredictedLabels={wordPowerPredictedLabelSet}
+            isWordPowerHighlightEnabled={isWordPowerVisible}
           />
         </>
         )}

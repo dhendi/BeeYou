@@ -57,6 +57,8 @@ export interface AACTileGridProps {
   onDeleteTile?: (itemId: string) => void;
   onEditItem: (item: AACItem) => void;
   getColorStyles: (colorType: AACItem['colorType']) => string;
+  wordPowerPredictedLabels?: Set<string>;
+  isWordPowerHighlightEnabled?: boolean;
 }
 
 export const AACTileGrid: React.FC<AACTileGridProps> = ({
@@ -87,6 +89,8 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
   onDeleteTile,
   onEditItem,
   getColorStyles,
+  wordPowerPredictedLabels,
+  isWordPowerHighlightEnabled = true,
 }) => {
   const isTurtleTheme = themeCategory === 'turtle' || themeId === 'theme-turtle';
   const isDinoTheme = themeCategory === 'dinosaur' || themeId === 'theme-dino';
@@ -259,6 +263,7 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
         const inflections = getWordInflections(item.label, item.colorType);
         const hasInflections = inflections.length > 1;
         const hasThemedArt = themeCategory && themeCategory !== 'classic' && (aacButtonColorMode || 'fitzgerald') !== 'high_contrast_white';
+        const isPredictedNextWord = !isEditMode && !isMaskingMode && isWordPowerHighlightEnabled && Boolean(wordPowerPredictedLabels?.has((item.label || '').trim().toLowerCase()));
 
         // When masked and not in masking mode, render as a fixed blank placeholder (Debossed well)
         if (isMasked && !isMaskingMode) {
@@ -293,10 +298,21 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                 aacStyling?.tileBorderRadius || 'rounded-2xl'
               } ${
                 aacStyling?.tileBorderWidth || 'border-2'
-              } shadow-[0_4px_10px_rgba(0,0,0,0.04),inset_0_1.5px_0.5px_rgba(255,255,255,0.9)] transition-all active:scale-92 cursor-pointer relative overflow-hidden ${
+              } ${
+                isPredictedNextWord
+                  ? 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-white shadow-md'
+                  : 'shadow-[0_4px_10px_rgba(0,0,0,0.04),inset_0_1.5px_0.5px_rgba(255,255,255,0.9)]'
+              } transition-all active:scale-92 cursor-pointer relative overflow-hidden ${
                 hasThemedArt ? 'border-opacity-60' : ''
               } ${getColorStyles(item.colorType)}`}
             >
+              {/* WordPower Prediction Indicator Pip */}
+              {isPredictedNextWord && (
+                <span
+                  className="absolute top-1.5 left-1.5 w-2 h-2 rounded-full bg-indigo-600 shadow-xs z-20 pointer-events-none"
+                  title="WordPower Predicted Next Word"
+                />
+              )}
               {/* Mulberry Symbol Area */}
               <div className={`relative z-10 flex-1 min-h-0 w-full flex items-center justify-center transition-transform group-hover:scale-105 ${buttonSizeStyles.symbolArea}`}>
                 <img
