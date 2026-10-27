@@ -855,10 +855,11 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                               onClick={(e) => {
                                 e.stopPropagation();
                                 playChime('tap');
+                                const personaLang = persona.language && persona.language !== 'all' ? persona.language : activeLanguage;
                                 if (persona.category === 'system') {
-                                  speak(t(persona.previewText), { voicePersona: 'system', previewAudio: true, force: true });
+                                  speak(t(persona.previewText), { voicePersona: 'system', lang: personaLang, previewAudio: true, force: true });
                                 } else {
-                                  speak(persona.previewText, { voicePersona: persona.id, previewAudio: true, force: true });
+                                  speak(persona.previewText, { voicePersona: persona.id, lang: personaLang, previewAudio: true, force: true });
                                 }
                               }}
                               className="px-3 py-1.5 rounded-xl bg-[#EFE9DF] hover:bg-[#E2A44E] hover:text-white text-[#4A2F0F] text-xs font-black transition-all cursor-pointer border border-[#E0D8CB] active:scale-95 shadow-2xs"
@@ -965,7 +966,9 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                     type="button"
                     onClick={() => {
                       const activePersona = settings.voicePersona || 'system';
-                      speak(t('Hello! This is your BeeYou communication voice.'), { voicePersona: activePersona, previewAudio: true, force: true });
+                      const pObj = getVoicePersonaById(activePersona);
+                      const targetLang = pObj.language && pObj.language !== 'all' ? pObj.language : activeLanguage;
+                      speak(t('Hello! This is your BeeYou communication voice.'), { voicePersona: activePersona, lang: targetLang, previewAudio: true, force: true });
                     }}
                     className="px-3.5 py-2 bg-[#5B8E7D] hover:bg-[#4E7D6D] text-white rounded-xl text-xs font-black transition-all cursor-pointer shadow-xs active:scale-95"
                   >

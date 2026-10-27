@@ -242,6 +242,7 @@ export async function speakText(
       };
       const systemSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
         ...options,
+        lang: normalizedLang,
         voicePersona: 'system',
         pitch: calibratedPitch,
         rate: calibratedRate,
@@ -330,6 +331,7 @@ export async function speakText(
     };
     const previewSysSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
       ...options,
+      lang: normalizedLang,
       voicePersona: selectedPersonaId,
       pitch: calibratedPitch,
       rate: calibratedRate,
@@ -359,6 +361,7 @@ export async function speakText(
     };
     const systemSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
       ...options,
+      lang: normalizedLang,
       voicePersona: 'system',
       pitch: calibratedPitch,
       rate: calibratedRate,
@@ -483,6 +486,7 @@ export async function speakText(
   };
   const fallbackSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
     ...options,
+    lang: normalizedLang,
     voicePersona: selectedPersonaId,
     pitch: calibratedPitch,
     rate: calibratedRate,

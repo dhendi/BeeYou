@@ -498,7 +498,18 @@ export async function preloadPiperVoice(
             }
 
             try {
-              await piper.predict({ text: 'ready', voiceId: voiceId as any });
+              const warmUpText =
+                voiceId.startsWith('el_') ? 'γεια' :
+                voiceId.startsWith('zh_') ? '你好' :
+                voiceId.startsWith('ru_') ? 'привет' :
+                voiceId.startsWith('vi_') ? 'xin chào' :
+                voiceId.startsWith('es_') ? 'hola' :
+                voiceId.startsWith('de_') ? 'hallo' :
+                voiceId.startsWith('fr_') ? 'bonjour' :
+                voiceId.startsWith('it_') ? 'ciao' :
+                voiceId.startsWith('pt_') ? 'olá' :
+                'ready';
+              await piper.predict({ text: warmUpText, voiceId: voiceId as any });
               activeLoadedVoiceId = voiceId;
               console.log(`[Piper TTS] Voice session warmed up successfully in memory: ${voiceId}`);
             } catch (warmErr) {

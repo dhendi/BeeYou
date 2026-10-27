@@ -558,9 +558,33 @@ export const DUAL_LABEL_VOCABULARY: Record<string, string> = {
   '태블릿 / 영상': '태블릿',
   '태블릿/영상': '태블릿',
   '술래잡기 / 잡기놀이': '술래잡기',
-  '술래잡기/잡기놀이': '술래잡기',
+  '술래잡기/잡기놀い': '술래잡기',
   '아픔 / 넘어짐': '아픔',
   '아픔/넘어짐': '아픔',
+
+  // Greek Dual-Label Compounds
+  'μαμά / μπαμπάς': 'Μαμά',
+  'μαμά/μπαμπάς': 'Μαμά',
+  'ναι / καλό': 'Ναι',
+  'ναι/καλό': 'Ναι',
+  'όχι / σταμάτα': 'Όχι',
+  'όχι/σταμάτα': 'Όχι',
+  'εγώ / εμένα': 'Εγώ',
+  'εγώ/εμένα': 'Εγώ',
+  'δικό μου / δικά μου': 'Δικό μου',
+  'δικό μου/δικά μου': 'Δικό μου',
+  'φαγητό / σνακ': 'Φαγητό',
+  'φαγητό/σνακ': 'Φαγητό',
+  'νερό / ποτό': 'Νερό',
+  'νερό/ποτό': 'Νερό',
+  'πόνος / πονάω': 'Πονάω',
+  'πόνος/πονάω': 'Πονάω',
+  'τουαλέτα / μπάνιο': 'Τουαλέτα',
+  'τουαλέτα/μπάνιο': 'Τουαλέτα',
+  'τάμπλετ / βίντεο': 'Τάμπλετ',
+  'τάμπλετ/βίντεο': 'Τάμπλετ',
+  'έξω / βόλτα': 'Έξω',
+  'έξω/βόλτα': 'Έξω',
 };
 
 const LEGITIMATE_SLASH_ABBREVIATIONS = new Set([
@@ -1108,8 +1132,9 @@ export function autocorrectAacGrammar(tokens: (string | AACItem)[], language?: s
       const collectNounPhrase = (idx: number): { text: string; nextIdx: number } | null => {
         if (idx >= intermediate.length) return null;
         if (intermediate[idx].role === 'modifier' && idx + 1 < intermediate.length && intermediate[idx + 1].role === 'noun') {
+          const sep = ['zh', 'ja'].includes(lang.split('-')[0]) ? '' : ' ';
           return {
-            text: `${intermediate[idx].text} ${intermediate[idx + 1].text}`,
+            text: `${intermediate[idx].text}${sep}${intermediate[idx + 1].text}`,
             nextIdx: idx + 2,
           };
         } else if (intermediate[idx].role === 'noun') {

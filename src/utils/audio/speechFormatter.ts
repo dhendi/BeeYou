@@ -38,16 +38,19 @@ export function formatForNaturalSpeech(text: string): string {
   // Normalizes to the primary word while safely preserving user phrases like "tea and/or coffee"
   cleaned = normalizeDualLabel(cleaned);
 
-  // Temporarily protect standard abbreviations from having their periods stripped
+  // Protect standard abbreviations from having their periods stripped
   cleaned = cleaned.replace(/\b(dr|mr|mrs|ms|prof|st|etc|vs)\./gi, '$1\uE000');
   cleaned = cleaned.replace(/\b([a-zA-Z])\.([a-zA-Z])\./g, '$1\uE000$2\uE000'); // e.g. a.m., p.m., e.g., i.e.
 
-  // Remove artificial word-by-word internal periods (e.g., "I. want. a. drink." -> "I want a drink.")
-  // Note: Commas (lists, clauses), decimals (3.5), and multilingual punctuation are strictly preserved.
-  cleaned = cleaned.replace(/([a-zA-Z\u00C0-\u024F])\.(?=\s+[a-zA-Z0-9\u00C0-\u024F])/g, '$1');
+  // Remove artificial word-by-word internal periods across all languages (Latin, Greek, Cyrillic, CJK, etc.)
+  // e.g. "I. want. water." -> "I want water", "θέλω. νερό." -> "θέλω νερό"
+  cleaned = cleaned.replace(/([\p{L}\p{N}])\.(?=\s+[\p{L}\p{N}])/gu, '$1');
 
-  // Convert robotic mid-phrase semicolons or colons between words into a natural comma pause
-  cleaned = cleaned.replace(/([a-zA-Z0-9\u00C0-\u024F])\s*[;:]\s*(?=[a-zA-Z0-9\u00C0-\u024F])/g, '$1, ');
+  // Convert robotic mid-phrase colons between words into a natural comma pause
+  cleaned = cleaned.replace(/([\p{L}\p{N}])\s*[:]\s*(?=[\p{L}\p{N}])/gu, '$1, ');
+
+  // Convert mid-phrase semicolons between Latin words into comma pauses, safely preserving Greek semicolons (which are question marks)
+  cleaned = cleaned.replace(/([a-zA-Z0-9])\s*[;]\s*(?=[a-zA-Z0-9])/g, '$1, ');
 
   // Restore protected abbreviation periods
   cleaned = cleaned.replace(/\uE000/g, '.');
@@ -56,25 +59,32 @@ export function formatForNaturalSpeech(text: string): string {
   if (!cleaned) return '';
 
   // Detect if original text intentionally ended with a question mark or exclamation mark
-  const isQuestion = /\?$/.test(text.trim());
-  const isExclamation = /!$/.test(text.trim());
+  // Supports ASCII (?, !), full-width Japanese/CJK (？, ！), Greek semicolon (;) and Greek question mark (;, U+037E)
+  const isQuestion = /[\?？;;]$/.test(text.trim());
+  const isExclamation = /[!！]$/.test(text.trim());
 
   // Remove any remaining trailing punctuation before adding the final sentence cadence mark
-  cleaned = cleaned.replace(/[\.,;:!\?\s]+$/, '');
+  // Strips ASCII .,;:!? as well as full-width and Greek question/sentence marks
+  cleaned = cleaned.replace(/[\.,;:!\?\s\u037E\u3002\uFF1F\uFF01\u3001]+$/, '');
   if (!cleaned) return '';
 
   // Capitalize first letter
   cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
 
+  // Check if Japanese or Chinese (CJK characters present)
+  const isCJK = /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]/.test(cleaned);
+  // Detect if multi-word: has spaces, or for CJK has 4+ characters or particles
+  const isMultiWord = cleaned.includes(' ') || (isCJK && cleaned.length >= 4);
+
   // Add final cadence mark:
-  // - Multi-word phrases or sentences get terminal punctuation (., ?, !) for natural human sentence cadence
+  // - Multi-word phrases or sentences get terminal punctuation (., ?, !, 。, ？, ！) for natural human sentence cadence
   // - Single isolated AAC word tiles remain open without a trailing period to prevent unnatural falling pitch drops
   if (isQuestion) {
-    cleaned += '?';
+    cleaned += isCJK ? '？' : '?';
   } else if (isExclamation) {
-    cleaned += '!';
-  } else if (cleaned.includes(' ')) {
-    cleaned += '.';
+    cleaned += isCJK ? '！' : '!';
+  } else if (isMultiWord) {
+    cleaned += isCJK ? '。' : '.';
   }
 
   return cleaned;

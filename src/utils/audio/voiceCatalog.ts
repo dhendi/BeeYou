@@ -196,12 +196,13 @@ export const PERSONA_SYSTEM_VOICE_PREFERENCES: Record<string, { preferred: strin
   claude: { preferred: ['jorge', 'diego', 'carlos', 'miguel', 'enrique', 'pablo', 'raul', 'george', 'bruce', 'daniel', 'alex', 'david', 'google', 'male'], avoid: ['female', 'samantha', 'monica', 'paulina'] },
   davefx: { preferred: ['bruce', 'david', 'daniel', 'alex', 'guy'], avoid: ['female', 'samantha'] },
   upmc: { preferred: ['moira', 'victoria', 'allison', 'karen', 'serena'], avoid: ['daniel', 'david', 'male'] },
-  ja_haruto: { preferred: ['otoya', 'hattori', 'keita', 'daichi', 'naoki', 'takumi', 'google', 'male', 'ja-jp'], avoid: ['kyoko', 'female'] },
-  ja_sakura: { preferred: ['kyoko', 'ayumi', 'nanami', 'sayaka', 'mayu', 'tomoka', 'google', 'female', 'ja-jp'], avoid: ['otoya', 'male'] },
+  ja_haruto: { preferred: ['otoya', 'ichiro', 'hattori', 'keita', 'daichi', 'naoki', 'takumi', 'google', 'male', 'ja-jp', 'japan'], avoid: ['kyoko', 'haruka', 'ayumi', 'sayaka', 'nanami', 'mayu', 'tomoka', 'female'] },
+  ja_sakura: { preferred: ['kyoko', 'haruka', 'ayumi', 'nanami', 'sayaka', 'mayu', 'tomoka', 'google', 'female', 'ja-jp', 'japan'], avoid: ['otoya', 'ichiro', 'hattori', 'keita', 'daichi', 'naoki', 'takumi', 'male'] },
   ko_minjun: { preferred: ['minjun', 'injoon', 'gookmin', 'bongjin', 'google', 'male', 'ko-kr'], avoid: ['yuna', 'female'] },
   ko_seoyeon: { preferred: ['yuna', 'sora', 'sunhi', 'heami', 'eunsu', 'google', 'female', 'ko-kr'], avoid: ['male'] },
   thorsten: { preferred: ['thorsten', 'stefan', 'yannick', 'hans', 'markus', 'martin', 'google', 'male'], avoid: ['female', 'anna', 'katja', 'marlene', 'hedda'] },
-  rapunzelina: { preferred: ['rapunzelina', 'athina', 'stephania', 'eleni', 'google', 'female'], avoid: ['male', 'nikos', 'nestoras'] },
+  rapunzelina: { preferred: ['rapunzelina', 'athina', 'stephania', 'eleni', 'melina', 'google', 'female', 'el-gr', 'greek'], avoid: ['male', 'stefanos', 'nikos', 'nestoras'] },
+  rapunzelina_calm: { preferred: ['rapunzelina', 'athina', 'stephania', 'eleni', 'melina', 'google', 'female', 'el-gr', 'greek'], avoid: ['male', 'stefanos', 'nikos', 'nestoras'] },
   irina: { preferred: ['irina', 'milena', 'tatyana', 'elena', 'olga', 'svetlana', 'google', 'female'], avoid: ['male', 'yuri', 'aleksandr'] },
   huayan: { preferred: ['xiaoxiao', 'xiaoyi', 'huihui', 'yaoyao', 'google', 'female', 'chinese', 'mandarin', 'zh-cn'], avoid: ['male', 'yunxi', 'yunyang', 'kangkang'] },
   vais: { preferred: ['an', 'linh', 'mai', 'nam', 'hoaimy', 'vietnam', 'vietnamese', 'vi-vn', 'google', 'female'], avoid: ['male'] },
@@ -237,15 +238,16 @@ export function getBestSystemVoice(langPrefix = 'en', persona?: string): SpeechS
   const voices = getAvailableVoices();
   if (!voices || voices.length === 0) return null;
 
-  const targetPrefix = (langPrefix || 'en').toLowerCase();
-  const isCanadianFrench = targetPrefix === 'fr_ca' || targetPrefix === 'fr-ca';
+  const rawPrefix = (langPrefix || 'en').toLowerCase().replace('_', '-');
+  const isCanadianFrench = rawPrefix === 'fr-ca' || rawPrefix === 'fr_ca';
+  const targetPrefix = isCanadianFrench ? 'fr' : rawPrefix.split('-')[0];
 
   const matchingVoices = voices.filter((v) => {
-    const l = v.lang.toLowerCase();
+    const l = v.lang.toLowerCase().replace('_', '-');
     if (isCanadianFrench) {
       return l.startsWith('fr');
     }
-    return l.startsWith(targetPrefix);
+    return l.startsWith(targetPrefix) || targetPrefix.startsWith(l.split('-')[0]);
   });
 
   // Never fall back to English voices if a non-English language was requested
@@ -267,8 +269,8 @@ export function getBestSystemVoice(langPrefix = 'en', persona?: string): SpeechS
   const isPreferMale = personaObj.gender === 'male';
   const isChild = personaObj.gender === 'child';
 
-  const femaleKeywords = ['female', 'zira', 'jenny', 'aria', 'samantha', 'ava', 'zoe', 'allison', 'karen', 'serena', 'victoria', 'moira', 'fiona', 'tessa', 'ana', 'hazel', 'susan', 'cathy', 'agnes', 'anna', 'katja', 'marlene', 'hedda', 'athina', 'stephania', 'eleni', 'rapunzelina', 'monica', 'paulina', 'lucia', 'paloma', 'irina', 'milena', 'tatyana', 'olga', 'svetlana', 'an', 'linh', 'mai', 'hoaimy', 'xiaoxiao', 'xiaoyi', 'huihui', 'yaoyao', 'tingting', 'hanhan', 'kyoko', 'ayumi', 'nanami', 'sayaka', 'mayu', 'tomoka', 'yuna', 'sora', 'sunhi', 'heami', 'eunsu'];
-  const maleKeywords = ['male', 'david', 'puck', 'guy', 'ryan', 'daniel', 'oliver', 'evan', 'tom', 'alex', 'george', 'mark', 'christopher', 'fred', 'bruce', 'ralph', 'stefan', 'yannick', 'hans', 'markus', 'thorsten', 'martin', 'nikos', 'nestoras', 'jorge', 'diego', 'carlos', 'miguel', 'enrique', 'pablo', 'raul', 'yuri', 'aleksandr', 'dmitry', 'mikhail', 'nam', 'yunxi', 'yunyang', 'kangkang', 'zhiwei', 'otoya', 'hattori', 'keita', 'daichi', 'naoki', 'takumi', 'minjun', 'injoon', 'gookmin', 'bongjin'];
+  const femaleKeywords = ['female', 'zira', 'jenny', 'aria', 'samantha', 'ava', 'zoe', 'allison', 'karen', 'serena', 'victoria', 'moira', 'fiona', 'tessa', 'ana', 'hazel', 'susan', 'cathy', 'agnes', 'anna', 'katja', 'marlene', 'hedda', 'athina', 'stephania', 'eleni', 'melina', 'rapunzelina', 'monica', 'paulina', 'lucia', 'paloma', 'irina', 'milena', 'tatyana', 'olga', 'svetlana', 'an', 'linh', 'mai', 'hoaimy', 'xiaoxiao', 'xiaoyi', 'huihui', 'yaoyao', 'tingting', 'hanhan', 'kyoko', 'haruka', 'ayumi', 'nanami', 'sayaka', 'mayu', 'tomoka', 'yuna', 'sora', 'sunhi', 'heami', 'eunsu'];
+  const maleKeywords = ['male', 'david', 'puck', 'guy', 'ryan', 'daniel', 'oliver', 'evan', 'tom', 'alex', 'george', 'mark', 'christopher', 'fred', 'bruce', 'ralph', 'stefan', 'yannick', 'hans', 'markus', 'thorsten', 'martin', 'nikos', 'nestoras', 'stefanos', 'jorge', 'diego', 'carlos', 'miguel', 'enrique', 'pablo', 'raul', 'yuri', 'aleksandr', 'dmitry', 'mikhail', 'nam', 'yunxi', 'yunyang', 'kangkang', 'zhiwei', 'otoya', 'ichiro', 'hattori', 'keita', 'daichi', 'naoki', 'takumi', 'minjun', 'injoon', 'gookmin', 'bongjin'];
   const childKeywords = ['child', 'junior', 'kid', 'youth', 'puck', 'ava', 'zoe'];
 
   const scoreVoice = (v: SpeechSynthesisVoice): number => {
@@ -339,6 +341,8 @@ export const PERSONA_ACOUSTIC_PROFILES: Record<string, { pitch: number; rate: nu
   ja_sakura: { pitch: 1.12, rate: 0.98 }, // Gentle, natural Japanese youth female
   ko_minjun: { pitch: 1.04, rate: 1.00 }, // Natural, bright Korean youth male
   ko_seoyeon: { pitch: 1.12, rate: 0.98 }, // Caring, sweet Korean youth female
+  rapunzelina: { pitch: 1.02, rate: 0.98 },      // Natural, melodic Greek female voice
+  rapunzelina_calm: { pitch: 0.96, rate: 0.88 }, // Soothing, calm Greek female voice with gentle pacing
 
   // Legacy Persona mappings for backward compatibility
   puck: { pitch: 1.00, rate: 1.04 },
@@ -386,8 +390,9 @@ export function findClosestSystemVoice(
   if (!voices || voices.length === 0) return null;
 
   const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
-  const targetPrefix = (langPrefix || 'en').toLowerCase();
-  const isCanadianFrench = targetPrefix === 'fr_ca' || targetPrefix === 'fr-ca';
+  const rawPrefix = (langPrefix || 'en').toLowerCase().replace('_', '-');
+  const isCanadianFrench = rawPrefix === 'fr-ca' || rawPrefix === 'fr_ca';
+  const targetPrefix = isCanadianFrench ? 'fr' : rawPrefix.split('-')[0];
 
   if (requestedVoiceURI && requestedVoiceURI.trim()) {
     const query = requestedVoiceURI.trim().toLowerCase();
@@ -400,10 +405,11 @@ export function findClosestSystemVoice(
     );
 
     if (exactMatch) {
-      const vLang = exactMatch.lang.toLowerCase();
+      const vLang = exactMatch.lang.toLowerCase().replace('_', '-');
       const langCompatible =
-        targetPrefix === 'en' ||
+        (targetPrefix === 'en' && vLang.startsWith('en')) ||
         vLang.startsWith(targetPrefix) ||
+        targetPrefix.startsWith(vLang.split('-')[0]) ||
         (isCanadianFrench && vLang.startsWith('fr'));
 
       // Use exact match if compatible and available (or if localService when offline)
@@ -414,8 +420,8 @@ export function findClosestSystemVoice(
 
     // Requested voice URI is unavailable on this device (or requires network while offline).
     // Infer gender and regional accent traits from the requested voice URI to pick the closest match!
-    const femaleHints = ['female', 'zira', 'jenny', 'aria', 'samantha', 'ava', 'zoe', 'allison', 'karen', 'serena', 'victoria', 'moira', 'fiona', 'tessa', 'ana', 'hazel', 'susan', 'kyoko', 'yuna', 'paola', 'irina', 'anna', 'katja', 'marlene', 'hedda', 'athina', 'stephania', 'eleni', 'rapunzelina', 'monica', 'paulina', 'lucia', 'paloma', 'milena', 'tatyana', 'olga', 'svetlana', 'an', 'linh', 'mai', 'hoaimy', 'xiaoxiao', 'xiaoyi', 'huihui', 'yaoyao', 'tingting', 'hanhan', 'ayumi', 'nanami', 'sayaka', 'mayu', 'tomoka', 'sora', 'sunhi', 'heami', 'eunsu'];
-    const maleHints = ['male', 'david', 'guy', 'ryan', 'daniel', 'oliver', 'evan', 'tom', 'alex', 'george', 'mark', 'christopher', 'bruce', 'otoya', 'claude', 'thorsten', 'stefan', 'yannick', 'hans', 'markus', 'martin', 'nikos', 'nestoras', 'jorge', 'diego', 'carlos', 'miguel', 'enrique', 'pablo', 'raul', 'yuri', 'aleksandr', 'dmitry', 'mikhail', 'nam', 'yunxi', 'yunyang', 'kangkang', 'zhiwei', 'hattori', 'keita', 'daichi', 'naoki', 'takumi', 'minjun', 'injoon', 'gookmin', 'bongjin'];
+    const femaleHints = ['female', 'zira', 'jenny', 'aria', 'samantha', 'ava', 'zoe', 'allison', 'karen', 'serena', 'victoria', 'moira', 'fiona', 'tessa', 'ana', 'hazel', 'susan', 'kyoko', 'haruka', 'yuna', 'paola', 'irina', 'anna', 'katja', 'marlene', 'hedda', 'athina', 'stephania', 'eleni', 'melina', 'rapunzelina', 'monica', 'paulina', 'lucia', 'paloma', 'milena', 'tatyana', 'olga', 'svetlana', 'an', 'linh', 'mai', 'hoaimy', 'xiaoxiao', 'xiaoyi', 'huihui', 'yaoyao', 'tingting', 'hanhan', 'ayumi', 'nanami', 'sayaka', 'mayu', 'tomoka', 'sora', 'sunhi', 'heami', 'eunsu'];
+    const maleHints = ['male', 'david', 'guy', 'ryan', 'daniel', 'oliver', 'evan', 'tom', 'alex', 'george', 'mark', 'christopher', 'bruce', 'otoya', 'ichiro', 'claude', 'thorsten', 'stefan', 'yannick', 'hans', 'markus', 'martin', 'nikos', 'nestoras', 'stefanos', 'jorge', 'diego', 'carlos', 'miguel', 'enrique', 'pablo', 'raul', 'yuri', 'aleksandr', 'dmitry', 'mikhail', 'nam', 'yunxi', 'yunyang', 'kangkang', 'zhiwei', 'hattori', 'keita', 'daichi', 'naoki', 'takumi', 'minjun', 'injoon', 'gookmin', 'bongjin'];
     const childHints = ['child', 'junior', 'kid', 'youth', 'ana'];
 
     const wantsFemale = femaleHints.some((k) => query.includes(k));
@@ -425,9 +431,9 @@ export function findClosestSystemVoice(
     const wantsAustralian = query.includes('en-au') || query.includes('en_au') || query.includes('australia');
 
     const matchingVoices = voices.filter((v) => {
-      const l = v.lang.toLowerCase();
+      const l = v.lang.toLowerCase().replace('_', '-');
       if (isCanadianFrench) return l.startsWith('fr');
-      return l.startsWith(targetPrefix);
+      return l.startsWith(targetPrefix) || targetPrefix.startsWith(l.split('-')[0]);
     });
     const candidates = matchingVoices.length > 0 ? matchingVoices : (targetPrefix === 'en' ? voices : []);
     if (candidates.length > 0) {

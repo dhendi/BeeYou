@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { enableSilentModePlayback } from './context';
 import { getLanguage } from '../../services/translator';
+import { getVoicePersonaById } from '../../data/voicePersonasData';
 import { getAvailableVoices, getBestSystemVoice, findClosestSystemVoice } from './voiceCatalog';
 
 export const activeUtterancesSet = new Set<SpeechSynthesisUtterance>();
@@ -121,7 +122,10 @@ export function speakWithBrowserSpeechSynthesis(
         ja: 'ja-JP',
         ko: 'ko-KR',
       };
-      const currentAppLang = (options?.lang && options.lang !== 'en') ? options.lang : (getLanguage() || options?.lang || 'en');
+      const personaObj = getVoicePersonaById(options?.voicePersona);
+      const personaLang = personaObj?.language && personaObj.language !== 'all' ? personaObj.language : undefined;
+      const explicitLang = (options?.lang && options.lang !== 'en') ? options.lang : undefined;
+      const currentAppLang = explicitLang || (options?.lang) || personaLang || getLanguage() || 'en';
       const targetLang = langMap[currentAppLang] || langMap[currentAppLang.substring(0, 2)] || 'en-US';
       utterance.lang = targetLang;
 
@@ -132,9 +136,8 @@ export function speakWithBrowserSpeechSynthesis(
       }
 
       if (voices && voices.length > 0) {
-        const targetPrefix = 
-          currentAppLang === 'fr_ca' ? 'fr_ca' :
-          targetLang.substring(0, 2);
+        const rawPrefix = currentAppLang === 'fr_ca' ? 'fr_ca' : targetLang.substring(0, 2);
+        const targetPrefix = rawPrefix.split(/[-_]/)[0];
         const resolvedVoice = findClosestSystemVoice(
           options?.voiceURI,
           targetPrefix,
@@ -143,11 +146,17 @@ export function speakWithBrowserSpeechSynthesis(
         if (resolvedVoice) {
           utterance.voice = resolvedVoice;
           utterance.lang = resolvedVoice.lang;
-        } else if (targetPrefix === 'en' && voices.length > 0) {
-          const fallbackVoice = getBestSystemVoice('en', options?.voicePersona || 'system') || voices[0];
+        } else if (voices.length > 0) {
+          const fallbackVoice = getBestSystemVoice(targetPrefix, options?.voicePersona || 'system');
           if (fallbackVoice) {
             utterance.voice = fallbackVoice;
             utterance.lang = fallbackVoice.lang;
+          } else if (targetPrefix === 'en') {
+            const genericVoice = voices[0];
+            if (genericVoice) {
+              utterance.voice = genericVoice;
+              utterance.lang = genericVoice.lang;
+            }
           }
         }
       }
