@@ -127,6 +127,42 @@ const RUSSIAN_CORE_ACTION_VERBS = new Set([
   'болит', 'болеть', 'болят'
 ]);
 
+// Vietnamese core action verbs
+const VIETNAMESE_CORE_ACTION_VERBS = new Set([
+  'muốn', 'cần', 'thích', 'yêu', 'ăn', 'uống', 'chơi', 'đi', 'nhìn', 'xem', 'thấy',
+  'giúp', 'giúp đỡ', 'dừng', 'dừng lại', 'chờ', 'đợi', 'đọc', 'viết', 'vẽ',
+  'chạy', 'đi bộ', 'nhảy', 'leo', 'ngủ', 'nghe', 'chạm', 'cảm thấy', 'mở', 'đóng',
+  'cho', 'tặng', 'lấy', 'tìm', 'làm', 'xây', 'nói', 'hát', 'nhảy múa', 'múa',
+  'rửa', 'lau', 'dọn dẹp', 'đánh răng', 'đặt', 'để', 'đến', 'ngồi', 'đứng',
+  'đẩy', 'kéo', 'ném', 'bắt', 'lái', 'bơi', 'ôm', 'hôn', 'chia sẻ', 'chọn',
+  'có', 'là', 'đau'
+]);
+
+// Chinese core action verbs
+const CHINESE_CORE_ACTION_VERBS = new Set([
+  '想', '想要', '要', '需要', '喜欢', '爱', '吃', '喝', '玩', '去', '走',
+  '看', '瞧', '看书', '听', '帮', '帮助', '停', '停止', '等', '等待',
+  '读', '写', '画', '画画', '涂色', '跑', '跳', '爬', '睡', '睡觉',
+  '摸', '感觉', '开', '打开', '关', '关闭', '给', '拿', '找', '做',
+  '造', '搭', '说', '讲', '唱', '唱歌', '跳舞', '洗', '清洁', '刷',
+  '刷牙', '放', '来', '坐', '站', '推', '拉', '扔', '接', '骑',
+  '开车', '游', '游泳', '抱', '拥抱', '亲', '分享', '选', '选择',
+  '有', '是', '疼', '痛'
+]);
+
+// Chinese predicate adjectives (states/feelings)
+const CHINESE_PREDICATE_ADJECTIVES = new Set([
+  '累', '困', '饿', '渴', '难过', '伤心', '开心', '高兴', '害怕', '生气',
+  '生病', '疼', '痛', '冷', '热', '无聊', '兴奋', '好', '不好', '棒',
+  '饱', '舒服', '不舒服', '安静', '吵'
+]);
+
+// Vietnamese predicate adjectives (states/feelings)
+const VIETNAMESE_PREDICATE_ADJECTIVES = new Set([
+  'mệt', 'đói', 'khát', 'buồn', 'vui', 'tức giận', 'giận', 'sợ', 'sợ hãi',
+  'ốm', 'bệnh', 'đau', 'khỏe', 'nóng', 'lạnh', 'chán', 'hào hứng', 'tốt', 'ngoan'
+]);
+
 // Verbs that take an infinitive "to" before another verb in English
 const CATENATIVE_VERBS = new Set([
   'want', 'need', 'like', 'love', 'prefer', 'hope', 'try', 'learn', 'hate', 'start'
@@ -160,7 +196,9 @@ export function isVerbToken(token?: string | AACItem): boolean {
     GREEK_CORE_ACTION_VERBS.has(clean) ||
     FRENCH_CORE_ACTION_VERBS.has(clean) ||
     SPANISH_CORE_ACTION_VERBS.has(clean) ||
-    RUSSIAN_CORE_ACTION_VERBS.has(clean)
+    RUSSIAN_CORE_ACTION_VERBS.has(clean) ||
+    VIETNAMESE_CORE_ACTION_VERBS.has(clean) ||
+    CHINESE_CORE_ACTION_VERBS.has(clean)
   );
 }
 
@@ -279,9 +317,21 @@ export const LANGUAGE_SUBJECT_PRONOUNS: Record<string, Record<string, string>> =
   },
   vi: {
     'tôi': 'tôi',
-    'mình': 'mình',
+    'mình': 'tôi',
+    'em': 'tôi',
+    'con': 'tôi',
+    'chúng tôi': 'chúng tôi',
+    'chúng ta': 'chúng ta',
   },
-  zh: {},
+  zh: {
+    '我': '我',
+    '你': '你',
+    '他': '他',
+    '她': '她',
+    '我们': '我们',
+    '你们': '你们',
+    '他们': '他们',
+  },
   ja: {},
   ko: {},
 };
@@ -354,6 +404,50 @@ export const DUAL_LABEL_VOCABULARY: Record<string, string> = {
   'outside/recess': 'Outside',
   'car / bus': 'Car',
   'car/bus': 'Car',
+
+  // Chinese Dual-Label Compounds
+  '妈妈 / 爸爸': '妈妈',
+  '妈妈/爸爸': '妈妈',
+  '打针 / 疫苗': '打针',
+  '打针/疫苗': '打针',
+  '发热 / 发烧': '发热',
+  '发热/发烧': '发热',
+  '发冷 / 发抖': '发冷',
+  '发冷/发抖': '发冷',
+  '画画 / 涂色': '画画',
+  '画画/涂色': '画画',
+  'ipad / 平板电脑': '平板电脑',
+  'ipad/平板电脑': '平板电脑',
+  '午餐 / 点心': '午餐',
+  '午餐/点心': '午餐',
+  '账单 / 结账': '账单',
+  '账单/结账': '账单',
+  '睡觉 / 小睡': '睡觉',
+  '睡觉/小睡': '睡觉',
+  '平板 / 视频': '平板',
+  '平板/视频': '平板',
+  '捉迷藏 / 捉人游戏': '捉迷藏',
+  '捉迷藏/捉人游戏': '捉迷藏',
+  '受伤 / 摔倒': '受伤',
+  '受伤/摔倒': '受伤',
+  '我的/我的': '我的',
+  '我的 / 我的': '我的',
+
+  // Vietnamese Dual-Label Compounds
+  'khối / lego': 'Khối',
+  'khối/lego': 'Khối',
+  'bên ngoài / đi bộ': 'Bên ngoài',
+  'bên ngoài/đi bộ': 'Bên ngoài',
+  'ôtô / xe buýt': 'Ôtô',
+  'ôtô/xe buýt': 'Ôtô',
+  'đọc / truyện': 'Đọc',
+  'đọc/truyện': 'Đọc',
+  'giờ ăn / ăn nhẹ': 'Giờ ăn',
+  'giờ ăn/ăn nhẹ': 'Giờ ăn',
+  'bô / phòng tắm': 'Phòng tắm',
+  'bô/phòng tắm': 'Phòng tắm',
+  'của tôi / của tôi': 'Của tôi',
+  'của tôi/của tôi': 'Của tôi',
 };
 
 const LEGITIMATE_SLASH_ABBREVIATIONS = new Set([
@@ -501,15 +595,17 @@ export function isNounToken(token: string | AACItem): boolean {
 
   // Disqualify known function words, verbs, adjectives, and pronouns
   const isVerb = isVerbToken(token);
-  const isAdj = STATE_ADJECTIVES.has(clean) || ATTRIBUTIVE_MODIFIERS.has(clean);
+  const isAdj = STATE_ADJECTIVES.has(clean) || ATTRIBUTIVE_MODIFIERS.has(clean) || CHINESE_PREDICATE_ADJECTIVES.has(clean) || VIETNAMESE_PREDICATE_ADJECTIVES.has(clean);
   const isPronoun = [
     'i', 'me', 'my', 'you', 'your', 'he', 'him', 'his', 'she', 'her', 'we', 'us', 'they', 'them', 'it',
     'yo', 'mí', 'tú', 'él', 'ella', 'nosotros', 'ellos',
     'je', 'moi', 'tu', 'il', 'elle', 'nous', 'vous', 'ils',
-    'ich', 'mich', 'mir', 'du', 'dich', 'dir', 'er', 'sie', 'es', 'wir', 'ihr'
+    'ich', 'mich', 'mir', 'du', 'dich', 'dir', 'er', 'sie', 'es', 'wir', 'ihr',
+    'tôi', 'mình', 'em', 'con', 'chúng tôi', 'chúng ta', 'bạn',
+    '我', '你', '他', '她', '它', '我们', '你们', '他们'
   ].includes(clean);
   const isPrepositionOrConj = PREPOSITIONS.has(clean) || CONJUNCTIONS.has(clean);
-  const isSpecial = ['yes', 'no', 'stop', 'please', 'help', 'what', 'where', 'when', 'why', 'how', 'not', 'sí', 'non', 'nein', 'ja'].includes(clean);
+  const isSpecial = ['yes', 'no', 'stop', 'please', 'help', 'what', 'where', 'when', 'why', 'how', 'not', 'sí', 'non', 'nein', 'ja', 'có', 'không', 'được', 'xin', '是', '不', '要', '停', '请'].includes(clean);
 
   return !isVerb && !isAdj && !isPronoun && !isPrepositionOrConj && !isSpecial;
 }
@@ -815,6 +911,26 @@ export function autocorrectAacGrammar(tokens: (string | AACItem)[], language?: s
       }
     }
 
+    // 11. Chinese predicate adjective state smoothing (e.g. 我 + 累 -> 我很累)
+    if (lang === 'zh' && intermediate.length > 0) {
+      const lastTokenText = intermediate[intermediate.length - 1]?.text;
+      if (['我', '你', '他', '她', '我们', '你们', '他们'].includes(lastTokenText)) {
+        if (CHINESE_PREDICATE_ADJECTIVES.has(word)) {
+          intermediate.push({ text: '很', role: 'modifier' });
+          intermediate.push({ text: word, token: origToken, role: 'adj' });
+          continue;
+        }
+      }
+    }
+
+    // 12. Vietnamese predicate adjective state smoothing (e.g. Tôi + mệt -> Tôi mệt)
+    if (lang === 'vi' && intermediate.length > 0) {
+      if (VIETNAMESE_PREDICATE_ADJECTIVES.has(word)) {
+        intermediate.push({ text: word, token: origToken, role: 'adj' });
+        continue;
+      }
+    }
+
     // Classify syntactic role
     let role: IntermediateGrammarItem['role'] = 'other';
     if (origToken && typeof origToken !== 'string') {
@@ -984,6 +1100,18 @@ export function normalizeAacSentenceToEnglish(text: string): string {
   }
 
   // Vietnamese
+  if (lower === 'tôi muốn đồ ăn' || lower === 'tôi muốn thức ăn') {
+    return 'I want food';
+  }
+  if (lower === 'tôi muốn nước' || lower === 'tôi muốn uống nước') {
+    return 'I want water';
+  }
+  if (lower === 'tôi muốn một đồ uống' || lower === 'tôi muốn một thức uống') {
+    return 'I want a drink';
+  }
+  if (lower === 'tôi muốn cái này' || lower === 'tôi muốn điều này') {
+    return 'I want this';
+  }
   if (lower.startsWith('tôi cần của') || lower.startsWith('tôi cần của tôi') || lower.startsWith('tôi cần tai nghe của tôi')) {
     return 'I need my';
   }
@@ -1002,7 +1130,7 @@ export function normalizeAacSentenceToEnglish(text: string): string {
   if (lower === 'tôi muốn uống') {
     return 'I want to drink';
   }
-  if (lower === 'tôi cần giúp đỡ' || lower === 'tôi cần sự giúp đỡ') {
+  if (lower === 'tôi cần giúp đỡ' || lower === 'tôi cần sự giúp đỡ' || lower === 'tôi cần giúp') {
     return 'I need help';
   }
   if (lower === 'tôi cần nghỉ ngơi') {
@@ -1012,6 +1140,50 @@ export function normalizeAacSentenceToEnglish(text: string): string {
     return 'I need';
   }
   if (lower === 'tôi muốn') {
+    return 'I want';
+  }
+
+  // Chinese
+  if (trimmed === '我要食物' || trimmed === '我想吃东西' || trimmed === '我要吃东西') {
+    return 'I want food';
+  }
+  if (trimmed === '我要水' || trimmed === '我要喝水') {
+    return 'I want water';
+  }
+  if (trimmed === '我想喝水' || trimmed === '我想喝饮料' || trimmed === '我要饮料') {
+    return 'I want a drink';
+  }
+  if (trimmed === '我要玩' || trimmed === '我想玩') {
+    return 'I want to play';
+  }
+  if (trimmed === '我要吃' || trimmed === '我想吃') {
+    return 'I want to eat';
+  }
+  if (trimmed === '我要喝' || trimmed === '我想喝') {
+    return 'I want to drink';
+  }
+  if (trimmed === '我需要休息' || trimmed === '我想休息') {
+    return 'I need a break';
+  }
+  if (trimmed === '我需要帮助' || trimmed === '帮帮我' || trimmed === '请帮我') {
+    return 'I need help';
+  }
+  if (trimmed === '我要这个' || trimmed === '我想要这个') {
+    return 'I want this';
+  }
+  if (trimmed.startsWith('我需要我的')) {
+    return 'I need my';
+  }
+  if (trimmed.startsWith('我要我的') || trimmed.startsWith('我想要我的')) {
+    return 'I want my';
+  }
+  if (trimmed.includes('玩乐高') || trimmed.includes('玩积木')) {
+    return 'I want to play lego';
+  }
+  if (trimmed === '我需要') {
+    return 'I need';
+  }
+  if (trimmed === '我要' || trimmed === '我想要') {
     return 'I want';
   }
 

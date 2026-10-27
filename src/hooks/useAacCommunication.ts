@@ -150,6 +150,16 @@ export function useAacCommunication({
           'помочь', 'помогите', 'помоги', 'спать', 'сплю', 'устал', 'готов', 'рад', 'болит',
           'холодно', 'жарко', 'страшно', 'больно', 'плохо'
         ];
+        const vietnameseActionVerbs = [
+          'muốn', 'cần', 'ăn', 'uống', 'chơi', 'đi', 'nhìn', 'thấy', 'xem', 'nghe',
+          'giúp', 'giúp đỡ', 'ngủ', 'đọc', 'viết', 'vẽ', 'chạy', 'mệt', 'đói', 'khát',
+          'buồn', 'vui', 'đau', 'sợ', 'ốm', 'bệnh'
+        ];
+        const chineseActionVerbs = [
+          '想', '想要', '要', '需要', '吃', '喝', '玩', '去', '看', '瞧', '听',
+          '帮', '帮助', '睡', '睡觉', '读', '写', '画', '跑', '累', '困', '饿',
+          '渴', '难过', '伤心', '开心', '高兴', '害怕', '生病', '疼', '痛'
+        ];
         if (firstLabel === 'ME' && actionVerbs.includes(nextWord)) {
           updated[0] = {
             ...updated[0],
@@ -190,6 +200,20 @@ export function useAacCommunication({
             ...updated[0],
             label: 'Я',
             speechText: 'Я',
+            originalLabel: 'I',
+          };
+        } else if ((firstLabel === 'EM' || firstLabel === 'CON' || firstLabel === 'MÌNH' || firstLabel === 'MINH' || (language.startsWith('vi') && firstLabel === 'ME')) && vietnameseActionVerbs.includes(nextWord)) {
+          updated[0] = {
+            ...updated[0],
+            label: 'Tôi',
+            speechText: 'Tôi',
+            originalLabel: 'I',
+          };
+        } else if ((firstLabel === 'ME' && language.startsWith('zh')) && chineseActionVerbs.includes(nextWord)) {
+          updated[0] = {
+            ...updated[0],
+            label: '我',
+            speechText: '我',
             originalLabel: 'I',
           };
         }
