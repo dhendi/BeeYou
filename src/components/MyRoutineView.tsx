@@ -215,11 +215,11 @@ export const MyRoutineView: React.FC = () => {
           <div className="w-12 h-12 rounded-2xl bg-amber-100/80 dark:bg-amber-950/60 border border-amber-200/90 dark:border-amber-800/60 flex items-center justify-center shrink-0 shadow-2xs">
             <CalendarDays className="w-6 h-6 text-amber-900 dark:text-amber-300 stroke-[2.2]" />
           </div>
-          <div className="flex-1 min-w-0 overflow-hidden">
-            <h1 className="text-sm sm:text-lg font-black text-stone-900 dark:text-stone-100 leading-tight truncate">
+          <div className="flex-1 min-w-0">
+            <h1 className="text-sm sm:text-lg font-black text-stone-900 dark:text-stone-100 leading-tight">
               {t('Schedules & Calendar')}
             </h1>
-            <p className="text-xs font-semibold text-stone-500 dark:text-stone-400 truncate mt-0.5">
+            <p className="text-xs font-semibold text-stone-500 dark:text-stone-400 mt-0.5 leading-snug">
               {t('Routines • Plans • Templates')}
             </p>
           </div>

@@ -344,7 +344,7 @@ export const ToolsView: React.FC = () => {
                     {t(tool.title)}
                   </h3>
                   <p
-                    className={`text-xs font-medium leading-relaxed mt-1 line-clamp-2 ${
+                    className={`text-xs font-medium leading-relaxed mt-1 ${
                       isColorCoded ? 'opacity-80' : themeStyles.headerSubtext
                     }`}
                   >

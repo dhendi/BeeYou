@@ -379,7 +379,7 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
                   {getCategoryIcon(group.id)}
                 </div>
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-stone-900 dark:text-stone-100 font-extrabold text-sm truncate">
+                  <span className="text-stone-900 dark:text-stone-100 font-extrabold text-sm">
                     {t(group.label)}
                   </span>
                   <span className="text-stone-400 font-bold">•</span>
@@ -458,7 +458,7 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
 
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <h3 className="text-base sm:text-lg font-black text-stone-900 dark:text-stone-100 tracking-tight truncate leading-snug">
+                              <h3 className="text-base sm:text-lg font-black text-stone-900 dark:text-stone-100 tracking-tight break-words leading-snug">
                                 {renderRoutineTitle(routine.title)}
                               </h3>
                               {isCurrentRoutine && (
@@ -562,7 +562,7 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
                                   <div className="min-w-0 flex-1">
                                     <div className="flex items-center gap-2 flex-wrap">
                                       <span
-                                        className={`text-sm sm:text-base font-semibold truncate transition-colors ${
+                                        className={`text-sm sm:text-base font-semibold break-words transition-colors ${
                                           step.completed
                                             ? 'line-through text-stone-400 font-medium'
                                             : isStepActiveOnTimer

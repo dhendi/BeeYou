@@ -501,7 +501,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                     </div>
                     <div className="min-w-0 flex-1">
                       <h3
-                        className={`text-xs font-black truncate text-stone-900 dark:text-stone-100 ${
+                        className={`text-xs font-black leading-snug break-words text-stone-900 dark:text-stone-100 ${
                           step.completed ? 'line-through opacity-60' : ''
                         }`}
                       >
@@ -954,8 +954,8 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                       )}
                     </button>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h2 className={`text-xl sm:text-2xl font-black ${themeStyles.headerText} tracking-tight leading-none truncate`}>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h2 className={`text-xl sm:text-2xl font-black ${themeStyles.headerText} tracking-tight leading-none`}>
                           {displayName ? `${t('Hi')}, ${displayName}!` : `${t('Welcome to BeeYou')}!`}
                         </h2>
                         {isTurtleTheme && (
@@ -965,7 +965,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                           <DinoRexSticker size={28} className="w-7 h-7 shrink-0 object-contain drop-shadow-2xs" />
                         )}
                       </div>
-                      <p className={`text-xs ${themeStyles.headerSubtext} font-semibold mt-1 truncate`}>
+                      <p className={`text-xs ${themeStyles.headerSubtext} font-semibold mt-1 leading-snug`}>
                         {currentTheme?.greetingMessage ? t(currentTheme.greetingMessage) : t("Let's have a calm, wonderful day!")}
                       </p>
                     </div>
@@ -1045,10 +1045,10 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                   className={themeStyles.card}
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="font-bold text-sm sm:text-base leading-snug truncate">
+                    <div className="font-bold text-sm sm:text-base leading-snug break-words">
                       {t('Visual Pie Clock')}
                     </div>
-                    <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-snug mt-0.5 truncate`}>
+                    <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
                       {t('Time Timer analog visual countdown disk')}
                     </div>
                   </div>
@@ -1069,10 +1069,10 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                   className={themeStyles.card}
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="font-bold text-sm sm:text-base leading-snug truncate">
+                    <div className="font-bold text-sm sm:text-base leading-snug break-words">
                       {t('5-Point Emotional Scale')}
                     </div>
-                    <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-snug mt-0.5 truncate`}>
+                    <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
                       {t('Thermometer & calming regulation tools')}
                     </div>
                   </div>
@@ -1093,10 +1093,10 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                   className={themeStyles.card}
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="font-bold text-sm sm:text-base leading-snug truncate">
+                    <div className="font-bold text-sm sm:text-base leading-snug break-words">
                       {t('Fidget Corner & Stimming')}
                     </div>
-                    <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-snug mt-0.5 truncate`}>
+                    <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
                       {t('Bubble pop, sand ripple & marble')}
                     </div>
                   </div>
@@ -1117,10 +1117,10 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                   className={themeStyles.card}
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="font-bold text-sm sm:text-base leading-snug truncate">
+                    <div className="font-bold text-sm sm:text-base leading-snug break-words">
                       {t('Decision Wheel')}
                     </div>
-                    <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-snug mt-0.5 truncate`}>
+                    <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
                       {t('Spin to break choice paralysis')}
                     </div>
                   </div>
@@ -1141,10 +1141,10 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                   className={themeStyles.card}
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="font-bold text-sm sm:text-base leading-snug truncate">
+                    <div className="font-bold text-sm sm:text-base leading-snug break-words">
                       {t('Medication Reminders')}
                     </div>
-                    <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-snug mt-0.5 truncate`}>
+                    <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
                       {medications.length} {t('active prescriptions')}
                     </div>
                   </div>
@@ -1165,10 +1165,10 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                   className={themeStyles.card}
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="font-bold text-sm sm:text-base leading-snug truncate">
+                    <div className="font-bold text-sm sm:text-base leading-snug break-words">
                       {t('Spoon Energy Budget')}
                     </div>
-                    <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-snug mt-0.5 truncate`}>
+                    <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
                       {todaySpoonEntry ? `${todaySpoonEntry.totalSpoons - todaySpoonEntry.usedSpoons} ${t('spoons left today')}` : t('Track energy & prevent burnout')}
                     </div>
                   </div>
@@ -1189,10 +1189,10 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                   className={themeStyles.card}
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="font-bold text-sm sm:text-base leading-snug truncate">
+                    <div className="font-bold text-sm sm:text-base leading-snug break-words">
                       {t('Mood Journal & Triggers')}
                     </div>
-                    <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-snug mt-0.5 truncate`}>
+                    <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
                       {moodJournalEntries.length} {t('reflections recorded')}
                     </div>
                   </div>
@@ -1217,10 +1217,10 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                   className={themeStyles.card}
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="font-bold text-sm sm:text-base leading-snug truncate">
+                    <div className="font-bold text-sm sm:text-base leading-snug break-words">
                       {t('Communication Passport')}
                     </div>
-                    <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-snug mt-0.5 truncate`}>
+                    <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
                       {t('1-page summary for teachers & dentists')}
                     </div>
                   </div>
@@ -1243,10 +1243,10 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                     <span className={themeStyles.adventureTag}>
                       {t('Life Adventure Prep')}
                     </span>
-                    <h4 className="font-bold text-sm sm:text-base leading-snug truncate">
+                    <h4 className="font-bold text-sm sm:text-base leading-snug break-words">
                       {t(todaysAdventure.title)}
                     </h4>
-                    <p className={`text-xs ${themeStyles.headerSubtext} font-medium truncate mt-0.5`}>
+                    <p className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
                       {t('Walkthrough, sensory guide & confidence tips.')}
                     </p>
                   </div>
@@ -1336,7 +1336,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                 <div className={themeStyles.feedbackStrip}>
                   <div className="flex items-center gap-2 min-w-0">
                     {lastSpokenPhrase ? (
-                      <span className="font-extrabold flex items-center gap-1.5 truncate">
+                      <span className="font-extrabold flex items-center gap-1.5 break-words">
                         <span className="opacity-70 font-semibold">{t('Spoke')}:</span> &ldquo;{lastSpokenPhrase}&rdquo;
                       </span>
                     ) : (
