@@ -218,7 +218,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                   </li>
                   <li className="flex items-start gap-1.5">
                     <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 stroke-[2.5]" />
-                    <span><strong>{t('3-Layer Soundscape Mixer & All 35+ Calming Sounds')}</strong></span>
+                    <span><strong>{t('Unlimited Soundscape Mixer & All 35+ Calming Sounds')}</strong></span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 stroke-[2.5]" />

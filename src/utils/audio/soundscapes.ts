@@ -305,17 +305,12 @@ export function playSoundscape(id: SoundscapeId, volume?: number, isPremiumUser 
       return;
     }
 
-    // Free tier plays 1 sound at a time. BeeYou Plus unlocks blending up to 3 simultaneous sound layers.
+    // Free tier plays 1 sound at a time. BeeYou Plus unlocks unlimited simultaneous sound layers.
     if (!isPremiumUser && activeSoundTracks.size >= 1) {
       const existingIds = Array.from(activeSoundTracks.keys());
       existingIds.forEach((oldId) => {
         if (oldId !== id) stopSoundscape(oldId);
       });
-    } else if (isPremiumUser && activeSoundTracks.size >= 3) {
-      const oldestId = activeSoundTracks.keys().next().value;
-      if (oldestId) {
-        stopSoundscape(oldestId);
-      }
     }
 
     const track: ActiveSoundTrack = {

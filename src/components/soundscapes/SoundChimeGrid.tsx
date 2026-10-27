@@ -744,7 +744,7 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
     triggerHaptic('medium');
     if (!isPremium) {
       if (onTriggerUpgrade) {
-        onTriggerUpgrade(t('1-Tap Calming Soundscape Presets & 3-layer Soundscape Mixing are exclusive to BeeYou Plus!'));
+        onTriggerUpgrade(t('1-Tap Calming Soundscape Presets & Unlimited Soundscape Mixing are exclusive to BeeYou Plus!'));
       }
       return;
     }
@@ -769,13 +769,9 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
       }
       if (!isPremium && activeSoundIds.length >= 1) {
         if (onTriggerUpgrade) {
-          onTriggerUpgrade(t('Layering 2–3 calming sounds together in the Soundscape Mixer is exclusive to BeeYou Plus! Free plan plays 1 sound at a time. Upgrade to blend up to 3 calming sound layers with custom volume sliders.'));
+          onTriggerUpgrade(t('Layering multiple calming sounds together in the Soundscape Mixer is exclusive to BeeYou Plus! Free plan plays 1 sound at a time. Upgrade to blend unlimited calming sound layers with custom volume sliders.'));
         }
         return;
-      }
-      if (isPremium && activeSoundIds.length >= 3) {
-        const oldest = activeSoundIds[0];
-        if (oldest) stopSoundscape(oldest);
       }
       const vol = soundVolumes[id] ?? getSavedSoundscapeVolume(id);
       playSoundscape(id, vol, isPremium);
@@ -854,7 +850,7 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
                 </h3>
                 <span className="text-[11px] font-bold text-amber-800/80 dark:text-amber-300/80">
                   {isPremium 
-                    ? `(${activeSoundIds.length} / 3 ${t('layers blended')})` 
+                    ? `(${activeSoundIds.length} ${t('layers blended')} • ${t('Unlimited')})` 
                     : `(1 ${t('sound active')} • ${t('Free')})`}
                 </span>
               </div>
@@ -964,12 +960,12 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
           {/* Free User Soundscape Mixer Upgrade Banner */}
           {!isPremium && (
             <div 
-              onClick={() => onTriggerUpgrade?.(t('Upgrade to BeeYou Plus to blend up to 3 calming sound layers simultaneously with individual volume sliders!'))}
+              onClick={() => onTriggerUpgrade?.(t('Upgrade to BeeYou Plus to blend unlimited calming sound layers simultaneously with individual volume sliders!'))}
               className="mt-2.5 p-2 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/60 flex items-center justify-between gap-2 cursor-pointer transition-all"
             >
               <div className="flex items-center gap-1.5 text-xs text-amber-950 dark:text-amber-200 font-bold">
                 <Crown className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-                <span>{t('Free tier plays 1 sound at a time. Tap to unlock 3-layer blending with BeeYou Plus!')}</span>
+                <span>{t('Free tier plays 1 sound at a time. Tap to unlock unlimited sound blending with BeeYou Plus!')}</span>
               </div>
               <span className="text-[10px] font-black uppercase text-amber-800 dark:text-amber-300 bg-amber-200/80 dark:bg-amber-400/20 px-2 py-0.5 rounded-full shrink-0">
                 Plus
@@ -987,7 +983,7 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
             <span>{t('1-Tap Calming Soundscape Blends')}</span>
           </span>
           <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
-            {isPremium ? t('3-Sound Blend Unlocked') : t('Plus Only 👑')}
+            {isPremium ? t('Sound Blends Unlocked') : t('Plus Only 👑')}
           </span>
         </div>
 
