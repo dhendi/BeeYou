@@ -75,6 +75,58 @@ const FRENCH_CORE_ACTION_VERBS = new Set([
   'être', 'suis', 'es', 'est', 'sommes'
 ]);
 
+// Spanish core action verbs
+const SPANISH_CORE_ACTION_VERBS = new Set([
+  'ir', 'voy', 'va', 'vamos', 'van', 'mirar', 'miro', 'mira', 'ver', 'veo', 've',
+  'querer', 'quiero', 'quiere', 'queremos', 'quieren', 'necesitar', 'necesito', 'necesita',
+  'gustar', 'gusta', 'amar', 'amo', 'ama', 'comer', 'como', 'come', 'comemos', 'beber',
+  'bebo', 'bebe', 'tomar', 'tomo', 'toma', 'jugar', 'juego', 'juega', 'jugamos',
+  'ayudar', 'ayudo', 'ayuda', 'parar', 'paro', 'para', 'esperar', 'espero', 'espera',
+  'leer', 'leo', 'lee', 'escribir', 'escribo', 'escribe', 'dibujar', 'dibujo', 'dibuja',
+  'colorear', 'correr', 'corro', 'corre', 'caminar', 'camino', 'camina', 'andar',
+  'saltar', 'salto', 'salta', 'escalar', 'subir', 'dormir', 'duermo', 'duerme',
+  'escuchar', 'escucho', 'escucha', 'oír', 'oigo', 'oye', 'tocar', 'toco', 'toca',
+  'sentir', 'siento', 'siente', 'abrir', 'abro', 'abre', 'cerrar', 'cierro', 'cierra',
+  'dar', 'doy', 'da', 'agarrar', 'encontrar', 'encuentro', 'hacer', 'hago',
+  'hace', 'construir', 'decir', 'digo', 'dice', 'hablar', 'hablo', 'habla', 'cantar',
+  'canto', 'canta', 'bailar', 'bailo', 'baila', 'lavar', 'lavo', 'lava', 'limpiar',
+  'limpio', 'limpia', 'cepillar', 'poner', 'pongo', 'pone', 'venir', 'vengo', 'viene',
+  'sentar', 'siento', 'sienta', 'empujar', 'empujo', 'empuja', 'jalar',
+  'lanzar', 'tirar', 'atrapar', 'manejar', 'conducir', 'nadar', 'nado', 'nada', 'tener',
+  'tengo', 'tiene', 'tenemos', 'estar', 'estoy', 'está', 'están', 'ser', 'soy', 'es'
+]);
+
+// Russian core action verbs
+const RUSSIAN_CORE_ACTION_VERBS = new Set([
+  'хотеть', 'хочу', 'хочет', 'хотим', 'хотите', 'хотят',
+  'нужно', 'надо', 'нужен', 'нужна', 'нужны',
+  'любить', 'люблю', 'любит', 'нравиться', 'нравится',
+  'есть', 'ем', 'ест', 'кушать', 'кушаю', 'кушает', 'покушать',
+  'пить', 'пью', 'пьет', 'попить', 'выпить',
+  'играть', 'играю', 'играет', 'поиграть',
+  'помочь', 'помогите', 'помоги', 'помогать', 'помогаю', 'помогает',
+  'стоп', 'остановись', 'остановиться', 'стоять', 'стой', 'подожди', 'ждать', 'жду', 'ждет',
+  'читать', 'читаю', 'читает', 'почитать',
+  'писать', 'пишу', 'пишет',
+  'рисовать', 'рисую', 'рисует', 'раскрашивать',
+  'бегать', 'бегу', 'бежит', 'идти', 'иду', 'идет', 'пойти', 'ходить', 'хожу',
+  'прыгать', 'прыгаю', 'прыгает', 'лазить', 'залезать',
+  'спать', 'сплю', 'спит', 'поспать', 'вздремнуть',
+  'слушать', 'слушаю', 'слушает', 'послушать', 'слышать', 'слышу',
+  'трогать', 'трогаю', 'чувствовать', 'чувствую',
+  'открыть', 'открой', 'открывать', 'закрыть', 'закрой', 'закрывать',
+  'дать', 'дай', 'давать', 'даю', 'взять', 'возьми', 'брать', 'беру',
+  'найти', 'находить', 'нахожу',
+  'делать', 'делаю', 'сделать', 'строить', 'строю',
+  'сказать', 'скажи', 'говорить', 'говорю', 'говорит',
+  'петь', 'пою', 'поет', 'танцевать', 'танцую', 'танцует',
+  'мыть', 'мою', 'помыть', 'чистить', 'чищу',
+  'положить', 'класть', 'сесть', 'сидеть', 'сижу', 'сидит', 'встать',
+  'толкать', 'толкаю', 'тянуть', 'бросать', 'брось', 'ловить', 'поймай',
+  'кататься', 'катаюсь', 'ехать', 'еду', 'едет', 'водить', 'плавать', 'плаваю',
+  'болит', 'болеть', 'болят'
+]);
+
 // Verbs that take an infinitive "to" before another verb in English
 const CATENATIVE_VERBS = new Set([
   'want', 'need', 'like', 'love', 'prefer', 'hope', 'try', 'learn', 'hate', 'start'
@@ -106,7 +158,9 @@ export function isVerbToken(token?: string | AACItem): boolean {
     CATENATIVE_VERBS.has(clean) ||
     GERMAN_CORE_ACTION_VERBS.has(clean) ||
     GREEK_CORE_ACTION_VERBS.has(clean) ||
-    FRENCH_CORE_ACTION_VERBS.has(clean)
+    FRENCH_CORE_ACTION_VERBS.has(clean) ||
+    SPANISH_CORE_ACTION_VERBS.has(clean) ||
+    RUSSIAN_CORE_ACTION_VERBS.has(clean)
   );
 }
 
@@ -169,7 +223,10 @@ export const LANGUAGE_SUBJECT_PRONOUNS: Record<string, Record<string, string>> =
   es: {
     'mí': 'yo',
     'me': 'yo',
+    'ti': 'tú',
+    'te': 'tú',
     'nosotros': 'nosotros',
+    'nos': 'nosotros',
   },
   fr: {
     'moi': 'je',
@@ -209,6 +266,16 @@ export const LANGUAGE_SUBJECT_PRONOUNS: Record<string, Record<string, string>> =
   ru: {
     'меня': 'я',
     'мне': 'я',
+    'тебя': 'ты',
+    'тебе': 'ты',
+    'нас': 'мы',
+    'нам': 'мы',
+    'его': 'он',
+    'ему': 'он',
+    'её': 'она',
+    'ей': 'она',
+    'их': 'они',
+    'им': 'они',
   },
   vi: {
     'tôi': 'tôi',
@@ -697,6 +764,57 @@ export function autocorrectAacGrammar(tokens: (string | AACItem)[], language?: s
       }
     }
 
+    // 9. Spanish Copula & Auxiliary insertion for states and feelings
+    if (lang === 'es' && intermediate.length > 0) {
+      const lastTokenText = intermediate[intermediate.length - 1]?.text?.toLowerCase();
+      if (lastTokenText === 'yo') {
+        const SPANISH_TENER_STATES: Record<string, string> = {
+          'hambre': 'hambre',
+          'sed': 'sed',
+          'miedo': 'miedo',
+          'calor': 'calor',
+          'frío': 'frío',
+          'frio': 'frío',
+          'dolor': 'dolor',
+          'sueño': 'sueño',
+          'sueno': 'sueño',
+        };
+        const SPANISH_ESTAR_STATES = new Set([
+          'cansado', 'cansada', 'triste', 'feliz', 'contento', 'contenta', 'listo', 'lista',
+          'enfermo', 'enferma', 'enojado', 'enojada', 'molesto', 'molesta', 'calmado', 'calmada',
+          'asustado', 'asustada', 'aburrido', 'aburrida', 'emocionado', 'emocionada', 'orgulloso',
+          'orgullosa', 'confundido', 'confundida', 'solo', 'sola', 'bien', 'mal'
+        ]);
+
+        if (SPANISH_TENER_STATES[word]) {
+          intermediate.push({ text: 'tengo', role: 'copula' });
+          intermediate.push({ text: SPANISH_TENER_STATES[word], token: origToken, role: 'noun' });
+          continue;
+        } else if (SPANISH_ESTAR_STATES.has(word)) {
+          intermediate.push({ text: 'estoy', role: 'copula' });
+          intermediate.push({ text: word, token: origToken, role: 'adj' });
+          continue;
+        }
+      }
+    }
+
+    // 10. Russian Dative state smoothing
+    if (lang === 'ru' && intermediate.length > 0) {
+      const lastItem = intermediate[intermediate.length - 1];
+      const lastTokenText = lastItem?.text?.toLowerCase();
+      if (lastTokenText === 'я') {
+        const RUSSIAN_DATIVE_STATES = new Set([
+          'холодно', 'жарко', 'страшно', 'больно', 'нужно', 'надо', 'плохо', 'хорошо', 'грустно', 'скучно'
+        ]);
+
+        if (RUSSIAN_DATIVE_STATES.has(word)) {
+          lastItem.text = 'мне';
+          intermediate.push({ text: word, token: origToken, role: 'adj' });
+          continue;
+        }
+      }
+    }
+
     // Classify syntactic role
     let role: IntermediateGrammarItem['role'] = 'other';
     if (origToken && typeof origToken !== 'string') {
@@ -918,14 +1036,14 @@ export function normalizeAacSentenceToEnglish(text: string): string {
   }
 
   // Spanish
-  if (lower.startsWith('yo necesito mi') || lower.startsWith('necesito mi')) {
-    return 'I need my';
+  if (lower === 'quiero comida') {
+    return 'I want food';
   }
-  if (lower.startsWith('yo quiero mi') || lower.startsWith('quiero mi')) {
-    return 'I want my';
+  if (lower === 'quiero una bebida' || lower === 'quiero beber' || lower === 'quiero tomar') {
+    return 'I want a drink';
   }
-  if (lower.startsWith('quiero jugar legos') || lower.startsWith('quiero jugar lego')) {
-    return 'I want to play lego';
+  if (lower === 'quiero agua') {
+    return 'I want water';
   }
   if (lower === 'quiero jugar') {
     return 'I want to play';
@@ -933,14 +1051,23 @@ export function normalizeAacSentenceToEnglish(text: string): string {
   if (lower === 'quiero comer') {
     return 'I want to eat';
   }
-  if (lower === 'quiero beber' || lower === 'quiero tomar') {
-    return 'I want to drink';
+  if (lower === 'necesito un descanso') {
+    return 'I need a break';
   }
   if (lower === 'necesito ayuda') {
     return 'I need help';
   }
-  if (lower === 'necesito un descanso') {
-    return 'I need a break';
+  if (lower === 'quiero esto') {
+    return 'I want this';
+  }
+  if (lower.startsWith('yo necesito mi') || lower.startsWith('necesito mi') || lower.startsWith('necesito mis')) {
+    return 'I need my';
+  }
+  if (lower.startsWith('yo quiero mi') || lower.startsWith('quiero mi') || lower.startsWith('quiero mis')) {
+    return 'I want my';
+  }
+  if (lower.startsWith('quiero jugar legos') || lower.startsWith('quiero jugar lego')) {
+    return 'I want to play lego';
   }
   if (lower === 'necesito') {
     return 'I need';
@@ -1019,6 +1146,44 @@ export function normalizeAacSentenceToEnglish(text: string): string {
     return 'I need';
   }
   if (lower === 'θέλω' || lower === 'θελω') {
+    return 'I want';
+  }
+
+  // Russian
+  if (lower === 'я хочу есть' || lower === 'я хочу кушать' || lower === 'хочу есть') {
+    return 'I want food';
+  }
+  if (lower === 'я хочу пить' || lower === 'хочу пить') {
+    return 'I want a drink';
+  }
+  if (lower === 'я хочу воду' || lower === 'хочу воду') {
+    return 'I want water';
+  }
+  if (lower === 'я хочу играть' || lower === 'хочу играть') {
+    return 'I want to play';
+  }
+  if (lower === 'мне нужен перерыв' || lower === 'нужен перерыв') {
+    return 'I need a break';
+  }
+  if (lower === 'мне нужна помощь' || lower === 'нужна помощь') {
+    return 'I need help';
+  }
+  if (lower === 'я хочу это' || lower === 'хочу это') {
+    return 'I want this';
+  }
+  if (lower.startsWith('мне нужны мои') || lower.startsWith('мне нужен мой') || lower.startsWith('мне нужна моя')) {
+    return 'I need my';
+  }
+  if (lower.startsWith('я хочу мой') || lower.startsWith('я хочу мою') || lower.startsWith('я хочу мои')) {
+    return 'I want my';
+  }
+  if (lower.startsWith('я хочу играть в лего') || lower.startsWith('хочу играть в лего')) {
+    return 'I want to play lego';
+  }
+  if (lower === 'мне нужно' || lower === 'мне надо') {
+    return 'I need';
+  }
+  if (lower === 'я хочу' || lower === 'хочу') {
     return 'I want';
   }
 

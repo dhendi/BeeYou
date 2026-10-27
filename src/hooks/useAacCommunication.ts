@@ -138,6 +138,18 @@ export function useAacCommunication({
           'βοήθεια', 'βοηθάω', 'κοιμάμαι', 'πεινάω', 'διψάω', 'πονάω', 'κουρασμένος',
           'έτοιμος', 'χαρούμενος', 'λυπημένος', 'άρρωστος'
         ];
+        const spanishActionVerbs = [
+          'ir', 'voy', 'va', 'mirar', 'ver', 'veo', 'querer', 'quiero', 'necesitar', 'necesito',
+          'gustar', 'gusta', 'comer', 'como', 'beber', 'bebo', 'tomar', 'jugar', 'juego',
+          'ayudar', 'ayuda', 'dormir', 'duermo', 'cansado', 'triste', 'feliz', 'contento',
+          'listo', 'enfermo', 'enojado', 'hambre', 'sed', 'miedo', 'dolor', 'frio', 'calor'
+        ];
+        const russianActionVerbs = [
+          'хотеть', 'хочу', 'буду', 'могу', 'нужно', 'надо', 'есть', 'ем', 'пить', 'пью',
+          'играть', 'играю', 'идти', 'иду', 'пойти', 'смотреть', 'смотрю', 'видеть', 'вижу',
+          'помочь', 'помогите', 'помоги', 'спать', 'сплю', 'устал', 'готов', 'рад', 'болит',
+          'холодно', 'жарко', 'страшно', 'больно', 'плохо'
+        ];
         if (firstLabel === 'ME' && actionVerbs.includes(nextWord)) {
           updated[0] = {
             ...updated[0],
@@ -164,6 +176,20 @@ export function useAacCommunication({
             ...updated[0],
             label: 'Εγώ',
             speechText: 'Εγώ',
+            originalLabel: 'I',
+          };
+        } else if ((firstLabel === 'ME' || firstLabel === 'MÍ' || firstLabel === 'MI' || (language.startsWith('es') && firstLabel === 'ME')) && spanishActionVerbs.includes(nextWord)) {
+          updated[0] = {
+            ...updated[0],
+            label: 'Yo',
+            speechText: 'Yo',
+            originalLabel: 'I',
+          };
+        } else if ((firstLabel === 'МЕНЯ' || firstLabel === 'МНЕ' || (language.startsWith('ru') && firstLabel === 'ME')) && russianActionVerbs.includes(nextWord)) {
+          updated[0] = {
+            ...updated[0],
+            label: 'Я',
+            speechText: 'Я',
             originalLabel: 'I',
           };
         }

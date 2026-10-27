@@ -200,7 +200,7 @@ export const PERSONA_SYSTEM_VOICE_PREFERENCES: Record<string, { preferred: strin
   kristin: { preferred: ['karen', 'ava', 'samantha', 'jenny', 'aria'], avoid: ['daniel', 'david', 'male'] },
   lessac: { preferred: ['serena', 'victoria', 'moira', 'allison', 'aria'], avoid: ['daniel', 'david', 'male'] },
   joe: { preferred: ['david', 'daniel', 'alex', 'mark', 'bruce'], avoid: ['female', 'samantha'] },
-  claude: { preferred: ['george', 'bruce', 'daniel', 'alex', 'david'], avoid: ['female', 'samantha'] },
+  claude: { preferred: ['jorge', 'diego', 'carlos', 'miguel', 'enrique', 'pablo', 'raul', 'george', 'bruce', 'daniel', 'alex', 'david', 'google', 'male'], avoid: ['female', 'samantha', 'monica', 'paulina'] },
   davefx: { preferred: ['bruce', 'david', 'daniel', 'alex', 'guy'], avoid: ['female', 'samantha'] },
   upmc: { preferred: ['moira', 'victoria', 'allison', 'karen', 'serena'], avoid: ['daniel', 'david', 'male'] },
   ja_haruto: { preferred: ['otoya', 'hattori', 'google', 'male'], avoid: ['kyoko', 'female'] },
@@ -209,6 +209,7 @@ export const PERSONA_SYSTEM_VOICE_PREFERENCES: Record<string, { preferred: strin
   ko_seoyeon: { preferred: ['yuna', 'sora', 'google', 'female'], avoid: ['male'] },
   thorsten: { preferred: ['thorsten', 'stefan', 'yannick', 'hans', 'markus', 'martin', 'google', 'male'], avoid: ['female', 'anna', 'katja', 'marlene', 'hedda'] },
   rapunzelina: { preferred: ['rapunzelina', 'athina', 'stephania', 'eleni', 'google', 'female'], avoid: ['male', 'nikos', 'nestoras'] },
+  irina: { preferred: ['irina', 'milena', 'tatyana', 'elena', 'olga', 'svetlana', 'google', 'female'], avoid: ['male', 'yuri', 'aleksandr'] },
 
   // Legacy persona mappings for backward compatibility
   fenrir: { preferred: ['daniel', 'david', 'guy', 'ryan', 'oliver', 'george', 'mark', 'alex'], avoid: ['samantha', 'karen', 'moira', 'zira', 'female'] },
@@ -271,8 +272,8 @@ export function getBestSystemVoice(langPrefix = 'en', persona?: string): SpeechS
   const isPreferMale = personaObj.gender === 'male';
   const isChild = personaObj.gender === 'child';
 
-  const femaleKeywords = ['female', 'zira', 'jenny', 'aria', 'samantha', 'ava', 'zoe', 'allison', 'karen', 'serena', 'victoria', 'moira', 'fiona', 'tessa', 'ana', 'hazel', 'susan', 'cathy', 'agnes', 'anna', 'katja', 'marlene', 'hedda', 'athina', 'stephania', 'eleni', 'rapunzelina'];
-  const maleKeywords = ['male', 'david', 'puck', 'guy', 'ryan', 'daniel', 'oliver', 'evan', 'tom', 'alex', 'george', 'mark', 'christopher', 'fred', 'bruce', 'ralph', 'stefan', 'yannick', 'hans', 'markus', 'thorsten', 'martin', 'nikos', 'nestoras'];
+  const femaleKeywords = ['female', 'zira', 'jenny', 'aria', 'samantha', 'ava', 'zoe', 'allison', 'karen', 'serena', 'victoria', 'moira', 'fiona', 'tessa', 'ana', 'hazel', 'susan', 'cathy', 'agnes', 'anna', 'katja', 'marlene', 'hedda', 'athina', 'stephania', 'eleni', 'rapunzelina', 'monica', 'paulina', 'lucia', 'paloma', 'irina', 'milena', 'tatyana', 'olga', 'svetlana'];
+  const maleKeywords = ['male', 'david', 'puck', 'guy', 'ryan', 'daniel', 'oliver', 'evan', 'tom', 'alex', 'george', 'mark', 'christopher', 'fred', 'bruce', 'ralph', 'stefan', 'yannick', 'hans', 'markus', 'thorsten', 'martin', 'nikos', 'nestoras', 'jorge', 'diego', 'carlos', 'miguel', 'enrique', 'pablo', 'raul', 'yuri', 'aleksandr', 'dmitry', 'mikhail'];
   const childKeywords = ['child', 'junior', 'kid', 'youth', 'puck', 'ava', 'zoe'];
 
   const scoreVoice = (v: SpeechSynthesisVoice): number => {
@@ -441,8 +442,8 @@ export function findClosestSystemVoice(
 
     // Requested voice URI is unavailable on this device (or requires network while offline).
     // Infer gender and regional accent traits from the requested voice URI to pick the closest match!
-    const femaleHints = ['female', 'zira', 'jenny', 'aria', 'samantha', 'ava', 'zoe', 'allison', 'karen', 'serena', 'victoria', 'moira', 'fiona', 'tessa', 'ana', 'hazel', 'susan', 'kyoko', 'yuna', 'paola', 'irina', 'anna', 'katja', 'marlene', 'hedda', 'athina', 'stephania', 'eleni', 'rapunzelina'];
-    const maleHints = ['male', 'david', 'guy', 'ryan', 'daniel', 'oliver', 'evan', 'tom', 'alex', 'george', 'mark', 'christopher', 'bruce', 'otoya', 'claude', 'thorsten', 'stefan', 'yannick', 'hans', 'markus', 'martin', 'nikos', 'nestoras'];
+    const femaleHints = ['female', 'zira', 'jenny', 'aria', 'samantha', 'ava', 'zoe', 'allison', 'karen', 'serena', 'victoria', 'moira', 'fiona', 'tessa', 'ana', 'hazel', 'susan', 'kyoko', 'yuna', 'paola', 'irina', 'anna', 'katja', 'marlene', 'hedda', 'athina', 'stephania', 'eleni', 'rapunzelina', 'monica', 'paulina', 'lucia', 'paloma', 'milena', 'tatyana', 'olga', 'svetlana'];
+    const maleHints = ['male', 'david', 'guy', 'ryan', 'daniel', 'oliver', 'evan', 'tom', 'alex', 'george', 'mark', 'christopher', 'bruce', 'otoya', 'claude', 'thorsten', 'stefan', 'yannick', 'hans', 'markus', 'martin', 'nikos', 'nestoras', 'jorge', 'diego', 'carlos', 'miguel', 'enrique', 'pablo', 'raul', 'yuri', 'aleksandr', 'dmitry', 'mikhail'];
     const childHints = ['child', 'junior', 'kid', 'youth', 'ana'];
 
     const wantsFemale = femaleHints.some((k) => query.includes(k));
