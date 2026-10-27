@@ -4,6 +4,7 @@ import {
   Folder,
   X,
   Check,
+  Plus,
   Trash2,
   Search,
   Palette,
@@ -19,7 +20,7 @@ interface AACFolderEditorModalProps {
   onClose: () => void;
   editingFolder: AACFolder | null;
   currentBoard?: string;
-  onSave: (folderData: Omit<AACFolder, 'id'> & { id?: string }) => void;
+  onSave: (folderData: Omit<AACFolder, 'id'> & { id?: string }, options?: { addWordsImmediately?: boolean }) => void;
   onDelete?: (id: string) => void;
 }
 
@@ -101,8 +102,8 @@ export const AACFolderEditorModal: React.FC<AACFolderEditorModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSave = (e?: React.FormEvent, addWordsImmediately = false) => {
+    if (e) e.preventDefault();
     const cleanLabel = label.trim();
     if (!cleanLabel) return;
 
@@ -115,7 +116,7 @@ export const AACFolderEditorModal: React.FC<AACFolderEditorModalProps> = ({
       colorType: colorType || 'noun',
       isCustom: true,
       description: `Folder: ${cleanLabel}`,
-    });
+    }, { addWordsImmediately });
 
     playChime('complete');
     onClose();
@@ -364,6 +365,18 @@ export const AACFolderEditorModal: React.FC<AACFolderEditorModalProps> = ({
               >
                 {t('Cancel')}
               </button>
+              {!editingFolder && (
+                <button
+                  type="button"
+                  disabled={!label.trim()}
+                  onClick={() => handleSave(undefined, true)}
+                  className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center gap-1.5 shadow-md transition cursor-pointer disabled:opacity-50 disabled:pointer-events-none active:scale-95"
+                  title="Create folder and immediately open 1-tap symbol studio to add words"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>{t('Create & Add Words')}</span>
+                </button>
+              )}
               <button
                 type="submit"
                 disabled={!label.trim()}

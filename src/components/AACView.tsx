@@ -786,26 +786,44 @@ export const AACView: React.FC = () => {
                 <Folder className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="font-black text-sm text-slate-800">This folder is empty</h3>
+                <h3 className="font-black text-sm text-slate-800">
+                  {aacFolders.find((f) => f.category === activeCategory)?.label
+                    ? `"${aacFolders.find((f) => f.category === activeCategory)?.label}" is empty`
+                    : t('This folder is empty')}
+                </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Tap below to add your first word or button to this folder.
+                  {t('Choose how you want to add words to this folder:')}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!isPremium) {
-                    triggerUpgrade('Creating custom AAC tiles with your own photos, drawings, and caregiver/child voice recordings is a BeeYou Plus feature! Start your 15-day free trial.');
-                    return;
-                  }
-                  setEditingItem(null);
-                  setShowWordEditor(true);
-                }}
-                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs inline-flex items-center gap-1.5 shadow-xs cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>{t('Add Word to this Folder')}</span>
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSymbolPicker(true);
+                    playChime('tap');
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs inline-flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95 transition-all"
+                  title="Open Instant 1-Tap Symbol Studio pre-targeted to this folder"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>{t('Instant 1-Tap Symbol Studio')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!isPremium) {
+                      triggerUpgrade('Creating custom AAC tiles with your own photos, drawings, and caregiver/child voice recordings is a BeeYou Plus feature! Start your 15-day free trial.');
+                      return;
+                    }
+                    setEditingItem(null);
+                    setShowWordEditor(true);
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs inline-flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95 transition-all"
+                >
+                  <Edit3 className="w-4 h-4" />
+                  <span>{t('Custom Word / Drawing')}</span>
+                </button>
+              </div>
             </div>
           )}
 
@@ -998,7 +1016,7 @@ export const AACView: React.FC = () => {
           }}
           editingFolder={editingFolder}
           currentBoard={activeCategory === 'all' || activeCategory === 'favorites' ? 'core' : activeCategory}
-          onSave={(folderData) => {
+          onSave={(folderData, options) => {
             if (editingFolder) {
               updateAacFolder({
                 ...editingFolder,
@@ -1007,7 +1025,11 @@ export const AACView: React.FC = () => {
                 category: editingFolder.category,
               });
             } else {
-              addAacFolder(folderData);
+              const created = addAacFolder(folderData);
+              if (options?.addWordsImmediately && created?.category) {
+                setActiveCategory(created.category as any);
+                setShowSymbolPicker(true);
+              }
             }
           }}
           onDelete={(id) => {

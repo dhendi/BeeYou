@@ -14,7 +14,9 @@ import {
   RefreshCw,
   Palette,
   ExternalLink,
-  Package
+  Package,
+  FolderPlus,
+  Folder
 } from 'lucide-react';
 import { 
   AacSymbolItem, 
@@ -65,7 +67,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
   onImportPack,
   onUpgradeAll,
 }) => {
-  const { settings, isPremium } = useApp();
+  const { settings, isPremium, aacFolders, addAacFolder } = useApp();
   const [activeTab, setActiveTab] = useState<'search' | 'packs' | 'upload' | 'guide'>('search');
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [searchResults, setSearchResults] = useState<AacSymbolItem[]>(CURATED_AAC_SYMBOLS);
@@ -79,43 +81,58 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Set of existing labels and IDs already present on the AAC board
-  const existingLabelSet = React.useMemo(() => {
-    const set = new Set<string>();
-    if (existingItems) {
-      for (const it of existingItems) {
-        if (it.label) set.add(it.label.toLowerCase().trim());
-      }
-    }
-    return set;
-  }, [existingItems]);
-
-  const existingIdSet = React.useMemo(() => {
-    const set = new Set<string | number>();
-    if (existingItems) {
-      for (const it of existingItems) {
-        if (it.symbolId) set.add(it.symbolId);
-        if (it.arasaacId) set.add(it.arasaacId);
-        if (it.id) set.add(it.id);
-      }
-    }
-    return set;
-  }, [existingItems]);
-
-  const isSymbolAlreadyAdded = (sym: AacSymbolItem): boolean => {
-    const clean = (sym.label || '').toLowerCase().trim();
-    if (existingLabelSet.has(clean)) return true;
-    if (addedIds.has(String(sym.id))) return true;
-    if (existingIdSet.has(sym.id)) return true;
-    return false;
-  };
-
   // Custom button builder state within modal
   const [customLabel, setCustomLabel] = useState(initialQuery || '');
   const [customSpeech, setCustomSpeech] = useState(initialQuery || '');
   const [customColor, setCustomColor] = useState<'subject' | 'verb' | 'noun' | 'adjective' | 'social' | 'emergency'>(initialColorType);
-  const [customCategory, setCustomCategory] = useState<AACCategory>(activeCategory || 'food');
+  const [customCategory, setCustomCategory] = useState<AACCategory>(activeCategory || 'core');
   const [importedPackId, setImportedPackId] = useState<string | null>(null);
+
+  const [showInlineNewFolder, setShowInlineNewFolder] = useState(false);
+  const [inlineFolderName, setInlineFolderName] = useState('');
+
+  // Keep target folder synced when opening or changing activeCategory
+  useEffect(() => {
+    if (activeCategory) {
+      setCustomCategory(activeCategory);
+    }
+  }, [activeCategory, isOpen]);
+
+  // Check if symbol or label already exists in the selected target folder
+  const isSymbolAlreadyAdded = (sym: AacSymbolItem): boolean => {
+    const clean = (sym.label || '').toLowerCase().trim();
+    const targetCat = customCategory || activeCategory || 'core';
+    if (addedIds.has(`${targetCat}:${sym.id}`) || addedIds.has(String(sym.id))) return true;
+    if (existingItems) {
+      for (const it of existingItems) {
+        if ((it.category || 'core') === targetCat) {
+          if (it.label && it.label.toLowerCase().trim() === clean) return true;
+          if (it.symbolId && String(it.symbolId) === String(sym.id)) return true;
+          if (it.arasaacId && String(it.arasaacId) === String(sym.id)) return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  const handleCreateQuickFolder = (name: string) => {
+    const clean = name.trim();
+    if (!clean) return;
+    const catId = `folder-${clean.toLowerCase().replace(/[^a-z0-9]/g, '-')}-${Date.now().toString(36)}`;
+    const created = addAacFolder({
+      label: clean,
+      category: catId,
+      colorType: 'noun',
+      isCustom: true,
+      description: `Folder: ${clean}`,
+    });
+    setCustomCategory(created.category);
+    setShowInlineNewFolder(false);
+    setInlineFolderName('');
+    playChime('star');
+    setToastMessage(`Created "${clean}"! Tap any picture below to add words to it.`);
+    setTimeout(() => setToastMessage(null), 3500);
+  };
 
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('all');
 
@@ -191,15 +208,17 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
   const handleQuickAdd = (symbol: AacSymbolItem, e?: React.MouseEvent) => {
     e?.stopPropagation();
 
+    const targetCat = customCategory || activeCategory || symbol.category || 'core';
+    const targetColor = symbol.colorType || customColor || 'noun';
+    const folderObj = aacFolders?.find((f) => f.category === targetCat);
+    const folderName = folderObj?.label || (targetCat === 'core' ? 'Core Board' : targetCat);
+
     if (isSymbolAlreadyAdded(symbol)) {
-      setToastMessage(`"${t(symbol.label)}" is already on your AAC board!`);
+      setToastMessage(`"${t(symbol.label)}" is already in ${folderName}!`);
       playChime('tap');
       setTimeout(() => setToastMessage(null), 3000);
       return;
     }
-
-    const targetCat = customCategory || activeCategory || symbol.category || 'core';
-    const targetColor = symbol.colorType || customColor || 'noun';
 
     onSelectSymbol({
       photoUrl: symbol.imageUrl,
@@ -212,8 +231,14 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
       colorType: targetColor,
     });
 
-    setAddedIds((prev) => new Set(prev).add(String(symbol.id)));
-    setToastMessage(`Added "${t(symbol.label)}" directly to your AAC board!`);
+    setAddedIds((prev) => {
+      const next = new Set(prev);
+      next.add(String(symbol.id));
+      next.add(`${targetCat}:${symbol.id}`);
+      return next;
+    });
+
+    setToastMessage(`Added "${t(symbol.label)}" to ${folderName}!`);
     if (symbol.label) {
       prewarmPhrases([symbol.label], settings?.voicePersona || 'system', settings?.language || 'en');
     }
@@ -228,9 +253,19 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
   const handleConfirmSelection = () => {
     if (!selectedSymbol) return;
 
+    const targetCat = customCategory || activeCategory || 'core';
+    const folderObj = aacFolders?.find((f) => f.category === targetCat);
+    const folderName = folderObj?.label || (targetCat === 'core' ? 'Core Board' : targetCat);
+
     const labelToUse = customLabel.trim() || selectedSymbol.label;
-    if (existingLabelSet.has(labelToUse.toLowerCase().trim()) || addedIds.has(String(selectedSymbol.id))) {
-      setToastMessage(`"${labelToUse}" is already on your AAC board!`);
+    const clean = labelToUse.toLowerCase().trim();
+
+    const isAlreadyInTarget = existingItems?.some(
+      (it) => (it.category || 'core') === targetCat && it.label?.toLowerCase().trim() === clean
+    ) || addedIds.has(`${targetCat}:${selectedSymbol.id}`);
+
+    if (isAlreadyInTarget) {
+      setToastMessage(`"${labelToUse}" is already in ${folderName}!`);
       playChime('tap');
       setTimeout(() => setToastMessage(null), 3000);
       return;
@@ -245,11 +280,16 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
       emoji: '',
       symbolId: selectedSymbol.id,
       symbolSource: selectedSymbol.source,
-      category: customCategory,
+      category: targetCat,
       colorType: customColor,
     });
-    setAddedIds((prev) => new Set(prev).add(String(selectedSymbol.id)));
-    setToastMessage(`Added "${labelToUse}" to your AAC board!`);
+    setAddedIds((prev) => {
+      const next = new Set(prev);
+      next.add(String(selectedSymbol.id));
+      next.add(`${targetCat}:${selectedSymbol.id}`);
+      return next;
+    });
+    setToastMessage(`Added "${labelToUse}" to ${folderName}!`);
     const phrase = (customSpeech.trim() || labelToUse).trim();
     if (phrase) {
       prewarmPhrases([phrase], settings?.voicePersona || 'system', settings?.language || 'en');
@@ -507,22 +547,97 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                     Tap any picture to add it to your AAC board immediately!
                   </span>
                 </div>
-                <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+                <div className="flex items-center gap-2 self-end sm:self-auto shrink-0 flex-wrap">
                   <span className="text-[11px] font-bold text-slate-500 hidden sm:inline">Target Folder:</span>
-                  <select
-                    value={customCategory}
-                    onChange={(e) => setCustomCategory(e.target.value as AACCategory)}
-                    className="px-2.5 py-1 rounded-xl bg-white border border-emerald-300 font-bold text-xs text-slate-800 outline-none shadow-2xs cursor-pointer"
-                  >
-                    <option value="core">Core Board</option>
-                    <option value="food">Food</option>
-                    <option value="drinks">Drinks</option>
-                    <option value="activities">Play & Fun</option>
-                    <option value="places">Places</option>
-                    <option value="people">People</option>
-                    <option value="feelings">Feelings</option>
-                    <option value="sensory">Sensory</option>
-                  </select>
+
+                  {showInlineNewFolder ? (
+                    <div className="flex items-center gap-1.5 bg-white p-1 rounded-xl border-2 border-emerald-400 shadow-sm animate-in fade-in">
+                      <input
+                        type="text"
+                        autoFocus
+                        value={inlineFolderName}
+                        onChange={(e) => setInlineFolderName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleCreateQuickFolder(inlineFolderName);
+                          } else if (e.key === 'Escape') {
+                            setShowInlineNewFolder(false);
+                          }
+                        }}
+                        placeholder="Folder name (e.g. Toys)..."
+                        className="px-2 py-0.5 text-xs font-bold text-slate-800 outline-none w-32 sm:w-44"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleCreateQuickFolder(inlineFolderName)}
+                        disabled={!inlineFolderName.trim()}
+                        className="p-1 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-40 cursor-pointer"
+                        title="Create & Select Folder"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowInlineNewFolder(false);
+                          setInlineFolderName('');
+                        }}
+                        className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+                        title="Cancel"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1">
+                      <select
+                        value={customCategory}
+                        onChange={(e) => {
+                          if (e.target.value === '__create_new_folder__') {
+                            setShowInlineNewFolder(true);
+                          } else {
+                            setCustomCategory(e.target.value as AACCategory);
+                            playChime('tap');
+                          }
+                        }}
+                        className="px-2.5 py-1 rounded-xl bg-white border border-emerald-300 font-bold text-xs text-slate-800 outline-none shadow-2xs cursor-pointer max-w-[170px] sm:max-w-[220px] truncate"
+                      >
+                        <optgroup label="Standard Categories">
+                          <option value="core">Core Board</option>
+                          <option value="food">Food</option>
+                          <option value="drinks">Drinks</option>
+                          <option value="activities">Play & Fun</option>
+                          <option value="places">Places</option>
+                          <option value="people">People</option>
+                          <option value="feelings">Feelings</option>
+                          <option value="sensory">Sensory</option>
+                          <option value="actions">Actions</option>
+                        </optgroup>
+                        {aacFolders && aacFolders.length > 0 && (
+                          <optgroup label="Custom Folders">
+                            {aacFolders.map((f) => (
+                              <option key={f.id || f.category} value={f.category}>
+                                📁 {f.label}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                        <optgroup label="Actions">
+                          <option value="__create_new_folder__">+ New Folder...</option>
+                        </optgroup>
+                      </select>
+
+                      <button
+                        type="button"
+                        onClick={() => setShowInlineNewFolder(true)}
+                        className="p-1.5 rounded-xl bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold transition cursor-pointer shrink-0 shadow-2xs"
+                        title="Create a new folder right now"
+                      >
+                        <FolderPlus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -956,15 +1071,26 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                       onChange={(e) => setCustomCategory(e.target.value as any)}
                       className="w-full px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-xs outline-none"
                     >
-                      <option value="core">Core Words</option>
-                      <option value="food">Food</option>
-                      <option value="drinks">Drinks</option>
-                      <option value="activities">Play & Fun</option>
-                      <option value="feelings">Feelings</option>
-                      <option value="sensory">Sensory</option>
-                      <option value="places">Places</option>
-                      <option value="people">People</option>
-                      <option value="actions">Actions</option>
+                      <optgroup label="Standard Categories" className="text-slate-400">
+                        <option value="core" className="text-white">Core Words</option>
+                        <option value="food" className="text-white">Food</option>
+                        <option value="drinks" className="text-white">Drinks</option>
+                        <option value="activities" className="text-white">Play & Fun</option>
+                        <option value="feelings" className="text-white">Feelings</option>
+                        <option value="sensory" className="text-white">Sensory</option>
+                        <option value="places" className="text-white">Places</option>
+                        <option value="people" className="text-white">People</option>
+                        <option value="actions" className="text-white">Actions</option>
+                      </optgroup>
+                      {aacFolders && aacFolders.length > 0 && (
+                        <optgroup label="Custom Folders" className="text-slate-400">
+                          {aacFolders.map((f) => (
+                            <option key={f.id || f.category} value={f.category} className="text-white">
+                              📁 {f.label}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
                     </select>
                   </div>
                 </div>

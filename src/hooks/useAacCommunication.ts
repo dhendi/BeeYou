@@ -413,7 +413,12 @@ export function useAacCommunication({
     const cleanLabel = (item.label || '').trim().toLowerCase();
 
     setAacItems((prev) => {
-      const existingIdx = prev.findIndex((i) => (i.label || '').trim().toLowerCase() === cleanLabel);
+      const targetCat = item.category || 'core';
+      const existingIdx = prev.findIndex(
+        (i) =>
+          (i.label || '').trim().toLowerCase() === cleanLabel &&
+          (i.category || 'core') === targetCat
+      );
       if (existingIdx !== -1) {
         return prev.map((it, idx) =>
           idx === existingIdx
