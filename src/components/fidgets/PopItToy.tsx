@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Grid, Heart, Star, Layers, CircleDot, Zap, Waves, RotateCw, Sparkles, Palette } from 'lucide-react';
+import { Grid, Heart, Star, Layers, CircleDot, Zap, Waves, RotateCw, Palette } from 'lucide-react';
 import { t } from '../../services/translator';
 import { audioEngine, triggerHaptic, FidgetToyProps } from './FidgetAudioEngine';
 
@@ -376,7 +376,6 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
           onClick={handlePopAll}
           className="flex-1 py-2.5 px-4 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 active:scale-95 text-slate-950 text-xs font-black flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 transition cursor-pointer"
         >
-          <Sparkles className="w-4 h-4 stroke-[2.5]" />
           <span>{t('Pop All')}</span>
         </button>
 
