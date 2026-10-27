@@ -127,6 +127,17 @@ export function useAacCommunication({
           'triste', 'prêt', 'pret', 'malade', 'mal', 'faim', 'soif', 'peur', 'chaud', 'froid',
           'regarder', 'regarde', 'voir', 'vois', 'attendre', 'attends', 'écouter', 'écoute',
         ];
+        const germanActionVerbs = [
+          'wollen', 'will', 'brauchen', 'brauche', 'essen', 'esse', 'trinken', 'trinke',
+          'spielen', 'spiele', 'gehen', 'gehe', 'haben', 'habe', 'sehen', 'sehe', 'helfen',
+          'schlafen', 'müde', 'traurig', 'glücklich', 'bereit', 'fertig', 'krank', 'hunger',
+          'durst', 'angst', 'weh', 'schmerzen', 'durstig', 'hungrig'
+        ];
+        const greekActionVerbs = [
+          'θέλω', 'χρειάζομαι', 'τρώω', 'πίνω', 'παίζω', 'πηγαίνω', 'πάω', 'βλέπω',
+          'βοήθεια', 'βοηθάω', 'κοιμάμαι', 'πεινάω', 'διψάω', 'πονάω', 'κουρασμένος',
+          'έτοιμος', 'χαρούμενος', 'λυπημένος', 'άρρωστος'
+        ];
         if (firstLabel === 'ME' && actionVerbs.includes(nextWord)) {
           updated[0] = {
             ...updated[0],
@@ -139,6 +150,20 @@ export function useAacCommunication({
             ...updated[0],
             label: 'Je',
             speechText: 'Je',
+            originalLabel: 'I',
+          };
+        } else if ((firstLabel === 'MICH' || firstLabel === 'MIR' || (language.startsWith('de') && firstLabel === 'ME')) && germanActionVerbs.includes(nextWord)) {
+          updated[0] = {
+            ...updated[0],
+            label: 'Ich',
+            speechText: 'Ich',
+            originalLabel: 'I',
+          };
+        } else if ((firstLabel === 'ΜΕ' || firstLabel === 'ΜΕΝΑ' || firstLabel === 'ΕΜΕΝΑ' || (language.startsWith('el') && firstLabel === 'ME')) && greekActionVerbs.includes(nextWord)) {
+          updated[0] = {
+            ...updated[0],
+            label: 'Εγώ',
+            speechText: 'Εγώ',
             originalLabel: 'I',
           };
         }

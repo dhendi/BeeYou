@@ -207,6 +207,8 @@ export const PERSONA_SYSTEM_VOICE_PREFERENCES: Record<string, { preferred: strin
   ja_sakura: { preferred: ['kyoko', 'google', 'female', 'ayumi'], avoid: ['otoya', 'male'] },
   ko_minjun: { preferred: ['minjun', 'google', 'male'], avoid: ['yuna', 'female'] },
   ko_seoyeon: { preferred: ['yuna', 'sora', 'google', 'female'], avoid: ['male'] },
+  thorsten: { preferred: ['thorsten', 'stefan', 'yannick', 'hans', 'markus', 'martin', 'google', 'male'], avoid: ['female', 'anna', 'katja', 'marlene', 'hedda'] },
+  rapunzelina: { preferred: ['rapunzelina', 'athina', 'stephania', 'eleni', 'google', 'female'], avoid: ['male', 'nikos', 'nestoras'] },
 
   // Legacy persona mappings for backward compatibility
   fenrir: { preferred: ['daniel', 'david', 'guy', 'ryan', 'oliver', 'george', 'mark', 'alex'], avoid: ['samantha', 'karen', 'moira', 'zira', 'female'] },
@@ -269,8 +271,8 @@ export function getBestSystemVoice(langPrefix = 'en', persona?: string): SpeechS
   const isPreferMale = personaObj.gender === 'male';
   const isChild = personaObj.gender === 'child';
 
-  const femaleKeywords = ['female', 'zira', 'jenny', 'aria', 'samantha', 'ava', 'zoe', 'allison', 'karen', 'serena', 'victoria', 'moira', 'fiona', 'tessa', 'ana', 'hazel', 'susan', 'cathy', 'agnes'];
-  const maleKeywords = ['male', 'david', 'puck', 'guy', 'ryan', 'daniel', 'oliver', 'evan', 'tom', 'alex', 'george', 'mark', 'christopher', 'fred', 'bruce', 'ralph'];
+  const femaleKeywords = ['female', 'zira', 'jenny', 'aria', 'samantha', 'ava', 'zoe', 'allison', 'karen', 'serena', 'victoria', 'moira', 'fiona', 'tessa', 'ana', 'hazel', 'susan', 'cathy', 'agnes', 'anna', 'katja', 'marlene', 'hedda', 'athina', 'stephania', 'eleni', 'rapunzelina'];
+  const maleKeywords = ['male', 'david', 'puck', 'guy', 'ryan', 'daniel', 'oliver', 'evan', 'tom', 'alex', 'george', 'mark', 'christopher', 'fred', 'bruce', 'ralph', 'stefan', 'yannick', 'hans', 'markus', 'thorsten', 'martin', 'nikos', 'nestoras'];
   const childKeywords = ['child', 'junior', 'kid', 'youth', 'puck', 'ava', 'zoe'];
 
   const scoreVoice = (v: SpeechSynthesisVoice): number => {
@@ -439,8 +441,8 @@ export function findClosestSystemVoice(
 
     // Requested voice URI is unavailable on this device (or requires network while offline).
     // Infer gender and regional accent traits from the requested voice URI to pick the closest match!
-    const femaleHints = ['female', 'zira', 'jenny', 'aria', 'samantha', 'ava', 'zoe', 'allison', 'karen', 'serena', 'victoria', 'moira', 'fiona', 'tessa', 'ana', 'hazel', 'susan', 'kyoko', 'yuna', 'paola', 'irina'];
-    const maleHints = ['male', 'david', 'guy', 'ryan', 'daniel', 'oliver', 'evan', 'tom', 'alex', 'george', 'mark', 'christopher', 'bruce', 'otoya', 'claude', 'thorsten'];
+    const femaleHints = ['female', 'zira', 'jenny', 'aria', 'samantha', 'ava', 'zoe', 'allison', 'karen', 'serena', 'victoria', 'moira', 'fiona', 'tessa', 'ana', 'hazel', 'susan', 'kyoko', 'yuna', 'paola', 'irina', 'anna', 'katja', 'marlene', 'hedda', 'athina', 'stephania', 'eleni', 'rapunzelina'];
+    const maleHints = ['male', 'david', 'guy', 'ryan', 'daniel', 'oliver', 'evan', 'tom', 'alex', 'george', 'mark', 'christopher', 'bruce', 'otoya', 'claude', 'thorsten', 'stefan', 'yannick', 'hans', 'markus', 'martin', 'nikos', 'nestoras'];
     const childHints = ['child', 'junior', 'kid', 'youth', 'ana'];
 
     const wantsFemale = femaleHints.some((k) => query.includes(k));

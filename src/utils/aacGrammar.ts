@@ -24,6 +24,57 @@ const CORE_ACTION_VERBS = new Set([
   'throw', 'catch', 'ride', 'drive', 'swim', 'hug', 'kiss', 'share', 'choose'
 ]);
 
+// German core action verbs
+const GERMAN_CORE_ACTION_VERBS = new Set([
+  'gehen', 'gehe', 'geht', 'schauen', 'schaue', 'schaut', 'sehen', 'sehe', 'sieht',
+  'wollen', 'will', 'willst', 'möchten', 'möchte', 'brauchen', 'brauche', 'braucht',
+  'mögen', 'mag', 'lieben', 'liebe', 'essen', 'esse', 'isst', 'trinken', 'trinke', 'trinkt',
+  'spielen', 'spiele', 'spielt', 'helfen', 'helfe', 'hilft', 'stoppen', 'stopp', 'warten', 'warte',
+  'wartet', 'lesen', 'lese', 'liest', 'schreiben', 'schreibe', 'schreibt', 'malen', 'male', 'malt',
+  'zeichnen', 'zeichne', 'rennt', 'rennen', 'renne', 'laufen', 'laufe', 'läuft',
+  'springen', 'springe', 'springt', 'klettern', 'klettere', 'klettert', 'schlafen', 'schlafe', 'schläft',
+  'hören', 'höre', 'hört', 'anfassen', 'fühlen', 'fühle', 'fühlt', 'öffnen', 'öffne', 'öffnet',
+  'schließen', 'schließe', 'schließt', 'aufmachen', 'zumachen', 'geben', 'gebe', 'gibt', 'nehmen', 'nehme', 'nimmt',
+  'finden', 'finde', 'findet', 'machen', 'mache', 'macht', 'bauen', 'baue', 'baut', 'sagen', 'sage', 'sagt',
+  'sprechen', 'spreche', 'spricht', 'reden', 'rede', 'redet', 'singen', 'singe', 'singt', 'tanzen', 'tanze', 'tanzt',
+  'waschen', 'wasche', 'wäscht', 'putzen', 'putze', 'putzt', 'hinsetzen', 'sitzen', 'sitze', 'sitzt',
+  'stehen', 'stehe', 'steht', 'aufstehen', 'drücken', 'drücke', 'drückt', 'schieben', 'schiebe', 'schiebt',
+  'schubsen', 'schubse', 'schubst', 'ziehen', 'ziehe', 'zieht', 'werfen', 'werfe', 'wirft', 'fangen', 'fange', 'fängt',
+  'fahren', 'fahre', 'fährt', 'schwimmen', 'schwimme', 'schwimmt', 'haben', 'habe', 'hat', 'hast',
+  'sein', 'bin', 'bist', 'ist', 'sind'
+]);
+
+// Greek core action verbs
+const GREEK_CORE_ACTION_VERBS = new Set([
+  'θέλω', 'θέλεις', 'θέλει', 'χρειάζομαι', 'χρειάζεσαι', 'χρειάζεται',
+  'τρώω', 'τρως', 'τρώει', 'πίνω', 'πίνεις', 'πίνει', 'παίζω', 'παίζεις', 'παίζει',
+  'πηγαίνω', 'πάω', 'πηγαίνεις', 'πάει', 'βλέπω', 'βλέπεις', 'βλέπει', 'κοιτάζω', 'κοιτάω',
+  'βοηθάω', 'βοήθεια', 'βοήθα', 'σταματάω', 'σταμάτα', 'περιμένω', 'περίμενε',
+  'διαβάζω', 'γράφω', 'ζωγραφίζω', 'χρωματίζω', 'τρέχω', 'περπατάω', 'πηδάω',
+  'σκαρφαλώνω', 'κοιμάμαι', 'ακούω', 'αγγίζω', 'νιώθω', 'ανοίγω', 'κλείνω',
+  'δίνω', 'παίρνω', 'βρίσκω', 'φτιάχνω', 'λέω', 'μιλάω', 'τραγουδάω', 'χορεύω',
+  'πλένω', 'καθαρίζω', 'βουρτσίζω', 'βάζω', 'έρχομαι', 'κάθομαι', 'στέκομαι',
+  'σπρώχνω', 'τραβάω', 'πετάω', 'πιάνω', 'οδηγώ', 'κολυμπάω', 'πονάω', 'πεινάω',
+  'διψάω', 'έχω', 'έχεις', 'έχει', 'είμαι', 'είσαι', 'είναι'
+]);
+
+// French core action verbs
+const FRENCH_CORE_ACTION_VERBS = new Set([
+  'aller', 'vais', 'va', 'vont', 'regarder', 'regarde', 'voir', 'vois', 'voit',
+  'vouloir', 'veux', 'veut', 'voulez', 'voudrais', 'besoin', 'aimer', 'aime', 'adore',
+  'manger', 'mange', 'boire', 'bois', 'boit', 'jouer', 'joue', 'aider', 'aide',
+  'arrêter', 'arrête', 'attendre', 'attends', 'lire', 'lis', 'lit', 'écrire', 'écris',
+  'écrit', 'dessiner', 'dessine', 'colorier', 'courir', 'cours', 'marcher', 'marche',
+  'sauter', 'saute', 'grimper', 'grimpe', 'dormir', 'dors', 'dort', 'écouter', 'écoute',
+  'entendre', 'toucher', 'touche', 'sentir', 'sens', 'ouvrir', 'ouvre', 'fermer', 'ferme',
+  'donner', 'donne', 'prendre', 'prends', 'trouver', 'trouve', 'faire', 'fais', 'fait',
+  'construire', 'dire', 'dis', 'dit', 'parler', 'parle', 'chanter', 'chante', 'danser', 'danse',
+  'laver', 'lave', 'nettoyer', 'nettoie', 'brosser', 'mettre', 'mets', 'venir', 'viens',
+  'vient', 'asseoir', 'assieds', 'lever', 'pousser', 'pousse', 'tirer', 'tire', 'lancer',
+  'lance', 'attraper', 'attrape', 'conduire', 'conduis', 'nager', 'nage', 'avoir', 'ai', 'as', 'a',
+  'être', 'suis', 'es', 'est', 'sommes'
+]);
+
 // Verbs that take an infinitive "to" before another verb in English
 const CATENATIVE_VERBS = new Set([
   'want', 'need', 'like', 'love', 'prefer', 'hope', 'try', 'learn', 'hate', 'start'
@@ -50,7 +101,13 @@ export function isVerbToken(token?: string | AACItem): boolean {
   }
   const clean = cleanToken(token);
   if (!clean) return false;
-  return CORE_ACTION_VERBS.has(clean) || CATENATIVE_VERBS.has(clean);
+  return (
+    CORE_ACTION_VERBS.has(clean) ||
+    CATENATIVE_VERBS.has(clean) ||
+    GERMAN_CORE_ACTION_VERBS.has(clean) ||
+    GREEK_CORE_ACTION_VERBS.has(clean) ||
+    FRENCH_CORE_ACTION_VERBS.has(clean)
+  );
 }
 
 // Verbs that can form bare serial motion constructions (e.g. "go look", "come see", "help clean")
@@ -130,6 +187,24 @@ export const LANGUAGE_SUBJECT_PRONOUNS: Record<string, Record<string, string>> =
     'mich': 'ich',
     'mir': 'ich',
     'uns': 'wir',
+    'dich': 'du',
+    'dir': 'du',
+    'ihn': 'er',
+    'ihm': 'er',
+    'sie': 'sie',
+    'ihr': 'ihr',
+    'ihnen': 'sie',
+  },
+  el: {
+    'με': 'εγώ',
+    'μένα': 'εγώ',
+    'εμένα': 'εγώ',
+    'μας': 'εμείς',
+    'σε': 'εσύ',
+    'εσένα': 'εσύ',
+    'τον': 'αυτός',
+    'την': 'αυτή',
+    'τους': 'αυτοί',
   },
   ru: {
     'меня': 'я',
@@ -574,6 +649,54 @@ export function autocorrectAacGrammar(tokens: (string | AACItem)[], language?: s
       }
     }
 
+    // 7. German Copula & Auxiliary insertion for states and feelings
+    if (lang === 'de' && intermediate.length > 0) {
+      const lastTokenText = intermediate[intermediate.length - 1]?.text?.toLowerCase();
+      if (lastTokenText === 'ich') {
+        const GERMAN_HABEN_STATES: Record<string, string> = {
+          'hunger': 'Hunger',
+          'durst': 'Durst',
+          'angst': 'Angst',
+          'schmerzen': 'Schmerzen',
+          'weh': 'weh',
+        };
+        const GERMAN_SEIN_STATES = new Set([
+          'müde', 'traurig', 'froh', 'glücklich', 'bereit', 'fertig', 'krank',
+          'wütend', 'sauer', 'ruhig', 'hungrig', 'durstig', 'stolz', 'aufgeregt',
+          'verwirrt', 'kalt', 'warm', 'heiß', 'alleine', 'einsam'
+        ]);
+
+        if (GERMAN_HABEN_STATES[word]) {
+          intermediate.push({ text: 'habe', role: 'copula' });
+          intermediate.push({ text: GERMAN_HABEN_STATES[word], token: origToken, role: 'noun' });
+          continue;
+        } else if (GERMAN_SEIN_STATES.has(word)) {
+          intermediate.push({ text: 'bin', role: 'copula' });
+          intermediate.push({ text: word, token: origToken, role: 'adj' });
+          continue;
+        }
+      }
+    }
+
+    // 8. Greek Copula insertion for states and feelings
+    if (lang === 'el' && intermediate.length > 0) {
+      const lastTokenText = intermediate[intermediate.length - 1]?.text?.toLowerCase();
+      if (lastTokenText === 'εγώ' || lastTokenText === 'εγω') {
+        const GREEK_EIMAI_STATES = new Set([
+          'κουρασμένος', 'κουρασμένη', 'λυπημένος', 'λυπημένη', 'χαρούμενος', 'χαρούμενη',
+          'έτοιμος', 'έτοιμη', 'άρρωστος', 'άρρωστη', 'θυμωμένος', 'θυμωμένη',
+          'ήρεμος', 'ήρεμη', 'περήφανος', 'περήφανη', 'ενθουσιασμένος', 'ενθουσιασμένη',
+          'μπερδεμένος', 'μπερδεμένη', 'μόνος', 'μόνη', 'καλά'
+        ]);
+
+        if (GREEK_EIMAI_STATES.has(word)) {
+          intermediate.push({ text: 'είμαι', role: 'copula' });
+          intermediate.push({ text: word, token: origToken, role: 'adj' });
+          continue;
+        }
+      }
+    }
+
     // Classify syntactic role
     let role: IntermediateGrammarItem['role'] = 'other';
     if (origToken && typeof origToken !== 'string') {
@@ -827,31 +950,75 @@ export function normalizeAacSentenceToEnglish(text: string): string {
   }
 
   // German
+  if (lower === 'ich will essen' || lower === 'ich möchte essen') {
+    return 'I want food';
+  }
+  if (lower === 'ich will trinken' || lower === 'ich möchte trinken') {
+    return 'I want a drink';
+  }
+  if (lower === 'ich will wasser' || lower === 'ich möchte wasser') {
+    return 'I want water';
+  }
+  if (lower === 'ich will spielen' || lower === 'ich möchte spielen') {
+    return 'I want to play';
+  }
+  if (lower === 'ich brauche eine pause') {
+    return 'I need a break';
+  }
+  if (lower === 'ich brauche hilfe') {
+    return 'I need help';
+  }
+  if (lower === 'ich will das' || lower === 'ich möchte das') {
+    return 'I want this';
+  }
   if (lower.startsWith('ich brauche meine') || lower.startsWith('ich brauche mein')) {
     return 'I need my';
   }
-  if (lower.startsWith('ich möchte mein') || lower.startsWith('ich möchte meine')) {
+  if (lower.startsWith('ich möchte mein') || lower.startsWith('ich möchte meine') || lower.startsWith('ich will mein') || lower.startsWith('ich will meine')) {
     return 'I want my';
   }
-  if (lower.startsWith('ich möchte lego spielen')) {
+  if (lower.startsWith('ich möchte lego spielen') || lower.startsWith('ich will lego spielen')) {
     return 'I want to play lego';
   }
-  if (lower.startsWith('ich möchte spielen')) {
-    return 'I want to play';
-  }
-  if (lower.startsWith('ich möchte essen')) {
-    return 'I want to eat';
-  }
-  if (lower.startsWith('ich brauche hilfe')) {
-    return 'I need help';
-  }
-  if (lower.startsWith('ich brauche eine pause')) {
-    return 'I need a break';
-  }
-  if (lower.startsWith('ich brauche')) {
+  if (lower === 'ich brauche') {
     return 'I need';
   }
-  if (lower.startsWith('ich möchte')) {
+  if (lower === 'ich möchte' || lower === 'ich will') {
+    return 'I want';
+  }
+
+  // Greek
+  if (lower === 'θέλω φαγητό' || lower === 'θελω φαγητο') {
+    return 'I want food';
+  }
+  if (lower === 'θέλω νερό' || lower === 'θελω νερο') {
+    return 'I want water';
+  }
+  if (lower === 'θέλω ένα ποτό' || lower === 'θελω ενα ποτο' || lower === 'θέλω να πιω') {
+    return 'I want a drink';
+  }
+  if (lower === 'θέλω να παίξω' || lower === 'θελω να παιξω') {
+    return 'I want to play';
+  }
+  if (lower === 'χρειάζομαι διάλειμμα' || lower === 'χρειαζομαι διαλειμμα') {
+    return 'I need a break';
+  }
+  if (lower === 'χρειάζομαι βοήθεια' || lower === 'χρειαζομαι βοηθεια') {
+    return 'I need help';
+  }
+  if (lower === 'θέλω αυτό' || lower === 'θελω αυτο') {
+    return 'I want this';
+  }
+  if (lower.startsWith('χρειάζομαι το') || lower.startsWith('χρειάζομαι τα') || lower.startsWith('χρειαζομαι το')) {
+    return 'I need my';
+  }
+  if (lower.startsWith('θέλω το') || lower.startsWith('θέλω τα') || lower.startsWith('θελω το')) {
+    return 'I want my';
+  }
+  if (lower === 'χρειάζομαι' || lower === 'χρειαζομαι') {
+    return 'I need';
+  }
+  if (lower === 'θέλω' || lower === 'θελω') {
     return 'I want';
   }
 
