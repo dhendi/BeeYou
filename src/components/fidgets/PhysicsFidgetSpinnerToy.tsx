@@ -213,7 +213,7 @@ export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled
   const blurOpacity = Math.min(0.85, rpm / 450);
 
   return (
-    <div className="flex flex-col items-center gap-5 w-full max-w-md mx-auto select-none">
+    <div className="flex flex-col items-center gap-2.5 sm:gap-4 w-full max-w-md mx-auto select-none">
       {/* Top Header: RPM Tachometer, Duration, Max Speed */}
       <div className="flex items-center justify-between w-full px-2">
         <div className="flex items-center gap-2">
@@ -285,7 +285,7 @@ export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         style={{ touchAction: 'none' }}
-        className="w-72 h-72 sm:w-80 sm:h-80 rounded-full bg-gradient-to-b from-slate-900 via-slate-950 to-black border-2 border-white/10 flex items-center justify-center cursor-grab active:cursor-grabbing relative shadow-[inset_0_4px_24px_rgba(0,0,0,0.8),0_16px_36px_rgba(0,0,0,0.6)] backdrop-blur-md"
+        className="w-56 h-56 sm:w-72 sm:h-72 rounded-full bg-gradient-to-b from-slate-900 via-slate-950 to-black border-2 border-white/10 flex items-center justify-center cursor-grab active:cursor-grabbing relative shadow-[inset_0_4px_24px_rgba(0,0,0,0.8),0_16px_36px_rgba(0,0,0,0.6)] backdrop-blur-md"
       >
         {/* Optical Speed Motion Blur Aura when spinning fast */}
         <div
@@ -303,7 +303,7 @@ export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled
             transform: `rotate(${angle}deg)`,
             filter: currentSkin.armShadow,
           }}
-          className="w-56 h-56 sm:w-64 sm:h-64 relative flex items-center justify-center pointer-events-none"
+          className="w-56 h-56 sm:w-64 sm:h-64 scale-[0.80] sm:scale-100 origin-center relative flex items-center justify-center pointer-events-none transition-transform"
         >
           {/* 3 Symmetric Weighted Arms at 0, 120, 240 deg */}
           {[0, 120, 240].map((deg) => (

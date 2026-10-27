@@ -7,9 +7,9 @@ export type BubbleWrapSize = 'regular' | 'jumbo' | 'pocket';
 export type BubbleWrapTint = 'clear' | 'berry' | 'mint' | 'amber';
 
 export const BUBBLE_WRAP_CONFIG: Record<BubbleWrapSize, { rows: number; cols: number; bubbleClass: string; pitchBase: number; label: string }> = {
-  regular: { rows: 6, cols: 6, bubbleClass: 'w-11 h-11 sm:w-12 sm:h-12', pitchBase: 1.0, label: 'Classic' },
-  jumbo: { rows: 4, cols: 4, bubbleClass: 'w-16 h-16 sm:w-20 sm:h-20', pitchBase: 0.78, label: 'Jumbo Pouch' },
-  pocket: { rows: 7, cols: 5, bubbleClass: 'w-11 h-11 sm:w-12 sm:h-12', pitchBase: 1.08, label: 'Pocket Roll' },
+  regular: { rows: 6, cols: 6, bubbleClass: 'w-9 h-9 sm:w-11 sm:h-11', pitchBase: 1.0, label: 'Classic' },
+  jumbo: { rows: 4, cols: 4, bubbleClass: 'w-14 h-14 sm:w-20 sm:h-20', pitchBase: 0.78, label: 'Jumbo Pouch' },
+  pocket: { rows: 7, cols: 5, bubbleClass: 'w-8 h-8 sm:w-11 sm:h-11', pitchBase: 1.08, label: 'Pocket Roll' },
 };
 
 const TINT_THEMES: Record<BubbleWrapTint, {
@@ -96,9 +96,7 @@ export const BubbleWrapToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEn
   const popBubble = useCallback((r: number, c: number) => {
     const key = `${r}-${c}`;
     if (popped.has(key)) {
-      // Re-pop / crinkle sound if already popped
-      audioEngine.playBubbleWrap(1.35, soundEnabled);
-      triggerHaptic(12, hapticEnabled);
+      // Popped bubbles should not make a sound
       return;
     }
 
@@ -165,7 +163,7 @@ export const BubbleWrapToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEn
   };
 
   return (
-    <div className="flex flex-col items-center gap-4 w-full max-w-xl mx-auto select-none">
+    <div className="flex flex-col items-center gap-2.5 sm:gap-4 w-full max-w-xl mx-auto select-none">
       {/* Top Controls: Tint Picker, Size Selector & Stats */}
       <div className="flex flex-wrap items-center justify-between w-full gap-2 px-1">
         {/* Size Selection */}
@@ -240,13 +238,13 @@ export const BubbleWrapToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEn
         onPointerCancel={() => setIsPointerDown(false)}
         onPointerMove={handlePointerMove}
         style={{ touchAction: 'none' }}
-        className={`p-4 sm:p-5 rounded-3xl border-2 ${theme.sheetBg} ${theme.sheetBorder} relative overflow-hidden flex flex-col items-center justify-center gap-2.5 backdrop-blur-md transition-all duration-300 animate-in fade-in slide-in-from-top-3`}
+        className={`p-2.5 sm:p-5 rounded-3xl border-2 ${theme.sheetBg} ${theme.sheetBorder} relative overflow-hidden flex flex-col items-center justify-center gap-1.5 sm:gap-2.5 backdrop-blur-md transition-all duration-300 animate-in fade-in slide-in-from-top-3`}
       >
         {/* Subtle Cellophane Sheet Texture Sheen */}
         <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.04] to-transparent pointer-events-none" />
 
         {Array.from({ length: cfg.rows }, (_, r) => (
-          <div key={r} className="flex gap-2.5 sm:gap-3 z-10">
+          <div key={r} className="flex gap-1.5 sm:gap-2.5 z-10">
             {Array.from({ length: cfg.cols }, (_, c) => {
               const key = `${r}-${c}`;
               const isPopped = popped.has(key);

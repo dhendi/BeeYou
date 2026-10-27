@@ -87,7 +87,7 @@ export const ToggleSwitchBoardToy: React.FC<FidgetToyProps> = ({ soundEnabled, h
   const activeCount = Object.values(switchStates).filter(Boolean).length + (safetySwitchActive ? 1 : 0);
 
   return (
-    <div className="flex flex-col items-center gap-5 w-full max-w-lg mx-auto select-none">
+    <div className="flex flex-col items-center gap-2.5 sm:gap-5 w-full max-w-lg mx-auto select-none">
       {/* Top Console Status Bar */}
       <div className="flex items-center justify-between w-full px-2">
         <div className="flex items-center gap-2">
@@ -126,14 +126,14 @@ export const ToggleSwitchBoardToy: React.FC<FidgetToyProps> = ({ soundEnabled, h
       </div>
 
       {/* Heavy Aircraft & Machine Switchgear Console Box */}
-      <div className="w-full rounded-3xl p-5 sm:p-6 bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950 border-2 border-slate-700/80 shadow-[0_24px_48px_rgba(0,0,0,0.6),inset_0_1px_2px_rgba(255,255,255,0.15)] flex flex-col gap-5 relative overflow-hidden">
+      <div className="w-full rounded-3xl p-3 sm:p-6 bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950 border-2 border-slate-700/80 shadow-[0_24px_48px_rgba(0,0,0,0.6),inset_0_1px_2px_rgba(255,255,255,0.15)] flex flex-col gap-3 sm:gap-5 relative overflow-hidden">
         {/* Top Warning Hazard Strip */}
         <div className="h-2 w-full -mt-2 -mx-2 rounded-t-xl opacity-80 bg-[repeating-linear-gradient(45deg,#f59e0b,#f59e0b_10px,#0f172a_10px,#0f172a_20px)]" />
 
         {/* Top Row: Master Circuit Breaker & Safety Molle Switch */}
-        <div className="grid grid-cols-2 gap-4 w-full">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 w-full">
           {/* Section 1: Heavy Master Rocker */}
-          <div className="bg-black/50 p-4 rounded-2xl border border-slate-800 shadow-inner flex flex-col justify-between">
+          <div className="bg-black/50 p-2.5 sm:p-4 rounded-2xl border border-slate-800 shadow-inner flex flex-col justify-between">
             <div>
               <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1">
                 <Power className="w-3 h-3 text-emerald-400" />
@@ -207,12 +207,12 @@ export const ToggleSwitchBoardToy: React.FC<FidgetToyProps> = ({ soundEnabled, h
         </div>
 
         {/* Middle Section: 4 Heavy Bat-Toggle Switches */}
-        <div className="bg-black/50 p-4 rounded-2xl border border-slate-800 shadow-inner">
-          <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-3">
+        <div className="bg-black/50 p-2.5 sm:p-4 rounded-2xl border border-slate-800 shadow-inner">
+          <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-2 sm:mb-3">
             {t('Instrument Relays (Bat-Toggles)')}
           </p>
 
-          <div className="grid grid-cols-4 gap-2.5 sm:gap-3">
+          <div className="grid grid-cols-4 gap-2 sm:gap-3">
             {BAT_SWITCHES.map((sw, idx) => {
               const isOn = switchStates[sw.id];
               const isPoweredOn = isOn && masterPower;
@@ -222,7 +222,7 @@ export const ToggleSwitchBoardToy: React.FC<FidgetToyProps> = ({ soundEnabled, h
                   key={sw.id}
                   type="button"
                   onClick={() => toggleBatSwitch(sw.id)}
-                  className={`py-4 px-2 rounded-2xl border-2 transition-all flex flex-col items-center justify-between gap-2 cursor-pointer relative ${
+                  className={`py-2.5 sm:py-4 px-1.5 sm:px-2 rounded-2xl border-2 transition-all flex flex-col items-center justify-between gap-1.5 sm:gap-2 cursor-pointer relative ${
                     isPoweredOn
                       ? 'bg-slate-900/90 border-slate-600 shadow-[inset_0_2px_8px_rgba(0,0,0,0.8)]'
                       : 'bg-slate-900/50 border-slate-800/80 shadow-inner'
@@ -265,7 +265,7 @@ export const ToggleSwitchBoardToy: React.FC<FidgetToyProps> = ({ soundEnabled, h
         </div>
 
         {/* Bottom Section: Calibrated Potentiometer Slider & VU Meter */}
-        <div className="bg-black/50 p-4 rounded-2xl border border-slate-800 shadow-inner flex flex-col gap-2.5">
+        <div className="bg-black/50 p-2.5 sm:p-4 rounded-2xl border border-slate-800 shadow-inner flex flex-col gap-2">
           <div className="flex items-center justify-between text-xs font-black">
             <span className="text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
               <Sliders className="w-3.5 h-3.5 text-amber-400" />

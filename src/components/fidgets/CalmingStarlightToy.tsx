@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
-import { Sparkles, Wind, Palette, Zap, RotateCcw } from 'lucide-react';
+import { Wind, Palette, Zap, RotateCcw } from 'lucide-react';
 import { t } from '../../services/translator';
 import { audioEngine, triggerHaptic, FidgetToyProps } from './FidgetAudioEngine';
 
@@ -332,7 +332,7 @@ export const CalmingStarlightToy: React.FC<FidgetToyProps> = ({ soundEnabled, ha
   };
 
   return (
-    <div className="flex flex-col items-center gap-4 w-full max-w-md mx-auto select-none">
+    <div className="flex flex-col items-center gap-2.5 sm:gap-4 w-full max-w-md mx-auto select-none">
       {/* Top Controls: Galaxy Theme, Breathing Toggle & Calm Timer */}
       <div className="flex items-center justify-between w-full px-2">
         {/* Galaxy Color Palette */}
@@ -381,7 +381,7 @@ export const CalmingStarlightToy: React.FC<FidgetToyProps> = ({ soundEnabled, ha
         <canvas
           ref={canvasRef}
           width={360}
-          height={320}
+          height={260}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
@@ -422,7 +422,6 @@ export const CalmingStarlightToy: React.FC<FidgetToyProps> = ({ soundEnabled, ha
           onClick={triggerStardustBurst}
           className="w-full py-2.5 px-4 rounded-2xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-bold flex items-center justify-center gap-2 border border-white/10 shadow-sm transition-all cursor-pointer active:scale-95 backdrop-blur-md"
         >
-          <Sparkles className="w-4 h-4 text-sky-300 animate-pulse" />
           <span>{t('Stardust Burst Wave')}</span>
         </button>
       </div>

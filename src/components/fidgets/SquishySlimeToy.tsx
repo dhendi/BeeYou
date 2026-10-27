@@ -266,7 +266,7 @@ export const SquishySlimeToy: React.FC<FidgetToyProps> = ({ soundEnabled, haptic
 
       {/* Main Container: Expansive WebGL Canvas with FX Drawer Overlay */}
       <div
-        className="w-full h-[64vh] sm:h-[72vh] rounded-3xl overflow-hidden relative border-2 border-white/15 bg-black"
+        className="w-full h-[46vh] sm:h-[65vh] rounded-3xl overflow-hidden relative border-2 border-white/15 bg-black"
         style={{
           boxShadow: `0 24px 60px ${currentPalette.glow}, inset 0 2px 8px rgba(0,0,0,0.9)`,
         }}

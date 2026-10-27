@@ -165,7 +165,7 @@ export const FidgetCubeWorryStoneToy: React.FC<FidgetToyProps> = ({ soundEnabled
   };
 
   return (
-    <div className="flex flex-col items-center gap-5 w-full max-w-md mx-auto select-none">
+    <div className="flex flex-col items-center gap-2.5 sm:gap-5 w-full max-w-md mx-auto select-none">
       {/* Top Face Switcher Tabs */}
       <div className="flex items-center justify-between w-full px-2">
         <div className="flex items-center gap-1 bg-slate-900/70 p-1 rounded-2xl border border-white/10 backdrop-blur-md shadow-inner">
@@ -214,7 +214,7 @@ export const FidgetCubeWorryStoneToy: React.FC<FidgetToyProps> = ({ soundEnabled
       </div>
 
       {/* Main Interactive Stage Box */}
-      <div className="w-full rounded-3xl p-6 bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950 border-2 border-slate-700/80 shadow-[0_24px_48px_rgba(0,0,0,0.6),inset_0_1px_2px_rgba(255,255,255,0.15)] flex flex-col items-center justify-center min-h-[300px] relative">
+      <div className="w-full rounded-3xl p-4 sm:p-6 bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950 border-2 border-slate-700/80 shadow-[0_24px_48px_rgba(0,0,0,0.6),inset_0_1px_2px_rgba(255,255,255,0.15)] flex flex-col items-center justify-center min-h-[240px] sm:min-h-[300px] relative">
         {/* FACE 1: Polished Natural Worry Stone */}
         {activeFace === 'stone' && (
           <div className="flex flex-col items-center gap-4 w-full animate-in zoom-in-95 duration-150">
