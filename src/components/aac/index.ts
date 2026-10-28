@@ -10,3 +10,5 @@ export * from './SmartFlowPredictor';
 export * from './AACWordFinderModal';
 export * from './AACSwitchScanBar';
 export * from './AACBackupSyncModal';
+export * from './AACQuickRecordModal';
+export * from './AACKioskModal';

@@ -199,7 +199,7 @@ export const CaregiverHelpHub: React.FC<CaregiverHelpHubProps> = ({
       setTestPadStatus('Dwelling... hold steady');
       setDwellProgress(0);
       const startTime = Date.now();
-      const duration = 1000; // 1 second dwell
+      const duration = Number(localStorage.getItem(STORAGE_KEYS.DWELL_DURATION_MS)) || 1000;
       dwellTimerRef.current = setInterval(() => {
         const elapsed = Date.now() - startTime;
         const progress = Math.min(100, Math.round((elapsed / duration) * 100));

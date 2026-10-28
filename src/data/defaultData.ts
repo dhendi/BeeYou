@@ -99,6 +99,11 @@ export const INITIAL_APP_SETTINGS: AppSettings = {
   temperatureUnit: 'F',
   textSize: 'standard',
   dyslexiaFont: false,
+  dwellMode: 'direct',
+  dwellDurationMs: 1000,
+  dwellRestPauseMs: 400,
+  aacKioskEnabled: false,
+  aacKioskPin: '1234',
 };
 
 // Helper for official Mulberry Symbols CDN (CC BY-SA Straight Street / Paxtoncrafts Charitable Trust)

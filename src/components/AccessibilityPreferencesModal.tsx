@@ -40,7 +40,11 @@ import {
   Plus,
   Trash2,
   Volume1,
+  Lock,
+  Pointer,
+  ShieldCheck,
 } from 'lucide-react';
+import { DwellMode, STORAGE_KEYS } from '../types/aac';
 import {
   loadPronunciationOverrides,
   savePronunciationOverrides,
@@ -96,6 +100,32 @@ export const AccessibilityPreferencesModal: React.FC = () => {
   const [newWord, setNewWord] = useState('');
   const [newPhonetic, setNewPhonetic] = useState('');
   const [showAddPronunciation, setShowAddPronunciation] = useState(false);
+
+  // Touch Ergonomics & Dwell Mode state
+  const [dwellMode, setDwellMode] = useState<DwellMode>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.DWELL_MODE);
+      if (saved === 'dwell' || saved === 'release' || saved === 'direct') return saved;
+    } catch {}
+    return (settings.dwellMode as DwellMode) || 'direct';
+  });
+  const [dwellDurationMs, setDwellDurationMs] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.DWELL_DURATION_MS);
+      if (saved) return parseInt(saved, 10);
+    } catch {}
+    return settings.dwellDurationMs || 1000;
+  });
+  const [dwellRestPauseMs, setDwellRestPauseMs] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.DWELL_REST_PAUSE_MS);
+      if (saved) return parseInt(saved, 10);
+    } catch {}
+    return settings.dwellRestPauseMs || 400;
+  });
+  const [testDwellProgress, setTestDwellProgress] = useState<number>(0);
+  const [testDwellStatus, setTestDwellStatus] = useState<string>('Rest pointer or hold here');
+  const testDwellTimerRef = React.useRef<any>(null);
 
   useEffect(() => {
     if (showAccessibilityModal) {
@@ -1176,6 +1206,149 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                 >
                   {t("Open Backup Studio")}
                 </button>
+              </div>
+
+              {/* Touch Ergonomics, Dwell Access & Guided Access Kiosk */}
+              <div className="p-4 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <h4 className="font-black text-[#2D241E] text-sm sm:text-base flex items-center gap-1.5">
+                      <Pointer className="w-4 h-4 text-amber-600 stroke-[2.5]" />
+                      <span>{t("Touch Ergonomics & Dwell Pointer Access")}</span>
+                      <span className="text-[10px] bg-amber-100 text-amber-900 font-extrabold px-1.5 py-0.5 rounded-full uppercase">
+                        {t("Motor Access")}
+                      </span>
+                    </h4>
+                    <p className="text-xs text-[#7A6C60] font-semibold">
+                      {t("Configure dwell activation, release selection, and debounce timers for motor tremors, eye-gaze cameras, and head pointers.")}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Dwell Mode Selection */}
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-[#5A4D41]">
+                    {t("Selection Activation Method")}
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {[
+                      { id: 'direct' as DwellMode, label: t('Direct Tap'), desc: t('Instant click on press') },
+                      { id: 'dwell' as DwellMode, label: t('Dwell Time'), desc: t('Hold or hover with progress ring') },
+                      { id: 'release' as DwellMode, label: t('Touch Release'), desc: t('Activates upon finger lift') },
+                    ].map((m) => {
+                      const isSelected = dwellMode === m.id;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => {
+                            setDwellMode(m.id);
+                            updateSettings({ dwellMode: m.id });
+                            try {
+                              localStorage.setItem(STORAGE_KEYS.DWELL_MODE, m.id);
+                              window.dispatchEvent(new CustomEvent('beeyou_dwell_mode_change', { detail: { mode: m.id } }));
+                            } catch {}
+                            playChime('tap');
+                          }}
+                          className={`p-3 rounded-2xl text-left border-2 transition-all cursor-pointer ${
+                            isSelected
+                              ? 'bg-amber-100/90 border-amber-500 shadow-xs'
+                              : 'bg-white hover:bg-[#F5EFE6] border-[#E0D8CB] text-slate-700'
+                          }`}
+                        >
+                          <div className="text-xs font-black text-slate-900">{m.label}</div>
+                          <div className="text-[11px] text-slate-500 font-medium mt-0.5">{m.desc}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Dwell Settings Options (when Dwell is active) */}
+                {dwellMode === 'dwell' && (
+                  <div className="p-3.5 bg-amber-50/70 border border-amber-200 rounded-2xl space-y-3 animate-in fade-in">
+                    <div>
+                      <div className="flex items-center justify-between text-xs font-bold text-amber-950 mb-1.5">
+                        <span>{t("Dwell Hold Duration")}</span>
+                        <span className="font-mono bg-white px-2 py-0.5 rounded-md border border-amber-300 text-amber-900 font-black">
+                          {dwellDurationMs / 1000}s ({dwellDurationMs}ms)
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {[500, 800, 1000, 1200, 1500, 2000].map((ms) => (
+                          <button
+                            key={ms}
+                            type="button"
+                            onClick={() => {
+                              setDwellDurationMs(ms);
+                              updateSettings({ dwellDurationMs: ms });
+                              try {
+                                localStorage.setItem(STORAGE_KEYS.DWELL_DURATION_MS, String(ms));
+                                window.dispatchEvent(new CustomEvent('beeyou_dwell_duration_change', { detail: { durationMs: ms } }));
+                              } catch {}
+                              playChime('tap');
+                            }}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                              dwellDurationMs === ms
+                                ? 'bg-amber-500 text-white shadow-xs font-black'
+                                : 'bg-white hover:bg-amber-100/60 text-amber-950 border border-amber-300'
+                            }`}
+                          >
+                            {ms / 1000}s {ms === 1000 ? `(${t('Default')})` : ''}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Interactive Dwell Test Pad */}
+                    <div className="pt-2 border-t border-amber-200/80">
+                      <label className="block text-[11px] font-bold text-amber-900 mb-1.5">
+                        {t("Interactive Dwell Test Pad (Practice resting pointer or holding finger):")}
+                      </label>
+                      <button
+                        type="button"
+                        onPointerEnter={() => {
+                          if (testDwellTimerRef.current) clearInterval(testDwellTimerRef.current);
+                          setTestDwellStatus(t('Dwelling... hold steady'));
+                          setTestDwellProgress(0);
+                          const start = performance.now();
+                          testDwellTimerRef.current = setInterval(() => {
+                            const elapsed = performance.now() - start;
+                            const progress = Math.min(100, Math.round((elapsed / dwellDurationMs) * 100));
+                            setTestDwellProgress(progress);
+                            if (progress >= 100) {
+                              clearInterval(testDwellTimerRef.current);
+                              testDwellTimerRef.current = null;
+                              setTestDwellStatus(t('Dwell Activated! Perfect!'));
+                              playChime('complete');
+                            }
+                          }, 25);
+                        }}
+                        onPointerLeave={() => {
+                          if (testDwellTimerRef.current) clearInterval(testDwellTimerRef.current);
+                          setTestDwellProgress(0);
+                          setTestDwellStatus(t('Rest pointer or hold here'));
+                        }}
+                        className="w-full py-4 px-4 rounded-2xl bg-white border-2 border-dashed border-amber-400 text-amber-950 font-black text-xs flex items-center justify-center gap-3 relative overflow-hidden cursor-pointer shadow-xs"
+                      >
+                        {/* Visual Dwell Fill Bar */}
+                        <div
+                          className="absolute inset-y-0 left-0 bg-amber-400/30 transition-all duration-75 pointer-events-none"
+                          style={{ width: `${testDwellProgress}%` }}
+                        />
+                        <div className="relative z-10 flex items-center gap-2">
+                          <Pointer className="w-4 h-4 text-amber-600" />
+                          <span>{testDwellStatus}</span>
+                          {testDwellProgress > 0 && testDwellProgress < 100 && (
+                            <span className="font-mono text-[10px] bg-amber-100 px-1.5 py-0.5 rounded font-black text-amber-800">
+                              {testDwellProgress}%
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Weather Temperature Unit */}

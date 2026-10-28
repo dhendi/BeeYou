@@ -685,6 +685,11 @@ export interface AppSettings {
   pronunciationOverrides?: PronunciationOverride[];
   bilingualModeEnabled?: boolean;
   bilingualSecondaryLanguage?: string;
+  aacKioskEnabled?: boolean;
+  aacKioskPin?: string;
+  dwellMode?: 'direct' | 'dwell' | 'release';
+  dwellDurationMs?: number;
+  dwellRestPauseMs?: number;
 }
 
 export type UserAccountRole = 

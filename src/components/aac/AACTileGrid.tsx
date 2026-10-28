@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Folder, Lightbulb, Heart, Edit3, Mic, Trash2 } from 'lucide-react';
 import { AACCategory, AACItem, AACFolder } from '../../types';
-import { GridStage, AACButtonSize } from '../../types/aac';
+import { GridStage, AACButtonSize, DwellMode } from '../../types/aac';
 import { AccessibleTile } from '../common/AccessibleTile';
 import { resolveAacImageUrl, getMulberrySymbolUrl } from '../../services/symbolService';
 import { getWordInflections, WordInflection } from '../../utils/aacInflections';
@@ -70,6 +70,10 @@ export interface AACTileGridProps {
   scannedTargetId?: string | null;
   bilingualModeEnabled?: boolean;
   bilingualSecondaryLanguage?: string;
+  dwellMode?: DwellMode;
+  dwellDurationMs?: number;
+  dwellRestPauseMs?: number;
+  onQuickRecordVoice?: (item: AACItem) => void;
 }
 
 export const AACTileGrid: React.FC<AACTileGridProps> = ({
@@ -110,7 +114,69 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
   scannedTargetId,
   bilingualModeEnabled,
   bilingualSecondaryLanguage,
+  dwellMode = 'direct',
+  dwellDurationMs = 1000,
+  dwellRestPauseMs = 400,
+  onQuickRecordVoice,
 }) => {
+  const [activeDwellId, setActiveDwellId] = useState<string | null>(null);
+  const [dwellProgress, setDwellProgress] = useState<number>(0);
+  const [dwellCooldownId, setDwellCooldownId] = useState<string | null>(null);
+  const dwellTimerRef = useRef<any>(null);
+
+  useEffect(() => {
+    return () => {
+      if (dwellTimerRef.current) clearInterval(dwellTimerRef.current);
+    };
+  }, []);
+
+  const handleStartDwell = (targetId: string, onComplete: () => void) => {
+    if (dwellMode !== 'dwell') return;
+    if (dwellCooldownId === targetId) return;
+    if (isMaskingMode || isEditMode) return;
+
+    if (dwellTimerRef.current) {
+      clearInterval(dwellTimerRef.current);
+      dwellTimerRef.current = null;
+    }
+
+    setActiveDwellId(targetId);
+    setDwellProgress(0);
+    const duration = dwellDurationMs || 1000;
+    const start = performance.now();
+
+    dwellTimerRef.current = setInterval(() => {
+      const elapsed = performance.now() - start;
+      const progress = Math.min(100, Math.round((elapsed / duration) * 100));
+      setDwellProgress(progress);
+
+      if (progress >= 100) {
+        clearInterval(dwellTimerRef.current);
+        dwellTimerRef.current = null;
+        setActiveDwellId(null);
+        setDwellProgress(0);
+
+        setDwellCooldownId(targetId);
+        setTimeout(() => {
+          setDwellCooldownId(null);
+        }, dwellRestPauseMs || 400);
+
+        onComplete();
+        playChime('tap');
+      }
+    }, 25);
+  };
+
+  const handleCancelDwell = (targetId?: string) => {
+    if (dwellMode !== 'dwell') return;
+    if (targetId && activeDwellId !== targetId) return;
+    if (dwellTimerRef.current) {
+      clearInterval(dwellTimerRef.current);
+      dwellTimerRef.current = null;
+    }
+    setActiveDwellId(null);
+    setDwellProgress(0);
+  };
   const isCviTheme = themeId === 'theme-high-contrast-yellow' || aacButtonColorMode === 'high_contrast_yellow';
   const isNightTheme = themeId === 'theme-sensory-night' || aacButtonColorMode === 'sensory_night';
   const isTurtleTheme = themeCategory === 'turtle' || themeId === 'theme-turtle';
@@ -188,9 +254,28 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
           <div key={folder.id} className={`relative group aspect-square ${isDimmedByGuideFolder ? 'opacity-25 filter grayscale-[30%] pointer-events-none' : isGuidedFolder || isScannedFolder ? 'z-30' : ''}`}>
             <button
               type="button"
-              onClick={() => {
+              onPointerEnter={() => handleStartDwell(folder.id, () => {
                 onSelectCategory(folder.category);
                 playChime('tap');
+              })}
+              onPointerLeave={() => handleCancelDwell(folder.id)}
+              onTouchStart={() => handleStartDwell(folder.id, () => {
+                onSelectCategory(folder.category);
+                playChime('tap');
+              })}
+              onTouchEnd={() => handleCancelDwell(folder.id)}
+              onTouchCancel={() => handleCancelDwell(folder.id)}
+              onPointerUp={() => {
+                if (dwellMode === 'release') {
+                  onSelectCategory(folder.category);
+                  playChime('tap');
+                }
+              }}
+              onClick={() => {
+                if (dwellMode !== 'release') {
+                  onSelectCategory(folder.category);
+                  playChime('tap');
+                }
               }}
               className={`w-full h-full flex flex-col items-center ${buttonSizeStyles.folderPadding} ${
                 gridStage >= 4 ? 'rounded-xl border-2' : 'rounded-2xl border-2'
@@ -330,6 +415,30 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                   </span>
                 );
               })()}
+
+              {/* Dwell Progress Ring for Folder */}
+              {activeDwellId === folder.id && (
+                <div className="absolute inset-0 bg-amber-500/20 pointer-events-none z-30 flex items-center justify-center backdrop-blur-[0.5px]">
+                  <svg className="w-12 h-12 -rotate-90 transform" viewBox="0 0 36 36">
+                    <path
+                      className="text-white/40"
+                      strokeWidth="3.5"
+                      stroke="currentColor"
+                      fill="none"
+                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                    />
+                    <path
+                      className="text-amber-500 transition-all duration-75"
+                      strokeDasharray={`${dwellProgress}, 100`}
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                      stroke="currentColor"
+                      fill="none"
+                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                    />
+                  </svg>
+                </div>
+              )}
             </button>
           </div>
         );
@@ -397,7 +506,21 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
               label={t(item.label)}
               speechText={item.speechText ? t(item.speechText) : undefined}
               category={getGrammaticalCategoryLabel(item.colorType)}
-              onClick={() => onTileClick(item)}
+              onPointerEnter={() => handleStartDwell(item.id, () => onTileClick(item))}
+              onPointerLeave={() => handleCancelDwell(item.id)}
+              onTouchStart={() => handleStartDwell(item.id, () => onTileClick(item))}
+              onTouchEnd={() => handleCancelDwell(item.id)}
+              onTouchCancel={() => handleCancelDwell(item.id)}
+              onPointerUp={() => {
+                if (dwellMode === 'release') {
+                  onTileClick(item);
+                }
+              }}
+              onClick={() => {
+                if (dwellMode !== 'release') {
+                  onTileClick(item);
+                }
+              }}
               className={`w-full h-full flex flex-col items-center ${buttonSizeStyles.tilePadding} ${
                 gridStage >= 4
                   ? 'rounded-xl border-2'
@@ -504,6 +627,30 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                   </span>
                 )}
               </span>
+
+              {/* Dwell Progress Ring for Word Tile */}
+              {activeDwellId === item.id && (
+                <div className="absolute inset-0 bg-amber-500/20 pointer-events-none z-30 flex items-center justify-center backdrop-blur-[0.5px]">
+                  <svg className="w-12 h-12 -rotate-90 transform" viewBox="0 0 36 36">
+                    <path
+                      className="text-white/40"
+                      strokeWidth="3.5"
+                      stroke="currentColor"
+                      fill="none"
+                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                    />
+                    <path
+                      className="text-amber-500 transition-all duration-75"
+                      strokeDasharray={`${dwellProgress}, 100`}
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                      stroke="currentColor"
+                      fill="none"
+                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                    />
+                  </svg>
+                </div>
+              )}
             </AccessibleTile>
 
             {/* Grammar Inflections Trigger Button (Proloquo2Go grammar popup indicator) */}
@@ -553,6 +700,21 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                 title="Edit word details"
               >
                 <Edit3 className="w-3 h-3" />
+              </button>
+            )}
+
+            {/* Quick Record Voice Button (Mic - beside Edit in Edit Mode) */}
+            {isEditMode && onQuickRecordVoice && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onQuickRecordVoice(item);
+                }}
+                className="absolute top-1 left-7 sm:left-8 z-30 p-1.5 rounded-full bg-purple-600 text-white hover:scale-110 transition-transform cursor-pointer shadow-xs"
+                title="Record authentic voice for this word"
+              >
+                <Mic className="w-3 h-3" />
               </button>
             )}
 

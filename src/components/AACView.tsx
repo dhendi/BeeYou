@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { AACCategory, AACItem, FavoriteSentence, AACFolder } from '../types';
-import { Folder, FolderPlus, Plus, Edit3, Trash2, Check, Compass } from 'lucide-react';
+import { Folder, FolderPlus, Plus, Edit3, Trash2, Check, Compass, Lock, Unlock, Mic } from 'lucide-react';
 import { AACFolderEditorModal } from './AACFolderEditorModal';
 import { AAC_SCENES } from '../data/aacScenesData';
 import {
@@ -18,6 +18,8 @@ import {
   WordFinderResult,
   AACSwitchScanBar,
   AACBackupSyncModal,
+  AACQuickRecordModal,
+  AACKioskModal,
   FOLDER_TILES,
 } from './aac';
 import { useAacScanning } from '../hooks/useAacScanning';
@@ -146,14 +148,44 @@ export const AACView: React.FC = () => {
     return 3;
   });
 
-  // Touch Ergonomics Dwell Mode
+  // Touch Ergonomics Dwell Mode & Parameters
   const [dwellMode, setDwellMode] = useState<DwellMode>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.DWELL_MODE);
       if (saved === 'dwell' || saved === 'release' || saved === 'direct') return saved;
     } catch {}
-    return 'direct';
+    return (settings?.dwellMode as DwellMode) || 'direct';
   });
+
+  const [dwellDurationMs, setDwellDurationMs] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.DWELL_DURATION_MS);
+      if (saved) return parseInt(saved, 10);
+    } catch {}
+    return settings?.dwellDurationMs || 1000;
+  });
+
+  const [dwellRestPauseMs, setDwellRestPauseMs] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.DWELL_REST_PAUSE_MS);
+      if (saved) return parseInt(saved, 10);
+    } catch {}
+    return settings?.dwellRestPauseMs || 400;
+  });
+
+  // Guided Access / Kiosk Lockdown Mode State
+  const [isKioskLocked, setIsKioskLocked] = useState<boolean>(() => {
+    if (settings?.aacKioskEnabled !== undefined) return settings.aacKioskEnabled;
+    try {
+      return localStorage.getItem(STORAGE_KEYS.AAC_KIOSK_ENABLED) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [isKioskModalOpen, setIsKioskModalOpen] = useState<boolean>(false);
+
+  // Quick Voice Recording Target
+  const [quickRecordTarget, setQuickRecordTarget] = useState<AACItem | null>(null);
 
   // Standard AAC Button Density / Size (small | medium | large)
   const [buttonSize, setButtonSize] = useState<AACButtonSize>(() => {
@@ -233,15 +265,25 @@ export const AACView: React.FC = () => {
     const handleSmartFlowConjugationChange = (e: any) => {
       if (e?.detail?.enabled !== undefined) setIsSmartFlowConjugation(e.detail.enabled);
     };
+    const handleDwellDurationChange = (e: any) => {
+      if (e?.detail?.durationMs) setDwellDurationMs(e.detail.durationMs);
+    };
+    const handleKioskLockChange = (e: any) => {
+      if (e?.detail?.locked !== undefined) setIsKioskLocked(e.detail.locked);
+    };
 
     window.addEventListener('beeyou_grid_stage_change', handleStageChange);
     window.addEventListener('beeyou_dwell_mode_change', handleDwellChange);
+    window.addEventListener('beeyou_dwell_duration_change', handleDwellDurationChange);
+    window.addEventListener('beeyou_kiosk_lock_change', handleKioskLockChange);
     window.addEventListener('beeyou_aac_button_size_change', handleButtonSizeChange);
     window.addEventListener('beeyou_smartflow_autoreturn_change', handleSmartFlowAutoReturnChange);
     window.addEventListener('beeyou_smartflow_conjugation_change', handleSmartFlowConjugationChange);
     return () => {
       window.removeEventListener('beeyou_grid_stage_change', handleStageChange);
       window.removeEventListener('beeyou_dwell_mode_change', handleDwellChange);
+      window.removeEventListener('beeyou_dwell_duration_change', handleDwellDurationChange);
+      window.removeEventListener('beeyou_kiosk_lock_change', handleKioskLockChange);
       window.removeEventListener('beeyou_aac_button_size_change', handleButtonSizeChange);
       window.removeEventListener('beeyou_smartflow_autoreturn_change', handleSmartFlowAutoReturnChange);
       window.removeEventListener('beeyou_smartflow_conjugation_change', handleSmartFlowConjugationChange);
@@ -973,6 +1015,24 @@ export const AACView: React.FC = () => {
           </div>
         )}
 
+        {/* Guided Access Active Banner */}
+        {isKioskLocked && (
+          <div className="bg-amber-600 text-white px-4 py-2.5 rounded-2xl flex items-center justify-between shadow-md mb-2 border-2 border-amber-700 animate-in fade-in">
+            <div className="flex items-center gap-2 text-xs font-black">
+              <Lock className="w-4 h-4 text-white animate-pulse" />
+              <span>{t('AAC Guided Access Active — Navigation and editing are locked')}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsKioskModalOpen(true)}
+              className="px-3.5 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-black transition cursor-pointer flex items-center gap-1 active:scale-95"
+            >
+              <Unlock className="w-3.5 h-3.5" />
+              <span>{t('Caregiver Unlock')}</span>
+            </button>
+          </div>
+        )}
+
         <AACToolbar
           categories={categories}
           activeCategory={activeCategory}
@@ -990,6 +1050,8 @@ export const AACView: React.FC = () => {
           isFolderLatched={isFolderLatched}
           onToggleFolderLatch={() => setIsFolderLatched((prev) => !prev)}
           onToggleAutoReturn={handleToggleAutoReturn}
+          isKioskLocked={isKioskLocked}
+          onToggleKioskLock={() => setIsKioskModalOpen(true)}
           onOpenWordFinder={() => setShowWordFinder(true)}
           onSelectCategory={(catId) => {
             setAacActiveScene(null);
@@ -1280,6 +1342,10 @@ export const AACView: React.FC = () => {
             scannedTargetId={scanning.focusedId}
             bilingualModeEnabled={settings.bilingualModeEnabled}
             bilingualSecondaryLanguage={settings.bilingualSecondaryLanguage || 'es'}
+            dwellMode={dwellMode}
+            dwellDurationMs={dwellDurationMs}
+            dwellRestPauseMs={dwellRestPauseMs}
+            onQuickRecordVoice={(item) => setQuickRecordTarget(item)}
           />
         </>
         )}
@@ -1576,6 +1642,69 @@ export const AACView: React.FC = () => {
       <AACBackupSyncModal
         isOpen={showBackupModal}
         onClose={() => setShowBackupModal(false)}
+      />
+
+      {/* Quick Voice Recording Modal (Option 2) */}
+      {quickRecordTarget && (
+        <AACQuickRecordModal
+          isOpen={!!quickRecordTarget}
+          onClose={() => setQuickRecordTarget(null)}
+          tileId={quickRecordTarget.id}
+          tileLabel={quickRecordTarget.label}
+          tileEmoji={quickRecordTarget.emoji}
+          initialAudioDataUrl={quickRecordTarget.audioDataUrl}
+          initialRecordedBy={quickRecordTarget.audioRecordedBy}
+          onSaveVoice={(audioDataUrl, recordedBy) => {
+            updateAacItem({
+              ...quickRecordTarget,
+              audioDataUrl,
+              audioRecordedBy: audioDataUrl ? recordedBy : undefined,
+              audioRecordedAt: audioDataUrl ? new Date().toISOString() : undefined,
+              isCustom: true,
+            });
+            setQuickRecordTarget(null);
+          }}
+        />
+      )}
+
+      {/* Guided Access / Kiosk Lockdown PIN Modal (Option 3) */}
+      <AACKioskModal
+        isOpen={isKioskModalOpen}
+        onClose={() => setIsKioskModalOpen(false)}
+        isCurrentlyLocked={isKioskLocked}
+        onUnlockSuccess={() => {
+          setIsKioskLocked(false);
+          try {
+            localStorage.setItem(STORAGE_KEYS.AAC_KIOSK_ENABLED, 'false');
+            if (document.fullscreenElement) {
+              document.exitFullscreen?.().catch(() => {});
+            }
+            window.dispatchEvent(new CustomEvent('beeyou_kiosk_lock_change', { detail: { locked: false } }));
+          } catch {}
+        }}
+        onLockConfirm={(pin) => {
+          setIsKioskLocked(true);
+          try {
+            localStorage.setItem(STORAGE_KEYS.AAC_KIOSK_ENABLED, 'true');
+            localStorage.setItem(STORAGE_KEYS.AAC_KIOSK_PIN, pin);
+            if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+              document.documentElement.requestFullscreen().catch(() => {});
+            }
+            window.dispatchEvent(new CustomEvent('beeyou_kiosk_lock_change', { detail: { locked: true } }));
+          } catch {}
+        }}
+        currentPin={(() => {
+          try {
+            return localStorage.getItem(STORAGE_KEYS.AAC_KIOSK_PIN) || settings?.aacKioskPin || '1234';
+          } catch {
+            return '1234';
+          }
+        })()}
+        onUpdatePin={(newPin) => {
+          try {
+            localStorage.setItem(STORAGE_KEYS.AAC_KIOSK_PIN, newPin);
+          } catch {}
+        }}
       />
     </div>
   );

@@ -74,6 +74,8 @@ export interface AACToolbarProps {
   isFolderLatched?: boolean;
   onToggleFolderLatch?: () => void;
   onToggleAutoReturn?: () => void;
+  isKioskLocked?: boolean;
+  onToggleKioskLock?: () => void;
   playChime: typeof playAudioChime;
 }
 
@@ -111,6 +113,8 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
   isFolderLatched,
   onToggleFolderLatch,
   onToggleAutoReturn,
+  isKioskLocked,
+  onToggleKioskLock,
   playChime,
 }) => {
   const isFrogTheme = themeCategory === 'frog' || themeId === 'theme-frog';
@@ -409,24 +413,26 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
           </button>
 
           {/* Add Word Button */}
-          <button
-            type="button"
-            onClick={onAddWord}
-            className="px-3 sm:px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-[#E2A44E] bg-[#FDE293] hover:bg-[#FCD876] text-[#4A2F0F] flex items-center gap-1.5 transition-all cursor-pointer shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.8)] active:scale-95"
-            title="Add a custom word, photo, or recorded caregiver/child voice"
-          >
-            <Plus className="w-4 h-4 sm:w-5 sm:h-5 text-[#8B571A]" />
-            <span className="hidden sm:inline whitespace-nowrap">{t('Add Word')}</span>
-            {!isPremium && (
-              <span className="px-1.5 py-0.5 rounded-md bg-amber-100/90 border border-amber-400 text-amber-950 text-[9px] font-black flex items-center gap-0.5 shrink-0">
-                <Crown className="w-2.5 h-2.5 fill-amber-500 text-amber-600" />
-                <span>{t('Plus')}</span>
-              </span>
-            )}
-          </button>
+          {!isKioskLocked && (
+            <button
+              type="button"
+              onClick={onAddWord}
+              className="px-3 sm:px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-[#E2A44E] bg-[#FDE293] hover:bg-[#FCD876] text-[#4A2F0F] flex items-center gap-1.5 transition-all cursor-pointer shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.8)] active:scale-95"
+              title="Add a custom word, photo, or recorded caregiver/child voice"
+            >
+              <Plus className="w-4 h-4 sm:w-5 sm:h-5 text-[#8B571A]" />
+              <span className="hidden sm:inline whitespace-nowrap">{t('Add Word')}</span>
+              {!isPremium && (
+                <span className="px-1.5 py-0.5 rounded-md bg-amber-100/90 border border-amber-400 text-amber-950 text-[9px] font-black flex items-center gap-0.5 shrink-0">
+                  <Crown className="w-2.5 h-2.5 fill-amber-500 text-amber-600" />
+                  <span>{t('Plus')}</span>
+                </span>
+              )}
+            </button>
+          )}
 
           {/* Add Folder Button */}
-          {onAddFolder && (
+          {!isKioskLocked && onAddFolder && (
             <button
               type="button"
               onClick={onAddFolder}
@@ -445,50 +451,54 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
           )}
 
           {/* Edit Mode Toggle */}
-          <button
-            type="button"
-            onClick={() => {
-              onToggleEditMode();
-              playChime('tap');
-            }}
-            className={`px-3 sm:px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 ${
-              isEditMode
-                ? 'bg-indigo-600 text-white border-indigo-700 shadow-xs ring-2 ring-indigo-400'
-                : 'bg-[#FCF9F2] text-[#6B5E52] border-[#E0D8CB] hover:bg-white'
-            }`}
-            title="Toggle Edit Mode to customize words or set favorites"
-          >
-            <Edit3 className="w-4 h-4 sm:w-5 sm:h-5" />
-            <span className="hidden sm:inline whitespace-nowrap">{isEditMode ? t('Done') : t('Edit')}</span>
-          </button>
+          {!isKioskLocked && (
+            <button
+              type="button"
+              onClick={() => {
+                onToggleEditMode();
+                playChime('tap');
+              }}
+              className={`px-3 sm:px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 ${
+                isEditMode
+                  ? 'bg-indigo-600 text-white border-indigo-700 shadow-xs ring-2 ring-indigo-400'
+                  : 'bg-[#FCF9F2] text-[#6B5E52] border-[#E0D8CB] hover:bg-white'
+              }`}
+              title="Toggle Edit Mode to customize words or set favorites"
+            >
+              <Edit3 className="w-4 h-4 sm:w-5 sm:h-5" />
+              <span className="hidden sm:inline whitespace-nowrap">{isEditMode ? t('Done') : t('Edit')}</span>
+            </button>
+          )}
 
           {/* Mulberry Symbols Picker */}
-          <div className="flex items-center gap-1 shrink-0">
-            <button
-              data-tour="aac-symbols"
-              type="button"
-              onClick={() => {
-                onOpenSymbols();
-                playChime('tap');
-              }}
-              className="px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95"
-              title="Add words from the Mulberry Symbols AAC library (CC BY-SA)"
-            >
-              <Globe className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600 shrink-0" />
-              <span className="whitespace-nowrap">{t('Symbols')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onOpenAttribution();
-                playChime('tap');
-              }}
-              className="p-2.5 rounded-xl sm:rounded-2xl text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 transition-all cursor-pointer min-h-[46px] sm:min-h-[52px] flex items-center justify-center border-2 border-transparent hover:border-indigo-200"
-              title="Mulberry Symbols License & Attribution"
-            >
-              <Info className="w-4 h-4 sm:w-5 sm:h-5" />
-            </button>
-          </div>
+          {!isKioskLocked && (
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                data-tour="aac-symbols"
+                type="button"
+                onClick={() => {
+                  onOpenSymbols();
+                  playChime('tap');
+                }}
+                className="px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95"
+                title="Add words from the Mulberry Symbols AAC library (CC BY-SA)"
+              >
+                <Globe className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600 shrink-0" />
+                <span className="whitespace-nowrap">{t('Symbols')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenAttribution();
+                  playChime('tap');
+                }}
+                className="p-2.5 rounded-xl sm:rounded-2xl text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 transition-all cursor-pointer min-h-[46px] sm:min-h-[52px] flex items-center justify-center border-2 border-transparent hover:border-indigo-200"
+                title="Mulberry Symbols License & Attribution"
+              >
+                <Info className="w-4 h-4 sm:w-5 sm:h-5" />
+              </button>
+            </div>
+          )}
 
           {/* Print Communication Board / PECS Book Button */}
           {onPrintBoard && (
@@ -541,6 +551,32 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
             <HelpCircle className="w-4 h-4 sm:w-5 sm:h-5 text-amber-600 shrink-0" />
             <span className="whitespace-nowrap">{t('AAC Guide')}</span>
           </button>
+
+          {/* Guided Access / Kiosk Mode Lock Button */}
+          {onToggleKioskLock && (
+            <button
+              type="button"
+              onClick={() => {
+                onToggleKioskLock();
+                playChime('tap');
+              }}
+              className={`px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 transition-all cursor-pointer shadow-2xs active:scale-95 flex items-center gap-1.5 ${
+                isKioskLocked
+                  ? 'bg-amber-600 hover:bg-amber-700 text-white border-amber-700 shadow-md ring-2 ring-amber-400'
+                  : 'bg-[#FFFDF7] hover:bg-amber-50 text-slate-700 border-slate-300'
+              }`}
+              title={isKioskLocked ? t('Guided Access Active - Tap to Unlock') : t('Lock AAC Screen in Guided Access Mode')}
+            >
+              {isKioskLocked ? (
+                <Lock className="w-4 h-4 sm:w-5 sm:h-5 text-white shrink-0" />
+              ) : (
+                <Unlock className="w-4 h-4 sm:w-5 sm:h-5 text-slate-600 shrink-0" />
+              )}
+              <span className="whitespace-nowrap">
+                {isKioskLocked ? t('Locked') : t('Guided Access')}
+              </span>
+            </button>
+          )}
 
           {/* Clinical AAC Button Size Selector (Small, Medium, Large) */}
           <div
