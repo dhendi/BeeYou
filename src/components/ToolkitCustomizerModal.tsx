@@ -21,6 +21,7 @@ import {
   MusicSensorySticker,
   DecisionWheelSticker,
   ThermometerSticker,
+  ArtCraftsSticker,
   TurtlePondFidgetBubblesSticker,
   TurtlePottedFernSticker,
   TurtleSandTimerSticker,
@@ -31,6 +32,7 @@ import {
 
 export type ToolCardId =
   | 'fidgets'
+  | 'calm-paint'
   | 'breathing'
   | 'pie-timer'
   | 'grounding'
@@ -45,6 +47,7 @@ export interface ToolCardConfig {
 
 export const DEFAULT_TOOLKIT_CARDS: ToolCardConfig[] = [
   { id: 'fidgets', enabled: true },
+  { id: 'calm-paint', enabled: true },
   { id: 'breathing', enabled: true },
   { id: 'pie-timer', enabled: true },
   { id: 'grounding', enabled: true },
@@ -95,6 +98,13 @@ export const ToolkitCustomizerModal: React.FC<ToolkitCustomizerModalProps> = ({
       badge: 'Fidget & Play',
       category: 'play',
       Sticker: isTurtleTheme ? TurtlePondFidgetBubblesSticker : FidgetBubblesSticker,
+    },
+    'calm-paint': {
+      title: 'Calm Paint & Doodle',
+      desc: 'Sensory fingerpainting, soothing coloring, gentle stamps, and creative doodling.',
+      badge: 'Sensory Art',
+      category: 'play',
+      Sticker: ArtCraftsSticker,
     },
     breathing: {
       title: 'Deep Sensory Breathing',

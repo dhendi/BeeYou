@@ -1028,11 +1028,13 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     showSpoonModal: sensoryTools.showSpoonModal,
     setShowSpoonModal: sensoryTools.setShowSpoonModal,
 
-    // Visual Pie Clock & Fidget
+    // Visual Pie Clock, Fidget & Calm Paint
     showPieTimerModal: sensoryTools.showPieTimerModal,
     setShowPieTimerModal: sensoryTools.setShowPieTimerModal,
     showFidgetModal: sensoryTools.showFidgetModal,
     setShowFidgetModal: sensoryTools.setShowFidgetModal,
+    showCalmPaintModal: sensoryTools.showCalmPaintModal,
+    setShowCalmPaintModal: sensoryTools.setShowCalmPaintModal,
 
     // Persistent Visual & Break Countdown Timers
     activeVisualTimer: visualTimer.activeVisualTimer,

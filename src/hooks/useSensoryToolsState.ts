@@ -305,6 +305,7 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
   // 6. Generic Tool Modal States
   const [showPieTimerModal, setShowPieTimerModal] = useState<boolean>(false);
   const [showFidgetModal, setShowFidgetModal] = useState<boolean>(false);
+  const [showCalmPaintModal, setShowCalmPaintModal] = useState<boolean>(false);
   const [showAccessibilityModal, setShowAccessibilityModal] = useState<boolean>(false);
 
   return {
@@ -345,6 +346,8 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
     setShowPieTimerModal,
     showFidgetModal,
     setShowFidgetModal,
+    showCalmPaintModal,
+    setShowCalmPaintModal,
     showAccessibilityModal,
     setShowAccessibilityModal,
   };

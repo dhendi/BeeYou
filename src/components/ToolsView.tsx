@@ -17,6 +17,7 @@ import {
   TurtleWoodenWheelSticker,
   TurtleBambooThermometerSticker,
   BeeMascotSticker,
+  ArtCraftsSticker,
 } from './icons/JournalStickers';
 import { playChime } from '../utils/audio';
 import { getThemeWidgetStyles } from '../utils/themeWidgetHelper';
@@ -36,6 +37,7 @@ export const ToolsView: React.FC = () => {
     activeTheme,
     userAgeGroup,
     setShowFidgetModal,
+    setShowCalmPaintModal,
     setShowDecisionWheelModal,
     setShowPieTimerModal,
     setShowFivePointModal,
@@ -108,6 +110,25 @@ export const ToolsView: React.FC = () => {
         : 'border-2 border-emerald-300/80 bg-emerald-50/40 hover:bg-emerald-50/80 text-emerald-950',
       Sticker: isTurtleTheme ? TurtlePondFidgetBubblesSticker : FidgetBubblesSticker,
       action: () => setShowFidgetModal(true),
+    },
+    'calm-paint': {
+      id: 'calm-paint',
+      category: 'play',
+      title: 'Calm Paint & Doodle',
+      desc: 'Sensory fingerpainting, soothing coloring, gentle stamps, and creative doodling.',
+      badge: 'Sensory Art',
+      badgeClass: isFrogTheme
+        ? 'bg-lime-100 text-lime-800 border-lime-300'
+        : isTurtleTheme
+        ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+        : 'bg-rose-100 text-rose-800 border-rose-200',
+      color: isFrogTheme
+        ? 'border-2 border-lime-400/90 bg-lime-50/50 hover:bg-lime-50/90 text-lime-950'
+        : isTurtleTheme
+        ? 'border-2 border-emerald-300/80 bg-emerald-50/40 hover:bg-emerald-50/80 text-emerald-950'
+        : 'border-2 border-rose-300/80 bg-rose-50/40 hover:bg-rose-50/80 text-rose-950',
+      Sticker: ArtCraftsSticker,
+      action: () => setShowCalmPaintModal(true),
     },
     breathing: {
       id: 'breathing',

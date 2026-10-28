@@ -60,6 +60,7 @@ const CommunicationPassportModal = lazy(() => import('./CommunicationPassportMod
 const SpoonBudgetModal = lazy(() => import('./SpoonBudgetModal').then(m => ({ default: m.SpoonBudgetModal })));
 const PieTimerModal = lazy(() => import('./PieTimerModal').then(m => ({ default: m.PieTimerModal })));
 const DigitalFidgetModal = lazy(() => import('./DigitalFidgetModal').then(m => ({ default: m.DigitalFidgetModal })));
+const CalmPaintModal = lazy(() => import('./CalmPaintModal').then(m => ({ default: m.CalmPaintModal })));
 const AacKeyboardModal = lazy(() => import('./AacKeyboardModal').then(m => ({ default: m.AacKeyboardModal })));
 const AccessibilityPreferencesModal = lazy(() => import('./AccessibilityPreferencesModal').then(m => ({ default: m.AccessibilityPreferencesModal })));
 const DashboardCustomizerModal = lazy(() => import('./DashboardCustomizerModal').then(m => ({ default: m.DashboardCustomizerModal })));
@@ -108,6 +109,7 @@ const ChildAppContent: React.FC = () => {
     showSpoonModal,
     showPieTimerModal,
     showFidgetModal,
+    showCalmPaintModal,
     showAacKeyboardModal,
     showAccessibilityModal,
     showDashboardCustomizer,
@@ -479,6 +481,9 @@ const ChildAppContent: React.FC = () => {
 
         {/* Digital Sensory Fidget Toys Modal */}
         {showFidgetModal && <DigitalFidgetModal />}
+
+        {/* Calm Paint & Doodle Sensory Canvas Modal */}
+        {showCalmPaintModal && <CalmPaintModal />}
 
         {/* Dyslexia-Friendly AAC Keyboard Modal */}
         {showAacKeyboardModal && <AacKeyboardModal />}
