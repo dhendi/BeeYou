@@ -76,6 +76,12 @@ export function formatForNaturalSpeech(text: string): string {
   // Detect if multi-word: has spaces, or for CJK has 4+ characters or particles
   const isMultiWord = cleaned.includes(' ') || (isCJK && cleaned.length >= 4);
 
+  // For isolated single-character pronoun "I" (or "I / Me" normalized), format to phonetic "eye"
+  // so browser TTS engines (especially Apple WebKit / iOS Safari AVFoundation) do not announce "capital I".
+  if (!isMultiWord && (cleaned === 'I' || cleaned === 'i')) {
+    cleaned = 'eye';
+  }
+
   // Add final cadence mark:
   // - Multi-word phrases or sentences get terminal punctuation (., ?, !, 。, ？, ！) for natural human sentence cadence
   // - Single isolated AAC word tiles remain open without a trailing period to prevent unnatural falling pitch drops

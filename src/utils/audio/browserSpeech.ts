@@ -49,6 +49,18 @@ export function stopBrowserSpeech(): void {
  * On-Device Web Speech API Engine with Priority for Non-Robotic Fluid Voices
  * Fully calibrated and hardened for Android Chrome, iOS Safari, and Desktop.
  */
+function normalizeTextForUtterance(text: string): string {
+  const trimmed = text.trim();
+  if (trimmed === 'I' || trimmed === 'i' || /^i[.?!]?$/i.test(trimmed)) {
+    return 'eye';
+  }
+  // Prevent iOS Safari AVFoundation from announcing metadata like "capital A", "capital B", etc.
+  if (/^[A-Z]$/.test(trimmed)) {
+    return trimmed.toLowerCase();
+  }
+  return text;
+}
+
 export function speakWithBrowserSpeechSynthesis(
   formattedText: string,
   options?: {
@@ -105,7 +117,8 @@ export function speakWithBrowserSpeechSynthesis(
       } catch {}
 
       // 2. Create and retain utterance to prevent GC bug
-      const utterance = new SpeechSynthesisUtterance(formattedText);
+      const textToSpeak = normalizeTextForUtterance(formattedText);
+      const utterance = new SpeechSynthesisUtterance(textToSpeak);
       activeUtterance = utterance;
       activeUtterancesSet.add(utterance);
 
@@ -212,7 +225,7 @@ export function speakWithBrowserSpeechSynthesis(
         // retry once cleanly after a brief tick
         if ((errorType === 'interrupted' || errorType === 'canceled') && !finished) {
           try {
-            const retryUtterance = new SpeechSynthesisUtterance(formattedText);
+            const retryUtterance = new SpeechSynthesisUtterance(textToSpeak);
             retryUtterance.lang = utterance.lang;
             retryUtterance.pitch = utterance.pitch;
             retryUtterance.rate = utterance.rate;
