@@ -360,9 +360,9 @@ export const AACView: React.FC = () => {
 
     if (settings.colorCodingEnabled === false || mode === 'neutral_monochrome') {
       if (colorType === 'emergency') {
-        return 'bg-rose-50 hover:bg-rose-100 text-rose-950 border border-rose-300 ring-rose-400 font-bold';
+        return 'bg-rose-50 hover:bg-rose-100 text-rose-950 border-2 border-rose-300 ring-rose-400 font-bold';
       }
-      return 'bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 ring-slate-300';
+      return 'bg-white hover:bg-stone-50 text-stone-900 border-2 border-stone-200 ring-stone-300 font-semibold';
     }
 
     if (mode === 'theme') {
@@ -657,9 +657,10 @@ export const AACView: React.FC = () => {
       return {
         tilePadding: 'p-1 sm:p-1.5',
         folderPadding: 'p-1 sm:p-1.5',
-        folderBadge: 'top-1 right-1 text-[7px] sm:text-[7.5px] px-1 py-0.2 rounded gap-0.5',
+        folderBadge: 'top-0.5 right-0.5 text-[7px] sm:text-[7.5px] px-1 py-0.2 rounded gap-0.5',
         folderBadgeIcon: 'w-2 h-2',
-        folderSymbolArea: 'pt-3 sm:pt-3.5 pb-0.5 px-0.5',
+        folderSymbolArea: 'pt-2.5 sm:pt-3 pb-0.5 px-0.5',
+        symbolArea: 'pt-2 sm:pt-2.5 pb-0.5 px-0.5',
         labelFont: 'text-[8.5px] sm:text-[9.5px] md:text-[10px]',
         folderFont: 'text-[8.5px] sm:text-[9.5px]',
         categoryTag: 'text-[6.5px] px-0.5 py-0.2',
@@ -673,6 +674,7 @@ export const AACView: React.FC = () => {
           folderBadge: 'top-1 right-1 text-[7.5px] sm:text-[8px] px-1 py-0.5 rounded gap-0.5',
           folderBadgeIcon: 'w-2 h-2',
           folderSymbolArea: 'pt-3.5 sm:pt-4 pb-0.5 px-0.5',
+          symbolArea: 'pt-2.5 sm:pt-3 pb-0.5 px-0.5',
           labelFont: 'text-[9px] sm:text-[10px] md:text-[11px]',
           folderFont: 'text-[9px] sm:text-[10px]',
           categoryTag: 'text-[7px] px-1 py-0.2',
@@ -684,6 +686,7 @@ export const AACView: React.FC = () => {
           folderBadge: 'top-2 right-2 text-[10px] sm:text-xs px-2 py-0.5 rounded-md gap-1',
           folderBadgeIcon: 'w-3 h-3',
           folderSymbolArea: 'pt-5 sm:pt-6 pb-1 px-1',
+          symbolArea: 'pt-4 sm:pt-5 pb-1 px-1',
           labelFont: 'text-sm sm:text-base md:text-lg lg:text-xl font-black',
           folderFont: 'text-xs sm:text-base md:text-lg font-black',
           categoryTag: 'text-[9px] sm:text-[10px] md:text-xs px-2 py-0.5 font-black',
@@ -696,6 +699,7 @@ export const AACView: React.FC = () => {
           folderBadge: 'top-1.5 right-1.5 text-[8.5px] sm:text-[9px] px-1.5 py-0.5 rounded-md gap-0.5',
           folderBadgeIcon: 'w-2.5 h-2.5',
           folderSymbolArea: 'pt-4 sm:pt-4.5 pb-0.5 px-1',
+          symbolArea: 'pt-3 sm:pt-3.5 pb-0.5 px-1',
           labelFont: 'text-[10px] sm:text-xs',
           folderFont: 'text-[11px] sm:text-xs',
           categoryTag: 'text-[8px] px-1.5 py-0.5',

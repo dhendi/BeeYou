@@ -13,7 +13,7 @@ export interface AccessibleTileProps extends React.ButtonHTMLAttributes<HTMLButt
   icon?: React.ReactNode;
   badge?: React.ReactNode;
   active?: boolean;
-  minTouchTarget?: 'standard' | 'tablet';
+  minTouchTarget?: 'standard' | 'tablet' | 'compact';
   ariaLabel?: string;
 }
 
@@ -60,10 +60,12 @@ export const AccessibleTile = React.forwardRef<HTMLButtonElement, AccessibleTile
       }
     }
 
-    // 2. Minimum touch targets (48x48px on standard, 56x56px on tablet)
+    // 2. Minimum touch targets (48x48px on standard, 56x56px on tablet, 36x36px on compact/pro matrix)
     const touchTargetClass =
       minTouchTarget === 'tablet'
         ? 'min-w-[48px] min-h-[48px] sm:min-w-[56px] sm:min-h-[56px]'
+        : minTouchTarget === 'compact'
+        ? 'min-w-[36px] min-h-[36px]'
         : 'min-w-[48px] min-h-[48px]';
 
     const scrollGuard = useTouchScrollGuard(onClick);

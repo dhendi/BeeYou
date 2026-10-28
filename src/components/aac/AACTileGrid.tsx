@@ -183,7 +183,9 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                 onSelectCategory(folder.category);
                 playChime('tap');
               }}
-              className={`w-full h-full flex flex-col items-center ${buttonSizeStyles.folderPadding} rounded-2xl border-2 shadow-[0_4px_10px_rgba(0,0,0,0.05),inset_0_1.5px_0.5px_rgba(255,255,255,0.9)] transition-all active:scale-92 cursor-pointer relative overflow-hidden touch-manipulation ${
+              className={`w-full h-full flex flex-col items-center ${buttonSizeStyles.folderPadding} ${
+                gridStage >= 4 ? 'rounded-xl border-2' : 'rounded-2xl border-2'
+              } shadow-[0_4px_10px_rgba(0,0,0,0.05),inset_0_1.5px_0.5px_rgba(255,255,255,0.9)] transition-all active:scale-92 cursor-pointer relative overflow-hidden touch-manipulation ${
                 isGuidedFolder ? 'ring-4 ring-amber-500 ring-offset-2 ring-offset-white shadow-2xl scale-[1.05] animate-pulse' : ''
               } ${
                 isFrogTheme
@@ -198,12 +200,16 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                   ? 'bg-zinc-100 hover:bg-white border-zinc-300 text-zinc-950 shadow-[0_4px_10px_rgba(0,0,0,0.08)]'
                   : isOceanTheme
                   ? 'bg-cyan-50/80 hover:bg-cyan-50 border-cyan-300 text-cyan-950 shadow-[0_4px_10px_rgba(8,145,178,0.08)]'
+                  : isTrainTheme
+                  ? 'bg-sky-50/80 hover:bg-sky-50 border-sky-300 text-sky-950 shadow-[0_4px_10px_rgba(14,165,233,0.08)]'
+                  : isSpaceTheme
+                  ? 'bg-purple-50/80 hover:bg-purple-50 border-purple-300 text-purple-950 shadow-[0_4px_10px_rgba(147,51,234,0.08)]'
                   : 'bg-[#FCF9F2] hover:bg-white border-[#D8CEBA] text-[#2D241E]'
               }`}
             >
             {/* Word Finder Guided Beacon for Folder */}
             {isGuidedFolder && (
-              <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-amber-600 text-white font-black text-[8px] uppercase tracking-wider shadow-sm z-30 pointer-events-none animate-bounce">
+              <span className={`absolute ${gridStage >= 4 ? 'top-0.5 left-0.5 px-1 py-0.2 text-[7px]' : 'top-1 left-1 px-1.5 py-0.5 text-[8px]'} rounded-md bg-amber-600 text-white font-black uppercase tracking-wider shadow-sm z-30 pointer-events-none animate-bounce`}>
                 {guidedStepLabel || 'STEP 1'}
               </span>
             )}
@@ -251,6 +257,10 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                   ? 'bg-zinc-900 text-white'
                   : isOceanTheme
                   ? 'bg-cyan-800 text-white'
+                  : isTrainTheme
+                  ? 'bg-sky-800 text-white'
+                  : isSpaceTheme
+                  ? 'bg-purple-800 text-white'
                   : 'bg-[#4A3E34] text-white'
               } font-black flex items-center shadow-2xs pointer-events-none`}>
                 <Folder className={`${buttonSizeStyles.folderBadgeIcon} fill-white shrink-0`} />
@@ -278,6 +288,16 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                   ? 'text-green-950'
                   : isTurtleTheme
                   ? 'text-emerald-950'
+                  : isFairytaleTheme
+                  ? 'text-pink-950'
+                  : isRacingTheme
+                  ? 'text-zinc-950'
+                  : isOceanTheme
+                  ? 'text-cyan-950'
+                  : isTrainTheme
+                  ? 'text-sky-950'
+                  : isSpaceTheme
+                  ? 'text-purple-950'
                   : 'text-[#2D241E]'
               } drop-shadow-xs w-full mt-1 break-words line-clamp-2 overflow-hidden px-0.5 ${buttonSizeStyles.folderFont}`}>
                 {t(folder.label)}
@@ -344,14 +364,15 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
           >
             <AccessibleTile
               variant="aac"
+              minTouchTarget={gridStage >= 4 ? 'compact' : 'standard'}
               label={t(item.label)}
               speechText={item.speechText ? t(item.speechText) : undefined}
               category={getGrammaticalCategoryLabel(item.colorType)}
               onClick={() => onTileClick(item)}
               className={`w-full h-full flex flex-col items-center ${buttonSizeStyles.tilePadding} ${
-                aacStyling?.tileBorderRadius || 'rounded-2xl'
-              } ${
-                aacStyling?.tileBorderWidth || 'border-2'
+                gridStage >= 4
+                  ? 'rounded-xl border-2'
+                  : `${aacStyling?.tileBorderRadius || 'rounded-2xl'} ${aacStyling?.tileBorderWidth || 'border-2'}`
               } ${
                 isGuidedItem
                   ? 'ring-4 ring-emerald-500 ring-offset-2 ring-offset-white shadow-2xl scale-[1.06] font-black animate-pulse'
@@ -365,7 +386,7 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
               {/* Word Finder Guided Target Beacon */}
               {isGuidedItem && (
                 <span
-                  className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-emerald-600 text-white font-black text-[8px] uppercase tracking-wider shadow-sm z-30 pointer-events-none animate-bounce"
+                  className={`absolute ${gridStage >= 4 ? 'top-0.5 left-0.5 px-1 py-0.2 text-[7px]' : 'top-1 left-1 px-1.5 py-0.5 text-[8px]'} rounded-md bg-emerald-600 text-white font-black uppercase tracking-wider shadow-sm z-30 pointer-events-none animate-bounce`}
                   title="Word Finder Target"
                 >
                   {guidedStepLabel || 'HERE!'}
@@ -374,16 +395,16 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
               {/* Dynamic Conjugation Morph Badge (Subject-Verb Agreement) */}
               {isMorphed && morphBadge && (
                 <span
-                  className={`absolute top-1 ${item.isFavorite ? 'right-7' : 'right-1'} px-1.5 py-0.5 rounded-md bg-purple-600 text-white font-black text-[8px] uppercase tracking-wider shadow-sm z-30 pointer-events-none animate-in fade-in`}
+                  className={`absolute ${gridStage >= 4 ? 'top-0.5' : 'top-1'} ${item.isFavorite ? (gridStage >= 4 ? 'right-5 sm:right-6' : 'right-7') : (gridStage >= 4 ? 'right-0.5' : 'right-1')} ${gridStage >= 4 ? 'px-1 py-0.2 text-[7px]' : 'px-1.5 py-0.5 text-[8px]'} rounded-md bg-purple-600 text-white font-black uppercase tracking-wider shadow-sm z-30 pointer-events-none animate-in fade-in`}
                   title={`Grammatically agreed to "${item.label}"`}
                 >
                   {morphBadge}
                 </span>
               )}
               {/* SmartFlow Prediction Next-Word Beacon Badge */}
-              {isPredictedNextWord && (
+              {isPredictedNextWord && !isGuidedItem && (
                 <span
-                  className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-indigo-600 text-white font-black text-[8px] uppercase tracking-wider shadow-sm z-30 pointer-events-none animate-pulse"
+                  className={`absolute ${gridStage >= 4 ? 'top-0.5 left-0.5 px-1 py-0.2 text-[7px]' : 'top-1 left-1 px-1.5 py-0.5 text-[8px]'} rounded-md bg-indigo-600 text-white font-black uppercase tracking-wider shadow-sm z-30 pointer-events-none animate-pulse`}
                   title="SmartFlow Next Word"
                 >
                   NEXT
@@ -437,10 +458,10 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                   onOpenInflections(rawItem, inflections);
                   playChime('tap');
                 }}
-                className={`absolute ${isPredictedNextWord ? 'top-6' : 'top-1'} left-1 z-20 p-1 rounded-md bg-white/90 hover:bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs text-[9px] font-black flex items-center gap-0.5 cursor-pointer opacity-70 group-hover:opacity-100 transition-opacity`}
+                className={`absolute ${isPredictedNextWord && !isGuidedItem ? (gridStage >= 4 ? 'top-4 sm:top-5' : 'top-6') : (gridStage >= 4 ? 'top-0.5' : 'top-1')} ${gridStage >= 4 ? 'left-0.5 p-0.5 text-[7px]' : 'left-1 p-1 text-[9px]'} z-20 rounded-md bg-white/90 hover:bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs font-black flex items-center gap-0.5 cursor-pointer opacity-70 group-hover:opacity-100 transition-opacity`}
                 title="Grammar forms (+ed, -ing, plurals)"
               >
-                <Lightbulb className="w-2.5 h-2.5 text-amber-600" />
+                <Lightbulb className={`${gridStage >= 4 ? 'w-2 h-2' : 'w-2.5 h-2.5'} text-amber-600`} />
               </button>
             )}
 
@@ -452,14 +473,14 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                   e.stopPropagation();
                   onToggleFavorite(item.id);
                 }}
-                className={`absolute top-1 right-1 z-20 p-1.5 rounded-full backdrop-blur-md transition-all cursor-pointer shadow-xs ${
+                className={`absolute ${gridStage >= 4 ? 'top-0.5 right-0.5 p-1' : 'top-1 right-1 p-1.5'} z-20 rounded-full backdrop-blur-md transition-all cursor-pointer shadow-xs ${
                   item.isFavorite
                     ? 'bg-rose-500 text-white scale-100 hover:scale-110'
                     : 'opacity-0 group-hover:opacity-100 bg-white/80 text-slate-400 hover:text-rose-500'
                 }`}
                 title={item.isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}
               >
-                <Heart className={`w-3 h-3 ${item.isFavorite ? 'fill-white text-white' : ''}`} />
+                <Heart className={`${gridStage >= 4 ? 'w-2.5 h-2.5' : 'w-3 h-3'} ${item.isFavorite ? 'fill-white text-white' : ''}`} />
               </button>
             )}
 
@@ -496,7 +517,7 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
             {/* Recorded Voice Badge */}
             {item.audioDataUrl && (
               <div
-                className="absolute bottom-1 right-1 z-20 px-1.5 py-0.5 rounded-full bg-purple-600/90 text-white text-[8px] font-black flex items-center gap-0.5 shadow-2xs pointer-events-none"
+                className={`absolute ${gridStage >= 4 ? 'bottom-0.5 right-0.5 px-1 py-0.2 text-[7px]' : 'bottom-1 right-1 px-1.5 py-0.5 text-[8px]'} z-20 rounded-full bg-purple-600/90 text-white font-black flex items-center gap-0.5 shadow-2xs pointer-events-none`}
                 title={`Recorded voice: ${item.audioRecordedBy || 'Voice'}`}
               >
                 <Mic className="w-2 h-2" />
