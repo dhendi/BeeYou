@@ -28,7 +28,7 @@ import {
 import { RoutineStickerIcon } from './icons/JournalStickers';
 import { resolveAacImageUrl } from '../services/symbolService';
 import { Routine, VisualScheduleStep } from '../types';
-import { computeAacCommunicationMetrics } from '../utils/aacAnalytics';
+import { computeAacCommunicationMetrics, computeAacIepGoals } from '../utils/aacAnalytics';
 
 export const PrintScheduleModal: React.FC = () => {
   const {
@@ -1159,6 +1159,7 @@ export const PrintScheduleModal: React.FC = () => {
               'Speech-Language Pathology & AAC Progress Review';
 
             const aacReportMetrics = computeAacCommunicationMetrics(favoriteSentences || []);
+            const aacReportGoals = computeAacIepGoals(aacReportMetrics);
 
             return (
               <div className="space-y-6">
@@ -1382,6 +1383,38 @@ export const PrintScheduleModal: React.FC = () => {
                       </span>
                     </div>
                   )}
+
+                  {/* IEP Goals Benchmarks Summary */}
+                  <div className="pt-2 border-t border-stone-100">
+                    <div className="text-[11px] font-black uppercase text-stone-600 tracking-wider mb-1.5 flex items-center justify-between">
+                      <span>{t('Speech-Language IEP Annual Goal Criteria & Mastery')}:</span>
+                      <span className="text-[9.5px] font-bold text-stone-400">{t('IDEA Part B Clinical Format')}</span>
+                    </div>
+                    <div className="space-y-1.5">
+                      {aacReportGoals.map((goal) => (
+                        <div key={goal.id} className="p-2 rounded-lg bg-stone-50 border border-stone-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                          <div className="min-w-0 flex-1">
+                            <span className="font-bold text-stone-900">{t(goal.title)}: </span>
+                            <span className="text-stone-600">{t(goal.clinicalObjective)}</span>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
+                            <span className="font-bold text-stone-700">
+                              {goal.currentValue} / {goal.targetValue} {goal.unit}
+                            </span>
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider ${
+                              goal.status === 'mastered'
+                                ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                                : goal.status === 'emerging'
+                                ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                                : 'bg-stone-200 text-stone-700 border border-stone-300'
+                            }`}>
+                              {goal.status === 'mastered' ? t('Mastered') : goal.status === 'emerging' ? t('Emerging') : t('Developing')}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </div>
 
                 {/* Section 6: Clinician & Therapist Signature Area */}
