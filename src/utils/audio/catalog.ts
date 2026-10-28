@@ -337,6 +337,46 @@ export const SOUNDSCAPES_CATALOG: SoundscapeItem[] = [
     category: 'nature',
     tags: ['Greenhouse', 'Fern Misting', 'Humidity Room', 'Premium'],
   },
+  {
+    id: 'acoustic_guitar',
+    name: 'Acoustic Guitar',
+    description: 'Warm nylon fingerstyle arpeggios and gentle ambient chords for serene somatic grounding.',
+    isPremium: false,
+    category: 'ambient',
+    tags: ['Acoustic Guitar', 'Fingerstyle', 'Calm', 'Free'],
+  },
+  {
+    id: 'felt_piano',
+    name: 'Felt Piano',
+    description: 'Soft, muted upright felt piano chords with peaceful room acoustics and lullaby warmth.',
+    isPremium: false,
+    category: 'ambient',
+    tags: ['Felt Piano', 'Lullaby', 'Meditative', 'Free'],
+  },
+  {
+    id: 'calm_strings',
+    name: 'Warm Cello & Strings',
+    description: 'Deep, resonant cello harmonics and warm orchestral strings to soothe nervous system flutter.',
+    isPremium: true,
+    category: 'ambient',
+    tags: ['Cello', 'Warm Strings', 'Grounding', 'Premium'],
+  },
+  {
+    id: 'bamboo_fountain',
+    name: 'Bamboo Water Fountain',
+    description: 'Tranquil garden basin water trickles and rhythmic stone droplets for gentle acoustic masking.',
+    isPremium: false,
+    category: 'nature',
+    tags: ['Bamboo Fountain', 'Garden Water', 'Fresh', 'Free'],
+  },
+  {
+    id: 'aspen_breeze',
+    name: 'Aspen & Pine Breeze',
+    description: 'Whispering mountain breeze sweeping through forest aspen leaves and pine needles.',
+    isPremium: true,
+    category: 'nature',
+    tags: ['Forest Breeze', 'Aspen Trees', 'Peaceful', 'Premium'],
+  },
 ];
 
 // Audio file mappings for authentic, high-quality ambient recordings (100% offline & seamless looping)
@@ -377,4 +417,9 @@ export const SOUNDSCAPE_AUDIO_FILES: Record<string, string> = {
   attic_tin_roof: '/sounds/rain_roof.mp3',
   night_train_sleeper: '/sounds/train_tracks.mp3',
   greenhouse_misting: '/sounds/rain.mp3',
+  acoustic_guitar: '/sounds/acoustic_guitar.mp3',
+  felt_piano: '/sounds/felt_piano.mp3',
+  calm_strings: '/sounds/calm_strings.mp3',
+  bamboo_fountain: '/sounds/bamboo_fountain.mp3',
+  aspen_breeze: '/sounds/aspen_breeze.mp3',
 };

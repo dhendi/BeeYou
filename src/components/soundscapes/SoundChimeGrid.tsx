@@ -38,7 +38,10 @@ import {
   Sprout,
   Umbrella,
   Crown,
-  SlidersHorizontal
+  SlidersHorizontal,
+  Guitar,
+  Piano,
+  Music
 } from 'lucide-react';
 import { 
   playSoundscape, 
@@ -577,6 +580,89 @@ export const SOUND_HONEYCOMB_CATALOG: HoneycombSoundDef[] = [
           fillOpacity={0.2}
         />
         <Droplets className="absolute -top-1 -right-1 w-3.5 h-3.5 text-teal-500 opacity-90" />
+      </div>
+    ),
+  },
+  {
+    id: 'acoustic_guitar',
+    name: 'Acoustic Guitar',
+    category: 'ambiance',
+    type: 'wood',
+    icon: (active) => (
+      <Guitar
+        className="w-7 h-7 sm:w-8 sm:h-8"
+        strokeWidth={2}
+        fill={active ? 'currentColor' : 'none'}
+        fillOpacity={0.25}
+      />
+    ),
+  },
+  {
+    id: 'felt_piano',
+    name: 'Felt Piano',
+    category: 'ambiance',
+    type: 'wood',
+    icon: (active) => (
+      <Piano
+        className="w-7 h-7 sm:w-8 sm:h-8"
+        strokeWidth={2}
+        fill={active ? 'currentColor' : 'none'}
+        fillOpacity={0.25}
+      />
+    ),
+  },
+  {
+    id: 'calm_strings',
+    name: 'Warm Strings',
+    category: 'ambiance',
+    type: 'wood',
+    icon: (active) => (
+      <div className="relative flex items-center justify-center">
+        <Music
+          className="w-7 h-7 sm:w-8 sm:h-8"
+          strokeWidth={2}
+          fill={active ? 'currentColor' : 'none'}
+          fillOpacity={0.25}
+        />
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="absolute -top-1 -right-1 w-3.5 h-3.5 opacity-80 pointer-events-none">
+          <path d="M15 6a5 5 0 0 1 0 10" />
+        </svg>
+      </div>
+    ),
+  },
+  {
+    id: 'bamboo_fountain',
+    name: 'Bamboo Fountain',
+    category: 'ambiance',
+    type: 'wood',
+    icon: (active) => (
+      <div className="relative flex items-center justify-center">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-7 h-7 sm:w-8 sm:h-8">
+          <path d="M4 14l8-4v4l-8 4v-4z" fill={active ? 'currentColor' : 'none'} fillOpacity={0.2} />
+          <path d="M12 10l8-4v4l-8 4v-4z" />
+          <path d="M4 18v3" />
+          <path d="M12 14v7" />
+          <circle cx="18" cy="15" r="1" fill="currentColor" />
+          <circle cx="16" cy="18" r="1.2" fill="currentColor" />
+          <circle cx="19" cy="21" r="1.5" fill="currentColor" />
+        </svg>
+      </div>
+    ),
+  },
+  {
+    id: 'aspen_breeze',
+    name: 'Aspen Breeze',
+    category: 'ambiance',
+    type: 'wood',
+    icon: (active) => (
+      <div className="relative flex items-center justify-center">
+        <Trees
+          className="w-7 h-7 sm:w-8 sm:h-8 text-emerald-600"
+          strokeWidth={2}
+          fill={active ? 'currentColor' : 'none'}
+          fillOpacity={0.25}
+        />
+        <Wind className="absolute -top-1 -right-1 w-3.5 h-3.5 text-sky-500 opacity-90" />
       </div>
     ),
   },

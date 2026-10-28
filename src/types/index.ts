@@ -1043,7 +1043,12 @@ export type SoundscapeId =
   | 'appliance_hum'
   | 'attic_tin_roof'
   | 'night_train_sleeper'
-  | 'greenhouse_misting';
+  | 'greenhouse_misting'
+  | 'acoustic_guitar'
+  | 'felt_piano'
+  | 'calm_strings'
+  | 'bamboo_fountain'
+  | 'aspen_breeze';
 
 export interface SoundscapeItem {
   id: SoundscapeId;

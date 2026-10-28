@@ -14,11 +14,16 @@ All sound recordings in this directory are vetted and cleared for **unrestricted
   - `crickets.mp3` (Twilight crickets)
   - `white_noise.mp3` (Acoustic white noise)
   - `brown_noise.mp3` (Deep brown noise)
+  - `acoustic_guitar.mp3` (Calming nylon fingerstyle acoustic guitar arpeggios - CC0 1.0 Universal)
+  - `felt_piano.mp3` (Soft ambient meditative felt piano chords - CC0 1.0 Universal)
+  - `calm_strings.mp3` (Warm emotional strings, cello, and gentle acoustic swell - CC0 1.0 Universal)
+  - `bamboo_fountain.mp3` (Tranquil garden basin water trickle and stone droplets - CC0 1.0 Universal)
 
 ### 2. Pixabay Content License
 - **License**: [Pixabay Content License](https://pixabay.com/service/license-summary/)
 - **Rights**: Free for commercial and non-commercial use across web applications, mobile apps, and digital products. No attribution required.
 - **Tracks**:
+  - `aspen_breeze.mp3` (Soft whisper of wind through mountain aspen leaves and quiet forest pines)
   - `thunderstorm.mp3` (Deep rolling thunder rumbles and heavy downpour)
   - `rain_roof.mp3` (Tactile raindrops pattering against glass and roof)
   - `rain.mp3` (Steady summer rainfall)
