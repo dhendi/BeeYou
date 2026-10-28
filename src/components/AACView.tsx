@@ -16,6 +16,7 @@ import {
   SmartFlowPredictor,
 } from './aac';
 import { getSmartFlowPredictions } from '../utils/smartFlowPredictor';
+import { getSmartFlowGrammarContext, SmartFlowGrammarState } from '../utils/smartFlowGrammar';
 const AACSymbolPickerModal = React.lazy(() => import('./AACSymbolPickerModal').then((m) => ({ default: m.AACSymbolPickerModal })));
 const AACWordEditorModal = React.lazy(() => import('./AACWordEditorModal').then((m) => ({ default: m.AACWordEditorModal })));
 const AACGuideModal = React.lazy(() => import('./AACGuideModal').then((m) => ({ default: m.AACGuideModal })));
@@ -175,6 +176,23 @@ export const AACView: React.FC = () => {
     }
   }, [settings?.smartFlowAutoReturn]);
 
+  // SmartFlow Dynamic Verb Conjugation (Phase 3: Live Subject-Verb Agreement)
+  const [isSmartFlowConjugation, setIsSmartFlowConjugation] = useState<boolean>(() => {
+    if (settings?.smartFlowDynamicConjugation !== undefined) return settings.smartFlowDynamicConjugation;
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.SMARTFLOW_DYNAMIC_CONJUGATION);
+      return saved !== null ? saved === 'true' : true;
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    if (settings?.smartFlowDynamicConjugation !== undefined) {
+      setIsSmartFlowConjugation(settings.smartFlowDynamicConjugation);
+    }
+  }, [settings?.smartFlowDynamicConjugation]);
+
   const handleSetButtonSize = (size: AACButtonSize) => {
     setButtonSize(size);
     try {
@@ -197,16 +215,21 @@ export const AACView: React.FC = () => {
     const handleSmartFlowAutoReturnChange = (e: any) => {
       if (e?.detail?.enabled !== undefined) setIsSmartFlowAutoReturn(e.detail.enabled);
     };
+    const handleSmartFlowConjugationChange = (e: any) => {
+      if (e?.detail?.enabled !== undefined) setIsSmartFlowConjugation(e.detail.enabled);
+    };
 
     window.addEventListener('beeyou_grid_stage_change', handleStageChange);
     window.addEventListener('beeyou_dwell_mode_change', handleDwellChange);
     window.addEventListener('beeyou_aac_button_size_change', handleButtonSizeChange);
     window.addEventListener('beeyou_smartflow_autoreturn_change', handleSmartFlowAutoReturnChange);
+    window.addEventListener('beeyou_smartflow_conjugation_change', handleSmartFlowConjugationChange);
     return () => {
       window.removeEventListener('beeyou_grid_stage_change', handleStageChange);
       window.removeEventListener('beeyou_dwell_mode_change', handleDwellChange);
       window.removeEventListener('beeyou_aac_button_size_change', handleButtonSizeChange);
       window.removeEventListener('beeyou_smartflow_autoreturn_change', handleSmartFlowAutoReturnChange);
+      window.removeEventListener('beeyou_smartflow_conjugation_change', handleSmartFlowConjugationChange);
     };
   }, []);
 
@@ -407,6 +430,10 @@ export const AACView: React.FC = () => {
     }
     return set;
   }, [smartFlowPredictions]);
+
+  const smartFlowGrammarContext = React.useMemo(() => {
+    return getSmartFlowGrammarContext(sentence);
+  }, [sentence]);
 
   const handleToggleSmartFlowVisible = () => {
     setIsSmartFlowVisible((prev) => {
@@ -1023,6 +1050,8 @@ export const AACView: React.FC = () => {
             smartFlowPredictedLabels={smartFlowPredictedLabelSet}
             isSmartFlowHighlightEnabled={isSmartFlowVisible}
             isSmartFlowSpotlightEnabled={isSmartFlowSpotlight}
+            grammarTargetForm={smartFlowGrammarContext.state}
+            isSmartFlowConjugationEnabled={isSmartFlowConjugation}
           />
         </>
         )}

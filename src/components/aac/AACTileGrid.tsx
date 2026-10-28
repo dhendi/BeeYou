@@ -5,6 +5,7 @@ import { GridStage, AACButtonSize } from '../../types/aac';
 import { AccessibleTile } from '../common/AccessibleTile';
 import { resolveAacImageUrl, getMulberrySymbolUrl } from '../../services/symbolService';
 import { getWordInflections, WordInflection } from '../../utils/aacInflections';
+import { getMorphedVerbItem, SmartFlowGrammarState } from '../../utils/smartFlowGrammar';
 import { getGrammaticalCategoryLabel } from '../../utils/aacHelpers';
 import { playChime } from '../../utils/audio';
 import { t } from '../../services/translator';
@@ -60,6 +61,8 @@ export interface AACTileGridProps {
   smartFlowPredictedLabels?: Set<string>;
   isSmartFlowHighlightEnabled?: boolean;
   isSmartFlowSpotlightEnabled?: boolean;
+  grammarTargetForm?: SmartFlowGrammarState;
+  isSmartFlowConjugationEnabled?: boolean;
 }
 
 export const AACTileGrid: React.FC<AACTileGridProps> = ({
@@ -93,6 +96,8 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
   smartFlowPredictedLabels,
   isSmartFlowHighlightEnabled = true,
   isSmartFlowSpotlightEnabled = true,
+  grammarTargetForm = 'base',
+  isSmartFlowConjugationEnabled = true,
 }) => {
   const isTurtleTheme = themeCategory === 'turtle' || themeId === 'theme-turtle';
   const isDinoTheme = themeCategory === 'dinosaur' || themeId === 'theme-dino';
@@ -260,13 +265,21 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
       })}
 
       {/* MAIN VOCABULARY TILES */}
-      {displayedItems.map((item) => {
+      {displayedItems.map((rawItem) => {
+        const { morphedItem, isMorphed, morphBadge } = (isSmartFlowConjugationEnabled && grammarTargetForm && grammarTargetForm !== 'base')
+          ? getMorphedVerbItem(rawItem, grammarTargetForm)
+          : { morphedItem: rawItem, isMorphed: false, morphBadge: null };
+
+        const item = morphedItem;
         const isMasked = maskedItemIds.includes(item.id);
-        const inflections = getWordInflections(item.label, item.colorType);
+        const inflections = getWordInflections(rawItem.label, rawItem.colorType);
         const hasInflections = inflections.length > 1;
         const hasThemedArt = themeCategory && themeCategory !== 'classic' && (aacButtonColorMode || 'fitzgerald') !== 'high_contrast_white';
         const hasPredictionsActive = Boolean(smartFlowPredictedLabels && smartFlowPredictedLabels.size > 0);
-        const isPredictedNextWord = !isEditMode && !isMaskingMode && isSmartFlowHighlightEnabled && Boolean(smartFlowPredictedLabels?.has((item.label || '').trim().toLowerCase()));
+        const isPredictedNextWord = !isEditMode && !isMaskingMode && isSmartFlowHighlightEnabled && Boolean(
+          smartFlowPredictedLabels?.has((item.label || '').trim().toLowerCase()) ||
+          smartFlowPredictedLabels?.has((rawItem.label || '').trim().toLowerCase())
+        );
         const isDimmedBySpotlight = !isEditMode && !isMaskingMode && isSmartFlowHighlightEnabled && isSmartFlowSpotlightEnabled && hasPredictionsActive && !isPredictedNextWord;
 
         // When masked and not in masking mode, render as a fixed blank placeholder (Debossed well)
@@ -292,10 +305,10 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                 ? 'z-20'
                 : 'transition-all duration-300'
             }`}
-            onMouseDown={() => onLongPressStart(item)}
+            onMouseDown={() => onLongPressStart(rawItem)}
             onMouseUp={onLongPressEnd}
             onMouseLeave={onLongPressEnd}
-            onTouchStart={() => onLongPressStart(item)}
+            onTouchStart={() => onLongPressStart(rawItem)}
             onTouchMove={onLongPressEnd}
             onTouchEnd={onLongPressEnd}
             onTouchCancel={onLongPressEnd}
@@ -318,6 +331,15 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                 hasThemedArt ? 'border-opacity-60' : ''
               } ${getColorStyles(item.colorType)}`}
             >
+              {/* Dynamic Conjugation Morph Badge (Subject-Verb Agreement) */}
+              {isMorphed && morphBadge && (
+                <span
+                  className={`absolute top-1 ${item.isFavorite ? 'right-7' : 'right-1'} px-1.5 py-0.5 rounded-md bg-purple-600 text-white font-black text-[8px] uppercase tracking-wider shadow-sm z-30 pointer-events-none animate-in fade-in`}
+                  title={`Grammatically agreed to "${item.label}"`}
+                >
+                  {morphBadge}
+                </span>
+              )}
               {/* SmartFlow Prediction Next-Word Beacon Badge */}
               {isPredictedNextWord && (
                 <span
@@ -355,9 +377,14 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
               {/* Fitzgerald Key Category Tag (Differentiate Without Color Alone) */}
               <span
                 aria-hidden="true"
-                className={`relative z-10 ${buttonSizeStyles.categoryTag} font-black uppercase tracking-wider rounded-md bg-black/10 text-slate-800 pointer-events-none mt-0.5`}
+                className={`relative z-10 ${buttonSizeStyles.categoryTag} font-black uppercase tracking-wider rounded-md bg-black/10 text-slate-800 pointer-events-none mt-0.5 flex items-center gap-1`}
               >
-                {getGrammaticalCategoryLabel(item.colorType)}
+                <span>{getGrammaticalCategoryLabel(item.colorType)}</span>
+                {isMorphed && morphBadge && (
+                  <span className="px-1 py-0.2 rounded bg-purple-600 text-white text-[7.5px] font-black">
+                    {morphBadge}
+                  </span>
+                )}
               </span>
             </AccessibleTile>
 
@@ -367,10 +394,10 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  onOpenInflections(item, inflections);
+                  onOpenInflections(rawItem, inflections);
                   playChime('tap');
                 }}
-                className="absolute top-1 left-1 z-20 p-1 rounded-md bg-white/90 hover:bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs text-[9px] font-black flex items-center gap-0.5 cursor-pointer opacity-70 group-hover:opacity-100 transition-opacity"
+                className={`absolute ${isPredictedNextWord ? 'top-6' : 'top-1'} left-1 z-20 p-1 rounded-md bg-white/90 hover:bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs text-[9px] font-black flex items-center gap-0.5 cursor-pointer opacity-70 group-hover:opacity-100 transition-opacity`}
                 title="Grammar forms (+ed, -ing, plurals)"
               >
                 <Lightbulb className="w-2.5 h-2.5 text-amber-600" />

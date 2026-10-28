@@ -15,6 +15,7 @@ export const STORAGE_KEYS = {
   AAC_PROMPT_COMPLETED: 'beeyou_aac_prompt_completed',
   BUTTON_SIZE: 'beeyou_aac_button_size',
   SMARTFLOW_AUTO_RETURN: 'beeyou_smartflow_autoreturn',
+  SMARTFLOW_DYNAMIC_CONJUGATION: 'beeyou_smartflow_dynamic_conjugation',
 } as const;
 
 export interface OnboardingTourState {

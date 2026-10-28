@@ -653,6 +653,7 @@ export interface AppSettings {
   spokenAnnouncements?: boolean;
   autoSpeakSentence: boolean;
   smartFlowAutoReturn?: boolean;
+  smartFlowDynamicConjugation?: boolean;
   features?: EnabledFeatures;
   onboardingCompleted?: boolean;
   aacButtonColorMode?: 'fitzgerald' | 'theme' | 'high_contrast_white' | 'neutral_monochrome';

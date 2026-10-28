@@ -558,6 +558,36 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                 </label>
               </div>
 
+              {/* SmartFlow Dynamic Verb Conjugation */}
+              <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-start sm:items-center justify-between gap-3 sm:gap-4">
+                <div className="space-y-0.5">
+                  <h4 className="font-black text-[#2D241E] text-sm sm:text-base flex items-center gap-1.5">
+                    <Type className="w-4 h-4 text-purple-600 stroke-[2.5]" />
+                    <span>{t("SmartFlow Dynamic Verb Conjugation")}</span>
+                  </h4>
+                  <p className="text-xs text-[#7A6C60] font-semibold">
+                    {t("Live subject-verb agreement: verb buttons dynamically adapt to match active subjects (e.g. 'He' -> 'Wants', 'Goes', 'Eats').")}
+                  </p>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={settings.smartFlowDynamicConjugation ?? true}
+                    onChange={(e) => {
+                      const enabled = e.target.checked;
+                      updateSettings({ smartFlowDynamicConjugation: enabled });
+                      try {
+                        localStorage.setItem('beeyou_smartflow_dynamic_conjugation', String(enabled));
+                        window.dispatchEvent(new CustomEvent('beeyou_smartflow_conjugation_change', { detail: { enabled } }));
+                      } catch {}
+                      playChime('tap');
+                    }}
+                    className="sr-only peer"
+                  />
+                  <div className="w-12 h-7 bg-[#E0D8CB] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all after:shadow-xs peer-checked:bg-purple-600"></div>
+                </label>
+              </div>
+
               {/* Weather Temperature Unit */}
               <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-start sm:items-center justify-between gap-3 sm:gap-4">
                 <div>
