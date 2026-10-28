@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { 
   Compass, 
   MapPin, 
@@ -33,6 +33,7 @@ import {
 import { playChime } from '../../utils/audio';
 import { triggerHaptic } from '../../services/haptics';
 import { t } from '../../services/translator';
+import { DoomModal } from '../DoomModal';
 
 interface CaregiverResourcesTabProps {
   onShowNotification: (msg: string) => void;
@@ -72,6 +73,35 @@ export const CaregiverResourcesTab: React.FC<CaregiverResourcesTabProps> = ({
 
   // Copied item indicator
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Easter Egg: Tap BeeYou icon 3 times to unlock DOOM
+  const [showDoomModal, setShowDoomModal] = useState<boolean>(false);
+  const beeTapCountRef = useRef<number>(0);
+  const beeTapTimerRef = useRef<any>(null);
+
+  const handleBeeTap = () => {
+    beeTapCountRef.current += 1;
+    if (beeTapTimerRef.current) clearTimeout(beeTapTimerRef.current);
+
+    if (beeTapCountRef.current === 1) {
+      playChime('tap');
+      triggerHaptic('light');
+    } else if (beeTapCountRef.current === 2) {
+      playChime('tap');
+      triggerHaptic('medium');
+    } else if (beeTapCountRef.current >= 3) {
+      beeTapCountRef.current = 0;
+      playChime('complete');
+      triggerHaptic('success');
+      setShowDoomModal(true);
+      onShowNotification(t('Can it DOOM? Yes it can! 👾'));
+      return;
+    }
+
+    beeTapTimerRef.current = setTimeout(() => {
+      beeTapCountRef.current = 0;
+    }, 2500);
+  };
 
   // Request & Enable Geolocation
   const handleEnableLocation = () => {
@@ -644,6 +674,31 @@ export const CaregiverResourcesTab: React.FC<CaregiverResourcesTabProps> = ({
           support@beeyou.app
         </button>
       </div>
+
+      {/* EASTER EGG: BeeYou Icon (Tap 3 times to unlock DOOM) */}
+      <div className="pt-8 pb-4 flex flex-col items-center justify-center gap-2 select-none">
+        <button
+          type="button"
+          onClick={handleBeeTap}
+          aria-label={t('BeeYou')}
+          title="BeeYou"
+          className="group relative p-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100/80 border border-amber-200/80 shadow-2xs hover:shadow-xs active:scale-90 transition-all duration-200 cursor-pointer"
+        >
+          <img
+            src="/logo.png"
+            alt="BeeYou"
+            className="w-8 h-8 object-contain transition-transform duration-200 group-hover:scale-110 group-active:rotate-12"
+          />
+        </button>
+        <span className="text-[11px] font-bold text-stone-400 tracking-wide select-none">
+          BeeYou Community & Resources
+        </span>
+      </div>
+
+      {/* DOOM (1993) Easter Egg Modal */}
+      {showDoomModal && (
+        <DoomModal isOpen={showDoomModal} onClose={() => setShowDoomModal(false)} />
+      )}
     </div>
   );
 };
