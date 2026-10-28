@@ -15,6 +15,7 @@ import {
 } from '../utils/aacGrammar';
 import { resolveAacImageUrl } from '../services/symbolService';
 import { syncChildStatusToCaregiver } from '../services/caregiverSync';
+import { recordSpokenSentenceFrequency } from '../utils/smartFlowFrequency';
 
 interface UseAacCommunicationProps {
   language: string;
@@ -339,6 +340,8 @@ export function useAacCommunication({
 
   const speakSentence = async (gestureTime?: number) => {
     if (sentence.length === 0) return;
+    // Learn personal phrase transitions completely on-device
+    recordSpokenSentenceFrequency(sentence);
     // If single tile, prioritize authentic caregiver recording if present, otherwise speak directly
     if (sentence.length === 1) {
       const singleSpoken = sentence[0].speechText || sentence[0].label;

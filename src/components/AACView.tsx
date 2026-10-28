@@ -417,14 +417,22 @@ export const AACView: React.FC = () => {
   });
 
   const [smartFlowIntent, setSmartFlowIntent] = useState<SmartFlowIntentMode>('talk');
+  const [frequencyTick, setFrequencyTick] = useState(0);
+
+  useEffect(() => {
+    const handleFreqUpdate = () => setFrequencyTick((prev) => prev + 1);
+    window.addEventListener('beeyou_smartflow_freq_updated', handleFreqUpdate);
+    return () => window.removeEventListener('beeyou_smartflow_freq_updated', handleFreqUpdate);
+  }, []);
 
   const smartFlowPredictions = React.useMemo(() => {
     return getSmartFlowPredictions(sentence, aacItems, {
       language: settings.language,
       limit: 8,
       intentMode: smartFlowIntent,
+      enableFrequencyLearning: settings.smartFlowFrequencyLearning !== false,
     });
-  }, [sentence, aacItems, settings.language, smartFlowIntent]);
+  }, [sentence, aacItems, settings.language, smartFlowIntent, settings.smartFlowFrequencyLearning, frequencyTick]);
 
   const smartFlowPredictedLabelSet = React.useMemo(() => {
     const set = new Set<string>();

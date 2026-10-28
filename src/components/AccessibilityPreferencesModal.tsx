@@ -30,6 +30,8 @@ import {
   Clock,
   Play,
   CornerUpLeft,
+  TrendingUp,
+  RotateCcw,
 } from 'lucide-react';
 import { playChime, prewarmCoreAudioVocabulary, stopSpeaking, TIMER_ALERT_SOUNDS, playTimerAlertSound } from '../utils/audio';
 import { triggerHaptic, setHapticsEnabled } from '../services/haptics';
@@ -37,6 +39,7 @@ import { EnabledFeatures } from '../types';
 import { FEATURE_GROUPS } from '../data/navigation';
 import { VOICE_PERSONAS, VoicePersona, getVoicePersonaById, getVoicePersonasForLanguage } from '../data/voicePersonasData';
 import { t } from '../services/translator';
+import { getSmartFlowFrequencyStats, clearSmartFlowFrequencyData } from '../utils/smartFlowFrequency';
 
 export const AccessibilityPreferencesModal: React.FC = () => {
   const {
@@ -56,6 +59,13 @@ export const AccessibilityPreferencesModal: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<'visuals' | 'audio' | 'features'>('visuals');
   const [voiceCategoryFilter, setVoiceCategoryFilter] = useState<string>('all');
+  const [freqStats, setFreqStats] = useState(() => getSmartFlowFrequencyStats());
+
+  useEffect(() => {
+    if (showAccessibilityModal) {
+      setFreqStats(getSmartFlowFrequencyStats());
+    }
+  }, [showAccessibilityModal]);
 
   const activeLanguage = (settings.language || 'en').toLowerCase().split(/[-_]/)[0];
   const languageVoices = useMemo(() => {
@@ -586,6 +596,81 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                   />
                   <div className="w-12 h-7 bg-[#E0D8CB] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all after:shadow-xs peer-checked:bg-purple-600"></div>
                 </label>
+              </div>
+
+              {/* SmartFlow Adaptive Personal Frequency Learning */}
+              <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-3">
+                <div className="flex items-start sm:items-center justify-between gap-3 sm:gap-4">
+                  <div className="space-y-0.5">
+                    <h4 className="font-black text-[#2D241E] text-sm sm:text-base flex items-center gap-1.5">
+                      <TrendingUp className="w-4 h-4 text-emerald-600 stroke-[2.5]" />
+                      <span>{t("SmartFlow Personal Phrase Learning")}</span>
+                    </h4>
+                    <p className="text-xs text-[#7A6C60] font-semibold">
+                      {t("Learns favorite phrase combinations completely on-device. Automatically floats the child's most spoken real-world words to candidate #1.")}
+                    </p>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={settings.smartFlowFrequencyLearning ?? true}
+                      onChange={(e) => {
+                        const enabled = e.target.checked;
+                        updateSettings({ smartFlowFrequencyLearning: enabled });
+                        try {
+                          localStorage.setItem('beeyou_smartflow_freq_learning', String(enabled));
+                        } catch {}
+                        playChime('tap');
+                      }}
+                      className="sr-only peer"
+                    />
+                    <div className="w-12 h-7 bg-[#E0D8CB] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all after:shadow-xs peer-checked:bg-emerald-600"></div>
+                  </label>
+                </div>
+
+                {/* On-device frequency stats & reset control */}
+                <div className="pt-2 border-t border-[#E8DEC8] flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2 text-[#7A6C60]">
+                    <span className="font-bold text-[#2D241E]">
+                      {freqStats.distinctWordsCount} {t("distinct words")}
+                    </span>
+                    <span>•</span>
+                    <span>
+                      {freqStats.totalWordsRecorded} {t("total uses recorded")}
+                    </span>
+                    <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-1.5 py-0.5 rounded-full">
+                      {t("100% On-Device")}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearSmartFlowFrequencyData();
+                      setFreqStats(getSmartFlowFrequencyStats());
+                      playChime('clear');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#EFE8DC] hover:bg-[#E2D8C6] active:scale-95 text-[#5A4D41] hover:text-[#2D241E] font-bold text-xs transition-all cursor-pointer shadow-xs"
+                    title={t("Reset learned personal frequency cache")}
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>{t("Reset History")}</span>
+                  </button>
+                </div>
+
+                {freqStats.topWords.length > 0 && (
+                  <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                    <span className="text-[11px] font-bold text-[#7A6C60] mr-1">{t("Top Words:")}</span>
+                    {freqStats.topWords.slice(0, 5).map((tw) => (
+                      <span
+                        key={tw.word}
+                        className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200/60 font-semibold text-[11px]"
+                      >
+                        {tw.word} <span className="opacity-60 text-[10px]">×{tw.count}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Weather Temperature Unit */}

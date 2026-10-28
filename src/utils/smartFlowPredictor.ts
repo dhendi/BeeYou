@@ -1,5 +1,6 @@
 import { AACItem } from '../types';
 import { resolveAacImageUrl } from '../services/symbolService';
+import { rankCandidatesWithPersonalHistory } from './smartFlowFrequency';
 
 /**
  * SmartFlow Semantic Next-Word Prediction Engine
@@ -179,6 +180,7 @@ export function getSmartFlowPredictions(
     limit?: number;
     language?: string;
     intentMode?: SmartFlowIntentMode;
+    enableFrequencyLearning?: boolean;
   }
 ): AACItem[] {
   const limit = options?.limit || 8;
@@ -306,7 +308,12 @@ export function getSmartFlowPredictions(
   // Filter out immediate duplicates (e.g. don't suggest "want" if last was "want")
   const filteredCandidates = candidates.filter((c) => c.toLowerCase().trim() !== last1);
 
-  return resolveCandidateItems(filteredCandidates, availableItems, limit);
+  // Blend with child's personal phrase frequency history
+  const rankedCandidates = options?.enableFrequencyLearning !== false
+    ? rankCandidatesWithPersonalHistory(filteredCandidates, cleanTokens, availableItems, limit)
+    : filteredCandidates;
+
+  return resolveCandidateItems(rankedCandidates, availableItems, limit);
 }
 
 /**

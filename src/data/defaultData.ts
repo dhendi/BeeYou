@@ -87,6 +87,7 @@ export const INITIAL_APP_SETTINGS: AppSettings = {
   autoSpeakSentence: true,
   smartFlowAutoReturn: true,
   smartFlowDynamicConjugation: true,
+  smartFlowFrequencyLearning: true,
   aacButtonColorMode: 'fitzgerald',
   colorCodedActionCards: false,
   visualAlerts: true,
