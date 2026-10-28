@@ -38,9 +38,7 @@ export function stopBrowserSpeech(): void {
       } catch {}
     }
     try {
-      if (window.speechSynthesis.paused) {
-        window.speechSynthesis.resume();
-      }
+      window.speechSynthesis.resume();
     } catch {}
     activeUtterance = null;
     activeUtterancesSet.clear();
@@ -64,7 +62,13 @@ export function speakWithBrowserSpeechSynthesis(
   },
   onStateChange?: (isSpeaking: boolean, text: string | null) => void
 ): Promise<boolean> {
-  enableSilentModePlayback();
+  // Use modern WebKit AudioSession API if available (does not play audio elements that steal speech focus)
+  if (typeof navigator !== 'undefined' && 'audioSession' in navigator) {
+    try {
+      (navigator as any).audioSession.type = 'playback';
+    } catch {}
+  }
+
   return new Promise((resolve) => {
     if (
       typeof window === 'undefined' ||
@@ -93,10 +97,12 @@ export function speakWithBrowserSpeechSynthesis(
     lastSpokenTimestamp = now;
 
     try {
-      // 1. Wake up / unpause SpeechSynthesis
-      if (window.speechSynthesis.paused) {
-        window.speechSynthesis.resume();
-      }
+      // 1. Wake up / unpause SpeechSynthesis unconditionally
+      try {
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
+      } catch {}
 
       // 2. Create and retain utterance to prevent GC bug
       const utterance = new SpeechSynthesisUtterance(formattedText);
@@ -243,14 +249,14 @@ export function speakWithBrowserSpeechSynthesis(
       };
 
       // Start Watchdog: if native speech engine silently drops or hangs on utterance.speak(),
-      // wait a responsive 1200ms window before releasing fallback, without firing destructive cancel commands
+      // wait a safe 7000ms window before releasing fallback, without firing destructive cancel commands
       startWatchdogTimer = setTimeout(() => {
         if (!started && !finished) {
           console.warn('[AAC Speech] SpeechSynthesis did not start within window, releasing fallback');
           (utterance as any).__beeyouCancelled = true;
           cleanup(false);
         }
-      }, 1200);
+      }, 7000);
 
       // Watchdog timeout in case onend never fires on buggy Android Chrome versions
       const approxDurationMs = Math.max(3000, (formattedText.split(' ').length / 1.2) * 1000 + 4000);
@@ -264,17 +270,30 @@ export function speakWithBrowserSpeechSynthesis(
       // Dispatch speak() synchronously directly inside the user gesture activation callstack.
       // Wrapping speak() in setTimeout causes Chrome/Edge to drop transient user activation,
       // which silently blocks audio playback on real user devices.
-      if (window.speechSynthesis.paused) {
-        window.speechSynthesis.resume();
+      try {
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
+      } catch {}
+
+      try {
+        window.speechSynthesis.speak(utterance);
+      } catch (err) {
+        console.error('[AAC Speech] window.speechSynthesis.speak error:', err);
+        cleanup(false);
+        return;
       }
-      window.speechSynthesis.speak(utterance);
 
       // Secondary un-pause guard for Chromium background thread
       setTimeout(() => {
-        if (!started && !finished && window.speechSynthesis.paused) {
-          window.speechSynthesis.resume();
+        if (!started && !finished) {
+          try {
+            if (window.speechSynthesis.paused) {
+              window.speechSynthesis.resume();
+            }
+          } catch {}
         }
-      }, 50);
+      }, 40);
     } catch (e) {
       console.error('[AAC Speech] SpeechSynthesis error:', e);
       onStateChange?.(false, null);

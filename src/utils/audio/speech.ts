@@ -395,6 +395,40 @@ export async function speakText(
     if (played || speechId !== latestSpeechRequestId) return;
   }
 
+  // Check if neural voice model is already stored in OPFS/local storage
+  const isTargetNeuralReady = Boolean(piperVoiceId && isPiperVoiceReadySync(selectedPersonaId, normalizedLang));
+  const closestReadyNeural = (!isTargetNeuralReady && piperVoiceId)
+    ? findClosestReadyNeuralPersona(selectedPersonaId, normalizedLang, isPiperVoiceReadySync)
+    : null;
+
+  // If no neural model is stored locally yet, immediately speak using the high-quality system voice
+  // directly inside the user gesture activation window, while silently downloading the neural voice in background!
+  if (!isTargetNeuralReady && !closestReadyNeural) {
+    if (piperVoiceId) {
+      console.log(`[AAC Speech] Piper model not cached for voice ${selectedPersonaId}, kicking off background preload and speaking with system voice`);
+      preloadPiperVoice(selectedPersonaId, normalizedLang).catch(() => {});
+    }
+    let sysReported = false;
+    const reportSys = () => {
+      if (sysReported) return;
+      sysReported = true;
+      recordReport('system_speech', false, 0, 0, 0, 0, 0);
+    };
+    const fallbackSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
+      ...options,
+      lang: normalizedLang,
+      voicePersona: selectedPersonaId,
+      pitch: calibratedPitch,
+      rate: calibratedRate,
+      force: options?.force,
+      onAudibleStart: reportSys,
+    }, notifySpeechState);
+    if (fallbackSuccess || speechId !== latestSpeechRequestId) {
+      reportSys();
+      return;
+    }
+  }
+
   // 3b. Local CacheStorage Lookup (L2 Disk -> promotes to L1 RAM & decodedAudioBufferCache)
   const localCached = await getLocalCacheOnly(streamUrl, cacheKey);
   if (speechId !== latestSpeechRequestId) return;
@@ -407,7 +441,7 @@ export async function speakText(
   }
 
   // 3c. Piper On-Device Neural Synthesis for Selected Voice
-  if (piperVoiceId) {
+  if (piperVoiceId && isTargetNeuralReady) {
     notifySpeechPreparing(true, formattedText);
     try {
       const piperBuf = await synthesizeWithPiper(formattedText, selectedPersonaId, normalizedLang, {
