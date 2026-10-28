@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { SlidersHorizontal, Wrench } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { t } from '../services/translator';
@@ -55,6 +55,7 @@ export const ToolsView: React.FC = () => {
 
   const [toolsConfig, setToolsConfig] = useState<ToolCardConfig[]>(() => {
     try {
+      const isSetupDone = localStorage.getItem('beeyou_tools_setup_completed') === 'true';
       const saved = localStorage.getItem('beeyou_toolkit_cards_config_v1');
       if (saved) {
         const parsed = JSON.parse(saved);
@@ -64,9 +65,26 @@ export const ToolsView: React.FC = () => {
           return [...parsed, ...missing];
         }
       }
+      // At the beginning, when visiting for the first time, tools start empty
+      if (!isSetupDone) {
+        return DEFAULT_TOOLKIT_CARDS.map((c) => ({ ...c, enabled: false }));
+      }
     } catch {}
     return DEFAULT_TOOLKIT_CARDS;
   });
+
+  // When visiting for the first time, auto-open setup popup
+  useEffect(() => {
+    try {
+      const isSetupDone = localStorage.getItem('beeyou_tools_setup_completed') === 'true';
+      if (!isSetupDone) {
+        const timer = setTimeout(() => {
+          setShowCustomizer(true);
+        }, 350);
+        return () => clearTimeout(timer);
+      }
+    } catch {}
+  }, []);
 
   const handleUpdateConfig = (newConfig: ToolCardConfig[]) => {
     setToolsConfig(newConfig);
@@ -76,9 +94,10 @@ export const ToolsView: React.FC = () => {
   };
 
   const handleResetConfig = () => {
-    setToolsConfig(DEFAULT_TOOLKIT_CARDS);
+    const emptyConfig = DEFAULT_TOOLKIT_CARDS.map((c) => ({ ...c, enabled: false }));
+    setToolsConfig(emptyConfig);
     try {
-      localStorage.setItem('beeyou_toolkit_cards_config_v1', JSON.stringify(DEFAULT_TOOLKIT_CARDS));
+      localStorage.setItem('beeyou_toolkit_cards_config_v1', JSON.stringify(emptyConfig));
     } catch {}
   };
 
@@ -225,7 +244,7 @@ export const ToolsView: React.FC = () => {
 
   return (
     <div className="flex flex-col flex-1 max-w-5xl mx-auto w-full px-3 sm:px-6 py-4 pb-28 space-y-4">
-      {/* 1. TOP ISLAND BANNER (Schedule Match) */}
+      {/* 1. TOP ISLAND BANNER */}
       <div className="bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-amber-900/50 rounded-3xl p-3 flex items-center justify-between gap-2 shadow-2xs relative overflow-hidden">
         <div className="flex items-center gap-2.5 sm:gap-3 flex-1 min-w-0 overflow-hidden z-10">
           <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-2xl bg-amber-100/80 dark:bg-amber-950/60 border border-amber-200/90 dark:border-amber-800/60 flex items-center justify-center shrink-0 shadow-2xs">
@@ -268,7 +287,7 @@ export const ToolsView: React.FC = () => {
         </div>
       </div>
 
-      {/* 2. CATEGORY FILTER PILLS (Schedule Match) */}
+      {/* 2. CATEGORY FILTER PILLS */}
       <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0" role="tablist" aria-label={t('Tool Categories')}>
         {categories.map((cat) => {
           const isSelected = selectedCategory === cat.id;
@@ -306,25 +325,43 @@ export const ToolsView: React.FC = () => {
         })}
       </div>
 
-      {/* Tools Cards Grid or Empty State */}
+      {/* 3. Tools Cards Grid or Empty State */}
       {orderedCards.length === 0 ? (
-        <div className="p-8 text-center rounded-3xl border-2 border-dashed border-stone-300 bg-stone-50/70 space-y-3 my-4">
-          <p className="font-black text-slate-800 text-base">
-            {t('All tools are currently hidden.')}
-          </p>
-          <p className="text-xs text-slate-500 max-w-sm mx-auto font-medium">
-            {t('Tap customize to choose the sensory, focus, and calming tools you need.')}
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              handleUpdateConfig(DEFAULT_TOOLKIT_CARDS);
-              playChime('star');
-            }}
-            className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs shadow-xs transition-all cursor-pointer"
-          >
-            {t('Show All Tools')}
-          </button>
+        <div className="bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-amber-900/60 rounded-3xl p-6 sm:p-10 text-center shadow-xs space-y-4 my-2 relative overflow-hidden">
+          <div className="w-20 h-20 sm:w-24 sm:h-24 mx-auto flex items-center justify-center">
+            <BeeMascotSticker className="w-full h-full object-contain drop-shadow-sm" />
+          </div>
+          <div className="max-w-md mx-auto space-y-1.5">
+            <h2 className="text-lg sm:text-xl font-black text-stone-900 dark:text-stone-100">
+              {t('What do you want on your tools?')}
+            </h2>
+            <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 font-medium leading-relaxed">
+              {t('Your tools library is currently empty. Choose which calming, sensory, and focus tools you want to see, or turn them on and off anytime.')}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowCustomizer(true)}
+              className="px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-sm shadow-xs transition-all cursor-pointer flex items-center gap-2 border border-amber-500/80 active:scale-95"
+            >
+              <SlidersHorizontal className="w-4 h-4 stroke-[2.5]" />
+              <span>{t('Choose Tools')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                handleUpdateConfig(DEFAULT_TOOLKIT_CARDS);
+                try {
+                  localStorage.setItem('beeyou_tools_setup_completed', 'true');
+                } catch {}
+                playChime('star');
+              }}
+              className="px-4 py-2.5 rounded-2xl bg-stone-100 dark:bg-slate-800 hover:bg-stone-200 dark:hover:bg-slate-700 text-stone-700 dark:text-stone-300 font-bold text-xs sm:text-sm transition-all cursor-pointer border border-stone-200 dark:border-slate-700 active:scale-95"
+            >
+              {t('Turn All Tools ON')}
+            </button>
+          </div>
         </div>
       ) : filteredCards.length === 0 ? (
         <div className="p-8 text-center rounded-3xl border-2 border-dashed border-stone-300 bg-stone-50/70 space-y-3 my-4">
