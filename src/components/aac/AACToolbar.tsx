@@ -13,6 +13,9 @@ import {
   HelpCircle,
   Printer,
   Crown,
+  CornerUpLeft,
+  Lock,
+  Unlock,
 } from 'lucide-react';
 import { AACCategory, AACFolder } from '../../types';
 import { GridStage, AACButtonSize, STORAGE_KEYS } from '../../types/aac';
@@ -63,6 +66,10 @@ export interface AACToolbarProps {
   isPremium?: boolean;
   onChangeButtonSize: (size: AACButtonSize) => void;
   onChangeGridStage: (stage: GridStage) => void;
+  isSmartFlowAutoReturn?: boolean;
+  isFolderLatched?: boolean;
+  onToggleFolderLatch?: () => void;
+  onToggleAutoReturn?: () => void;
   playChime: typeof playAudioChime;
 }
 
@@ -94,6 +101,10 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
   isPremium,
   onChangeButtonSize,
   onChangeGridStage,
+  isSmartFlowAutoReturn,
+  isFolderLatched,
+  onToggleFolderLatch,
+  onToggleAutoReturn,
   playChime,
 }) => {
   const isFrogTheme = themeCategory === 'frog' || themeId === 'theme-frog';
@@ -203,8 +214,59 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
             })()}
           </div>
 
-          <div className="flex items-center gap-1">
-            <span className="text-[11px] font-bold text-[#8C7E72] hidden sm:inline">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            {/* Quick-Return & Folder Latch Control */}
+            {isSmartFlowAutoReturn ? (
+              isFolderLatched ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onToggleFolderLatch?.();
+                    playChime('tap');
+                  }}
+                  className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border-2 border-amber-400 font-black text-xs flex items-center gap-1.5 shadow-2xs active:scale-95 transition-all cursor-pointer"
+                  title="Folder is latched open for multiple picks. Tap to resume Auto-Return."
+                >
+                  <Lock className="w-3.5 h-3.5 text-amber-800 stroke-[2.5]" />
+                  <span className="hidden xs:inline">Latched</span>
+                  <span className="px-1.5 py-0.5 rounded-md bg-amber-300 text-[9px] sm:text-[10px] text-amber-950 font-black uppercase">
+                    Keep Open
+                  </span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onToggleFolderLatch?.();
+                    playChime('tap');
+                  }}
+                  className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-950 border border-indigo-200 font-bold text-xs flex items-center gap-1.5 shadow-2xs active:scale-95 transition-all cursor-pointer"
+                  title="SmartFlow Quick-Return is active: tapping a word returns to Core. Tap to latch folder open."
+                >
+                  <CornerUpLeft className="w-3.5 h-3.5 text-indigo-600 stroke-[2.5]" />
+                  <span className="hidden xs:inline">Auto-Return</span>
+                  <span className="px-1.5 py-0.5 rounded-md bg-indigo-200/80 text-[9px] sm:text-[10px] text-indigo-900 font-black flex items-center gap-1">
+                    <Unlock className="w-2.5 h-2.5" />
+                    <span>Latch</span>
+                  </span>
+                </button>
+              )
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  onToggleAutoReturn?.();
+                  playChime('tap');
+                }}
+                className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 font-semibold text-xs flex items-center gap-1.5 shadow-2xs active:scale-95 transition-all cursor-pointer"
+                title="SmartFlow Auto-Return is OFF. Tap to enable."
+              >
+                <CornerUpLeft className="w-3.5 h-3.5 text-stone-400" />
+                <span className="hidden xs:inline">Auto-Return Off</span>
+              </button>
+            )}
+
+            <span className="text-[11px] font-bold text-[#8C7E72] hidden md:inline ml-1">
               {displayedItemsCount} words
             </span>
           </div>

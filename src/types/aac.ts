@@ -14,6 +14,7 @@ export const STORAGE_KEYS = {
   AAC_EXPERIENCE_KNOWN: 'beeyou_aac_experience_known',
   AAC_PROMPT_COMPLETED: 'beeyou_aac_prompt_completed',
   BUTTON_SIZE: 'beeyou_aac_button_size',
+  SMARTFLOW_AUTO_RETURN: 'beeyou_smartflow_autoreturn',
 } as const;
 
 export interface OnboardingTourState {
@@ -52,7 +53,8 @@ export type CaregiverHelpTopicId =
   | 'custom_words_tts'
   | 'grammar_forms'
   | 'mask_dim_tiles'
-  | 'touch_ergonomics';
+  | 'touch_ergonomics'
+  | 'smartflow_navigation';
 
 export interface CaregiverHelpTopic {
   id: CaregiverHelpTopicId;

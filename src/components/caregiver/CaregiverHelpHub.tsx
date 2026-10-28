@@ -19,7 +19,8 @@ import {
   Timer,
   Lightbulb,
   Mail,
-  Copy
+  Copy,
+  CornerUpLeft,
 } from 'lucide-react';
 import { DwellMode, STORAGE_KEYS, CaregiverHelpTopicId } from '../../types/aac';
 import { playChime, speakText } from '../../utils/audio';
@@ -126,6 +127,20 @@ const TOPICS: TopicDetail[] = [
       'Test your preferred mode on the interactive touch pad below!',
     ],
     targetSelector: '[data-tour="aac-ergonomics"]',
+  },
+  {
+    id: 'smartflow_navigation',
+    title: 'SmartFlow Quick-Return & Folder Latch',
+    icon: CornerUpLeft,
+    badge: 'Sentence Fluency',
+    summary: 'Fluid sentence construction that automatically returns to the Core board after picking a word from a folder.',
+    steps: [
+      'Open any category or custom folder (e.g., Food, Drinks, Places).',
+      'Select any word — it is added to the sentence strip and the board smoothly returns to Core after 180ms.',
+      'To select multiple words without leaving the folder, tap the "Latch" button in the folder header.',
+      'While "Latched Open", the folder stays open. Tap "Latched Open" again to release and resume auto-returning.',
+    ],
+    targetSelector: '[data-tour="aac-categories"]',
   },
 ];
 

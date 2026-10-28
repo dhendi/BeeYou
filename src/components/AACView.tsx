@@ -148,6 +148,33 @@ export const AACView: React.FC = () => {
     return 'medium';
   });
 
+  // SmartFlow Quick-Return to Core Board Auto-Navigation
+  const [isSmartFlowAutoReturn, setIsSmartFlowAutoReturn] = useState<boolean>(() => {
+    if (settings?.smartFlowAutoReturn !== undefined) return settings.smartFlowAutoReturn;
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.SMARTFLOW_AUTO_RETURN);
+      return saved !== null ? saved === 'true' : true;
+    } catch {
+      return true;
+    }
+  });
+  const [isFolderLatched, setIsFolderLatched] = useState<boolean>(false);
+
+  const handleToggleAutoReturn = () => {
+    const nextVal = !isSmartFlowAutoReturn;
+    setIsSmartFlowAutoReturn(nextVal);
+    try {
+      localStorage.setItem(STORAGE_KEYS.SMARTFLOW_AUTO_RETURN, String(nextVal));
+      window.dispatchEvent(new CustomEvent('beeyou_smartflow_autoreturn_change', { detail: { enabled: nextVal } }));
+    } catch {}
+  };
+
+  useEffect(() => {
+    if (settings?.smartFlowAutoReturn !== undefined) {
+      setIsSmartFlowAutoReturn(settings.smartFlowAutoReturn);
+    }
+  }, [settings?.smartFlowAutoReturn]);
+
   const handleSetButtonSize = (size: AACButtonSize) => {
     setButtonSize(size);
     try {
@@ -167,14 +194,19 @@ export const AACView: React.FC = () => {
     const handleButtonSizeChange = (e: any) => {
       if (e?.detail?.size) setButtonSize(e.detail.size);
     };
+    const handleSmartFlowAutoReturnChange = (e: any) => {
+      if (e?.detail?.enabled !== undefined) setIsSmartFlowAutoReturn(e.detail.enabled);
+    };
 
     window.addEventListener('beeyou_grid_stage_change', handleStageChange);
     window.addEventListener('beeyou_dwell_mode_change', handleDwellChange);
     window.addEventListener('beeyou_aac_button_size_change', handleButtonSizeChange);
+    window.addEventListener('beeyou_smartflow_autoreturn_change', handleSmartFlowAutoReturnChange);
     return () => {
       window.removeEventListener('beeyou_grid_stage_change', handleStageChange);
       window.removeEventListener('beeyou_dwell_mode_change', handleDwellChange);
       window.removeEventListener('beeyou_aac_button_size_change', handleButtonSizeChange);
+      window.removeEventListener('beeyou_smartflow_autoreturn_change', handleSmartFlowAutoReturnChange);
     };
   }, []);
 
@@ -398,6 +430,27 @@ export const AACView: React.FC = () => {
     playChime('tap');
   };
 
+  const triggerSmartFlowAutoReturn = () => {
+    if (
+      isSmartFlowAutoReturn &&
+      !isFolderLatched &&
+      activeCategory !== 'core' &&
+      activeCategory !== 'all' &&
+      activeCategory !== 'favorites' &&
+      activeCategory !== 'favorite_sentences' &&
+      !activeSceneData &&
+      !isEditMode &&
+      !isMaskingMode
+    ) {
+      setTimeout(() => {
+        setActiveCategory('core');
+        if (settings?.soundEffects) {
+          playChime('tap');
+        }
+      }, 180);
+    }
+  };
+
   const handleSelectSmartFlowPrediction = (item: AACItem) => {
     addToSentence(item);
     playChime('tap');
@@ -405,6 +458,7 @@ export const AACView: React.FC = () => {
     if (textToPrewarm) {
       prewarmPhrases([textToPrewarm], effectivePersona, settings.language || 'en');
     }
+    triggerSmartFlowAutoReturn();
   };
 
   const activeSceneData = aacActiveScene ? AAC_SCENES.find((s) => s.id === aacActiveScene) : null;
@@ -533,6 +587,7 @@ export const AACView: React.FC = () => {
     } else {
       addToSentence({ ...item, originalLabel: item.originalLabel || item.label, label: t(item.label), speechText: speech }, { gestureTime });
     }
+    triggerSmartFlowAutoReturn();
   };
 
   const handleLongPressStart = (item: AACItem) => {
@@ -579,6 +634,7 @@ export const AACView: React.FC = () => {
     }
     playChime('tap');
     setInflectionTarget(null);
+    triggerSmartFlowAutoReturn();
   };
 
   return (
@@ -683,10 +739,15 @@ export const AACView: React.FC = () => {
           buttonSize={buttonSize}
           themeCategory={activeTheme?.category}
           themeId={activeTheme?.id}
+          isSmartFlowAutoReturn={isSmartFlowAutoReturn}
+          isFolderLatched={isFolderLatched}
+          onToggleFolderLatch={() => setIsFolderLatched((prev) => !prev)}
+          onToggleAutoReturn={handleToggleAutoReturn}
           onSelectCategory={(catId) => {
             setAacActiveScene(null);
             setActiveCategory(catId);
             setSearchQuery('');
+            setIsFolderLatched(false);
           }}
           onOpenQuickChat={() => {
             if (!isPremium) {
@@ -942,6 +1003,7 @@ export const AACView: React.FC = () => {
             }}
             onSelectCategory={(cat) => {
               setActiveCategory(cat);
+              setIsFolderLatched(false);
               playChime('tap');
             }}
             onTileClick={handleTileClick}

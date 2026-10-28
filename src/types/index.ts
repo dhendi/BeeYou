@@ -652,6 +652,7 @@ export interface AppSettings {
   colorCodingEnabled?: boolean;
   spokenAnnouncements?: boolean;
   autoSpeakSentence: boolean;
+  smartFlowAutoReturn?: boolean;
   features?: EnabledFeatures;
   onboardingCompleted?: boolean;
   aacButtonColorMode?: 'fitzgerald' | 'theme' | 'high_contrast_white' | 'neutral_monochrome';

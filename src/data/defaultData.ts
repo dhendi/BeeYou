@@ -85,6 +85,7 @@ export const INITIAL_APP_SETTINGS: AppSettings = {
   spokenAnnouncements: false,
   colorCodingEnabled: true,
   autoSpeakSentence: true,
+  smartFlowAutoReturn: true,
   aacButtonColorMode: 'fitzgerald',
   colorCodedActionCards: false,
   visualAlerts: true,

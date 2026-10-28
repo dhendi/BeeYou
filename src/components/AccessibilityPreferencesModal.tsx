@@ -29,6 +29,7 @@ import {
   CheckSquare,
   Clock,
   Play,
+  CornerUpLeft,
 } from 'lucide-react';
 import { playChime, prewarmCoreAudioVocabulary, stopSpeaking, TIMER_ALERT_SOUNDS, playTimerAlertSound } from '../utils/audio';
 import { triggerHaptic, setHapticsEnabled } from '../services/haptics';
@@ -525,6 +526,36 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                     );
                   })}
                 </div>
+              </div>
+
+              {/* SmartFlow Auto-Return to Core */}
+              <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-start sm:items-center justify-between gap-3 sm:gap-4">
+                <div className="space-y-0.5">
+                  <h4 className="font-black text-[#2D241E] text-sm sm:text-base flex items-center gap-1.5">
+                    <CornerUpLeft className="w-4 h-4 text-indigo-600 stroke-[2.5]" />
+                    <span>{t("SmartFlow Auto-Return to Core")}</span>
+                  </h4>
+                  <p className="text-xs text-[#7A6C60] font-semibold">
+                    {t("Automatically return to the Core board after selecting a word in a category folder for fluent, rapid sentence building.")}
+                  </p>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={settings.smartFlowAutoReturn ?? true}
+                    onChange={(e) => {
+                      const enabled = e.target.checked;
+                      updateSettings({ smartFlowAutoReturn: enabled });
+                      try {
+                        localStorage.setItem('beeyou_smartflow_autoreturn', String(enabled));
+                        window.dispatchEvent(new CustomEvent('beeyou_smartflow_autoreturn_change', { detail: { enabled } }));
+                      } catch {}
+                      playChime('tap');
+                    }}
+                    className="sr-only peer"
+                  />
+                  <div className="w-12 h-7 bg-[#E0D8CB] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all after:shadow-xs peer-checked:bg-indigo-600"></div>
+                </label>
               </div>
 
               {/* Weather Temperature Unit */}
