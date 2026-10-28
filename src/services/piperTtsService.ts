@@ -207,7 +207,7 @@ async function getPiperModule(): Promise<typeof import('@mintplex-labs/piper-tts
 
       for (const ort of ortInstances) {
         if (ort?.env?.wasm) {
-          ort.env.wasm.wasmPaths = '/onnx/';
+          ort.env.wasm.wasmPaths = 'https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/';
           if (!window.crossOriginIsolated) {
             try {
               Object.defineProperty(ort.env.wasm, 'numThreads', {
@@ -259,7 +259,7 @@ async function getPiperModule(): Promise<typeof import('@mintplex-labs/piper-tts
     // 2. Load Piper TTS web module and redirect WASM and data paths to self-hosted assets
     const mod = await import('@mintplex-labs/piper-tts-web');
     if (mod?.TtsSession?.WASM_LOCATIONS) {
-      mod.TtsSession.WASM_LOCATIONS.onnxWasm = '/onnx/';
+      mod.TtsSession.WASM_LOCATIONS.onnxWasm = 'https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/';
       mod.TtsSession.WASM_LOCATIONS.piperWasm = '/piper/piper_phonemize.wasm';
       mod.TtsSession.WASM_LOCATIONS.piperData = '/piper/piper_phonemize.data';
     }
