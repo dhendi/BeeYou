@@ -18,35 +18,23 @@ export function enableSilentModePlayback(): void {
     } catch (e) {}
   }
 
-  // 2. HTML5 Audio silent element for WebKit silent-switch bypass
-  // Only trigger once to avoid unnecessary overhead and media pipeline churn on every tap
+  // 2. Safe silent element for older WebKit silent-switch bypass
+  // Only attempt once to avoid consuming user activation tokens or causing NotAllowedError loops
   if (!silentAudioUnlocked) {
-    if (!silentAudioEl) {
-      try {
-        // 0.05s silent PCM WAV data URI
-        const silenceWav = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAP8A/w==';
-        const audio = new Audio(silenceWav);
-        audio.preload = 'auto';
-        (audio as any).playsInline = true;
-        (audio as any).webkitPlaysInline = true;
-        audio.volume = 0.001;
-        silentAudioEl = audio;
-      } catch (e) {}
-    }
-
-    if (silentAudioEl) {
-      try {
-        silentAudioEl.currentTime = 0;
-        const playPromise = silentAudioEl.play();
-        if (playPromise !== undefined) {
-          playPromise
-            .then(() => {
-              silentAudioUnlocked = true;
-            })
-            .catch(() => {});
-        }
-      } catch (e) {}
-    }
+    silentAudioUnlocked = true;
+    try {
+      const silenceWav = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAP8A/w==';
+      const audio = new Audio(silenceWav);
+      audio.preload = 'auto';
+      (audio as any).playsInline = true;
+      (audio as any).webkitPlaysInline = true;
+      audio.volume = 0.001;
+      const playPromise = audio.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(() => {});
+      }
+      silentAudioEl = audio;
+    } catch (e) {}
   }
 }
 
@@ -111,9 +99,11 @@ if (typeof window !== 'undefined') {
     } catch (e) {}
   };
 
-  const gestureEvents = ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'click'] as const;
+  // User-gesture unlocker: listen on click and touchend to activate Web Audio and speech synthesis
+  // without stealing early touchstart events from UI components
+  const gestureEvents = ['click', 'touchend'] as const;
   gestureEvents.forEach((evt) => {
-    window.addEventListener(evt, handleUserGestureUnlock, { passive: true, capture: true });
+    window.addEventListener(evt, handleUserGestureUnlock, { passive: true });
   });
 
   // App lifecycle: resume audio pipeline when returning from background or lock screen
