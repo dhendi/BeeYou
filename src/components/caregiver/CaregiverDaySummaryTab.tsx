@@ -1,10 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Trash2, Printer, FileText, Crown, TrendingUp, Activity, ShieldCheck, HeartPulse } from 'lucide-react';
+import { Trash2, Printer, FileText, Crown, TrendingUp, Activity, ShieldCheck, HeartPulse, MessageSquare, Copy, BarChart3, BookOpen } from 'lucide-react';
 import { t } from '../../services/translator';
 import { playChime } from '../../utils/audio';
 import { getAlertHistory } from '../../services/caregiverSync';
 import { DailyRecollectionEntry, MoodJournalEntry } from '../../types';
+import { computeAacCommunicationMetrics, formatAacSlpSummaryText } from '../../utils/aacAnalytics';
 
 interface CaregiverDaySummaryTabProps {
   onShowNotification?: (msg: string) => void;
@@ -31,6 +32,7 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
     isPremium,
     triggerUpgrade,
     openPrintSchedule,
+    favoriteSentences,
   } = useApp();
 
   const habitsCompletedToday = habits.filter((h) => h.completedToday).length;
@@ -39,7 +41,28 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
   const completedRoutinesCount = routines.filter((r) => r.steps.length > 0 && r.steps.every((s) => s.completed)).length;
 
   const [copiedReport, setCopiedReport] = useState(false);
+  const [copiedSlpReport, setCopiedSlpReport] = useState(false);
   const [filterPeriod, setFilterPeriod] = useState<'today' | '7days' | '30days' | '90days' | 'all'>('7days');
+
+  const aacMetrics = useMemo(() => {
+    return computeAacCommunicationMetrics(favoriteSentences);
+  }, [favoriteSentences]);
+
+  const handleCopySlpSummary = async () => {
+    try {
+      const summaryText = formatAacSlpSummaryText(childProfile.name || 'Child', aacMetrics);
+      await navigator.clipboard.writeText(summaryText);
+      setCopiedSlpReport(true);
+      playChime('complete');
+      if (onShowNotification) {
+        onShowNotification(t('SLP communication summary copied to clipboard!'));
+      }
+      setTimeout(() => setCopiedSlpReport(false), 3500);
+    } catch {
+      setCopiedSlpReport(true);
+      setTimeout(() => setCopiedSlpReport(false), 3000);
+    }
+  };
 
   // Compute 7-day limit vs 30/90 days for BeeYou Plus
   const sortedRecollections = useMemo(() => {
@@ -187,6 +210,18 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
       });
     }
 
+    // 9. AAC & Communicative Fluency (SLP Metrics)
+    lines.push(`\n9. AAC & COMMUNICATIVE FLUENCY (SLP METRICS):`);
+    lines.push(`- Total Utterances Spoken: ${aacMetrics.totalUtterancesSpoken}`);
+    lines.push(`- Total Words Recorded: ${aacMetrics.totalWordsRecorded}`);
+    lines.push(`- Distinct Active Vocabulary: ${aacMetrics.distinctWordsCount} words`);
+    lines.push(`- Mean Length of Utterance (MLU): ${aacMetrics.meanLengthOfUtterance} words/utterance`);
+    lines.push(`- Vocabulary Diversity (TTR): ${aacMetrics.vocabularyDiversityPercent}%`);
+    lines.push(`- Communicative Intent: ${aacMetrics.intentBreakdown.requestsPercent}% Requests, ${aacMetrics.intentBreakdown.socialPercent}% Social, ${aacMetrics.intentBreakdown.questionsPercent}% Questions, ${aacMetrics.intentBreakdown.refusalsPercent}% Boundaries/Refusals`);
+    if (aacMetrics.topPhrases.length > 0) {
+      lines.push(`- Top Spoken Phrases: ${aacMetrics.topPhrases.map((p) => `"${p.text}" (x${p.count})`).join(', ')}`);
+    }
+
     lines.push(`\n==================================================`);
     lines.push(`Report generated via BeeYou Caregiver Hub.`);
 
@@ -326,6 +361,150 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
             </div>
           </div>
         </div>
+      </section>
+
+      {/* AAC COMMUNICATOR GROWTH & SLP FLUENCY HUB */}
+      <section className="bg-gradient-to-br from-emerald-500/10 via-[#FCF9F2] to-amber-500/10 rounded-3xl p-5 border-2 border-emerald-300/80 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-emerald-200/60 pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-10 h-10 rounded-2xl bg-emerald-100 border border-emerald-300 flex items-center justify-center text-emerald-800 shadow-2xs">
+              <MessageSquare className="w-5 h-5 stroke-[2.5]" />
+            </div>
+            <div>
+              <h3 className="font-black text-base sm:text-lg text-[#2D241E] leading-tight flex items-center gap-2">
+                <span>{t("AAC Communicator Growth & SLP Fluency")}</span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 uppercase tracking-wider">
+                  {t("Clinical Metrics")}
+                </span>
+              </h3>
+              <p className="text-xs text-[#7A6C60] font-semibold mt-0.5">
+                {t("Mean length of utterance (MLU), vocabulary diversity, and communicative functions tracking.")}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleCopySlpSummary}
+            className={`px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs transition active:scale-95 self-start sm:self-auto ${
+              copiedSlpReport
+                ? 'bg-emerald-600 text-white'
+                : 'bg-white hover:bg-emerald-50 text-emerald-950 border border-emerald-300'
+            }`}
+          >
+            <Copy className="w-3.5 h-3.5" />
+            <span>{copiedSlpReport ? t("Copied SLP Summary!") : t("Copy SLP Note")}</span>
+          </button>
+        </div>
+
+        {/* 4 Core Clinical Metrics Cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+          <div className="p-3 bg-white/95 rounded-2xl border border-emerald-200/80 shadow-2xs">
+            <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              {t("MLU (Mean Length)")}
+            </span>
+            <div className="text-xl sm:text-2xl font-black text-emerald-800 mt-0.5">
+              {aacMetrics.meanLengthOfUtterance} <span className="text-xs font-semibold text-slate-500">words</span>
+            </div>
+            <span className="text-[10px] text-slate-400 font-medium block mt-0.5">
+              {t("Avg words / utterance")}
+            </span>
+          </div>
+
+          <div className="p-3 bg-white/95 rounded-2xl border border-emerald-200/80 shadow-2xs">
+            <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              {t("Active Vocabulary")}
+            </span>
+            <div className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">
+              {aacMetrics.distinctWordsCount} <span className="text-xs font-semibold text-slate-500">{t("distinct")}</span>
+            </div>
+            <span className="text-[10px] text-slate-400 font-medium block mt-0.5">
+              {aacMetrics.totalWordsRecorded} {t("total uses recorded")}
+            </span>
+          </div>
+
+          <div className="p-3 bg-white/95 rounded-2xl border border-emerald-200/80 shadow-2xs">
+            <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              {t("Vocabulary Diversity")}
+            </span>
+            <div className="text-xl sm:text-2xl font-black text-indigo-700 mt-0.5">
+              {aacMetrics.vocabularyDiversityPercent}%
+            </div>
+            <span className="text-[10px] text-slate-400 font-medium block mt-0.5">
+              {t("Type-Token Ratio (TTR)")}
+            </span>
+          </div>
+
+          <div className="p-3 bg-white/95 rounded-2xl border border-emerald-200/80 shadow-2xs">
+            <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              {t("Total Utterances")}
+            </span>
+            <div className="text-xl sm:text-2xl font-black text-amber-700 mt-0.5">
+              {aacMetrics.totalUtterancesSpoken}
+            </div>
+            <span className="text-[10px] text-slate-400 font-medium block mt-0.5">
+              {t("Spoken sentences logged")}
+            </span>
+          </div>
+        </div>
+
+        {/* Communicative Functions & Intent Breakdown */}
+        <div className="p-4 bg-white/90 rounded-2xl border border-emerald-200/70 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-black text-[#2D241E] uppercase tracking-wider">
+              {t("Communicative Functions & Intent Breakdown")}
+            </span>
+            <span className="text-[11px] text-[#7A6C60] font-semibold">
+              {t("Based on spoken sentences")}
+            </span>
+          </div>
+
+          <div className="space-y-2">
+            {[
+              { label: 'Requests & Wants (Mands)', pct: aacMetrics.intentBreakdown.requestsPercent, barClass: 'bg-amber-500' },
+              { label: 'Social Greetings & Connections', pct: aacMetrics.intentBreakdown.socialPercent, barClass: 'bg-emerald-500' },
+              { label: 'Inquiries & Questions', pct: aacMetrics.intentBreakdown.questionsPercent, barClass: 'bg-sky-500' },
+              { label: 'Autonomy & Boundary Refusals', pct: aacMetrics.intentBreakdown.refusalsPercent, barClass: 'bg-rose-500' },
+              { label: 'Comments & Declaratives', pct: aacMetrics.intentBreakdown.commentsPercent, barClass: 'bg-purple-500' },
+            ].map((intent) => (
+              <div key={intent.label} className="space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold text-[#4A3E34]">{t(intent.label)}</span>
+                  <span className="font-black text-[#2D241E]">{intent.pct}%</span>
+                </div>
+                <div className="w-full h-2 rounded-full bg-stone-100 overflow-hidden">
+                  <div
+                    className={`h-full ${intent.barClass} rounded-full transition-all duration-500`}
+                    style={{ width: `${Math.max(intent.pct, 2)}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Top Spoken Phrases Preview */}
+        {aacMetrics.topPhrases.length > 0 && (
+          <div className="space-y-2">
+            <span className="text-xs font-black text-[#2D241E] uppercase tracking-wider block">
+              {t("Most Spoken Phrases")}
+            </span>
+            <div className="flex items-center gap-2 flex-wrap">
+              {aacMetrics.topPhrases.map((phrase, idx) => (
+                <div
+                  key={idx}
+                  className="px-3 py-1.5 rounded-xl bg-white border border-emerald-200 text-xs font-bold text-[#2D241E] flex items-center gap-1.5 shadow-2xs"
+                >
+                  <span className="text-emerald-700 font-black">#{idx + 1}</span>
+                  <span>&quot;{phrase.text}&quot;</span>
+                  <span className="px-1.5 py-0.2 rounded-md bg-emerald-100 text-emerald-900 text-[10px] font-black">
+                    x{phrase.count}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* FILTER & HISTORY CONTROL */}

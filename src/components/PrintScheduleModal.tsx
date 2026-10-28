@@ -28,6 +28,7 @@ import {
 import { RoutineStickerIcon } from './icons/JournalStickers';
 import { resolveAacImageUrl } from '../services/symbolService';
 import { Routine, VisualScheduleStep } from '../types';
+import { computeAacCommunicationMetrics } from '../utils/aacAnalytics';
 
 export const PrintScheduleModal: React.FC = () => {
   const {
@@ -45,6 +46,7 @@ export const PrintScheduleModal: React.FC = () => {
     settings,
     isPremium,
     triggerUpgrade,
+    favoriteSentences,
   } = useApp();
 
   // Re-render when language changes
@@ -1156,6 +1158,8 @@ export const PrintScheduleModal: React.FC = () => {
               iepFocus === 'ot' ? 'Occupational Therapy Sensory & Motor Review' :
               'Speech-Language Pathology & AAC Progress Review';
 
+            const aacReportMetrics = computeAacCommunicationMetrics(favoriteSentences || []);
+
             return (
               <div className="space-y-6">
                 {/* Clinical Header */}
@@ -1302,7 +1306,85 @@ export const PrintScheduleModal: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Section 5: Clinician & Therapist Signature Area */}
+                {/* Section 5: Communicative Autonomy & AAC Language Growth (SLP Metrics) */}
+                <div className="rounded-2xl border-2 border-stone-200 p-4 space-y-3 bg-white print-avoid-break">
+                  <div className="flex items-center justify-between border-b border-stone-100 pb-1.5">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-stone-700">
+                      5. {t('Communicative Autonomy & AAC Language Growth (SLP Metrics)')}
+                    </h3>
+                    <span className="text-[10px] font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-200">
+                      {t('Speech-Language Pathology Evaluation')}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
+                      <div className="font-bold text-stone-600">{t('Mean Length of Utterance (MLU)')}</div>
+                      <div className="text-lg font-black text-teal-700">
+                        {aacReportMetrics.meanLengthOfUtterance} <span className="text-[10px] font-normal text-stone-500">words/phrase</span>
+                      </div>
+                    </div>
+                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
+                      <div className="font-bold text-stone-600">{t('Total Utterances Spoken')}</div>
+                      <div className="text-lg font-black text-indigo-700">
+                        {aacReportMetrics.totalUtterancesSpoken}
+                      </div>
+                    </div>
+                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
+                      <div className="font-bold text-stone-600">{t('Active Vocabulary')}</div>
+                      <div className="text-lg font-black text-amber-700">
+                        {aacReportMetrics.distinctWordsCount} <span className="text-[10px] font-normal text-stone-500">distinct words</span>
+                      </div>
+                    </div>
+                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
+                      <div className="font-bold text-stone-600">{t('Vocabulary Diversity')}</div>
+                      <div className="text-lg font-black text-purple-700">
+                        {aacReportMetrics.vocabularyDiversityPercent}% <span className="text-[10px] font-normal text-stone-500">TTR</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Communicative Intent Distribution */}
+                  <div className="pt-1">
+                    <div className="text-[11px] font-black uppercase text-stone-600 tracking-wider mb-1.5">
+                      {t('Communicative Function Distribution (Intent Diversity)')}:
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-[11px]">
+                      <div className="p-2 rounded-lg bg-teal-50 border border-teal-200 flex items-center justify-between">
+                        <span className="font-bold text-teal-900">{t('Requests')}</span>
+                        <span className="font-black text-teal-700">{aacReportMetrics.intentBreakdown.requestsPercent}%</span>
+                      </div>
+                      <div className="p-2 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-between">
+                        <span className="font-bold text-blue-900">{t('Questions')}</span>
+                        <span className="font-black text-blue-700">{aacReportMetrics.intentBreakdown.questionsPercent}%</span>
+                      </div>
+                      <div className="p-2 rounded-lg bg-purple-50 border border-purple-200 flex items-center justify-between">
+                        <span className="font-bold text-purple-900">{t('Social')}</span>
+                        <span className="font-black text-purple-700">{aacReportMetrics.intentBreakdown.socialPercent}%</span>
+                      </div>
+                      <div className="p-2 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-between">
+                        <span className="font-bold text-amber-900">{t('Comments')}</span>
+                        <span className="font-black text-amber-700">{aacReportMetrics.intentBreakdown.commentsPercent}%</span>
+                      </div>
+                      <div className="p-2 rounded-lg bg-rose-50 border border-rose-200 flex items-center justify-between col-span-2 sm:col-span-1">
+                        <span className="font-bold text-rose-900">{t('Refusals')}</span>
+                        <span className="font-black text-rose-700">{aacReportMetrics.intentBreakdown.refusalsPercent}%</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* High Frequency Phrases */}
+                  {aacReportMetrics.topPhrases.length > 0 && (
+                    <div className="pt-1 text-xs">
+                      <span className="font-bold text-stone-600">{t('Representative High-Frequency Expressions')}: </span>
+                      <span className="font-medium text-stone-800">
+                        {aacReportMetrics.topPhrases.map(p => `"${p.text}" (${p.count}×)`).join(', ')}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Section 6: Clinician & Therapist Signature Area */}
                 <div className="rounded-2xl border-2 border-dashed border-stone-300 p-4 space-y-4 text-xs bg-stone-50/50 print-avoid-break">
                   <div className="font-bold text-stone-700">
                     {t('Clinician / Evaluator Notes & Observations:')}
