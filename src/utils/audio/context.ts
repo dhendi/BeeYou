@@ -19,9 +19,8 @@ export function enableSilentModePlayback(): void {
   }
 
   // 2. Safe silent element for older WebKit silent-switch bypass
-  // Only attempt once to avoid consuming user activation tokens or causing NotAllowedError loops
+  // Only lock flag after a successful play to allow user-gesture retry if called before activation
   if (!silentAudioUnlocked) {
-    silentAudioUnlocked = true;
     try {
       const silenceWav = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAP8A/w==';
       const audio = new Audio(silenceWav);
@@ -31,9 +30,15 @@ export function enableSilentModePlayback(): void {
       audio.volume = 0.001;
       const playPromise = audio.play();
       if (playPromise !== undefined) {
-        playPromise.catch(() => {});
+        playPromise
+          .then(() => {
+            silentAudioUnlocked = true;
+            silentAudioEl = audio;
+          })
+          .catch(() => {
+            // Keep silentAudioUnlocked false so the next user gesture can unlock it
+          });
       }
-      silentAudioEl = audio;
     } catch (e) {}
   }
 }
@@ -44,6 +49,9 @@ export function enableSilentModePlayback(): void {
  */
 export function unlockAudioHardwareNode(ctx: AudioContext): void {
   try {
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
     const buffer = ctx.createBuffer(1, 1, 22050);
     const source = ctx.createBufferSource();
     source.buffer = buffer;

@@ -1,5 +1,5 @@
 import { SoundscapeId } from '../../types';
-import { getAudioContext } from './context';
+import { getAudioContext, unlockAudioHardwareNode } from './context';
 import { SOUNDSCAPE_AUDIO_FILES, SOUNDSCAPES_CATALOG } from './catalog';
 import { ActiveSoundTrack, startProceduralTrack } from './procedural';
 import { updateBackgroundAudioKeeper, registerSoundscapeControlCallbacks } from './background';
@@ -140,6 +140,41 @@ export function setSoundscapeVolume(vol: number, soundId?: SoundscapeId | null):
 const audioBufferCache: Map<string, AudioBuffer> = new Map();
 const pendingBufferLoads: Map<string, Promise<AudioBuffer | null>> = new Map();
 
+/**
+ * Universal cross-browser audio decoder with fallback for older WebKit / Safari callback API
+ * and safety slicing to prevent detached buffer corruption.
+ */
+function decodeAudioDataSafe(ctx: AudioContext, arrayBuffer: ArrayBuffer): Promise<AudioBuffer> {
+  return new Promise((resolve, reject) => {
+    try {
+      // In WebKit decodeAudioData can detach the ArrayBuffer. Slice to keep original intact.
+      const bufferCopy = arrayBuffer.slice(0);
+      let promiseResolved = false;
+
+      const onSuccess = (decoded: AudioBuffer) => {
+        if (!promiseResolved) {
+          promiseResolved = true;
+          resolve(decoded);
+        }
+      };
+
+      const onError = (err: any) => {
+        if (!promiseResolved) {
+          promiseResolved = true;
+          reject(err);
+        }
+      };
+
+      const p = ctx.decodeAudioData(bufferCopy, onSuccess, onError);
+      if (p && typeof (p as any).then === 'function') {
+        (p as any).then(onSuccess).catch(onError);
+      }
+    } catch (e) {
+      reject(e);
+    }
+  });
+}
+
 export async function getOrLoadAudioBuffer(url: string, ctx: AudioContext): Promise<AudioBuffer | null> {
   if (audioBufferCache.has(url)) {
     return audioBufferCache.get(url)!;
@@ -152,7 +187,7 @@ export async function getOrLoadAudioBuffer(url: string, ctx: AudioContext): Prom
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const arrayBuffer = await res.arrayBuffer();
-      const decoded = await ctx.decodeAudioData(arrayBuffer);
+      const decoded = await decodeAudioDataSafe(ctx, arrayBuffer);
       audioBufferCache.set(url, decoded);
       return decoded;
     } catch (err) {
@@ -170,8 +205,9 @@ export function preloadSoundscapes(ids?: SoundscapeId[]): void {
   if (typeof window === 'undefined') return;
   try {
     const ctx = getAudioContext();
-    if (!ctx) return;
-    const targetIds = ids || (Object.keys(SOUNDSCAPE_AUDIO_FILES) as SoundscapeId[]);
+    // Only preload if AudioContext is active and running to prevent swamping Safari decoder on cold start
+    if (!ctx || ctx.state === 'suspended') return;
+    const targetIds = ids || (['rain', 'ocean', 'stream'] as SoundscapeId[]);
     targetIds.forEach((id) => {
       const file = SOUNDSCAPE_AUDIO_FILES[id];
       if (file && !audioBufferCache.has(file)) {
@@ -260,23 +296,13 @@ function startHtmlAudioOrProcedural(
   id: SoundscapeId,
   volume: number,
   track: ActiveSoundTrack,
-  soundFile: string,
-  gainNode: GainNode
+  soundFile: string
 ): void {
   try {
     const audio = new Audio(soundFile);
     audio.loop = true;
-    audio.crossOrigin = 'anonymous';
+    audio.volume = normalizeSoundscapeVolume(volume);
     track.audioElement = audio;
-
-    const ctx = getAudioContext();
-    if (ctx) {
-      try {
-        const source = ctx.createMediaElementSource(audio);
-        source.connect(gainNode);
-        track.nodes.push(source);
-      } catch (e) {}
-    }
 
     audio.onerror = () => {
       track.audioElement = null;
@@ -285,12 +311,14 @@ function startHtmlAudioOrProcedural(
 
     const p = audio.play();
     if (p !== undefined) {
-      p.catch(() => {
+      p.catch((err) => {
+        console.warn(`[BeeYou Audio] HTML5 audio fallback failed for ${id}:`, err);
         track.audioElement = null;
         startProceduralTrack(id, volume, track);
       });
     }
   } catch (e) {
+    track.audioElement = null;
     startProceduralTrack(id, volume, track);
   }
 }
@@ -335,11 +363,11 @@ export function playSoundscape(id: SoundscapeId, volume?: number, isPremiumUser 
       if (ctx.state === 'suspended') {
         ctx.resume().catch(() => {});
       }
+      unlockAudioHardwareNode(ctx);
 
-      // Create dedicated GainNode for this sound channel
+      // Create dedicated GainNode for this sound channel with direct target volume
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(targetVol, ctx.currentTime + 0.05);
+      gain.gain.value = targetVol;
       gain.connect(ctx.destination);
       track.gainNode = gain;
       track.nodes.push(gain);
@@ -351,6 +379,9 @@ export function playSoundscape(id: SoundscapeId, volume?: number, isPremiumUser 
           if (buffer) {
             // Sample-accurate, zero-latency Web Audio buffer looping (100% fluid, no cuts)
             try {
+              if (ctx.state === 'suspended') {
+                ctx.resume().catch(() => {});
+              }
               const source = ctx.createBufferSource();
               source.buffer = buffer;
               source.loop = true;
@@ -365,11 +396,11 @@ export function playSoundscape(id: SoundscapeId, volume?: number, isPremiumUser 
           }
 
           // Fallback to HTML5 audio or procedural if buffer decode fails
-          startHtmlAudioOrProcedural(id, targetVolume, track, soundFile, gain);
+          startHtmlAudioOrProcedural(id, targetVolume, track, soundFile);
         }).catch((err) => {
           console.warn(`[BeeYou Audio] Audio buffer load error for ${id}:`, err);
           if (track.active) {
-            startProceduralTrack(id, targetVolume, track);
+            startHtmlAudioOrProcedural(id, targetVolume, track, soundFile);
           }
         });
         return;

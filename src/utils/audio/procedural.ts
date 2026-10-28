@@ -12,16 +12,20 @@ export function startProceduralTrack(id: SoundscapeId, volume: number, track: Ac
   try {
     const ctx = getAudioContext();
     if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
 
     const now = ctx.currentTime;
-    const masterGain = ctx.createGain();
+    let masterGain = track.gainNode;
+    if (!masterGain) {
+      masterGain = ctx.createGain();
+      masterGain.connect(ctx.destination);
+      track.gainNode = masterGain;
+      track.nodes.push(masterGain);
+    }
     const targetVol = Math.max(0.0001, volume);
-    masterGain.gain.setValueAtTime(targetVol * 0.3, now);
-    masterGain.gain.linearRampToValueAtTime(targetVol, now + 0.08);
-    masterGain.connect(ctx.destination);
-
-    track.gainNode = masterGain;
-    track.nodes.push(masterGain);
+    masterGain.gain.value = targetVol;
     track.active = true;
 
     if (playProceduralNoise(id, ctx, masterGain, volume, track, now)) return;
