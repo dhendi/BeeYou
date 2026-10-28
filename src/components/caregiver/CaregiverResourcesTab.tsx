@@ -76,31 +76,42 @@ export const CaregiverResourcesTab: React.FC<CaregiverResourcesTabProps> = ({
 
   // Easter Egg: Tap BeeYou icon 3 times to unlock DOOM
   const [showDoomModal, setShowDoomModal] = useState<boolean>(false);
+  const [beeTapCount, setBeeTapCount] = useState<number>(0);
   const beeTapCountRef = useRef<number>(0);
   const beeTapTimerRef = useRef<any>(null);
 
-  const handleBeeTap = () => {
-    beeTapCountRef.current += 1;
+  const handleBeeTap = (e?: React.MouseEvent | React.TouchEvent) => {
+    if (e && e.preventDefault) e.preventDefault();
+    if (e && e.stopPropagation) e.stopPropagation();
+
     if (beeTapTimerRef.current) clearTimeout(beeTapTimerRef.current);
 
-    if (beeTapCountRef.current === 1) {
+    beeTapCountRef.current += 1;
+    const currentCount = beeTapCountRef.current;
+    setBeeTapCount(currentCount);
+
+    if (currentCount === 1) {
       playChime('tap');
       triggerHaptic('light');
-    } else if (beeTapCountRef.current === 2) {
+      onShowNotification('Tap 2 more times to unlock! (1/3)');
+    } else if (currentCount === 2) {
       playChime('tap');
       triggerHaptic('medium');
-    } else if (beeTapCountRef.current >= 3) {
+      onShowNotification('Almost there! (2/3)');
+    } else if (currentCount >= 3) {
       beeTapCountRef.current = 0;
+      setBeeTapCount(0);
       playChime('complete');
       triggerHaptic('success');
-      setShowDoomModal(true);
       onShowNotification(t('Can it DOOM? Yes it can! 👾'));
+      setShowDoomModal(true);
       return;
     }
 
     beeTapTimerRef.current = setTimeout(() => {
       beeTapCountRef.current = 0;
-    }, 2500);
+      setBeeTapCount(0);
+    }, 3000);
   };
 
   // Request & Enable Geolocation
@@ -682,13 +693,18 @@ export const CaregiverResourcesTab: React.FC<CaregiverResourcesTabProps> = ({
           onClick={handleBeeTap}
           aria-label={t('BeeYou')}
           title="BeeYou"
-          className="group relative p-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100/80 border border-amber-200/80 shadow-2xs hover:shadow-xs active:scale-90 transition-all duration-200 cursor-pointer"
+          className="group relative p-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100/80 border border-amber-200/80 shadow-2xs hover:shadow-xs active:scale-90 transition-all duration-200 cursor-pointer touch-manipulation select-none"
         >
           <img
             src="/logo.png"
             alt="BeeYou"
-            className="w-8 h-8 object-contain transition-transform duration-200 group-hover:scale-110 group-active:rotate-12"
+            className="w-8 h-8 object-contain transition-transform duration-200 group-hover:scale-110 group-active:rotate-12 pointer-events-none select-none"
           />
+          {beeTapCount > 0 && (
+            <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 rounded-full bg-red-600 text-white font-black text-[10px] animate-bounce shadow-sm pointer-events-none">
+              {beeTapCount}/3
+            </span>
+          )}
         </button>
         <span className="text-[11px] font-bold text-stone-400 tracking-wide select-none">
           BeeYou Community & Resources

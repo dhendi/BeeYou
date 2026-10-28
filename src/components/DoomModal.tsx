@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   RotateCcw,
@@ -21,7 +22,10 @@ import { t } from '../services/translator';
 
 const DOOM_WIDTH = 640;
 const DOOM_HEIGHT = 400;
-const WASM_URL = 'https://cdn.jsdelivr.net/npm/wasm-doom/wasm/doom.wasm';
+const WASM_URLS = [
+  '/wasm/doom.wasm',
+  'https://cdn.jsdelivr.net/npm/wasm-doom/wasm/doom.wasm',
+];
 
 interface DoomModalProps {
   isOpen: boolean;
@@ -163,8 +167,20 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
 
       // Direct streaming instantiation for instant startup
       setLoadingStatus('Streaming & compiling WebAssembly engine...');
-      const response = await fetch(WASM_URL);
-      if (!response.ok) throw new Error(`Failed to load engine (HTTP ${response.status})`);
+      let response: Response | null = null;
+      let lastErr: any = null;
+      for (const url of WASM_URLS) {
+        try {
+          const res = await fetch(url);
+          if (res.ok) {
+            response = res;
+            break;
+          }
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+      if (!response) throw lastErr || new Error('Failed to load DOOM engine');
 
       const bytes = await response.arrayBuffer();
 
@@ -244,13 +260,23 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div
       ref={containerRef}
       role="dialog"
       aria-modal="true"
       aria-label="DOOM 1993 Fullscreen Pop-up"
-      className="fixed inset-0 z-[300] bg-black text-white w-screen h-screen flex flex-col justify-between overflow-hidden select-none animate-in fade-in duration-150"
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        width: '100vw',
+        height: '100vh',
+        zIndex: 99999,
+      }}
+      className="fixed inset-0 z-[99999] bg-black text-white w-screen h-screen flex flex-col justify-between overflow-hidden select-none animate-in fade-in duration-150"
     >
       {/* Floating HUD Header - Minimal & Unobtrusive */}
       <header className="absolute top-0 inset-x-0 z-40 p-2 sm:p-4 flex items-center justify-between pointer-events-none">
@@ -460,6 +486,7 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
           </div>
         )}
       </main>
-    </div>
+    </div>,
+    document.body
   );
 };

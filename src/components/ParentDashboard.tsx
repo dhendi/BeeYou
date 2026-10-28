@@ -103,7 +103,18 @@ export const ParentDashboard: React.FC = () => {
     | 'voice-studio'
     | 'subscription';
 
-  const [activeTab, setActiveTab] = useState<TabType>('home');
+  const [activeTab, setActiveTab] = useState<TabType>(() => {
+    try {
+      if (typeof window !== 'undefined') {
+        const p = new URLSearchParams(window.location.search);
+        const tab = p.get('tab');
+        if (tab && ['home', 'alerts', 'caregiver', 'plans-changed', 'health-summary', 'cycle-summary', 'day-summary', 'resources', 'voice-studio', 'subscription'].includes(tab)) {
+          return tab as TabType;
+        }
+      }
+    } catch {}
+    return 'home';
+  });
   const [voiceCategoryFilter, setVoiceCategoryFilter] = useState<'all' | 'kids' | 'teens' | 'caring' | 'pro'>('all');
   const cyclePhaseInfo = getCyclePhaseInfo ? getCyclePhaseInfo() : { currentCycleDay: 1 };
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
