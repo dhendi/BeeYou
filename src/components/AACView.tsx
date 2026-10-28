@@ -15,7 +15,7 @@ import {
   AACToolbar,
   SmartFlowPredictor,
 } from './aac';
-import { getSmartFlowPredictions } from '../utils/smartFlowPredictor';
+import { getSmartFlowPredictions, SmartFlowIntentMode } from '../utils/smartFlowPredictor';
 import { getSmartFlowGrammarContext, SmartFlowGrammarState } from '../utils/smartFlowGrammar';
 const AACSymbolPickerModal = React.lazy(() => import('./AACSymbolPickerModal').then((m) => ({ default: m.AACSymbolPickerModal })));
 const AACWordEditorModal = React.lazy(() => import('./AACWordEditorModal').then((m) => ({ default: m.AACWordEditorModal })));
@@ -416,12 +416,15 @@ export const AACView: React.FC = () => {
     }
   });
 
+  const [smartFlowIntent, setSmartFlowIntent] = useState<SmartFlowIntentMode>('talk');
+
   const smartFlowPredictions = React.useMemo(() => {
     return getSmartFlowPredictions(sentence, aacItems, {
       language: settings.language,
       limit: 8,
+      intentMode: smartFlowIntent,
     });
-  }, [sentence, aacItems, settings.language]);
+  }, [sentence, aacItems, settings.language, smartFlowIntent]);
 
   const smartFlowPredictedLabelSet = React.useMemo(() => {
     const set = new Set<string>();
@@ -481,6 +484,7 @@ export const AACView: React.FC = () => {
   const handleSelectSmartFlowPrediction = (item: AACItem) => {
     addToSentence(item);
     playChime('tap');
+    setSmartFlowIntent('talk');
     const textToPrewarm = (item.speechText || item.label || '').trim();
     if (textToPrewarm) {
       prewarmPhrases([textToPrewarm], effectivePersona, settings.language || 'en');
@@ -723,6 +727,11 @@ export const AACView: React.FC = () => {
           isSpotlightEnabled={isSmartFlowSpotlight}
           onToggleSpotlight={handleToggleSmartFlowSpotlight}
           isSentenceEmpty={sentence.length === 0}
+          activeIntent={smartFlowIntent}
+          onChangeIntent={setSmartFlowIntent}
+          onPlayChime={() => {
+            if (settings?.soundEffects) playChime('tap');
+          }}
           themeCategory={activeTheme?.category}
         />
 
