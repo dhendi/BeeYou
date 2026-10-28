@@ -68,6 +68,8 @@ export interface AACTileGridProps {
   guidedTargetId?: string;
   guidedStepLabel?: string;
   scannedTargetId?: string | null;
+  bilingualModeEnabled?: boolean;
+  bilingualSecondaryLanguage?: string;
 }
 
 export const AACTileGrid: React.FC<AACTileGridProps> = ({
@@ -106,7 +108,11 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
   guidedTargetId,
   guidedStepLabel,
   scannedTargetId,
+  bilingualModeEnabled,
+  bilingualSecondaryLanguage,
 }) => {
+  const isCviTheme = themeId === 'theme-high-contrast-yellow' || aacButtonColorMode === 'high_contrast_yellow';
+  const isNightTheme = themeId === 'theme-sensory-night' || aacButtonColorMode === 'sensory_night';
   const isTurtleTheme = themeCategory === 'turtle' || themeId === 'theme-turtle';
   const isDinoTheme = themeCategory === 'dinosaur' || themeId === 'theme-dino';
   const isFrogTheme = themeCategory === 'frog' || themeId === 'theme-frog';
@@ -289,7 +295,11 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
 
               {/* Label */}
               <span className={`relative z-10 font-black tracking-tight text-center leading-none select-none ${
-                isFrogTheme
+                isCviTheme
+                  ? 'text-[#FFD600]'
+                  : isNightTheme
+                  ? 'text-slate-100'
+                  : isFrogTheme
                   ? 'text-lime-950'
                   : isDinoTheme
                   ? 'text-green-950'
@@ -309,6 +319,17 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
               } drop-shadow-xs w-full mt-1 break-words line-clamp-2 overflow-hidden px-0.5 ${buttonSizeStyles.folderFont}`}>
                 {t(folder.label)}
               </span>
+
+              {/* Bilingual Dual-Label Subtitle for Folder */}
+              {bilingualModeEnabled && bilingualSecondaryLanguage && (() => {
+                const secLabel = t(folder.label, bilingualSecondaryLanguage);
+                if (!secLabel || secLabel.toLowerCase() === t(folder.label).toLowerCase()) return null;
+                return (
+                  <span className={`relative z-10 font-bold tracking-tight text-center truncate w-full ${isCviTheme ? 'text-[#FFD600]/80' : isNightTheme ? 'text-sky-300' : 'text-slate-500'} ${gridStage >= 4 ? 'text-[7px]' : 'text-[8.5px]'} mt-0.5`}>
+                    {secLabel}
+                  </span>
+                );
+              })()}
             </button>
           </div>
         );
@@ -449,10 +470,27 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
 
               {/* Label */}
               <span
-                className={`relative z-10 font-black tracking-tight text-center leading-none select-none text-[#2D241E] drop-shadow-xs w-full mt-1 break-words line-clamp-2 overflow-hidden px-0.5 ${buttonSizeStyles.labelFont}`}
+                className={`relative z-10 font-black tracking-tight text-center leading-none select-none ${
+                  isCviTheme
+                    ? 'text-[#FFD600]'
+                    : isNightTheme
+                    ? 'text-slate-100'
+                    : 'text-[#2D241E]'
+                } drop-shadow-xs w-full mt-1 break-words line-clamp-2 overflow-hidden px-0.5 ${buttonSizeStyles.labelFont}`}
               >
                 {t(item.label)}
               </span>
+
+              {/* Bilingual Dual-Label Subtitle for Item */}
+              {bilingualModeEnabled && bilingualSecondaryLanguage && (() => {
+                const secLabel = t(item.label, bilingualSecondaryLanguage);
+                if (!secLabel || secLabel.toLowerCase() === t(item.label).toLowerCase()) return null;
+                return (
+                  <span className={`relative z-10 font-bold tracking-tight text-center truncate w-full ${isCviTheme ? 'text-[#FFD600]/80' : isNightTheme ? 'text-sky-300' : 'text-slate-500'} ${gridStage >= 4 ? 'text-[7px]' : 'text-[8.5px]'} mt-0.5`}>
+                    {secLabel}
+                  </span>
+                );
+              })()}
 
               {/* Fitzgerald Key Category Tag (Differentiate Without Color Alone) */}
               <span

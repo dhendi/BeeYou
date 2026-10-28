@@ -13,6 +13,7 @@ import {
 
 // Audio submodules
 import { formatForNaturalSpeech } from './speechFormatter';
+import { applyPronunciationOverrides } from '../pronunciationOverrides';
 import {
   SpeechLatencyReport,
   TTS_CACHE_NAME,
@@ -154,8 +155,9 @@ export async function speakText(
 ): Promise<void> {
   const tHandlerStart = performance.now();
   const tapToHandlerMs = options?.gestureTime ? Math.max(0, Math.round(tHandlerStart - options.gestureTime)) : 0;
-  const formattedText = formatForNaturalSpeech(text);
-  if (!formattedText) return;
+  const rawFormatted = formatForNaturalSpeech(text);
+  if (!rawFormatted) return;
+  const formattedText = applyPronunciationOverrides(rawFormatted);
 
   // Immediately cancel any prior in-flight speech to prevent double/overlapping vocalization on rapid clicks
   stopSpeaking();

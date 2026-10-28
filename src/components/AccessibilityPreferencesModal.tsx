@@ -34,7 +34,19 @@ import {
   RotateCcw,
   ToggleLeft,
   FolderArchive,
+  Languages,
+  Moon,
+  Contrast,
+  Plus,
+  Trash2,
+  Volume1,
 } from 'lucide-react';
+import {
+  loadPronunciationOverrides,
+  savePronunciationOverrides,
+  applyPronunciationOverrides,
+} from '../utils/pronunciationOverrides';
+import { PronunciationOverride } from '../types';
 import {
   loadScanningConfig,
   saveScanningConfig,
@@ -80,17 +92,58 @@ export const AccessibilityPreferencesModal: React.FC = () => {
   });
   const [scanningConfig, setScanningConfig] = useState<SwitchScanningConfig>(loadScanningConfig);
   const [showBackupSyncModal, setShowBackupSyncModal] = useState<boolean>(false);
+  const [pronunciationList, setPronunciationList] = useState<PronunciationOverride[]>(loadPronunciationOverrides);
+  const [newWord, setNewWord] = useState('');
+  const [newPhonetic, setNewPhonetic] = useState('');
+  const [showAddPronunciation, setShowAddPronunciation] = useState(false);
 
   useEffect(() => {
     if (showAccessibilityModal) {
       setFreqStats(getSmartFlowFrequencyStats());
       setScanningConfig(loadScanningConfig());
+      setPronunciationList(loadPronunciationOverrides());
       try {
         const saved = localStorage.getItem('beeyou_grid_stage');
         if (saved) setActiveGridStage(Number(saved) || 3);
       } catch {}
     }
   }, [showAccessibilityModal]);
+
+  const handleAddPronunciation = () => {
+    if (!newWord.trim() || !newPhonetic.trim()) return;
+    const newItem: PronunciationOverride = {
+      id: `override-${Date.now()}`,
+      word: newWord.trim(),
+      phoneticReplacement: newPhonetic.trim(),
+      enabled: true,
+    };
+    const updated = [...pronunciationList, newItem];
+    setPronunciationList(updated);
+    savePronunciationOverrides(updated);
+    updateSettings({ pronunciationOverrides: updated });
+    setNewWord('');
+    setNewPhonetic('');
+    setShowAddPronunciation(false);
+    playChime('star');
+  };
+
+  const handleDeletePronunciation = (id: string) => {
+    const updated = pronunciationList.filter((item) => item.id !== id);
+    setPronunciationList(updated);
+    savePronunciationOverrides(updated);
+    updateSettings({ pronunciationOverrides: updated });
+    playChime('clear');
+  };
+
+  const handleTogglePronunciation = (id: string) => {
+    const updated = pronunciationList.map((item) =>
+      item.id === id ? { ...item, enabled: !item.enabled } : item
+    );
+    setPronunciationList(updated);
+    savePronunciationOverrides(updated);
+    updateSettings({ pronunciationOverrides: updated });
+    playChime('tap');
+  };
 
   const updateScanConfig = (updates: Partial<SwitchScanningConfig>) => {
     const next = { ...scanningConfig, ...updates };
@@ -320,6 +373,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+                  {/* Option 1: Fitzgerald Color-Coded */}
                   <button
                     type="button"
                     onClick={() => {
@@ -330,7 +384,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                       playChime('tap');
                     }}
                     className={`p-3 sm:p-3.5 rounded-2xl border-2 text-left flex items-start gap-2.5 sm:gap-3 transition-all cursor-pointer min-w-0 ${
-                      settings.colorCodingEnabled !== false && settings.aacButtonColorMode !== 'neutral_monochrome'
+                      settings.colorCodingEnabled !== false && (settings.aacButtonColorMode === 'fitzgerald' || !settings.aacButtonColorMode)
                         ? 'border-[#E2A44E] bg-[#FDF4E7] shadow-[0_3px_10px_rgba(226,164,78,0.15)] text-[#4A2F0F] font-black'
                         : 'border-[#E0D8CB] bg-[#FAF7F2] hover:bg-white text-[#6B5E52]'
                     }`}
@@ -339,13 +393,74 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                       <Palette className="w-4 h-4 sm:w-5 sm:h-5" />
                     </span>
                     <div className="min-w-0">
-                      <span className="font-black text-xs sm:text-sm block truncate">{t("Color-Coded")}</span>
+                      <span className="font-black text-xs sm:text-sm block truncate">{t("Fitzgerald Color-Coded")}</span>
                       <span className="text-[11px] text-[#7A6C60] font-semibold block leading-tight mt-0.5 break-words">
-                        {t("Fitzgerald key colors (yellow for subjects, green for verbs, blue for feelings).")}
+                        {t("SLP standard colors (yellow subjects, green verbs, orange nouns, blue adjectives).")}
                       </span>
                     </div>
                   </button>
 
+                  {/* Option 2: High Contrast CVI Gold */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateSettings({
+                        colorCodingEnabled: true,
+                        aacButtonColorMode: 'high_contrast_yellow',
+                      });
+                      playChime('tap');
+                    }}
+                    className={`p-3 sm:p-3.5 rounded-2xl border-2 text-left flex items-start gap-2.5 sm:gap-3 transition-all cursor-pointer min-w-0 ${
+                      settings.aacButtonColorMode === 'high_contrast_yellow'
+                        ? 'border-[#FFD600] bg-black text-[#FFD600] shadow-[0_3px_10px_rgba(255,214,0,0.25)] font-black'
+                        : 'border-[#E0D8CB] bg-[#FAF7F2] hover:bg-white text-[#6B5E52]'
+                    }`}
+                  >
+                    <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-black border-2 border-[#FFD600] text-[#FFD600] flex items-center justify-center shrink-0 font-black">
+                      <Contrast className="w-4 h-4 sm:w-5 sm:h-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <span className="font-black text-xs sm:text-sm block truncate flex items-center gap-1.5">
+                        <span>{t("High Contrast CVI Gold")}</span>
+                        <span className="text-[9px] bg-[#FFD600] text-black px-1.5 py-0.2 rounded font-black">CVI</span>
+                      </span>
+                      <span className="text-[11px] text-[#7A6C60] font-semibold block leading-tight mt-0.5 break-words">
+                        {t("APH gold standard yellow-on-black for Cortical Visual Impairment & low vision.")}
+                      </span>
+                    </div>
+                  </button>
+
+                  {/* Option 3: Midnight Sensory Calming */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateSettings({
+                        colorCodingEnabled: true,
+                        aacButtonColorMode: 'sensory_night',
+                      });
+                      playChime('tap');
+                    }}
+                    className={`p-3 sm:p-3.5 rounded-2xl border-2 text-left flex items-start gap-2.5 sm:gap-3 transition-all cursor-pointer min-w-0 ${
+                      settings.aacButtonColorMode === 'sensory_night'
+                        ? 'border-sky-500 bg-[#0E1726] text-sky-300 shadow-[0_3px_10px_rgba(56,189,248,0.2)] font-black'
+                        : 'border-[#E0D8CB] bg-[#FAF7F2] hover:bg-white text-[#6B5E52]'
+                    }`}
+                  >
+                    <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#0B0F19] border border-slate-700 text-sky-300 flex items-center justify-center shrink-0">
+                      <Moon className="w-4 h-4 sm:w-5 sm:h-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <span className="font-black text-xs sm:text-sm block truncate flex items-center gap-1.5">
+                        <span>{t("Midnight Sensory Calming")}</span>
+                        <span className="text-[9px] bg-slate-800 text-sky-300 px-1.5 py-0.2 rounded font-black">Dark</span>
+                      </span>
+                      <span className="text-[11px] text-[#7A6C60] font-semibold block leading-tight mt-0.5 break-words">
+                        {t("Zero-glare deep navy/slate tiles for evening routines and sensory light sensitivity.")}
+                      </span>
+                    </div>
+                  </button>
+
+                  {/* Option 4: Neutral / Low-Stimulation */}
                   <button
                     type="button"
                     onClick={() => {
@@ -393,6 +508,86 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                   />
                   <div className="w-12 h-7 bg-[#E0D8CB] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all after:shadow-xs peer-checked:bg-[#E28743]"></div>
                 </label>
+              </div>
+
+              {/* AAC Bilingual Dual-Label Communication */}
+              <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-3.5">
+                <div className="flex items-start sm:items-center justify-between gap-3 sm:gap-4">
+                  <div className="space-y-0.5">
+                    <h4 className="font-black text-[#2D241E] text-sm sm:text-base flex items-center gap-1.5">
+                      <Languages className="w-4 h-4 text-indigo-600 stroke-[2.5]" />
+                      <span>{t("Bilingual Dual-Label Tiles")}</span>
+                      <span className="text-[10px] bg-indigo-100 text-indigo-900 font-extrabold px-1.5 py-0.5 rounded-full uppercase">
+                        {t("Dual-Language")}
+                      </span>
+                    </h4>
+                    <p className="text-xs text-[#7A6C60] font-semibold">
+                      {t("Display simultaneous primary and secondary language labels on AAC cards to support bilingual families, multicultural classrooms, and language bridging.")}
+                    </p>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={settings.bilingualModeEnabled || false}
+                      onChange={(e) => {
+                        const enabled = e.target.checked;
+                        updateSettings({ bilingualModeEnabled: enabled });
+                        try {
+                          localStorage.setItem('beeyou_bilingual_mode', String(enabled));
+                        } catch {}
+                        playChime('tap');
+                      }}
+                      className="sr-only peer"
+                    />
+                    <div className="w-12 h-7 bg-[#E0D8CB] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all after:shadow-xs peer-checked:bg-indigo-600"></div>
+                  </label>
+                </div>
+
+                {settings.bilingualModeEnabled && (
+                  <div className="space-y-2.5 pt-2 border-t border-[#E8DEC8] animate-in fade-in duration-150">
+                    <label className="block text-xs font-bold text-[#5A4D41]">
+                      {t("Secondary Translation Subtitle Language:")}
+                    </label>
+                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
+                      {[
+                        { code: 'es', label: 'Español (Spanish)' },
+                        { code: 'fr', label: 'Français (French)' },
+                        { code: 'de', label: 'Deutsch (German)' },
+                        { code: 'tl', label: 'Tagalog (Filipino)' },
+                        { code: 'zh', label: '中文 (Chinese)' },
+                        { code: 'ar', label: 'العربية (Arabic)' },
+                        { code: 'pt', label: 'Português (Portuguese)' },
+                        { code: 'vi', label: 'Tiếng Việt (Vietnamese)' },
+                        { code: 'it', label: 'Italiano (Italian)' },
+                      ].map((langOpt) => {
+                        const isSel = (settings.bilingualSecondaryLanguage || 'es') === langOpt.code;
+                        return (
+                          <button
+                            key={langOpt.code}
+                            type="button"
+                            onClick={() => {
+                              updateSettings({ bilingualSecondaryLanguage: langOpt.code });
+                              try {
+                                localStorage.setItem('beeyou_bilingual_lang', langOpt.code);
+                              } catch {}
+                              playChime('tap');
+                            }}
+                            className={`p-2 rounded-xl border text-center transition-all cursor-pointer ${
+                              isSel
+                                ? 'bg-indigo-600 text-white font-black border-indigo-700 shadow-2xs'
+                                : 'bg-white text-stone-700 border-[#E0D8CB] hover:bg-stone-50 font-semibold'
+                            }`}
+                          >
+                            <span className="text-xs block truncate">{langOpt.label.split(' ')[0]}</span>
+                            <span className={`text-[9.5px] block truncate mt-0.5 ${isSel ? 'text-indigo-200' : 'text-slate-500'}`}>
+                              {langOpt.label.match(/\((.*?)\)/)?.[1] || ''}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Reduce Motion */}
@@ -1407,39 +1602,282 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                 </div>
               </div>
 
-              {/* Voice Speed & Test Speech */}
-              <div className="p-4 sm:p-5 rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-3">
-                <div className="flex items-center justify-between">
+              {/* Smart Voice Profile: Speed, Pitch & Acoustics */}
+              <div className="p-4 sm:p-5 rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-4">
+                <div className="flex items-start sm:items-center justify-between gap-3">
                   <div>
-                    <h4 className="font-black text-[#2D241E] text-sm sm:text-base">
-                      {t("Speech Rate")} ({settings.voiceRate.toFixed(2)}x)
+                    <h4 className="font-black text-[#2D241E] text-sm sm:text-base flex items-center gap-2">
+                      <SlidersHorizontal className="w-4 h-4 text-[#5B8E7D] stroke-[2.5]" />
+                      <span>{t("Voice Tuning (Rate & Pitch)")}</span>
                     </h4>
                     <p className="text-xs text-[#7A6C60] font-semibold mt-0.5">
-                      {t("Adjust speech speed to be slower and clearer or faster (1.0x standard).")}
+                      {t("Fine-tune how BeeYou speaks to match personal comfort, auditory processing, and clarity.")}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateSettings({ voiceRate: 1.0, voicePitch: 1.0 });
+                        playChime('tap');
+                      }}
+                      title={t("Reset to default rate and pitch")}
+                      className="px-2.5 py-1.5 rounded-lg border border-[#E0D8CB] bg-white hover:bg-stone-50 text-[#7A6C60] text-xs font-bold transition-all cursor-pointer flex items-center gap-1 active:scale-95"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span className="hidden sm:inline">{t("Reset")}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const activePersona = settings.voicePersona || 'system';
+                        const pObj = getVoicePersonaById(activePersona);
+                        const targetLang = pObj.language && pObj.language !== 'all' ? pObj.language : activeLanguage;
+                        speak(t('Hello! This is your BeeYou communication voice.'), {
+                          voicePersona: activePersona,
+                          lang: targetLang,
+                          previewAudio: true,
+                          force: true,
+                          rate: settings.voiceRate || 1.0,
+                          pitch: settings.voicePitch ?? 1.0,
+                        });
+                      }}
+                      className="px-3.5 py-2 bg-[#5B8E7D] hover:bg-[#4E7D6D] text-white rounded-xl text-xs font-black transition-all cursor-pointer shadow-xs active:scale-95 flex items-center gap-1.5"
+                    >
+                      <Play className="w-3 h-3 fill-current" />
+                      <span>{t("Test Voice")}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                  {/* Speech Rate */}
+                  <div className="bg-white/80 p-3.5 rounded-2xl border border-[#E8DEC8] space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-extrabold text-[#2D241E]">{t("Speech Rate")}</span>
+                      <span className="font-black px-2 py-0.5 rounded-full bg-[#EBF3F0] text-[#2C6250]">
+                        {(settings.voiceRate || 1.0).toFixed(2)}x
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0.6"
+                      max="1.5"
+                      step="0.05"
+                      value={settings.voiceRate ?? 1.0}
+                      onChange={(e) => updateSettings({ voiceRate: parseFloat(e.target.value) })}
+                      className="w-full accent-[#5B8E7D] cursor-pointer"
+                    />
+                    <div className="flex justify-between text-[10px] text-[#8C7E72] font-semibold">
+                      <span>{t("Slower (0.6x)")}</span>
+                      <span>{t("Normal (1.0x)")}</span>
+                      <span>{t("Faster (1.5x)")}</span>
+                    </div>
+                  </div>
+
+                  {/* Speech Pitch */}
+                  <div className="bg-white/80 p-3.5 rounded-2xl border border-[#E8DEC8] space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-extrabold text-[#2D241E]">{t("Voice Pitch")}</span>
+                      <span className="font-black px-2 py-0.5 rounded-full bg-[#EBF3F0] text-[#2C6250]">
+                        {(settings.voicePitch ?? 1.0).toFixed(2)}x
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0.6"
+                      max="1.4"
+                      step="0.05"
+                      value={settings.voicePitch ?? 1.0}
+                      onChange={(e) => updateSettings({ voicePitch: parseFloat(e.target.value) })}
+                      className="w-full accent-[#5B8E7D] cursor-pointer"
+                    />
+                    <div className="flex justify-between text-[10px] text-[#8C7E72] font-semibold">
+                      <span>{t("Deeper (0.6x)")}</span>
+                      <span>{t("Natural (1.0x)")}</span>
+                      <span>{t("Higher (1.4x)")}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Phonetic Pronunciation Overrides Dictionary */}
+              <div className="p-4 sm:p-5 rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-3.5">
+                <div className="flex items-start sm:items-center justify-between gap-3">
+                  <div>
+                    <h4 className="font-black text-[#2D241E] text-sm sm:text-base flex items-center gap-2">
+                      <Volume1 className="w-4 h-4 text-amber-600 stroke-[2.5]" />
+                      <span>{t("Phonetic Pronunciation Dictionary")}</span>
+                      <span className="text-[10px] bg-amber-100 text-amber-900 font-extrabold px-1.5 py-0.5 rounded-full uppercase">
+                        {t("SLP / Parent Overrides")}
+                      </span>
+                    </h4>
+                    <p className="text-xs text-[#7A6C60] font-semibold mt-0.5">
+                      {t("Teach BeeYou how to pronounce custom family nicknames, unusual names, local slang, or tricky AAC words.")}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => {
-                      const activePersona = settings.voicePersona || 'system';
-                      const pObj = getVoicePersonaById(activePersona);
-                      const targetLang = pObj.language && pObj.language !== 'all' ? pObj.language : activeLanguage;
-                      speak(t('Hello! This is your BeeYou communication voice.'), { voicePersona: activePersona, lang: targetLang, previewAudio: true, force: true });
+                      setShowAddPronunciation(!showAddPronunciation);
+                      playChime('tap');
                     }}
-                    className="px-3.5 py-2 bg-[#5B8E7D] hover:bg-[#4E7D6D] text-white rounded-xl text-xs font-black transition-all cursor-pointer shadow-xs active:scale-95"
+                    className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-black transition-all cursor-pointer shadow-xs active:scale-95 shrink-0 flex items-center gap-1"
                   >
-                    <span>{t("Test Voice")}</span>
+                    <Plus className="w-3.5 h-3.5 stroke-[3]" />
+                    <span>{t("Add Word")}</span>
                   </button>
                 </div>
-                <input
-                  type="range"
-                  min="0.6"
-                  max="1.6"
-                  step="0.05"
-                  value={settings.voiceRate}
-                  onChange={(e) => updateSettings({ voiceRate: parseFloat(e.target.value) })}
-                  className="w-full accent-[#5B8E7D] cursor-pointer"
-                />
+
+                {/* Add Rule Form */}
+                {showAddPronunciation && (
+                  <div className="p-3.5 rounded-2xl bg-amber-50/70 border-2 border-amber-200/80 space-y-3 animate-in fade-in duration-150">
+                    <div className="text-xs font-black text-amber-950">
+                      {t("New Pronunciation Override")}
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] font-bold text-amber-900 mb-1">
+                          {t("When AAC reads:")}
+                        </label>
+                        <input
+                          type="text"
+                          value={newWord}
+                          onChange={(e) => setNewWord(e.target.value)}
+                          placeholder={t("e.g. Joaquin, Xavier, Abuela")}
+                          className="w-full px-3 py-2 bg-white rounded-xl border border-amber-200 text-xs font-bold text-[#2D241E] placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-amber-900 mb-1">
+                          {t("Pronounce it phonetically as:")}
+                        </label>
+                        <input
+                          type="text"
+                          value={newPhonetic}
+                          onChange={(e) => setNewPhonetic(e.target.value)}
+                          placeholder={t("e.g. Wah-keen, ZAY-vee-er, Ah-BWAY-lah")}
+                          className="w-full px-3 py-2 bg-white rounded-xl border border-amber-200 text-xs font-bold text-[#2D241E] placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (newPhonetic.trim()) {
+                            speak(newPhonetic.trim(), {
+                              voicePersona: settings.voicePersona || 'system',
+                              lang: activeLanguage,
+                              previewAudio: true,
+                              force: true,
+                              rate: settings.voiceRate || 1.0,
+                              pitch: settings.voicePitch ?? 1.0,
+                            });
+                          }
+                        }}
+                        disabled={!newPhonetic.trim()}
+                        className="px-2.5 py-1.5 rounded-xl border border-amber-300 bg-white hover:bg-amber-100/50 text-amber-900 text-xs font-bold transition-all disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                      >
+                        <Play className="w-3 h-3 fill-current" />
+                        <span>{t("Test Sound")}</span>
+                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowAddPronunciation(false);
+                            setNewWord('');
+                            setNewPhonetic('');
+                          }}
+                          className="px-3 py-1.5 rounded-xl bg-transparent hover:bg-stone-200/50 text-stone-600 text-xs font-bold transition-all cursor-pointer"
+                        >
+                          {t("Cancel")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleAddPronunciation}
+                          disabled={!newWord.trim() || !newPhonetic.trim()}
+                          className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black transition-all shadow-xs disabled:opacity-50 cursor-pointer"
+                        >
+                          {t("Save Override")}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Overrides List */}
+                {pronunciationList.length > 0 ? (
+                  <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                    {pronunciationList.map((item) => (
+                      <div
+                        key={item.id}
+                        className={`p-2.5 sm:p-3 rounded-2xl border transition-all flex items-center justify-between gap-2.5 ${
+                          item.enabled
+                            ? 'bg-white border-[#E0D8CB] shadow-2xs'
+                            : 'bg-stone-50 border-stone-200 opacity-60'
+                        }`}
+                      >
+                        <div className="min-w-0 flex items-center gap-2 flex-wrap">
+                          <span className="font-black text-xs sm:text-sm text-[#2D241E] truncate max-w-[120px] sm:max-w-[160px]">
+                            {item.word}
+                          </span>
+                          <span className="text-[10px] text-stone-400 font-bold">➔</span>
+                          <span className="font-semibold text-xs text-[#5B8E7D] bg-[#EBF3F0] px-2 py-0.5 rounded-lg font-mono truncate max-w-[140px] sm:max-w-[200px]">
+                            "{item.phoneticReplacement}"
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {/* Test Listen Button */}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              speak(item.phoneticReplacement, {
+                                voicePersona: settings.voicePersona || 'system',
+                                lang: activeLanguage,
+                                previewAudio: true,
+                                force: true,
+                                rate: settings.voiceRate || 1.0,
+                                pitch: settings.voicePitch ?? 1.0,
+                              });
+                            }}
+                            title={t("Preview pronunciation")}
+                            className="p-1.5 rounded-lg text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition-all cursor-pointer"
+                          >
+                            <Play className="w-3.5 h-3.5 fill-current" />
+                          </button>
+                          {/* Toggle Enabled */}
+                          <button
+                            type="button"
+                            onClick={() => handleTogglePronunciation(item.id)}
+                            title={item.enabled ? t("Disable override") : t("Enable override")}
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-black transition-all cursor-pointer ${
+                              item.enabled
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-stone-200 text-stone-600'
+                            }`}
+                          >
+                            {item.enabled ? t("Active") : t("Off")}
+                          </button>
+                          {/* Delete */}
+                          <button
+                            type="button"
+                            onClick={() => handleDeletePronunciation(item.id)}
+                            title={t("Delete override")}
+                            className="p-1.5 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50 transition-all cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-3.5 rounded-2xl bg-white/60 border border-dashed border-[#DCD3C3] text-center text-xs text-[#7A6C60]">
+                    {t("No pronunciation overrides added yet. BeeYou speaks all standard words naturally. Add words above to customize family nicknames or local terms.")}
+                  </div>
+                )}
               </div>
 
             </div>

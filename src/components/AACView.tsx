@@ -364,6 +364,20 @@ export const AACView: React.FC = () => {
   const getColorStyles = (colorType: AACItem['colorType']) => {
     const mode = settings.aacButtonColorMode || 'fitzgerald';
 
+    if (activeTheme?.id === 'theme-high-contrast-yellow' || mode === 'high_contrast_yellow') {
+      if (colorType === 'emergency') {
+        return 'bg-black hover:bg-neutral-900 text-[#FF5555] border-3 border-[#FF5555] ring-[#FF5555] font-black shadow-none';
+      }
+      return 'bg-black hover:bg-neutral-900 text-[#FFD600] border-3 border-[#FFD600] ring-[#FFD600] font-black shadow-none';
+    }
+
+    if (activeTheme?.id === 'theme-sensory-night' || mode === 'sensory_night') {
+      if (colorType === 'emergency') {
+        return 'bg-rose-950/80 hover:bg-rose-900 text-rose-200 border-2 border-rose-600 ring-rose-500 font-black';
+      }
+      return 'bg-[#0E1726] hover:bg-[#152338] text-slate-100 border-2 border-slate-700 ring-sky-500 font-bold';
+    }
+
     if (settings.colorCodingEnabled === false || mode === 'neutral_monochrome') {
       if (colorType === 'emergency') {
         return 'bg-rose-50 hover:bg-rose-100 text-rose-950 border-2 border-rose-300 ring-rose-400 font-bold';
@@ -1264,6 +1278,8 @@ export const AACView: React.FC = () => {
             guidedTargetId={guidedState?.targetId}
             guidedStepLabel={guidedState?.stepLabel}
             scannedTargetId={scanning.focusedId}
+            bilingualModeEnabled={settings.bilingualModeEnabled}
+            bilingualSecondaryLanguage={settings.bilingualSecondaryLanguage || 'es'}
           />
         </>
         )}

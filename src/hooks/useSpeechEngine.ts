@@ -13,6 +13,7 @@ import {
 import { t, setLanguage, getLanguage, translateDynamic } from '../services/translator';
 import { getVoicePersonaById, getDefaultVoicePersonaForLanguage } from '../data/voicePersonasData';
 import { preloadPiperVoice } from '../services/piperTtsService';
+import { applyPronunciationOverrides } from '../utils/pronunciationOverrides';
 
 interface UseSpeechEngineProps {
   settings: AppSettings;
@@ -82,6 +83,8 @@ export function useSpeechEngine({ settings, isPremium, onLanguageChanged }: UseS
       sentenceWords?: string[];
       gestureTime?: number;
       lang?: string;
+      rate?: number;
+      pitch?: number;
     }
   ) => {
     const personaToUse = options?.voicePersona || settings.voicePersona || 'system';
@@ -101,9 +104,12 @@ export function useSpeechEngine({ settings, isPremium, onLanguageChanged }: UseS
       }
     }
 
-    await speakText(spoken, {
-      rate: settings.voiceRate,
-      pitch: settings.voicePitch,
+    // Apply phonetic pronunciation dictionary overrides
+    const pronunciationProcessed = applyPronunciationOverrides(spoken, settings.pronunciationOverrides);
+
+    await speakText(pronunciationProcessed, {
+      rate: options?.rate ?? settings.voiceRate,
+      pitch: options?.pitch ?? settings.voicePitch,
       voiceURI: options?.voiceURI || (personaToUse === 'system' ? (settings.selectedVoiceURI || undefined) : undefined),
       voicePersona: personaToUse,
       lang: currentActiveLang,

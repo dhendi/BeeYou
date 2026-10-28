@@ -642,6 +642,14 @@ export type AppLanguage =
   | 'ja' 
   | 'ko';
 
+export interface PronunciationOverride {
+  id: string;
+  word: string;
+  phoneticReplacement: string;
+  enabled: boolean;
+  language?: string;
+}
+
 export interface AppSettings {
   pin: string;
   voiceRate: number;
@@ -663,7 +671,7 @@ export interface AppSettings {
   smartFlowFrequencyLearning?: boolean;
   features?: EnabledFeatures;
   onboardingCompleted?: boolean;
-  aacButtonColorMode?: 'fitzgerald' | 'theme' | 'high_contrast_white' | 'neutral_monochrome';
+  aacButtonColorMode?: 'fitzgerald' | 'theme' | 'high_contrast_white' | 'neutral_monochrome' | 'high_contrast_yellow' | 'sensory_night';
   colorCodedActionCards?: boolean;
   visualAlerts?: boolean;
   soundAlerts?: boolean;
@@ -674,6 +682,9 @@ export interface AppSettings {
   temperatureUnit?: 'F' | 'C';
   textSize?: 'standard' | 'large' | 'extra_large';
   dyslexiaFont?: boolean;
+  pronunciationOverrides?: PronunciationOverride[];
+  bilingualModeEnabled?: boolean;
+  bilingualSecondaryLanguage?: string;
 }
 
 export type UserAccountRole = 

@@ -376,6 +376,81 @@ export const PRESET_THEMES: AppTheme[] = [
     },
     soundTheme: 'magic',
   },
+
+  // 10. HIGH CONTRAST (CVI GOLD) THEME
+  {
+    id: 'theme-high-contrast-yellow',
+    name: 'High Contrast (CVI Gold)',
+    category: 'classic',
+    emoji: '🟨',
+    icon: '/assets/stickers/star_gold.webp',
+    mascotName: 'Gold Beacon',
+    mascotEmoji: '⭐',
+    mascotIcon: '/assets/stickers/star_gold.webp',
+    greetingMessage: 'High-visibility visual focus activated!',
+    description: 'American Printing House (APH) standard yellow-on-black. Designed for Cortical Visual Impairment (CVI), low vision, and extreme visual clarity.',
+    costStars: 0,
+    isUnlocked: true,
+    palette: {
+      primary: '#FFD600',
+      primaryBg: 'bg-black text-[#FFD600]',
+      primaryHover: 'hover:bg-neutral-900',
+      primaryLight: 'bg-black',
+      primaryBorder: 'border-[#FFD600]',
+      textAccent: 'text-[#FFD600]',
+      badgeBg: 'bg-[#FFD600] text-black font-black',
+      appBg: 'bg-black',
+      headerBg: 'bg-black border-2 border-[#FFD600]',
+      navActiveBg: 'bg-[#FFD600] text-black font-black shadow-none ring-2 ring-[#FFD600]',
+      cardBg: 'bg-black border-2 border-[#FFD600]',
+      cardInnerBg: 'bg-neutral-950 border border-[#FFD600]',
+      designStyle: 'standard',
+    },
+    wallpaperPattern: 'none',
+    aacStyling: {
+      tileBorderRadius: 'rounded-xl',
+      tileBorderWidth: 'border-3',
+    },
+    soundTheme: 'classic',
+  },
+
+  // 11. MIDNIGHT SENSORY CALMING THEME
+  {
+    id: 'theme-sensory-night',
+    name: 'Midnight Sensory Calming',
+    category: 'space',
+    emoji: '🌙',
+    icon: '/assets/stickers/ocean_night_crescent_moon.webp',
+    mascotName: 'Luna Moon',
+    mascotEmoji: '🌙',
+    mascotIcon: '/assets/stickers/ocean_night_crescent_moon.webp',
+    greetingMessage: 'Calm, gentle night view for soothing communication.',
+    description: 'Ultra-dark slate and midnight navy with soothing sky blue and warm amber accents. Zero blue glare for evening routines and light sensitivity.',
+    costStars: 0,
+    isUnlocked: true,
+    palette: {
+      primary: '#38BDF8',
+      primaryBg: 'bg-slate-900',
+      primaryHover: 'hover:bg-slate-800',
+      primaryLight: 'bg-slate-900/90',
+      primaryBorder: 'border-slate-700',
+      textAccent: 'text-sky-300',
+      badgeBg: 'bg-slate-800 text-sky-300',
+      appBg: 'bg-[#0B0F19]',
+      headerBg: 'bg-slate-900/95 border-slate-800',
+      navActiveBg: 'bg-sky-600 text-white shadow-md ring-2 ring-sky-400',
+      cardBg: 'bg-slate-900/90 border border-slate-800',
+      cardInnerBg: 'bg-slate-950/70 border border-slate-800/80',
+      designStyle: 'twilight',
+      wallpaperUrl: '/assets/wallpapers/cosmic_deep_space_bg.webp',
+    },
+    wallpaperPattern: 'cosmic_stars',
+    aacStyling: {
+      tileBorderRadius: 'rounded-2xl',
+      tileBorderWidth: 'border-2',
+    },
+    soundTheme: 'space',
+  },
 ];
 
 /**
@@ -455,6 +530,8 @@ export function getThemeIcon(theme?: AppTheme | null): string {
     case 'theme-classic': return '/assets/stickers/bee_mascot.webp';
     case 'theme-racing': return '/assets/stickers/racing_mascot.webp';
     case 'theme-fantasy': return '/assets/stickers/fairytale_mascot.webp';
+    case 'theme-high-contrast-yellow': return '/assets/stickers/star_gold.webp';
+    case 'theme-sensory-night': return '/assets/stickers/ocean_night_crescent_moon.webp';
   }
   switch (theme.category) {
     case 'turtle': return '/assets/stickers/turtle_mascot.webp';
