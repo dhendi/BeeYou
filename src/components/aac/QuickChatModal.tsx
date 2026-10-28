@@ -156,7 +156,7 @@ export const QuickChatModal: React.FC<QuickChatModalProps> = ({
                         onSpeakPhrase(phrase.text);
                         playChime('tap');
                       }}
-                      className="p-3 rounded-2xl border-2 border-slate-200 hover:border-purple-300 bg-slate-50 hover:bg-purple-50 text-slate-900 font-bold text-xs sm:text-sm text-left flex items-center gap-2.5 shadow-2xs transition-all active:scale-95 cursor-pointer"
+                      className="p-3 rounded-2xl border-2 border-slate-200 hover:border-purple-300 bg-slate-50 hover:bg-purple-50 text-slate-900 font-bold text-xs sm:text-sm text-left flex items-center gap-2.5 shadow-2xs transition-all active:scale-95 cursor-pointer touch-manipulation"
                     >
                       <span className="p-1 rounded-lg bg-purple-100 text-purple-700 shrink-0">
                         <IconComp className="w-4 h-4" />

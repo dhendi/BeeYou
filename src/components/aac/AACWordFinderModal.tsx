@@ -351,7 +351,7 @@ export const AACWordFinderModal: React.FC<AACWordFinderModalProps> = ({
                       <button
                         type="button"
                         onClick={() => onSpeakWord(res.item.speechText || res.item.label)}
-                        className="w-9 h-9 rounded-xl bg-[#FAF7F2] hover:bg-[#EFE8DC] text-[#4A3E34] border border-[#D8CEBA] flex items-center justify-center active:scale-95 transition-all cursor-pointer shadow-2xs"
+                        className="w-9 h-9 rounded-xl bg-[#FAF7F2] hover:bg-[#EFE8DC] text-[#4A3E34] border border-[#D8CEBA] flex items-center justify-center active:scale-95 transition-all cursor-pointer shadow-2xs touch-manipulation"
                         title={t("Listen to pronunciation")}
                       >
                         <Volume2 className="w-4 h-4" />
@@ -360,7 +360,7 @@ export const AACWordFinderModal: React.FC<AACWordFinderModalProps> = ({
                       <button
                         type="button"
                         onClick={() => onStartGuide(res)}
-                        className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-black text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-sm hover:shadow-md"
+                        className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-black text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-sm hover:shadow-md touch-manipulation"
                         title={t("Guide me step-by-step to this button")}
                       >
                         <Compass className="w-3.5 h-3.5 stroke-[2.5]" />

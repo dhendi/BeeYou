@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { enableSilentModePlayback } from './context';
+import { enableSilentModePlayback, isAppleIOS } from './context';
 import { getLanguage } from '../../services/translator';
 import { getVoicePersonaById } from '../../data/voicePersonasData';
 import { getAvailableVoices, getBestSystemVoice, findClosestSystemVoice } from './voiceCatalog';
@@ -162,21 +162,25 @@ export function speakWithBrowserSpeechSynthesis(
           targetPrefix,
           options?.voicePersona || 'system'
         );
-        if (resolvedVoice) {
-          utterance.voice = resolvedVoice;
-          utterance.lang = resolvedVoice.lang;
-        } else if (voices.length > 0) {
-          const fallbackVoice = getBestSystemVoice(targetPrefix, options?.voicePersona || 'system');
-          if (fallbackVoice) {
-            utterance.voice = fallbackVoice;
-            utterance.lang = fallbackVoice.lang;
-          } else if (targetPrefix === 'en') {
-            const genericVoice = voices[0];
-            if (genericVoice) {
-              utterance.voice = genericVoice;
-              utterance.lang = genericVoice.lang;
+        try {
+          if (resolvedVoice) {
+            utterance.voice = resolvedVoice;
+            if (resolvedVoice.lang) utterance.lang = resolvedVoice.lang;
+          } else if (voices.length > 0) {
+            const fallbackVoice = getBestSystemVoice(targetPrefix, options?.voicePersona || 'system');
+            if (fallbackVoice) {
+              utterance.voice = fallbackVoice;
+              if (fallbackVoice.lang) utterance.lang = fallbackVoice.lang;
+            } else if (targetPrefix === 'en') {
+              const genericVoice = voices[0];
+              if (genericVoice) {
+                utterance.voice = genericVoice;
+                if (genericVoice.lang) utterance.lang = genericVoice.lang;
+              }
             }
           }
+        } catch (voiceErr) {
+          console.warn('[AAC Speech] Could not set utterance.voice directly, falling back to default voice:', voiceErr);
         }
       }
 
@@ -262,14 +266,15 @@ export function speakWithBrowserSpeechSynthesis(
       };
 
       // Start Watchdog: if native speech engine silently drops or hangs on utterance.speak(),
-      // wait a safe 7000ms window before releasing fallback, without firing destructive cancel commands
+      // wait a safe window before releasing fallback, without firing destructive cancel commands
+      const watchdogMs = isAppleIOS() ? 1500 : 7000;
       startWatchdogTimer = setTimeout(() => {
         if (!started && !finished) {
           console.warn('[AAC Speech] SpeechSynthesis did not start within window, releasing fallback');
           (utterance as any).__beeyouCancelled = true;
           cleanup(false);
         }
-      }, 7000);
+      }, watchdogMs);
 
       // Watchdog timeout in case onend never fires on buggy Android Chrome versions
       const approxDurationMs = Math.max(3000, (formattedText.split(' ').length / 1.2) * 1000 + 4000);
@@ -297,16 +302,17 @@ export function speakWithBrowserSpeechSynthesis(
         return;
       }
 
-      // Secondary un-pause guard for Chromium background thread
+      // Secondary un-pause guard for WebKit and Chromium background threads.
+      // On iOS Safari, if the speech queue was idle, a resume() kick triggers the native AVFoundation engine
       setTimeout(() => {
-        if (!started && !finished) {
+        if (!started && !finished && typeof window !== 'undefined' && 'speechSynthesis' in window) {
           try {
             if (window.speechSynthesis.paused) {
               window.speechSynthesis.resume();
             }
           } catch {}
         }
-      }, 40);
+      }, isAppleIOS() ? 20 : 40);
     } catch (e) {
       console.error('[AAC Speech] SpeechSynthesis error:', e);
       onStateChange?.(false, null);

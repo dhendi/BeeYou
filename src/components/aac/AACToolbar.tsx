@@ -196,7 +196,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
                 onSelectCategory('core');
                 playChime('tap');
               }}
-              className="px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-[#F5B865] hover:bg-[#EDA548] text-[#4A2F0F] font-black text-xs sm:text-sm flex items-center gap-2 shadow-[0_2px_6px_rgba(0,0,0,0.05),inset_0_1px_0.5px_rgba(255,255,255,0.8)] border border-[#E2A44E] active:scale-95 transition-all cursor-pointer min-h-[40px] sm:min-h-[44px]"
+              className="px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-[#F5B865] hover:bg-[#EDA548] text-[#4A2F0F] font-black text-xs sm:text-sm flex items-center gap-2 shadow-[0_2px_6px_rgba(0,0,0,0.05),inset_0_1px_0.5px_rgba(255,255,255,0.8)] border border-[#E2A44E] active:scale-95 transition-all cursor-pointer min-h-[40px] sm:min-h-[44px] touch-manipulation"
             >
               <HomeIcon className="w-4 h-4 sm:w-5 sm:h-5" />
               <span>Core Board</span>
@@ -234,7 +234,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
                     onToggleFolderLatch?.();
                     playChime('tap');
                   }}
-                  className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border-2 border-amber-400 font-black text-xs flex items-center gap-1.5 shadow-2xs active:scale-95 transition-all cursor-pointer"
+                  className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border-2 border-amber-400 font-black text-xs flex items-center gap-1.5 shadow-2xs active:scale-95 transition-all cursor-pointer touch-manipulation"
                   title="Folder is latched open for multiple picks. Tap to resume Auto-Return."
                 >
                   <Lock className="w-3.5 h-3.5 text-amber-800 stroke-[2.5]" />
@@ -250,7 +250,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
                     onToggleFolderLatch?.();
                     playChime('tap');
                   }}
-                  className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-950 border border-indigo-200 font-bold text-xs flex items-center gap-1.5 shadow-2xs active:scale-95 transition-all cursor-pointer"
+                  className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-950 border border-indigo-200 font-bold text-xs flex items-center gap-1.5 shadow-2xs active:scale-95 transition-all cursor-pointer touch-manipulation"
                   title="SmartFlow Quick-Return is active: tapping a word returns to Core. Tap to latch folder open."
                 >
                   <CornerUpLeft className="w-3.5 h-3.5 text-indigo-600 stroke-[2.5]" />
@@ -268,7 +268,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
                   onToggleAutoReturn?.();
                   playChime('tap');
                 }}
-                className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 font-semibold text-xs flex items-center gap-1.5 shadow-2xs active:scale-95 transition-all cursor-pointer"
+                className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 font-semibold text-xs flex items-center gap-1.5 shadow-2xs active:scale-95 transition-all cursor-pointer touch-manipulation"
                 title="SmartFlow Auto-Return is OFF. Tap to enable."
               >
                 <CornerUpLeft className="w-3.5 h-3.5 text-stone-400" />
@@ -347,7 +347,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
               onOpenQuickChat();
               playChime('tap');
             }}
-            className="px-3.5 sm:px-4 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-[#B8B4DC] bg-[#D7D4F0] hover:bg-[#CBC8E8] text-[#2C2954] flex items-center gap-2 transition-all cursor-pointer shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.8)] active:scale-95"
+            className="px-3.5 sm:px-4 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-[#B8B4DC] bg-[#D7D4F0] hover:bg-[#CBC8E8] text-[#2C2954] flex items-center gap-2 transition-all cursor-pointer shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.8)] active:scale-95 touch-manipulation"
             title="Quick-Chat: Instant expressions that will not clear your sentence"
           >
             <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5 text-[#51488C]" />
@@ -368,7 +368,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
                 onOpenWordFinder();
                 playChime('tap');
               }}
-              className="px-3 sm:px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-amber-300 bg-amber-100/90 hover:bg-amber-200 text-amber-950 flex items-center gap-1.5 transition-all cursor-pointer shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.8)] active:scale-95"
+              className="px-3 sm:px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-amber-300 bg-amber-100/90 hover:bg-amber-200 text-amber-950 flex items-center gap-1.5 transition-all cursor-pointer shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.8)] active:scale-95 touch-manipulation"
               title="Word Finder: Search any word and see the exact step-by-step motor path to find it"
             >
               <Compass className="w-4 h-4 sm:w-5 sm:h-5 text-amber-800 stroke-[2.5]" />
@@ -383,7 +383,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
               onToggleMaskingMode();
               playChime('tap');
             }}
-            className={`px-3 sm:px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 ${
+            className={`px-3 sm:px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 touch-manipulation ${
               isMaskingMode
                 ? 'bg-[#99C2A2] text-[#1C3E25] border-[#85AE8E] shadow-[0_2px_6px_rgba(0,0,0,0.06),inset_0_1px_0.5px_rgba(255,255,255,0.8)]'
                 : 'bg-[#FCF9F2] text-[#6B5E52] border-[#E0D8CB] hover:bg-white'
@@ -401,7 +401,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
               onToggleInstantSpeakMode();
               playChime('tap');
             }}
-            className={`px-3 sm:px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 ${
+            className={`px-3 sm:px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 touch-manipulation ${
               instantSpeakMode
                 ? 'bg-[#F5B865] text-[#4A2F0F] border-[#E2A44E] shadow-[0_2px_6px_rgba(0,0,0,0.06),inset_0_1px_0.5px_rgba(255,255,255,0.8)]'
                 : 'bg-[#FCF9F2] text-[#6B5E52] border-[#E0D8CB] hover:bg-white'
@@ -417,7 +417,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
             <button
               type="button"
               onClick={onAddWord}
-              className="px-3 sm:px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-[#E2A44E] bg-[#FDE293] hover:bg-[#FCD876] text-[#4A2F0F] flex items-center gap-1.5 transition-all cursor-pointer shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.8)] active:scale-95"
+              className="px-3 sm:px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-[#E2A44E] bg-[#FDE293] hover:bg-[#FCD876] text-[#4A2F0F] flex items-center gap-1.5 transition-all cursor-pointer shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.8)] active:scale-95 touch-manipulation"
               title="Add a custom word, photo, or recorded caregiver/child voice"
             >
               <Plus className="w-4 h-4 sm:w-5 sm:h-5 text-[#8B571A]" />
@@ -436,7 +436,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
             <button
               type="button"
               onClick={onAddFolder}
-              className="px-3 sm:px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-purple-300 bg-purple-100 hover:bg-purple-200 text-purple-950 flex items-center gap-1.5 transition-all cursor-pointer shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.8)] active:scale-95"
+              className="px-3 sm:px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-purple-300 bg-purple-100 hover:bg-purple-200 text-purple-950 flex items-center gap-1.5 transition-all cursor-pointer shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.8)] active:scale-95 touch-manipulation"
               title="Add a custom folder to organize buttons"
             >
               <FolderPlus className="w-4 h-4 sm:w-5 sm:h-5 text-purple-700" />
@@ -458,7 +458,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
                 onToggleEditMode();
                 playChime('tap');
               }}
-              className={`px-3 sm:px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 ${
+              className={`px-3 sm:px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 touch-manipulation ${
                 isEditMode
                   ? 'bg-indigo-600 text-white border-indigo-700 shadow-xs ring-2 ring-indigo-400'
                   : 'bg-[#FCF9F2] text-[#6B5E52] border-[#E0D8CB] hover:bg-white'
@@ -480,7 +480,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
                   onOpenSymbols();
                   playChime('tap');
                 }}
-                className="px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95"
+                className="px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95 touch-manipulation"
                 title="Add words from the Mulberry Symbols AAC library (CC BY-SA)"
               >
                 <Globe className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600 shrink-0" />
@@ -492,7 +492,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
                   onOpenAttribution();
                   playChime('tap');
                 }}
-                className="p-2.5 rounded-xl sm:rounded-2xl text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 transition-all cursor-pointer min-h-[46px] sm:min-h-[52px] flex items-center justify-center border-2 border-transparent hover:border-indigo-200"
+                className="p-2.5 rounded-xl sm:rounded-2xl text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 transition-all cursor-pointer min-h-[46px] sm:min-h-[52px] flex items-center justify-center border-2 border-transparent hover:border-indigo-200 touch-manipulation"
                 title="Mulberry Symbols License & Attribution"
               >
                 <Info className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -508,7 +508,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
                 onPrintBoard();
                 playChime('tap');
               }}
-              className="px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-amber-300 bg-[#FFFDF7] hover:bg-amber-50 text-amber-950 flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95"
+              className="px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-amber-300 bg-[#FFFDF7] hover:bg-amber-50 text-amber-950 flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95 touch-manipulation"
               title="Print physical AAC Communication Book or PECS Cards"
             >
               <Printer className="w-4 h-4 sm:w-5 sm:h-5 text-amber-700 shrink-0" />
@@ -530,7 +530,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
                 onOpenBackupSync();
                 playChime('tap');
               }}
-              className="px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-indigo-200 bg-[#FFFDF7] hover:bg-indigo-50 text-indigo-950 flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95"
+              className="px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-indigo-200 bg-[#FFFDF7] hover:bg-indigo-50 text-indigo-950 flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95 touch-manipulation"
               title={t('Backup and Sync AAC Custom Words & Audio')}
             >
               <FolderArchive className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600 shrink-0" />
@@ -545,7 +545,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
               onOpenGuide();
               playChime('tap');
             }}
-            className="px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95"
+            className="px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95 touch-manipulation"
             title="Open Interactive AAC Coach Marks Guide"
           >
             <HelpCircle className="w-4 h-4 sm:w-5 sm:h-5 text-amber-600 shrink-0" />
@@ -560,7 +560,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
                 onToggleKioskLock();
                 playChime('tap');
               }}
-              className={`px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 transition-all cursor-pointer shadow-2xs active:scale-95 flex items-center gap-1.5 ${
+              className={`px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 transition-all cursor-pointer shadow-2xs active:scale-95 flex items-center gap-1.5 touch-manipulation ${
                 isKioskLocked
                   ? 'bg-amber-600 hover:bg-amber-700 text-white border-amber-700 shadow-md ring-2 ring-amber-400'
                   : 'bg-[#FFFDF7] hover:bg-amber-50 text-slate-700 border-slate-300'
@@ -597,7 +597,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
                 key={s.size}
                 type="button"
                 onClick={() => onChangeButtonSize(s.size)}
-                className={`px-2 py-0.5 rounded-xl text-[10px] sm:text-xs font-black transition-all cursor-pointer ${
+                className={`px-2 py-0.5 rounded-xl text-[10px] sm:text-xs font-black transition-all cursor-pointer touch-manipulation ${
                   buttonSize === s.size
                     ? 'bg-amber-500 text-white shadow-xs'
                     : 'bg-white hover:bg-stone-50 text-stone-700 border border-stone-200'
@@ -629,7 +629,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
                   key={s.stage}
                   type="button"
                   onClick={() => onChangeGridStage(s.stage)}
-                  className={`px-2 py-0.5 rounded-xl text-[10px] sm:text-xs font-black transition-all cursor-pointer ${
+                  className={`px-2 py-0.5 rounded-xl text-[10px] sm:text-xs font-black transition-all cursor-pointer touch-manipulation ${
                     gridStage === s.stage
                       ? 'bg-amber-500 text-white shadow-xs'
                       : 'bg-white hover:bg-stone-50 text-stone-700 border border-stone-200'
@@ -655,7 +655,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
           </div>
           <button
             onClick={onToggleMaskingMode}
-            className="px-2.5 py-0.5 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+            className="px-2.5 py-0.5 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer touch-manipulation"
           >
             Done
           </button>

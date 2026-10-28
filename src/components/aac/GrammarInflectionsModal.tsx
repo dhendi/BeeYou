@@ -60,7 +60,7 @@ export const GrammarInflectionsModal: React.FC<GrammarInflectionsModalProps> = (
             <button
               key={idx}
               onClick={() => onSelectInflection(inf)}
-              className="p-3 rounded-2xl border-2 border-slate-200 hover:border-amber-400 bg-slate-50 hover:bg-amber-50 text-left transition-all active:scale-95 cursor-pointer flex flex-col justify-between"
+              className="p-3 rounded-2xl border-2 border-slate-200 hover:border-amber-400 bg-slate-50 hover:bg-amber-50 text-left transition-all active:scale-95 cursor-pointer flex flex-col justify-between touch-manipulation"
             >
               <span className="font-black text-slate-900 text-sm">{inf.label}</span>
               <span className="text-[10px] font-bold text-amber-700 uppercase tracking-wider mt-1">

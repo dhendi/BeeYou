@@ -3,6 +3,15 @@ let silentAudioEl: HTMLAudioElement | null = null;
 let hardwareUnlocked = false;
 let silentAudioUnlocked = false;
 
+export function isAppleIOS(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  return (
+    /iPad|iPhone|iPod/.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+}
+
 /**
  * Configure browser / WebKit audio session to 'playback' mode.
  * On iOS Safari & mobile devices, this prevents the hardware Ring/Silent switch
@@ -12,9 +21,12 @@ export function enableSilentModePlayback(): void {
   if (typeof window === 'undefined') return;
 
   // 1. Modern WebKit AudioSession API (iOS 15+ Safari, WebKit, PWA)
+  // Handles silent mode bypass natively without creating audio elements that compete with SpeechSynthesis
   if ('audioSession' in navigator) {
     try {
       (navigator as any).audioSession.type = 'playback';
+      silentAudioUnlocked = true;
+      return;
     } catch (e) {}
   }
 

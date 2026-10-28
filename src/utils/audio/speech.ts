@@ -1,6 +1,6 @@
 import { playChime } from './chimes';
 import { Capacitor } from '@capacitor/core';
-import { getAudioContext, enableSilentModePlayback, unlockAudioHardwareNode } from './context';
+import { getAudioContext, enableSilentModePlayback, unlockAudioHardwareNode, isAppleIOS } from './context';
 import { getVoicePersonaById, getDefaultVoicePersonaForLanguage } from '../../data/voicePersonasData';
 import { getLanguage } from '../../services/translator';
 import {
@@ -49,6 +49,7 @@ import {
 // Native Web Speech API integration: window.speechSynthesis & SpeechSynthesisUtterance
 
 // Re-export everything from submodules for seamless backward compatibility
+export * from './context';
 export * from './speechFormatter';
 export * from './audioCache';
 export * from './voiceCatalog';
@@ -130,6 +131,11 @@ export function stopSpeaking(): void {
   latestSpeechRequestId++;
   notifySpeechPreparing(false, null);
   stopAudioHardware();
+}
+
+if (typeof window !== 'undefined') {
+  (window as any).__beeyouSpeakText = speakText;
+  (window as any).__beeyouStopSpeaking = stopSpeaking;
 }
 
 /**
@@ -283,12 +289,39 @@ export async function speakText(
       }
     }
 
+    // On iOS Safari, bypass Piper WASM completely during voice preview to eliminate audio delays
+    if (isAppleIOS()) {
+      let previewSysReported = false;
+      const reportPreviewSys = () => {
+        if (previewSysReported) return;
+        previewSysReported = true;
+        recordReport('system_speech', false, 0, 0, 0, 0, 0);
+      };
+      const previewSysSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
+        ...options,
+        lang: normalizedLang,
+        voicePersona: selectedPersonaId,
+        pitch: calibratedPitch,
+        rate: calibratedRate,
+        force: true,
+        onAudibleStart: reportPreviewSys,
+      }, notifySpeechState);
+      if (previewSysSuccess || speechId !== latestSpeechRequestId) {
+        reportPreviewSys();
+        return;
+      }
+      if (speechId === latestSpeechRequestId) {
+        playChime('speak');
+      }
+      return;
+    }
+
     // 1c. On-device Piper neural preview for premium neural personas
     const piperVoiceId = resolvePiperVoiceId(selectedPersonaId, normalizedLang);
     if (piperVoiceId) {
       try {
         const piperBuf = await synthesizeWithPiper(formattedText, selectedPersonaId, normalizedLang, {
-          timeoutMs: 3500,
+          timeoutMs: 800,
           isCancelled: () => speechId !== latestSpeechRequestId,
         });
         if (speechId !== latestSpeechRequestId) return;
@@ -310,7 +343,7 @@ export async function speakText(
     if (closestPreviewNeural && closestPreviewNeural.id !== selectedPersonaId) {
       try {
         const fallbackBuf = await synthesizeWithPiper(formattedText, closestPreviewNeural.id, normalizedLang, {
-          timeoutMs: 3500,
+          timeoutMs: 800,
           isCancelled: () => speechId !== latestSpeechRequestId,
         });
         if (speechId !== latestSpeechRequestId) return;
@@ -353,7 +386,32 @@ export async function speakText(
 
   cancelBackgroundPrewarming(formattedText);
 
-  // 2. DEFAULT FREE SYSTEM VOICE (Uses device native Web Speech API if supported, falls back to default Piper neural voice)
+  // 2. IOS HARDWARE OPTIMIZED PIPELINE:
+  // On iOS Safari / WebKit, route directly and synchronously to Apple AVFoundation system speech.
+  // This executes inside the active transient user gesture (0ms delay) and avoids OPFS/WASM worker stalls.
+  if (isAppleIOS()) {
+    let sysReported = false;
+    const reportSys = () => {
+      if (sysReported) return;
+      sysReported = true;
+      recordReport('system_speech', false, 0, 0, 0, 0, 0);
+    };
+    const iosSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
+      ...options,
+      lang: normalizedLang,
+      voicePersona: selectedPersonaId,
+      pitch: calibratedPitch,
+      rate: calibratedRate,
+      force: options?.force,
+      onAudibleStart: reportSys,
+    }, notifySpeechState);
+    if (iosSuccess || speechId !== latestSpeechRequestId) {
+      reportSys();
+      return;
+    }
+  }
+
+  // 2b. DEFAULT FREE SYSTEM VOICE (Uses device native Web Speech API if supported, falls back to default Piper neural voice)
   if (selectedPersonaId === 'system') {
     let sysReported = false;
     const reportSys = () => {
@@ -445,7 +503,7 @@ export async function speakText(
     notifySpeechPreparing(true, formattedText);
     try {
       const piperBuf = await synthesizeWithPiper(formattedText, selectedPersonaId, normalizedLang, {
-        timeoutMs: 15000,
+        timeoutMs: 800,
         isCancelled: () => speechId !== latestSpeechRequestId,
       });
       notifySpeechPreparing(false, null);
@@ -495,7 +553,7 @@ export async function speakText(
 
     try {
       const altPiperBuf = await synthesizeWithPiper(formattedText, altId, normalizedLang, {
-        timeoutMs: 10000,
+        timeoutMs: 800,
         isCancelled: () => speechId !== latestSpeechRequestId,
       });
       if (speechId !== latestSpeechRequestId) return;

@@ -97,10 +97,9 @@ export function useSpeechEngine({ settings, isPremium, onLanguageChanged }: UseS
     let spoken = text;
     if (!options?.previewAudio) {
       spoken = t(text);
+      // Asynchronously pre-fetch dynamic translation for future turns without breaking transient user activation
       if (currentActiveLang && currentActiveLang !== 'en' && spoken === text && text.trim().length > 0) {
-        try {
-          spoken = await translateDynamic(text);
-        } catch {}
+        translateDynamic(text).catch(() => {});
       }
     }
 

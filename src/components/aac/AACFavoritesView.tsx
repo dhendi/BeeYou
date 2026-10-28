@@ -227,7 +227,7 @@ export const AACFavoritesView: React.FC<AACFavoritesViewProps> = ({
                     audioRecordedBy: fav.audioRecordedBy,
                   });
                 }}
-                className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer text-left focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none rounded-xl"
+                className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer text-left focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none rounded-xl touch-manipulation"
                 title={t(fav.speechText || fav.text)}
                 aria-label={`Speak favorite phrase: ${t(fav.speechText || fav.text)}`}
               >

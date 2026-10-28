@@ -38,7 +38,7 @@ function notifyScrollStarted() {
 }
 
 export function isGlobalScrollActive(): boolean {
-  return globalIsScrolling || (Date.now() - globalLastScrollTime < 280);
+  return globalIsScrolling || (Date.now() - globalLastScrollTime < 60);
 }
 
 export function markScrollActivity() {
@@ -70,14 +70,14 @@ export function initGlobalTouchScrollGuard() {
     { capture: true, passive: true }
   );
 
-  // 2. Detect touch drag exceeding 8px slop threshold
+  // 2. Detect touch drag exceeding 12px slop threshold
   window.addEventListener(
     'touchmove',
     (e: TouchEvent) => {
       if (globalTouchStart && e.touches && e.touches[0]) {
         const dx = Math.abs(e.touches[0].clientX - globalTouchStart.x);
         const dy = Math.abs(e.touches[0].clientY - globalTouchStart.y);
-        if (dx > 8 || dy > 8) {
+        if (dx > 12 || dy > 12) {
           globalIsScrolling = true;
           globalLastScrollTime = Date.now();
           notifyScrollStarted();
@@ -95,7 +95,7 @@ export function initGlobalTouchScrollGuard() {
       globalResetTimer = setTimeout(() => {
         globalIsScrolling = false;
         globalResetTimer = null;
-      }, 80);
+      }, 50);
     }
     globalTouchStart = null;
   };
@@ -161,7 +161,7 @@ export function useTouchScrollGuard<T extends HTMLElement = HTMLElement>(
     if (startPosRef.current && e.touches && e.touches[0]) {
       const dx = Math.abs(e.touches[0].clientX - startPosRef.current.x);
       const dy = Math.abs(e.touches[0].clientY - startPosRef.current.y);
-      if (dx > 8 || dy > 8) {
+      if (dx > 12 || dy > 12) {
         isScrollRef.current = true;
         lastScrollTimeRef.current = Date.now();
         markScrollActivity();
@@ -181,7 +181,7 @@ export function useTouchScrollGuard<T extends HTMLElement = HTMLElement>(
   const handleClick = useCallback((e: React.MouseEvent<T>) => {
     if (
       isScrollRef.current ||
-      Date.now() - lastScrollTimeRef.current < 280 ||
+      Date.now() - lastScrollTimeRef.current < 60 ||
       isGlobalScrollActive()
     ) {
       e.preventDefault();
@@ -194,7 +194,7 @@ export function useTouchScrollGuard<T extends HTMLElement = HTMLElement>(
   const shouldBlockClick = useCallback(() => {
     return (
       isScrollRef.current ||
-      Date.now() - lastScrollTimeRef.current < 280 ||
+      Date.now() - lastScrollTimeRef.current < 60 ||
       isGlobalScrollActive()
     );
   }, []);
