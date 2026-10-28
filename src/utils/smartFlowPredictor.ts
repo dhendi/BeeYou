@@ -28,6 +28,40 @@ const FIRST_SECOND_SUBJECTS = new Set([
   'i', 'you', 'we', 'they', 'i / me', 'i/me', 'me', 'us'
 ]);
 
+const FIRST_PERSON_SUBJECTS = new Set([
+  'i', 'me', 'i / me', 'i/me'
+]);
+
+const SECOND_PERSON_SUBJECTS = new Set([
+  'you'
+]);
+
+const PLURAL_SUBJECTS = new Set([
+  'we', 'they', 'us'
+]);
+
+// Verbs that frequently take a possessive determiner ("my", "your", "his", "her", etc.)
+const POSSESSIVE_COMPATIBLE_VERBS = new Set([
+  'want', 'wants', 'need', 'needs', 'like', 'likes', 'love', 'loves',
+  'have', 'has', 'get', 'gets', 'take', 'takes', 'see', 'sees',
+  'find', 'finds', 'feel', 'feels', 'hear', 'eat', 'eats', 'drink', 'drinks',
+  'wash', 'brush', 'hold', 'lose', 'lost', 'miss', 'give', 'make', 'wear', 'bring'
+]);
+
+// Possessive determiners mapping to top natural continuations (nouns/objects)
+const POSSESSIVE_NEXT_WORDS: Record<string, string[]> = {
+  my: [
+    'turn', 'mom', 'dad', 'toy', 'food', 'water', 'backpack', 'medicine',
+    'tablet', 'shoes', 'break', 'blanket', 'bed', 'dog', 'cat', 'room',
+    'friend', 'family', 'teacher', 'book', 'clothes', 'cup', 'snack'
+  ],
+  your: ['turn', 'help', 'toy', 'car', 'name', 'friend', 'house'],
+  his: ['toy', 'turn', 'mom', 'dad', 'car', 'dog', 'shoes'],
+  her: ['toy', 'turn', 'mom', 'dad', 'car', 'cat', 'shoes'],
+  our: ['turn', 'family', 'home', 'school', 'game', 'teacher'],
+  their: ['turn', 'toys', 'house', 'car', 'school'],
+};
+
 // Negation modifiers and refusal triggers (Phase 4)
 const NEGATION_NEXT_WORDS: Record<string, string[]> = {
   "don't": ['want', 'like', 'touch', 'know', 'have', 'eat', 'go', 'yell', 'stop'],
@@ -37,9 +71,9 @@ const NEGATION_NEXT_WORDS: Record<string, string[]> = {
   'not': ['now', 'good', 'ready', 'happy', 'that', 'okay', 'mine', 'today', 'fair'],
   'no': ['thank you', 'more', 'way', 'please', "don't", 'stop'],
   'never': ['mind', 'again', 'stop'],
-  "don't want": ['that', 'it', 'food', 'now', 'this', 'more', 'to go'],
-  "doesn't want": ['that', 'it', 'food', 'now', 'this', 'more', 'to go'],
-  "don't like": ['that', 'this', 'it', 'noise', 'food'],
+  "don't want": ['my', 'that', 'it', 'food', 'now', 'this', 'more', 'to go'],
+  "doesn't want": ['his', 'her', 'that', 'it', 'food', 'now', 'this', 'more', 'to go'],
+  "don't like": ['my', 'that', 'this', 'it', 'noise', 'food'],
   "not now": ['please', 'thank you', 'later', 'tired'],
   "not ready": ['yet', 'wait', 'please'],
   "no thank you": ['please', 'all done', 'later'],
@@ -76,50 +110,61 @@ const QUESTION_INVERTER_NEXT_WORDS: Record<string, string[]> = {
 
 // Map verbs to typical direct objects and grammatical complements
 const VERB_NEXT_WORDS: Record<string, string[]> = {
-  want: ['to', 'more', 'food', 'water', 'it', 'play', 'help', 'break', 'snack', 'that'],
-  wants: ['to', 'more', 'food', 'water', 'it', 'play', 'help', 'break', 'snack', 'that'],
-  need: ['to', 'help', 'break', 'water', 'food', 'medicine', 'bathroom', 'more', 'it'],
-  needs: ['to', 'help', 'break', 'water', 'food', 'medicine', 'bathroom', 'more', 'it'],
-  like: ['to', 'it', 'this', 'play', 'food', 'music', 'you', 'game', 'more'],
-  likes: ['to', 'it', 'this', 'play', 'food', 'music', 'you', 'game', 'more'],
+  want: ['to', 'my', 'more', 'food', 'water', 'it', 'play', 'help', 'break', 'snack', 'that'],
+  wants: ['to', 'his', 'her', 'my', 'more', 'food', 'water', 'it', 'play', 'help', 'break', 'snack', 'that'],
+  need: ['to', 'my', 'help', 'break', 'water', 'food', 'medicine', 'bathroom', 'more', 'it'],
+  needs: ['to', 'his', 'her', 'my', 'help', 'break', 'water', 'food', 'medicine', 'bathroom', 'more', 'it'],
+  like: ['to', 'my', 'it', 'this', 'play', 'food', 'music', 'you', 'game', 'more'],
+  likes: ['to', 'his', 'her', 'my', 'it', 'this', 'play', 'food', 'music', 'you', 'game', 'more'],
+  love: ['my', 'you', 'mom', 'dad', 'it', 'family', 'dog'],
+  loves: ['his', 'her', 'my', 'mom', 'dad', 'it', 'family'],
   go: ['to', 'home', 'outside', 'school', 'park', 'bathroom', 'car', 'in', 'out'],
   goes: ['to', 'home', 'outside', 'school', 'park', 'bathroom', 'car', 'in', 'out'],
   went: ['to', 'home', 'outside', 'school', 'park', 'bathroom', 'store'],
   going: ['to', 'home', 'outside', 'school', 'park', 'bathroom', 'now'],
-  eat: ['food', 'snack', 'apple', 'banana', 'bread', 'pizza', 'lunch', 'dinner', 'more', 'it'],
-  eats: ['food', 'snack', 'apple', 'banana', 'bread', 'pizza', 'lunch', 'dinner', 'more', 'it'],
-  drink: ['water', 'juice', 'milk', 'drink', 'cold', 'more', 'cup', 'it'],
-  drinks: ['water', 'juice', 'milk', 'drink', 'cold', 'more', 'cup', 'it'],
-  play: ['with', 'game', 'toys', 'outside', 'blocks', 'music', 'ball', 'tablet'],
-  plays: ['with', 'game', 'toys', 'outside', 'blocks', 'music', 'ball', 'tablet'],
+  eat: ['my', 'food', 'snack', 'apple', 'banana', 'bread', 'pizza', 'lunch', 'dinner', 'more', 'it'],
+  eats: ['his', 'her', 'my', 'food', 'snack', 'apple', 'banana', 'bread', 'pizza', 'lunch', 'dinner', 'more', 'it'],
+  drink: ['my', 'water', 'juice', 'milk', 'drink', 'cold', 'more', 'cup', 'it'],
+  drinks: ['his', 'her', 'my', 'water', 'juice', 'milk', 'drink', 'cold', 'more', 'cup', 'it'],
+  play: ['with', 'my', 'game', 'toys', 'outside', 'blocks', 'music', 'ball', 'tablet'],
+  plays: ['with', 'his', 'her', 'my', 'game', 'toys', 'outside', 'blocks', 'music', 'ball', 'tablet'],
   feel: ['happy', 'sad', 'tired', 'good', 'mad', 'sick', 'calm', 'hungry', 'excited', 'overwhelmed'],
   feels: ['happy', 'sad', 'tired', 'good', 'mad', 'sick', 'calm', 'hungry', 'excited', 'overwhelmed'],
   am: ['happy', 'sad', 'tired', 'good', 'mad', 'sick', 'calm', 'hungry', 'excited', 'overwhelmed', 'ready'],
   is: ['good', 'happy', 'sad', 'tired', 'mad', 'sick', 'big', 'small', 'here', 'there', 'nice'],
   are: ['good', 'happy', 'sad', 'tired', 'mad', 'sick', 'here', 'nice'],
-  see: ['you', 'that', 'it', 'book', 'friend', 'dog', 'cat', 'car'],
-  sees: ['you', 'that', 'it', 'book', 'friend', 'dog', 'cat', 'car'],
+  see: ['my', 'you', 'that', 'it', 'book', 'friend', 'dog', 'cat', 'car'],
+  sees: ['his', 'her', 'my', 'you', 'that', 'it', 'book', 'friend', 'dog', 'cat', 'car'],
   look: ['at', 'here', 'there', 'that', 'it', 'book', 'dog'],
   help: ['me', 'please', 'with', 'now', 'it', 'that'],
   helps: ['me', 'us', 'with', 'please'],
   stop: ['please', 'it', 'that', 'now', 'doing that'],
-  have: ['more', 'turn', 'it', 'snack', 'toy', 'fun', 'question'],
-  has: ['more', 'turn', 'it', 'snack', 'toy', 'fun', 'question'],
+  have: ['my', 'more', 'turn', 'it', 'snack', 'toy', 'fun', 'question'],
+  has: ['his', 'her', 'my', 'more', 'turn', 'it', 'snack', 'toy', 'fun', 'question'],
   can: ['I', 'you', 'we', 'have', 'help', 'go', 'play', 'see'],
-  get: ['it', 'more', 'water', 'food', 'toy', 'help', 'ready'],
+  get: ['my', 'it', 'more', 'water', 'food', 'toy', 'help', 'ready'],
   make: ['it', 'food', 'drawing', 'art', 'noise', 'fun'],
   read: ['book', 'story', 'with me', 'it', 'more'],
   hear: ['music', 'that', 'noise', 'sound', 'you'],
+  wash: ['my', 'hands', 'face', 'please'],
+  brush: ['my', 'teeth', 'hair', 'please'],
+  find: ['my', 'it', 'that', 'toy', 'shoes', 'backpack'],
+  lose: ['my', 'it', 'toy', 'backpack'],
+  lost: ['my', 'it', 'toy', 'shoes', 'backpack'],
+  miss: ['my', 'you', 'mom', 'dad', 'home', 'friend'],
+  take: ['my', 'turn', 'it', 'break', 'medicine', 'time'],
+  hold: ['my', 'hand', 'it', 'please'],
+  give: ['me', 'my', 'it', 'that', 'please'],
 };
 
 // Map prepositions to expected complement classes
 const PREPOSITION_NEXT_WORDS: Record<string, string[]> = {
   to: ['go', 'eat', 'play', 'home', 'school', 'see', 'bathroom', 'park', 'sleep'],
-  with: ['you', 'me', 'mom', 'dad', 'friend', 'toys', 'ball', 'blocks'],
-  in: ['home', 'car', 'room', 'bed', 'box', 'school'],
-  on: ['table', 'chair', 'bed', 'floor', 'car', 'computer'],
+  with: ['you', 'me', 'my', 'mom', 'dad', 'friend', 'toys', 'ball', 'blocks'],
+  in: ['my', 'home', 'car', 'room', 'bed', 'box', 'school'],
+  on: ['my', 'table', 'chair', 'bed', 'floor', 'car', 'computer'],
   at: ['home', 'school', 'park', 'table', 'store'],
-  for: ['me', 'you', 'help', 'break', 'snack', 'fun'],
+  for: ['me', 'you', 'my', 'help', 'break', 'snack', 'fun'],
   from: ['home', 'school', 'store', 'you', 'me'],
 };
 
@@ -136,7 +181,10 @@ const QUESTION_NEXT_WORDS: Record<string, string[]> = {
 // Fitzgerald key color-type heuristics for unmapped candidates
 function inferColorType(word: string): AACItem['colorType'] {
   const w = word.toLowerCase().trim();
-  if (['i', 'you', 'we', 'they', 'he', 'she', 'it', 'mom', 'dad', 'teacher', 'doctor', 'nurse', 'friend', 'someone', 'who', 'dog', 'cat', 'me', 'us'].includes(w)) {
+  if ([
+    'i', 'you', 'we', 'they', 'he', 'she', 'it', 'mom', 'dad', 'teacher', 'doctor', 'nurse',
+    'friend', 'someone', 'who', 'dog', 'cat', 'me', 'us', 'my', 'your', 'his', 'her', 'our', 'their', 'mine'
+  ].includes(w)) {
     return 'subject';
   }
   if ([
@@ -204,6 +252,25 @@ export function getSmartFlowPredictions(
   const lastItem = sentence[sentence.length - 1];
   const lastColor = lastItem.colorType;
 
+  // Extract tokens in the current clause (after conjunctions or punctuation)
+  let clauseTokens = [...cleanTokens];
+  for (let i = cleanTokens.length - 1; i >= 0; i--) {
+    if (['and', 'or', 'but', 'because', 'then', 'so', '.', '!', '?'].includes(cleanTokens[i])) {
+      clauseTokens = cleanTokens.slice(i + 1);
+      break;
+    }
+  }
+
+  // Identify active grammatical subject of the current clause
+  let clauseSubject: string | undefined;
+  for (let i = clauseTokens.length - 1; i >= 0; i--) {
+    const t = clauseTokens[i];
+    if (FIRST_PERSON_SUBJECTS.has(t) || SECOND_PERSON_SUBJECTS.has(t) || THIRD_PERSON_SUBJECTS.has(t) || PLURAL_SUBJECTS.has(t)) {
+      clauseSubject = t;
+      break;
+    }
+  }
+
   let candidates: string[] = [];
 
   // 1. Check 3-token compounds (e.g. "can i have", "can we go")
@@ -253,11 +320,34 @@ export function getSmartFlowPredictions(
       candidates = PREPOSITION_NEXT_WORDS[last1];
     }
   }
-  // 10. Check Known Action / Verb
-  else if (VERB_NEXT_WORDS[last1]) {
-    candidates = VERB_NEXT_WORDS[last1];
+  // 10. Check Possessive Determiners (e.g. "my", "your", "his", "her", "our", "their")
+  // Must execute BEFORE lastColor === 'subject' so possessives predict objects instead of verbs
+  else if (POSSESSIVE_NEXT_WORDS[last1]) {
+    const prevVerb = clauseTokens.slice(-4, -1).reverse().find((tok) =>
+      ['want', 'wants', 'need', 'needs', 'like', 'likes', 'eat', 'eats', 'drink', 'drinks', 'see', 'sees', 'get', 'gets', 'wash', 'brush', 'find', 'play', 'take', 'have', 'lost', 'lose'].includes(tok)
+    );
+
+    if (prevVerb === 'need' || prevVerb === 'needs') {
+      candidates = ['medicine', 'break', 'turn', 'backpack', 'water', 'shoes', 'glasses', 'help', 'tablet', 'blanket'];
+    } else if (prevVerb === 'eat' || prevVerb === 'eats') {
+      candidates = ['food', 'snack', 'lunch', 'apple', 'dinner', 'sandwich', 'banana', 'cookie'];
+    } else if (prevVerb === 'drink' || prevVerb === 'drinks') {
+      candidates = ['water', 'juice', 'milk', 'drink', 'cup'];
+    } else if (prevVerb === 'wash' || prevVerb === 'brush') {
+      candidates = ['hands', 'teeth', 'face', 'hair'];
+    } else if (prevVerb === 'play' || prevVerb === 'plays') {
+      candidates = ['toys', 'game', 'tablet', 'blocks', 'ball', 'friend'];
+    } else if (prevVerb === 'take' || prevVerb === 'takes') {
+      candidates = ['medicine', 'turn', 'break', 'time', 'shoes'];
+    } else {
+      candidates = POSSESSIVE_NEXT_WORDS[last1];
+    }
   }
-  // 11. Check Subject / Pronoun (He, She, I, You, Mom, Dad, etc.)
+  // 11. Check Known Action / Verb
+  else if (VERB_NEXT_WORDS[last1]) {
+    candidates = [...VERB_NEXT_WORDS[last1]];
+  }
+  // 12. Check Subject / Pronoun (He, She, I, You, Mom, Dad, etc.)
   else if (lastColor === 'subject' || FIRST_SECOND_SUBJECTS.has(last1) || THIRD_PERSON_SUBJECTS.has(last1)) {
     if (THIRD_PERSON_SUBJECTS.has(last1)) {
       candidates = ['wants', "doesn't want", 'likes', 'needs', 'goes', 'is', 'eats', 'plays', 'has', 'can', 'feels'];
@@ -265,11 +355,11 @@ export function getSmartFlowPredictions(
       candidates = ['want', "don't want", 'like', 'need', 'go', 'am', 'see', 'feel', 'can', 'play', 'eat', 'have'];
     }
   }
-  // 12. Verb by colorType (unmapped custom verbs)
+  // 13. Verb by colorType (unmapped custom verbs)
   else if (lastColor === 'verb') {
-    candidates = ['to', 'more', 'it', 'please', 'food', 'water', 'with', 'now', 'that'];
+    candidates = ['to', 'my', 'more', 'it', 'please', 'food', 'water', 'with', 'now', 'that'];
   }
-  // 13. Descriptor / Adjective
+  // 14. Descriptor / Adjective
   else if (lastColor === 'adjective' || last1 === 'more') {
     if (last1 === 'more') {
       candidates = ['water', 'food', 'play', 'time', 'help', 'juice', 'snack', 'please'];
@@ -279,7 +369,7 @@ export function getSmartFlowPredictions(
       candidates = ['one', 'water', 'food', 'toy', 'car', 'room', 'it', 'please'];
     }
   }
-  // 14. Social / Manner
+  // 15. Social / Manner
   else if (lastColor === 'social') {
     if (['hello', 'hi', 'hey'].includes(last1)) {
       candidates = ['how are you', 'friend', 'teacher', 'mom', 'dad'];
@@ -291,17 +381,56 @@ export function getSmartFlowPredictions(
       candidates = ['please', 'thank you', 'more', 'help', 'friend'];
     }
   }
-  // 15. Emergency / Urgent
+  // 16. Emergency / Urgent
   else if (lastColor === 'emergency') {
     candidates = ['please', 'now', 'help', 'break', 'quiet room', 'headphones', 'hurt'];
   }
-  // 16. Noun / Object
+  // 17. Noun / Object
   else {
     const hasVerb = sentence.some((it) => it.colorType === 'verb' || Boolean(VERB_NEXT_WORDS[it.label?.toLowerCase() || '']));
     if (hasVerb) {
       candidates = ['please', 'thank you', 'and', 'more', 'now', 'with'];
     } else {
       candidates = ['please', 'is good', 'more', 'want', 'like', 'thank you'];
+    }
+  }
+
+  // Contextual possessive promotion:
+  // When "I" and a verb like want or need is clicked, "My" should always be a primary suggestion!
+  const isCurrentActionVerb = Boolean(VERB_NEXT_WORDS[last1]) || lastColor === 'verb' || POSSESSIVE_COMPATIBLE_VERBS.has(last1);
+
+  if (isCurrentActionVerb && clauseSubject) {
+    if (FIRST_PERSON_SUBJECTS.has(clauseSubject)) {
+      const filtered = candidates.filter((c) => c.toLowerCase().trim() !== 'my');
+      const toIndex = filtered.findIndex((c) => c.toLowerCase().trim() === 'to');
+      if (toIndex !== -1) {
+        // Place right after infinitive "to" (e.g. ["to", "my", "more", "food", ...])
+        candidates = [
+          ...filtered.slice(0, toIndex + 1),
+          'my',
+          ...filtered.slice(toIndex + 1),
+        ];
+      } else {
+        candidates = ['my', ...filtered];
+      }
+    } else if (SECOND_PERSON_SUBJECTS.has(clauseSubject)) {
+      const filtered = candidates.filter((c) => c.toLowerCase().trim() !== 'your');
+      const toIndex = filtered.findIndex((c) => c.toLowerCase().trim() === 'to');
+      candidates = toIndex !== -1
+        ? [...filtered.slice(0, toIndex + 1), 'your', ...filtered.slice(toIndex + 1)]
+        : ['your', ...filtered];
+    } else if (clauseSubject === 'he') {
+      const filtered = candidates.filter((c) => c.toLowerCase().trim() !== 'his');
+      const toIndex = filtered.findIndex((c) => c.toLowerCase().trim() === 'to');
+      candidates = toIndex !== -1
+        ? [...filtered.slice(0, toIndex + 1), 'his', ...filtered.slice(toIndex + 1)]
+        : ['his', ...filtered];
+    } else if (clauseSubject === 'she') {
+      const filtered = candidates.filter((c) => c.toLowerCase().trim() !== 'her');
+      const toIndex = filtered.findIndex((c) => c.toLowerCase().trim() === 'to');
+      candidates = toIndex !== -1
+        ? [...filtered.slice(0, toIndex + 1), 'her', ...filtered.slice(toIndex + 1)]
+        : ['her', ...filtered];
     }
   }
 
@@ -348,10 +477,15 @@ function resolveCandidateItems(
         category: colorType === 'subject' ? 'people' : colorType === 'verb' ? 'actions' : 'core',
       });
 
+      // Capitalize first letter for display label (e.g. "my" -> "My")
+      const displayLabel = candidate.length > 0
+        ? candidate.charAt(0).toUpperCase() + candidate.slice(1)
+        : candidate;
+
       result.push({
         id: `smartflow-pred-${cleanCand.replace(/\s+/g, '-')}`,
-        label: candidate,
-        speechText: candidate,
+        label: displayLabel,
+        speechText: displayLabel,
         emoji: '',
         photoUrl,
         category: 'core',
