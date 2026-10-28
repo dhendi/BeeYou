@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { AACCategory, AACItem, FavoriteSentence, AACFolder } from '../types';
-import { Folder, FolderPlus, Plus, Edit3, Trash2, Check } from 'lucide-react';
+import { Folder, FolderPlus, Plus, Edit3, Trash2, Check, Compass } from 'lucide-react';
 import { AACFolderEditorModal } from './AACFolderEditorModal';
 import { AAC_SCENES } from '../data/aacScenesData';
 import {
@@ -14,6 +14,8 @@ import {
   AACTileGrid,
   AACToolbar,
   SmartFlowPredictor,
+  AACWordFinderModal,
+  WordFinderResult,
 } from './aac';
 import { getSmartFlowPredictions, SmartFlowIntentMode } from '../utils/smartFlowPredictor';
 import { getSmartFlowGrammarContext, SmartFlowGrammarState } from '../utils/smartFlowGrammar';
@@ -122,6 +124,8 @@ export const AACView: React.FC = () => {
   const [instantSpeakMode, setInstantSpeakMode] = useState(false);
   const [isSentenceBarCollapsed, setIsSentenceBarCollapsed] = useState(false);
   const [isCoachMarksActive, setIsCoachMarksActive] = useState(false);
+  const [showWordFinder, setShowWordFinder] = useState(false);
+  const [activeWordFinderGuide, setActiveWordFinderGuide] = useState<WordFinderResult | null>(null);
 
   // Gradual Onboarding Grid Stage State (1 = 4 tiles, 2 = 12 tiles, 3 = Standard 30, 4 = Pro 60, 5 = Pro 84)
   const [gridStage, setGridStage] = useState<GridStage>(() => {
@@ -513,6 +517,66 @@ export const AACView: React.FC = () => {
     triggerSmartFlowAutoReturn();
   };
 
+  const handleStartWordFinderGuide = (result: WordFinderResult) => {
+    setShowWordFinder(false);
+    setActiveWordFinderGuide(result);
+    // If the item is in a scene, open that scene directly
+    if (result.locationType === 'scene' && result.sceneId) {
+      setAacActiveScene(result.sceneId);
+      return;
+    }
+    // If the item is in a folder:
+    if (result.locationType === 'folder' && result.folder) {
+      // Step 1: Start on Core board so child learns which folder to open!
+      setAacActiveScene(null);
+      setActiveCategory('core');
+      setIsFolderLatched(true); // Keep folder open once entered
+      return;
+    }
+    // If the item is on Core board:
+    setAacActiveScene(null);
+    setActiveCategory('core');
+  };
+
+  const guidedState = React.useMemo(() => {
+    if (!activeWordFinderGuide) return null;
+
+    if (activeWordFinderGuide.locationType === 'folder' && activeWordFinderGuide.folder) {
+      if (activeCategory === 'core') {
+        return {
+          targetId: activeWordFinderGuide.folder.id,
+          stepLabel: 'STEP 1',
+          bannerTitle: `Step 1 of 2: Tap "${activeWordFinderGuide.folder.label}" folder to find "${activeWordFinderGuide.item.label}"`,
+        };
+      }
+      if (activeCategory === activeWordFinderGuide.folder.category) {
+        return {
+          targetId: activeWordFinderGuide.item.id,
+          stepLabel: 'HERE!',
+          bannerTitle: `Step 2 of 2: Tap "${activeWordFinderGuide.item.label}"!`,
+        };
+      }
+    }
+
+    if (activeWordFinderGuide.locationType === 'core') {
+      return {
+        targetId: activeWordFinderGuide.item.id,
+        stepLabel: 'HERE!',
+        bannerTitle: `Word Finder: Here is "${activeWordFinderGuide.item.label}" on your Core Board!`,
+      };
+    }
+
+    if (activeWordFinderGuide.locationType === 'scene') {
+      return {
+        targetId: activeWordFinderGuide.item.id,
+        stepLabel: 'HERE!',
+        bannerTitle: `Word Finder: Here is "${activeWordFinderGuide.item.label}" in the scene!`,
+      };
+    }
+
+    return null;
+  }, [activeWordFinderGuide, activeCategory]);
+
   const activeSceneData = aacActiveScene ? AAC_SCENES.find((s) => s.id === aacActiveScene) : null;
 
   const displayedItems = activeSceneData
@@ -647,6 +711,15 @@ export const AACView: React.FC = () => {
     }
 
     const gestureTime = performance.now();
+
+    // Complete active Word Finder guide when target item is reached and tapped
+    if (activeWordFinderGuide) {
+      const isTarget = item.id === activeWordFinderGuide.item.id || item.label.toLowerCase() === activeWordFinderGuide.item.label.toLowerCase();
+      if (isTarget) {
+        setActiveWordFinderGuide(null);
+      }
+    }
+
     if (isMaskingMode) {
       toggleMaskItem(item.id);
       return;
@@ -813,6 +886,32 @@ export const AACView: React.FC = () => {
           </div>
         ) : null}
 
+        {/* Word Finder Active Guided Walkthrough Banner */}
+        {guidedState && (
+          <div className="bg-amber-100/95 border-2 border-amber-400 rounded-2xl p-2.5 sm:p-3 flex items-center justify-between shadow-xs animate-in fade-in slide-in-from-top-2 text-amber-950">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-amber-200 border border-amber-400 flex items-center justify-center text-amber-900 shrink-0 shadow-2xs">
+                <Compass className="w-4 h-4 stroke-[2.5]" />
+              </div>
+              <div className="min-w-0">
+                <span className="font-black text-xs sm:text-sm block truncate">
+                  {guidedState.bannerTitle}
+                </span>
+                <span className="text-[10px] text-amber-800 font-bold block">
+                  {t("Follow the glowing beacon to train muscle memory.")}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveWordFinderGuide(null)}
+              className="px-2.5 py-1 rounded-xl bg-white/90 hover:bg-white text-amber-950 text-xs font-bold border border-amber-300 transition-all cursor-pointer shadow-2xs shrink-0 active:scale-95"
+            >
+              {t("Cancel Guide")}
+            </button>
+          </div>
+        )}
+
         <AACToolbar
           categories={categories}
           activeCategory={activeCategory}
@@ -830,6 +929,7 @@ export const AACView: React.FC = () => {
           isFolderLatched={isFolderLatched}
           onToggleFolderLatch={() => setIsFolderLatched((prev) => !prev)}
           onToggleAutoReturn={handleToggleAutoReturn}
+          onOpenWordFinder={() => setShowWordFinder(true)}
           onSelectCategory={(catId) => {
             setAacActiveScene(null);
             setActiveCategory(catId);
@@ -1113,6 +1213,8 @@ export const AACView: React.FC = () => {
             isSmartFlowSpotlightEnabled={isSmartFlowSpotlight}
             grammarTargetForm={smartFlowGrammarContext.state}
             isSmartFlowConjugationEnabled={isSmartFlowConjugation}
+            guidedTargetId={guidedState?.targetId}
+            guidedStepLabel={guidedState?.stepLabel}
           />
         </>
         )}
@@ -1367,6 +1469,18 @@ export const AACView: React.FC = () => {
             onClose={() => setShowAacGuideModal(false)}
           />
         </React.Suspense>
+      )}
+
+      {/* Word Finder & Motor Path Guide Modal */}
+      {showWordFinder && (
+        <AACWordFinderModal
+          isOpen={showWordFinder}
+          onClose={() => setShowWordFinder(false)}
+          allItems={aacItems}
+          folders={aacFolders}
+          onStartGuide={handleStartWordFinderGuide}
+          onSpeakWord={(word) => speak(word)}
+        />
       )}
 
       {/* Parental Gate for External Link Protection */}

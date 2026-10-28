@@ -16,6 +16,7 @@ import {
   CornerUpLeft,
   Lock,
   Unlock,
+  Compass,
 } from 'lucide-react';
 import { AACCategory, AACFolder } from '../../types';
 import { GridStage, AACButtonSize, STORAGE_KEYS } from '../../types/aac';
@@ -53,6 +54,7 @@ export interface AACToolbarProps {
   themeId?: string;
   onSelectCategory: (catId: AACCategory | 'all' | 'favorite_sentences') => void;
   onOpenQuickChat: () => void;
+  onOpenWordFinder?: () => void;
   onToggleMaskingMode: () => void;
   onToggleInstantSpeakMode: () => void;
   onAddWord: () => void;
@@ -88,6 +90,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
   themeId,
   onSelectCategory,
   onOpenQuickChat,
+  onOpenWordFinder,
   onToggleMaskingMode,
   onToggleInstantSpeakMode,
   onAddWord,
@@ -349,6 +352,22 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
               </span>
             )}
           </button>
+
+          {/* Word Finder / Motor Path Guide */}
+          {onOpenWordFinder && (
+            <button
+              type="button"
+              onClick={() => {
+                onOpenWordFinder();
+                playChime('tap');
+              }}
+              className="px-3 sm:px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-amber-300 bg-amber-100/90 hover:bg-amber-200 text-amber-950 flex items-center gap-1.5 transition-all cursor-pointer shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.8)] active:scale-95"
+              title="Word Finder: Search any word and see the exact step-by-step motor path to find it"
+            >
+              <Compass className="w-4 h-4 sm:w-5 sm:h-5 text-amber-800 stroke-[2.5]" />
+              <span className="hidden sm:inline whitespace-nowrap">{t('Find Word')}</span>
+            </button>
+          )}
 
           {/* Motor Masking Mode */}
           <button

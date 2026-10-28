@@ -7,3 +7,4 @@ export * from './AACFavoritesView';
 export * from './AACTileGrid';
 export * from './AACToolbar';
 export * from './SmartFlowPredictor';
+export * from './AACWordFinderModal';

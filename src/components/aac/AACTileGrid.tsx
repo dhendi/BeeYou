@@ -65,6 +65,8 @@ export interface AACTileGridProps {
   isSmartFlowSpotlightEnabled?: boolean;
   grammarTargetForm?: SmartFlowGrammarState;
   isSmartFlowConjugationEnabled?: boolean;
+  guidedTargetId?: string;
+  guidedStepLabel?: string;
 }
 
 export const AACTileGrid: React.FC<AACTileGridProps> = ({
@@ -100,6 +102,8 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
   isSmartFlowSpotlightEnabled = true,
   grammarTargetForm = 'base',
   isSmartFlowConjugationEnabled = true,
+  guidedTargetId,
+  guidedStepLabel,
 }) => {
   const isTurtleTheme = themeCategory === 'turtle' || themeId === 'theme-turtle';
   const isDinoTheme = themeCategory === 'dinosaur' || themeId === 'theme-dino';
@@ -168,8 +172,11 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
           ? TURTLE_FOLDER_STICKERS[folder.id]
           : (folder.stickerSrc || resolveAacImageUrl(folder));
 
+        const isGuidedFolder = Boolean(guidedTargetId && (folder.id === guidedTargetId || folder.category === guidedTargetId));
+        const isDimmedByGuideFolder = Boolean(guidedTargetId && !isGuidedFolder);
+
         return (
-          <div key={folder.id} className="relative group aspect-square">
+          <div key={folder.id} className={`relative group aspect-square ${isDimmedByGuideFolder ? 'opacity-25 filter grayscale-[30%] pointer-events-none' : isGuidedFolder ? 'z-30' : ''}`}>
             <button
               type="button"
               onClick={() => {
@@ -177,6 +184,8 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                 playChime('tap');
               }}
               className={`w-full h-full flex flex-col items-center ${buttonSizeStyles.folderPadding} rounded-2xl border-2 shadow-[0_4px_10px_rgba(0,0,0,0.05),inset_0_1.5px_0.5px_rgba(255,255,255,0.9)] transition-all active:scale-92 cursor-pointer relative overflow-hidden touch-manipulation ${
+                isGuidedFolder ? 'ring-4 ring-amber-500 ring-offset-2 ring-offset-white shadow-2xl scale-[1.05] animate-pulse' : ''
+              } ${
                 isFrogTheme
                   ? 'bg-lime-50/80 hover:bg-lime-50 border-lime-300 text-lime-950 shadow-[0_4px_10px_rgba(101,163,13,0.08)]'
                   : isDinoTheme
@@ -192,6 +201,12 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                   : 'bg-[#FCF9F2] hover:bg-white border-[#D8CEBA] text-[#2D241E]'
               }`}
             >
+            {/* Word Finder Guided Beacon for Folder */}
+            {isGuidedFolder && (
+              <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-amber-600 text-white font-black text-[8px] uppercase tracking-wider shadow-sm z-30 pointer-events-none animate-bounce">
+                {guidedStepLabel || 'STEP 1'}
+              </span>
+            )}
             {/* Edit Folder Button (Pencil - top left in edit mode) */}
             {isEditMode && onEditFolder && (
               <button
@@ -289,6 +304,8 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
           smartFlowPredictedLabels?.has((rawItem.label || '').trim().toLowerCase())
         );
         const isDimmedBySpotlight = !isEditMode && !isMaskingMode && isSmartFlowHighlightEnabled && isSmartFlowSpotlightEnabled && hasPredictionsActive && !isPredictedNextWord;
+        const isGuidedItem = Boolean(guidedTargetId && (item.id === guidedTargetId || item.label.toLowerCase() === guidedTargetId.toLowerCase()));
+        const isDimmedByGuideItem = Boolean(guidedTargetId && !isGuidedItem);
 
         // When masked and not in masking mode, render as a fixed blank placeholder (Debossed well)
         if (isMasked && !isMaskingMode) {
@@ -307,8 +324,12 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
             className={`relative group aspect-square ${
               isMasked
                 ? 'opacity-40 grayscale ring-2 ring-[#99C2A2] rounded-2xl'
+                : isDimmedByGuideItem
+                ? 'opacity-20 filter grayscale-[40%] pointer-events-none transition-all duration-300'
                 : isDimmedBySpotlight
                 ? 'opacity-35 hover:opacity-85 saturate-[0.75] transition-all duration-300'
+                : isGuidedItem
+                ? 'z-30'
                 : isPredictedNextWord
                 ? 'z-20'
                 : 'transition-all duration-300'
@@ -332,13 +353,24 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
               } ${
                 aacStyling?.tileBorderWidth || 'border-2'
               } ${
-                isPredictedNextWord
+                isGuidedItem
+                  ? 'ring-4 ring-emerald-500 ring-offset-2 ring-offset-white shadow-2xl scale-[1.06] font-black animate-pulse'
+                  : isPredictedNextWord
                   ? 'ring-3 ring-indigo-600 ring-offset-2 ring-offset-white shadow-xl scale-[1.04] font-black'
                   : 'shadow-[0_4px_10px_rgba(0,0,0,0.04),inset_0_1.5px_0.5px_rgba(255,255,255,0.9)]'
               } transition-all active:scale-92 cursor-pointer relative overflow-hidden ${
                 hasThemedArt ? 'border-opacity-60' : ''
               } ${getColorStyles(item.colorType)}`}
             >
+              {/* Word Finder Guided Target Beacon */}
+              {isGuidedItem && (
+                <span
+                  className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-emerald-600 text-white font-black text-[8px] uppercase tracking-wider shadow-sm z-30 pointer-events-none animate-bounce"
+                  title="Word Finder Target"
+                >
+                  {guidedStepLabel || 'HERE!'}
+                </span>
+              )}
               {/* Dynamic Conjugation Morph Badge (Subject-Verb Agreement) */}
               {isMorphed && morphBadge && (
                 <span
