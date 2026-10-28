@@ -28,6 +28,8 @@ export const FOLDER_TILES: Array<AACFolder> = [
   { id: 'folder-people', category: 'people', label: 'People', stickerSrc: '/assets/stickers/aac_people.webp', symbolId: 'good_person', colorType: 'subject', description: 'Family, friends & helpers' },
   { id: 'folder-feelings', category: 'feelings', label: 'Feelings', stickerSrc: '/assets/stickers/aac_feelings.webp', symbolId: 'happy_man', colorType: 'noun', description: 'Emotions & how I feel' },
   { id: 'folder-sensory', category: 'sensory', label: 'Sensory', stickerSrc: '/assets/stickers/aac_sensory.webp', symbolId: 'sensory_room', colorType: 'noun', description: 'Sensory needs & regulation' },
+  { id: 'folder-clothes', category: 'clothes', label: 'Clothes', stickerSrc: '/assets/stickers/aac_clothes.webp', symbolId: 'clothes', colorType: 'noun', description: 'Shirts, pants & shoes' },
+  { id: 'folder-school', category: 'school', label: 'School', stickerSrc: '/assets/stickers/aac_school.webp', symbolId: 'school', colorType: 'noun', description: 'Classroom & learning' },
 ];
 
 export interface AACTileGridProps {
@@ -136,9 +138,15 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
       aria-label="Vocabulary grid"
     >
       {/* FOLDER TILES (Rendered for Core View or current sub-board) */}
-      {((activeCategory === 'core' && gridStage === 3) || isEditMode || (activeCategory !== 'all' && activeCategory !== 'favorites' && activeCategory !== 'favorite_sentences' && !['core', 'food', 'drinks', 'activities', 'places', 'people', 'feelings', 'sensory'].includes(activeCategory))) && !searchQuery && !activeSceneData && (folders || FOLDER_TILES)
+      {((activeCategory === 'core' && gridStage >= 3) || isEditMode || (activeCategory !== 'all' && activeCategory !== 'favorites' && activeCategory !== 'favorite_sentences' && !['core', 'food', 'drinks', 'activities', 'places', 'people', 'feelings', 'sensory'].includes(activeCategory))) && !searchQuery && !activeSceneData && (folders || FOLDER_TILES)
         .filter((f) => {
-          if (activeCategory === 'core') return !f.parentBoard || f.parentBoard === 'core';
+          if (activeCategory === 'core') {
+            // In Pro 84, show all 9 folders. In Standard (Stage 3) and Pro 60 (Stage 4), show standard 7 folders.
+            if (gridStage === 3 || gridStage === 4) {
+              if (f.id === 'folder-clothes' || f.id === 'folder-school') return false;
+            }
+            return !f.parentBoard || f.parentBoard === 'core';
+          }
           return f.parentBoard === activeCategory;
         })
         .map((folder) => {

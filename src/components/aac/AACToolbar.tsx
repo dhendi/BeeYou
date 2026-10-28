@@ -299,7 +299,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
           } p-1.5 sm:p-2 rounded-2xl sm:rounded-3xl border-2 shadow-xs`}
         >
           {categories
-            .filter((cat) => gridStage === 3 || ['core', 'favorite_sentences', 'favorites'].includes(cat.id))
+            .filter((cat) => gridStage >= 3 || ['core', 'favorite_sentences', 'favorites'].includes(cat.id))
             .map((cat) => {
               const iconSrc = getCategoryIconSrc(cat);
               const isActive = !activeSceneData && activeCategory === cat.id;
@@ -545,9 +545,11 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
                 Stage:
               </span>
               {[
-                { stage: 1 as GridStage, label: '4' },
-                { stage: 2 as GridStage, label: '12' },
-                { stage: 3 as GridStage, label: 'Full' },
+                { stage: 1 as GridStage, label: '4', title: 'Stage 1: 4 Cause & Effect Tiles' },
+                { stage: 2 as GridStage, label: '12', title: 'Stage 2: 12 Early Motor Expansion Tiles' },
+                { stage: 3 as GridStage, label: 'Standard', title: 'Stage 3: Standard Core Board (30 Tiles)' },
+                { stage: 4 as GridStage, label: '60', title: 'Pro 60: 60-Tile Clinical Core Matrix (6x10)' },
+                { stage: 5 as GridStage, label: '84', title: 'Pro 84: 84-Tile Comprehensive Clinical Board (7x12)' },
               ].map((s) => (
                 <button
                   key={s.stage}
@@ -558,7 +560,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
                       ? 'bg-amber-500 text-white shadow-xs'
                       : 'bg-white hover:bg-stone-50 text-stone-700 border border-stone-200'
                   }`}
-                  title={`Switch to Stage ${s.stage} (${s.label})`}
+                  title={s.title}
                 >
                   {s.label}
                 </button>

@@ -124,6 +124,7 @@ const TOPICS: TopicDetail[] = [
       'Direct Touch: Activates the instant finger touches the glass (standard).',
       'Dwell Mode: Requires resting on the button for 0.5s–1.5s with visual fill timer.',
       'Touch on Release: Only speaks when the finger lifts, ideal for dragging or resting palms.',
+      'Pro 60 & Pro 84 Density: Select 4, 12, Standard, 60, or 84 core locations directly from the toolbar or Accessibility Preferences to match clinical hardware without losing muscle memory.',
       'Test your preferred mode on the interactive touch pad below!',
     ],
     targetSelector: '[data-tour="aac-ergonomics"]',

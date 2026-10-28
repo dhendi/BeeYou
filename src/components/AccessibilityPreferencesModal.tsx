@@ -60,10 +60,21 @@ export const AccessibilityPreferencesModal: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'visuals' | 'audio' | 'features'>('visuals');
   const [voiceCategoryFilter, setVoiceCategoryFilter] = useState<string>('all');
   const [freqStats, setFreqStats] = useState(() => getSmartFlowFrequencyStats());
+  const [activeGridStage, setActiveGridStage] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('beeyou_grid_stage');
+      if (saved) return Number(saved) || 3;
+    } catch {}
+    return 3;
+  });
 
   useEffect(() => {
     if (showAccessibilityModal) {
       setFreqStats(getSmartFlowFrequencyStats());
+      try {
+        const saved = localStorage.getItem('beeyou_grid_stage');
+        if (saved) setActiveGridStage(Number(saved) || 3);
+      } catch {}
     }
   }, [showAccessibilityModal]);
 
@@ -522,6 +533,71 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                           </span>
                           {isSelected && (
                             <span className="w-4 h-4 rounded-full bg-[#E2A44E] text-white flex items-center justify-center">
+                              <Check className="w-2.5 h-2.5 stroke-[3]" />
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-1.5 min-w-0">
+                          <span className="font-black text-xs block truncate">{t(preset.label)}</span>
+                          <span className="text-[10px] text-[#7A6C60] font-semibold block leading-tight mt-0.5 break-words">
+                            {t(preset.desc)}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Clinical Core Board Grid Stages (Pro 60 and Pro 84) */}
+              <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h4 className="font-black text-[#2D241E] text-sm sm:text-base flex items-center gap-1.5">
+                      <LayoutGrid className="w-4 h-4 text-amber-600" />
+                      <span>{t("Core Board Presets (Pro 60 & Pro 84)")}</span>
+                    </h4>
+                    <p className="text-xs text-[#7A6C60] font-semibold mt-0.5 break-words">
+                      {t("Choose primary vocabulary density. Expand from early 4-tile cause and effect to clinical 60 and 84-location matrix boards.")}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-2.5">
+                  {[
+                    { stage: 1, label: 'Stage 1', badge: '4 Tiles', desc: 'Cause & Effect' },
+                    { stage: 2, label: 'Stage 2', badge: '12 Tiles', desc: 'Early Expansion' },
+                    { stage: 3, label: 'Standard', badge: '30 Tiles', desc: 'Core + Folders' },
+                    { stage: 4, label: 'Pro 60', badge: '60 Tiles', desc: '6x10 Clinical Matrix' },
+                    { stage: 5, label: 'Pro 84', badge: '84 Tiles', desc: '7x12 Full Board' },
+                  ].map((preset) => {
+                    const isSelected = activeGridStage === preset.stage;
+                    return (
+                      <button
+                        key={preset.stage}
+                        type="button"
+                        onClick={() => {
+                          setActiveGridStage(preset.stage);
+                          try {
+                            localStorage.setItem('beeyou_grid_stage', String(preset.stage));
+                            window.dispatchEvent(new CustomEvent('beeyou_grid_stage_change', { detail: { stage: preset.stage } }));
+                          } catch {}
+                          playChime('tap');
+                        }}
+                        className={`p-2.5 sm:p-3 rounded-2xl border-2 text-left flex flex-col justify-between transition-all cursor-pointer min-w-0 ${
+                          isSelected
+                            ? 'border-amber-500 bg-amber-50 text-amber-950 shadow-xs font-black'
+                            : 'border-[#E0D8CB] bg-[#FAF7F2] hover:bg-white text-[#6B5E52]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className={`text-[10px] font-black uppercase px-1.5 py-0.5 rounded-md ${
+                            isSelected ? 'bg-amber-200 text-amber-900' : 'bg-[#EFE9DF] text-[#7A6C60]'
+                          }`}>
+                            {preset.badge}
+                          </span>
+                          {isSelected && (
+                            <span className="w-4 h-4 rounded-full bg-amber-500 text-white flex items-center justify-center">
                               <Check className="w-2.5 h-2.5 stroke-[3]" />
                             </span>
                           )}

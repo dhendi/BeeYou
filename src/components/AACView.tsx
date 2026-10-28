@@ -25,6 +25,7 @@ import { getWordInflections, WordInflection } from '../utils/aacInflections';
 import { t } from '../services/translator';
 import { ParentalGateModal } from './common/ParentalGateModal';
 import { GridStage, DwellMode, AACButtonSize, STORAGE_KEYS } from '../types/aac';
+import { PRO_60_CORE_ITEMS, PRO_84_CORE_ITEMS } from '../data/aacProGridsData';
 
 import { getGrammaticalCategoryLabel } from '../utils/aacHelpers';
 import { registerScrollCancel } from '../utils/touchScrollGuard';
@@ -122,11 +123,15 @@ export const AACView: React.FC = () => {
   const [isSentenceBarCollapsed, setIsSentenceBarCollapsed] = useState(false);
   const [isCoachMarksActive, setIsCoachMarksActive] = useState(false);
 
-  // Gradual Onboarding Grid Stage State (1 = 4 tiles, 2 = 12 tiles, 3 = full grid)
+  // Gradual Onboarding Grid Stage State (1 = 4 tiles, 2 = 12 tiles, 3 = Standard 30, 4 = Pro 60, 5 = Pro 84)
   const [gridStage, setGridStage] = useState<GridStage>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.GRID_STAGE);
-      if (saved === '1' || saved === '2' || saved === '3') return Number(saved) as GridStage;
+      if (saved === '1' || saved === '2' || saved === '3' || saved === '4' || saved === '5') {
+        return Number(saved) as GridStage;
+      }
+      if (saved === '60') return 4;
+      if (saved === '84') return 5;
     } catch {}
     return 3;
   });
@@ -421,8 +426,16 @@ export const AACView: React.FC = () => {
 
   useEffect(() => {
     const handleFreqUpdate = () => setFrequencyTick((prev) => prev + 1);
+    const handleStageUpdate = (e: any) => {
+      const stage = e?.detail?.stage;
+      if (stage) setGridStage(stage);
+    };
     window.addEventListener('beeyou_smartflow_freq_updated', handleFreqUpdate);
-    return () => window.removeEventListener('beeyou_smartflow_freq_updated', handleFreqUpdate);
+    window.addEventListener('beeyou_grid_stage_change', handleStageUpdate);
+    return () => {
+      window.removeEventListener('beeyou_smartflow_freq_updated', handleFreqUpdate);
+      window.removeEventListener('beeyou_grid_stage_change', handleStageUpdate);
+    };
   }, []);
 
   const smartFlowPredictions = React.useMemo(() => {
@@ -523,6 +536,16 @@ export const AACView: React.FC = () => {
             const stage2Items = filteredItems.filter((i) => stage2Ids.includes(i.id.toLowerCase()) || i.isCustom);
             return stage2Items.length >= 8 ? stage2Items : filteredItems.slice(0, 12);
           }
+          if (gridStage === 4) {
+            // Stage 4: Pro 60 (53 core items + 7 folders = 60 total locations)
+            const userCustoms = filteredItems.filter((i) => i.isCustom);
+            return [...PRO_60_CORE_ITEMS, ...userCustoms];
+          }
+          if (gridStage === 5) {
+            // Stage 5: Pro 84 (75 core items + 9 folders = 84 total locations)
+            const userCustoms = filteredItems.filter((i) => i.isCustom);
+            return [...PRO_84_CORE_ITEMS, ...userCustoms];
+          }
         }
         return filteredItems;
       })();
@@ -533,7 +556,7 @@ export const AACView: React.FC = () => {
     if (!displayedItems || displayedItems.length === 0) return;
     const l = settings?.language || 'en';
     const visiblePhrases = displayedItems
-      .slice(0, 48)
+      .slice(0, 84)
       .map((item) =>
         item.speechText && t(item.speechText) !== item.speechText
           ? t(item.speechText)
@@ -545,8 +568,16 @@ export const AACView: React.FC = () => {
     }
   }, [effectivePersona, settings?.language, activeCategory, gridStage, aacActiveScene, displayedItems.length]);
 
-  // Standardized AAC Button Density: small, medium, and large maintain identical sizes across 4, 12, and Full stages
+  // Standardized AAC Button Density: small, medium, and large maintain identical sizes across 4, 12, Standard, 60, and 84 stages
   const gridColsClass = (() => {
+    if (gridStage === 5) {
+      // Pro 84: 6 cols on phone, up to 12 cols on desktop/tablet (7 rows x 12 cols = 84 items)
+      return 'grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 xl:grid-cols-12 2xl:grid-cols-12 w-full';
+    }
+    if (gridStage === 4) {
+      // Pro 60: 5 cols on phone, up to 10 cols on desktop/tablet (6 rows x 10 cols = 60 items)
+      return 'grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 2xl:grid-cols-10 w-full';
+    }
     if (buttonSize === 'large') {
       return 'grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 w-full';
     }
@@ -558,6 +589,18 @@ export const AACView: React.FC = () => {
   })();
 
   const buttonSizeStyles = (() => {
+    if ((gridStage === 4 || gridStage === 5) && buttonSize !== 'large') {
+      return {
+        tilePadding: 'p-1 sm:p-1.5',
+        folderPadding: 'p-1 sm:p-1.5',
+        folderBadge: 'top-1 right-1 text-[7px] sm:text-[7.5px] px-1 py-0.2 rounded gap-0.5',
+        folderBadgeIcon: 'w-2 h-2',
+        folderSymbolArea: 'pt-3 sm:pt-3.5 pb-0.5 px-0.5',
+        labelFont: 'text-[8.5px] sm:text-[9.5px] md:text-[10px]',
+        folderFont: 'text-[8.5px] sm:text-[9.5px]',
+        categoryTag: 'text-[6.5px] px-0.5 py-0.2',
+      };
+    }
     switch (buttonSize) {
       case 'small':
         return {
@@ -839,11 +882,12 @@ export const AACView: React.FC = () => {
           onChangeButtonSize={handleSetButtonSize}
           onChangeGridStage={(stage) => {
             setGridStage(stage);
-            if (stage !== 3 && !['core', 'favorite_sentences', 'favorites'].includes(activeCategory)) {
+            if (stage < 3 && !['core', 'favorite_sentences', 'favorites'].includes(activeCategory)) {
               setActiveCategory('core');
             }
             try {
               localStorage.setItem(STORAGE_KEYS.GRID_STAGE, stage.toString());
+              window.dispatchEvent(new CustomEvent('beeyou_grid_stage_change', { detail: { stage } }));
             } catch {}
           }}
           playChime={playChime}

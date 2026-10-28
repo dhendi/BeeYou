@@ -3,7 +3,7 @@
  * Anti-Abandonment Motor Planning & Caregiver Support System
  */
 
-export type GridStage = 1 | 2 | 3; // 1 = 4 tiles (Cause & Effect), 2 = 12 tiles (Motor Expansion), 3 = Full Matrix
+export type GridStage = 1 | 2 | 3 | 4 | 5; // 1 = 4 tiles (Cause & Effect), 2 = 12 tiles (Motor Expansion), 3 = Standard (30 tiles), 4 = Pro 60 (60 tiles), 5 = Pro 84 (84 tiles)
 export type DwellMode = 'direct' | 'dwell' | 'release'; // Touch ergonomic modes for tremors/involuntary motor patterns
 export type AACButtonSize = 'small' | 'medium' | 'large'; // Standard clinical AAC density options (TouchChat, Proloquo2Go, TD Snap, LAMP)
 

@@ -67,6 +67,12 @@ export interface AACItem {
   audioRecordedBy?: string; // e.g. "Mom", "Dad", "Caregiver", "Child"
   audioRecordedAt?: string; // ISO date timestamp
   customDrawingUrl?: string; // Base64 image from canvas doodle pad
+  grammars?: {
+    present: string;
+    past: string;
+    continuous: string;
+    thirdPerson?: string;
+  };
 }
 
 export interface QuickPhrase {
@@ -643,7 +649,7 @@ export interface AppSettings {
   selectedVoiceURI: string;
   voicePersona?: string; // e.g. 'puck' | 'leda' | 'fenrir' | 'kore' | 'zephyr' | 'achird' | 'iapetus' | 'system'
   language: AppLanguage;
-  gridColumns: 2 | 3 | 4 | 6 | 8;
+  gridColumns: 2 | 3 | 4 | 6 | 8 | 10 | 12;
   largeButtonMode: boolean;
   highContrast: boolean;
   touchHoldDelayMs: number; // 0 for instant, or e.g. 300ms accidental touch protection
