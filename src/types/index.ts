@@ -1048,7 +1048,17 @@ export type SoundscapeId =
   | 'felt_piano'
   | 'calm_strings'
   | 'bamboo_fountain'
-  | 'aspen_breeze';
+  | 'aspen_breeze'
+  | 'celtic_harp'
+  | 'rain_tent'
+  | 'vinyl_hearth'
+  | 'crystal_bowl'
+  | 'aeolian_harp'
+  | 'whale_song'
+  | 'cat_breathing'
+  | 'kalimba_lullaby'
+  | 'warm_hug_melody'
+  | 'carousel_musicbox';
 
 export interface SoundscapeItem {
   id: SoundscapeId;

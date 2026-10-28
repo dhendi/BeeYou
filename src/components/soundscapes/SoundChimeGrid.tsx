@@ -41,7 +41,12 @@ import {
   SlidersHorizontal,
   Guitar,
   Piano,
-  Music
+  Music,
+  Tent,
+  Disc3,
+  Music2,
+  Music3,
+  Music4
 } from 'lucide-react';
 import { 
   playSoundscape, 
@@ -663,6 +668,169 @@ export const SOUND_HONEYCOMB_CATALOG: HoneycombSoundDef[] = [
           fillOpacity={0.25}
         />
         <Wind className="absolute -top-1 -right-1 w-3.5 h-3.5 text-sky-500 opacity-90" />
+      </div>
+    ),
+  },
+  {
+    id: 'celtic_harp',
+    name: 'Celtic Harp',
+    category: 'ambiance',
+    type: 'wood',
+    icon: (active) => (
+      <div className="relative flex items-center justify-center">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-7 h-7 sm:w-8 sm:h-8">
+          <path d="M6 3v18" />
+          <path d="M6 3c5 2 12 6 12 12 0 4-4 6-12 6" fill={active ? 'currentColor' : 'none'} fillOpacity={0.2} />
+          <path d="M9 7v13" />
+          <path d="M12 9v9" />
+          <path d="M15 12v5" />
+        </svg>
+      </div>
+    ),
+  },
+  {
+    id: 'rain_tent',
+    name: 'Rain on Tent',
+    category: 'ambiance',
+    type: 'wood',
+    icon: (active) => (
+      <div className="relative flex items-center justify-center">
+        <Tent
+          className="w-7 h-7 sm:w-8 sm:h-8 text-amber-600"
+          strokeWidth={2}
+          fill={active ? 'currentColor' : 'none'}
+          fillOpacity={0.25}
+        />
+        <Droplets className="absolute -top-1 -right-1 w-3.5 h-3.5 text-sky-500 opacity-90" />
+      </div>
+    ),
+  },
+  {
+    id: 'vinyl_hearth',
+    name: 'Vinyl Hearth',
+    category: 'ambiance',
+    type: 'wood',
+    icon: (active) => (
+      <Disc3
+        className="w-7 h-7 sm:w-8 sm:h-8 text-amber-700"
+        strokeWidth={2}
+        fill={active ? 'currentColor' : 'none'}
+        fillOpacity={0.25}
+      />
+    ),
+  },
+  {
+    id: 'crystal_bowl',
+    name: 'Crystal Bowl',
+    category: 'focus',
+    type: 'wood',
+    icon: (active) => (
+      <div className="relative flex items-center justify-center">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-7 h-7 sm:w-8 sm:h-8 text-indigo-500">
+          <path d="M5 10c0 5 3.1 8 7 8s7-3 7-8H5z" fill={active ? 'currentColor' : 'none'} fillOpacity={0.25} />
+          <ellipse cx="12" cy="10" rx="7" ry="2" />
+          <path d="M9 18h6" />
+        </svg>
+      </div>
+    ),
+  },
+  {
+    id: 'aeolian_harp',
+    name: 'Wind Harp',
+    category: 'ambiance',
+    type: 'wood',
+    icon: (active) => (
+      <div className="relative flex items-center justify-center">
+        <Wind
+          className="w-7 h-7 sm:w-8 sm:h-8 text-teal-600"
+          strokeWidth={2}
+          fill={active ? 'currentColor' : 'none'}
+          fillOpacity={0.25}
+        />
+        <Music className="absolute -top-1 -right-1 w-3.5 h-3.5 text-emerald-500 opacity-90" />
+      </div>
+    ),
+  },
+  {
+    id: 'whale_song',
+    name: 'Whale Song',
+    category: 'ambiance',
+    type: 'wood',
+    icon: (active) => (
+      <div className="relative flex items-center justify-center">
+        <Fish
+          className="w-7 h-7 sm:w-8 sm:h-8 text-cyan-600"
+          strokeWidth={2}
+          fill={active ? 'currentColor' : 'none'}
+          fillOpacity={0.25}
+        />
+        <Waves className="absolute -top-1 -right-1 w-3.5 h-3.5 text-blue-500 opacity-90" />
+      </div>
+    ),
+  },
+  {
+    id: 'cat_breathing',
+    name: 'Cat Breathing',
+    category: 'animal',
+    type: 'wood',
+    icon: (active) => (
+      <div className="relative flex items-center justify-center">
+        <Cat
+          className="w-7 h-7 sm:w-8 sm:h-8 text-orange-600"
+          strokeWidth={2}
+          fill={active ? 'currentColor' : 'none'}
+          fillOpacity={0.25}
+        />
+        <Heart className="absolute -top-1 -right-1 w-3.5 h-3.5 text-rose-500 opacity-90 fill-rose-400" />
+      </div>
+    ),
+  },
+  {
+    id: 'kalimba_lullaby',
+    name: 'Kalimba Tune',
+    category: 'ambiance',
+    type: 'wood',
+    icon: (active) => (
+      <div className="relative flex items-center justify-center">
+        <Music2
+          className="w-7 h-7 sm:w-8 sm:h-8 text-purple-600"
+          strokeWidth={2}
+          fill={active ? 'currentColor' : 'none'}
+          fillOpacity={0.25}
+        />
+      </div>
+    ),
+  },
+  {
+    id: 'warm_hug_melody',
+    name: 'Warm Hug Tune',
+    category: 'ambiance',
+    type: 'wood',
+    icon: (active) => (
+      <div className="relative flex items-center justify-center">
+        <Heart
+          className="w-7 h-7 sm:w-8 sm:h-8 text-pink-500"
+          strokeWidth={2}
+          fill={active ? 'currentColor' : 'none'}
+          fillOpacity={0.25}
+        />
+        <Music3 className="absolute -top-1 -right-1 w-3.5 h-3.5 text-purple-500 opacity-90" />
+      </div>
+    ),
+  },
+  {
+    id: 'carousel_musicbox',
+    name: 'Music Box',
+    category: 'ambiance',
+    type: 'wood',
+    icon: (active) => (
+      <div className="relative flex items-center justify-center">
+        <Music4
+          className="w-7 h-7 sm:w-8 sm:h-8 text-amber-500"
+          strokeWidth={2}
+          fill={active ? 'currentColor' : 'none'}
+          fillOpacity={0.25}
+        />
       </div>
     ),
   },
