@@ -6,19 +6,22 @@ import {
   Calendar, 
   BookOpen, 
   Plus, 
-  Compass, 
   Clock, 
   SlidersHorizontal,
-  Play,
+  ArrowRight,
+  ArrowLeft,
+  Trash2,
+  ChevronUp,
+  ChevronDown,
+  Wrench,
   ListPlus,
-  ArrowRight
+  Compass
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
-import { Routine } from '../types';
+import { Routine, VisualScheduleStep } from '../types';
 import { DEFAULT_ROUTINES } from '../data/defaultData';
 import { RoutineStickerIcon, BeeMascotSticker, ScheduleCalendarSticker } from './icons/JournalStickers';
 import { t } from '../services/translator';
-import { RoutineAnimatedWalkthrough } from './RoutineAnimatedWalkthrough';
 
 export interface ScheduleSetupOption {
   id: string;
@@ -33,7 +36,7 @@ export interface ScheduleSetupOption {
   routineData: Routine;
 }
 
-// Built-in starter routines for the schedule setup picker
+// Built-in starter routines for the choices screen
 export const STARTER_SCHEDULE_ROUTINES: ScheduleSetupOption[] = [
   {
     id: 'routine-morning',
@@ -147,6 +150,48 @@ export const STARTER_SCHEDULE_ROUTINES: ScheduleSetupOption[] = [
   },
 ];
 
+// 1-Tap suggestions by category for Wizard Step 2
+const STEP_SUGGESTIONS: Record<string, Array<{ emoji: string; title: string; durationMin?: number }>> = {
+  morning: [
+    { emoji: '🪥', title: 'Brush teeth', durationMin: 2 },
+    { emoji: '👕', title: 'Get dressed', durationMin: 3 },
+    { emoji: '🥪', title: 'Eat healthy breakfast', durationMin: 15 },
+    { emoji: '🎒', title: 'Pack backpack', durationMin: 3 },
+    { emoji: '💧', title: 'Drink glass of water' },
+    { emoji: '🪮', title: 'Comb hair', durationMin: 2 },
+  ],
+  school: [
+    { emoji: '🎒', title: 'Unpack backpack and cubby', durationMin: 3 },
+    { emoji: '⭕', title: 'Morning circle and greeting', durationMin: 10 },
+    { emoji: '📖', title: 'Reading centers', durationMin: 20 },
+    { emoji: '🥪', title: 'Lunch and quiet recess', durationMin: 25 },
+    { emoji: '🎨', title: 'Art or free choice activity', durationMin: 15 },
+    { emoji: '🚌', title: 'Pack backpack for dismissal', durationMin: 5 },
+  ],
+  'after-school': [
+    { emoji: '👟', title: 'Put shoes and coat away', durationMin: 2 },
+    { emoji: '🍎', title: 'Afternoon snack and drink', durationMin: 10 },
+    { emoji: '🛋️', title: '15 min quiet decompression', durationMin: 15 },
+    { emoji: '📚', title: 'Homework sprint', durationMin: 20 },
+    { emoji: '🧸', title: 'Free playtime or hobby', durationMin: 30 },
+  ],
+  bedtime: [
+    { emoji: '🛁', title: 'Warm bath or shower', durationMin: 15 },
+    { emoji: '🥼', title: 'Put on cozy pajamas', durationMin: 3 },
+    { emoji: '🪥', title: 'Brush teeth 2 minutes', durationMin: 2 },
+    { emoji: '📖', title: 'Bedtime story or audio', durationMin: 10 },
+    { emoji: '🌙', title: 'Lights out and restful sleep' },
+  ],
+  default: [
+    { emoji: '🪥', title: 'Brush teeth', durationMin: 2 },
+    { emoji: '🧼', title: 'Wash hands with soap', durationMin: 2 },
+    { emoji: '💧', title: 'Drink fresh water' },
+    { emoji: '🧘', title: '2 min sensory breathing', durationMin: 2 },
+    { emoji: '🥪', title: 'Snack or nourishment', durationMin: 15 },
+    { emoji: '👟', title: 'Put on shoes', durationMin: 2 },
+  ],
+};
+
 interface ScheduleSetupModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -164,50 +209,158 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
   onOpenCustomizer,
   onOpenTemplatesLibrary,
 }) => {
-  // Mode: 'walkthrough' (Watch & Learn how to create a routine) | 'choices' (Toggle pre-made routines)
-  const [activeTab, setActiveTab] = useState<'walkthrough' | 'choices'>('walkthrough');
+  // Navigation View: 'choice' (Choice Screen) | 'wizard' (3-Step Guided Wizard) | 'starters' (Starter Routines Picker)
+  const [viewMode, setViewMode] = useState<'choice' | 'wizard' | 'starters'>('choice');
 
-  // Track enabled routines by ID
+  // Wizard Step: 1 = Name/Icon, 2 = Steps, 3 = Time/Days
+  const [wizardStep, setWizardStep] = useState<1 | 2 | 3>(1);
+
+  // Wizard Form State
+  const [wizardTitle, setWizardTitle] = useState('My Morning Routine');
+  const [wizardEmoji, setWizardEmoji] = useState('🌅');
+  const [wizardCategory, setWizardCategory] = useState<Routine['category']>('morning');
+  const [wizardSteps, setWizardSteps] = useState<VisualScheduleStep[]>([
+    { id: 'step-1', title: 'Wash face and hands', emoji: '🧼', durationMin: 2, completed: false },
+    { id: 'step-2', title: 'Brush teeth 2 minutes', emoji: '🪥', durationMin: 2, completed: false },
+    { id: 'step-3', title: 'Put on cozy clothes', emoji: '👕', durationMin: 3, completed: false },
+  ]);
+  const [wizardTime, setWizardTime] = useState('7:30 AM');
+  const [wizardDays, setWizardDays] = useState<number[]>([1, 2, 3, 4, 5]); // Mon - Fri default
+
+  // Custom step adder inputs
+  const [customStepText, setCustomStepText] = useState('');
+  const [customStepDuration, setCustomStepDuration] = useState<number>(2);
+
+  // Starter Routines State (for 'starters' view)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => {
     if (currentRoutines && currentRoutines.length > 0) {
       return new Set(currentRoutines.map((r) => r.id));
     }
-    // Clean initial start: empty
     return new Set<string>();
   });
 
   if (!isOpen) return null;
 
-  const toggleRoutine = (id: string) => {
+  const handleClose = () => {
+    try {
+      localStorage.setItem('beeyou_schedule_setup_completed', 'true');
+    } catch {}
+    onClose();
+  };
+
+  // --- WIZARD HANDLERS ---
+  const handleSelectStarterPreset = (
+    presetTitle: string,
+    presetEmoji: string,
+    presetCat: Routine['category'],
+    defaultTime: string
+  ) => {
+    setWizardTitle(presetTitle);
+    setWizardEmoji(presetEmoji);
+    setWizardCategory(presetCat);
+    setWizardTime(defaultTime);
+
+    // Seed appropriate starter steps for this routine type
+    const suggestions = STEP_SUGGESTIONS[presetCat] || STEP_SUGGESTIONS.default;
+    setWizardSteps(
+      suggestions.slice(0, 3).map((s, idx) => ({
+        id: `wiz-step-${Date.now()}-${idx}`,
+        title: s.title,
+        emoji: s.emoji,
+        durationMin: s.durationMin,
+        completed: false,
+      }))
+    );
+    playChime('tap');
+  };
+
+  const handleAddSuggestedStep = (s: { emoji: string; title: string; durationMin?: number }) => {
+    const newStep: VisualScheduleStep = {
+      id: `wiz-step-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      title: s.title,
+      emoji: s.emoji,
+      durationMin: s.durationMin,
+      completed: false,
+    };
+    setWizardSteps((prev) => [...prev, newStep]);
+    playChime('tap');
+  };
+
+  const handleAddCustomStep = () => {
+    if (!customStepText.trim()) return;
+    const newStep: VisualScheduleStep = {
+      id: `wiz-step-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      title: customStepText.trim(),
+      emoji: wizardEmoji,
+      durationMin: customStepDuration > 0 ? customStepDuration : undefined,
+      completed: false,
+    };
+    setWizardSteps((prev) => [...prev, newStep]);
+    setCustomStepText('');
+    playChime('tap');
+  };
+
+  const handleRemoveStep = (stepId: string) => {
+    setWizardSteps((prev) => prev.filter((st) => st.id !== stepId));
+    playChime('clear');
+  };
+
+  const handleMoveStep = (index: number, direction: 'up' | 'down') => {
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= wizardSteps.length) return;
+    const next = [...wizardSteps];
+    const [moved] = next.splice(index, 1);
+    next.splice(targetIndex, 0, moved);
+    setWizardSteps(next);
+    playChime('tap');
+  };
+
+  const toggleDay = (dayIndex: number) => {
+    setWizardDays((prev) => {
+      if (prev.includes(dayIndex)) {
+        if (prev.length === 1) return prev; // keep at least 1 day
+        return prev.filter((d) => d !== dayIndex);
+      } else {
+        return [...prev, dayIndex].sort();
+      }
+    });
+    playChime('tap');
+  };
+
+  const handleSaveWizard = () => {
+    try {
+      localStorage.setItem('beeyou_schedule_setup_completed', 'true');
+    } catch {}
+
+    const newRoutine: Routine = {
+      id: `routine-custom-${Date.now()}`,
+      title: wizardTitle.trim() || 'My Custom Routine',
+      category: wizardCategory,
+      emoji: wizardEmoji,
+      time: wizardTime,
+      assignedDays: wizardDays,
+      steps: wizardSteps.length > 0 ? wizardSteps : [
+        { id: `step-def-${Date.now()}`, title: 'Complete first activity', emoji: wizardEmoji, completed: false }
+      ],
+    };
+
+    onSave([newRoutine]);
+    playChime('complete');
+    onClose();
+  };
+
+  // --- STARTER CHOICES HANDLERS ---
+  const toggleStarterRoutine = (id: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
     playChime('tap');
   };
 
-  const handleTurnAllOn = () => {
-    setSelectedIds(new Set(STARTER_SCHEDULE_ROUTINES.map((r) => r.id)));
-    playChime('star');
-  };
-
-  const handleTurnAllOff = () => {
-    setSelectedIds(new Set());
-    playChime('clear');
-  };
-
-  const handleRecommended = () => {
-    // Standard school day trio: Morning, School, Bedtime
-    setSelectedIds(new Set(['routine-morning', 'routine-school-kid', 'routine-bedtime']));
-    playChime('tap');
-  };
-
-  const handleSave = () => {
+  const handleSaveStarters = () => {
     try {
       localStorage.setItem('beeyou_schedule_setup_completed', 'true');
     } catch {}
@@ -224,22 +377,7 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
     onClose();
   };
 
-  const handleClose = () => {
-    try {
-      localStorage.setItem('beeyou_schedule_setup_completed', 'true');
-    } catch {}
-    onClose();
-  };
-
-  const handleStartCreating = () => {
-    try {
-      localStorage.setItem('beeyou_schedule_setup_completed', 'true');
-    } catch {}
-    onClose();
-    if (onOpenCustomizer) {
-      onOpenCustomizer();
-    }
-  };
+  const activeSuggestions = STEP_SUGGESTIONS[wizardCategory] || STEP_SUGGESTIONS.default;
 
   return (
     <div
@@ -250,21 +388,45 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
         className="bg-[#FAF7F2] dark:bg-slate-900 rounded-3xl max-w-2xl w-full max-h-[calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-1.5rem)] flex flex-col shadow-2xl overflow-hidden border-2 border-[#E0D8CB] dark:border-slate-800"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between gap-2 px-3.5 sm:px-5 py-3 sm:py-4 bg-[#FCF9F2] dark:bg-slate-900 border-b-2 border-[#E0D8CB] dark:border-slate-800 shrink-0">
+        {/* Header Bar */}
+        <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3 sm:py-4 bg-[#FCF9F2] dark:bg-slate-900 border-b-2 border-[#E0D8CB] dark:border-slate-800 shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <span className="w-10 h-10 sm:w-11 sm:h-11 bg-amber-100/80 dark:bg-amber-950/60 rounded-2xl border border-amber-200/90 dark:border-amber-800/60 shadow-[inset_0_1px_3px_rgba(0,0,0,0.06)] flex items-center justify-center shrink-0">
-              <Calendar className="w-5 h-5 sm:w-6 sm:h-6 text-amber-900 dark:text-amber-300 stroke-[2.2]" />
+            {viewMode !== 'choice' && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (viewMode === 'wizard' && wizardStep > 1) {
+                    setWizardStep((prev) => (prev - 1) as any);
+                  } else {
+                    setViewMode('choice');
+                  }
+                  playChime('tap');
+                }}
+                className="p-1.5 rounded-xl bg-[#F5EFE6] dark:bg-slate-800 hover:bg-white text-stone-700 dark:text-stone-300 border border-[#E0D8CB] dark:border-slate-700 cursor-pointer shadow-2xs"
+                title={t('Go back')}
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+            )}
+
+            <span className="w-10 h-10 rounded-2xl bg-amber-100/80 dark:bg-amber-950/60 border border-amber-200/90 dark:border-amber-800/60 flex items-center justify-center shrink-0">
+              <Calendar className="w-5 h-5 text-amber-900 dark:text-amber-300 stroke-[2.2]" />
             </span>
+
             <div className="min-w-0">
-              <h2 className="text-base sm:text-xl font-black text-[#2D241E] dark:text-stone-100 leading-tight">
-                {t('How to Create Your Daily Schedule')}
+              <h2 className="text-base sm:text-lg font-black text-[#2D241E] dark:text-stone-100 leading-tight">
+                {viewMode === 'choice' && t('What do you want on your schedule?')}
+                {viewMode === 'wizard' && t('Create Your Routine (Guided Wizard)')}
+                {viewMode === 'starters' && t('Pick From Starter Routines')}
               </h2>
               <p className="text-[11px] sm:text-xs text-[#7A6C60] dark:text-stone-400 font-medium leading-snug mt-0.5">
-                {t('Learn how to build your own custom routines, or pick from ready-made choices.')}
+                {viewMode === 'choice' && t('Choose how you want to set up your schedule today.')}
+                {viewMode === 'wizard' && `${t('Step')} ${wizardStep} ${t('of')} 3: ${wizardStep === 1 ? t('Name & Icon') : wizardStep === 2 ? t('Steps & Timers') : t('Reminder Time & Days')}`}
+                {viewMode === 'starters' && t('Turn pre-made morning, school, and bedtime routines on or off.')}
               </p>
             </div>
           </div>
+
           <button
             type="button"
             data-compact="true"
@@ -276,160 +438,562 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
           </button>
         </div>
 
-        {/* Top Mode Segmented Bar: Walkthrough vs Starter Choices */}
-        <div className="px-3.5 sm:px-5 py-2 bg-[#EFE9DF] dark:bg-slate-800/60 border-b border-[#E0D8CB] dark:border-slate-800 flex items-center justify-between flex-wrap gap-2 text-xs shrink-0">
-          <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-[#E2D8C6] dark:bg-slate-900/60 border border-[#D5C9B3] dark:border-slate-800">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('walkthrough');
-                playChime('tap');
-              }}
-              className={`px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm flex items-center gap-1.5 transition-all cursor-pointer ${
-                activeTab === 'walkthrough'
-                  ? 'bg-amber-400 text-amber-950 shadow-xs'
-                  : 'text-stone-700 dark:text-stone-300 hover:text-stone-900'
-              }`}
-            >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              <span>{t('Watch 15s Walkthrough')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('choices');
-                playChime('tap');
-              }}
-              className={`px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm flex items-center gap-1.5 transition-all cursor-pointer ${
-                activeTab === 'choices'
-                  ? 'bg-amber-400 text-amber-950 shadow-xs'
-                  : 'text-stone-700 dark:text-stone-300 hover:text-stone-900'
-              }`}
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>{t('Starter Choices')} ({selectedIds.size})</span>
-            </button>
+        {/* Wizard Progress Bar */}
+        {viewMode === 'wizard' && (
+          <div className="px-4 sm:px-5 py-2 bg-[#EFE9DF] dark:bg-slate-800/60 border-b border-[#E0D8CB] dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2 flex-1">
+              {[1, 2, 3].map((st) => (
+                <div key={st} className="flex-1 flex items-center gap-1.5">
+                  <div
+                    className={`h-2 rounded-full flex-1 transition-all duration-300 ${
+                      wizardStep >= st ? 'bg-amber-500' : 'bg-stone-300 dark:bg-slate-700'
+                    }`}
+                  />
+                </div>
+              ))}
+            </div>
+            <span className="text-[11px] font-black text-amber-900 dark:text-amber-300 shrink-0">
+              {wizardStep === 1 ? '1. Name' : wizardStep === 2 ? '2. Steps' : '3. Schedule'}
+            </span>
           </div>
+        )}
 
-          {activeTab === 'choices' && (
-            <div className="flex items-center gap-1.5 flex-wrap">
+        {/* VIEW 1: CHOICE SCREEN */}
+        {viewMode === 'choice' && (
+          <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-4">
+            <div className="text-center max-w-md mx-auto space-y-1.5 py-1">
+              <div className="w-16 h-16 mx-auto flex items-center justify-center">
+                <BeeMascotSticker className="w-full h-full object-contain drop-shadow-sm" />
+              </div>
+              <h3 className="text-base sm:text-xl font-black text-stone-900 dark:text-stone-100">
+                {t('How would you like to start?')}
+              </h3>
+              <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 font-medium">
+                {t('Every routine is unique. We can guide you to build your own, or you can pick from ready-made choices.')}
+              </p>
+            </div>
+
+            {/* 2 Big Clear Choice Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+              {/* Option A: Interactive Guided Wizard */}
               <button
                 type="button"
-                data-compact="true"
-                onClick={handleTurnAllOff}
-                className="px-2.5 sm:px-3 min-h-[30px] rounded-xl bg-[#FCF9F2] dark:bg-slate-800 border border-[#E0D8CB] dark:border-slate-700 hover:bg-white text-[#7A6C60] dark:text-stone-300 font-black transition-all cursor-pointer shadow-2xs"
-                title="Turn all routines off for an empty schedule"
+                onClick={() => {
+                  setViewMode('wizard');
+                  setWizardStep(1);
+                  playChime('tap');
+                }}
+                className="w-full text-left p-4 sm:p-5 rounded-3xl bg-[#FFFDF7] dark:bg-slate-800 border-2 border-amber-300 dark:border-amber-700 hover:border-amber-500 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-4 group active:scale-[0.98]"
               >
-                {t('Turn All OFF')}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950 flex items-center justify-center text-2xl border border-amber-300 dark:border-amber-700">
+                      🛠️
+                    </div>
+                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                      {t('Recommended')}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h4 className="font-black text-base text-stone-900 dark:text-stone-100 group-hover:text-amber-900 dark:group-hover:text-amber-300 transition-colors">
+                      {t('Build My Custom Routine')}
+                    </h4>
+                    <p className="text-xs text-stone-600 dark:text-stone-400 font-medium leading-relaxed mt-1">
+                      {t('A 3-step interactive wizard that guides you to create a routine tailored to your real day.')}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between pt-2 border-t border-amber-200/60 dark:border-slate-700 text-xs font-black text-amber-800 dark:text-amber-400">
+                  <span>{t('Start Guided Wizard')}</span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                </div>
               </button>
+
+              {/* Option B: Starter Routines Choices */}
               <button
                 type="button"
-                data-compact="true"
-                onClick={handleRecommended}
-                className="px-2.5 sm:px-3 min-h-[30px] rounded-xl bg-[#FCF9F2] dark:bg-slate-800 border border-[#E0D8CB] dark:border-slate-700 hover:bg-white text-[#7A6C60] dark:text-stone-300 font-black transition-all cursor-pointer shadow-2xs"
-                title="Morning, School, and Bedtime routines"
+                onClick={() => {
+                  setViewMode('starters');
+                  playChime('tap');
+                }}
+                className="w-full text-left p-4 sm:p-5 rounded-3xl bg-[#FFFDF7] dark:bg-slate-800 border-2 border-emerald-300 dark:border-emerald-700 hover:border-emerald-500 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-4 group active:scale-[0.98]"
               >
-                {t('Recommended')}
-              </button>
-              <button
-                type="button"
-                data-compact="true"
-                onClick={handleTurnAllOn}
-                className="px-2.5 sm:px-3 min-h-[30px] rounded-xl bg-[#FCF9F2] dark:bg-slate-800 border border-[#E0D8CB] dark:border-slate-700 hover:bg-white text-[#7A6C60] dark:text-stone-300 font-black transition-all cursor-pointer shadow-2xs"
-                title="Turn all routines ON"
-              >
-                {t('Turn All ON')}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center text-2xl border border-emerald-300 dark:border-emerald-700">
+                      📋
+                    </div>
+                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-900 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                      {t('Pre-Made')}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h4 className="font-black text-base text-stone-900 dark:text-stone-100 group-hover:text-emerald-900 dark:group-hover:text-emerald-300 transition-colors">
+                      {t('Pick From Starter Routines')}
+                    </h4>
+                    <p className="text-xs text-stone-600 dark:text-stone-400 font-medium leading-relaxed mt-1">
+                      {t('Select from ready-made morning, school, bedtime, hygiene, and meal routines with ON / OFF toggles.')}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between pt-2 border-t border-emerald-200/60 dark:border-slate-700 text-xs font-black text-emerald-800 dark:text-emerald-400">
+                  <span>{t('Browse Choices')}</span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                </div>
               </button>
             </div>
-          )}
-        </div>
 
-        {/* Scrollable Content */}
-        <div className="p-3 sm:p-5 overflow-y-auto flex-1 space-y-4">
-          
-          {/* TAB 1: Animated Interactive Walkthrough */}
-          {activeTab === 'walkthrough' && (
-            <div className="space-y-4 animate-in fade-in duration-200">
-              {/* Native In-App Animated Video Simulation */}
-              <RoutineAnimatedWalkthrough
-                onStartCreating={handleStartCreating}
-                onExploreTemplates={() => setActiveTab('choices')}
-              />
+            {/* Quiet option: Start clean and empty */}
+            <div className="text-center pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    localStorage.setItem('beeyou_schedule_setup_completed', 'true');
+                  } catch {}
+                  onSave([]);
+                  playChime('tap');
+                  onClose();
+                }}
+                className="text-xs font-bold text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200 hover:underline cursor-pointer"
+              >
+                {t('I want to start with a blank schedule for now')}
+              </button>
+            </div>
+          </div>
+        )}
 
-              {/* 3 Step Breakdown Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-left">
-                <div className="bg-white dark:bg-slate-900 border border-[#E0D8CB] dark:border-slate-800 p-3 rounded-2xl flex flex-col justify-between shadow-2xs">
-                  <div>
-                    <div className="flex items-center gap-1.5 mb-1">
-                      <span className="w-5 h-5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 font-black text-[11px] flex items-center justify-center">1</span>
-                      <span className="font-black text-xs text-stone-900 dark:text-stone-100">{t('Tap ＋ New Routine')}</span>
-                    </div>
-                    <p className="text-[11px] text-stone-600 dark:text-stone-400 leading-snug font-medium">
-                      {t('Click "+ New" in the top bar to create a personalized routine from scratch.')}
-                    </p>
-                  </div>
+        {/* VIEW 2: INTERACTIVE GUIDED WIZARD */}
+        {viewMode === 'wizard' && (
+          <div className="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
+            
+            {/* WIZARD STEP 1: Name & Emoji */}
+            {wizardStep === 1 && (
+              <div className="space-y-4 animate-in fade-in duration-200">
+                <div>
+                  <h3 className="text-sm sm:text-base font-black text-stone-900 dark:text-stone-100">
+                    {t('What routine are you creating?')}
+                  </h3>
+                  <p className="text-xs text-stone-600 dark:text-stone-400">
+                    {t('Pick a common starter or type your own routine title.')}
+                  </p>
                 </div>
 
-                <div className="bg-white dark:bg-slate-900 border border-[#E0D8CB] dark:border-slate-800 p-3 rounded-2xl flex flex-col justify-between shadow-2xs">
-                  <div>
-                    <div className="flex items-center gap-1.5 mb-1">
-                      <span className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-300 font-black text-[11px] flex items-center justify-center">2</span>
-                      <span className="font-black text-xs text-stone-900 dark:text-stone-100">{t('Name & Add Steps')}</span>
-                    </div>
-                    <p className="text-[11px] text-stone-600 dark:text-stone-400 leading-snug font-medium">
-                      {t('Pick a fun icon, title, and add simple visual steps with optional timers.')}
-                    </p>
-                  </div>
+                {/* 1-Tap Routine Type Chips */}
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { title: 'My Morning Routine', emoji: '🌅', cat: 'morning' as const, time: '7:30 AM' },
+                    { title: 'Getting Ready for School', emoji: '🎒', cat: 'school' as const, time: '7:00 AM' },
+                    { title: 'School Day Schedule', emoji: '🏫', cat: 'school' as const, time: '8:30 AM' },
+                    { title: 'Home & After School', emoji: '🏡', cat: 'after-school' as const, time: '3:30 PM' },
+                    { title: 'Bedtime Wind Down', emoji: '🌙', cat: 'bedtime' as const, time: '8:00 PM' },
+                    { title: 'Hygiene & Clean Up', emoji: '🪥', cat: 'morning' as const, time: '8:00 AM' },
+                    { title: 'Meal & Nourishment', emoji: '🥞', cat: 'school' as const, time: '12:00 PM' },
+                  ].map((preset) => {
+                    const isSelected = wizardTitle === preset.title;
+                    return (
+                      <button
+                        key={preset.title}
+                        type="button"
+                        onClick={() => handleSelectStarterPreset(preset.title, preset.emoji, preset.cat, preset.time)}
+                        className={`px-3 py-1.5 rounded-2xl text-xs font-black flex items-center gap-1.5 border-2 transition-all cursor-pointer ${
+                          isSelected
+                            ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-xs'
+                            : 'bg-white dark:bg-slate-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-slate-700 hover:border-amber-300'
+                        }`}
+                      >
+                        <span className="text-base">{preset.emoji}</span>
+                        <span>{preset.title}</span>
+                      </button>
+                    );
+                  })}
                 </div>
 
-                <div className="bg-white dark:bg-slate-900 border border-[#E0D8CB] dark:border-slate-800 p-3 rounded-2xl flex flex-col justify-between shadow-2xs">
-                  <div>
-                    <div className="flex items-center gap-1.5 mb-1">
-                      <span className="w-5 h-5 rounded-full bg-sky-100 dark:bg-sky-950 text-sky-900 dark:text-sky-300 font-black text-[11px] flex items-center justify-center">3</span>
-                      <span className="font-black text-xs text-stone-900 dark:text-stone-100">{t('Set Time & Days')}</span>
+                {/* Title Input & Emoji Picker Row */}
+                <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-stone-200 dark:border-slate-700 space-y-2">
+                  <label className="block text-xs font-black text-stone-800 dark:text-stone-200">
+                    {t('Routine Title')}
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <span className="text-2xl p-1.5 bg-amber-100 dark:bg-amber-950 rounded-xl border border-amber-200 shrink-0">
+                      {wizardEmoji}
+                    </span>
+                    <input
+                      type="text"
+                      value={wizardTitle}
+                      onChange={(e) => setWizardTitle(e.target.value)}
+                      placeholder={t('e.g. Morning Adventure, Soccer Practice...')}
+                      className="flex-1 px-3 py-2 rounded-xl bg-stone-50 dark:bg-slate-900 border border-stone-300 dark:border-slate-700 font-bold text-sm text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    />
+                  </div>
+
+                  {/* Quick Emoji Strip */}
+                  <div className="pt-2">
+                    <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 block mb-1">
+                      {t('Pick Icon:')}
+                    </span>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {['🌅', '🎒', '🏫', '🌙', '🪥', '🥪', '🛁', '🐕', '📚', '🎨', '🧩', '⭐', '👟'].map((em) => (
+                        <button
+                          key={em}
+                          type="button"
+                          onClick={() => {
+                            setWizardEmoji(em);
+                            playChime('tap');
+                          }}
+                          className={`w-8 h-8 rounded-xl text-lg flex items-center justify-center transition-all cursor-pointer ${
+                            wizardEmoji === em
+                              ? 'bg-amber-300 dark:bg-amber-800 ring-2 ring-amber-500 scale-110'
+                              : 'bg-stone-100 dark:bg-slate-700 hover:bg-stone-200'
+                          }`}
+                        >
+                          {em}
+                        </button>
+                      ))}
                     </div>
-                    <p className="text-[11px] text-stone-600 dark:text-stone-400 leading-snug font-medium">
-                      {t('Choose reminder times and days (e.g. 7:30 AM Mon–Fri). Save and enjoy!')}
-                    </p>
                   </div>
                 </div>
               </div>
+            )}
 
-              {/* Direct Alternative Link */}
-              <div className="p-3 rounded-2xl bg-stone-100 dark:bg-slate-800/60 border border-stone-200 dark:border-slate-700/80 flex items-center justify-between gap-3 text-xs">
-                <span className="font-bold text-stone-600 dark:text-stone-300">
-                  {t('Prefer to pick from pre-built routines instead?')}
-                </span>
+            {/* WIZARD STEP 2: Add Steps & Timers */}
+            {wizardStep === 2 && (
+              <div className="space-y-4 animate-in fade-in duration-200">
+                <div>
+                  <h3 className="text-sm sm:text-base font-black text-stone-900 dark:text-stone-100">
+                    {t('Add Steps for')} {wizardEmoji} {wizardTitle}
+                  </h3>
+                  <p className="text-xs text-stone-600 dark:text-stone-400">
+                    {t('Routines are easiest when broken down into small, bite-sized visual steps.')}
+                  </p>
+                </div>
+
+                {/* 1-Tap Suggested Steps */}
+                <div className="p-3 rounded-2xl bg-amber-50/70 dark:bg-slate-800/60 border border-amber-200 dark:border-slate-700 space-y-2">
+                  <span className="text-xs font-black text-amber-900 dark:text-amber-300 block">
+                    {t('1-Tap Step Suggestions:')}
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeSuggestions.map((s) => (
+                      <button
+                        key={s.title}
+                        type="button"
+                        onClick={() => handleAddSuggestedStep(s)}
+                        className="px-2.5 py-1 rounded-xl bg-white dark:bg-slate-800 hover:bg-amber-100 border border-amber-300 text-stone-800 dark:text-stone-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95"
+                      >
+                        <Plus className="w-3 h-3 text-amber-700 stroke-[3]" />
+                        <span>{s.emoji}</span>
+                        <span>{s.title}</span>
+                        {s.durationMin && (
+                          <span className="text-[10px] text-stone-400">({s.durationMin}m)</span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Custom Step Adder */}
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={customStepText}
+                    onChange={(e) => setCustomStepText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddCustomStep();
+                      }
+                    }}
+                    placeholder={t('Type custom step (e.g. Feed puppy)...')}
+                    className="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-stone-300 dark:border-slate-700 font-bold text-xs sm:text-sm text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                  <select
+                    value={customStepDuration}
+                    onChange={(e) => setCustomStepDuration(Number(e.target.value))}
+                    className="px-2 py-2 rounded-xl bg-white dark:bg-slate-800 border border-stone-300 dark:border-slate-700 font-bold text-xs text-stone-700 dark:text-stone-300"
+                  >
+                    <option value={2}>2 min</option>
+                    <option value={3}>3 min</option>
+                    <option value={5}>5 min</option>
+                    <option value={10}>10 min</option>
+                    <option value={15}>15 min</option>
+                    <option value={0}>No timer</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={handleAddCustomStep}
+                    className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs cursor-pointer shadow-2xs transition-all active:scale-95 shrink-0"
+                  >
+                    {t('Add')}
+                  </button>
+                </div>
+
+                {/* Current Steps Added List */}
+                <div className="space-y-1.5 pt-1">
+                  <div className="flex items-center justify-between text-xs font-bold text-stone-600 dark:text-stone-400">
+                    <span>{t('Routine Steps')} ({wizardSteps.length}):</span>
+                    {wizardSteps.length === 0 && (
+                      <span className="text-amber-700 font-black">{t('Add at least 1 step')}</span>
+                    )}
+                  </div>
+
+                  {wizardSteps.length === 0 ? (
+                    <div className="p-4 rounded-2xl border-2 border-dashed border-stone-300 dark:border-slate-700 text-center text-xs text-stone-500 font-medium">
+                      {t('No steps added yet. Tap a suggestion above or type your own!')}
+                    </div>
+                  ) : (
+                    wizardSteps.map((step, idx) => (
+                      <div
+                        key={step.id}
+                        className="p-2.5 rounded-2xl bg-white dark:bg-slate-800 border border-stone-200 dark:border-slate-700 flex items-center justify-between gap-2 shadow-2xs"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="w-5 h-5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 text-[10px] font-black flex items-center justify-center shrink-0">
+                            {idx + 1}
+                          </span>
+                          <span className="text-base shrink-0">{step.emoji}</span>
+                          <span className="text-xs font-bold text-stone-900 dark:text-stone-100 truncate">
+                            {step.title}
+                          </span>
+                          {step.durationMin ? (
+                            <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-stone-100 dark:bg-slate-700 text-stone-600 dark:text-stone-300 shrink-0">
+                              ⏱️ {step.durationMin}m
+                            </span>
+                          ) : null}
+                        </div>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleMoveStep(idx, 'up')}
+                            disabled={idx === 0}
+                            className="p-1 rounded-lg text-stone-500 hover:text-stone-900 disabled:opacity-20 cursor-pointer"
+                            title={t('Move up')}
+                          >
+                            <ChevronUp className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleMoveStep(idx, 'down')}
+                            disabled={idx === wizardSteps.length - 1}
+                            className="p-1 rounded-lg text-stone-500 hover:text-stone-900 disabled:opacity-20 cursor-pointer"
+                            title={t('Move down')}
+                          >
+                            <ChevronDown className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveStep(step.id)}
+                            className="p-1 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 cursor-pointer"
+                            title={t('Delete step')}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* WIZARD STEP 3: Reminder Time & Days */}
+            {wizardStep === 3 && (
+              <div className="space-y-4 animate-in fade-in duration-200">
+                <div>
+                  <h3 className="text-sm sm:text-base font-black text-stone-900 dark:text-stone-100">
+                    {t('When should this routine happen?')}
+                  </h3>
+                  <p className="text-xs text-stone-600 dark:text-stone-400">
+                    {t('Set the reminder time and choose which days it appears on your schedule.')}
+                  </p>
+                </div>
+
+                {/* Reminder Time Picker */}
+                <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-stone-200 dark:border-slate-700 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-black text-stone-800 dark:text-stone-200 flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-amber-600" />
+                      <span>{t('Reminder Time')}</span>
+                    </span>
+                    <span className="px-2.5 py-1 rounded-xl bg-amber-100 dark:bg-amber-950 font-black text-sm text-amber-950 dark:text-amber-300 border border-amber-300">
+                      {wizardTime}
+                    </span>
+                  </div>
+
+                  {/* Quick Time Pills */}
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {['7:00 AM', '7:30 AM', '8:00 AM', '8:30 AM', '12:00 PM', '3:30 PM', '6:00 PM', '8:00 PM'].map((tVal) => (
+                      <button
+                        key={tVal}
+                        type="button"
+                        onClick={() => {
+                          setWizardTime(tVal);
+                          playChime('tap');
+                        }}
+                        className={`px-2.5 py-1 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                          wizardTime === tVal
+                            ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-xs'
+                            : 'bg-stone-50 dark:bg-slate-700 text-stone-700 dark:text-stone-300 border-stone-200 hover:border-amber-300'
+                        }`}
+                      >
+                        {tVal}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Days Selector */}
+                <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-stone-200 dark:border-slate-700 space-y-2.5">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <span className="text-xs font-black text-stone-800 dark:text-stone-200 flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-amber-600" />
+                      <span>{t('Assigned Days')}</span>
+                    </span>
+
+                    {/* Presets */}
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setWizardDays([0, 1, 2, 3, 4, 5, 6])}
+                        className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-stone-100 dark:bg-slate-700 text-stone-700 dark:text-stone-300 hover:bg-stone-200 cursor-pointer"
+                      >
+                        {t('Daily')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setWizardDays([1, 2, 3, 4, 5])}
+                        className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-stone-100 dark:bg-slate-700 text-stone-700 dark:text-stone-300 hover:bg-stone-200 cursor-pointer"
+                      >
+                        {t('Mon–Fri')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setWizardDays([0, 6])}
+                        className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-stone-100 dark:bg-slate-700 text-stone-700 dark:text-stone-300 hover:bg-stone-200 cursor-pointer"
+                      >
+                        {t('Weekends')}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Individual Day Buttons */}
+                  <div className="flex items-center justify-between gap-1 pt-1">
+                    {[
+                      { index: 0, label: 'Sun' },
+                      { index: 1, label: 'Mon' },
+                      { index: 2, label: 'Tue' },
+                      { index: 3, label: 'Wed' },
+                      { index: 4, label: 'Thu' },
+                      { index: 5, label: 'Fri' },
+                      { index: 6, label: 'Sat' },
+                    ].map((d) => {
+                      const isSelected = wizardDays.includes(d.index);
+                      return (
+                        <button
+                          key={d.index}
+                          type="button"
+                          onClick={() => toggleDay(d.index)}
+                          className={`flex-1 py-1.5 rounded-xl font-black text-xs transition-all cursor-pointer border ${
+                            isSelected
+                              ? 'bg-emerald-500 text-white border-emerald-600 shadow-xs'
+                              : 'bg-stone-100 dark:bg-slate-700 text-stone-600 dark:text-stone-400 border-stone-200 dark:border-slate-600'
+                          }`}
+                        >
+                          {d.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Final Routine Preview Summary Card */}
+                <div className="p-3.5 rounded-2xl bg-[#FFFDF7] dark:bg-slate-800 border-2 border-amber-300 dark:border-amber-700 shadow-xs flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950 flex items-center justify-center text-2xl border border-amber-300 shrink-0">
+                      {wizardEmoji}
+                    </div>
+                    <div>
+                      <h4 className="font-black text-sm sm:text-base text-stone-900 dark:text-stone-100">
+                        {wizardTitle}
+                      </h4>
+                      <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
+                        {wizardSteps.length} {t('steps')} • {wizardTime} • {wizardDays.length === 7 ? t('Daily') : `${wizardDays.length} ${t('days/week')}`}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xs shrink-0">
+                    <Check className="w-4 h-4 stroke-[3]" />
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* VIEW 3: STARTER ROUTINES WITH ON/OFF SWITCHES */}
+        {viewMode === 'starters' && (
+          <div className="flex flex-col flex-1 overflow-hidden">
+            {/* Quick Presets Bar */}
+            <div className="px-4 sm:px-5 py-2 bg-[#EFE9DF] dark:bg-slate-800/60 border-b border-[#E0D8CB] dark:border-slate-800 flex items-center justify-between flex-wrap gap-2 text-xs shrink-0">
+              <span className="font-bold text-[#6B5E52] dark:text-stone-300">
+                {t('Showing')}: <strong className="text-amber-800 dark:text-amber-400">{selectedIds.size}</strong> of {STARTER_SCHEDULE_ROUTINES.length} choices ON
+              </span>
+              <div className="flex items-center gap-1.5 flex-wrap">
                 <button
                   type="button"
+                  data-compact="true"
                   onClick={() => {
-                    setActiveTab('choices');
+                    setSelectedIds(new Set());
+                    playChime('clear');
+                  }}
+                  className="px-2.5 sm:px-3 min-h-[30px] rounded-xl bg-[#FCF9F2] dark:bg-slate-800 border border-[#E0D8CB] dark:border-slate-700 hover:bg-white text-[#7A6C60] dark:text-stone-300 font-black transition-all cursor-pointer shadow-2xs"
+                >
+                  {t('Turn All OFF')}
+                </button>
+                <button
+                  type="button"
+                  data-compact="true"
+                  onClick={() => {
+                    setSelectedIds(new Set(['routine-morning', 'routine-school-kid', 'routine-bedtime']));
                     playChime('tap');
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-700 hover:bg-stone-50 border border-stone-300 dark:border-slate-600 text-stone-800 dark:text-stone-100 font-black cursor-pointer shadow-2xs transition-all active:scale-95"
+                  className="px-2.5 sm:px-3 min-h-[30px] rounded-xl bg-[#FCF9F2] dark:bg-slate-800 border border-[#E0D8CB] dark:border-slate-700 hover:bg-white text-[#7A6C60] dark:text-stone-300 font-black transition-all cursor-pointer shadow-2xs"
                 >
-                  <span>{t('Browse Starter Routines')}</span> &rsaquo;
+                  {t('Recommended')}
+                </button>
+                <button
+                  type="button"
+                  data-compact="true"
+                  onClick={() => {
+                    setSelectedIds(new Set(STARTER_SCHEDULE_ROUTINES.map((r) => r.id)));
+                    playChime('star');
+                  }}
+                  className="px-2.5 sm:px-3 min-h-[30px] rounded-xl bg-[#FCF9F2] dark:bg-slate-800 border border-[#E0D8CB] dark:border-slate-700 hover:bg-white text-[#7A6C60] dark:text-stone-300 font-black transition-all cursor-pointer shadow-2xs"
+                >
+                  {t('Turn All ON')}
                 </button>
               </div>
             </div>
-          )}
 
-          {/* TAB 2: List of Starter Routine Choices with tactile ON / OFF switches */}
-          {activeTab === 'choices' && (
-            <div className="space-y-2.5 animate-in fade-in duration-200">
+            {/* List of Starter Routine Choices */}
+            <div className="p-3 sm:p-5 overflow-y-auto flex-1 space-y-2.5">
               {STARTER_SCHEDULE_ROUTINES.map((option) => {
                 const isEnabled = selectedIds.has(option.id);
                 return (
                   <div
                     key={option.id}
-                    onClick={() => toggleRoutine(option.id)}
+                    onClick={() => toggleStarterRoutine(option.id)}
                     className={`p-3 sm:p-3.5 rounded-2xl border-2 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer select-none ${
                       isEnabled
                         ? 'bg-[#FCF9F2] dark:bg-slate-800/90 border-[#E0D8CB] dark:border-slate-700 shadow-[0_3px_8px_rgba(0,0,0,0.04),inset_0_1.5px_0.5px_rgba(255,255,255,0.9)]'
                         : 'bg-[#F5EFE6]/60 dark:bg-slate-900/40 border-[#E8DFC2] dark:border-slate-800 opacity-75 hover:opacity-90'
                     }`}
                   >
-                    {/* Left: Sticker Icon & Details */}
                     <div className="flex items-start sm:items-center gap-3 flex-1 min-w-0">
                       <div
                         className={`w-11 h-11 p-1.5 rounded-2xl shrink-0 flex items-center justify-center border transition-colors ${
@@ -459,14 +1023,14 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
                       </div>
                     </div>
 
-                    {/* Right: Tactile ON / OFF Toggle Switch Button */}
+                    {/* Tactile ON / OFF Toggle Switch */}
                     <div className="flex items-center justify-end shrink-0 pt-2 sm:pt-0 border-t border-[#E8DFC2]/70 dark:border-slate-800 sm:border-t-0">
                       <button
                         type="button"
                         data-compact="true"
                         onClick={(e) => {
                           e.stopPropagation();
-                          toggleRoutine(option.id);
+                          toggleStarterRoutine(option.id);
                         }}
                         className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-2xl font-black text-xs sm:text-sm cursor-pointer flex items-center gap-2 border-2 transition-all shadow-xs active:scale-95 ${
                           isEnabled
@@ -491,50 +1055,86 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
                 );
               })}
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
-        {/* Footer */}
+        {/* Footer Bar */}
         <div className="p-3.5 sm:p-4 bg-[#FCF9F2] dark:bg-slate-900 border-t-2 border-[#E0D8CB] dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
-          {activeTab === 'walkthrough' ? (
-            <>
-              <p className="text-xs text-[#7A6C60] dark:text-stone-400 font-medium hidden sm:block">
-                {t('Create as many custom routines and steps as you like.')}
-              </p>
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                <button
-                  type="button"
-                  onClick={handleClose}
-                  className="flex-1 sm:flex-initial px-4 py-2.5 rounded-2xl bg-stone-100 dark:bg-slate-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 font-bold text-xs sm:text-sm transition-all cursor-pointer border border-stone-200 dark:border-slate-700 active:scale-95"
-                >
-                  {t('Skip for Now')}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleStartCreating}
-                  className="flex-1 sm:flex-initial px-6 py-2.5 rounded-2xl bg-[#F5B865] hover:bg-[#EDA548] text-[#4A2F0F] border-2 border-[#E2A44E] font-black text-xs sm:text-sm shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-95"
-                >
-                  <Plus className="w-4 h-4 stroke-[3]" />
-                  <span>{t('Build Custom Routine')}</span>
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="text-xs text-[#7A6C60] dark:text-stone-400 font-medium hidden sm:block">
-                {selectedIds.size === 0
-                  ? t('Schedule will start clean and empty')
-                  : `${selectedIds.size} ${t('routine')}${selectedIds.size === 1 ? '' : 's'} ${t('will appear on your schedule')}`}
-              </p>
+          {viewMode === 'choice' && (
+            <div className="flex items-center justify-between w-full">
+              <span className="text-xs text-stone-500 dark:text-stone-400 font-medium">
+                {t('You can always add or edit routines later.')}
+              </span>
               <button
                 type="button"
-                onClick={handleSave}
-                className="w-full sm:w-auto px-7 py-2.5 sm:py-3 rounded-2xl bg-[#F5B865] hover:bg-[#EDA548] text-[#4A2F0F] border-2 border-[#E2A44E] font-black text-sm sm:text-base shadow-[0_4px_14px_rgba(245,184,101,0.35),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95"
+                onClick={handleClose}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-stone-600 dark:text-stone-300 hover:bg-stone-200/60 cursor-pointer"
+              >
+                {t('Close')}
+              </button>
+            </div>
+          )}
+
+          {viewMode === 'wizard' && (
+            <div className="flex items-center justify-between w-full gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (wizardStep === 1) setViewMode('choice');
+                  else setWizardStep((prev) => (prev - 1) as any);
+                  playChime('tap');
+                }}
+                className="px-4 py-2.5 rounded-2xl bg-stone-100 dark:bg-slate-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 font-bold text-xs sm:text-sm transition-all cursor-pointer border border-stone-200 dark:border-slate-700 active:scale-95"
+              >
+                {wizardStep === 1 ? t('Cancel') : t('‹ Back')}
+              </button>
+
+              {wizardStep < 3 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWizardStep((prev) => (prev + 1) as any);
+                    playChime('tap');
+                  }}
+                  className="px-6 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-sm shadow-md transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
+                >
+                  <span>{wizardStep === 1 ? t('Next: Add Steps') : t('Next: Time & Days')}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleSaveWizard}
+                  className="px-6 py-2.5 rounded-2xl bg-[#F5B865] hover:bg-[#EDA548] text-[#4A2F0F] border-2 border-[#E2A44E] font-black text-xs sm:text-sm shadow-md transition-all cursor-pointer flex items-center gap-2 active:scale-95"
+                >
+                  <span>{t('Add Routine to Schedule')}</span>
+                  <Check className="w-4 h-4 stroke-[3]" />
+                </button>
+              )}
+            </div>
+          )}
+
+          {viewMode === 'starters' && (
+            <div className="flex items-center justify-between w-full gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setViewMode('choice');
+                  playChime('tap');
+                }}
+                className="px-4 py-2.5 rounded-2xl bg-stone-100 dark:bg-slate-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 font-bold text-xs sm:text-sm transition-all cursor-pointer border border-stone-200 dark:border-slate-700 active:scale-95"
+              >
+                {t('‹ Back to Choices')}
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveStarters}
+                className="px-6 py-2.5 rounded-2xl bg-[#F5B865] hover:bg-[#EDA548] text-[#4A2F0F] border-2 border-[#E2A44E] font-black text-xs sm:text-sm shadow-md transition-all cursor-pointer flex items-center gap-2 active:scale-95"
               >
                 <span>{t('Save My Schedule')}</span>
                 <Check className="w-4 h-4 stroke-[3]" />
               </button>
-            </>
+            </div>
           )}
         </div>
       </div>
