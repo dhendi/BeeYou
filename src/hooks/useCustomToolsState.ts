@@ -42,22 +42,28 @@ export function useCustomToolsState({ userAgeGroup, soundEffects }: UseCustomToo
     ];
   };
 
+  const getInitialEmptyDashboardWidgets = (): DashboardWidgetConfig[] => {
+    return DEFAULT_DASHBOARD_WIDGETS.map((w: DashboardWidgetConfig) => ({
+      ...w,
+      enabled: false,
+    }));
+  };
+
   const [dashboardWidgets, setDashboardWidgetsState] = useState<DashboardWidgetConfig[]>(() => {
     try {
+      const isSetupDone = localStorage.getItem('beeyou_dashboard_setup_completed') === 'true';
       const saved = localStorage.getItem('beeyou_dashboard_widgets_v3');
-      if (saved) {
+      if (saved && isSetupDone) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
           const existingIds = new Set(parsed.map((p: any) => p.id));
           const missing = DEFAULT_DASHBOARD_WIDGETS.filter((d: DashboardWidgetConfig) => !existingIds.has(d.id));
-          const combined = [...parsed, ...missing];
-          if (combined.some((w) => w.enabled)) {
-            return combined;
-          }
+          return [...parsed, ...missing.map((m) => ({ ...m, enabled: false }))];
         }
       }
     } catch (e) {}
-    return getDefaultDashboardWidgets(userAgeGroup);
+    // At the beginning, the dashboard should be empty!
+    return getInitialEmptyDashboardWidgets();
   });
 
   const [showDashboardCustomizer, setShowDashboardCustomizer] = useState<boolean>(false);
@@ -70,7 +76,8 @@ export function useCustomToolsState({ userAgeGroup, soundEffects }: UseCustomToo
 
   useEffect(() => {
     try {
-      if (localStorage.getItem('beeyou_dashboard_customized') !== 'true') {
+      const isSetupDone = localStorage.getItem('beeyou_dashboard_setup_completed') === 'true';
+      if (isSetupDone && localStorage.getItem('beeyou_dashboard_customized') !== 'true') {
         setDashboardWidgetsState(getDefaultDashboardWidgets(userAgeGroup));
       }
     } catch (e) {}
@@ -78,8 +85,12 @@ export function useCustomToolsState({ userAgeGroup, soundEffects }: UseCustomToo
 
   const markDashboardCustomized = (value: boolean) => {
     try {
-      if (value) localStorage.setItem('beeyou_dashboard_customized', 'true');
-      else localStorage.removeItem('beeyou_dashboard_customized');
+      if (value) {
+        localStorage.setItem('beeyou_dashboard_customized', 'true');
+        localStorage.setItem('beeyou_dashboard_setup_completed', 'true');
+      } else {
+        localStorage.removeItem('beeyou_dashboard_customized');
+      }
     } catch (e) {}
   };
 
@@ -107,7 +118,10 @@ export function useCustomToolsState({ userAgeGroup, soundEffects }: UseCustomToo
 
   const resetDashboardWidgets = () => {
     markDashboardCustomized(false);
-    setDashboardWidgetsState(getDefaultDashboardWidgets(userAgeGroup));
+    try {
+      localStorage.removeItem('beeyou_dashboard_setup_completed');
+    } catch (e) {}
+    setDashboardWidgetsState(getInitialEmptyDashboardWidgets());
   };
 
   // Help Alerts & Caregiver Responses

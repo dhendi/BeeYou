@@ -120,6 +120,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     getTodaySpoonEntry,
     dashboardWidgets,
     setShowDashboardCustomizer,
+    showOnboardingModal,
     updateRoutine,
     updateTheme,
     isPremium,
@@ -285,6 +286,19 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
   const enabledWidgets = dashboardWidgets.filter(
     (w) => w.enabled && isWidgetAvailable(w.id, enabledFeatures)
   );
+
+  // Auto-prompt customizer if dashboard setup hasn't been completed yet
+  useEffect(() => {
+    try {
+      const isSetupDone = localStorage.getItem('beeyou_dashboard_setup_completed') === 'true';
+      if (!isSetupDone && !showOnboardingModal) {
+        const timer = setTimeout(() => {
+          setShowDashboardCustomizer(true);
+        }, 350);
+        return () => clearTimeout(timer);
+      }
+    } catch {}
+  }, [showOnboardingModal, setShowDashboardCustomizer]);
 
 
   // Routine Schedule Handlers & Step Timer Controls
@@ -556,6 +570,387 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     );
   };
 
+  const isAacFeatureEnabled = enabledFeatures?.aacCommunication !== false && enabledFeatures?.aac !== false;
+  const isAacActive = isAacFeatureEnabled && isWidgetEnabled('quick_aac');
+
+  const renderEmptyDashboardCard = () => {
+    return (
+      <div className="w-full bg-white/90 dark:bg-slate-900/90 border-2 border-dashed border-[#E0D8CB] dark:border-slate-800 rounded-3xl p-6 sm:p-10 text-center flex flex-col items-center justify-center shadow-xs transition-all my-2">
+        <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-[#FCF9F2] dark:bg-slate-800/80 border-2 border-[#EFE9DF] dark:border-slate-700 p-3 sm:p-4 flex items-center justify-center mb-4 shadow-inner">
+          <BeeMascotSticker size={72} className="w-full h-full object-contain drop-shadow-sm select-none" />
+        </div>
+        <h3 className="text-lg sm:text-xl font-black text-stone-900 dark:text-stone-100 tracking-tight">
+          {t('What do you want on your home dashboard?')}
+        </h3>
+        <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-300 font-medium max-w-md mt-1.5 leading-relaxed">
+          {t('Your home dashboard is currently empty. Choose which tools and widgets you want to see, or turn them on and off anytime.')}
+        </p>
+
+        <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3 w-full max-w-md">
+          <button
+            type="button"
+            onClick={() => {
+              setShowDashboardCustomizer(true);
+              playChime('tap');
+            }}
+            className="w-full sm:w-auto py-3.5 px-6 rounded-2xl bg-[#F5B865] hover:bg-[#EDA548] text-[#4A2F0F] border-2 border-[#E2A44E] font-black text-sm sm:text-base shadow-[0_4px_14px_rgba(245,184,101,0.35),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95"
+          >
+            <SlidersHorizontal className="w-4 h-4 stroke-[2.5]" />
+            <span>{t('Choose Tools & Widgets')}</span>
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  const renderWidgetCard = (widget: (typeof enabledWidgets)[0], isFullWidth = false) => {
+    switch (widget.id) {
+      case 'mascot_companion': {
+        const displayName = childProfile.name?.trim() ? childProfile.name.trim() : null;
+        return (
+          <div 
+            key={widget.id}
+            className={`${themeStyles.mascotBanner} flex items-center justify-between gap-3 transition-all ${
+              isFullWidth ? 'col-span-1' : ''
+            }`}
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <button 
+                type="button"
+                onClick={() => {
+                  setShowMascotIconPicker(true);
+                  playChime('tap');
+                }}
+                className={`${themeStyles.mascotBadge} cursor-pointer hover:scale-105 active:scale-95 transition-all p-1`}
+                title={t("Change mascot companion icon from Icon Library")}
+                aria-label={t("Change mascot companion icon from Icon Library")}
+              >
+                {getThemeIcon(currentTheme) ? (
+                  <img
+                    src={getThemeIcon(currentTheme)}
+                    alt={currentTheme?.mascotName || 'Mascot'}
+                    className="w-8 h-8 sm:w-9 sm:h-9 object-contain drop-shadow-2xs select-none pointer-events-none"
+                  />
+                ) : (
+                  <RoutineStickerIcon
+                    emoji={currentTheme?.mascotEmoji || ''}
+                    title={currentTheme?.mascotName || 'Bee Mascot'}
+                    className="w-8 h-8 sm:w-9 sm:h-9 object-contain drop-shadow-2xs"
+                  />
+                )}
+              </button>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className={`text-xl sm:text-2xl font-black ${themeStyles.headerText} tracking-tight leading-none`}>
+                    {displayName ? `${t('Hi')}, ${displayName}!` : `${t('Welcome to BeeYou')}!`}
+                  </h2>
+                  {isTurtleTheme && (
+                    <TurtleWelcomeSignSticker size={28} className="w-7 h-7 shrink-0 object-contain drop-shadow-2xs" />
+                  )}
+                  {isDinoTheme && (
+                    <DinoRexSticker size={28} className="w-7 h-7 shrink-0 object-contain drop-shadow-2xs" />
+                  )}
+                </div>
+                <p className={`text-xs ${themeStyles.headerSubtext} font-semibold mt-1 leading-snug`}>
+                  {currentTheme?.greetingMessage ? t(currentTheme.greetingMessage) : t("Let's have a calm, wonderful day!")}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              aria-label="Edit and customize dashboard layout"
+              onClick={() => {
+                setShowDashboardCustomizer(true);
+                playChime('tap');
+              }}
+              className={themeStyles.mascotButton}
+              title="Edit & customize dashboard layout"
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+            </button>
+          </div>
+        );
+      }
+
+      case 'quick_aac':
+        if (!isAacFeatureEnabled) return null;
+        return !isAacActive ? (
+          <div key={widget.id} className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 col-span-1">
+            <button
+              onClick={() => {
+                setChildView('aac');
+                playChime('tap');
+              }}
+              className={themeStyles.quickAacTalk}
+            >
+              <QuickPhrasesSticker size={24} className="w-6 h-6 shrink-0 drop-shadow-xs" />
+              <span>{t('Talk')}</span>
+            </button>
+            <button
+              onClick={() => {
+                setShowCopingToolkit(true);
+                playChime('tap');
+              }}
+              className={themeStyles.quickAacCalm}
+            >
+              <FavQuietBreakSticker size={24} className="w-6 h-6 shrink-0 drop-shadow-xs" />
+              <span>{t('Calm down')}</span>
+            </button>
+            <button
+              onClick={() => {
+                setShowCaregiverAlertModal(true);
+                playChime('tap');
+              }}
+              className={themeStyles.quickAacHelp}
+            >
+              <FavHelpSosSticker size={24} className="w-6 h-6 shrink-0 drop-shadow-xs" />
+              <span>{t('I need help')}</span>
+            </button>
+          </div>
+        ) : null;
+
+      case 'routine_schedule':
+        return currentRoutine ? (
+          <div 
+            key={widget.id} 
+            className={isFullWidth ? 'md:col-span-2' : ''}
+          >
+            {renderRoutineScheduleCard(true)}
+          </div>
+        ) : null;
+
+      case 'pie_timer':
+        return (
+          <button
+            key={widget.id}
+            onClick={() => {
+              setShowPieTimerModal(true);
+              playChime('tap');
+            }}
+            className={themeStyles.card}
+          >
+            <div className="min-w-0 flex-1">
+              <div className="font-bold text-sm sm:text-base leading-snug break-words">
+                {t('Visual Pie Clock')}
+              </div>
+              <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
+                {t('Time Timer analog visual countdown disk')}
+              </div>
+            </div>
+            <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
+              <CountdownTimerSticker className="w-full h-full object-contain" />
+            </div>
+          </button>
+        );
+
+      case 'five_point_scale':
+        return (
+          <button
+            key={widget.id}
+            onClick={() => {
+              setShowFivePointModal(true);
+              playChime('tap');
+            }}
+            className={themeStyles.card}
+          >
+            <div className="min-w-0 flex-1">
+              <div className="font-bold text-sm sm:text-base leading-snug break-words">
+                {t('5-Point Emotional Scale')}
+              </div>
+              <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
+                {t('Thermometer & calming regulation tools')}
+              </div>
+            </div>
+            <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
+              <ThermometerSticker className="w-full h-full object-contain" />
+            </div>
+          </button>
+        );
+
+      case 'fidget_toys':
+        return (
+          <button
+            key={widget.id}
+            onClick={() => {
+              setShowFidgetModal(true);
+              playChime('tap');
+            }}
+            className={themeStyles.card}
+          >
+            <div className="min-w-0 flex-1">
+              <div className="font-bold text-sm sm:text-base leading-snug break-words">
+                {t('Fidget Corner & Stimming')}
+              </div>
+              <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
+                {t('Bubble pop, sand ripple & marble')}
+              </div>
+            </div>
+            <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
+              <FidgetBubblesSticker className="w-full h-full object-contain" />
+            </div>
+          </button>
+        );
+
+      case 'decision_wheel':
+        return (
+          <button
+            key={widget.id}
+            onClick={() => {
+              setShowDecisionWheelModal(true);
+              playChime('tap');
+            }}
+            className={themeStyles.card}
+          >
+            <div className="min-w-0 flex-1">
+              <div className="font-bold text-sm sm:text-base leading-snug break-words">
+                {t('Decision Wheel')}
+              </div>
+              <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
+                {t('Spin to break choice paralysis')}
+              </div>
+            </div>
+            <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
+              <DecisionWheelSticker className="w-full h-full object-contain" />
+            </div>
+          </button>
+        );
+
+      case 'medication_tracker':
+        return (
+          <button
+            key={widget.id}
+            onClick={() => {
+              setShowMedicationModal(true);
+              playChime('tap');
+            }}
+            className={themeStyles.card}
+          >
+            <div className="min-w-0 flex-1">
+              <div className="font-bold text-sm sm:text-base leading-snug break-words">
+                {t('Medication Reminders')}
+              </div>
+              <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
+                {medications.length} {t('active prescriptions')}
+              </div>
+            </div>
+            <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
+              <MedicationSticker className="w-full h-full object-contain" />
+            </div>
+          </button>
+        );
+
+      case 'spoon_budget':
+        return (
+          <button
+            key={widget.id}
+            onClick={() => {
+              setShowSpoonModal(true);
+              playChime('tap');
+            }}
+            className={themeStyles.card}
+          >
+            <div className="min-w-0 flex-1">
+              <div className="font-bold text-sm sm:text-base leading-snug break-words">
+                {t('Spoon Energy Budget')}
+              </div>
+              <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
+                {todaySpoonEntry ? `${todaySpoonEntry.totalSpoons - todaySpoonEntry.usedSpoons} ${t('spoons left today')}` : t('Track energy & prevent burnout')}
+              </div>
+            </div>
+            <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
+              <SpoonSticker className="w-full h-full object-contain" />
+            </div>
+          </button>
+        );
+
+      case 'mood_journal':
+        return (
+          <button
+            key={widget.id}
+            onClick={() => {
+              setShowMoodJournalModal(true);
+              playChime('tap');
+            }}
+            className={themeStyles.card}
+          >
+            <div className="min-w-0 flex-1">
+              <div className="font-bold text-sm sm:text-base leading-snug break-words">
+                {t('Mood Journal & Triggers')}
+              </div>
+              <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
+                {moodJournalEntries.length} {t('reflections recorded')}
+              </div>
+            </div>
+            <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
+              {isTurtleTheme ? (
+                <TurtleSeedlingSticker className="w-full h-full object-contain" />
+              ) : (
+                <MoodJournalSticker className="w-full h-full object-contain" />
+              )}
+            </div>
+          </button>
+        );
+
+      case 'communication_passport':
+        return (
+          <button
+            key={widget.id}
+            onClick={() => {
+              setShowPassportModal(true);
+              playChime('tap');
+            }}
+            className={themeStyles.card}
+          >
+            <div className="min-w-0 flex-1">
+              <div className="font-bold text-sm sm:text-base leading-snug break-words">
+                {t('Communication Passport')}
+              </div>
+              <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
+                {t('1-page summary for teachers & dentists')}
+              </div>
+            </div>
+            <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
+              <IdCardSticker className="w-full h-full object-contain" />
+            </div>
+          </button>
+        );
+
+      case 'adventure_spotlight':
+        return todaysAdventure ? (
+          <button
+            type="button"
+            key={widget.id}
+            aria-label={`Life adventure prep: ${t(todaysAdventure.title)}`}
+            onClick={() => setChildView('adventures')}
+            className={themeStyles.card}
+          >
+            <div className="min-w-0 flex-1">
+              <span className={themeStyles.adventureTag}>
+                {t('Life Adventure Prep')}
+              </span>
+              <h4 className="font-bold text-sm sm:text-base leading-snug break-words">
+                {t(todaysAdventure.title)}
+              </h4>
+              <p className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
+                {t('Walkthrough, sensory guide & confidence tips.')}
+              </p>
+            </div>
+            <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform p-1">
+              <RoutineStickerIcon
+                emoji={todaysAdventure.stickerSrc || todaysAdventure.emoji}
+                title={todaysAdventure.title}
+                className="w-full h-full object-contain drop-shadow-2xs"
+              />
+            </div>
+          </button>
+        ) : null;
+
+      default:
+        return null;
+    }
+  };
+
   return (
     <div className="flex flex-col flex-1 pb-24 max-w-7xl mx-auto w-full px-2 sm:px-4 py-2 select-none">
       
@@ -633,116 +1028,155 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
           </button>
         )}
 
-        {/* 3. TAP TO SPEAK (AAC Communication) */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-lg bg-amber-100 dark:bg-amber-950/60 flex items-center justify-center text-amber-800 dark:text-amber-400">
-                <MessageSquare className="w-3.5 h-3.5" />
+        {enabledWidgets.length === 0 ? (
+          renderEmptyDashboardCard()
+        ) : (
+          <>
+            {/* Mascot Companion (if enabled) */}
+            {isWidgetEnabled('mascot_companion') && (
+              <div className="w-full">
+                {renderWidgetCard(dashboardWidgets.find((w) => w.id === 'mascot_companion')!, true)}
               </div>
-              <div>
-                <h2 className="text-sm font-black text-stone-900 dark:text-stone-100 leading-none">{t('Tap to Speak')}</h2>
-                <span className="text-[10px] text-stone-500 dark:text-stone-400 font-bold">{t('AAC communication')}</span>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setChildView('aac');
-                playChime('tap');
-              }}
-              className={`text-xs font-black ${navStyles.activeTextColor} flex items-center gap-1 px-2.5 py-1 rounded-full ${navStyles.badgeBg} border ${navStyles.cardBorder} cursor-pointer active:scale-95 transition-all`}
-            >
-              <span>{t('More words')}</span>
-              <ArrowRight className="w-3 h-3" />
-            </button>
-          </div>
+            )}
 
-          <div className="grid grid-cols-2 gap-2.5">
-            {mobileAacTiles.map((tile) => (
-              <button
-                key={tile.id}
-                type="button"
-                onClick={() => {
-                  playChime('tap');
-                  const tTap = performance.now();
-                  speak(tile.speechText, { force: true, gestureTime: tTap });
-                }}
-                className={`bg-white dark:bg-slate-900 border-2 border-[#EADFCB] dark:border-slate-800 ${tile.borderHover} p-4 rounded-3xl flex flex-col items-center justify-center text-center gap-2 shadow-xs active:scale-95 transition-all cursor-pointer group`}
-              >
-                <div className={`w-16 h-16 rounded-2xl ${tile.bgTone} p-2 flex items-center justify-center`}>
-                  <img src={tile.symbolUrl} alt={tile.label} className="w-full h-full object-contain" />
+            {/* 3. TAP TO SPEAK (AAC Communication - if enabled) */}
+            {isAacActive && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="w-6 h-6 rounded-lg bg-amber-100 dark:bg-amber-950/60 flex items-center justify-center text-amber-800 dark:text-amber-400">
+                      <MessageSquare className="w-3.5 h-3.5" />
+                    </div>
+                    <div>
+                      <h2 className="text-sm font-black text-stone-900 dark:text-stone-100 leading-none">{t('Tap to Speak')}</h2>
+                      <span className="text-[10px] text-stone-500 dark:text-stone-400 font-bold">{t('AAC communication')}</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChildView('aac');
+                      playChime('tap');
+                    }}
+                    className={`text-xs font-black ${navStyles.activeTextColor} flex items-center gap-1 px-2.5 py-1 rounded-full ${navStyles.badgeBg} border ${navStyles.cardBorder} cursor-pointer active:scale-95 transition-all`}
+                  >
+                    <span>{t('More words')}</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
                 </div>
-                <span className="text-xs font-black text-stone-900 dark:text-stone-100 group-hover:text-amber-900 dark:group-hover:text-amber-400">
-                  {tile.label}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
 
-                {/* 4. TODAY'S ROUTINE (Next 2 Steps) */}
-        {renderRoutineScheduleCard(false)}
-
-        {/* 5. QUICK TOOLS */}
-        <div className="space-y-2">
-          <div>
-            <h2 className="text-sm font-black text-stone-900 dark:text-stone-100 leading-none">{t('Quick tools')}</h2>
-            <span className="text-[10px] text-stone-500 dark:text-stone-400 font-bold">{t('Helpful for daily support')}</span>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2">
-            {/* Spoon Energy */}
-            <button
-              type="button"
-              onClick={() => {
-                setShowSpoonModal(true);
-                playChime('tap');
-              }}
-              className={`bg-white dark:bg-slate-900 border-2 ${navStyles.cardBorder} p-2.5 rounded-2xl flex flex-col items-center text-center gap-1 shadow-2xs hover:border-current cursor-pointer active:scale-95 transition-all`}
-            >
-              <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 p-1 flex items-center justify-center">
-                <SpoonSticker size={24} className="w-6 h-6 object-contain" />
+                <div className="grid grid-cols-2 gap-2.5">
+                  {mobileAacTiles.map((tile) => (
+                    <button
+                      key={tile.id}
+                      type="button"
+                      onClick={() => {
+                        playChime('tap');
+                        const tTap = performance.now();
+                        speak(tile.speechText, { force: true, gestureTime: tTap });
+                      }}
+                      className={`bg-white dark:bg-slate-900 border-2 border-[#EADFCB] dark:border-slate-800 ${tile.borderHover} p-4 rounded-3xl flex flex-col items-center justify-center text-center gap-2 shadow-xs active:scale-95 transition-all cursor-pointer group`}
+                    >
+                      <div className={`w-16 h-16 rounded-2xl ${tile.bgTone} p-2 flex items-center justify-center`}>
+                        <img src={tile.symbolUrl} alt={tile.label} className="w-full h-full object-contain" />
+                      </div>
+                      <span className="text-xs font-black text-stone-900 dark:text-stone-100 group-hover:text-amber-900 dark:group-hover:text-amber-400">
+                        {tile.label}
+                      </span>
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="text-[11px] font-black text-stone-900 dark:text-stone-100 leading-tight">{t('Spoon Energy')}</div>
-              <div className="text-[9px] text-stone-500 dark:text-stone-400 font-bold">{t('Track energy')} &rsaquo;</div>
-            </button>
+            )}
 
-            {/* Medication */}
-            <button
-              type="button"
-              onClick={() => {
-                setShowMedicationModal(true);
-                playChime('tap');
-              }}
-              className={`bg-white dark:bg-slate-900 border-2 ${navStyles.cardBorder} p-2.5 rounded-2xl flex flex-col items-center text-center gap-1 shadow-2xs hover:border-current cursor-pointer active:scale-95 transition-all`}
-            >
-              <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/60 p-1 flex items-center justify-center">
-                <MedicationSticker size={24} className="w-6 h-6 object-contain" />
-              </div>
-              <div className="text-[11px] font-black text-stone-900 dark:text-stone-100 leading-tight">{t('Medication')}</div>
-              <div className={`text-[9px] font-black ${navStyles.badgeBg} px-1.5 py-0.2 rounded-full`}>
-                {medications?.length || 0} {t('active')} &rsaquo;
-              </div>
-            </button>
+            {/* 4. TODAY'S ROUTINE (if enabled) */}
+            {isWidgetEnabled('routine_schedule') && enabledFeatures?.firstThenSchedules !== false && renderRoutineScheduleCard(false)}
 
-            {/* Visual Timer */}
-            <button
-              type="button"
-              onClick={() => {
-                setShowPieTimerModal(true);
-                playChime('tap');
-              }}
-              className={`bg-white dark:bg-slate-900 border-2 ${navStyles.cardBorder} p-2.5 rounded-2xl flex flex-col items-center text-center gap-1 shadow-2xs hover:border-current cursor-pointer active:scale-95 transition-all`}
-            >
-              <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/60 p-1 flex items-center justify-center">
-                <CountdownTimerSticker size={24} className="w-6 h-6 object-contain" />
-              </div>
-              <div className="text-[11px] font-black text-stone-900 dark:text-stone-100 leading-tight">{t('Visual Timer')}</div>
-              <div className="text-[9px] text-stone-500 dark:text-stone-400 font-bold">{t('Focus & calm')} &rsaquo;</div>
-            </button>
-          </div>
-        </div>
+            {/* 5. QUICK TOOLS (if any of spoon, medication, pie timer are enabled) */}
+            {(() => {
+              const showSpoon = isWidgetEnabled('spoon_budget') && isWidgetAvailable('spoon_budget', enabledFeatures);
+              const showMed = isWidgetEnabled('medication_tracker') && isWidgetAvailable('medication_tracker', enabledFeatures);
+              const showTimer = isWidgetEnabled('pie_timer') && isWidgetAvailable('pie_timer', enabledFeatures);
+              const activeQuickCount = (showSpoon ? 1 : 0) + (showMed ? 1 : 0) + (showTimer ? 1 : 0);
+              if (activeQuickCount === 0) return null;
+
+              const gridClass = activeQuickCount === 1 ? 'grid-cols-1' : activeQuickCount === 2 ? 'grid-cols-2' : 'grid-cols-3';
+
+              return (
+                <div className="space-y-2">
+                  <div>
+                    <h2 className="text-sm font-black text-stone-900 dark:text-stone-100 leading-none">{t('Quick tools')}</h2>
+                    <span className="text-[10px] text-stone-500 dark:text-stone-400 font-bold">{t('Helpful for daily support')}</span>
+                  </div>
+
+                  <div className={`grid ${gridClass} gap-2`}>
+                    {showSpoon && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowSpoonModal(true);
+                          playChime('tap');
+                        }}
+                        className={`bg-white dark:bg-slate-900 border-2 ${navStyles.cardBorder} p-2.5 rounded-2xl flex flex-col items-center text-center gap-1 shadow-2xs hover:border-current cursor-pointer active:scale-95 transition-all`}
+                      >
+                        <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 p-1 flex items-center justify-center">
+                          <SpoonSticker size={24} className="w-6 h-6 object-contain" />
+                        </div>
+                        <div className="text-[11px] font-black text-stone-900 dark:text-stone-100 leading-tight">{t('Spoon Energy')}</div>
+                        <div className="text-[9px] text-stone-500 dark:text-stone-400 font-bold">{t('Track energy')} &rsaquo;</div>
+                      </button>
+                    )}
+
+                    {showMed && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowMedicationModal(true);
+                          playChime('tap');
+                        }}
+                        className={`bg-white dark:bg-slate-900 border-2 ${navStyles.cardBorder} p-2.5 rounded-2xl flex flex-col items-center text-center gap-1 shadow-2xs hover:border-current cursor-pointer active:scale-95 transition-all`}
+                      >
+                        <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/60 p-1 flex items-center justify-center">
+                          <MedicationSticker size={24} className="w-6 h-6 object-contain" />
+                        </div>
+                        <div className="text-[11px] font-black text-stone-900 dark:text-stone-100 leading-tight">{t('Medication')}</div>
+                        <div className={`text-[9px] font-black ${navStyles.badgeBg} px-1.5 py-0.2 rounded-full`}>
+                          {medications?.length || 0} {t('active')} &rsaquo;
+                        </div>
+                      </button>
+                    )}
+
+                    {showTimer && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowPieTimerModal(true);
+                          playChime('tap');
+                        }}
+                        className={`bg-white dark:bg-slate-900 border-2 ${navStyles.cardBorder} p-2.5 rounded-2xl flex flex-col items-center text-center gap-1 shadow-2xs hover:border-current cursor-pointer active:scale-95 transition-all`}
+                      >
+                        <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/60 p-1 flex items-center justify-center">
+                          <CountdownTimerSticker size={24} className="w-6 h-6 object-contain" />
+                        </div>
+                        <div className="text-[11px] font-black text-stone-900 dark:text-stone-100 leading-tight">{t('Visual Timer')}</div>
+                        <div className="text-[9px] text-stone-500 dark:text-stone-400 font-bold">{t('Focus & calm')} &rsaquo;</div>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Other Enabled Widgets on Mobile */}
+            {enabledWidgets
+              .filter((w) => !['quick_aac', 'routine_schedule', 'mascot_companion', 'spoon_budget', 'medication_tracker', 'pie_timer'].includes(w.id))
+              .map((w) => (
+                <div key={w.id} className="w-full">
+                  {renderWidgetCard(w, true)}
+                </div>
+              ))}
+          </>
+        )}
 
         {/* 6. SENSORY SOS BUTTON REMOVED IN FAVOR OF FLOATING SENSORY SOS */}
       </div>
@@ -876,358 +1310,11 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
         </button>
       )}
 
-      {/* 2. MAIN WORKSPACE: 2-Column with Silicone AAC Tray OR Full-Width Bento Grid */}
+      {/* 2. MAIN WORKSPACE: 2-Column with Silicone AAC Tray OR Full-Width Bento Grid OR Empty State */}
       {(() => {
-        const isAacFeatureEnabled = enabledFeatures?.aacCommunication !== false && enabledFeatures?.aac !== false;
-        const isAacActive = isAacFeatureEnabled && isWidgetEnabled('quick_aac');
-
-        const renderWidgetCard = (widget: (typeof enabledWidgets)[0], isFullWidth = false) => {
-          switch (widget.id) {
-            case 'mascot_companion': {
-              const displayName = childProfile.name?.trim() ? childProfile.name.trim() : null;
-              return (
-                <div 
-                  key={widget.id}
-                  className={`${themeStyles.mascotBanner} flex items-center justify-between gap-3 transition-all ${
-                    isFullWidth ? 'col-span-1' : ''
-                  }`}
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <button 
-                      type="button"
-                      onClick={() => {
-                        setShowMascotIconPicker(true);
-                        playChime('tap');
-                      }}
-                      className={`${themeStyles.mascotBadge} cursor-pointer hover:scale-105 active:scale-95 transition-all p-1`}
-                      title={t("Change mascot companion icon from Icon Library")}
-                      aria-label={t("Change mascot companion icon from Icon Library")}
-                    >
-                      {getThemeIcon(currentTheme) ? (
-                        <img
-                          src={getThemeIcon(currentTheme)}
-                          alt={currentTheme?.mascotName || 'Mascot'}
-                          className="w-8 h-8 sm:w-9 sm:h-9 object-contain drop-shadow-2xs select-none pointer-events-none"
-                        />
-                      ) : (
-                        <RoutineStickerIcon
-                          emoji={currentTheme?.mascotEmoji || ''}
-                          title={currentTheme?.mascotName || 'Bee Mascot'}
-                          className="w-8 h-8 sm:w-9 sm:h-9 object-contain drop-shadow-2xs"
-                        />
-                      )}
-                    </button>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h2 className={`text-xl sm:text-2xl font-black ${themeStyles.headerText} tracking-tight leading-none`}>
-                          {displayName ? `${t('Hi')}, ${displayName}!` : `${t('Welcome to BeeYou')}!`}
-                        </h2>
-                        {isTurtleTheme && (
-                          <TurtleWelcomeSignSticker size={28} className="w-7 h-7 shrink-0 object-contain drop-shadow-2xs" />
-                        )}
-                        {isDinoTheme && (
-                          <DinoRexSticker size={28} className="w-7 h-7 shrink-0 object-contain drop-shadow-2xs" />
-                        )}
-                      </div>
-                      <p className={`text-xs ${themeStyles.headerSubtext} font-semibold mt-1 leading-snug`}>
-                        {currentTheme?.greetingMessage ? t(currentTheme.greetingMessage) : t("Let's have a calm, wonderful day!")}
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    aria-label="Edit and customize dashboard layout"
-                    onClick={() => {
-                      setShowDashboardCustomizer(true);
-                      playChime('tap');
-                    }}
-                    className={themeStyles.mascotButton}
-                    title="Edit & customize dashboard layout"
-                  >
-                    <SlidersHorizontal className="w-4 h-4" />
-                  </button>
-                </div>
-              );
-            }
-
-            case 'quick_aac':
-              if (!isAacFeatureEnabled) return null;
-              return !isAacActive ? (
-                <div key={widget.id} className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 col-span-1">
-                  <button
-                    onClick={() => {
-                      setChildView('aac');
-                      playChime('tap');
-                    }}
-                    className={themeStyles.quickAacTalk}
-                  >
-                    <QuickPhrasesSticker size={24} className="w-6 h-6 shrink-0 drop-shadow-xs" />
-                    <span>{t('Talk')}</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      setShowCopingToolkit(true);
-                      playChime('tap');
-                    }}
-                    className={themeStyles.quickAacCalm}
-                  >
-                    <FavQuietBreakSticker size={24} className="w-6 h-6 shrink-0 drop-shadow-xs" />
-                    <span>{t('Calm down')}</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      setShowCaregiverAlertModal(true);
-                      playChime('tap');
-                    }}
-                    className={themeStyles.quickAacHelp}
-                  >
-                    <FavHelpSosSticker size={24} className="w-6 h-6 shrink-0 drop-shadow-xs" />
-                    <span>{t('I need help')}</span>
-                  </button>
-                </div>
-              ) : null;
-
-            case 'routine_schedule':
-              return currentRoutine ? (
-                <div 
-                  key={widget.id} 
-                  className={isFullWidth ? 'md:col-span-2' : ''}
-                >
-                  {renderRoutineScheduleCard(true)}
-                </div>
-              ) : null;
-
-            case 'pie_timer':
-              return (
-                <button
-                  key={widget.id}
-                  onClick={() => {
-                    setShowPieTimerModal(true);
-                    playChime('tap');
-                  }}
-                  className={themeStyles.card}
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="font-bold text-sm sm:text-base leading-snug break-words">
-                      {t('Visual Pie Clock')}
-                    </div>
-                    <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
-                      {t('Time Timer analog visual countdown disk')}
-                    </div>
-                  </div>
-                  <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
-                    <CountdownTimerSticker className="w-full h-full object-contain" />
-                  </div>
-                </button>
-              );
-
-            case 'five_point_scale':
-              return (
-                <button
-                  key={widget.id}
-                  onClick={() => {
-                    setShowFivePointModal(true);
-                    playChime('tap');
-                  }}
-                  className={themeStyles.card}
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="font-bold text-sm sm:text-base leading-snug break-words">
-                      {t('5-Point Emotional Scale')}
-                    </div>
-                    <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
-                      {t('Thermometer & calming regulation tools')}
-                    </div>
-                  </div>
-                  <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
-                    <ThermometerSticker className="w-full h-full object-contain" />
-                  </div>
-                </button>
-              );
-
-            case 'fidget_toys':
-              return (
-                <button
-                  key={widget.id}
-                  onClick={() => {
-                    setShowFidgetModal(true);
-                    playChime('tap');
-                  }}
-                  className={themeStyles.card}
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="font-bold text-sm sm:text-base leading-snug break-words">
-                      {t('Fidget Corner & Stimming')}
-                    </div>
-                    <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
-                      {t('Bubble pop, sand ripple & marble')}
-                    </div>
-                  </div>
-                  <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
-                    <FidgetBubblesSticker className="w-full h-full object-contain" />
-                  </div>
-                </button>
-              );
-
-            case 'decision_wheel':
-              return (
-                <button
-                  key={widget.id}
-                  onClick={() => {
-                    setShowDecisionWheelModal(true);
-                    playChime('tap');
-                  }}
-                  className={themeStyles.card}
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="font-bold text-sm sm:text-base leading-snug break-words">
-                      {t('Decision Wheel')}
-                    </div>
-                    <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
-                      {t('Spin to break choice paralysis')}
-                    </div>
-                  </div>
-                  <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
-                    <DecisionWheelSticker className="w-full h-full object-contain" />
-                  </div>
-                </button>
-              );
-
-            case 'medication_tracker':
-              return (
-                <button
-                  key={widget.id}
-                  onClick={() => {
-                    setShowMedicationModal(true);
-                    playChime('tap');
-                  }}
-                  className={themeStyles.card}
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="font-bold text-sm sm:text-base leading-snug break-words">
-                      {t('Medication Reminders')}
-                    </div>
-                    <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
-                      {medications.length} {t('active prescriptions')}
-                    </div>
-                  </div>
-                  <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
-                    <MedicationSticker className="w-full h-full object-contain" />
-                  </div>
-                </button>
-              );
-
-            case 'spoon_budget':
-              return (
-                <button
-                  key={widget.id}
-                  onClick={() => {
-                    setShowSpoonModal(true);
-                    playChime('tap');
-                  }}
-                  className={themeStyles.card}
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="font-bold text-sm sm:text-base leading-snug break-words">
-                      {t('Spoon Energy Budget')}
-                    </div>
-                    <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
-                      {todaySpoonEntry ? `${todaySpoonEntry.totalSpoons - todaySpoonEntry.usedSpoons} ${t('spoons left today')}` : t('Track energy & prevent burnout')}
-                    </div>
-                  </div>
-                  <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
-                    <SpoonSticker className="w-full h-full object-contain" />
-                  </div>
-                </button>
-              );
-
-            case 'mood_journal':
-              return (
-                <button
-                  key={widget.id}
-                  onClick={() => {
-                    setShowMoodJournalModal(true);
-                    playChime('tap');
-                  }}
-                  className={themeStyles.card}
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="font-bold text-sm sm:text-base leading-snug break-words">
-                      {t('Mood Journal & Triggers')}
-                    </div>
-                    <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
-                      {moodJournalEntries.length} {t('reflections recorded')}
-                    </div>
-                  </div>
-                  <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
-                    {isTurtleTheme ? (
-                      <TurtleSeedlingSticker className="w-full h-full object-contain" />
-                    ) : (
-                      <MoodJournalSticker className="w-full h-full object-contain" />
-                    )}
-                  </div>
-                </button>
-              );
-
-            case 'communication_passport':
-              return (
-                <button
-                  key={widget.id}
-                  onClick={() => {
-                    setShowPassportModal(true);
-                    playChime('tap');
-                  }}
-                  className={themeStyles.card}
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="font-bold text-sm sm:text-base leading-snug break-words">
-                      {t('Communication Passport')}
-                    </div>
-                    <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
-                      {t('1-page summary for teachers & dentists')}
-                    </div>
-                  </div>
-                  <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
-                    <IdCardSticker className="w-full h-full object-contain" />
-                  </div>
-                </button>
-              );
-
-            case 'adventure_spotlight':
-              return todaysAdventure ? (
-                <button
-                  type="button"
-                  key={widget.id}
-                  aria-label={`Life adventure prep: ${t(todaysAdventure.title)}`}
-                  onClick={() => setChildView('adventures')}
-                  className={themeStyles.card}
-                >
-                  <div className="min-w-0 flex-1">
-                    <span className={themeStyles.adventureTag}>
-                      {t('Life Adventure Prep')}
-                    </span>
-                    <h4 className="font-bold text-sm sm:text-base leading-snug break-words">
-                      {t(todaysAdventure.title)}
-                    </h4>
-                    <p className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
-                      {t('Walkthrough, sensory guide & confidence tips.')}
-                    </p>
-                  </div>
-                  <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform p-1">
-                    <RoutineStickerIcon
-                      emoji={todaysAdventure.stickerSrc || todaysAdventure.emoji}
-                      title={todaysAdventure.title}
-                      className="w-full h-full object-contain drop-shadow-2xs"
-                    />
-                  </div>
-                </button>
-              ) : null;
-
-            default:
-              return null;
-          }
-        };
+        if (enabledWidgets.length === 0) {
+          return renderEmptyDashboardCard();
+        }
 
         if (isAacActive) {
           // ── 2-COLUMN VIEW WITH TACTILE AAC BOARD ──
