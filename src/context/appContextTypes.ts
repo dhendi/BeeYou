@@ -156,6 +156,10 @@ export interface AppContextType {
 
   // Routines & My Day
   routines: Routine[];
+  setRoutines: React.Dispatch<React.SetStateAction<Routine[]>>;
+  resetRoutines: () => void;
+  showScheduleSetupModal: boolean;
+  setShowScheduleSetupModal: (val: boolean) => void;
   activeRoutineTimer: ActiveRoutineTimer | null;
   startRoutineTimer: (routine: Routine, stepIndex?: number) => void;
   selectRoutineTimerStep: (routine: Routine, stepIndex: number) => void;

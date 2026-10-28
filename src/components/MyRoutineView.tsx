@@ -13,7 +13,8 @@ import {
   Check,
   CalendarDays,
   Printer,
-  Crown
+  Crown,
+  SlidersHorizontal
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { MyDayView } from './MyDayView';
@@ -22,6 +23,7 @@ const SkillsView = lazy(() => import('./SkillsView').then((m) => ({ default: m.S
 import { RoutineCalendarStrip } from './RoutineCalendarStrip';
 const RoutineTemplatesLibrary = lazy(() => import('./RoutineTemplatesLibrary').then((m) => ({ default: m.RoutineTemplatesLibrary })));
 const RoutineCustomizerModal = lazy(() => import('./RoutineCustomizerModal').then((m) => ({ default: m.RoutineCustomizerModal })));
+const ScheduleSetupModal = lazy(() => import('./ScheduleSetupModal').then((m) => ({ default: m.ScheduleSetupModal })));
 import { Routine, RoutineTemplate } from '../types';
 import { getCurrentTimeRoutine } from '../utils/routineTimeHelper';
 import { t } from '../services/translator';
@@ -30,6 +32,9 @@ import { TurtleArchedBridgeSticker, DinoRexSticker, BeeMascotSticker } from './i
 export const MyRoutineView: React.FC = () => {
   const {
     routines,
+    setRoutines,
+    showScheduleSetupModal,
+    setShowScheduleSetupModal,
     isPremium,
     triggerUpgrade,
     addRoutine,
@@ -75,6 +80,19 @@ export const MyRoutineView: React.FC = () => {
       setSelectedRoutineId(timeMatch.id);
     }
   }, [selectedCalendarDate, routines]);
+
+  // Auto-prompt schedule setup modal if schedule setup hasn't been completed yet
+  React.useEffect(() => {
+    try {
+      const isSetupDone = localStorage.getItem('beeyou_schedule_setup_completed') === 'true';
+      if (!isSetupDone) {
+        const timer = setTimeout(() => {
+          setShowScheduleSetupModal(true);
+        }, 350);
+        return () => clearTimeout(timer);
+      }
+    } catch {}
+  }, [setShowScheduleSetupModal]);
 
   // Parent edit mode unlocked state
   const [isParentMode, setIsParentMode] = useState<boolean>(false);
@@ -224,7 +242,24 @@ export const MyRoutineView: React.FC = () => {
             </p>
           </div>
         </div>
-        <div className="w-16 h-16 opacity-20 pointer-events-none absolute right-2 -bottom-1">
+
+        <div className="flex items-center gap-2 z-10 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setShowScheduleSetupModal(true);
+              playChime('tap');
+            }}
+            className="px-3 py-2 rounded-2xl bg-[#F5B865] hover:bg-[#EEAC53] text-[#4A2F0F] font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-2xs cursor-pointer active:scale-95 transition-all border border-[#E2A44E]"
+            title={t('Customize schedule choices and how to add schedules')}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
+            <span className="hidden sm:inline">{t('Customize Schedule')}</span>
+            <span className="sm:hidden">{t('Setup')}</span>
+          </button>
+        </div>
+
+        <div className="w-16 h-16 opacity-15 pointer-events-none absolute right-2 -bottom-1">
           <BeeMascotSticker className="w-full h-full object-contain" />
         </div>
       </div>
@@ -463,6 +498,35 @@ export const MyRoutineView: React.FC = () => {
             onClose={() => setCustomizerOpen(false)}
             initialRoutine={customizingRoutine}
             onSave={handleSaveCustomizedRoutine}
+          />
+        </Suspense>
+      )}
+
+      {/* Schedule Setup Choices & Guide Modal */}
+      {showScheduleSetupModal && (
+        <Suspense fallback={null}>
+          <ScheduleSetupModal
+            isOpen={showScheduleSetupModal}
+            onClose={() => setShowScheduleSetupModal(false)}
+            currentRoutines={routines}
+            onSave={(selectedRoutines) => {
+              setRoutines(selectedRoutines);
+              if (selectedRoutines.length > 0) {
+                setSelectedRoutineId(selectedRoutines[0].id);
+              }
+              showToast(
+                selectedRoutines.length > 0
+                  ? `${t('Updated')} ${selectedRoutines.length} ${t('routines on your schedule!')}`
+                  : t('Your schedule is now clear.')
+              );
+            }}
+            onOpenCustomizer={() => {
+              setCustomizingRoutine(null);
+              setCustomizerOpen(true);
+            }}
+            onOpenTemplatesLibrary={() => {
+              setActiveSubTab('templates');
+            }}
           />
         </Suspense>
       )}

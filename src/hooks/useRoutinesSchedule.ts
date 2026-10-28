@@ -16,48 +16,25 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremiu
   const [showMyDayGuideModal, setShowMyDayGuideModal] = useState<boolean>(false);
   const [showPlansChangedModal, setShowPlansChangedModal] = useState<boolean>(false);
   const [showMorningBrief, setShowMorningBrief] = useState<boolean>(false);
+  const [showScheduleSetupModal, setShowScheduleSetupModal] = useState<boolean>(false);
 
   const [routines, setRoutines] = useState<Routine[]>(() => {
     try {
+      const isSetupDone = localStorage.getItem('beeyou_schedule_setup_completed') === 'true';
       const saved = localStorage.getItem('beeyou_routines');
-      if (saved) {
+      if (saved && isSetupDone) {
         let parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
           // PURGE legacy 20-step routine
           parsed = parsed.filter(
             (r: Routine) => r.id !== 'routine-school-full' && (r.steps?.length || 0) < 18
           );
-          const merged = [...parsed];
-          for (const def of DEFAULT_ROUTINES) {
-            if (!merged.some((r) => r.id === def.id)) {
-              merged.push(def);
-            }
-          }
-          const healed = merged.map((r: Routine) => {
-            const def = DEFAULT_ROUTINES.find((d) => d.id === r.id);
-            const assignedDays =
-              r.assignedDays && r.assignedDays.length > 0
-                ? r.assignedDays
-                : def?.assignedDays || [0, 1, 2, 3, 4, 5, 6];
-            if (!r.steps || r.steps.length === 0) {
-              const fallbackSteps = def?.steps || DEFAULT_ROUTINES[0].steps;
-              return {
-                ...r,
-                assignedDays,
-                steps: fallbackSteps,
-                firstThen: r.firstThen || def?.firstThen,
-              };
-            }
-            return { ...r, assignedDays };
-          });
-          try {
-            localStorage.setItem('beeyou_routines', JSON.stringify(healed));
-          } catch {}
-          return healed;
+          return parsed;
         }
       }
     } catch {}
-    return DEFAULT_ROUTINES;
+    // At the beginning, the schedule should be empty!
+    return [];
   });
 
   const [plansChanged, setPlansChanged] = useState<PlansChangedState>(() => {
@@ -682,9 +659,20 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremiu
     setShowPlansChangedModal(false);
   };
 
+  const resetRoutines = () => {
+    try {
+      localStorage.removeItem('beeyou_schedule_setup_completed');
+      localStorage.setItem('beeyou_routines', JSON.stringify([]));
+    } catch {}
+    setRoutines([]);
+  };
+
   return {
     routines,
     setRoutines,
+    resetRoutines,
+    showScheduleSetupModal,
+    setShowScheduleSetupModal,
     activeRoutineTimer,
     startRoutineTimer,
     selectRoutineTimerStep,

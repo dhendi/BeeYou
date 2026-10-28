@@ -18,12 +18,13 @@ import {
   Sun,
   Moon,
   Puzzle,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
 import { Routine, VisualScheduleStep } from '../types';
 import { DEFAULT_ROUTINES } from '../data/defaultData';
-import { RoutineStickerIcon } from './icons/JournalStickers';
+import { RoutineStickerIcon, BeeMascotSticker } from './icons/JournalStickers';
 import { VisualStepPacer } from './VisualStepPacer';
 import { 
   getCurrentTimeRoutine,
@@ -148,6 +149,7 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
 }) => {
   const {
     routines,
+    setShowScheduleSetupModal,
     toggleRoutineStep,
     resetRoutine,
     updateRoutine,
@@ -346,8 +348,64 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
         />
       )}
 
-      {/* Empty State when no routines are scheduled for this day */}
-      {categorizedGroups.length === 0 && (
+      {/* Empty State when schedule is completely empty */}
+      {validRoutines.length === 0 ? (
+        <div className="bg-white/90 dark:bg-slate-900/90 rounded-[2.5rem] p-6 sm:p-10 border-2 border-dashed border-[#E0D8CB] dark:border-slate-800 text-center space-y-4 shadow-xs">
+          <div className="w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-3xl bg-[#FCF9F2] dark:bg-slate-800/80 border-2 border-[#EFE9DF] dark:border-slate-700 p-3 sm:p-4 flex items-center justify-center shadow-inner">
+            <BeeMascotSticker size={72} className="w-full h-full object-contain drop-shadow-sm select-none" />
+          </div>
+          <div>
+            <h4 className="text-lg sm:text-xl font-black text-stone-900 dark:text-stone-100 tracking-tight">
+              {t('What do you want on your schedule?')}
+            </h4>
+            <p className="text-xs sm:text-sm font-medium text-stone-600 dark:text-stone-300 max-w-md mx-auto mt-1 leading-relaxed">
+              {t('Your visual schedule is currently empty. Choose which routines you want to turn on, or learn how to add custom schedules.')}
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                setShowScheduleSetupModal(true);
+                playChime('tap');
+              }}
+              className="w-full sm:w-auto py-3.5 px-6 rounded-2xl bg-[#F5B865] hover:bg-[#EDA548] text-[#4A2F0F] border-2 border-[#E2A44E] font-black text-sm sm:text-base shadow-[0_4px_14px_rgba(245,184,101,0.35),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95"
+            >
+              <SlidersHorizontal className="w-4 h-4 stroke-[2.5]" />
+              <span>{t('Choose Routines')}</span>
+            </button>
+
+            {onOpenCustomizer && (
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenCustomizer();
+                  playChime('tap');
+                }}
+                className="w-full sm:w-auto py-3 px-5 rounded-2xl bg-white dark:bg-slate-800 hover:bg-stone-50 text-stone-800 dark:text-stone-200 border-2 border-[#E0D8CB] dark:border-slate-700 font-black text-xs sm:text-sm shadow-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-95"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{t('New Routine')}</span>
+              </button>
+            )}
+
+            {onOpenTemplatesLibrary && (
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenTemplatesLibrary();
+                  playChime('tap');
+                }}
+                className="w-full sm:w-auto py-3 px-5 rounded-2xl bg-white dark:bg-slate-800 hover:bg-stone-50 text-sky-800 dark:text-sky-300 border-2 border-[#E0D8CB] dark:border-slate-700 font-black text-xs sm:text-sm shadow-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-95"
+              >
+                <BookOpen className="w-4 h-4" />
+                <span>{t('Browse Packs')}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      ) : categorizedGroups.length === 0 ? (
         <div className="bg-white rounded-[2.5rem] p-8 sm:p-12 border-2 border-stone-200 text-center space-y-3 shadow-xs">
           <div className={`w-16 h-16 mx-auto rounded-3xl ${activeTheme?.palette?.primaryLight || 'bg-amber-50'} border ${activeTheme?.palette?.primaryBorder || 'border-amber-200'} flex items-center justify-center`}>
             <Sun className="w-8 h-8 text-amber-500" />
@@ -359,7 +417,7 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
             {t('All routines are turned off for today. You can tap "Edit Days" above to activate routines, or browse pre-built templates.')}
           </p>
         </div>
-      )}
+      ) : null}
 
       {/* Routine Category Sections */}
       {categorizedGroups.map((group) => {

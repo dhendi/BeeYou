@@ -818,6 +818,10 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
 
     // Routines & My Day
     routines: routinesSchedule.routines,
+    setRoutines: routinesSchedule.setRoutines,
+    resetRoutines: routinesSchedule.resetRoutines,
+    showScheduleSetupModal: routinesSchedule.showScheduleSetupModal,
+    setShowScheduleSetupModal: routinesSchedule.setShowScheduleSetupModal,
     activeRoutineTimer: routinesSchedule.activeRoutineTimer,
     startRoutineTimer: routinesSchedule.startRoutineTimer,
     selectRoutineTimerStep: routinesSchedule.selectRoutineTimerStep,
