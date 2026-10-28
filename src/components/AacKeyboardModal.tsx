@@ -1,8 +1,15 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { X, Volume2, Trash2, Delete, BookmarkPlus, Lightbulb } from 'lucide-react';
+import { X, Volume2, Trash2, Delete, BookmarkPlus, Lightbulb, PlusSquare } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { getVoicePersonaById } from '../data/voicePersonasData';
+import { t } from '../services/translator';
+import {
+  getPersonalFollowUpCandidates,
+  rankCandidatesWithPersonalHistory,
+  recordSpokenSentenceFrequency,
+} from '../utils/smartFlowFrequency';
+import { AACItem } from '../types';
 
 // High frequency AAC core vocabulary for predictive word completion
 const CORE_AAC_WORDS = [
@@ -65,6 +72,8 @@ export const AacKeyboardModal: React.FC = () => {
     setShowAacKeyboardModal,
     speak,
     addQuickPhrase,
+    addToSentence,
+    aacItems,
     settings,
     isPremium,
   } = useApp();
@@ -102,13 +111,45 @@ export const AacKeyboardModal: React.FC = () => {
 
   const handleSpeak = () => {
     if (!text.trim()) return;
+    const spoken = text.trim();
     const personaToUse = settings?.voicePersona || 'system';
-    speak(text.trim(), {
+    speak(spoken, {
       voicePersona: personaToUse,
       voiceURI: personaToUse === 'system' ? settings?.selectedVoiceURI : undefined,
       force: true,
     });
-    setHistory((prev) => [text.trim(), ...prev.slice(0, 4)]);
+    // On-device SmartFlow frequency learning
+    recordSpokenSentenceFrequency([spoken]);
+    setHistory((prev) => [spoken, ...prev.filter((h) => h !== spoken).slice(0, 4)]);
+  };
+
+  const handleAddToSentence = () => {
+    if (!text.trim()) return;
+    const trimmed = text.trim();
+
+    // Look for existing AAC item with matching label
+    const matchingItem = aacItems?.find(
+      (item) => item.label.toLowerCase() === trimmed.toLowerCase()
+    );
+
+    if (matchingItem) {
+      addToSentence(matchingItem);
+    } else {
+      addToSentence({
+        id: `typed-${Date.now()}`,
+        label: trimmed,
+        speechText: trimmed,
+        emoji: '',
+        colorType: 'social',
+        category: 'core',
+        motorIndex: 9999,
+        isCustom: true,
+      });
+    }
+
+    recordSpokenSentenceFrequency([trimmed]);
+    playChime('tap');
+    setShowAacKeyboardModal(false);
   };
 
   const handleSelectSuggestion = (suggestion: string) => {
@@ -140,46 +181,63 @@ export const AacKeyboardModal: React.FC = () => {
     setText('');
   };
 
-  // Compute dynamic suggestions / predictive text
+  // Compute dynamic suggestions with SmartFlow n-gram prediction and personal frequency ranking
   const getSuggestions = (): string[] => {
     const trimmed = text.trim();
-    if (!trimmed) {
-      return STARTER_PROMPTS;
-    }
-
     const isEndingWithSpace = text.endsWith(' ');
 
+    // 1. Initial starter suggestions when text field is empty
+    if (!trimmed) {
+      const personalStarters = getPersonalFollowUpCandidates([], 4);
+      const combined = [...new Set([...personalStarters, ...STARTER_PROMPTS])];
+      return combined.slice(0, 8);
+    }
+
+    // 2. Prefix word completion when typing
     if (!isEndingWithSpace) {
       const tokens = trimmed.split(/\s+/);
       const currPrefix = tokens[tokens.length - 1].toLowerCase();
 
+      // Words from core AAC vocabulary starting with prefix
       const wordMatches = CORE_AAC_WORDS.filter((w) =>
         w.toLowerCase().startsWith(currPrefix) && w.toLowerCase() !== currPrefix
       );
+
+      // App's custom/built-in AAC items matching prefix
+      const itemMatches = (aacItems || [])
+        .map((i) => i.label)
+        .filter((lbl) => lbl.toLowerCase().startsWith(currPrefix) && lbl.toLowerCase() !== currPrefix);
 
       const phraseMatches = tokens.length === 1
         ? STARTER_PROMPTS.filter((p) => p.toLowerCase().startsWith(currPrefix))
         : [];
 
-      const combined = [...new Set([...wordMatches, ...phraseMatches])];
-      if (combined.length > 0) {
-        return combined.slice(0, 8);
+      const candidatePool = [...new Set([...wordMatches, ...itemMatches, ...phraseMatches])];
+      if (candidatePool.length > 0) {
+        const precedingTokens = tokens.slice(0, -1);
+        return rankCandidatesWithPersonalHistory(candidatePool, precedingTokens, aacItems || [], 8);
       }
     }
 
+    // 3. Contextual next-word prediction (trigrams, bigrams, and SmartFlow unigrams)
     const words = trimmed.toLowerCase().split(/\s+/);
     const lastOne = words[words.length - 1];
     const lastTwo = words.length >= 2 ? `${words[words.length - 2]} ${words[words.length - 1]}` : '';
 
+    const personalCandidates = getPersonalFollowUpCandidates(words, 6);
+    const contextMatches: string[] = [];
+
     if (lastTwo && CONTEXT_PREDICTIONS[lastTwo]) {
-      return CONTEXT_PREDICTIONS[lastTwo].slice(0, 8);
+      contextMatches.push(...CONTEXT_PREDICTIONS[lastTwo]);
     }
-
     if (lastOne && CONTEXT_PREDICTIONS[lastOne]) {
-      return CONTEXT_PREDICTIONS[lastOne].slice(0, 8);
+      contextMatches.push(...CONTEXT_PREDICTIONS[lastOne]);
     }
 
-    return ['want', 'need', 'like', 'more', 'please', 'stop', 'help'];
+    const fallbackCore = ['want', 'need', 'like', 'more', 'please', 'stop', 'help', 'you', 'it'];
+    const combinedCandidates = [...new Set([...personalCandidates, ...contextMatches, ...fallbackCore])];
+
+    return rankCandidatesWithPersonalHistory(combinedCandidates, words, aacItems || [], 8);
   };
 
   const suggestions = getSuggestions();
@@ -240,7 +298,7 @@ export const AacKeyboardModal: React.FC = () => {
       <div className="flex items-center gap-1.5 overflow-x-auto px-4 py-2 scrollbar-thin bg-slate-800/80 border-y border-slate-700/80 shrink-0">
         <div className="flex items-center gap-1 text-[10px] font-black uppercase text-amber-400 shrink-0 pr-1">
           <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
-          <span className="hidden sm:inline">Predict:</span>
+          <span className="hidden sm:inline">SmartFlow:</span>
         </div>
         {suggestions.map((word, i) => (
           <button
@@ -367,9 +425,19 @@ export const AacKeyboardModal: React.FC = () => {
           onClick={handleSave}
           disabled={!text.trim()}
           className="flex items-center gap-1.5 px-3 py-3 rounded-2xl bg-slate-700 text-slate-300 font-bold text-sm cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-600 transition-all shrink-0"
+          title="Save as Quick Phrase"
         >
           <BookmarkPlus className="w-4 h-4" />
           <span className="hidden sm:inline">Save</span>
+        </button>
+        <button
+          onClick={handleAddToSentence}
+          disabled={!text.trim()}
+          className="flex items-center gap-1.5 px-3 sm:px-4 py-3 sm:py-3.5 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white font-black text-xs sm:text-sm shadow-md disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all active:scale-95 shrink-0"
+          title="Add typed text to Sentence Bar"
+        >
+          <PlusSquare className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-teal-200" />
+          <span>Add to Bar</span>
         </button>
         <button
           onClick={handleSpeak}
