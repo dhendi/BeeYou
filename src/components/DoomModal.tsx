@@ -14,11 +14,27 @@ import {
   KeyRound,
   CornerDownLeft,
   Sliders,
+  ChevronsLeft,
+  ChevronsRight,
+  FastForward,
+  Menu,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { triggerHaptic } from '../services/haptics';
 import { useModalBackHandler } from '../services/modalBackHandler';
 import { t } from '../services/translator';
+import {
+  startDoomMusic,
+  stopDoomMusic,
+  playShotgunSound,
+  playDoorSound,
+  playItemPickupSound,
+  setDoomMuted,
+  isDoomMuted,
+  toggleDoomMute,
+} from '../utils/doomAudio';
 
 const DOOM_WIDTH = 640;
 const DOOM_HEIGHT = 400;
@@ -37,16 +53,18 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
   const [loadingStatus, setLoadingStatus] = useState<string>('Initializing DOOM WebAssembly...');
   const [isLoaded, setIsLoaded] = useState<boolean>(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [showTouchControls, setShowTouchControls] = useState<boolean>(() => {
-    return typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
-  });
+  const [showTouchControls, setShowTouchControls] = useState<boolean>(true);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [isMuted, setIsMuted] = useState<boolean>(isDoomMuted());
+  const [isSprintActive, setIsSprintActive] = useState<boolean>(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animFrameRef = useRef<number | null>(null);
   const gameInstanceRef = useRef<any>(null);
   const memoryRef = useRef<WebAssembly.Memory | null>(null);
+  const activePointersRef = useRef<Map<number, number>>(new Map());
+  const heldKeysRef = useRef<Set<number>>(new Set());
 
   useModalBackHandler(isOpen, onClose);
 
@@ -60,13 +78,17 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
     if (code === 'KeyA' || code === 'ArrowLeft') return 172; // Left
     if (code === 'KeyD' || code === 'ArrowRight') return 174; // Right
 
+    // Strafe with comma and period
+    if (code === 'Comma') return 44; // Strafe Left
+    if (code === 'Period') return 46; // Strafe Right
+
     // Actions
     if (code === 'ControlLeft' || code === 'ControlRight') return 157; // Fire (Ctrl)
     if (code === 'Space' || code === 'KeyE') return 32; // Use / Open door (Space / E)
     if (code === 'Enter' || code === 'NumpadEnter') return 13; // Enter
     if (code === 'Escape') return 27; // Menu / Esc
     if (code === 'Backspace') return 127;
-    if (code === 'AltLeft' || code === 'AltRight') return 184; // Strafe
+    if (code === 'AltLeft' || code === 'AltRight') return 184; // Strafe mode
     if (code === 'ShiftLeft' || code === 'ShiftRight') return 182; // Speed run
 
     // Weapons 1-7
@@ -88,6 +110,42 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
     }
   }, []);
 
+  // Flush all held keys to 'up' to guarantee no stuck controls
+  const releaseAllKeys = useCallback(() => {
+    if (heldKeysRef.current.size > 0) {
+      heldKeysRef.current.forEach((code) => {
+        sendDoomEvent('up', code);
+      });
+      heldKeysRef.current.clear();
+      activePointersRef.current.clear();
+    }
+  }, [sendDoomEvent]);
+
+  // Pointer event handlers with Pointer Capture for ultra-reliable touch controls
+  const handlePointerDown = (code: number, sfx?: () => void) => (e: React.PointerEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {}
+    activePointersRef.current.set(e.pointerId, code);
+    heldKeysRef.current.add(code);
+    sendDoomEvent('down', code);
+    if (sfx) sfx();
+    triggerHaptic('light');
+  };
+
+  const handlePointerUp = (code: number) => (e: React.PointerEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {}
+    activePointersRef.current.delete(e.pointerId);
+    heldKeysRef.current.delete(code);
+    sendDoomEvent('up', code);
+  };
+
   // Keyboard Event Listeners for Native WASM
   useEffect(() => {
     if (!isOpen || engineMode !== 'wasm') return;
@@ -96,7 +154,7 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
       // Don't intercept if modifier keys are pressed for browser actions
       if (e.ctrlKey && e.altKey) return;
 
-      // Allow Escape to close modal if at top-level, else let Doom menu handle it
+      // Allow Escape to close modal if at top-level before loaded
       if (e.key === 'Escape' && !isLoaded) {
         onClose();
         return;
@@ -104,6 +162,13 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
 
       const doomCode = mapKeyCode(e);
       sendDoomEvent('down', doomCode);
+
+      // Trigger SFX on keyboard fire / use
+      if (e.code === 'ControlLeft' || e.code === 'ControlRight') {
+        playShotgunSound();
+      } else if (e.code === 'Space' || e.code === 'KeyE') {
+        playDoorSound();
+      }
 
       // Prevent scrolling / default browser actions for game keys
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) {
@@ -116,15 +181,22 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
       sendDoomEvent('up', doomCode);
     };
 
+    const handleBlur = () => {
+      releaseAllKeys();
+    };
+
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', handleBlur);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', handleBlur);
+      releaseAllKeys();
     };
-  }, [isOpen, engineMode, isLoaded, mapKeyCode, sendDoomEvent, onClose]);
+  }, [isOpen, engineMode, isLoaded, mapKeyCode, sendDoomEvent, onClose, releaseAllKeys]);
 
-  // Clean up native WASM game loop on unmount or mode switch
+  // Clean up native WASM game loop and audio on unmount or mode switch
   const cleanupGame = useCallback(() => {
     if (animFrameRef.current) {
       cancelAnimationFrame(animFrameRef.current);
@@ -132,7 +204,9 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
     }
     gameInstanceRef.current = null;
     memoryRef.current = null;
-  }, []);
+    releaseAllKeys();
+    stopDoomMusic();
+  }, [releaseAllKeys]);
 
   // Launch Native WebAssembly DOOM
   const startWasmDoom = useCallback(async () => {
@@ -204,6 +278,11 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
       (wasmModule.instance.exports as any).main();
       setIsLoaded(true);
 
+      // Start retro E1M1 music if unmuted
+      if (!isMuted) {
+        startDoomMusic();
+      }
+
       // 60 FPS Game Loop
       const step = () => {
         if (gameInstanceRef.current) {
@@ -220,7 +299,7 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
       console.error('DOOM Wasm launch failed:', err);
       setLoadError(err?.message || 'Failed to initialize DOOM engine');
     }
-  }, [cleanupGame]);
+  }, [cleanupGame, isMuted]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -236,6 +315,8 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
         clearTimeout(timer);
         cleanupGame();
       };
+    } else {
+      stopDoomMusic();
     }
   }, [isOpen, engineMode, startWasmDoom, cleanupGame]);
 
@@ -258,6 +339,26 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
     }
   };
 
+  const handleToggleSound = () => {
+    const nextMuted = toggleDoomMute();
+    setIsMuted(nextMuted);
+    triggerHaptic('selection');
+    if (nextMuted) {
+      stopDoomMusic();
+    } else if (engineMode === 'wasm' && isLoaded) {
+      startDoomMusic();
+    }
+  };
+
+  const handleToggleSprint = () => {
+    triggerHaptic('medium');
+    setIsSprintActive((prev) => {
+      const next = !prev;
+      sendDoomEvent(next ? 'down' : 'up', 182); // Shift - Run
+      return next;
+    });
+  };
+
   if (!isOpen) return null;
 
   return createPortal(
@@ -278,16 +379,16 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
       }}
       className="fixed inset-0 z-[99999] bg-black text-white w-screen h-screen flex flex-col justify-between overflow-hidden select-none animate-in fade-in duration-150"
     >
-      {/* Floating HUD Header - Minimal & Unobtrusive */}
+      {/* Floating HUD Header - Minimal & Functional */}
       <header className="absolute top-0 inset-x-0 z-40 p-2 sm:p-4 flex items-center justify-between pointer-events-none">
         {/* Left: Title Badge & Engine Switcher */}
-        <div className="flex items-center gap-2 pointer-events-auto bg-black/75 backdrop-blur-md px-3 py-1.5 rounded-full border border-red-500/40 shadow-lg">
+        <div className="flex items-center gap-2 pointer-events-auto bg-black/80 backdrop-blur-md px-3 py-1.5 rounded-full border border-red-500/40 shadow-xl">
           <Gamepad2 className="w-4 h-4 text-red-500 animate-pulse" />
           <span className="text-xs font-black tracking-widest text-red-400 uppercase font-mono">
             DOOM
           </span>
-          <span className="text-[10px] font-bold text-stone-400 hidden sm:inline">
-            {engineMode === 'wasm' ? '• Ultra-Fast Native Wasm' : '• Classic DOSBox'}
+          <span className="text-[10px] font-bold text-stone-400 hidden md:inline">
+            {engineMode === 'wasm' ? '• Ultra-Fast Wasm' : '• Classic DOSBox'}
           </span>
 
           {/* Engine Mode Switch */}
@@ -295,7 +396,9 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
             type="button"
             onClick={() => {
               playChime('tap');
-              setEngineMode((m) => (m === 'wasm' ? 'dosbox' : 'wasm'));
+              const nextMode = engineMode === 'wasm' ? 'dosbox' : 'wasm';
+              setEngineMode(nextMode);
+              if (nextMode === 'dosbox') stopDoomMusic();
             }}
             title="Switch Engine"
             className="ml-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-950 hover:bg-red-900 border border-red-700/60 text-red-300 transition cursor-pointer"
@@ -304,8 +407,22 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
           </button>
         </div>
 
-        {/* Right: Controls & Exit */}
-        <div className="flex items-center gap-1.5 pointer-events-auto bg-black/75 backdrop-blur-md px-2 py-1.5 rounded-full border border-stone-800 shadow-lg">
+        {/* Right: Sound, Controls & Exit */}
+        <div className="flex items-center gap-1.5 pointer-events-auto bg-black/80 backdrop-blur-md px-2 py-1.5 rounded-full border border-stone-800 shadow-xl">
+          {/* Sound Toggle */}
+          <button
+            type="button"
+            onClick={handleToggleSound}
+            title={isMuted ? 'Unmute Sound' : 'Mute Sound'}
+            className={`p-1.5 rounded-full border transition cursor-pointer ${
+              !isMuted
+                ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-400'
+                : 'bg-white/10 border-white/15 text-stone-400 hover:text-white'
+            }`}
+          >
+            {!isMuted ? <Volume2 className="w-3.5 h-3.5 animate-pulse" /> : <VolumeX className="w-3.5 h-3.5" />}
+          </button>
+
           {/* Toggle Touch Controls */}
           <button
             type="button"
@@ -346,6 +463,7 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
             onClick={() => {
               playChime('tap');
               triggerHaptic('light');
+              cleanupGame();
               onClose();
             }}
             aria-label={t('Exit')}
@@ -370,7 +488,7 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
                     <button
                       type="button"
                       onClick={() => setEngineMode('dosbox')}
-                      className="px-4 py-2 rounded-xl bg-red-700 hover:bg-red-600 text-white font-bold text-xs"
+                      className="px-4 py-2 rounded-xl bg-red-700 hover:bg-red-600 text-white font-bold text-xs cursor-pointer"
                     >
                       Try Classic DOSBox Mode Instead
                     </button>
@@ -382,7 +500,7 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
                       {loadingStatus}
                     </p>
                     <p className="text-[11px] text-stone-400 max-w-xs font-mono">
-                      Fast streaming WebAssembly engine. Ready in just a couple seconds!
+                      Fast streaming WebAssembly engine with real-time audio synth!
                     </p>
                   </>
                 )}
@@ -397,7 +515,7 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
             />
           </>
         ) : (
-          /* Classic DOSBox Mode */
+          /* Classic DOSBox Mode (Features complete Sound Blaster 16 emulation) */
           <iframe
             src="https://js-dos.com/games/doom.exe.html"
             title="DOOM Classic DOSBox"
@@ -409,79 +527,205 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
 
         {/* On-Screen Mobile Touch Controls Overlay */}
         {showTouchControls && (
-          <div className="absolute inset-x-0 bottom-3 z-30 px-3 sm:px-8 flex items-end justify-between pointer-events-none">
-            {/* Left D-Pad */}
-            <div className="grid grid-cols-3 gap-1.5 p-2 bg-black/60 backdrop-blur-md rounded-2xl border border-white/10 pointer-events-auto touch-manipulation">
-              <div />
-              <button
-                type="button"
-                onPointerDown={() => sendDoomEvent('down', 173)}
-                onPointerUp={() => sendDoomEvent('up', 173)}
-                className="w-12 h-12 rounded-xl bg-white/15 active:bg-red-600 flex items-center justify-center text-white active:scale-95 transition"
-              >
-                <ArrowUp className="w-6 h-6" />
-              </button>
-              <div />
-              <button
-                type="button"
-                onPointerDown={() => sendDoomEvent('down', 172)}
-                onPointerUp={() => sendDoomEvent('up', 172)}
-                className="w-12 h-12 rounded-xl bg-white/15 active:bg-red-600 flex items-center justify-center text-white active:scale-95 transition"
-              >
-                <ArrowLeft className="w-6 h-6" />
-              </button>
-              <button
-                type="button"
-                onPointerDown={() => sendDoomEvent('down', 175)}
-                onPointerUp={() => sendDoomEvent('up', 175)}
-                className="w-12 h-12 rounded-xl bg-white/15 active:bg-red-600 flex items-center justify-center text-white active:scale-95 transition"
-              >
-                <ArrowDown className="w-6 h-6" />
-              </button>
-              <button
-                type="button"
-                onPointerDown={() => sendDoomEvent('down', 174)}
-                onPointerUp={() => sendDoomEvent('up', 174)}
-                className="w-12 h-12 rounded-xl bg-white/15 active:bg-red-600 flex items-center justify-center text-white active:scale-95 transition"
-              >
-                <ArrowRight className="w-6 h-6" />
-              </button>
+          <div className="absolute inset-x-0 bottom-2 sm:bottom-4 z-30 px-2 sm:px-6 flex flex-col gap-2 pointer-events-none">
+            {/* Top Weapon Switcher Ribbon */}
+            <div className="self-center flex items-center gap-1.5 p-1.5 bg-black/75 backdrop-blur-md rounded-2xl border border-white/10 pointer-events-auto shadow-lg touch-manipulation">
+              <span className="text-[10px] font-mono font-bold text-stone-400 px-1 hidden sm:inline">
+                WEAPON:
+              </span>
+              {[
+                { code: 49, label: '1 Fist' },
+                { code: 50, label: '2 Pistol' },
+                { code: 51, label: '3 Shotgun' },
+                { code: 52, label: '4 Chaingun' },
+                { code: 53, label: '5 Rocket' },
+              ].map((w) => (
+                <button
+                  key={w.code}
+                  type="button"
+                  onPointerDown={handlePointerDown(w.code, playItemPickupSound)}
+                  onPointerUp={handlePointerUp(w.code)}
+                  className="px-2 sm:px-2.5 py-1 rounded-xl bg-white/10 hover:bg-amber-600/30 active:bg-amber-500 text-stone-300 active:text-white font-mono font-bold text-[10px] sm:text-xs border border-white/10 active:scale-95 transition cursor-pointer"
+                >
+                  {w.label}
+                </button>
+              ))}
             </div>
 
-            {/* Right Action Buttons */}
-            <div className="flex items-center gap-2.5 p-2 bg-black/60 backdrop-blur-md rounded-2xl border border-white/10 pointer-events-auto touch-manipulation">
-              {/* Fire (Ctrl - 157) */}
-              <button
-                type="button"
-                onPointerDown={() => sendDoomEvent('down', 157)}
-                onPointerUp={() => sendDoomEvent('up', 157)}
-                className="w-14 h-14 rounded-2xl bg-red-600 active:bg-red-500 text-white font-black text-xs flex flex-col items-center justify-center shadow-lg active:scale-95 transition"
-              >
-                <Crosshair className="w-5 h-5 mb-0.5" />
-                <span>FIRE</span>
-              </button>
+            {/* Bottom Controls Row: D-Pad & Actions */}
+            <div className="flex items-end justify-between w-full">
+              {/* Left Ergonomic D-Pad + Strafe Wings */}
+              <div className="flex flex-col items-center bg-black/70 backdrop-blur-md p-2 rounded-3xl border border-white/15 pointer-events-auto shadow-2xl touch-manipulation">
+                {/* Row 1: Forward (Up) */}
+                <button
+                  type="button"
+                  onPointerDown={handlePointerDown(173)}
+                  onPointerUp={handlePointerUp(173)}
+                  onPointerCancel={handlePointerUp(173)}
+                  onLostPointerCapture={handlePointerUp(173)}
+                  aria-label="Move Forward"
+                  className="w-14 h-14 rounded-2xl bg-white/15 active:bg-red-600 hover:bg-white/20 border border-white/20 flex items-center justify-center text-white active:scale-95 shadow-md transition"
+                >
+                  <ArrowUp className="w-7 h-7" />
+                </button>
 
-              {/* Open / Use (Space - 32) */}
-              <button
-                type="button"
-                onPointerDown={() => sendDoomEvent('down', 32)}
-                onPointerUp={() => sendDoomEvent('up', 32)}
-                className="w-14 h-14 rounded-2xl bg-amber-600 active:bg-amber-500 text-white font-black text-xs flex flex-col items-center justify-center shadow-lg active:scale-95 transition"
-              >
-                <KeyRound className="w-5 h-5 mb-0.5" />
-                <span>USE</span>
-              </button>
+                {/* Row 2: Strafe Left, Turn Left, Run Toggle, Turn Right, Strafe Right */}
+                <div className="flex items-center gap-1.5 my-1.5">
+                  {/* Strafe Left (comma - 44) */}
+                  <button
+                    type="button"
+                    onPointerDown={handlePointerDown(44)}
+                    onPointerUp={handlePointerUp(44)}
+                    onPointerCancel={handlePointerUp(44)}
+                    onLostPointerCapture={handlePointerUp(44)}
+                    aria-label="Strafe Left"
+                    title="Strafe Left"
+                    className="w-11 h-12 rounded-xl bg-amber-600/25 active:bg-amber-500 border border-amber-500/40 flex flex-col items-center justify-center text-amber-200 active:text-white active:scale-95 shadow-xs transition"
+                  >
+                    <ChevronsLeft className="w-5 h-5" />
+                    <span className="text-[8px] font-black font-mono">STRAFE</span>
+                  </button>
 
-              {/* Enter (13) */}
-              <button
-                type="button"
-                onPointerDown={() => sendDoomEvent('down', 13)}
-                onPointerUp={() => sendDoomEvent('up', 13)}
-                className="w-11 h-11 rounded-xl bg-emerald-700 active:bg-emerald-600 text-white font-black text-[10px] flex flex-col items-center justify-center active:scale-95 transition"
-              >
-                <CornerDownLeft className="w-4 h-4" />
-                <span>ENTER</span>
-              </button>
+                  {/* Turn Left (172) */}
+                  <button
+                    type="button"
+                    onPointerDown={handlePointerDown(172)}
+                    onPointerUp={handlePointerUp(172)}
+                    onPointerCancel={handlePointerUp(172)}
+                    onLostPointerCapture={handlePointerUp(172)}
+                    aria-label="Turn Left"
+                    className="w-14 h-14 rounded-2xl bg-white/15 active:bg-red-600 hover:bg-white/20 border border-white/20 flex items-center justify-center text-white active:scale-95 shadow-md transition"
+                  >
+                    <ArrowLeft className="w-7 h-7" />
+                  </button>
+
+                  {/* Center Sprint / Run Toggle (182 - Shift) */}
+                  <button
+                    type="button"
+                    onClick={handleToggleSprint}
+                    aria-label="Toggle Sprint"
+                    title={isSprintActive ? 'Sprint ON' : 'Sprint OFF'}
+                    className={`w-11 h-12 rounded-xl border flex flex-col items-center justify-center font-black active:scale-95 transition ${
+                      isSprintActive
+                        ? 'bg-red-600 text-white border-red-400 shadow-md animate-pulse'
+                        : 'bg-white/10 text-stone-400 border-white/15 hover:text-white'
+                    }`}
+                  >
+                    <FastForward className="w-4 h-4" />
+                    <span className="text-[8px] font-mono">RUN</span>
+                  </button>
+
+                  {/* Turn Right (174) */}
+                  <button
+                    type="button"
+                    onPointerDown={handlePointerDown(174)}
+                    onPointerUp={handlePointerUp(174)}
+                    onPointerCancel={handlePointerUp(174)}
+                    onLostPointerCapture={handlePointerUp(174)}
+                    aria-label="Turn Right"
+                    className="w-14 h-14 rounded-2xl bg-white/15 active:bg-red-600 hover:bg-white/20 border border-white/20 flex items-center justify-center text-white active:scale-95 shadow-md transition"
+                  >
+                    <ArrowRight className="w-7 h-7" />
+                  </button>
+
+                  {/* Strafe Right (period - 46) */}
+                  <button
+                    type="button"
+                    onPointerDown={handlePointerDown(46)}
+                    onPointerUp={handlePointerUp(46)}
+                    onPointerCancel={handlePointerUp(46)}
+                    onLostPointerCapture={handlePointerUp(46)}
+                    aria-label="Strafe Right"
+                    title="Strafe Right"
+                    className="w-11 h-12 rounded-xl bg-amber-600/25 active:bg-amber-500 border border-amber-500/40 flex flex-col items-center justify-center text-amber-200 active:text-white active:scale-95 shadow-xs transition"
+                  >
+                    <ChevronsRight className="w-5 h-5" />
+                    <span className="text-[8px] font-black font-mono">STRAFE</span>
+                  </button>
+                </div>
+
+                {/* Row 3: Backward (Down) */}
+                <button
+                  type="button"
+                  onPointerDown={handlePointerDown(175)}
+                  onPointerUp={handlePointerUp(175)}
+                  onPointerCancel={handlePointerUp(175)}
+                  onLostPointerCapture={handlePointerUp(175)}
+                  aria-label="Move Backward"
+                  className="w-14 h-14 rounded-2xl bg-white/15 active:bg-red-600 hover:bg-white/20 border border-white/20 flex items-center justify-center text-white active:scale-95 shadow-md transition"
+                >
+                  <ArrowDown className="w-7 h-7" />
+                </button>
+              </div>
+
+              {/* Right Tactile Action Cluster */}
+              <div className="flex flex-col items-end gap-2 bg-black/70 backdrop-blur-md p-2.5 rounded-3xl border border-white/15 pointer-events-auto shadow-2xl touch-manipulation">
+                {/* Secondary Row: In-Game Menu & Enter */}
+                <div className="flex items-center gap-2">
+                  {/* ESC / Menu (27) */}
+                  <button
+                    type="button"
+                    onPointerDown={handlePointerDown(27)}
+                    onPointerUp={handlePointerUp(27)}
+                    onPointerCancel={handlePointerUp(27)}
+                    onLostPointerCapture={handlePointerUp(27)}
+                    aria-label="Doom Menu"
+                    title="In-Game Menu (Esc)"
+                    className="w-12 h-10 rounded-xl bg-stone-800 active:bg-stone-600 border border-stone-600 text-stone-300 active:text-white flex items-center justify-center gap-1 active:scale-95 transition shadow-xs"
+                  >
+                    <Menu className="w-4 h-4" />
+                    <span className="text-[9px] font-mono font-bold">MENU</span>
+                  </button>
+
+                  {/* Enter (13) */}
+                  <button
+                    type="button"
+                    onPointerDown={handlePointerDown(13)}
+                    onPointerUp={handlePointerUp(13)}
+                    onPointerCancel={handlePointerUp(13)}
+                    onLostPointerCapture={handlePointerUp(13)}
+                    aria-label="Enter"
+                    title="Enter / Confirm"
+                    className="w-12 h-10 rounded-xl bg-emerald-800 active:bg-emerald-600 border border-emerald-600 text-emerald-100 active:text-white flex items-center justify-center gap-1 active:scale-95 transition shadow-xs"
+                  >
+                    <CornerDownLeft className="w-4 h-4" />
+                    <span className="text-[9px] font-mono font-bold">ENTER</span>
+                  </button>
+                </div>
+
+                {/* Primary Action Buttons: USE & FIRE */}
+                <div className="flex items-center gap-3">
+                  {/* Open / Use (Space - 32) */}
+                  <button
+                    type="button"
+                    onPointerDown={handlePointerDown(32, playDoorSound)}
+                    onPointerUp={handlePointerUp(32)}
+                    onPointerCancel={handlePointerUp(32)}
+                    onLostPointerCapture={handlePointerUp(32)}
+                    aria-label="Use / Open Door"
+                    title="Open Doors, Flip Switches (Space)"
+                    className="w-16 h-16 sm:w-18 sm:h-18 rounded-3xl bg-amber-600 active:bg-amber-500 hover:bg-amber-500 border-2 border-amber-400 text-white font-black flex flex-col items-center justify-center shadow-lg active:scale-95 transition"
+                  >
+                    <KeyRound className="w-6 h-6 mb-0.5" />
+                    <span className="text-xs font-mono tracking-wider">USE</span>
+                  </button>
+
+                  {/* Primary FIRE Button (Ctrl - 157) */}
+                  <button
+                    type="button"
+                    onPointerDown={handlePointerDown(157, playShotgunSound)}
+                    onPointerUp={handlePointerUp(157)}
+                    onPointerCancel={handlePointerUp(157)}
+                    onLostPointerCapture={handlePointerUp(157)}
+                    aria-label="Fire Weapon"
+                    title="Fire Weapon (Ctrl)"
+                    className="w-20 h-20 sm:w-22 sm:h-22 rounded-3xl bg-red-600 active:bg-red-500 hover:bg-red-500 border-2 border-red-400 text-white font-black flex flex-col items-center justify-center shadow-2xl active:scale-95 transition"
+                  >
+                    <Crosshair className="w-8 h-8 mb-0.5 animate-pulse" />
+                    <span className="text-xs sm:text-sm font-mono tracking-widest">FIRE</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         )}
