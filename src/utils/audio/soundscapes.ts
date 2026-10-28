@@ -17,6 +17,11 @@ registerSoundscapeControlCallbacks(
     if (ctx && ctx.state === 'suspended') {
       ctx.resume().catch(() => {});
     }
+    activeSoundTracks.forEach((track) => {
+      if (track.audioElement && track.audioElement.paused) {
+        track.audioElement.play().catch(() => {});
+      }
+    });
   }
 );
 
@@ -357,57 +362,29 @@ export function playSoundscape(id: SoundscapeId, volume?: number, isPremiumUser 
 
     const targetVol = normalizeSoundscapeVolume(targetVolume);
     const soundFile = SOUNDSCAPE_AUDIO_FILES[id];
-    const ctx = getAudioContext();
 
+    // For authentic audio files, use direct HTML5 audio streaming with MediaSession.
+    // This guarantees continuous, gapless background playback when the app is minimized,
+    // when other apps are opened, or when the mobile device screen is locked.
+    if (soundFile && typeof window !== 'undefined') {
+      startHtmlAudioOrProcedural(id, targetVolume, track, soundFile);
+      return;
+    }
+
+    // Direct procedural synthesis (for solfeggio frequencies 20Hz/396Hz/528Hz or when no audio file exists)
+    const ctx = getAudioContext();
     if (ctx) {
       if (ctx.state === 'suspended') {
         ctx.resume().catch(() => {});
       }
       unlockAudioHardwareNode(ctx);
 
-      // Create dedicated GainNode for this sound channel with direct target volume
       const gain = ctx.createGain();
       gain.gain.value = targetVol;
       gain.connect(ctx.destination);
       track.gainNode = gain;
       track.nodes.push(gain);
-
-      if (soundFile && typeof window !== 'undefined') {
-        getOrLoadAudioBuffer(soundFile, ctx).then((buffer) => {
-          if (!track.active) return; // User stopped track while loading
-
-          if (buffer) {
-            // Sample-accurate, zero-latency Web Audio buffer looping (100% fluid, no cuts)
-            try {
-              if (ctx.state === 'suspended') {
-                ctx.resume().catch(() => {});
-              }
-              const source = ctx.createBufferSource();
-              source.buffer = buffer;
-              source.loop = true;
-              source.connect(gain);
-              source.start(0);
-              track.sourceNode = source;
-              track.nodes.push(source);
-              return;
-            } catch (err) {
-              console.warn(`[BeeYou Audio] Buffer source failed for ${id}, using fallback:`, err);
-            }
-          }
-
-          // Fallback to HTML5 audio or procedural if buffer decode fails
-          startHtmlAudioOrProcedural(id, targetVolume, track, soundFile);
-        }).catch((err) => {
-          console.warn(`[BeeYou Audio] Audio buffer load error for ${id}:`, err);
-          if (track.active) {
-            startHtmlAudioOrProcedural(id, targetVolume, track, soundFile);
-          }
-        });
-        return;
-      }
     }
-
-    // Direct procedural synthesis (for solfeggio frequencies 20Hz/396Hz/528Hz or when no audio file exists)
     startProceduralTrack(id, targetVolume, track);
   } catch (e) {
     console.error('Error playing soundscape:', e);

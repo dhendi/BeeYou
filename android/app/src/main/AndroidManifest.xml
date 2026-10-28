@@ -46,6 +46,7 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Optional Hardware Features (Allows installation on dedicated AAC school tablets) -->
     <uses-feature android:name="android.hardware.microphone" android:required="false" />

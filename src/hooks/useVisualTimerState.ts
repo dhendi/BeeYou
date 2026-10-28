@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { ActiveVisualTimer, TimerAlertSound } from '../types';
 import { playChime, playTimerAlertSound, startTimerAlertLoop, stopTimerAlertLoop } from '../utils/audio';
 import { t } from '../services/translator';
+import { pushNotificationService } from '../services/pushNotificationService';
 
 const STORAGE_KEY = 'beeyou_active_visual_timer_v1';
 
@@ -122,16 +123,33 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
     };
   }, []);
 
-  // Main countdown interval (checks wall-clock targetEndTime every 500ms)
+  // Main countdown engine:
+  // Combines un-throttled Blob Web Worker, wall-clock targetEndTime, companion interval,
+  // and exact-expiration timeout so the timer never freezes or drifts when the app is
+  // in the background or device screen is locked.
   useEffect(() => {
     if (!activeVisualTimer || !activeVisualTimer.isRunning) return;
 
-    const intervalId = setInterval(() => {
+    let worker: Worker | null = null;
+    let fallbackInterval: any = null;
+
+    const checkTime = () => {
       const now = Date.now();
       const remaining = Math.max(0, Math.round((activeVisualTimer.targetEndTime - now) / 1000));
 
       if (remaining <= 0) {
-        clearInterval(intervalId);
+        if (worker) {
+          try {
+            worker.postMessage('stop');
+            worker.terminate();
+          } catch {}
+          worker = null;
+        }
+        if (fallbackInterval) {
+          clearInterval(fallbackInterval);
+          fallbackInterval = null;
+        }
+
         setActiveVisualTimer((prev) =>
           prev
             ? {
@@ -149,6 +167,16 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
         }
         if (announce) {
           announce(t('Time is up! Great job.'));
+        }
+
+        // Trigger high-priority lock-screen notification + vibration if app is in background or phone locked
+        if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+          pushNotificationService.triggerAlertNotification({
+            title: `${activeVisualTimer.label || t('Timer')}: ${t('Time is up!')} 🎉`,
+            body: t('Your timer has finished. Great job! Tap to return.'),
+            priority: 'high',
+            tag: 'beeyou-timer-finished',
+          });
         }
         return;
       }
@@ -175,14 +203,64 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
             : null
         );
       }
-    }, 500);
+    };
 
-    return () => clearInterval(intervalId);
+    // 1. Try starting un-throttled Web Worker (runs on separate OS background thread, unaffected by tab backgrounding)
+    try {
+      if (typeof window !== 'undefined' && typeof Worker !== 'undefined') {
+        const workerBlob = new Blob([`
+          let t = null;
+          self.onmessage = function(e) {
+            if (e.data === 'start') {
+              if (t) clearInterval(t);
+              t = setInterval(function() {
+                self.postMessage('tick');
+              }, 500);
+            } else if (e.data === 'stop') {
+              if (t) clearInterval(t);
+              t = null;
+            }
+          };
+        `], { type: 'application/javascript' });
+        const workerUrl = URL.createObjectURL(workerBlob);
+        worker = new Worker(workerUrl);
+        worker.onmessage = () => {
+          checkTime();
+        };
+        worker.postMessage('start');
+      }
+    } catch {
+      worker = null;
+    }
+
+    // 2. Companion interval for active foreground execution
+    fallbackInterval = setInterval(checkTime, 500);
+
+    // 3. Exact wall-clock timeout safety net: fires the alarm right on time even if all intervals were throttled
+    const msUntilEnd = Math.max(0, activeVisualTimer.targetEndTime - Date.now());
+    const exactTimeoutId = setTimeout(checkTime, msUntilEnd);
+
+    return () => {
+      if (worker) {
+        try {
+          worker.postMessage('stop');
+          worker.terminate();
+        } catch {}
+        worker = null;
+      }
+      if (fallbackInterval) {
+        clearInterval(fallbackInterval);
+        fallbackInterval = null;
+      }
+      clearTimeout(exactTimeoutId);
+    };
   }, [
     activeVisualTimer?.isRunning,
     activeVisualTimer?.targetEndTime,
     activeVisualTimer?.secondsLeft,
     activeVisualTimer?.chimeEnabled,
+    activeVisualTimer?.alertSound,
+    activeVisualTimer?.label,
     soundEffects,
     announce,
   ]);
@@ -218,6 +296,10 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
       if (soundEffects !== false) playChime('tap');
       if (announce) {
         announce(`${t('Timer started')}. ${formatTime(validTotal)} ${t('remaining')}.`);
+      }
+      // Request notification permission if not yet decided so background lock-screen alerts can fire
+      if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
+        pushNotificationService.requestPermission().catch(() => {});
       }
     },
     [activeVisualTimer?.chimeEnabled, soundEffects, announce]
