@@ -17,7 +17,22 @@ export const STORAGE_KEYS = {
   SMARTFLOW_AUTO_RETURN: 'beeyou_smartflow_autoreturn',
   SMARTFLOW_DYNAMIC_CONJUGATION: 'beeyou_smartflow_dynamic_conjugation',
   SMARTFLOW_FREQUENCY_LEARNING: 'beeyou_smartflow_freq_learning',
+  SWITCH_SCANNING_CONFIG: 'beeyou_switch_scanning_config',
 } as const;
+
+export type SwitchScanMode = 'auto' | 'step'; // auto = 1-switch timed scan; step = 2-switch (switch 1 steps, switch 2 selects)
+export type SwitchScanPattern = 'row_column' | 'linear';
+
+export interface SwitchScanningConfig {
+  enabled: boolean;
+  mode: SwitchScanMode;
+  pattern: SwitchScanPattern;
+  speedMs: number; // Interval in milliseconds (default 1200ms)
+  auditoryCueing: boolean; // Soft whisper preview of tile before selection
+  auditoryVolume: number; // Volume 0.1 to 1.0 (default 0.35)
+  switch1Key: string; // Keycode for switch 1 (default 'Space')
+  switch2Key: string; // Keycode for switch 2 (default 'Enter')
+}
 
 export interface OnboardingTourState {
   completed: boolean;

@@ -16,7 +16,11 @@ import {
   SmartFlowPredictor,
   AACWordFinderModal,
   WordFinderResult,
+  AACSwitchScanBar,
+  AACBackupSyncModal,
+  FOLDER_TILES,
 } from './aac';
+import { useAacScanning } from '../hooks/useAacScanning';
 import { getSmartFlowPredictions, SmartFlowIntentMode } from '../utils/smartFlowPredictor';
 import { getSmartFlowGrammarContext, SmartFlowGrammarState } from '../utils/smartFlowGrammar';
 const AACSymbolPickerModal = React.lazy(() => import('./AACSymbolPickerModal').then((m) => ({ default: m.AACSymbolPickerModal })));
@@ -110,6 +114,7 @@ export const AACView: React.FC = () => {
     triggerUpgrade,
     triggerVoicePreload,
     openPrintSchedule,
+    setShowAccessibilityModal,
   } = useApp();
 
   const [activeCategory, setActiveCategory] = useState<AACCategory | 'all' | 'favorite_sentences'>('core');
@@ -126,6 +131,7 @@ export const AACView: React.FC = () => {
   const [isCoachMarksActive, setIsCoachMarksActive] = useState(false);
   const [showWordFinder, setShowWordFinder] = useState(false);
   const [activeWordFinderGuide, setActiveWordFinderGuide] = useState<WordFinderResult | null>(null);
+  const [showBackupModal, setShowBackupModal] = useState<boolean>(false);
 
   // Gradual Onboarding Grid Stage State (1 = 4 tiles, 2 = 12 tiles, 3 = Standard 30, 4 = Pro 60, 5 = Pro 84)
   const [gridStage, setGridStage] = useState<GridStage>(() => {
@@ -796,6 +802,43 @@ export const AACView: React.FC = () => {
     triggerSmartFlowAutoReturn();
   };
 
+  // Auditory Scanning & Switch Access integration
+  const visibleScanningFolders = React.useMemo(() => {
+    if (activeCategory !== 'core' || gridStage < 3 || searchQuery || aacActiveScene) {
+      return [];
+    }
+    const folderList = aacFolders && aacFolders.length > 0 ? aacFolders : FOLDER_TILES;
+    return folderList.filter((f) => {
+      if (gridStage === 3 || gridStage === 4) {
+        if (f.id === 'folder-clothes' || f.id === 'folder-school') return false;
+      }
+      return true;
+    });
+  }, [activeCategory, gridStage, searchQuery, aacActiveScene, aacFolders]);
+
+  const scanning = useAacScanning({
+    folders: visibleScanningFolders,
+    displayedItems,
+    onSelectFolder: (folder) => {
+      setActiveCategory(folder.category as AACCategory);
+      setIsFolderLatched(false);
+      playChime('tap');
+    },
+    onSelectTile: (item) => {
+      handleTileClick(item);
+    },
+    columnsCount: gridStage === 5 ? 12 : gridStage === 4 ? 10 : gridStage === 3 ? 6 : gridStage === 2 ? 4 : 2,
+  });
+
+  const currentScannedLabel = React.useMemo(() => {
+    if (!scanning.focusedId) return undefined;
+    const foundFolder = visibleScanningFolders.find((f) => f.id === scanning.focusedId);
+    if (foundFolder) return foundFolder.label;
+    const foundItem = displayedItems.find((i) => i.id === scanning.focusedId);
+    if (foundItem) return foundItem.label;
+    return undefined;
+  }, [scanning.focusedId, visibleScanningFolders, displayedItems]);
+
   return (
     <div className="flex flex-col flex-1 h-full min-h-0 relative w-full px-1.5 sm:px-3 py-1">
       {/* TOP CONTROLS & HEADER */}
@@ -972,6 +1015,7 @@ export const AACView: React.FC = () => {
           }}
           onOpenAttribution={() => setShowAttributionModal(true)}
           onOpenGuide={() => setIsCoachMarksActive(true)}
+          onOpenBackupSync={() => setShowBackupModal(true)}
           isPremium={isPremium}
           onPrintBoard={() => {
             if (!isPremium) {
@@ -1219,6 +1263,7 @@ export const AACView: React.FC = () => {
             isSmartFlowConjugationEnabled={isSmartFlowConjugation}
             guidedTargetId={guidedState?.targetId}
             guidedStepLabel={guidedState?.stepLabel}
+            scannedTargetId={scanning.focusedId}
           />
         </>
         )}
@@ -1499,6 +1544,23 @@ export const AACView: React.FC = () => {
           targetUrl={parentalGateTarget.url}
         />
       )}
+
+      {/* Switch Scanning Controller Bar */}
+      <AACSwitchScanBar
+        config={scanning.scanConfig}
+        isPaused={scanning.isPaused}
+        onTogglePause={() => scanning.setIsPaused(!scanning.isPaused)}
+        onStep={scanning.handleStep}
+        onSelect={scanning.handleSelect}
+        onOpenSettings={() => setShowAccessibilityModal(true)}
+        focusedLabel={currentScannedLabel}
+      />
+
+      {/* AAC Vocabulary Backup & Cross-Device Sync Modal */}
+      <AACBackupSyncModal
+        isOpen={showBackupModal}
+        onClose={() => setShowBackupModal(false)}
+      />
     </div>
   );
 };

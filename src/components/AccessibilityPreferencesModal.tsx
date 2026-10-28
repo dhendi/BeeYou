@@ -32,7 +32,18 @@ import {
   CornerUpLeft,
   TrendingUp,
   RotateCcw,
+  ToggleLeft,
+  FolderArchive,
 } from 'lucide-react';
+import {
+  loadScanningConfig,
+  saveScanningConfig,
+  formatSwitchKeyLabel,
+  SwitchScanningConfig,
+  SwitchScanMode,
+  SwitchScanPattern,
+} from '../utils/aacScanning';
+import { AACBackupSyncModal } from './aac';
 import { playChime, prewarmCoreAudioVocabulary, stopSpeaking, TIMER_ALERT_SOUNDS, playTimerAlertSound } from '../utils/audio';
 import { triggerHaptic, setHapticsEnabled } from '../services/haptics';
 import { EnabledFeatures } from '../types';
@@ -67,16 +78,25 @@ export const AccessibilityPreferencesModal: React.FC = () => {
     } catch {}
     return 3;
   });
+  const [scanningConfig, setScanningConfig] = useState<SwitchScanningConfig>(loadScanningConfig);
+  const [showBackupSyncModal, setShowBackupSyncModal] = useState<boolean>(false);
 
   useEffect(() => {
     if (showAccessibilityModal) {
       setFreqStats(getSmartFlowFrequencyStats());
+      setScanningConfig(loadScanningConfig());
       try {
         const saved = localStorage.getItem('beeyou_grid_stage');
         if (saved) setActiveGridStage(Number(saved) || 3);
       } catch {}
     }
   }, [showAccessibilityModal]);
+
+  const updateScanConfig = (updates: Partial<SwitchScanningConfig>) => {
+    const next = { ...scanningConfig, ...updates };
+    setScanningConfig(next);
+    saveScanningConfig(next);
+  };
 
   const activeLanguage = (settings.language || 'en').toLowerCase().split(/[-_]/)[0];
   const languageVoices = useMemo(() => {
@@ -749,6 +769,220 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                 )}
               </div>
 
+              {/* Auditory Scanning & Switch Access (Clinical Motor Accessibility) */}
+              <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-4">
+                <div className="flex items-start sm:items-center justify-between gap-3 sm:gap-4">
+                  <div className="space-y-0.5">
+                    <h4 className="font-black text-[#2D241E] text-sm sm:text-base flex items-center gap-1.5">
+                      <ToggleLeft className="w-4 h-4 text-amber-600 stroke-[2.5]" />
+                      <span>{t("Auditory Scanning & Switch Access")}</span>
+                      <span className="text-[10px] bg-amber-100 text-amber-900 font-extrabold px-1.5 py-0.5 rounded-full uppercase">
+                        {t("Motor Access")}
+                      </span>
+                    </h4>
+                    <p className="text-xs text-[#7A6C60] font-semibold">
+                      {t("Enable assistive switch hardware, keyboard triggers, or single-touch scanning with optional whispered auditory cues for users with motor or visual challenges.")}
+                    </p>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={scanningConfig.enabled}
+                      onChange={(e) => {
+                        updateScanConfig({ enabled: e.target.checked });
+                        playChime('tap');
+                      }}
+                      className="sr-only peer"
+                    />
+                    <div className="w-12 h-7 bg-[#E0D8CB] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all after:shadow-xs peer-checked:bg-amber-500"></div>
+                  </label>
+                </div>
+
+                {scanningConfig.enabled && (
+                  <div className="space-y-3.5 pt-2 border-t border-[#E8DEC8] animate-in fade-in duration-150">
+                    {/* Scan Mode Selection */}
+                    <div>
+                      <label className="block text-xs font-bold text-[#5A4D41] mb-1.5">
+                        {t("Scanning Method")}
+                      </label>
+                      <div className="grid grid-cols-2 gap-2">
+                        {[
+                          {
+                            id: 'auto' as SwitchScanMode,
+                            label: t('1-Switch Auto Scan'),
+                            desc: t('Timer steps automatically; single switch selects'),
+                          },
+                          {
+                            id: 'step' as SwitchScanMode,
+                            label: t('2-Switch Step Scan'),
+                            desc: t('Switch 1 advances; Switch 2 selects'),
+                          },
+                        ].map((modeOpt) => {
+                          const isSel = scanningConfig.mode === modeOpt.id;
+                          return (
+                            <button
+                              key={modeOpt.id}
+                              type="button"
+                              onClick={() => {
+                                updateScanConfig({ mode: modeOpt.id });
+                                playChime('tap');
+                              }}
+                              className={`p-2.5 rounded-xl border-2 text-left transition-all cursor-pointer ${
+                                isSel
+                                  ? 'border-amber-500 bg-amber-50 text-amber-950 font-black shadow-2xs'
+                                  : 'border-[#E0D8CB] bg-white text-[#6B5E52] hover:bg-stone-50'
+                              }`}
+                            >
+                              <div className="text-xs font-black">{modeOpt.label}</div>
+                              <div className="text-[10px] text-[#7A6C60] font-medium mt-0.5 leading-snug">{modeOpt.desc}</div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Scan Pattern */}
+                    <div>
+                      <label className="block text-xs font-bold text-[#5A4D41] mb-1.5">
+                        {t("Scan Pattern")}
+                      </label>
+                      <div className="grid grid-cols-2 gap-2">
+                        {[
+                          {
+                            id: 'row_column' as SwitchScanPattern,
+                            label: t('Row-Column Scanning'),
+                            desc: t('Scans rows first, then drills into items'),
+                          },
+                          {
+                            id: 'linear' as SwitchScanPattern,
+                            label: t('Linear Scanning'),
+                            desc: t('Moves step-by-step through each tile'),
+                          },
+                        ].map((patOpt) => {
+                          const isSel = scanningConfig.pattern === patOpt.id;
+                          return (
+                            <button
+                              key={patOpt.id}
+                              type="button"
+                              onClick={() => {
+                                updateScanConfig({ pattern: patOpt.id });
+                                playChime('tap');
+                              }}
+                              className={`p-2.5 rounded-xl border-2 text-left transition-all cursor-pointer ${
+                                isSel
+                                  ? 'border-amber-500 bg-amber-50 text-amber-950 font-black shadow-2xs'
+                                  : 'border-[#E0D8CB] bg-white text-[#6B5E52] hover:bg-stone-50'
+                              }`}
+                            >
+                              <div className="text-xs font-black">{patOpt.label}</div>
+                              <div className="text-[10px] text-[#7A6C60] font-medium mt-0.5 leading-snug">{patOpt.desc}</div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Scan Speed / Dwell Interval */}
+                    {scanningConfig.mode === 'auto' && (
+                      <div>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <label className="text-xs font-bold text-[#5A4D41]">
+                            {t("Auto-Scan Step Speed")}
+                          </label>
+                          <span className="text-xs font-black text-amber-800">
+                            {scanningConfig.speedMs / 1000}s
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-5 gap-1.5">
+                          {[800, 1000, 1200, 1500, 2000].map((ms) => {
+                            const isSel = scanningConfig.speedMs === ms;
+                            return (
+                              <button
+                                key={ms}
+                                type="button"
+                                onClick={() => {
+                                  updateScanConfig({ speedMs: ms });
+                                  playChime('tap');
+                                }}
+                                className={`py-1.5 rounded-lg border text-xs font-black transition-all cursor-pointer ${
+                                  isSel
+                                    ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-2xs'
+                                    : 'bg-white text-stone-600 border-[#E0D8CB] hover:bg-stone-50'
+                                }`}
+                              >
+                                {ms / 1000}s
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Auditory Whisper Cueing */}
+                    <div className="pt-2 border-t border-[#E8DEC8] flex items-center justify-between gap-3">
+                      <div>
+                        <div className="text-xs font-bold text-[#2D241E]">
+                          {t("Auditory Whisper Cueing")}
+                        </div>
+                        <div className="text-[10px] text-[#7A6C60]">
+                          {t("Whispers item name quietly before selection to assist non-reading or visually impaired communicators.")}
+                        </div>
+                      </div>
+                      <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                        <input
+                          type="checkbox"
+                          checked={scanningConfig.auditoryCueing}
+                          onChange={(e) => {
+                            updateScanConfig({ auditoryCueing: e.target.checked });
+                            playChime('tap');
+                          }}
+                          className="sr-only peer"
+                        />
+                        <div className="w-10 h-6 bg-[#E0D8CB] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all after:shadow-xs peer-checked:bg-amber-500"></div>
+                      </label>
+                    </div>
+
+                    {/* Hardware Trigger Key Assignments */}
+                    <div className="p-2.5 rounded-xl bg-amber-50/60 border border-amber-200/60 text-[11px] text-amber-950 space-y-1">
+                      <div className="font-black text-xs text-amber-900">{t("Switch Hardware & Keyboard Mapping:")}</div>
+                      <div className="flex items-center justify-between">
+                        <span>{scanningConfig.mode === 'auto' ? t("Switch 1 (Select)") : t("Switch 1 (Step)")}:</span>
+                        <code className="font-mono bg-white px-1.5 py-0.5 rounded border border-amber-300 font-bold">{formatSwitchKeyLabel(scanningConfig.switch1Key)}</code>
+                      </div>
+                      {scanningConfig.mode === 'step' && (
+                        <div className="flex items-center justify-between">
+                          <span>{t("Switch 2 (Select)")}:</span>
+                          <code className="font-mono bg-white px-1.5 py-0.5 rounded border border-amber-300 font-bold">{formatSwitchKeyLabel(scanningConfig.switch2Key)}</code>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* AAC Vocabulary Backup & Cross-Device Sync */}
+              <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-start sm:items-center justify-between gap-3 sm:gap-4">
+                <div className="space-y-0.5">
+                  <h4 className="font-black text-[#2D241E] text-sm sm:text-base flex items-center gap-1.5">
+                    <FolderArchive className="w-4 h-4 text-indigo-600 stroke-[2.5]" />
+                    <span>{t("AAC Vocabulary Backup & Cross-Device Sync")}</span>
+                  </h4>
+                  <p className="text-xs text-[#7A6C60] font-semibold">
+                    {t("Export or restore custom words, recordings, favorite phrases, and category folders as a portable .beeyou bundle file.")}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowBackupSyncModal(true);
+                    playChime('tap');
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs cursor-pointer active:scale-95 transition-all shadow-xs shrink-0 whitespace-nowrap"
+                >
+                  {t("Open Backup Studio")}
+                </button>
+              </div>
+
               {/* Weather Temperature Unit */}
               <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-start sm:items-center justify-between gap-3 sm:gap-4">
                 <div>
@@ -1322,6 +1556,12 @@ export const AccessibilityPreferencesModal: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* AAC Vocabulary Backup & Cross-Device Sync Modal */}
+      <AACBackupSyncModal
+        isOpen={showBackupSyncModal}
+        onClose={() => setShowBackupSyncModal(false)}
+      />
     </div>
   );
 };

@@ -17,6 +17,7 @@ import {
   Lock,
   Unlock,
   Compass,
+  FolderArchive,
 } from 'lucide-react';
 import { AACCategory, AACFolder } from '../../types';
 import { GridStage, AACButtonSize, STORAGE_KEYS } from '../../types/aac';
@@ -65,6 +66,7 @@ export interface AACToolbarProps {
   onOpenAttribution: () => void;
   onOpenGuide: () => void;
   onPrintBoard?: () => void;
+  onOpenBackupSync?: () => void;
   isPremium?: boolean;
   onChangeButtonSize: (size: AACButtonSize) => void;
   onChangeGridStage: (stage: GridStage) => void;
@@ -101,6 +103,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
   onOpenAttribution,
   onOpenGuide,
   onPrintBoard,
+  onOpenBackupSync,
   isPremium,
   onChangeButtonSize,
   onChangeGridStage,
@@ -506,6 +509,22 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
                   <span>{t('Plus')}</span>
                 </span>
               )}
+            </button>
+          )}
+
+          {/* Backup & Sync Modal Launcher */}
+          {onOpenBackupSync && (
+            <button
+              type="button"
+              onClick={() => {
+                onOpenBackupSync();
+                playChime('tap');
+              }}
+              className="px-3.5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[46px] sm:min-h-[52px] border-2 border-indigo-200 bg-[#FFFDF7] hover:bg-indigo-50 text-indigo-950 flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95"
+              title={t('Backup and Sync AAC Custom Words & Audio')}
+            >
+              <FolderArchive className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600 shrink-0" />
+              <span className="whitespace-nowrap">{t('Backup & Sync')}</span>
             </button>
           )}
 
