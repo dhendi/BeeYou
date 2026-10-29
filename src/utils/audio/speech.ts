@@ -749,7 +749,10 @@ export async function playAudioUrl(
           return;
         }
         const isMp3 = isAudioMp3(verifiedBuffer);
-        const mimeType = isMp3 ? 'audio/mpeg' : 'audio/wav';
+        const view = new DataView(verifiedBuffer);
+        const isWebm = verifiedBuffer.byteLength >= 4 && view.getUint32(0, false) === 0x1A45DFA3;
+        const isMp4 = verifiedBuffer.byteLength >= 8 && view.getUint32(4, false) === 0x66747970;
+        const mimeType = isMp3 ? 'audio/mpeg' : isWebm ? 'audio/webm' : isMp4 ? 'audio/mp4' : 'audio/wav';
         const blob = new Blob([verifiedBuffer], { type: mimeType });
         blobUrlToRevoke = URL.createObjectURL(blob);
         audio.src = blobUrlToRevoke;

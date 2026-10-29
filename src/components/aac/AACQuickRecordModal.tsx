@@ -12,6 +12,7 @@ interface AACQuickRecordModalProps {
   initialAudioDataUrl?: string;
   initialRecordedBy?: string;
   onSaveVoice: (audioDataUrl: string | undefined, recordedBy?: string) => void;
+  subtitle?: string;
 }
 
 const SPEAKER_PRESETS = [
@@ -92,8 +93,8 @@ async function autoTrimSilence(blob: Blob): Promise<string> {
     const rendered = await offlineCtx.startRendering();
     ctx.close().catch(() => {});
 
-    // Encode to WAV
-    return audioBufferToWavDataUrl(rendered);
+    // Encode to persistent Base64 WAV data URI
+    return await audioBufferToWavDataUrl(rendered);
   } catch (err) {
     console.warn('[AAC Record] Audio auto-trimming fallback to raw blob:', err);
     return blobToBase64(blob);
@@ -109,7 +110,7 @@ function blobToBase64(blob: Blob): Promise<string> {
   });
 }
 
-function audioBufferToWavDataUrl(buffer: AudioBuffer): string {
+async function audioBufferToWavDataUrl(buffer: AudioBuffer): Promise<string> {
   const numOfChan = buffer.numberOfChannels;
   const length = buffer.length * numOfChan * 2 + 44;
   const out = new DataView(new ArrayBuffer(length));
@@ -164,7 +165,7 @@ function audioBufferToWavDataUrl(buffer: AudioBuffer): string {
   }
 
   const blob = new Blob([out.buffer], { type: 'audio/wav' });
-  return URL.createObjectURL(blob);
+  return blobToBase64(blob);
 }
 
 export const AACQuickRecordModal: React.FC<AACQuickRecordModalProps> = ({
@@ -175,6 +176,7 @@ export const AACQuickRecordModal: React.FC<AACQuickRecordModalProps> = ({
   initialAudioDataUrl,
   initialRecordedBy = 'Mom',
   onSaveVoice,
+  subtitle,
 }) => {
   const [audioDataUrl, setAudioDataUrl] = useState<string | undefined>(initialAudioDataUrl);
   const [recordedBy, setRecordedBy] = useState<string>(initialRecordedBy || 'Mom');
@@ -386,7 +388,7 @@ export const AACQuickRecordModal: React.FC<AACQuickRecordModalProps> = ({
                 {t('Record Authentic Voice')}
               </h3>
               <p className="text-xs text-purple-200 font-medium">
-                {t('Attach your voice directly to this AAC tile')}
+                {subtitle || t('Attach your voice directly to this word or routine step')}
               </p>
             </div>
           </div>
@@ -410,7 +412,7 @@ export const AACQuickRecordModal: React.FC<AACQuickRecordModalProps> = ({
               </div>
               <div>
                 <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 bg-amber-200 px-2 py-0.5 rounded-full">
-                  {t('AAC Word')}
+                  {subtitle || t('AAC Word')}
                 </span>
                 <h4 className="text-base font-black text-slate-800 mt-0.5">
                   {tileLabel}

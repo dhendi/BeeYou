@@ -21,8 +21,9 @@ import {
   SlidersHorizontal,
   Volume2,
   ArrowRight,
+  Mic,
 } from 'lucide-react';
-import { playChime, speakText } from '../utils/audio';
+import { playChime, speakText, playAudioUrl } from '../utils/audio';
 import { FirstThenBoard } from './FirstThenBoard';
 import { t } from '../services/translator';
 import { Routine, VisualScheduleStep } from '../types';
@@ -650,6 +651,12 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
                                           {t('Already Done')}
                                         </span>
                                       )}
+                                      {step.audioDataUrl && (
+                                        <span className="px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 text-[10px] font-black border border-purple-200 dark:border-purple-800 shrink-0 flex items-center gap-1" title={`${step.audioRecordedBy || 'Caregiver'} Voice Attached`}>
+                                          <Mic className="w-2.5 h-2.5 text-purple-600 dark:text-purple-400" />
+                                          <span>{step.audioRecordedBy || t('Caregiver Voice')}</span>
+                                        </span>
+                                      )}
                                       {isStepActiveOnTimer && (
                                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-black tracking-wide shrink-0 ${
                                           step.completed
@@ -684,10 +691,18 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       playChime('tap');
-                                      speakText(`${t(step.title)}${step.durationMin ? `, ${step.durationMin} minutes` : ''}`);
+                                      if (step.audioDataUrl) {
+                                        void playAudioUrl(step.audioDataUrl, step.title);
+                                      } else {
+                                        speakText(`${t(step.title)}${step.durationMin ? `, ${step.durationMin} minutes` : ''}`);
+                                      }
                                     }}
-                                    className="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 dark:hover:bg-slate-700 flex items-center justify-center text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200 cursor-pointer active:scale-95 transition-all"
-                                    title={t('Read step aloud')}
+                                    className={`w-7 h-7 rounded-full flex items-center justify-center cursor-pointer active:scale-95 transition-all ${
+                                      step.audioDataUrl
+                                        ? 'bg-purple-100 hover:bg-purple-200 dark:bg-purple-950/70 dark:hover:bg-purple-900 text-purple-700 dark:text-purple-300 border border-purple-300 dark:border-purple-700 shadow-2xs'
+                                        : 'bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200'
+                                    }`}
+                                    title={step.audioDataUrl ? `${t('Play recorded voice')} (${step.audioRecordedBy || t('Caregiver')})` : t('Read step aloud')}
                                   >
                                     <Volume2 className="w-3.5 h-3.5" />
                                   </button>

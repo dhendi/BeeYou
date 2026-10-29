@@ -3,7 +3,16 @@ import { ChildViewType } from './appContextTypes';
 
 export function useAppNavigationModals(initialRole?: 'caregiver' | 'child') {
   // Navigation & View Modals
-  const [childView, setChildView] = useState<ChildViewType>('home');
+  const [childView, setChildView] = useState<ChildViewType>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const v = params.get('view');
+      if (v && ['home', 'aac', 'me', 'my-routine', 'tools', 'my-day', 'adventures', 'skills', 'feelings', 'rewards', 'scrapbook'].includes(v)) {
+        return v as ChildViewType;
+      }
+    }
+    return 'home';
+  });
   const [activeAdventureId, setActiveAdventureId] = useState<string | null>(null);
   const [activeSkillId, setActiveSkillId] = useState<string | null>(null);
   const [activeStoryId, setActiveStoryId] = useState<string | null>(null);

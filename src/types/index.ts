@@ -115,6 +115,8 @@ export interface VisualScheduleStep {
   sensoryNote?: string;
   communicationShortcutPhrases?: string[];
   audioDataUrl?: string; // parent voice recording (base64 data URI)
+  audioRecordedBy?: string; // e.g. "Mom", "Dad", "Caregiver", "Child", "SLP"
+  audioRecordedAt?: string;
   microSteps?: Array<{ id: string; title: string; emoji: string; completed: boolean }>; // Magic Task Breakdown
 }
 

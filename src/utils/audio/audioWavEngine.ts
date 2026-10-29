@@ -51,6 +51,12 @@ export function isAudioPayload(buffer: ArrayBuffer | null | undefined): boolean 
   const isOgg = view.getUint32(0, false) === 0x4F676753;
   if (isOgg) return true;
 
+  // Check for WebM / EBML (0x1A45DFA3)
+  if (view.getUint32(0, false) === 0x1A45DFA3) return true;
+
+  // Check for MP4 / M4A ('ftyp' at offset 4)
+  if (buffer.byteLength >= 8 && view.getUint32(4, false) === 0x66747970) return true;
+
   return false;
 }
 
@@ -334,6 +340,10 @@ export function ensureWavHeader(buffer: ArrayBuffer, defaultSampleRate = 24000):
 
   // Also check for MP3 (ID3 tag or sync word)
   if (isAudioMp3(buffer)) return buffer;
+
+  // Check for WebM / EBML or MP4/M4A: already valid compressed audio containers, don't prepend raw PCM WAV header
+  if (view.getUint32(0, false) === 0x1A45DFA3) return buffer;
+  if (buffer.byteLength >= 8 && view.getUint32(4, false) === 0x66747970) return buffer;
 
   // Strict text detection: prevent HTML/JSON text from ever being treated as PCM samples (eliminates static noise)
   const b0 = view.getUint8(0);

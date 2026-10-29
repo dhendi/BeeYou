@@ -20,7 +20,8 @@ import {
   Palette
 } from 'lucide-react';
 import { Routine, VisualScheduleStep } from '../types';
-import { playChime } from '../utils/audio';
+import { playChime, playAudioUrl } from '../utils/audio';
+import { AACQuickRecordModal } from './aac/AACQuickRecordModal';
 import { RoutineStickerIcon } from './icons/JournalStickers';
 import {
   TURTLE_SANCTUARY_ICONS,
@@ -109,6 +110,7 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const [recordingStepIdx, setRecordingStepIdx] = useState<number | null>(null);
+  const [quickRecordStepIdx, setQuickRecordStepIdx] = useState<number | null>(null);
   const [playingStepIdx, setPlayingStepIdx] = useState<number | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -296,34 +298,8 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
 
   // ─── Voice Recording per step handlers ─────────────────────────────────────
 
-  const handleStartRecord = async (stepIdx: number) => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      chunksRef.current = [];
-      const mr = new MediaRecorder(stream);
-      mr.ondataavailable = (e) => { if (e.data.size > 0) chunksRef.current.push(e.data); };
-      mr.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          const dataUrl = reader.result as string;
-          const updated = [...steps];
-          updated[stepIdx] = { ...updated[stepIdx], audioDataUrl: dataUrl };
-          setSteps(updated);
-          stream.getTracks().forEach((t) => t.stop());
-          setRecordingStepIdx(null);
-          playChime('complete');
-        };
-        reader.readAsDataURL(blob);
-      };
-      mediaRecorderRef.current = mr;
-      mr.start();
-      setRecordingStepIdx(stepIdx);
-      // Auto-stop after 10 seconds
-      setTimeout(() => { if (mr.state === 'recording') mr.stop(); }, 10000);
-    } catch (err) {
-      alert('Microphone access denied. Please allow microphone permission.');
-    }
+  const handleStartRecord = (stepIdx: number) => {
+    setQuickRecordStepIdx(stepIdx);
   };
 
   const handleStopRecord = () => {
@@ -335,11 +311,8 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
   const handlePlayAudio = (stepIdx: number) => {
     const url = steps[stepIdx].audioDataUrl;
     if (!url) return;
-    if (audioRef.current) { audioRef.current.pause(); }
-    audioRef.current = new Audio(url);
-    audioRef.current.play();
     setPlayingStepIdx(stepIdx);
-    audioRef.current.onended = () => setPlayingStepIdx(null);
+    void playAudioUrl(url, steps[stepIdx].title).finally(() => setPlayingStepIdx(null));
   };
 
   const handleDeleteAudio = (stepIdx: number) => {
@@ -851,9 +824,10 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
 
                   {/* Voice clip indicator */}
                   {st.audioDataUrl && (
-                    <div className="pl-8">
-                      <span className="text-[10px] font-bold text-green-600 flex items-center gap-1">
-                        <Mic className="w-3 h-3" /> Parent voice clip recorded ✓
+                    <div className="pl-8 flex items-center gap-2">
+                      <span className="text-[10px] font-bold text-purple-700 bg-purple-100 dark:bg-purple-950/60 dark:text-purple-300 px-2 py-0.5 rounded-full flex items-center gap-1 border border-purple-200">
+                        <Mic className="w-3 h-3 text-purple-600" />
+                        <span>{st.audioRecordedBy || 'Caregiver'} Voice Attached ✓</span>
                       </span>
                     </div>
                   )}

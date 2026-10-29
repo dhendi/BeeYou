@@ -1,8 +1,29 @@
-import React, { useState, useEffect } from 'react';
-import { Crown, Check, Mic, Plus, Play } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { 
+  Crown, 
+  Check, 
+  Mic, 
+  Plus, 
+  Play, 
+  Pause, 
+  Trash2, 
+  Volume2, 
+  Search, 
+  Filter, 
+  Calendar, 
+  Heart, 
+  Shield, 
+  X,
+  RotateCcw,
+  ListMusic,
+  CheckCircle2,
+  SlidersHorizontal,
+  ChevronDown
+} from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { AACItem } from '../../types';
+import { AACItem, Routine, VisualScheduleStep } from '../../types';
 import { AACWordEditorModal } from '../AACWordEditorModal';
+import { AACQuickRecordModal } from '../aac/AACQuickRecordModal';
 // Clean minimalist accessible voice studio without redundant decorative icons
 import { playChime, playAudioUrl, prewarmCoreAudioVocabulary, stopSpeaking } from '../../utils/audio';
 import { isVoicePackLoaded } from '../../services/aacPreloadService';
@@ -14,6 +35,45 @@ interface CaregiverVoiceStudioTabProps {
   onShowNotification: (msg: string) => void;
   onStartTour?: () => void;
 }
+
+
+interface ClinicalPrompt {
+  id: string;
+  phrase: string;
+  emoji: string;
+  category: 'sensory' | 'needs' | 'routines' | 'affirmations';
+  categoryLabel: string;
+  clinicalNote: string;
+}
+
+const CLINICAL_PROMPTS: ClinicalPrompt[] = [
+  // Sensory & Regulation
+  { id: 'cp-break', phrase: 'I need a break', emoji: '🛑', category: 'sensory', categoryLabel: 'Sensory Safety', clinicalNote: 'De-escalation trigger before sensory overload' },
+  { id: 'cp-loud', phrase: 'Too loud', emoji: '🎧', category: 'sensory', categoryLabel: 'Sensory Safety', clinicalNote: 'Auditory overstimulation signal' },
+  { id: 'cp-breath', phrase: 'Take a deep breath', emoji: '🫁', category: 'sensory', categoryLabel: 'Sensory Safety', clinicalNote: 'Co-regulation breathing prompt with caregiver' },
+  { id: 'cp-hug', phrase: 'Need a hug', emoji: '🤗', category: 'sensory', categoryLabel: 'Sensory Safety', clinicalNote: 'Proprioceptive deep pressure comfort' },
+  { id: 'cp-space', phrase: 'Quiet retreat space', emoji: '⛺', category: 'sensory', categoryLabel: 'Sensory Safety', clinicalNote: 'Safe retreat pod navigation' },
+  
+  // Core Wants & Needs
+  { id: 'cp-help', phrase: 'Help please', emoji: '🙋', category: 'needs', categoryLabel: 'Wants & Needs', clinicalNote: 'Primary functional communicative autonomy goal' },
+  { id: 'cp-water', phrase: 'I want water', emoji: '💧', category: 'needs', categoryLabel: 'Wants & Needs', clinicalNote: 'Essential hydration & bodily need' },
+  { id: 'cp-snack', phrase: 'Snack please', emoji: '🍎', category: 'needs', categoryLabel: 'Wants & Needs', clinicalNote: 'Hunger regulation & oral sensory' },
+  { id: 'cp-potty', phrase: 'Bathroom / Potty', emoji: '🚽', category: 'needs', categoryLabel: 'Wants & Needs', clinicalNote: 'Interoception & hygiene independence' },
+  { id: 'cp-alldone', phrase: 'All done', emoji: '✅', category: 'needs', categoryLabel: 'Wants & Needs', clinicalNote: 'Boundary setting & transition closure' },
+  { id: 'cp-more', phrase: 'More please', emoji: '➕', category: 'needs', categoryLabel: 'Wants & Needs', clinicalNote: 'High-frequency core vocabulary word' },
+
+  // Daily Routine Transitions
+  { id: 'cp-morning', phrase: 'Good morning!', emoji: '☀️', category: 'routines', categoryLabel: 'Daily Routines', clinicalNote: 'Warm morning orientation prompt' },
+  { id: 'cp-teeth', phrase: 'Time to brush teeth', emoji: '🪥', category: 'routines', categoryLabel: 'Daily Routines', clinicalNote: 'Oral motor hygiene transition' },
+  { id: 'cp-shoes', phrase: 'Put shoes on', emoji: '👟', category: 'routines', categoryLabel: 'Daily Routines', clinicalNote: 'Community outing transition' },
+  { id: 'cp-backpack', phrase: 'Backpack ready', emoji: '🎒', category: 'routines', categoryLabel: 'Daily Routines', clinicalNote: 'School preparation independence' },
+  { id: 'cp-bedtime', phrase: 'Time for bed, sweet dreams', emoji: '🌙', category: 'routines', categoryLabel: 'Daily Routines', clinicalNote: 'Calming bedtime wind-down' },
+
+  // Affirmations & Co-Regulation
+  { id: 'cp-proud', phrase: "I'm so proud of you!", emoji: '🌟', category: 'affirmations', categoryLabel: 'Affirmation', clinicalNote: 'Positive neuro-affirming reinforcement' },
+  { id: 'cp-safe', phrase: 'You are safe, take your time', emoji: '💚', category: 'affirmations', categoryLabel: 'Affirmation', clinicalNote: 'Grounding reassurance in high anxiety' },
+  { id: 'cp-great', phrase: 'You did it! High five!', emoji: '🙌', category: 'affirmations', categoryLabel: 'Affirmation', clinicalNote: 'Celebration of effort and autonomy' },
+];
 
 export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = ({
   onShowNotification,
@@ -38,6 +98,8 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
     addAacItem,
     updateAacItem,
     deleteAacItem,
+    routines,
+    updateRoutine,
   } = useApp();
 
   const [voiceCategoryFilter, setVoiceCategoryFilter] = useState<'featured' | 'all' | 'free' | 'kids' | 'teens' | 'caring' | 'pro'>('featured');
@@ -46,6 +108,116 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
   const [showCustomTileModal, setShowCustomTileModal] = useState(false);
   const [editingCustomItem, setEditingCustomItem] = useState<AACItem | null>(null);
   const recordedVoiceTiles = (aacItems || []).filter((item) => Boolean(item.audioDataUrl));
+  const [studioSubTab, setStudioSubTab] = useState<'all' | 'aac' | 'routines' | 'prompts'>('all');
+  const [voiceSearchQuery, setVoiceSearchQuery] = useState('');
+  const [selectedSpeakerFilter, setSelectedSpeakerFilter] = useState<string>('all');
+  const [quickRecordStepTarget, setQuickRecordStepTarget] = useState<{
+    routineId: string;
+    routineTitle: string;
+    stepId: string;
+    stepTitle: string;
+    stepEmoji: string;
+    audioDataUrl?: string;
+    audioRecordedBy?: string;
+  } | null>(null);
+  const [quickRecordPromptTarget, setQuickRecordPromptTarget] = useState<{
+    phrase: string;
+    emoji: string;
+    category: string;
+  } | null>(null);
+  const [showRoutineStepPicker, setShowRoutineStepPicker] = useState(false);
+  const [activePickerRoutineId, setActivePickerRoutineId] = useState<string | null>(null);
+
+  const recordedRoutineSteps = useMemo(() => {
+    const list: Array<{
+      routineId: string;
+      routineTitle: string;
+      routineEmoji: string;
+      stepId: string;
+      stepTitle: string;
+      stepEmoji: string;
+      audioDataUrl: string;
+      audioRecordedBy?: string;
+      audioRecordedAt?: string;
+    }> = [];
+    (routines || []).forEach((r) => {
+      (r.steps || []).forEach((st) => {
+        if (st.audioDataUrl) {
+          list.push({
+            routineId: r.id,
+            routineTitle: r.title,
+            routineEmoji: r.emoji,
+            stepId: st.id,
+            stepTitle: st.title,
+            stepEmoji: st.emoji,
+            audioDataUrl: st.audioDataUrl,
+            audioRecordedBy: st.audioRecordedBy,
+            audioRecordedAt: st.audioRecordedAt,
+          });
+        }
+      });
+    });
+    return list;
+  }, [routines]);
+
+  const totalRecordedClips = recordedVoiceTiles.length + recordedRoutineSteps.length;
+
+  const totalRecordedBytes = useMemo(() => {
+    let bytes = 0;
+    recordedVoiceTiles.forEach((t) => { if (t.audioDataUrl) bytes += t.audioDataUrl.length; });
+    recordedRoutineSteps.forEach((s) => { if (s.audioDataUrl) bytes += s.audioDataUrl.length; });
+    return bytes;
+  }, [recordedVoiceTiles, recordedRoutineSteps]);
+
+  const storageEstimateKb = Math.round(totalRecordedBytes / 1024);
+
+  const getPromptStatus = (phrase: string) => {
+    const matchAac = (aacItems || []).find(
+      (item) => item.audioDataUrl && (
+        item.label.toLowerCase() === phrase.toLowerCase() ||
+        item.speechText?.toLowerCase() === phrase.toLowerCase()
+      )
+    );
+    if (matchAac && matchAac.audioDataUrl) {
+      return { isRecorded: true, speaker: matchAac.audioRecordedBy || 'Caregiver', audioDataUrl: matchAac.audioDataUrl };
+    }
+    for (const r of (routines || [])) {
+      const matchStep = (r.steps || []).find(
+        (st) => st.audioDataUrl && st.title.toLowerCase().includes(phrase.toLowerCase())
+      );
+      if (matchStep && matchStep.audioDataUrl) {
+        return { isRecorded: true, speaker: matchStep.audioRecordedBy || 'Caregiver', audioDataUrl: matchStep.audioDataUrl };
+      }
+    }
+    return { isRecorded: false, speaker: null, audioDataUrl: null };
+  };
+
+  const recordedPromptsCount = CLINICAL_PROMPTS.filter((p) => getPromptStatus(p.phrase).isRecorded).length;
+
+  const handleDeleteAacVoice = (item: AACItem) => {
+    updateAacItem({
+      ...item,
+      audioDataUrl: undefined,
+      audioRecordedBy: undefined,
+      audioRecordedAt: undefined,
+    });
+    playChime('clear');
+    onShowNotification(t(`Voice recording removed from "${item.label}".`));
+  };
+
+  const handleDeleteRoutineVoice = (routineId: string, stepId: string, stepTitle: string) => {
+    const targetRoutine = (routines || []).find((r) => r.id === routineId);
+    if (!targetRoutine) return;
+    const updatedSteps = targetRoutine.steps.map((st) =>
+      st.id === stepId
+        ? { ...st, audioDataUrl: undefined, audioRecordedBy: undefined, audioRecordedAt: undefined }
+        : st
+    );
+    updateRoutine({ ...targetRoutine, steps: updatedSteps });
+    playChime('clear');
+    onShowNotification(t(`Voice recording removed from "${stepTitle}".`));
+  };
+
 
   const FEATURED_VOICE_IDS = ['system', 'amy', 'ryan', 'lessac', 'danny'];
 
@@ -266,99 +438,496 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
       </div>
 
       {/* Custom Caregiver & Child Voice Recording Studio (BeeYou Plus) */}
-      <div className="rounded-3xl bg-purple-50/80 border-2 border-purple-200/90 p-5 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="rounded-3xl bg-gradient-to-br from-purple-50 via-indigo-50/40 to-purple-100/60 border-2 border-purple-200/90 p-5 sm:p-7 shadow-xs space-y-5">
+        {/* Header & Title */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-2.5 py-0.5 rounded-full bg-purple-600 text-white text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
+            <div className="flex items-center gap-2 flex-wrap mb-1">
+              <span className="px-2.5 py-0.5 rounded-full bg-purple-600 text-white text-[10px] font-black uppercase tracking-wider flex items-center gap-1 shadow-2xs">
                 <Mic className="w-3 h-3" />
-                <span>{t('Custom Caregiver & Child Voice Studio')}</span>
+                <span>{t('Caregiver Voice Studio')}</span>
               </span>
-              <span className="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
+              <span className="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black uppercase tracking-wider flex items-center gap-1 border border-amber-300">
                 <Crown className="w-3 h-3 fill-amber-500 text-amber-600" />
                 <span>{t('BeeYou Plus')}</span>
               </span>
+              <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900 text-[10px] font-bold">
+                {storageEstimateKb} KB {t('Offline Storage')}
+              </span>
             </div>
-            <h3 className="text-base sm:text-lg font-black text-slate-900 mt-1.5">
-              {t("Record Mom, Dad, or Your Child's Own Voice on Custom AAC Tiles")}
+            <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
+              {t("Record Authentic Family Voices for AAC Words & Daily Routines")}
             </h3>
-            <p className="text-xs text-slate-600 font-medium max-w-2xl mt-0.5">
-              {t('Create custom words with real family photos and record up to 15 seconds of familiar caregiver or child audio for comforting, personalized communication.')}
+            <p className="text-xs sm:text-sm text-slate-600 font-medium max-w-2xl mt-1 leading-relaxed">
+              {t("Personalize your child's communication board and routine steps with familiar voices (Mom, Dad, Child, SLP, Sibling). Autistic and non-speaking children experience significantly greater emotional comfort, lower auditory processing fatigue, and faster response when hearing loved ones.")}
             </p>
           </div>
 
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                if (!isPremium) {
+                  triggerUpgrade('Recording custom caregiver or child voices is a BeeYou Plus feature! Start your 15-day free trial.');
+                  return;
+                }
+                setEditingCustomItem(null);
+                setShowCustomTileModal(true);
+                playChime('tap');
+              }}
+              className="px-4 py-2.5 rounded-2xl bg-purple-600 hover:bg-purple-700 active:scale-95 text-white font-black text-xs sm:text-sm shadow-xs transition-all cursor-pointer flex items-center gap-2"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{t('Add Custom AAC Word')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (!isPremium) {
+                  triggerUpgrade('Recording custom routine step voices is a BeeYou Plus feature! Start your 15-day free trial.');
+                  return;
+                }
+                setShowRoutineStepPicker(true);
+                playChime('tap');
+              }}
+              className="px-4 py-2.5 rounded-2xl bg-white hover:bg-stone-50 active:scale-95 text-purple-900 font-black text-xs sm:text-sm shadow-xs border-2 border-purple-300 transition-all cursor-pointer flex items-center gap-2"
+            >
+              <Calendar className="w-4 h-4 text-purple-600" />
+              <span>{t('Voice a Routine Step')}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Executive Clinical Banners */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div className="p-3 bg-white/90 backdrop-blur-xs rounded-2xl border border-purple-200/80 shadow-2xs">
+            <div className="text-[10px] font-black uppercase tracking-wider text-purple-700">{t('Total Voice Clips')}</div>
+            <div className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">{totalRecordedClips}</div>
+            <div className="text-[10px] font-semibold text-slate-500 mt-0.5">{t('Across AAC & schedules')}</div>
+          </div>
+
+          <div className="p-3 bg-white/90 backdrop-blur-xs rounded-2xl border border-purple-200/80 shadow-2xs">
+            <div className="text-[10px] font-black uppercase tracking-wider text-indigo-700">{t('AAC Words Voiced')}</div>
+            <div className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">{recordedVoiceTiles.length}</div>
+            <div className="text-[10px] font-semibold text-slate-500 mt-0.5">{t('Speaking tiles with voice')}</div>
+          </div>
+
+          <div className="p-3 bg-white/90 backdrop-blur-xs rounded-2xl border border-purple-200/80 shadow-2xs">
+            <div className="text-[10px] font-black uppercase tracking-wider text-emerald-700">{t('Routine Steps Voiced')}</div>
+            <div className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">{recordedRoutineSteps.length}</div>
+            <div className="text-[10px] font-semibold text-slate-500 mt-0.5">{t('Daily schedule steps')}</div>
+          </div>
+
+          <div className="p-3 bg-white/90 backdrop-blur-xs rounded-2xl border border-purple-200/80 shadow-2xs">
+            <div className="text-[10px] font-black uppercase tracking-wider text-amber-700">{t('Clinical Core Words')}</div>
+            <div className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">
+              {recordedPromptsCount} <span className="text-xs font-bold text-slate-400">/ {CLINICAL_PROMPTS.length}</span>
+            </div>
+            <div className="text-[10px] font-semibold text-slate-500 mt-0.5">{t('SLP foundational goals')}</div>
+          </div>
+        </div>
+
+        {/* Subtab Segmented Switcher */}
+        <div className="flex items-center gap-1.5 p-1 bg-purple-100/80 rounded-2xl overflow-x-auto">
           <button
             type="button"
-            onClick={() => {
-              if (!isPremium) {
-                triggerUpgrade('Recording custom caregiver or child voices and creating custom AAC tiles is a BeeYou Plus feature! Start your 15-day free trial.');
-                return;
-              }
-              setEditingCustomItem(null);
-              setShowCustomTileModal(true);
-              playChime('tap');
-            }}
-            className="px-4 py-2.5 rounded-2xl bg-purple-600 hover:bg-purple-700 active:scale-95 text-white font-black text-xs sm:text-sm shadow-xs transition-all cursor-pointer shrink-0 flex items-center gap-2"
+            onClick={() => { setStudioSubTab('all'); playChime('tap'); }}
+            className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer shrink-0 ${
+              studioSubTab === 'all'
+                ? 'bg-purple-600 text-white shadow-xs'
+                : 'text-purple-950 hover:bg-purple-200/60'
+            }`}
           >
-            <Plus className="w-4 h-4" />
-            <span>{t('Record Custom Voice Tile')}</span>
-            {!isPremium && (
-              <span className="px-1.5 py-0.5 rounded-md bg-amber-300 text-amber-950 text-[9px] font-black flex items-center gap-0.5">
-                <Crown className="w-2.5 h-2.5 fill-amber-700 text-amber-800" />
-                <span>{t('Plus')}</span>
-              </span>
-            )}
+            {t('All Recordings')} ({totalRecordedClips})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => { setStudioSubTab('aac'); playChime('tap'); }}
+            className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer shrink-0 ${
+              studioSubTab === 'aac'
+                ? 'bg-purple-600 text-white shadow-xs'
+                : 'text-purple-950 hover:bg-purple-200/60'
+            }`}
+          >
+            {t('AAC Speech Tiles')} ({recordedVoiceTiles.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => { setStudioSubTab('routines'); playChime('tap'); }}
+            className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer shrink-0 ${
+              studioSubTab === 'routines'
+                ? 'bg-purple-600 text-white shadow-xs'
+                : 'text-purple-950 hover:bg-purple-200/60'
+            }`}
+          >
+            {t('Routine Steps')} ({recordedRoutineSteps.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => { setStudioSubTab('prompts'); playChime('tap'); }}
+            className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
+              studioSubTab === 'prompts'
+                ? 'bg-purple-600 text-white shadow-xs'
+                : 'text-purple-950 hover:bg-purple-200/60'
+            }`}
+          >
+            <span>{t('SLP Core Prompts')}</span>
+            <span className="px-1.5 py-0.2 rounded-full bg-amber-300 text-amber-950 text-[10px] font-black">
+              {recordedPromptsCount}/{CLINICAL_PROMPTS.length}
+            </span>
           </button>
         </div>
 
-        {recordedVoiceTiles.length > 0 && (
-          <div className="pt-3 border-t border-purple-200/70">
-            <div className="text-[11px] font-black uppercase tracking-wider text-purple-900 mb-2">
-              {t('Recorded Family Voice Tiles')} ({recordedVoiceTiles.length})
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-              {recordedVoiceTiles.map((tile) => (
-                <div
-                  key={tile.id}
-                  className="p-3 rounded-2xl bg-white border border-purple-200 flex items-center justify-between gap-2 shadow-2xs"
+        {/* Search & Speaker Filter Row (for recorded items) */}
+        {studioSubTab !== 'prompts' && totalRecordedClips > 0 && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+            <div className="relative flex-1 max-w-sm">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={voiceSearchQuery}
+                onChange={(e) => setVoiceSearchQuery(e.target.value)}
+                placeholder={t('Search by word, routine, or phrase...')}
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-purple-200 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-400"
+              />
+              {voiceSearchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setVoiceSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                 >
-                  <div className="min-w-0">
-                    <div className="font-black text-xs text-slate-900 truncate">{tile.label}</div>
-                    <div className="text-[10px] font-bold text-purple-700 truncate">
-                      🎙️ {tile.audioRecordedBy || t('Caregiver')}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (tile.audioDataUrl) {
-                          void playAudioUrl(tile.audioDataUrl, tile.speechText || tile.label);
-                        }
-                      }}
-                      className="px-2.5 py-1.5 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 text-[11px] font-black flex items-center gap-1 cursor-pointer"
-                    >
-                      <Play className="w-3 h-3 fill-purple-700" />
-                      <span>{t('Play')}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!isPremium) {
-                          triggerUpgrade('Editing custom voice tiles is a BeeYou Plus feature!');
-                          return;
-                        }
-                        setEditingCustomItem(tile);
-                        setShowCustomTileModal(true);
-                      }}
-                      className="px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-[11px] font-bold cursor-pointer"
-                    >
-                      {t('Edit')}
-                    </button>
-                  </div>
-                </div>
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[11px] font-bold text-purple-900 flex items-center gap-1 mr-1">
+                <Filter className="w-3 h-3 text-purple-600" />
+                <span>{t('Speaker')}:</span>
+              </span>
+              {['all', 'Mom', 'Dad', 'Child', 'SLP', 'Other'].map((spk) => (
+                <button
+                  key={spk}
+                  type="button"
+                  onClick={() => { setSelectedSpeakerFilter(spk); playChime('tap'); }}
+                  className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${
+                    selectedSpeakerFilter === spk
+                      ? 'bg-purple-600 text-white shadow-2xs font-black'
+                      : 'bg-white hover:bg-purple-100/70 text-slate-700 border border-purple-200'
+                  }`}
+                >
+                  {spk === 'all' ? t('All') : spk === 'Other' ? t('Other') : spk}
+                </button>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* Content Views */}
+        {studioSubTab === 'prompts' ? (
+          /* SLP & OT Clinical Core Prompts */
+          <div className="space-y-4 pt-1">
+            <div className="p-4 bg-white/90 rounded-2xl border border-purple-200 text-xs text-slate-600 font-medium leading-relaxed">
+              <div className="font-black text-slate-900 text-sm mb-1">
+                {t('Speech-Language & OT Foundational Vocabulary')}
+              </div>
+              <p>
+                {t('Clinical research demonstrates that children adopt AAC with higher frequency and communicative intent when core functional words are recorded by trusted primary caregivers. Record these 18 high-impact phrases to give your child an immediate voice in their daily life.')}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {CLINICAL_PROMPTS.map((prompt) => {
+                const status = getPromptStatus(prompt.phrase);
+                return (
+                  <div
+                    key={prompt.id}
+                    className={`p-3.5 rounded-2xl border transition-all flex items-start justify-between gap-3 ${
+                      status.isRecorded
+                        ? 'bg-white border-emerald-300 shadow-2xs'
+                        : 'bg-white/80 border-purple-200/80 hover:border-purple-300'
+                    }`}
+                  >
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-xl shrink-0 shadow-2xs">
+                        {prompt.emoji}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-[9px] font-black uppercase tracking-wider text-purple-700 bg-purple-100 px-2 py-0.2 rounded-full">
+                            {prompt.categoryLabel}
+                          </span>
+                          {status.isRecorded && (
+                            <span className="text-[9px] font-black uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2 py-0.2 rounded-full flex items-center gap-0.5">
+                              <Check className="w-2.5 h-2.5 stroke-[3]" />
+                              <span>{status.speaker || 'Voiced'}</span>
+                            </span>
+                          )}
+                        </div>
+                        <h4 className="text-sm font-black text-slate-900 mt-1 truncate">
+                          "{prompt.phrase}"
+                        </h4>
+                        <p className="text-[11px] text-slate-500 font-medium mt-0.5 line-clamp-1">
+                          {prompt.clinicalNote}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0 self-center">
+                      {status.isRecorded && status.audioDataUrl && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void playAudioUrl(status.audioDataUrl!, prompt.phrase);
+                          }}
+                          className="px-2.5 py-1.5 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs font-black flex items-center gap-1 cursor-pointer transition active:scale-95 shadow-2xs"
+                          title={t('Play voice')}
+                        >
+                          <Play className="w-3.5 h-3.5 fill-purple-700 text-purple-700" />
+                          <span className="hidden sm:inline">{t('Play')}</span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!isPremium) {
+                            triggerUpgrade('Recording custom caregiver voice prompts is a BeeYou Plus feature!');
+                            return;
+                          }
+                          setQuickRecordPromptTarget({
+                            phrase: prompt.phrase,
+                            emoji: prompt.emoji,
+                            category: prompt.category,
+                          });
+                          playChime('tap');
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1 cursor-pointer transition active:scale-95 shadow-2xs ${
+                          status.isRecorded
+                            ? 'bg-stone-100 hover:bg-stone-200 text-stone-700'
+                            : 'bg-purple-600 hover:bg-purple-700 text-white'
+                        }`}
+                      >
+                        <Mic className="w-3.5 h-3.5" />
+                        <span>{status.isRecorded ? t('Re-Record') : t('Record Voice')}</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          /* Recorded Items List (All, AAC, or Routines) */
+          <div className="space-y-4 pt-1">
+            {/* Routine Steps Section */}
+            {(studioSubTab === 'all' || studioSubTab === 'routines') && recordedRoutineSteps.length > 0 && (
+              <div className="space-y-2">
+                <div className="text-xs font-black uppercase tracking-wider text-purple-900 flex items-center justify-between">
+                  <span>{t('Daily Routine Step Voices')} ({recordedRoutineSteps.length})</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowRoutineStepPicker(true)}
+                    className="text-[11px] font-bold text-purple-700 hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>{t('Voice another step')}</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                  {recordedRoutineSteps
+                    .filter((item) => {
+                      if (voiceSearchQuery) {
+                        const q = voiceSearchQuery.toLowerCase();
+                        if (!item.stepTitle.toLowerCase().includes(q) && !item.routineTitle.toLowerCase().includes(q)) return false;
+                      }
+                      if (selectedSpeakerFilter !== 'all') {
+                        if (selectedSpeakerFilter === 'Other') {
+                          if (['Mom', 'Dad', 'Child', 'SLP'].includes(item.audioRecordedBy || '')) return false;
+                        } else if (item.audioRecordedBy !== selectedSpeakerFilter) {
+                          return false;
+                        }
+                      }
+                      return true;
+                    })
+                    .map((item) => (
+                      <div
+                        key={`${item.routineId}-${item.stepId}`}
+                        className="p-3.5 rounded-2xl bg-white border border-purple-200/90 shadow-2xs flex items-center justify-between gap-2 transition hover:shadow-xs"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-[10px] font-black uppercase tracking-wider text-purple-700 flex items-center gap-1 truncate">
+                            <span>{item.routineEmoji}</span>
+                            <span className="truncate">{item.routineTitle}</span>
+                          </div>
+                          <div className="font-black text-xs text-slate-900 flex items-center gap-1 mt-0.5 truncate">
+                            <span>{item.stepEmoji}</span>
+                            <span className="truncate">{item.stepTitle}</span>
+                          </div>
+                          <div className="text-[10px] font-bold text-slate-500 mt-0.5 truncate">
+                            🎙️ {item.audioRecordedBy || t('Caregiver')}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void playAudioUrl(item.audioDataUrl, item.stepTitle);
+                            }}
+                            className="p-2 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 cursor-pointer transition active:scale-95 shadow-2xs"
+                            title={t('Play')}
+                          >
+                            <Play className="w-3.5 h-3.5 fill-purple-700 text-purple-700" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setQuickRecordStepTarget(item);
+                              playChime('tap');
+                            }}
+                            className="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 cursor-pointer transition active:scale-95"
+                            title={t('Re-record')}
+                          >
+                            <Mic className="w-3.5 h-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleDeleteRoutineVoice(item.routineId, item.stepId, item.stepTitle);
+                            }}
+                            className="p-2 rounded-xl hover:bg-rose-100 text-slate-400 hover:text-rose-600 cursor-pointer transition active:scale-95"
+                            title={t('Delete recording')}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            )}
+
+            {/* AAC Word Tiles Section */}
+            {(studioSubTab === 'all' || studioSubTab === 'aac') && (
+              <div className="space-y-2">
+                <div className="text-xs font-black uppercase tracking-wider text-purple-900 flex items-center justify-between">
+                  <span>{t('AAC Speaking Tile Voices')} ({recordedVoiceTiles.length})</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!isPremium) {
+                        triggerUpgrade('Creating custom AAC voice tiles is a BeeYou Plus feature!');
+                        return;
+                      }
+                      setEditingCustomItem(null);
+                      setShowCustomTileModal(true);
+                      playChime('tap');
+                    }}
+                    className="text-[11px] font-bold text-purple-700 hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>{t('Add custom word')}</span>
+                  </button>
+                </div>
+
+                {recordedVoiceTiles.length === 0 ? (
+                  <div className="p-6 bg-white/70 rounded-2xl border-2 border-dashed border-purple-200 text-center space-y-2">
+                    <p className="text-xs text-slate-600 font-medium">
+                      {t('No custom AAC tiles with voice recordings yet. You can voice existing words in the SLP Core Prompts tab, or add a custom word with family photos.')}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setStudioSubTab('prompts')}
+                      className="px-3.5 py-1.5 rounded-xl bg-purple-600 text-white text-xs font-black cursor-pointer shadow-2xs hover:bg-purple-700"
+                    >
+                      {t('View SLP Core Prompts')}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                    {recordedVoiceTiles
+                      .filter((tile) => {
+                        if (voiceSearchQuery) {
+                          const q = voiceSearchQuery.toLowerCase();
+                          if (!tile.label.toLowerCase().includes(q) && !(tile.speechText || '').toLowerCase().includes(q)) return false;
+                        }
+                        if (selectedSpeakerFilter !== 'all') {
+                          if (selectedSpeakerFilter === 'Other') {
+                            if (['Mom', 'Dad', 'Child', 'SLP'].includes(tile.audioRecordedBy || '')) return false;
+                          } else if (tile.audioRecordedBy !== selectedSpeakerFilter) {
+                            return false;
+                          }
+                        }
+                        return true;
+                      })
+                      .map((tile) => (
+                        <div
+                          key={tile.id}
+                          className="p-3.5 rounded-2xl bg-white border border-purple-200/90 shadow-2xs flex items-center justify-between gap-2 transition hover:shadow-xs"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-black text-xs text-slate-900 flex items-center gap-1.5 truncate">
+                              <span>{tile.emoji || '💬'}</span>
+                              <span className="truncate">{tile.label}</span>
+                            </div>
+                            <div className="text-[10px] font-bold text-purple-700 mt-0.5 truncate">
+                              🎙️ {tile.audioRecordedBy || t('Caregiver')}
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (tile.audioDataUrl) {
+                                  void playAudioUrl(tile.audioDataUrl, tile.speechText || tile.label);
+                                }
+                              }}
+                              className="p-2 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 cursor-pointer transition active:scale-95 shadow-2xs"
+                              title={t('Play')}
+                            >
+                              <Play className="w-3.5 h-3.5 fill-purple-700 text-purple-700" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!isPremium) {
+                                  triggerUpgrade('Editing custom voice tiles is a BeeYou Plus feature!');
+                                  return;
+                                }
+                                setEditingCustomItem(tile);
+                                setShowCustomTileModal(true);
+                              }}
+                              className="px-2 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-[11px] font-bold cursor-pointer"
+                            >
+                              {t('Edit')}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteAacVoice(tile)}
+                              className="p-2 rounded-xl hover:bg-rose-100 text-slate-400 hover:text-rose-600 cursor-pointer transition active:scale-95"
+                              title={t('Delete recording')}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -871,6 +1440,249 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
             onShowNotification(t('Custom tile removed.'));
           }}
         />
+      )}
+
+      {/* Routine Step Quick Voice Recorder */}
+      {quickRecordStepTarget && (
+        <AACQuickRecordModal
+          isOpen={true}
+          onClose={() => setQuickRecordStepTarget(null)}
+          tileId={quickRecordStepTarget.stepId}
+          tileLabel={quickRecordStepTarget.stepTitle}
+          tileEmoji={quickRecordStepTarget.stepEmoji}
+          initialAudioDataUrl={quickRecordStepTarget.audioDataUrl}
+          initialRecordedBy={quickRecordStepTarget.audioRecordedBy}
+          subtitle={`${quickRecordStepTarget.routineTitle} • Step`}
+          onSaveVoice={(audioDataUrl, recordedBy) => {
+            const targetRoutine = (routines || []).find((r) => r.id === quickRecordStepTarget.routineId);
+            if (targetRoutine) {
+              const updatedSteps = targetRoutine.steps.map((st) =>
+                st.id === quickRecordStepTarget.stepId
+                  ? {
+                      ...st,
+                      audioDataUrl,
+                      audioRecordedBy: audioDataUrl ? recordedBy : undefined,
+                      audioRecordedAt: audioDataUrl ? new Date().toISOString() : undefined,
+                    }
+                  : st
+              );
+              updateRoutine({ ...targetRoutine, steps: updatedSteps });
+              setQuickRecordStepTarget(null);
+              playChime('complete');
+              onShowNotification(t(`Saved voice for step "${quickRecordStepTarget.stepTitle}" (${recordedBy || 'Caregiver'})`));
+            }
+          }}
+        />
+      )}
+
+      {/* Clinical Priority Prompt Quick Voice Recorder */}
+      {quickRecordPromptTarget && (
+        <AACQuickRecordModal
+          isOpen={true}
+          onClose={() => setQuickRecordPromptTarget(null)}
+          tileId={quickRecordPromptTarget.phrase}
+          tileLabel={quickRecordPromptTarget.phrase}
+          tileEmoji={quickRecordPromptTarget.emoji}
+          initialAudioDataUrl={getPromptStatus(quickRecordPromptTarget.phrase).audioDataUrl || undefined}
+          initialRecordedBy={getPromptStatus(quickRecordPromptTarget.phrase).speaker || 'Mom'}
+          subtitle={`SLP Core Vocabulary • ${quickRecordPromptTarget.category}`}
+          onSaveVoice={(audioDataUrl, recordedBy) => {
+            if (audioDataUrl) {
+              const existing = (aacItems || []).find(
+                (i) => i.label.toLowerCase() === quickRecordPromptTarget.phrase.toLowerCase() ||
+                       i.speechText?.toLowerCase() === quickRecordPromptTarget.phrase.toLowerCase()
+              );
+              if (existing) {
+                updateAacItem({
+                  ...existing,
+                  audioDataUrl,
+                  audioRecordedBy: recordedBy,
+                  audioRecordedAt: new Date().toISOString(),
+                  isCustom: true,
+                });
+              } else {
+                addAacItem({
+                  label: quickRecordPromptTarget.phrase,
+                  speechText: quickRecordPromptTarget.phrase,
+                  emoji: quickRecordPromptTarget.emoji,
+                  category: 'core',
+                  isCore: true,
+                  audioDataUrl,
+                  audioRecordedBy: recordedBy,
+                  audioRecordedAt: new Date().toISOString(),
+                  isCustom: true,
+                });
+              }
+              setQuickRecordPromptTarget(null);
+              playChime('complete');
+              onShowNotification(t(`Recorded voice for "${quickRecordPromptTarget.phrase}" (${recordedBy || 'Caregiver'})`));
+            } else {
+              setQuickRecordPromptTarget(null);
+            }
+          }}
+        />
+      )}
+
+      {/* Routine Step Selector Modal */}
+      {showRoutineStepPicker && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div
+            className="w-full max-w-lg bg-white rounded-3xl shadow-2xl border-2 border-purple-200 overflow-hidden flex flex-col max-h-[85vh]"
+            role="dialog"
+            aria-modal="true"
+          >
+            {/* Modal Header */}
+            <div className="px-5 py-4 bg-gradient-to-r from-purple-700 via-indigo-700 to-purple-800 text-white flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center">
+                  <Calendar className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black tracking-tight leading-tight">
+                    {t('Select Routine Step to Voice')}
+                  </h3>
+                  <p className="text-xs text-purple-200 font-medium">
+                    {t('Choose a routine and attach your comforting voice to its steps')}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowRoutineStepPicker(false)}
+                className="p-1.5 rounded-full hover:bg-white/20 text-white/80 hover:text-white transition cursor-pointer"
+                aria-label="Close"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Content */}
+            <div className="p-5 overflow-y-auto space-y-4">
+              {/* Routine Selector Tabs */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 block">
+                  {t('Choose Routine')}:
+                </label>
+                <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                  {(routines || []).map((r, idx) => {
+                    const isSelected = activePickerRoutineId ? activePickerRoutineId === r.id : idx === 0;
+                    return (
+                      <button
+                        key={r.id}
+                        type="button"
+                        onClick={() => {
+                          setActivePickerRoutineId(r.id);
+                          playChime('tap');
+                        }}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
+                          isSelected
+                            ? 'bg-purple-600 text-white font-black shadow-xs'
+                            : 'bg-stone-100 hover:bg-stone-200 text-slate-700'
+                        }`}
+                      >
+                        <span>{r.emoji}</span>
+                        <span>{r.title}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Steps in Selected Routine */}
+              {(() => {
+                const selectedRoutine = (routines || []).find((r, idx) =>
+                  activePickerRoutineId ? r.id === activePickerRoutineId : idx === 0
+                );
+                if (!selectedRoutine || !selectedRoutine.steps || selectedRoutine.steps.length === 0) {
+                  return (
+                    <div className="p-6 bg-stone-50 rounded-2xl text-center text-xs text-slate-500 font-medium">
+                      {t('This routine has no steps yet. Customize it in the Schedules tab.')}
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="space-y-2">
+                    <div className="text-[11px] font-black uppercase tracking-wider text-purple-900">
+                      {selectedRoutine.title} {t('Steps')} ({selectedRoutine.steps.length})
+                    </div>
+
+                    <div className="space-y-2">
+                      {selectedRoutine.steps.map((st, stepIdx) => (
+                        <div
+                          key={st.id}
+                          className="p-3 bg-stone-50 rounded-2xl border border-stone-200 flex items-center justify-between gap-3"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="w-6 h-6 rounded-lg bg-white border border-stone-200 flex items-center justify-center text-xs font-black text-slate-700 shrink-0">
+                              {stepIdx + 1}
+                            </span>
+                            <div className="text-xl shrink-0">{st.emoji}</div>
+                            <div className="min-w-0">
+                              <h5 className="text-xs font-black text-slate-900 truncate">
+                                {st.title}
+                              </h5>
+                              <div className="text-[10px] font-semibold text-slate-500 flex items-center gap-1">
+                                {st.audioDataUrl ? (
+                                  <span className="text-emerald-700 font-bold flex items-center gap-0.5">
+                                    <Check className="w-2.5 h-2.5 stroke-[3]" />
+                                    <span>{t('Voice recorded')} ({st.audioRecordedBy || 'Caregiver'})</span>
+                                  </span>
+                                ) : (
+                                  <span>{t('No custom voice yet (uses neural TTS)')}</span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {st.audioDataUrl && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  void playAudioUrl(st.audioDataUrl!, st.title);
+                                }}
+                                className="p-2 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 cursor-pointer shadow-2xs"
+                                title={t('Play')}
+                              >
+                                <Play className="w-3.5 h-3.5 fill-purple-700 text-purple-700" />
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setQuickRecordStepTarget({
+                                  routineId: selectedRoutine.id,
+                                  routineTitle: selectedRoutine.title,
+                                  stepId: st.id,
+                                  stepTitle: st.title,
+                                  stepEmoji: st.emoji,
+                                  audioDataUrl: st.audioDataUrl,
+                                  audioRecordedBy: st.audioRecordedBy,
+                                });
+                                setShowRoutineStepPicker(false);
+                                playChime('tap');
+                              }}
+                              className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1 cursor-pointer transition active:scale-95 shadow-2xs ${
+                                st.audioDataUrl
+                                  ? 'bg-stone-200 hover:bg-stone-300 text-slate-700'
+                                  : 'bg-purple-600 hover:bg-purple-700 text-white'
+                              }`}
+                            >
+                              <Mic className="w-3.5 h-3.5" />
+                              <span>{st.audioDataUrl ? t('Re-Record') : t('Record Voice')}</span>
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
