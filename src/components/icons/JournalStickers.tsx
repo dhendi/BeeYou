@@ -358,6 +358,21 @@ export const CaregiverPhoneSticker = renderThemedStickerPng(
   '/assets/stickers/turtle_wood_phone_caregiver.webp',
   'Caregiver Phone'
 );
+export const CircleCarpetSticker = renderThemedStickerPng(
+  '/assets/stickers/circle_carpet.webp',
+  '/assets/stickers/turtle_cozy_shell_retreat.webp',
+  'Circle Carpet'
+);
+export const DiningTableBoothSticker = renderThemedStickerPng(
+  '/assets/stickers/dining_table_booth.webp',
+  '/assets/stickers/turtle_dining_table_booth.webp',
+  'Dining Table'
+);
+export const WavingHandHelloSticker = renderThemedStickerPng(
+  '/assets/stickers/waving_hand_hello.webp',
+  '/assets/stickers/turtle_waving_hand_hello.webp',
+  'Waving Hand Hello'
+);
 export const ScheduleCalendarSticker = renderThemedStickerPng(
   '/assets/stickers/schedule_calendar.webp',
   '/assets/stickers/turtle_bamboo_calendar.webp',
@@ -3196,6 +3211,42 @@ export const RoutineStickerIcon: React.FC<{
   if (normEmoji === '🛑' || normTitle.includes('stop please') || normTitle.includes('do not want this') || normTitle.includes('please stop')) return <FavStopSticker className={className} size={size} />;
   // 😊 Happy
   if (normTitle.includes('i am happy') || normTitle.includes('am happy')) return <FavHappySticker className={className} size={size} />;
+
+  // 🪮 Comb hair / hairbrush / grooming
+  if (
+    normEmoji === '🪮' ||
+    normTitle.includes('comb') ||
+    normTitle.includes('hairbrush') ||
+    normTitle.includes('comb hair')
+  ) {
+    return <TurtleGroomingCombMirrorSticker className={className} size={size} />;
+  }
+  // ⭕ Circle Carpet / Morning Circle
+  if (
+    normEmoji === '⭕' ||
+    normTitle.includes('circle carpet') ||
+    normTitle.includes('morning circle')
+  ) {
+    return <CircleCarpetSticker className={className} size={size} />;
+  }
+  // 👋 Waving hand hello / greeting
+  if (
+    normEmoji === '👋' ||
+    normTitle.includes('waving hand') ||
+    normTitle.includes('greeting') ||
+    normTitle.includes('say hello')
+  ) {
+    return <WavingHandHelloSticker className={className} size={size} />;
+  }
+  // 🪑 Dining table / booth / sit at table
+  if (
+    normEmoji === '🪑' ||
+    normTitle.includes('sit at table') ||
+    normTitle.includes('dining table') ||
+    normTitle.includes('table booth')
+  ) {
+    return <DiningTableBoothSticker className={className} size={size} />;
+  }
 
   // Fallback to raw emoji if none match
   return <span className={className} style={size ? { fontSize: size * 0.75 } : undefined}>{emoji || '⭐'}</span>;

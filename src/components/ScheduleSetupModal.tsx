@@ -7,20 +7,22 @@ import {
   BookOpen, 
   Plus, 
   Clock, 
-  SlidersHorizontal,
-  ArrowRight,
-  ArrowLeft,
-  Trash2,
-  ChevronUp,
-  ChevronDown,
-  Wrench,
-  ListPlus,
-  Compass
+  SlidersHorizontal, 
+  ArrowRight, 
+  ArrowLeft, 
+  Trash2, 
+  ChevronUp, 
+  ChevronDown, 
+  Wrench, 
+  ListPlus, 
+  Compass,
+  Palette
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { Routine, VisualScheduleStep } from '../types';
 import { DEFAULT_ROUTINES } from '../data/defaultData';
 import { RoutineStickerIcon, BeeMascotSticker, ScheduleCalendarSticker } from './icons/JournalStickers';
+import { IconLibraryModal } from './common/IconLibraryModal';
 import { t } from '../services/translator';
 
 export interface ScheduleSetupOption {
@@ -36,13 +38,13 @@ export interface ScheduleSetupOption {
   routineData: Routine;
 }
 
-// Built-in starter routines for the choices screen
+// Built-in starter routines for the choices screen using premade sticker icons
 export const STARTER_SCHEDULE_ROUTINES: ScheduleSetupOption[] = [
   {
     id: 'routine-morning',
     title: 'My Morning Routine',
     category: 'morning',
-    emoji: '🌅',
+    emoji: '/assets/stickers/morning_sunrise.webp',
     time: '7:30 AM',
     assignedDays: [0, 1, 2, 3, 4, 5, 6],
     daysLabel: 'Daily',
@@ -54,7 +56,7 @@ export const STARTER_SCHEDULE_ROUTINES: ScheduleSetupOption[] = [
     id: 'routine-school-prep',
     title: 'Getting Ready for School',
     category: 'morning',
-    emoji: '🎒',
+    emoji: '/assets/stickers/backpack_school.webp',
     time: '7:00 AM – 8:00 AM',
     assignedDays: [1, 2, 3, 4, 5],
     daysLabel: 'Mon – Fri',
@@ -66,7 +68,7 @@ export const STARTER_SCHEDULE_ROUTINES: ScheduleSetupOption[] = [
     id: 'routine-school-kid',
     title: 'School Day Schedule',
     category: 'school',
-    emoji: '🏫',
+    emoji: '/assets/stickers/school_building.webp',
     time: '8:30 AM – 2:30 PM',
     assignedDays: [1, 2, 3, 4, 5],
     daysLabel: 'Mon – Fri',
@@ -78,7 +80,7 @@ export const STARTER_SCHEDULE_ROUTINES: ScheduleSetupOption[] = [
     id: 'routine-home-evening',
     title: 'Home to Bedtime',
     category: 'after-school',
-    emoji: '🏡',
+    emoji: '/assets/stickers/home_house.webp',
     time: '3:30 PM – 8:30 PM',
     assignedDays: [1, 2, 3, 4, 5],
     daysLabel: 'Mon – Fri',
@@ -90,7 +92,7 @@ export const STARTER_SCHEDULE_ROUTINES: ScheduleSetupOption[] = [
     id: 'routine-bedtime',
     title: 'Bedtime Routine',
     category: 'bedtime',
-    emoji: '🌙',
+    emoji: '/assets/stickers/evening_moon.webp',
     time: '8:00 PM',
     assignedDays: [0, 1, 2, 3, 4, 5, 6],
     daysLabel: 'Daily',
@@ -102,24 +104,24 @@ export const STARTER_SCHEDULE_ROUTINES: ScheduleSetupOption[] = [
     id: 'routine-hygiene',
     title: 'Daily Hygiene & Clean Up',
     category: 'morning',
-    emoji: '🪥',
+    emoji: '/assets/stickers/toothbrush.webp',
     time: 'Anytime',
     assignedDays: [0, 1, 2, 3, 4, 5, 6],
     daysLabel: 'Daily',
-    description: 'Wash face with warm water, brush teeth 2 min, comb hair, lotion & sunscreen',
+    description: 'Wash face with warm water, brush teeth 2 min, comb hair, clean hands',
     stepsCount: 4,
     routineData: {
       id: 'routine-hygiene',
       title: 'Daily Hygiene & Clean Up',
       category: 'morning',
-      emoji: '🪥',
+      emoji: '/assets/stickers/toothbrush.webp',
       time: 'Anytime',
       assignedDays: [0, 1, 2, 3, 4, 5, 6],
       steps: [
-        { id: 'hyg-1', title: 'Wash face with warm water', instruction: 'Gentle warm water, soft cloth, pat face dry', durationMin: 3, completed: false, emoji: '🧼' },
-        { id: 'hyg-2', title: 'Brush teeth for 2 minutes', instruction: 'Brush front, back, chewing surfaces, rinse clean', durationMin: 2, completed: false, emoji: '🪥' },
-        { id: 'hyg-3', title: 'Brush or comb hair', instruction: 'Gentle strokes, check hair in mirror with a smile', durationMin: 3, completed: false, emoji: '🪮' },
-        { id: 'hyg-4', title: 'Clean hands & fresh start', instruction: 'Apply soothing lotion or sunscreen if heading outside', durationMin: 2, completed: false, emoji: '🧴' },
+        { id: 'hyg-1', title: 'Wash face with warm water', instruction: 'Gentle warm water, soft cloth, pat face dry', durationMin: 3, completed: false, emoji: '/assets/stickers/soap_wash_hands.webp' },
+        { id: 'hyg-2', title: 'Brush teeth for 2 minutes', instruction: 'Brush front, back, chewing surfaces, rinse clean', durationMin: 2, completed: false, emoji: '/assets/stickers/toothbrush.webp' },
+        { id: 'hyg-3', title: 'Brush or comb hair', instruction: 'Gentle strokes, check hair in mirror with a smile', durationMin: 3, completed: false, emoji: '/assets/stickers/turtle_grooming_comb_mirror.webp' },
+        { id: 'hyg-4', title: 'Clean hands & fresh start', instruction: 'Apply soothing lotion or sunscreen if heading outside', durationMin: 2, completed: false, emoji: '/assets/stickers/soap_wash_hands.webp' },
       ],
     },
   },
@@ -127,7 +129,7 @@ export const STARTER_SCHEDULE_ROUTINES: ScheduleSetupOption[] = [
     id: 'routine-meals',
     title: 'Meal & Nourishment Time',
     category: 'school',
-    emoji: '🥞',
+    emoji: '/assets/stickers/pancakes_breakfast.webp',
     time: '12:00 PM',
     assignedDays: [0, 1, 2, 3, 4, 5, 6],
     daysLabel: 'Daily',
@@ -137,58 +139,86 @@ export const STARTER_SCHEDULE_ROUTINES: ScheduleSetupOption[] = [
       id: 'routine-meals',
       title: 'Meal & Nourishment Time',
       category: 'school',
-      emoji: '🥞',
+      emoji: '/assets/stickers/pancakes_breakfast.webp',
       time: '12:00 PM',
       assignedDays: [0, 1, 2, 3, 4, 5, 6],
       steps: [
-        { id: 'meal-1', title: 'Wash hands with warm water & soap', instruction: 'Rub bubbles front and back, rinse and dry hands', durationMin: 2, completed: false, emoji: '🧼' },
-        { id: 'meal-2', title: 'Sit at table & take 2 calm breaths', instruction: 'Sit comfortably, smell the food, breathe calmly', durationMin: 2, completed: false, emoji: '🪑' },
-        { id: 'meal-3', title: 'Enjoy nourishing meal & drink water', instruction: 'Eat at your own comfortable pace, sip cool water', durationMin: 20, completed: false, emoji: '🥪' },
-        { id: 'meal-4', title: 'Clear plate & wipe spot', instruction: 'Take dish to sink, wipe table with damp cloth', durationMin: 3, completed: false, emoji: '🧽' },
+        { id: 'meal-1', title: 'Wash hands with warm water & soap', instruction: 'Rub bubbles front and back, rinse and dry hands', durationMin: 2, completed: false, emoji: '/assets/stickers/soap_wash_hands.webp' },
+        { id: 'meal-2', title: 'Sit at table & take 2 calm breaths', instruction: 'Sit comfortably, smell the food, breathe calmly', durationMin: 2, completed: false, emoji: '/assets/stickers/dining_table_booth.webp' },
+        { id: 'meal-3', title: 'Enjoy nourishing meal & drink water', instruction: 'Eat at your own comfortable pace, sip cool water', durationMin: 20, completed: false, emoji: '/assets/stickers/fav_sandwich.webp' },
+        { id: 'meal-4', title: 'Clear plate & wipe spot', instruction: 'Take dish to sink, wipe table with damp cloth', durationMin: 3, completed: false, emoji: '/assets/stickers/task_done.webp' },
       ],
     },
   },
 ];
 
-// 1-Tap suggestions by category for Wizard Step 2
-const STEP_SUGGESTIONS: Record<string, Array<{ emoji: string; title: string; durationMin?: number }>> = {
+// Hand-picked premade visual stickers for 1-tap routine styling
+export const PREMADE_ROUTINE_ICONS = [
+  { value: '/assets/stickers/morning_sunrise.webp', label: 'Morning Sun' },
+  { value: '/assets/stickers/backpack_school.webp', label: 'School Backpack' },
+  { value: '/assets/stickers/school_building.webp', label: 'School Building' },
+  { value: '/assets/stickers/home_house.webp', label: 'Home & Family' },
+  { value: '/assets/stickers/evening_moon.webp', label: 'Bedtime Moon' },
+  { value: '/assets/stickers/toothbrush.webp', label: 'Toothbrush' },
+  { value: '/assets/stickers/pancakes_breakfast.webp', label: 'Breakfast' },
+  { value: '/assets/stickers/dinner_bowl.webp', label: 'Dinner / Meal' },
+  { value: '/assets/stickers/fav_sandwich.webp', label: 'Sandwich / Lunch' },
+  { value: '/assets/stickers/apple_snack.webp', label: 'Healthy Snack' },
+  { value: '/assets/stickers/drink_water.webp', label: 'Drink Water' },
+  { value: '/assets/stickers/clothes_dressed.webp', label: 'Get Dressed' },
+  { value: '/assets/stickers/sneaker_shoes.webp', label: 'Shoes & Sneakers' },
+  { value: '/assets/stickers/soap_wash_hands.webp', label: 'Wash Hands' },
+  { value: '/assets/stickers/bath_time.webp', label: 'Bath Time' },
+  { value: '/assets/stickers/passport_book.webp', label: 'Story Book' },
+  { value: '/assets/stickers/homework_study.webp', label: 'Homework & Study' },
+  { value: '/assets/stickers/art_crafts.webp', label: 'Art & Crafts' },
+  { value: '/assets/stickers/teddy_bear.webp', label: 'Playtime & Toys' },
+  { value: '/assets/stickers/pet_care.webp', label: 'Pet Care' },
+  { value: '/assets/stickers/fidget_bubbles.webp', label: 'Fidget & Sensory' },
+  { value: '/assets/stickers/breathing_cloud.webp', label: 'Calm Breathing' },
+  { value: '/assets/stickers/alarm_clock.webp', label: 'Alarm Clock' },
+  { value: '/assets/stickers/star_gold.webp', label: 'Gold Star' },
+];
+
+// 1-Tap suggestions by category for Wizard Step 2 using premade stickers
+const STEP_SUGGESTIONS: Record<string, Array<{ icon: string; title: string; durationMin?: number }>> = {
   morning: [
-    { emoji: '🪥', title: 'Brush teeth', durationMin: 2 },
-    { emoji: '👕', title: 'Get dressed', durationMin: 3 },
-    { emoji: '🥪', title: 'Eat healthy breakfast', durationMin: 15 },
-    { emoji: '🎒', title: 'Pack backpack', durationMin: 3 },
-    { emoji: '💧', title: 'Drink glass of water' },
-    { emoji: '🪮', title: 'Comb hair', durationMin: 2 },
+    { icon: '/assets/stickers/toothbrush.webp', title: 'Brush teeth', durationMin: 2 },
+    { icon: '/assets/stickers/clothes_dressed.webp', title: 'Get dressed', durationMin: 3 },
+    { icon: '/assets/stickers/pancakes_breakfast.webp', title: 'Eat healthy breakfast', durationMin: 15 },
+    { icon: '/assets/stickers/backpack_school.webp', title: 'Pack backpack', durationMin: 3 },
+    { icon: '/assets/stickers/drink_water.webp', title: 'Drink glass of water' },
+    { icon: '/assets/stickers/turtle_grooming_comb_mirror.webp', title: 'Comb hair', durationMin: 2 },
   ],
   school: [
-    { emoji: '🎒', title: 'Unpack backpack and cubby', durationMin: 3 },
-    { emoji: '⭕', title: 'Morning circle and greeting', durationMin: 10 },
-    { emoji: '📖', title: 'Reading centers', durationMin: 20 },
-    { emoji: '🥪', title: 'Lunch and quiet recess', durationMin: 25 },
-    { emoji: '🎨', title: 'Art or free choice activity', durationMin: 15 },
-    { emoji: '🚌', title: 'Pack backpack for dismissal', durationMin: 5 },
+    { icon: '/assets/stickers/backpack_school.webp', title: 'Unpack backpack and cubby', durationMin: 3 },
+    { icon: '/assets/stickers/circle_carpet.webp', title: 'Morning circle and greeting', durationMin: 10 },
+    { icon: '/assets/stickers/passport_book.webp', title: 'Reading centers', durationMin: 20 },
+    { icon: '/assets/stickers/fav_sandwich.webp', title: 'Lunch and quiet recess', durationMin: 25 },
+    { icon: '/assets/stickers/art_crafts.webp', title: 'Art or free choice activity', durationMin: 15 },
+    { icon: '/assets/stickers/school_bus.webp', title: 'Pack backpack for dismissal', durationMin: 5 },
   ],
   'after-school': [
-    { emoji: '👟', title: 'Put shoes and coat away', durationMin: 2 },
-    { emoji: '🍎', title: 'Afternoon snack and drink', durationMin: 10 },
-    { emoji: '🛋️', title: '15 min quiet decompression', durationMin: 15 },
-    { emoji: '📚', title: 'Homework sprint', durationMin: 20 },
-    { emoji: '🧸', title: 'Free playtime or hobby', durationMin: 30 },
+    { icon: '/assets/stickers/sneaker_shoes.webp', title: 'Put shoes and coat away', durationMin: 2 },
+    { icon: '/assets/stickers/apple_snack.webp', title: 'Afternoon snack and drink', durationMin: 10 },
+    { icon: '/assets/stickers/breathing_cloud.webp', title: '15 min quiet decompression', durationMin: 15 },
+    { icon: '/assets/stickers/homework_study.webp', title: 'Homework sprint', durationMin: 20 },
+    { icon: '/assets/stickers/teddy_bear.webp', title: 'Free playtime or hobby', durationMin: 30 },
   ],
   bedtime: [
-    { emoji: '🛁', title: 'Warm bath or shower', durationMin: 15 },
-    { emoji: '🥼', title: 'Put on cozy pajamas', durationMin: 3 },
-    { emoji: '🪥', title: 'Brush teeth 2 minutes', durationMin: 2 },
-    { emoji: '📖', title: 'Bedtime story or audio', durationMin: 10 },
-    { emoji: '🌙', title: 'Lights out and restful sleep' },
+    { icon: '/assets/stickers/bath_time.webp', title: 'Warm bath or shower', durationMin: 15 },
+    { icon: '/assets/stickers/pajamas_shorts.webp', title: 'Put on cozy pajamas', durationMin: 3 },
+    { icon: '/assets/stickers/toothbrush.webp', title: 'Brush teeth 2 minutes', durationMin: 2 },
+    { icon: '/assets/stickers/passport_book.webp', title: 'Bedtime story or audio', durationMin: 10 },
+    { icon: '/assets/stickers/evening_moon.webp', title: 'Lights out and restful sleep' },
   ],
   default: [
-    { emoji: '🪥', title: 'Brush teeth', durationMin: 2 },
-    { emoji: '🧼', title: 'Wash hands with soap', durationMin: 2 },
-    { emoji: '💧', title: 'Drink fresh water' },
-    { emoji: '🧘', title: '2 min sensory breathing', durationMin: 2 },
-    { emoji: '🥪', title: 'Snack or nourishment', durationMin: 15 },
-    { emoji: '👟', title: 'Put on shoes', durationMin: 2 },
+    { icon: '/assets/stickers/toothbrush.webp', title: 'Brush teeth', durationMin: 2 },
+    { icon: '/assets/stickers/soap_wash_hands.webp', title: 'Wash hands with soap', durationMin: 2 },
+    { icon: '/assets/stickers/drink_water.webp', title: 'Drink fresh water' },
+    { icon: '/assets/stickers/breathing_cloud.webp', title: '2 min sensory breathing', durationMin: 2 },
+    { icon: '/assets/stickers/fav_sandwich.webp', title: 'Snack or nourishment', durationMin: 15 },
+    { icon: '/assets/stickers/sneaker_shoes.webp', title: 'Put on shoes', durationMin: 2 },
   ],
 };
 
@@ -217,12 +247,12 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
 
   // Wizard Form State
   const [wizardTitle, setWizardTitle] = useState('My Morning Routine');
-  const [wizardEmoji, setWizardEmoji] = useState('🌅');
+  const [wizardEmoji, setWizardEmoji] = useState('/assets/stickers/morning_sunrise.webp');
   const [wizardCategory, setWizardCategory] = useState<Routine['category']>('morning');
   const [wizardSteps, setWizardSteps] = useState<VisualScheduleStep[]>([
-    { id: 'step-1', title: 'Wash face and hands', emoji: '🧼', durationMin: 2, completed: false },
-    { id: 'step-2', title: 'Brush teeth 2 minutes', emoji: '🪥', durationMin: 2, completed: false },
-    { id: 'step-3', title: 'Put on cozy clothes', emoji: '👕', durationMin: 3, completed: false },
+    { id: 'step-1', title: 'Wash face and hands', emoji: '/assets/stickers/soap_wash_hands.webp', durationMin: 2, completed: false },
+    { id: 'step-2', title: 'Brush teeth 2 minutes', emoji: '/assets/stickers/toothbrush.webp', durationMin: 2, completed: false },
+    { id: 'step-3', title: 'Put on cozy clothes', emoji: '/assets/stickers/clothes_dressed.webp', durationMin: 3, completed: false },
   ]);
   const [wizardTime, setWizardTime] = useState('7:30 AM');
   const [wizardDays, setWizardDays] = useState<number[]>([1, 2, 3, 4, 5]); // Mon - Fri default
@@ -230,6 +260,11 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
   // Custom step adder inputs
   const [customStepText, setCustomStepText] = useState('');
   const [customStepDuration, setCustomStepDuration] = useState<number>(2);
+  const [customStepIcon, setCustomStepIcon] = useState('/assets/stickers/task_done.webp');
+
+  // Full Icon Library Modal State
+  const [showIconLibrary, setShowIconLibrary] = useState(false);
+  const [iconPickerTarget, setIconPickerTarget] = useState<'routine' | 'customStep' | null>(null);
 
   // Starter Routines State (for 'starters' view)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => {
@@ -251,22 +286,22 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
   // --- WIZARD HANDLERS ---
   const handleSelectStarterPreset = (
     presetTitle: string,
-    presetEmoji: string,
+    presetIcon: string,
     presetCat: Routine['category'],
     defaultTime: string
   ) => {
     setWizardTitle(presetTitle);
-    setWizardEmoji(presetEmoji);
+    setWizardEmoji(presetIcon);
     setWizardCategory(presetCat);
     setWizardTime(defaultTime);
 
-    // Seed appropriate starter steps for this routine type
+    // Seed appropriate starter steps for this routine type using premade stickers
     const suggestions = STEP_SUGGESTIONS[presetCat] || STEP_SUGGESTIONS.default;
     setWizardSteps(
       suggestions.slice(0, 3).map((s, idx) => ({
         id: `wiz-step-${Date.now()}-${idx}`,
         title: s.title,
-        emoji: s.emoji,
+        emoji: s.icon,
         durationMin: s.durationMin,
         completed: false,
       }))
@@ -274,11 +309,11 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
     playChime('tap');
   };
 
-  const handleAddSuggestedStep = (s: { emoji: string; title: string; durationMin?: number }) => {
+  const handleAddSuggestedStep = (s: { icon: string; title: string; durationMin?: number }) => {
     const newStep: VisualScheduleStep = {
       id: `wiz-step-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       title: s.title,
-      emoji: s.emoji,
+      emoji: s.icon,
       durationMin: s.durationMin,
       completed: false,
     };
@@ -291,7 +326,7 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
     const newStep: VisualScheduleStep = {
       id: `wiz-step-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       title: customStepText.trim(),
-      emoji: wizardEmoji,
+      emoji: customStepIcon || '/assets/stickers/task_done.webp',
       durationMin: customStepDuration > 0 ? customStepDuration : undefined,
       completed: false,
     };
@@ -349,15 +384,19 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
     onClose();
   };
 
-  // --- STARTER CHOICES HANDLERS ---
-  const toggleStarterRoutine = (id: string) => {
+  // --- STARTER ROUTINES HANDLERS ---
+  const toggleStarterRoutine = (routineId: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (next.has(routineId)) {
+        next.delete(routineId);
+        playChime('clear');
+      } else {
+        next.add(routineId);
+        playChime('tap');
+      }
       return next;
     });
-    playChime('tap');
   };
 
   const handleSaveStarters = () => {
@@ -365,12 +404,9 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
       localStorage.setItem('beeyou_schedule_setup_completed', 'true');
     } catch {}
 
-    const selectedRoutines: Routine[] = STARTER_SCHEDULE_ROUTINES
-      .filter((opt) => selectedIds.has(opt.id))
-      .map((opt) => ({
-        ...opt.routineData,
-        assignedDays: opt.assignedDays,
-      }));
+    const selectedRoutines = STARTER_SCHEDULE_ROUTINES
+      .filter((option) => selectedIds.has(option.id))
+      .map((option) => option.routineData);
 
     onSave(selectedRoutines);
     playChime('complete');
@@ -380,17 +416,19 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
   const activeSuggestions = STEP_SUGGESTIONS[wizardCategory] || STEP_SUGGESTIONS.default;
 
   return (
-    <div
-      className="fixed inset-0 z-[160] bg-black/40 backdrop-blur-xs flex items-center justify-center px-2.5 sm:px-5 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] animate-in fade-in duration-200"
-      onClick={handleClose}
+    <div 
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-stone-900/60 backdrop-blur-sm animate-in fade-in duration-200"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="schedule-setup-title"
     >
-      <div
-        className="bg-[#FAF7F2] dark:bg-slate-900 rounded-3xl max-w-2xl w-full max-h-[calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-1.5rem)] flex flex-col shadow-2xl overflow-hidden border-2 border-[#E0D8CB] dark:border-slate-800"
+      <div 
+        className="w-full max-w-xl max-h-[92vh] flex flex-col rounded-3xl bg-[#FAF6EE] dark:bg-slate-900 border-2 border-stone-200 dark:border-slate-800 shadow-2xl overflow-hidden transition-all"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header Bar */}
-        <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3 sm:py-4 bg-[#FCF9F2] dark:bg-slate-900 border-b-2 border-[#E0D8CB] dark:border-slate-800 shrink-0">
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        {/* MODAL HEADER */}
+        <div className="p-4 sm:p-5 pb-3 border-b border-stone-200/80 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             {viewMode !== 'choice' && (
               <button
                 type="button"
@@ -402,24 +440,24 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
                   }
                   playChime('tap');
                 }}
-                className="p-1.5 rounded-xl bg-[#F5EFE6] dark:bg-slate-800 hover:bg-white text-stone-700 dark:text-stone-300 border border-[#E0D8CB] dark:border-slate-700 cursor-pointer shadow-2xs"
-                title={t('Go back')}
+                className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 dark:hover:bg-slate-700 flex items-center justify-center text-stone-600 dark:text-stone-300 transition-colors cursor-pointer shrink-0"
+                aria-label={t('Go back')}
               >
                 <ArrowLeft className="w-4 h-4" />
               </button>
             )}
 
-            <span className="w-10 h-10 rounded-2xl bg-amber-100/80 dark:bg-amber-950/60 border border-amber-200/90 dark:border-amber-800/60 flex items-center justify-center shrink-0">
-              <Calendar className="w-5 h-5 text-amber-900 dark:text-amber-300 stroke-[2.2]" />
-            </span>
+            <div className="w-9 h-9 rounded-2xl bg-amber-100 dark:bg-amber-950 flex items-center justify-center text-amber-900 dark:text-amber-200 border border-amber-300/80 shadow-xs shrink-0">
+              <Calendar className="w-5 h-5 text-amber-800 dark:text-amber-300" />
+            </div>
 
             <div className="min-w-0">
-              <h2 className="text-base sm:text-lg font-black text-[#2D241E] dark:text-stone-100 leading-tight">
+              <h2 id="schedule-setup-title" className="text-base sm:text-lg font-black text-stone-900 dark:text-stone-100 truncate">
                 {viewMode === 'choice' && t('What do you want on your schedule?')}
                 {viewMode === 'wizard' && t('Create Your Routine (Guided Wizard)')}
                 {viewMode === 'starters' && t('Pick From Starter Routines')}
               </h2>
-              <p className="text-[11px] sm:text-xs text-[#7A6C60] dark:text-stone-400 font-medium leading-snug mt-0.5">
+              <p className="text-xs text-stone-600 dark:text-stone-400 truncate">
                 {viewMode === 'choice' && t('Choose how you want to set up your schedule today.')}
                 {viewMode === 'wizard' && `${t('Step')} ${wizardStep} ${t('of')} 3: ${wizardStep === 1 ? t('Name & Icon') : wizardStep === 2 ? t('Steps & Timers') : t('Reminder Time & Days')}`}
                 {viewMode === 'starters' && t('Turn pre-made morning, school, and bedtime routines on or off.')}
@@ -429,53 +467,62 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
 
           <button
             type="button"
-            data-compact="true"
             onClick={handleClose}
-            className="p-2 rounded-xl bg-[#FCF9F2] dark:bg-slate-800 hover:bg-white text-[#6B5E52] dark:text-stone-300 hover:text-[#2D241E] transition-all cursor-pointer border border-[#E0D8CB] dark:border-slate-700 shadow-2xs shrink-0"
-            aria-label="Close"
+            className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 dark:hover:bg-slate-700 flex items-center justify-center text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200 transition-colors cursor-pointer shrink-0"
+            aria-label={t('Close')}
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Wizard Progress Bar */}
+        {/* TOP PROGRESS BAR (Wizard Mode) */}
         {viewMode === 'wizard' && (
-          <div className="px-4 sm:px-5 py-2 bg-[#EFE9DF] dark:bg-slate-800/60 border-b border-[#E0D8CB] dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
-            <div className="flex items-center gap-2 flex-1">
-              {[1, 2, 3].map((st) => (
-                <div key={st} className="flex-1 flex items-center gap-1.5">
+          <div className="px-4 sm:px-5 pt-2.5 pb-1 bg-white/70 dark:bg-slate-800/40 border-b border-stone-200/60 dark:border-slate-800 shrink-0">
+            <div className="flex items-center gap-1.5">
+              {[1, 2, 3].map((stepIdx) => {
+                const isCurrent = wizardStep === stepIdx;
+                const isDone = wizardStep > stepIdx;
+                return (
                   <div
-                    className={`h-2 rounded-full flex-1 transition-all duration-300 ${
-                      wizardStep >= st ? 'bg-amber-500' : 'bg-stone-300 dark:bg-slate-700'
+                    key={stepIdx}
+                    className={`h-2 flex-1 rounded-full transition-all duration-300 ${
+                      isDone
+                        ? 'bg-amber-500'
+                        : isCurrent
+                        ? 'bg-amber-400 ring-2 ring-amber-300/60'
+                        : 'bg-stone-200 dark:bg-slate-700'
                     }`}
                   />
-                </div>
-              ))}
+                );
+              })}
             </div>
-            <span className="text-[11px] font-black text-amber-900 dark:text-amber-300 shrink-0">
-              {wizardStep === 1 ? '1. Name' : wizardStep === 2 ? '2. Steps' : '3. Schedule'}
-            </span>
+            <div className="flex justify-between text-[11px] font-black text-stone-500 dark:text-stone-400 pt-1">
+              <span className={wizardStep === 1 ? 'text-amber-800 dark:text-amber-300' : ''}>1. {t('Name')}</span>
+              <span className={wizardStep === 2 ? 'text-amber-800 dark:text-amber-300' : ''}>2. {t('Steps')}</span>
+              <span className={wizardStep === 3 ? 'text-amber-800 dark:text-amber-300' : ''}>3. {t('Schedule')}</span>
+            </div>
           </div>
         )}
 
         {/* VIEW 1: CHOICE SCREEN */}
         {viewMode === 'choice' && (
-          <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-4">
-            <div className="text-center max-w-md mx-auto space-y-1.5 py-1">
-              <div className="w-16 h-16 mx-auto flex items-center justify-center">
-                <BeeMascotSticker className="w-full h-full object-contain drop-shadow-sm" />
+          <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-4 animate-in fade-in duration-200">
+            {/* Friendly Welcome & Header */}
+            <div className="text-center space-y-1 py-1">
+              <div className="inline-block p-2 rounded-2xl bg-amber-100 dark:bg-amber-950/80 border border-amber-300/80 mb-1">
+                <BeeMascotSticker className="w-10 h-10 object-contain drop-shadow-xs" />
               </div>
-              <h3 className="text-base sm:text-xl font-black text-stone-900 dark:text-stone-100">
+              <h3 className="text-base sm:text-lg font-black text-stone-900 dark:text-stone-100">
                 {t('How would you like to start?')}
               </h3>
-              <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 font-medium">
+              <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 max-w-md mx-auto">
                 {t('Every routine is unique. We can guide you to build your own, or you can pick from ready-made choices.')}
               </p>
             </div>
 
-            {/* 2 Big Clear Choice Cards */}
+            {/* Two Big Interactive Option Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
-              {/* Option A: Interactive Guided Wizard */}
+              {/* Option A: Build My Custom Routine (Wizard) */}
               <button
                 type="button"
                 onClick={() => {
@@ -483,58 +530,58 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
                   setWizardStep(1);
                   playChime('tap');
                 }}
-                className="w-full text-left p-4 sm:p-5 rounded-3xl bg-[#FFFDF7] dark:bg-slate-800 border-2 border-amber-300 dark:border-amber-700 hover:border-amber-500 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-4 group active:scale-[0.98]"
+                className="group p-4 rounded-3xl bg-white dark:bg-slate-800 border-2 border-amber-400 hover:border-amber-500 dark:border-amber-500/80 shadow-md hover:shadow-lg transition-all text-left flex flex-col justify-between gap-3 cursor-pointer hover:scale-[1.01] active:scale-[0.99]"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950 flex items-center justify-center text-2xl border border-amber-300 dark:border-amber-700">
-                      🛠️
+                    <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/90 flex items-center justify-center text-amber-900 border border-amber-300">
+                      <Wrench className="w-6 h-6 text-amber-800 dark:text-amber-300" />
                     </div>
-                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                    <span className="text-[10px] uppercase tracking-wider font-black px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 border border-amber-300">
                       {t('Recommended')}
                     </span>
                   </div>
 
                   <div>
-                    <h4 className="font-black text-base text-stone-900 dark:text-stone-100 group-hover:text-amber-900 dark:group-hover:text-amber-300 transition-colors">
+                    <h4 className="text-sm sm:text-base font-black text-stone-900 dark:text-stone-100 group-hover:text-amber-800 dark:group-hover:text-amber-400 transition-colors">
                       {t('Build My Custom Routine')}
                     </h4>
-                    <p className="text-xs text-stone-600 dark:text-stone-400 font-medium leading-relaxed mt-1">
+                    <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed mt-1">
                       {t('A 3-step interactive wizard that guides you to create a routine tailored to your real day.')}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-2 border-t border-amber-200/60 dark:border-slate-700 text-xs font-black text-amber-800 dark:text-amber-400">
+                <div className="flex items-center justify-between pt-2 border-t border-amber-200/60 dark:border-slate-700 text-xs font-black text-amber-900 dark:text-amber-400">
                   <span>{t('Start Guided Wizard')}</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </div>
               </button>
 
-              {/* Option B: Starter Routines Choices */}
+              {/* Option B: Pick From Starter Routines */}
               <button
                 type="button"
                 onClick={() => {
                   setViewMode('starters');
                   playChime('tap');
                 }}
-                className="w-full text-left p-4 sm:p-5 rounded-3xl bg-[#FFFDF7] dark:bg-slate-800 border-2 border-emerald-300 dark:border-emerald-700 hover:border-emerald-500 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-4 group active:scale-[0.98]"
+                className="group p-4 rounded-3xl bg-white dark:bg-slate-800 border-2 border-emerald-400 hover:border-emerald-500 dark:border-emerald-500/80 shadow-md hover:shadow-lg transition-all text-left flex flex-col justify-between gap-3 cursor-pointer hover:scale-[1.01] active:scale-[0.99]"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <div className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center text-2xl border border-emerald-300 dark:border-emerald-700">
-                      📋
+                    <div className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950/90 flex items-center justify-center text-emerald-900 border border-emerald-300">
+                      <ListPlus className="w-6 h-6 text-emerald-800 dark:text-emerald-300" />
                     </div>
-                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-900 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                      {t('Pre-Made')}
+                    <span className="text-[10px] uppercase tracking-wider font-black px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-300 border border-emerald-300">
+                      {t('Pre-made')}
                     </span>
                   </div>
 
                   <div>
-                    <h4 className="font-black text-base text-stone-900 dark:text-stone-100 group-hover:text-emerald-900 dark:group-hover:text-emerald-300 transition-colors">
+                    <h4 className="text-sm sm:text-base font-black text-stone-900 dark:text-stone-100 group-hover:text-emerald-800 dark:group-hover:text-emerald-400 transition-colors">
                       {t('Pick From Starter Routines')}
                     </h4>
-                    <p className="text-xs text-stone-600 dark:text-stone-400 font-medium leading-relaxed mt-1">
+                    <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed mt-1">
                       {t('Select from ready-made morning, school, bedtime, hygiene, and meal routines with ON / OFF toggles.')}
                     </p>
                   </div>
@@ -571,7 +618,7 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
         {viewMode === 'wizard' && (
           <div className="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
             
-            {/* WIZARD STEP 1: Name & Emoji */}
+            {/* WIZARD STEP 1: Name & Icon */}
             {wizardStep === 1 && (
               <div className="space-y-4 animate-in fade-in duration-200">
                 <div>
@@ -586,74 +633,102 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
                 {/* 1-Tap Routine Type Chips */}
                 <div className="flex flex-wrap gap-2">
                   {[
-                    { title: 'My Morning Routine', emoji: '🌅', cat: 'morning' as const, time: '7:30 AM' },
-                    { title: 'Getting Ready for School', emoji: '🎒', cat: 'school' as const, time: '7:00 AM' },
-                    { title: 'School Day Schedule', emoji: '🏫', cat: 'school' as const, time: '8:30 AM' },
-                    { title: 'Home & After School', emoji: '🏡', cat: 'after-school' as const, time: '3:30 PM' },
-                    { title: 'Bedtime Wind Down', emoji: '🌙', cat: 'bedtime' as const, time: '8:00 PM' },
-                    { title: 'Hygiene & Clean Up', emoji: '🪥', cat: 'morning' as const, time: '8:00 AM' },
-                    { title: 'Meal & Nourishment', emoji: '🥞', cat: 'school' as const, time: '12:00 PM' },
+                    { title: 'My Morning Routine', icon: '/assets/stickers/morning_sunrise.webp', cat: 'morning' as const, time: '7:30 AM' },
+                    { title: 'Getting Ready for School', icon: '/assets/stickers/backpack_school.webp', cat: 'school' as const, time: '7:00 AM' },
+                    { title: 'School Day Schedule', icon: '/assets/stickers/school_building.webp', cat: 'school' as const, time: '8:30 AM' },
+                    { title: 'Home & After School', icon: '/assets/stickers/home_house.webp', cat: 'after-school' as const, time: '3:30 PM' },
+                    { title: 'Bedtime Wind Down', icon: '/assets/stickers/evening_moon.webp', cat: 'bedtime' as const, time: '8:00 PM' },
+                    { title: 'Hygiene & Clean Up', icon: '/assets/stickers/toothbrush.webp', cat: 'morning' as const, time: '8:00 AM' },
+                    { title: 'Meal & Nourishment', icon: '/assets/stickers/pancakes_breakfast.webp', cat: 'school' as const, time: '12:00 PM' },
                   ].map((preset) => {
                     const isSelected = wizardTitle === preset.title;
                     return (
                       <button
                         key={preset.title}
                         type="button"
-                        onClick={() => handleSelectStarterPreset(preset.title, preset.emoji, preset.cat, preset.time)}
-                        className={`px-3 py-1.5 rounded-2xl text-xs font-black flex items-center gap-1.5 border-2 transition-all cursor-pointer ${
+                        onClick={() => handleSelectStarterPreset(preset.title, preset.icon, preset.cat, preset.time)}
+                        className={`px-3 py-1.5 rounded-2xl text-xs font-black flex items-center gap-2 border-2 transition-all cursor-pointer ${
                           isSelected
                             ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-xs'
                             : 'bg-white dark:bg-slate-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-slate-700 hover:border-amber-300'
                         }`}
                       >
-                        <span className="text-base">{preset.emoji}</span>
+                        <RoutineStickerIcon emoji={preset.icon} title={preset.title} className="w-5 h-5 object-contain shrink-0" />
                         <span>{preset.title}</span>
                       </button>
                     );
                   })}
                 </div>
 
-                {/* Title Input & Emoji Picker Row */}
-                <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-stone-200 dark:border-slate-700 space-y-2">
+                {/* Title Input & Premade Icon Row */}
+                <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-stone-200 dark:border-slate-700 space-y-3">
                   <label className="block text-xs font-black text-stone-800 dark:text-stone-200">
-                    {t('Routine Title')}
+                    {t('Routine Title & Icon')}
                   </label>
-                  <div className="flex items-center gap-2">
-                    <span className="text-2xl p-1.5 bg-amber-100 dark:bg-amber-950 rounded-xl border border-amber-200 shrink-0">
-                      {wizardEmoji}
-                    </span>
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIconPickerTarget('routine');
+                        setShowIconLibrary(true);
+                        playChime('tap');
+                      }}
+                      title={t('Tap to choose icon from library')}
+                      className="w-12 h-12 p-1.5 bg-amber-100 dark:bg-amber-950 hover:bg-amber-200 dark:hover:bg-amber-900 rounded-xl border-2 border-amber-300 flex items-center justify-center shrink-0 cursor-pointer shadow-2xs transition-all active:scale-95"
+                    >
+                      <RoutineStickerIcon emoji={wizardEmoji} title={wizardTitle} className="w-8 h-8 object-contain" />
+                    </button>
                     <input
                       type="text"
                       value={wizardTitle}
                       onChange={(e) => setWizardTitle(e.target.value)}
                       placeholder={t('e.g. Morning Adventure, Soccer Practice...')}
-                      className="flex-1 px-3 py-2 rounded-xl bg-stone-50 dark:bg-slate-900 border border-stone-300 dark:border-slate-700 font-bold text-sm text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      className="flex-1 px-3 py-2.5 rounded-xl bg-stone-50 dark:bg-slate-900 border border-stone-300 dark:border-slate-700 font-bold text-sm text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
                     />
                   </div>
 
-                  {/* Quick Emoji Strip */}
-                  <div className="pt-2">
-                    <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 block mb-1">
-                      {t('Pick Icon:')}
-                    </span>
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      {['🌅', '🎒', '🏫', '🌙', '🪥', '🥪', '🛁', '🐕', '📚', '🎨', '🧩', '⭐', '👟'].map((em) => (
-                        <button
-                          key={em}
-                          type="button"
-                          onClick={() => {
-                            setWizardEmoji(em);
-                            playChime('tap');
-                          }}
-                          className={`w-8 h-8 rounded-xl text-lg flex items-center justify-center transition-all cursor-pointer ${
-                            wizardEmoji === em
-                              ? 'bg-amber-300 dark:bg-amber-800 ring-2 ring-amber-500 scale-110'
-                              : 'bg-stone-100 dark:bg-slate-700 hover:bg-stone-200'
-                          }`}
-                        >
-                          {em}
-                        </button>
-                      ))}
+                  {/* Premade Stickers Strip */}
+                  <div className="pt-1 border-t border-stone-100 dark:border-slate-700/60">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400">
+                        {t('Choose Premade Icon:')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIconPickerTarget('routine');
+                          setShowIconLibrary(true);
+                          playChime('tap');
+                        }}
+                        className="px-2 py-1 rounded-xl bg-amber-100/80 dark:bg-amber-950 hover:bg-amber-200 text-amber-950 dark:text-amber-300 text-[11px] font-black flex items-center gap-1 cursor-pointer transition-all border border-amber-300"
+                      >
+                        <Palette className="w-3.5 h-3.5" />
+                        <span>{t('More Icons')}</span>
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 flex-wrap max-h-36 overflow-y-auto p-1 rounded-xl bg-stone-50 dark:bg-slate-900/50 border border-stone-200 dark:border-slate-700">
+                      {PREMADE_ROUTINE_ICONS.map((item) => {
+                        const isChosen = wizardEmoji === item.value;
+                        return (
+                          <button
+                            key={item.value}
+                            type="button"
+                            onClick={() => {
+                              setWizardEmoji(item.value);
+                              playChime('tap');
+                            }}
+                            title={item.label}
+                            className={`w-9 h-9 p-1 rounded-xl flex items-center justify-center transition-all cursor-pointer border ${
+                              isChosen
+                                ? 'bg-amber-300 dark:bg-amber-800 border-amber-500 ring-2 ring-amber-400 scale-105 shadow-xs'
+                                : 'bg-white dark:bg-slate-800 border-stone-200 dark:border-slate-700 hover:bg-stone-100 hover:border-amber-300'
+                            }`}
+                          >
+                            <RoutineStickerIcon emoji={item.value} title={item.label} className="w-6 h-6 object-contain" />
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
@@ -663,13 +738,18 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
             {/* WIZARD STEP 2: Add Steps & Timers */}
             {wizardStep === 2 && (
               <div className="space-y-4 animate-in fade-in duration-200">
-                <div>
-                  <h3 className="text-sm sm:text-base font-black text-stone-900 dark:text-stone-100">
-                    {t('Add Steps for')} {wizardEmoji} {wizardTitle}
-                  </h3>
-                  <p className="text-xs text-stone-600 dark:text-stone-400">
-                    {t('Routines are easiest when broken down into small, bite-sized visual steps.')}
-                  </p>
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 p-1.5 rounded-xl bg-amber-100 dark:bg-amber-950 border border-amber-300 flex items-center justify-center shrink-0">
+                    <RoutineStickerIcon emoji={wizardEmoji} title={wizardTitle} className="w-7 h-7 object-contain" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm sm:text-base font-black text-stone-900 dark:text-stone-100">
+                      {t('Add Steps for')} {wizardTitle}
+                    </h3>
+                    <p className="text-xs text-stone-600 dark:text-stone-400">
+                      {t('Routines are easiest when broken down into small, bite-sized visual steps.')}
+                    </p>
+                  </div>
                 </div>
 
                 {/* 1-Tap Suggested Steps */}
@@ -683,13 +763,13 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
                         key={s.title}
                         type="button"
                         onClick={() => handleAddSuggestedStep(s)}
-                        className="px-2.5 py-1 rounded-xl bg-white dark:bg-slate-800 hover:bg-amber-100 border border-amber-300 text-stone-800 dark:text-stone-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95"
+                        className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-amber-100 border border-amber-300 text-stone-800 dark:text-stone-200 text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-2xs active:scale-95"
                       >
-                        <Plus className="w-3 h-3 text-amber-700 stroke-[3]" />
-                        <span>{s.emoji}</span>
+                        <Plus className="w-3 h-3 text-amber-700 stroke-[3] shrink-0" />
+                        <RoutineStickerIcon emoji={s.icon} title={s.title} className="w-4 h-4 object-contain shrink-0" />
                         <span>{s.title}</span>
                         {s.durationMin && (
-                          <span className="text-[10px] text-stone-400">({s.durationMin}m)</span>
+                          <span className="text-[10px] text-stone-400 font-semibold shrink-0">({s.durationMin}m)</span>
                         )}
                       </button>
                     ))}
@@ -698,6 +778,19 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
 
                 {/* Custom Step Adder */}
                 <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIconPickerTarget('customStep');
+                      setShowIconLibrary(true);
+                      playChime('tap');
+                    }}
+                    className="w-10 h-10 p-1 rounded-xl bg-white dark:bg-slate-800 border border-stone-300 dark:border-slate-700 hover:border-amber-400 flex items-center justify-center shrink-0 cursor-pointer shadow-2xs"
+                    title={t('Choose icon for custom step')}
+                  >
+                    <RoutineStickerIcon emoji={customStepIcon} title="Step icon" className="w-6 h-6 object-contain" />
+                  </button>
+
                   <input
                     type="text"
                     value={customStepText}
@@ -755,7 +848,9 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
                           <span className="w-5 h-5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 text-[10px] font-black flex items-center justify-center shrink-0">
                             {idx + 1}
                           </span>
-                          <span className="text-base shrink-0">{step.emoji}</span>
+                          <div className="w-7 h-7 p-0.5 rounded-lg bg-stone-100 dark:bg-slate-700 flex items-center justify-center shrink-0">
+                            <RoutineStickerIcon emoji={step.emoji} title={step.title} className="w-5 h-5 object-contain" />
+                          </div>
                           <span className="text-xs font-bold text-stone-900 dark:text-stone-100 truncate">
                             {step.title}
                           </span>
@@ -801,7 +896,7 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
               </div>
             )}
 
-            {/* WIZARD STEP 3: Reminder Time & Days */}
+            {/* WIZARD STEP 3: Time & Days */}
             {wizardStep === 3 && (
               <div className="space-y-4 animate-in fade-in duration-200">
                 <div>
@@ -816,17 +911,16 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
                 {/* Reminder Time Picker */}
                 <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-stone-200 dark:border-slate-700 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-black text-stone-800 dark:text-stone-200 flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-amber-600" />
+                    <label className="text-xs font-black text-stone-800 dark:text-stone-200 flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-amber-700" />
                       <span>{t('Reminder Time')}</span>
-                    </span>
-                    <span className="px-2.5 py-1 rounded-xl bg-amber-100 dark:bg-amber-950 font-black text-sm text-amber-950 dark:text-amber-300 border border-amber-300">
+                    </label>
+                    <span className="text-xs font-black px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900">
                       {wizardTime}
                     </span>
                   </div>
 
-                  {/* Quick Time Pills */}
-                  <div className="flex flex-wrap gap-1.5 pt-1">
+                  <div className="flex items-center gap-1.5 flex-wrap pt-1">
                     {['7:00 AM', '7:30 AM', '8:00 AM', '8:30 AM', '12:00 PM', '3:30 PM', '6:00 PM', '8:00 PM'].map((tVal) => (
                       <button
                         key={tVal}
@@ -838,7 +932,7 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
                         className={`px-2.5 py-1 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                           wizardTime === tVal
                             ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-xs'
-                            : 'bg-stone-50 dark:bg-slate-700 text-stone-700 dark:text-stone-300 border-stone-200 hover:border-amber-300'
+                            : 'bg-stone-50 dark:bg-slate-700 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-slate-600 hover:border-amber-300'
                         }`}
                       >
                         {tVal}
@@ -847,50 +941,56 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
                   </div>
                 </div>
 
-                {/* Days Selector */}
-                <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-stone-200 dark:border-slate-700 space-y-2.5">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <span className="text-xs font-black text-stone-800 dark:text-stone-200 flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-amber-600" />
+                {/* Assigned Days Picker */}
+                <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-stone-200 dark:border-slate-700 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-black text-stone-800 dark:text-stone-200 flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-amber-700" />
                       <span>{t('Assigned Days')}</span>
-                    </span>
-
-                    {/* Presets */}
-                    <div className="flex items-center gap-1">
+                    </label>
+                    <div className="flex items-center gap-1 text-[10px]">
                       <button
                         type="button"
-                        onClick={() => setWizardDays([0, 1, 2, 3, 4, 5, 6])}
-                        className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-stone-100 dark:bg-slate-700 text-stone-700 dark:text-stone-300 hover:bg-stone-200 cursor-pointer"
+                        onClick={() => {
+                          setWizardDays([0, 1, 2, 3, 4, 5, 6]);
+                          playChime('tap');
+                        }}
+                        className="px-2 py-0.5 rounded bg-stone-100 hover:bg-stone-200 font-bold text-stone-600 cursor-pointer"
                       >
                         {t('Daily')}
                       </button>
                       <button
                         type="button"
-                        onClick={() => setWizardDays([1, 2, 3, 4, 5])}
-                        className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-stone-100 dark:bg-slate-700 text-stone-700 dark:text-stone-300 hover:bg-stone-200 cursor-pointer"
+                        onClick={() => {
+                          setWizardDays([1, 2, 3, 4, 5]);
+                          playChime('tap');
+                        }}
+                        className="px-2 py-0.5 rounded bg-stone-100 hover:bg-stone-200 font-bold text-stone-600 cursor-pointer"
                       >
                         {t('Mon–Fri')}
                       </button>
                       <button
                         type="button"
-                        onClick={() => setWizardDays([0, 6])}
-                        className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-stone-100 dark:bg-slate-700 text-stone-700 dark:text-stone-300 hover:bg-stone-200 cursor-pointer"
+                        onClick={() => {
+                          setWizardDays([0, 6]);
+                          playChime('tap');
+                        }}
+                        className="px-2 py-0.5 rounded bg-stone-100 hover:bg-stone-200 font-bold text-stone-600 cursor-pointer"
                       >
                         {t('Weekends')}
                       </button>
                     </div>
                   </div>
 
-                  {/* Individual Day Buttons */}
-                  <div className="flex items-center justify-between gap-1 pt-1">
+                  <div className="flex items-center gap-1.5 pt-1">
                     {[
-                      { index: 0, label: 'Sun' },
-                      { index: 1, label: 'Mon' },
-                      { index: 2, label: 'Tue' },
-                      { index: 3, label: 'Wed' },
-                      { index: 4, label: 'Thu' },
-                      { index: 5, label: 'Fri' },
-                      { index: 6, label: 'Sat' },
+                      { index: 0, label: t('Sun') },
+                      { index: 1, label: t('Mon') },
+                      { index: 2, label: t('Tue') },
+                      { index: 3, label: t('Wed') },
+                      { index: 4, label: t('Thu') },
+                      { index: 5, label: t('Fri') },
+                      { index: 6, label: t('Sat') },
                     ].map((d) => {
                       const isSelected = wizardDays.includes(d.index);
                       return (
@@ -914,8 +1014,8 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
                 {/* Final Routine Preview Summary Card */}
                 <div className="p-3.5 rounded-2xl bg-[#FFFDF7] dark:bg-slate-800 border-2 border-amber-300 dark:border-amber-700 shadow-xs flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950 flex items-center justify-center text-2xl border border-amber-300 shrink-0">
-                      {wizardEmoji}
+                    <div className="w-12 h-12 p-1.5 rounded-2xl bg-amber-100 dark:bg-amber-950 flex items-center justify-center border border-amber-300 shrink-0">
+                      <RoutineStickerIcon emoji={wizardEmoji} title={wizardTitle} className="w-9 h-9 object-contain" />
                     </div>
                     <div>
                       <h4 className="font-black text-sm sm:text-base text-stone-900 dark:text-stone-100">
@@ -1058,17 +1158,17 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
           </div>
         )}
 
-        {/* Footer Bar */}
-        <div className="p-3.5 sm:p-4 bg-[#FCF9F2] dark:bg-slate-900 border-t-2 border-[#E0D8CB] dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+        {/* MODAL FOOTER */}
+        <div className="p-3 sm:p-4 bg-stone-50 dark:bg-slate-900 border-t border-stone-200/80 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
           {viewMode === 'choice' && (
             <div className="flex items-center justify-between w-full">
-              <span className="text-xs text-stone-500 dark:text-stone-400 font-medium">
+              <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400">
                 {t('You can always add or edit routines later.')}
               </span>
               <button
                 type="button"
                 onClick={handleClose}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-stone-600 dark:text-stone-300 hover:bg-stone-200/60 cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-black text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 {t('Close')}
               </button>
@@ -1138,6 +1238,27 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
           )}
         </div>
       </div>
+
+      {/* Full Icon Library Modal for picking any icon */}
+      <IconLibraryModal
+        isOpen={showIconLibrary}
+        onClose={() => {
+          setShowIconLibrary(false);
+          setIconPickerTarget(null);
+        }}
+        initialTab="all"
+        selectedEmoji={iconPickerTarget === 'routine' ? wizardEmoji : customStepIcon}
+        onSelectIcon={(chosenIcon) => {
+          if (iconPickerTarget === 'routine') {
+            setWizardEmoji(chosenIcon);
+          } else if (iconPickerTarget === 'customStep') {
+            setCustomStepIcon(chosenIcon);
+          }
+          setShowIconLibrary(false);
+          setIconPickerTarget(null);
+          playChime('tap');
+        }}
+      />
     </div>
   );
 };

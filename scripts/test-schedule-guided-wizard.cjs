@@ -52,7 +52,10 @@ async function run() {
       if (customizeBtn) customizeBtn.click();
     }
   });
-  await sleep(1000);
+  await sleep(1500);
+
+  const bodySnippet = await page.evaluate(() => document.body.innerText);
+  console.log('Body snippet:', bodySnippet.slice(0, 300));
 
   // Check Choice Screen
   console.log('4. Verifying Choice Screen...');
@@ -164,6 +167,24 @@ async function run() {
   const shot6 = path.join(artifactDir, 'wizard_mobile_view.png');
   await page.screenshot({ path: shot6, fullPage: false });
   console.log('Screenshot 6 captured:', shot6);
+
+  // 9b. Mobile Wizard Step 1 icons view
+  await page.evaluate(() => {
+    const buttons = Array.from(document.querySelectorAll('button'));
+    const wizardBtn = buttons.find((b) => b.innerText?.includes('Build My Custom Routine'));
+    if (wizardBtn) wizardBtn.click();
+  });
+  await sleep(800);
+  const shotMobileWizard = path.join(artifactDir, 'wizard_mobile_step1_icons.png');
+  await page.screenshot({ path: shotMobileWizard, fullPage: false });
+  console.log('Mobile Wizard Step 1 captured:', shotMobileWizard);
+
+  // Go back to choice screen
+  await page.evaluate(() => {
+    const cancelBtn = Array.from(document.querySelectorAll('button')).find((b) => b.innerText?.trim() === 'Cancel');
+    if (cancelBtn) cancelBtn.click();
+  });
+  await sleep(800);
 
   // 10. Click "Pick From Starter Routines" to verify starters screen
   console.log('10. Clicking "Pick From Starter Routines"...');
