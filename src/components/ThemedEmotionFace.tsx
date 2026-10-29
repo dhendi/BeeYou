@@ -1,17 +1,18 @@
 /**
  * ThemedEmotionFace — Authentic Themed Mascot Feelings System
  *
- * Replaces the old 16-bit pixel feelings with authentic, sensory-friendly
+ * Replaces generic/Unicode emojis with authentic, sensory-friendly
  * hand-drawn watercolor mascot stickers from `public/assets/stickers/`.
  *
- * Seamlessly adapts across all 9 themes:
- * - Wise Turtle Sanctuary -> Shelly the Turtle feelings (happy, calm, excited, sleepy, unsure)
+ * Seamlessly adapts across all themes:
+ * - Wise Turtle Sanctuary -> Shelly the Turtle feelings
  * - Dino Kingdom -> Rex the T-Rex feelings
  * - Ribbit Pond -> Hoppy the Frog feelings
  * - Steam Express -> Conductor Leo Locomotive feelings
  * - Cosmic Explorer -> Orion the Astro-Pup feelings
  * - Ocean Splash -> Baby Shark / Dolphin feelings
  * - Turbo Speedway -> Turbo Racer feelings
+ * - Fairytale Kingdom -> Magic Dragon / Castle feelings
  * - Tactile Silicone & Oat Milk (Default) -> Classic round face feelings
  */
 
@@ -29,7 +30,8 @@ export type EmotionId =
   | 'frustrated'
   | 'overwhelmed'
   | 'scared'
-  | 'confused';
+  | 'confused'
+  | 'surprised';
 
 export interface ThemedEmotionFaceProps {
   emotionId: EmotionId | string;
@@ -43,138 +45,53 @@ export interface ThemedEmotionFaceProps {
 }
 
 /**
- * Returns the exact themed watercolor mascot sticker path for a given emotion and theme category.
+ * Returns the exact themed watercolor mascot sticker path for a given emotion and theme category or theme object.
  */
-export function getThemedEmotionStickerSrc(emotionId: string, themeCategory?: string): string {
+export function getThemedEmotionStickerSrc(emotionId: string, themeCategoryOrTheme?: string | AppTheme | null): string {
   const normId = (emotionId || 'happy').toLowerCase().trim();
-  const cat = themeCategory || 'classic';
-
-  // Map high-level / extended emotions to core mood keys:
-  // - happy, joy, content, grateful -> happy
-  // - calm, peaceful, focused, reflective -> calm
-  // - excited, inspired, energized -> excited
-  // - tired, sleepy, exhausted -> sleepy
-  // - worried, unsure, confused, scared, overwhelmed, angry, frustrated -> unsure (gentle downcast)
-  let moodKey: 'happy' | 'calm' | 'excited' | 'sleepy' | 'unsure' | 'sad' = 'happy';
-  if (normId === 'happy' || normId === 'joy' || normId === 'content' || normId === 'grateful' || normId === 'confident') {
-    moodKey = 'happy';
-  } else if (normId === 'calm' || normId === 'peaceful' || normId === 'focused' || normId === 'reflective') {
-    moodKey = 'calm';
-  } else if (normId === 'excited' || normId === 'inspired' || normId === 'energized') {
-    moodKey = 'excited';
-  } else if (normId === 'tired' || normId === 'sleepy' || normId === 'exhausted') {
-    moodKey = 'sleepy';
-  } else if (normId === 'sad') {
-    moodKey = 'sad';
-  } else {
-    // worried, unsure, confused, scared, overwhelmed, angry, frustrated, sensitive
-    moodKey = 'unsure';
+  
+  let category = '';
+  if (typeof themeCategoryOrTheme === 'string') {
+    category = themeCategoryOrTheme.toLowerCase();
+  } else if (themeCategoryOrTheme && typeof themeCategoryOrTheme === 'object') {
+    category = (themeCategoryOrTheme.category || themeCategoryOrTheme.id || '').toLowerCase();
   }
 
-  // Theme-specific sticker files
-  switch (cat) {
-    case 'turtle':
-      switch (moodKey) {
-        case 'happy': return '/assets/stickers/turtle_mood_happy.webp';
-        case 'calm': return '/assets/stickers/turtle_mood_calm.webp';
-        case 'excited': return '/assets/stickers/turtle_mood_excited.webp';
-        case 'sleepy': return '/assets/stickers/turtle_mood_sleepy.webp';
-        case 'unsure': return '/assets/stickers/turtle_mood_unsure.webp';
-        case 'sad': return '/assets/stickers/turtle_mood_sad.webp';
-      }
-      break;
+  let prefix = '';
+  if (category.includes('turtle')) prefix = 'turtle';
+  else if (category.includes('dino')) prefix = 'dino';
+  else if (category.includes('frog')) prefix = 'frog';
+  else if (category.includes('train')) prefix = 'train';
+  else if (category.includes('space') || category.includes('cosmic')) prefix = 'space';
+  else if (category.includes('ocean')) prefix = 'ocean';
+  else if (category.includes('racing') || category.includes('speedway')) prefix = 'racing';
+  else if (category.includes('fantasy') || category.includes('fairytale')) prefix = 'fairytale';
 
-    case 'dinosaur':
-      switch (moodKey) {
-        case 'happy': return '/assets/stickers/dino_mood_happy.webp';
-        case 'calm': return '/assets/stickers/dino_mood_calm.webp';
-        case 'excited': return '/assets/stickers/dino_mood_excited.webp';
-        case 'sleepy': return '/assets/stickers/dino_mood_sleepy.webp';
-        case 'unsure': return '/assets/stickers/dino_mood_unsure.webp';
-        case 'sad': return '/assets/stickers/dino_mood_sad.webp';
-      }
-      break;
-
-    case 'frog':
-      switch (moodKey) {
-        case 'happy': return '/assets/stickers/frog_mood_happy.webp';
-        case 'calm': return '/assets/stickers/frog_mood_calm.webp';
-        case 'excited': return '/assets/stickers/frog_mood_excited.webp';
-        case 'sleepy': return '/assets/stickers/frog_mood_tired.webp';
-        case 'unsure': return '/assets/stickers/frog_mood_worried.webp';
-        case 'sad': return '/assets/stickers/frog_mood_sad.webp';
-      }
-      break;
-
-    case 'train':
-      switch (moodKey) {
-        case 'happy': return '/assets/stickers/train_mood_happy.webp';
-        case 'calm': return '/assets/stickers/train_mood_calm.webp';
-        case 'excited': return '/assets/stickers/train_mood_excited.webp';
-        case 'sleepy': return '/assets/stickers/train_mood_sleepy.webp';
-        case 'unsure': return '/assets/stickers/train_mood_unsure.webp';
-        case 'sad': return '/assets/stickers/train_mood_sad.webp';
-      }
-      break;
-
-    case 'space':
-      switch (moodKey) {
-        case 'happy': return '/assets/stickers/space_mood_happy.webp';
-        case 'calm': return '/assets/stickers/space_mood_calm.webp';
-        case 'excited': return '/assets/stickers/space_mood_excited.webp';
-        case 'sleepy': return '/assets/stickers/space_mood_sleepy.webp';
-        case 'unsure': return '/assets/stickers/space_mood_unsure.webp';
-        case 'sad': return '/assets/stickers/space_mood_sad.webp';
-      }
-      break;
-
-    case 'ocean':
-      switch (moodKey) {
-        case 'happy': return '/assets/stickers/ocean_happy_baby_shark.webp';
-        case 'calm': return '/assets/stickers/ocean_calm_floating_shark.webp';
-        case 'excited': return '/assets/stickers/ocean_excited_leaping_shark.webp';
-        case 'sleepy': return '/assets/stickers/ocean_sleepy_resting_shark.webp';
-        case 'unsure': return '/assets/stickers/ocean_unsure_wondering_shark.webp';
-        case 'sad': return '/assets/stickers/ocean_mood_sad.webp';
-      }
-      break;
-
-    case 'racing':
-      switch (moodKey) {
-        case 'happy': return '/assets/stickers/racing_mood_happy.webp';
-        case 'calm': return '/assets/stickers/racing_mood_calm.webp';
-        case 'excited': return '/assets/stickers/racing_mood_excited.webp';
-        case 'sleepy': return '/assets/stickers/racing_mood_sleepy.webp';
-        case 'unsure': return '/assets/stickers/racing_mood_unsure.webp';
-        case 'sad': return '/assets/stickers/racing_mood_sad.webp';
-      }
-      break;
-
-    case 'fantasy':
-      switch (moodKey) {
-        case 'happy': return '/assets/stickers/fairytale_mood_happy.webp';
-        case 'calm': return '/assets/stickers/fairytale_mood_calm.webp';
-        case 'excited': return '/assets/stickers/fairytale_mood_excited.webp';
-        case 'sleepy': return '/assets/stickers/fairytale_mood_sleepy.webp';
-        case 'unsure': return '/assets/stickers/fairytale_mood_unsure.webp';
-        case 'sad': return '/assets/stickers/fairytale_mood_sad.webp';
-      }
-      break;
-
-    case 'classic':
-    default:
-      switch (moodKey) {
-        case 'happy': return '/assets/stickers/mood_happy.webp';
-        case 'calm': return '/assets/stickers/mood_calm.webp';
-        case 'excited': return '/assets/stickers/mood_excited.webp';
-        case 'sleepy': return '/assets/stickers/mood_tired.webp';
-        case 'unsure': return '/assets/stickers/mood_worried.webp';
-        case 'sad': return '/assets/stickers/mood_sad.webp';
-      }
-      break;
+  // Default / classic oat milk fallback
+  if (!prefix) {
+    if (normId === 'calm' || normId === 'peaceful' || normId === 'relaxed') return '/assets/stickers/mood_calm.webp';
+    if (normId === 'happy' || normId === 'joy' || normId === 'content' || normId === 'grateful' || normId === 'confident') return '/assets/stickers/mood_happy.webp';
+    if (normId === 'excited' || normId === 'inspired' || normId === 'energized') return '/assets/stickers/mood_excited.webp';
+    if (normId === 'worried' || normId === 'scared' || normId === 'anxious') return '/assets/stickers/mood_worried.webp';
+    if (normId === 'frustrated' || normId === 'mad' || normId === 'angry') return '/assets/stickers/scale_level_4.webp';
+    if (normId === 'overwhelmed') return '/assets/stickers/scale_level_5.webp';
+    if (normId === 'tired' || normId === 'sleepy' || normId === 'exhausted') return '/assets/stickers/mood_tired.webp';
+    if (normId === 'sad') return '/assets/stickers/mood_sad.webp';
+    if (normId === 'surprised' || normId === 'unsure' || normId === 'confused') return '/assets/stickers/mood_unsure.webp';
+    return '/assets/stickers/mood_happy.webp';
   }
 
-  return '/assets/stickers/mood_happy.webp';
+  // Themed mascot stickers
+  if (normId === 'calm' || normId === 'peaceful' || normId === 'relaxed') return `/assets/stickers/${prefix}_mood_calm.webp`;
+  if (normId === 'happy' || normId === 'joy' || normId === 'content' || normId === 'grateful' || normId === 'confident') return `/assets/stickers/${prefix}_mood_happy.webp`;
+  if (normId === 'excited' || normId === 'inspired' || normId === 'energized') return `/assets/stickers/${prefix}_mood_excited.webp`;
+  if (normId === 'worried' || normId === 'scared' || normId === 'anxious') return `/assets/stickers/${prefix}_mood_worried.webp`;
+  if (normId === 'frustrated' || normId === 'mad' || normId === 'angry') return `/assets/stickers/${prefix}_scale_level_4.webp`;
+  if (normId === 'overwhelmed') return `/assets/stickers/${prefix}_scale_level_5.webp`;
+  if (normId === 'tired' || normId === 'sleepy' || normId === 'exhausted') return `/assets/stickers/${prefix}_mood_sleepy.webp`;
+  if (normId === 'sad') return `/assets/stickers/${prefix}_mood_sad.webp`;
+  if (normId === 'surprised' || normId === 'unsure' || normId === 'confused') return `/assets/stickers/${prefix}_mood_unsure.webp`;
+  return `/assets/stickers/${prefix}_mood_happy.webp`;
 }
 
 export const ThemedEmotionFace: React.FC<ThemedEmotionFaceProps> = ({
@@ -182,8 +99,7 @@ export const ThemedEmotionFace: React.FC<ThemedEmotionFaceProps> = ({
   theme,
   className = 'w-16 h-16',
 }) => {
-  const category = theme?.category || 'classic';
-  const stickerSrc = getThemedEmotionStickerSrc(emotionId, category);
+  const stickerSrc = getThemedEmotionStickerSrc(emotionId, theme);
   const label = emotionId.charAt(0).toUpperCase() + emotionId.slice(1);
   const [hasError, setHasError] = useState(false);
 
@@ -194,7 +110,7 @@ export const ThemedEmotionFace: React.FC<ThemedEmotionFaceProps> = ({
     >
       {!hasError ? (
         <img
-          key={`${category}-${emotionId}`}
+          key={`${theme?.id || 'classic'}-${emotionId}`}
           src={stickerSrc}
           alt={label}
           onError={() => setHasError(true)}

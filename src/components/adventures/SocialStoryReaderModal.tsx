@@ -22,6 +22,7 @@ import { SocialStory } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { RoutineStickerIcon } from '../icons/JournalStickers';
 import { getThemeTrophySticker } from '../icons/JournalStickers';
+import { ThemedEmotionFace } from '../ThemedEmotionFace';
 import { t } from '../../services/translator';
 import { playChime } from '../../utils/audio';
 
@@ -36,7 +37,6 @@ type TextSize = 'normal' | 'large' | 'huge';
 
 interface EmotionOption {
   key: string;
-  emoji: string;
   label: string;
   supportiveMessage: string;
   badgeBg: string;
@@ -47,7 +47,6 @@ interface EmotionOption {
 const EMOTION_OPTIONS: EmotionOption[] = [
   {
     key: 'calm',
-    emoji: '😌',
     label: 'Calm & Safe',
     supportiveMessage: 'It feels wonderful to be calm. Taking time to notice calm feelings helps our body and mind rest peacefully.',
     badgeBg: 'bg-emerald-50',
@@ -56,7 +55,6 @@ const EMOTION_OPTIONS: EmotionOption[] = [
   },
   {
     key: 'happy',
-    emoji: '😊',
     label: 'Happy & Excited',
     supportiveMessage: 'Yay! Feeling happy and excited is great! Smile, notice where that joyful energy is in your body, and enjoy this moment.',
     badgeBg: 'bg-amber-50',
@@ -65,7 +63,6 @@ const EMOTION_OPTIONS: EmotionOption[] = [
   },
   {
     key: 'surprised',
-    emoji: '😮',
     label: 'Surprised / Wondering',
     supportiveMessage: 'Big changes or new situations can feel very surprising! Taking a slow deep breath helps our brain feel steady.',
     badgeBg: 'bg-blue-50',
@@ -74,7 +71,6 @@ const EMOTION_OPTIONS: EmotionOption[] = [
   },
   {
     key: 'worried',
-    emoji: '😟',
     label: 'Worried / Overwhelmed',
     supportiveMessage: 'It is completely normal to feel worried or overwhelmed. You are safe, and your helpers are always here with you.',
     badgeBg: 'bg-indigo-50',
@@ -83,7 +79,6 @@ const EMOTION_OPTIONS: EmotionOption[] = [
   },
   {
     key: 'frustrated',
-    emoji: '😤',
     label: 'Mad / Frustrated',
     supportiveMessage: 'All feelings are okay! Feeling upset or mad happens to everyone. Taking slow belly breaths and asking for a quiet break is always a great choice.',
     badgeBg: 'bg-rose-50',
@@ -551,7 +546,7 @@ export const SocialStoryReaderModal: React.FC<SocialStoryReaderModalProps> = ({
                 setShowEmotionPicker((prev) => !prev);
                 playChime('tap');
               }}
-              className={`flex items-center gap-1.5 px-4 py-2.5 rounded-2xl font-bold text-xs sm:text-sm border transition-all cursor-pointer ${
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs sm:text-sm border transition-all cursor-pointer ${
                 showEmotionPicker || currentEmotion
                   ? `${themePalette?.badgeBg || 'bg-amber-100'} ${
                       themePalette?.primaryBorder || 'border-amber-300'
@@ -559,12 +554,21 @@ export const SocialStoryReaderModal: React.FC<SocialStoryReaderModalProps> = ({
                   : 'bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-700'
               }`}
             >
-              <Smile className="w-4 h-4" />
-              <span>
-                {currentEmotion
-                  ? `${currentEmotion.emoji} ${t(currentEmotion.label)}`
-                  : t('How Would I Feel?')}
-              </span>
+              {currentEmotion ? (
+                <>
+                  <ThemedEmotionFace
+                    emotionId={currentEmotion.key}
+                    theme={activeTheme}
+                    className="w-5 h-5 object-contain"
+                  />
+                  <span>{t(currentEmotion.label)}</span>
+                </>
+              ) : (
+                <>
+                  <Smile className="w-4 h-4" />
+                  <span>{t('How Would I Feel?')}</span>
+                </>
+              )}
             </button>
           </div>
 
@@ -592,7 +596,7 @@ export const SocialStoryReaderModal: React.FC<SocialStoryReaderModalProps> = ({
                 )}
               </div>
 
-              {/* 5 Friendly Emotion Buttons */}
+              {/* 5 Friendly Theme-Specific Emotion Buttons */}
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-3">
                 {EMOTION_OPTIONS.map((opt) => {
                   const isSelected = currentReflectionKey === opt.key;
@@ -600,13 +604,17 @@ export const SocialStoryReaderModal: React.FC<SocialStoryReaderModalProps> = ({
                     <button
                       key={opt.key}
                       onClick={() => handleSelectEmotion(opt.key)}
-                      className={`py-2 px-2 rounded-xl border-2 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer active:scale-95 ${
+                      className={`py-2 px-1.5 rounded-xl border-2 flex flex-col items-center justify-center gap-1.5 text-center transition-all cursor-pointer active:scale-95 group ${
                         isSelected
                           ? `${opt.badgeBg} ${opt.border} ${opt.textColor} font-black shadow-xs ring-2 ring-amber-400/50`
                           : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
                       }`}
                     >
-                      <span className="text-2xl">{opt.emoji}</span>
+                      <ThemedEmotionFace
+                        emotionId={opt.key}
+                        theme={activeTheme}
+                        className="w-12 h-12 object-contain drop-shadow-2xs transition-transform group-hover:scale-105"
+                      />
                       <span className="text-[11px] leading-tight font-bold">{t(opt.label)}</span>
                     </button>
                   );
@@ -616,9 +624,13 @@ export const SocialStoryReaderModal: React.FC<SocialStoryReaderModalProps> = ({
               {/* Neuro-Affirming Supportive Reassurance Card */}
               {currentEmotion && (
                 <div
-                  className={`p-3 rounded-xl border ${currentEmotion.badgeBg} ${currentEmotion.border} flex items-start gap-2.5`}
+                  className={`p-3.5 rounded-xl border ${currentEmotion.badgeBg} ${currentEmotion.border} flex items-start gap-3`}
                 >
-                  <span className="text-2xl shrink-0">{currentEmotion.emoji}</span>
+                  <ThemedEmotionFace
+                    emotionId={currentEmotion.key}
+                    theme={activeTheme}
+                    className="w-12 h-12 object-contain shrink-0 drop-shadow-xs"
+                  />
                   <div className="flex-1">
                     <p className={`text-xs font-bold ${currentEmotion.textColor} leading-relaxed`}>
                       {t(currentEmotion.supportiveMessage)}
