@@ -1085,6 +1085,20 @@ export const GroundingSmellNoseSticker = renderStickerPng('/assets/stickers/grou
 export const CookingPotSticker = renderStickerPng('/assets/stickers/cooking_pot.webp', 'Cooking Pan');
 export const CaregiverResponseOkaySticker = renderStickerPng('/assets/stickers/caregiver_response_okay.webp', 'Caregiver Okay Thumbs Up');
 
+// Daily Habits & Sensory Calming Toolkit Stickers
+export const CoatOnHookSticker = renderStickerPng('/assets/stickers/coat_on_hook.webp', 'Hang Up Coat or Jacket');
+export const ShoeRackTidySticker = renderStickerPng('/assets/stickers/shoe_rack_tidy.webp', 'Put Shoes Away');
+export const UnpackBackpackSticker = renderStickerPng('/assets/stickers/unpack_backpack.webp', 'Unpack Backpack & Lunchbox');
+export const WeightedBlanketSticker = renderStickerPng('/assets/stickers/weighted_blanket.webp', 'Weighted Blanket & Deep Pressure');
+export const SensorySqueezeBallSticker = renderStickerPng('/assets/stickers/sensory_squeeze_ball.webp', 'Sensory Squeeze Stress Ball');
+export const CalmingSensoryTentSticker = renderThemedStickerPng(
+  '/assets/stickers/calming_sensory_tent.webp',
+  '/assets/stickers/turtle_canopy_reed_tent.webp',
+  'Calming Sensory Pod Tent'
+);
+export const SensoryChewNecklaceSticker = renderStickerPng('/assets/stickers/sensory_chew_necklace.webp', 'Sensory Chew Necklace Pendant');
+export const GroundingFiveSensesSticker = renderStickerPng('/assets/stickers/grounding_five_senses.webp', '5-4-3-2-1 Sensory Grounding Hand');
+
 export const TURTLE_STICKER_SWAPS: Record<string, string> = {
   '/assets/stickers/eating_spoon.webp': '/assets/stickers/turtle_bamboo_cutlery.webp',
   '/assets/stickers/calming_herbal_tea.webp': '/assets/stickers/turtle_herbal_tea_mug.webp',
@@ -3087,6 +3101,22 @@ export const RoutineStickerIcon: React.FC<{
   if (normEmoji === '🪴' || normTitle.includes('plant') || normTitle.includes('sprout')) return <PottedPlantSticker className={className} size={size} />;
   // 🧺 Laundry Hamper / Tidy Clothes
   if (normEmoji === '🧺' || normTitle.includes('hamper') || normTitle.includes('laundry')) return <LaundryHamperSticker className={className} size={size} />;
+  // 🧥 Hang up coat / jacket
+  if (normEmoji === '🧥' || normTitle.includes('coat') || normTitle.includes('jacket') || normTitle.includes('hang up')) return <CoatOnHookSticker className={className} size={size} />;
+  // 👟 Put shoes away / shoe rack
+  if (normTitle.includes('shoes away') || normTitle.includes('shoe rack') || normTitle.includes('put away shoe')) return <ShoeRackTidySticker className={className} size={size} />;
+  // 🎒 Unpack backpack / lunchbox
+  if (normTitle.includes('unpack backpack') || normTitle.includes('unpack cubby') || normTitle.includes('unpack bag') || normTitle.includes('lunchbox')) return <UnpackBackpackSticker className={className} size={size} />;
+  // 🛌 Weighted blanket / deep pressure / lap pad
+  if (normEmoji === '🛌' || normTitle.includes('weighted') || normTitle.includes('deep pressure') || normTitle.includes('lap pad')) return <WeightedBlanketSticker className={className} size={size} />;
+  // 🟡 Sensory squeeze ball / squishy stress ball
+  if (normTitle.includes('squeeze') || normTitle.includes('squishy') || normTitle.includes('stress ball')) return <SensorySqueezeBallSticker className={className} size={size} />;
+  // ⛺ Calming sensory tent / indoor quiet nook / cozy pod
+  if (normTitle.includes('sensory tent') || normTitle.includes('calm tent') || normTitle.includes('quiet nook') || normTitle.includes('cozy pod')) return <CalmingSensoryTentSticker className={className} size={size} />;
+  // 📿 Sensory chew necklace / chewelry / pendant
+  if (normTitle.includes('chew') || normTitle.includes('chewelry') || normTitle.includes('pendant')) return <SensoryChewNecklaceSticker className={className} size={size} />;
+  // 🖐️ 5-4-3-2-1 Sensory Grounding Hand
+  if (normTitle.includes('5-4-3-2-1') || normTitle.includes('five senses') || (normTitle.includes('grounding') && !normTitle.includes('stone') && !normTitle.includes('ear') && !normTitle.includes('nose') && !normTitle.includes('hand'))) return <GroundingFiveSensesSticker className={className} size={size} />;
   // 🍫 Chocolate Bar / Comfort Craving
   if (normEmoji === '🍫' || normTitle.includes('chocolate')) return <ChocolateBarSticker className={className} size={size} />;
   // 🎈 Red Balloon / Bloating
