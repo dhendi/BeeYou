@@ -187,6 +187,8 @@ export interface AppContextType {
   updateAdventure: (adventure: LifeAdventure) => void;
   deleteAdventure: (id: string) => void;
   completeAdventure: (id: string) => void;
+  toggleAdventureStep: (adventureId: string, stepOrder: number) => void;
+  resetAdventureSteps: (adventureId: string) => void;
 
   // Skills
   skills: LifeSkill[];

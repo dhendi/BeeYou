@@ -208,6 +208,7 @@ export interface AdventureStep {
   description?: string;
   emoji: string;
   sensoryTip?: string;
+  completed?: boolean;
 }
 
 export interface LifeAdventure {

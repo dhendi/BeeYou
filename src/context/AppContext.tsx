@@ -849,6 +849,8 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     updateAdventure: gamification.updateAdventure,
     deleteAdventure: gamification.deleteAdventure,
     completeAdventure: gamification.completeAdventure,
+    toggleAdventureStep: gamification.toggleAdventureStep,
+    resetAdventureSteps: gamification.resetAdventureSteps,
 
     // Skills
     skills: gamification.skills,

@@ -6,6 +6,7 @@ import {
   BookOpen, 
   ArrowLeft, 
   CheckCircle2, 
+  Circle,
   Volume2, 
   Ear, 
   Wind,
@@ -20,7 +21,11 @@ import {
   Headphones,
   MessageCircle,
   Star,
-  Trophy
+  Trophy,
+  RotateCcw,
+  ListChecks,
+  Maximize2,
+  Check
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { RoutineStickerIcon, getAdventureTabSticker, getStoryTabSticker } from './icons/JournalStickers';
@@ -61,6 +66,8 @@ export const AdventuresView: React.FC = () => {
     speak,
     announce,
     completeAdventure,
+    toggleAdventureStep,
+    resetAdventureSteps,
     deleteAdventure,
     deleteSocialStory,
     setChildView,
@@ -73,6 +80,18 @@ export const AdventuresView: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'adventures' | 'stories'>('adventures');
   const [adventureSubTab, setAdventureSubTab] = useState<'steps' | 'sensory' | 'say' | 'practice'>('steps');
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  const [pacerMode, setPacerMode] = useState<'focus' | 'checklist'>('focus');
+  const [showCelebration, setShowCelebration] = useState(false);
+  const [spokenPhraseToast, setSpokenPhraseToast] = useState<string | null>(null);
+
+  const handleSayPhrase = (phrase: string) => {
+    speak(t(phrase));
+    setSpokenPhraseToast(t(phrase));
+    playChime('tap');
+    setTimeout(() => {
+      setSpokenPhraseToast((prev) => (prev === t(phrase) ? null : prev));
+    }, 3000);
+  };
 
   // Social story page state
   const [currentPageIndex, setCurrentPageIndex] = useState(0);
@@ -216,6 +235,10 @@ export const AdventuresView: React.FC = () => {
   if (selectedAdventure) {
     const step = selectedAdventure.steps[currentStepIndex] || selectedAdventure.steps[0];
     const isLastStep = currentStepIndex === selectedAdventure.steps.length - 1;
+    const completedCount = selectedAdventure.steps.filter((s) => s.completed).length;
+    const totalCount = selectedAdventure.steps.length;
+    const progressPercent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+    const allStepsCompleted = totalCount > 0 && completedCount === totalCount;
 
     return (
       <div className="flex flex-col flex-1 pb-24 max-w-4xl mx-auto w-full px-3 sm:px-4 py-2 space-y-4">
@@ -284,7 +307,7 @@ export const AdventuresView: React.FC = () => {
             }`}
           >
             <Footprints className="w-3.5 h-3.5 shrink-0" />
-            <span>{t('Walkthrough')} ({selectedAdventure.steps.length})</span>
+            <span>{t('Step Pacer')} ({completedCount}/{selectedAdventure.steps.length})</span>
           </button>
           <button
             onClick={() => setAdventureSubTab('sensory')}
@@ -321,84 +344,428 @@ export const AdventuresView: React.FC = () => {
           </button>
         </div>
 
-        {/* SUB-TAB 1: INTERACTIVE STEP WALKTHROUGH */}
+        {/* SUB-TAB 1: LIVE INTERACTIVE STEP PACER */}
         {adventureSubTab === 'steps' && (
-          <div className="bg-white rounded-3xl border-2 border-slate-200 p-5 sm:p-7 shadow-sm flex flex-col items-center text-center">
-            <div className={`text-xs font-black uppercase tracking-wider ${activeTheme?.palette?.textAccent || 'text-amber-900'} ${activeTheme?.palette?.primaryLight || 'bg-amber-100'} border ${activeTheme?.palette?.primaryBorder || 'border-amber-300/80'} px-3 py-1 rounded-full mb-4`}>
-              {t('Step')} {currentStepIndex + 1} {t('of')} {selectedAdventure.steps.length}
+          <div className="space-y-4">
+            {/* Pacer Mode Switcher & Reset Bar */}
+            <div className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-2xl p-1.5">
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setPacerMode('focus')}
+                  className={`px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
+                    pacerMode === 'focus'
+                      ? `${activeTheme?.palette?.primaryBg || 'bg-amber-500'} text-white shadow-xs`
+                      : 'text-slate-600 hover:bg-slate-200/60'
+                  }`}
+                >
+                  <Footprints className="w-3.5 h-3.5" />
+                  <span>{t('Focus Pacer')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPacerMode('checklist')}
+                  className={`px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
+                    pacerMode === 'checklist'
+                      ? `${activeTheme?.palette?.primaryBg || 'bg-amber-500'} text-white shadow-xs`
+                      : 'text-slate-600 hover:bg-slate-200/60'
+                  }`}
+                >
+                  <ListChecks className="w-3.5 h-3.5" />
+                  <span>{t('Checklist View')}</span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  resetAdventureSteps(selectedAdventure.id);
+                  setCurrentStepIndex(0);
+                }}
+                title={t('Reset all steps for this adventure')}
+                className="px-2.5 py-1.5 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 font-bold text-xs flex items-center gap-1 cursor-pointer transition-all"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{t('Reset Steps')}</span>
+              </button>
             </div>
 
-            <div className={`w-28 h-28 rounded-3xl ${activeTheme?.palette?.primaryLight || 'bg-amber-50'} border-2 ${activeTheme?.palette?.primaryBorder || 'border-amber-200/80'} flex items-center justify-center p-3 mb-4 shadow-inner`}>
-              <RoutineStickerIcon emoji={step.emoji} className="w-20 h-20 object-contain" />
+            {/* Live Progress Bar with Quick-Jump Dots */}
+            <div className="bg-white rounded-2xl border border-slate-200 p-3 shadow-2xs">
+              <div className="flex items-center justify-between text-xs font-bold text-slate-600 mb-1.5">
+                <div className="flex items-center gap-1.5">
+                  <span className={`${activeTheme?.palette?.textAccent || 'text-amber-900'} font-black`}>
+                    {completedCount} / {totalCount} {t('steps completed')}
+                  </span>
+                  {allStepsCompleted && (
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">
+                      {t('All Done!')}
+                    </span>
+                  )}
+                </div>
+                <span className="text-slate-500 font-black">{progressPercent}%</span>
+              </div>
+
+              {/* Progress Track */}
+              <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden border border-slate-200/60 mb-2.5">
+                <div
+                  className={`h-full transition-all duration-300 rounded-full ${
+                    allStepsCompleted ? 'bg-emerald-500' : (activeTheme?.palette?.primaryBg || 'bg-amber-500')
+                  }`}
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
+
+              {/* Quick Jump Step Dots */}
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-0.5 scrollbar-none">
+                {selectedAdventure.steps.map((s, idx) => {
+                  const isCurrent = idx === currentStepIndex && pacerMode === 'focus';
+                  const isDone = !!s.completed;
+                  return (
+                    <button
+                      key={s.order}
+                      type="button"
+                      onClick={() => {
+                        setCurrentStepIndex(idx);
+                        setPacerMode('focus');
+                        playChime('tap');
+                      }}
+                      className={`flex items-center justify-center min-w-[28px] h-7 px-1.5 rounded-lg text-xs font-black transition-all cursor-pointer shrink-0 ${
+                        isCurrent
+                          ? `${activeTheme?.palette?.primaryBg || 'bg-amber-500'} text-white ring-2 ring-amber-400 ring-offset-1 shadow-xs`
+                          : isDone
+                          ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                      title={`${t('Step')} ${idx + 1}: ${t(s.title)}`}
+                    >
+                      {isDone ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : idx + 1}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <h3 className="text-lg sm:text-xl font-black text-slate-800 mb-2">
-              {t(step.title)}
-            </h3>
-
-            {step.description && (
-              <p className="text-sm sm:text-base text-slate-600 font-medium max-w-md leading-relaxed mb-4">
-                {t(step.description)}
-              </p>
-            )}
-
-            {step.sensoryTip && (
-              <div className={`${activeTheme?.palette?.primaryLight || 'bg-amber-50'} border ${activeTheme?.palette?.primaryBorder || 'border-amber-200'} rounded-xl px-3 py-2 text-xs font-semibold ${activeTheme?.palette?.textAccent || 'text-amber-900'} max-w-sm mb-6 flex items-center gap-2 text-left`}>
-                <Ear className={`w-4 h-4 ${activeTheme?.palette?.textAccent || 'text-amber-600'} shrink-0`} />
-                <span>{t(step.sensoryTip)}</span>
+            {/* Spoken Phrase Toast Notification */}
+            {spokenPhraseToast && (
+              <div className="w-full max-w-md mx-auto px-4 py-2 rounded-2xl bg-amber-500 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md animate-in fade-in slide-in-from-top-2">
+                <Volume2 className="w-4 h-4 shrink-0" />
+                <span>{t('Spoke')}: "{spokenPhraseToast}"</span>
               </div>
             )}
 
-            <button
-              onClick={() => speak(`${t(step.title)}.${step.description ? ` ${t(step.description)}` : ''}`)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs active:scale-95 transition-all mb-6 cursor-pointer"
-            >
-              <Volume2 className="w-4 h-4" />
-              <span>{t('Hear Step')}</span>
-            </button>
+            {/* PACER MODE A: FOCUS CARD */}
+            {pacerMode === 'focus' ? (
+              <div className={`bg-white rounded-3xl border-3 ${step.completed ? 'border-emerald-300 shadow-emerald-50' : (activeTheme?.palette?.primaryBorder || 'border-amber-300/80')} p-5 sm:p-7 shadow-md flex flex-col items-center text-center transition-all`}>
+                {/* Step Header Badge & Checkbox Pill */}
+                <div className="flex items-center justify-between w-full mb-3">
+                  <span className={`text-xs font-black uppercase tracking-wider ${activeTheme?.palette?.textAccent || 'text-amber-900'} ${activeTheme?.palette?.primaryLight || 'bg-amber-100'} border ${activeTheme?.palette?.primaryBorder || 'border-amber-300/80'} px-3 py-1 rounded-full`}>
+                    {t('Step')} {currentStepIndex + 1} {t('of')} {totalCount}
+                  </span>
 
-            {/* Stepper Buttons */}
-            <div className="flex items-center justify-between w-full max-w-md gap-3">
-              <button
-                onClick={() => {
-                  if (currentStepIndex > 0) {
-                    setCurrentStepIndex((p) => p - 1);
-                    playChime('tap');
-                  }
-                }}
-                disabled={currentStepIndex === 0}
-                className={`flex-1 py-2.5 rounded-2xl font-bold text-xs sm:text-sm transition-all cursor-pointer ${
-                  currentStepIndex === 0
-                    ? 'bg-slate-100 text-slate-300 cursor-not-allowed'
-                    : 'bg-slate-200 hover:bg-slate-300 text-slate-800 active:scale-95'
-                }`}
-              >
-                {t('Previous Step')}
-              </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleAdventureStep(selectedAdventure.id, step.order)}
+                    className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black transition-all cursor-pointer ${
+                      step.completed
+                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200'
+                        : 'bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200'
+                    }`}
+                  >
+                    {step.completed ? (
+                      <>
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 fill-emerald-100" />
+                        <span>{t('Completed')}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Circle className="w-4 h-4 text-slate-400" />
+                        <span>{t('Tap to Check Off')}</span>
+                      </>
+                    )}
+                  </button>
+                </div>
 
-              <button
-                onClick={() => {
-                  if (!isLastStep) {
-                    setCurrentStepIndex((p) => p + 1);
-                    playChime('tap');
-                  } else {
-                    completeAdventure(selectedAdventure.id);
-                  }
-                }}
-                className={`flex-1 py-2.5 rounded-2xl font-black text-xs sm:text-sm ${activeTheme?.palette?.primaryBg || 'bg-amber-500'} hover:opacity-90 text-white shadow-md active:scale-95 transition-all cursor-pointer`}
-              >
-                <span className="flex items-center justify-center gap-1.5">
-                  {isLastStep ? (
-                    <>
-                      <span>{t('Complete Adventure!')}</span>
-                      <Star className="w-4 h-4 fill-amber-300 text-amber-300 shrink-0 inline-block" />
-                    </>
+                {/* Big Routine Sticker */}
+                <div className={`w-28 h-28 sm:w-36 sm:h-36 rounded-3xl ${activeTheme?.palette?.primaryLight || 'bg-amber-50'} border-2 ${activeTheme?.palette?.primaryBorder || 'border-amber-200/80'} flex items-center justify-center p-3 mb-4 shadow-inner`}>
+                  <RoutineStickerIcon emoji={step.emoji} className="w-20 h-20 sm:w-28 sm:h-28 object-contain" />
+                </div>
+
+                {/* Title & Description */}
+                <h3 className="text-xl sm:text-2xl font-black text-slate-800 mb-2">
+                  {t(step.title)}
+                </h3>
+
+                {step.description && (
+                  <p className="text-sm sm:text-base text-slate-600 font-medium max-w-lg leading-relaxed mb-4">
+                    {t(step.description)}
+                  </p>
+                )}
+
+                {/* Sensory Tip Alert Card */}
+                {step.sensoryTip && (
+                  <div className={`${activeTheme?.palette?.primaryLight || 'bg-amber-50'} border ${activeTheme?.palette?.primaryBorder || 'border-amber-200'} rounded-2xl p-3 text-xs sm:text-sm font-semibold ${activeTheme?.palette?.textAccent || 'text-amber-900'} max-w-lg mb-5 flex items-start sm:items-center gap-2.5 text-left`}>
+                    <Ear className={`w-5 h-5 ${activeTheme?.palette?.textAccent || 'text-amber-600'} shrink-0 mt-0.5 sm:mt-0`} />
+                    <div className="flex-1">
+                      <span className="font-black block text-[11px] uppercase tracking-wider text-amber-800">{t('Sensory Tip')}:</span>
+                      <span>{t(step.sensoryTip)}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => speak(t(step.sensoryTip!))}
+                      title={t('Hear sensory tip')}
+                      className="p-1.5 rounded-lg bg-amber-200/60 hover:bg-amber-200 text-amber-950 cursor-pointer shrink-0"
+                    >
+                      <Volume2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                {/* Read Aloud Button */}
+                <button
+                  type="button"
+                  onClick={() => speak(`${t(step.title)}.${step.description ? ` ${t(step.description)}` : ''}`)}
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm active:scale-95 transition-all mb-6 cursor-pointer"
+                >
+                  <Volume2 className="w-4 h-4" />
+                  <span>{t('Hear Step Aloud')}</span>
+                </button>
+
+                {/* Primary Action Button */}
+                <div className="w-full max-w-md mb-6">
+                  {!step.completed ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        toggleAdventureStep(selectedAdventure.id, step.order);
+                        if (!isLastStep) {
+                          setCurrentStepIndex((p) => p + 1);
+                          playChime('tap');
+                        } else {
+                          completeAdventure(selectedAdventure.id);
+                          setShowCelebration(true);
+                        }
+                      }}
+                      className={`w-full py-3.5 px-6 rounded-2xl font-black text-sm sm:text-base ${activeTheme?.palette?.primaryBg || 'bg-amber-500'} ${activeTheme?.palette?.primaryHover || 'hover:bg-amber-600'} text-white shadow-md active:scale-98 transition-all cursor-pointer flex items-center justify-center gap-2`}
+                    >
+                      <CheckCircle2 className="w-5 h-5 stroke-[2.5]" />
+                      <span>{isLastStep ? t('✓ Mark Done & Finish Adventure!') : t('✓ Mark Done & Next Step')}</span>
+                    </button>
                   ) : (
-                    `${t('Next Step')} →`
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 py-3 px-4 rounded-2xl font-black text-xs sm:text-sm bg-emerald-100 border border-emerald-300 text-emerald-900 flex items-center justify-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 fill-emerald-100" />
+                        <span>{t('Step Completed!')}</span>
+                      </div>
+                      {!isLastStep ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCurrentStepIndex((p) => p + 1);
+                            playChime('tap');
+                          }}
+                          className={`py-3 px-5 rounded-2xl font-black text-xs sm:text-sm ${activeTheme?.palette?.primaryBg || 'bg-amber-500'} text-white shadow-xs hover:opacity-90 active:scale-95 transition-all cursor-pointer flex items-center gap-1`}
+                        >
+                          <span>{t('Next')}</span>
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            completeAdventure(selectedAdventure.id);
+                            setShowCelebration(true);
+                          }}
+                          className="py-3 px-5 rounded-2xl font-black text-xs sm:text-sm bg-amber-500 text-white shadow-xs hover:bg-amber-600 active:scale-95 transition-all cursor-pointer flex items-center gap-1"
+                        >
+                          <span>{t('Finish')}</span>
+                          <Star className="w-4 h-4 fill-amber-300 text-amber-300" />
+                        </button>
+                      )}
+                    </div>
                   )}
-                </span>
-              </button>
-            </div>
+                </div>
+
+                {/* Embedded Situational AAC: "Things I Can Say Right Now" */}
+                <div className="w-full max-w-lg border-t border-slate-100 pt-5 mt-1">
+                  <div className="flex items-center justify-between mb-2.5">
+                    <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-slate-700">
+                      <MessageCircle className="w-3.5 h-3.5 text-amber-500" />
+                      <span>{t('Things I Can Say Right Now (Tap to Speak):')}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setAdventureSubTab('say')}
+                      className="text-[11px] font-bold text-amber-700 hover:underline cursor-pointer"
+                    >
+                      {t('View All')} →
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {selectedAdventure.thingsICanSay.slice(0, 4).map((phrase, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => handleSayPhrase(phrase)}
+                        className={`flex items-center justify-between p-2.5 sm:p-3 rounded-2xl ${activeTheme?.palette?.primaryLight || 'bg-amber-50/80'} hover:bg-amber-100 border border-amber-200/80 ${activeTheme?.palette?.textAccent || 'text-amber-950'} font-bold text-xs sm:text-sm transition-all active:scale-95 shadow-2xs cursor-pointer text-left group`}
+                      >
+                        <span className="flex-1 pr-1 font-black leading-snug">{t(phrase)}</span>
+                        <Volume2 className="w-3.5 h-3.5 text-amber-600 opacity-70 group-hover:opacity-100 shrink-0" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Stepper Navigation: Prev / Next */}
+                <div className="flex items-center justify-between w-full max-w-md gap-3 mt-6 pt-4 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (currentStepIndex > 0) {
+                        setCurrentStepIndex((p) => p - 1);
+                        playChime('tap');
+                      }
+                    }}
+                    disabled={currentStepIndex === 0}
+                    className={`flex items-center gap-1 py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm transition-all cursor-pointer ${
+                      currentStepIndex === 0
+                        ? 'bg-slate-100 text-slate-300 cursor-not-allowed'
+                        : 'bg-slate-200 hover:bg-slate-300 text-slate-800 active:scale-95'
+                    }`}
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span>{t('Previous Step')}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!isLastStep) {
+                        setCurrentStepIndex((p) => p + 1);
+                        playChime('tap');
+                      } else {
+                        completeAdventure(selectedAdventure.id);
+                        setShowCelebration(true);
+                      }
+                    }}
+                    className={`flex items-center gap-1 py-2.5 px-4 rounded-xl font-black text-xs sm:text-sm ${activeTheme?.palette?.primaryBg || 'bg-amber-500'} hover:opacity-90 text-white shadow-xs active:scale-95 transition-all cursor-pointer`}
+                  >
+                    <span>{isLastStep ? t('Finish Adventure!') : t('Next Step')}</span>
+                    {!isLastStep ? <ChevronRight className="w-4 h-4" /> : <Star className="w-4 h-4 fill-amber-300 text-amber-300" />}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              /* PACER MODE B: CHECKLIST VIEW */
+              <div className="bg-white rounded-3xl border-2 border-slate-200 p-4 sm:p-6 shadow-sm space-y-3">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <div>
+                    <h3 className="text-base font-black text-slate-800">{t('Outing Checklist')}</h3>
+                    <p className="text-xs text-slate-500 font-medium">
+                      {t('Check off steps as you go or tap any step to focus on it.')}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      completeAdventure(selectedAdventure.id);
+                      setShowCelebration(true);
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow-xs flex items-center gap-1 cursor-pointer"
+                  >
+                    <Star className="w-3.5 h-3.5 fill-amber-300 text-amber-300" />
+                    <span>{t('Mark All Done')}</span>
+                  </button>
+                </div>
+
+                <div className="space-y-2.5">
+                  {selectedAdventure.steps.map((st, idx) => {
+                    const isDone = !!st.completed;
+                    return (
+                      <div
+                        key={st.order}
+                        className={`flex items-start gap-3 p-3 sm:p-4 rounded-2xl border-2 transition-all ${
+                          isDone
+                            ? 'bg-emerald-50/60 border-emerald-200'
+                            : idx === currentStepIndex
+                            ? 'bg-amber-50/60 border-amber-300 shadow-xs'
+                            : 'bg-white border-slate-200 hover:border-slate-300'
+                        }`}
+                      >
+                        {/* Touchable Checkbox */}
+                        <button
+                          type="button"
+                          onClick={() => toggleAdventureStep(selectedAdventure.id, st.order)}
+                          className="mt-0.5 p-1 text-slate-400 hover:text-emerald-600 transition-transform active:scale-90 cursor-pointer shrink-0"
+                          aria-label={`Toggle step ${st.order}`}
+                        >
+                          {isDone ? (
+                            <CheckCircle2 className="w-7 h-7 text-emerald-600 fill-emerald-100" />
+                          ) : (
+                            <Circle className="w-7 h-7 text-slate-300" />
+                          )}
+                        </button>
+
+                        {/* Sticker Thumbnail */}
+                        <div className="w-12 h-12 rounded-xl bg-white border border-slate-200 flex items-center justify-center p-1 shrink-0">
+                          <RoutineStickerIcon emoji={st.emoji} className="w-10 h-10 object-contain" />
+                        </div>
+
+                        {/* Step Details */}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="w-5 h-5 rounded-full bg-slate-200 text-slate-700 font-bold text-[10px] flex items-center justify-center shrink-0">
+                              {st.order}
+                            </span>
+                            <h4 className={`text-sm sm:text-base font-black ${isDone ? 'text-slate-500 line-through' : 'text-slate-800'}`}>
+                              {t(st.title)}
+                            </h4>
+                          </div>
+
+                          {st.description && (
+                            <p className="text-xs sm:text-sm text-slate-600 font-medium mt-0.5 leading-snug">
+                              {t(st.description)}
+                            </p>
+                          )}
+
+                          {st.sensoryTip && (
+                            <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-100/70 border border-amber-200 text-[11px] font-bold text-amber-900">
+                              <Ear className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                              <span>{t(st.sensoryTip)}</span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Right Controls: Read Aloud + Jump to Focus */}
+                        <div className="flex flex-col gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => speak(`${t(st.title)}.${st.description ? ` ${t(st.description)}` : ''}`)}
+                            title={t('Read aloud')}
+                            className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                          >
+                            <Volume2 className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCurrentStepIndex(idx);
+                              setPacerMode('focus');
+                              playChime('tap');
+                            }}
+                            title={t('Focus on step')}
+                            className="p-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 cursor-pointer"
+                          >
+                            <Maximize2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -575,6 +942,68 @@ export const AdventuresView: React.FC = () => {
             )}
           </div>
         )}
+
+        {/* CELEBRATION MODAL OVERLAY */}
+        {showCelebration && (
+          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
+            <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl border-4 border-amber-300 relative animate-in zoom-in-95">
+              <div className="w-20 h-20 mx-auto rounded-full bg-amber-100 border-2 border-amber-300 flex items-center justify-center mb-4 shadow-inner">
+                <Trophy className="w-10 h-10 text-amber-600" />
+              </div>
+
+              <div className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-black text-xs mb-2">
+                {t('Adventure Complete!')}
+              </div>
+
+              <h3 className="text-2xl font-black text-slate-800 mb-2">
+                {t('You Did It!')}
+              </h3>
+
+              <p className="text-sm text-slate-600 font-medium mb-6">
+                {t('You navigated every step of')} <strong className="text-slate-800">{t(selectedAdventure.title)}</strong>! {t('Super proud of you!')}
+              </p>
+
+              {selectedAdventure.whatHappensAfter && (
+                <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-left mb-6">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-amber-800 block mb-1">
+                    {t('What happens now:')}
+                  </span>
+                  <p className="text-xs sm:text-sm font-bold text-amber-950 leading-relaxed">
+                    {t(selectedAdventure.whatHappensAfter)}
+                  </p>
+                </div>
+              )}
+
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetAdventureSteps(selectedAdventure.id);
+                    setCurrentStepIndex(0);
+                    setShowCelebration(false);
+                  }}
+                  className="flex-1 py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span>{t('Do Again / Reset')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowCelebration(false);
+                    setActiveAdventureId(null);
+                    setCurrentStepIndex(0);
+                  }}
+                  className="flex-1 py-3 px-4 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md cursor-pointer"
+                >
+                  <Star className="w-4 h-4 fill-amber-300 text-amber-300" />
+                  <span>{t('Back to Adventures')}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -741,6 +1170,37 @@ export const AdventuresView: React.FC = () => {
                         </>
                       ) : null}
                     </div>
+
+                    {/* Live Progress Bar on Adventure Card */}
+                    {(() => {
+                      const compSteps = adventure.steps.filter((s) => s.completed).length;
+                      const totSteps = adventure.steps.length;
+                      if (compSteps > 0 && compSteps < totSteps) {
+                        return (
+                          <div className="mt-2.5 pt-2 border-t border-slate-100">
+                            <div className="flex items-center justify-between text-[11px] font-bold text-amber-900 mb-1">
+                              <span>{compSteps} / {totSteps} {t('steps checked')}</span>
+                              <span>{Math.round((compSteps / totSteps) * 100)}%</span>
+                            </div>
+                            <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                              <div
+                                className="h-full bg-amber-500 rounded-full"
+                                style={{ width: `${(compSteps / totSteps) * 100}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      }
+                      if (totSteps > 0 && compSteps === totSteps) {
+                        return (
+                          <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center gap-1 text-[11px] font-black text-emerald-700">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 fill-emerald-100" />
+                            <span>{t('All steps completed!')}</span>
+                          </div>
+                        );
+                      }
+                      return null;
+                    })()}
                   </div>
                 </button>
 

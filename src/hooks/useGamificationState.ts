@@ -199,8 +199,48 @@ export function useGamificationState({
     if (soundEffects) playChime('complete');
     setAdventures((prev) => {
       const updated = prev.map((a) =>
-        a.id === id ? { ...a, completedCount: (a.completedCount || 0) + 1 } : a
+        a.id === id
+          ? {
+              ...a,
+              completedCount: (a.completedCount || 0) + 1,
+              steps: a.steps.map((s) => ({ ...s, completed: true })),
+            }
+          : a
       );
+      try {
+        localStorage.setItem('beeyou_adventures', JSON.stringify(updated));
+      } catch (e) {}
+      return updated;
+    });
+  };
+
+  const toggleAdventureStep = (adventureId: string, stepOrder: number) => {
+    if (soundEffects) playChime('tap');
+    setAdventures((prev) => {
+      const updated = prev.map((adv) => {
+        if (adv.id !== adventureId) return adv;
+        const newSteps = adv.steps.map((st) =>
+          st.order === stepOrder ? { ...st, completed: !st.completed } : st
+        );
+        return { ...adv, steps: newSteps };
+      });
+      try {
+        localStorage.setItem('beeyou_adventures', JSON.stringify(updated));
+      } catch (e) {}
+      return updated;
+    });
+  };
+
+  const resetAdventureSteps = (adventureId: string) => {
+    if (soundEffects) playChime('clear');
+    setAdventures((prev) => {
+      const updated = prev.map((adv) => {
+        if (adv.id !== adventureId) return adv;
+        return {
+          ...adv,
+          steps: adv.steps.map((st) => ({ ...st, completed: false })),
+        };
+      });
       try {
         localStorage.setItem('beeyou_adventures', JSON.stringify(updated));
       } catch (e) {}
@@ -412,6 +452,8 @@ export function useGamificationState({
     updateAdventure,
     deleteAdventure,
     completeAdventure,
+    toggleAdventureStep,
+    resetAdventureSteps,
 
     skills,
     setSkills,

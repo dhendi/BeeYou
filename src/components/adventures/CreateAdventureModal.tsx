@@ -247,7 +247,7 @@ export const CreateAdventureModal: React.FC<CreateAdventureModalProps> = ({
     playChime('tap');
   };
 
-  const handleStepChange = (index: number, field: keyof AdventureStep, value: string) => {
+  const handleStepChange = (index: number, field: keyof AdventureStep, value: string | boolean | number) => {
     setSteps((prev) =>
       prev.map((s, idx) => (idx === index ? { ...s, [field]: value } : s))
     );
