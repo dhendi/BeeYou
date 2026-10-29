@@ -22,6 +22,7 @@ import { setPairingCode, subscribeToCloudChannel, onDevicePairingEvent } from '.
 import { SensoryEmergencyButton } from './SensoryEmergencyButton';
 import { FloatingRoutineTimerBar } from './FloatingRoutineTimerBar';
 import { FloatingVisualTimerBar } from './FloatingVisualTimerBar';
+import { RoutineReminderBanner } from './RoutineReminderBanner';
 import { SensorySafeModeOverlay } from './SensorySafeModeOverlay';
 import { useModalBackHandler } from '../services/modalBackHandler';
 import { useMobileHardwareBack } from '../hooks/useMobileHardwareBack';
@@ -337,6 +338,11 @@ const ChildAppContent: React.FC = () => {
               <SensoryEmergencyButton />
             </div>
           )}
+
+          {/* Live Scheduled Routine Reminder Banner */}
+          <div className="print:hidden">
+            <RoutineReminderBanner />
+          </div>
 
           {/* Persistent Routine Step Timer (floats across AAC, Home, Tools, Me when timer is running) */}
           <div className="print:hidden">

@@ -19,8 +19,11 @@ import {
   Moon,
   Puzzle,
   SlidersHorizontal,
+  Volume2,
+  ArrowRight,
 } from 'lucide-react';
-import { playChime } from '../utils/audio';
+import { playChime, speakText } from '../utils/audio';
+import { FirstThenBoard } from './FirstThenBoard';
 import { t } from '../services/translator';
 import { Routine, VisualScheduleStep } from '../types';
 import { DEFAULT_ROUTINES } from '../data/defaultData';
@@ -198,6 +201,9 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
 
   // Set of expanded routine card IDs - starts collapsed for clean overview (Image 2 Match)
   const [expandedRoutineIds, setExpandedRoutineIds] = useState<Set<string>>(new Set());
+
+  // View mode per routine: 'list' (All Steps) | 'first-then' (First-Then Visual Board)
+  const [routineViewModes, setRoutineViewModes] = useState<Record<string, 'list' | 'first-then'>>({});
 
   // Set of collapsed category sections
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
@@ -573,7 +579,52 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
                       {/* Expanded Dropdown Steps List */}
                       {isExpanded && (
                         <div className="mt-4 pt-4 border-t border-stone-100 space-y-3.5 animate-in fade-in slide-in-from-top-2 duration-200">
-                          {routine.steps.map((step, stepIdx) => {
+                          {/* View Mode Switcher: All Steps (List) vs First-Then Board */}
+                          <div className="flex items-center justify-between pb-1 flex-wrap gap-2">
+                            <div className="flex items-center gap-1 bg-stone-100 dark:bg-slate-800 p-1 rounded-2xl border border-stone-200/80 dark:border-slate-700">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  playChime('tap');
+                                  setRoutineViewModes(prev => ({ ...prev, [routine.id]: 'list' }));
+                                }}
+                                className={`px-3 py-1 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                                  (routineViewModes[routine.id] || 'list') === 'list'
+                                    ? 'bg-white dark:bg-slate-700 text-stone-900 dark:text-stone-100 shadow-2xs'
+                                    : 'text-stone-500 dark:text-stone-400 hover:text-stone-800'
+                                }`}
+                              >
+                                {t('All Steps')} ({routine.steps.length})
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  playChime('tap');
+                                  setRoutineViewModes(prev => ({ ...prev, [routine.id]: 'first-then' }));
+                                }}
+                                className={`px-3 py-1 rounded-xl text-xs font-black transition-all flex items-center gap-1 cursor-pointer ${
+                                  routineViewModes[routine.id] === 'first-then'
+                                    ? 'bg-white dark:bg-slate-700 text-stone-900 dark:text-stone-100 shadow-2xs'
+                                    : 'text-stone-500 dark:text-stone-400 hover:text-stone-800'
+                                }`}
+                              >
+                                <span>{t('First-Then')}</span>
+                                <ArrowRight className="w-3 h-3" />
+                              </button>
+                            </div>
+
+                            <span className="text-[11px] font-bold text-stone-400">
+                              {completedCount} of {routine.steps.length} {t('done')}
+                            </span>
+                          </div>
+
+                          {routineViewModes[routine.id] === 'first-then' ? (
+                            <FirstThenBoard
+                              routine={routine}
+                              onToggleStep={(stepId) => toggleRoutineStep(routine.id, stepId)}
+                            />
+                          ) : (
+                            routine.steps.map((step, stepIdx) => {
                             const isStepActiveOnTimer =
                               timerRoutine?.id === routine.id && timerStepIndex === stepIdx;
 
@@ -662,20 +713,36 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
                                   </div>
                                 </div>
 
-                                {/* Duration on the right */}
-                                {isStepActiveOnTimer ? (
-                                  <div className={`flex items-center gap-1.5 shrink-0 ${activeTheme?.palette?.primaryBg || 'bg-amber-400'} text-white px-2.5 py-1 rounded-full font-black text-xs shadow-xs animate-pulse`}>
-                                    <Clock className="w-3 h-3 text-white" />
-                                    <span>{Math.floor(timerSecondsLeft / 60)}:{String(timerSecondsLeft % 60).padStart(2, '0')}</span>
-                                  </div>
-                                ) : (
-                                  <span className="text-xs sm:text-sm font-semibold shrink-0 text-stone-400">
-                                    {step.durationMin || 5}m
-                                  </span>
-                                )}
+                                {/* Actions on the right: Read Aloud + Duration / Countdown */}
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      playChime('tap');
+                                      speakText(`${t(step.title)}${step.durationMin ? `, ${step.durationMin} minutes` : ''}`);
+                                    }}
+                                    className="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 dark:hover:bg-slate-700 flex items-center justify-center text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200 cursor-pointer active:scale-95 transition-all"
+                                    title={t('Read step aloud')}
+                                  >
+                                    <Volume2 className="w-3.5 h-3.5" />
+                                  </button>
+
+                                  {isStepActiveOnTimer ? (
+                                    <div className={`flex items-center gap-1.5 shrink-0 ${activeTheme?.palette?.primaryBg || 'bg-amber-400'} text-white px-2.5 py-1 rounded-full font-black text-xs shadow-xs animate-pulse`}>
+                                      <Clock className="w-3 h-3 text-white" />
+                                      <span>{Math.floor(timerSecondsLeft / 60)}:{String(timerSecondsLeft % 60).padStart(2, '0')}</span>
+                                    </div>
+                                  ) : (
+                                    <span className="text-xs sm:text-sm font-semibold shrink-0 text-stone-400">
+                                      {step.durationMin || 5}m
+                                    </span>
+                                  )}
+                                </div>
                               </div>
                             );
-                          })}
+                          })
+                        )}
 
                           {/* Routine Footer: Completed summary, Print, and Reset */}
                           <div className="flex items-center justify-between flex-wrap gap-2 pt-2 px-2 text-xs font-bold text-stone-400 border-t border-stone-100">
