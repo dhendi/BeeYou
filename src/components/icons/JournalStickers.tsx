@@ -3507,3 +3507,21 @@ export function getStoryTabSticker(themeCategory?: string | null): string {
     default: return '/assets/stickers/routine_writing_journal.webp';
   }
 }
+
+/**
+ * Resolves the themed reward trophy sticker for celebrations and milestones.
+ */
+export function getThemeTrophySticker(themeCategory?: string | null): string {
+  switch (themeCategory) {
+    case 'turtle': return '/assets/stickers/turtle_lotus_trophy.webp';
+    case 'dinosaur': return '/assets/stickers/dino_amber_fossil_trophy.webp';
+    case 'frog': return '/assets/stickers/frog_lotus_reward_trophy.webp';
+    case 'train': return '/assets/stickers/train_reward_trophy.webp';
+    case 'space': return '/assets/stickers/space_reward_trophy.webp';
+    case 'ocean': return '/assets/stickers/ocean_golden_seahorse_trophy.webp';
+    case 'fantasy':
+    case 'magic': return '/assets/stickers/fairytale_reward_trophy.webp';
+    case 'racing': return '/assets/stickers/racing_reward_trophy.webp';
+    default: return '/assets/stickers/reward_trophy.webp';
+  }
+}

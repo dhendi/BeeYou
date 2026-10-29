@@ -141,7 +141,7 @@ export const SkillsView: React.FC = () => {
           <div className={`${activeTheme?.palette?.primaryLight || 'bg-amber-100'} border-3 ${activeTheme?.palette?.primaryBorder || 'border-amber-300'} rounded-3xl p-5 text-center shadow-md animate-in fade-in zoom-in-95`}>
             <div className="w-20 h-20 mx-auto flex items-center justify-center mb-1">
               <RoutineStickerIcon
-                emoji="/assets/stickers/reward_trophy.webp"
+                emoji={getThemeTrophySticker(activeTheme?.category)}
                 title={t('Mission Accomplished Trophy')}
                 className="w-20 h-20 object-contain drop-shadow-md select-none animate-bounce"
               />

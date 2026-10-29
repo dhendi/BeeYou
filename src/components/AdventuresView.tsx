@@ -28,7 +28,7 @@ import {
   Check
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
-import { RoutineStickerIcon, getAdventureTabSticker, getStoryTabSticker } from './icons/JournalStickers';
+import { RoutineStickerIcon, getAdventureTabSticker, getStoryTabSticker, getThemeTrophySticker } from './icons/JournalStickers';
 import { t } from '../services/translator';
 import { getThemeWidgetStyles } from '../utils/themeWidgetHelper';
 import { CreateAdventureModal } from './adventures/CreateAdventureModal';
@@ -54,6 +54,22 @@ const getStorySticker = (id: string): string | undefined => {
   return undefined;
 };
 
+
+const getThemeMilestone = (category?: string | null) => {
+  switch (category) {
+    case 'turtle': return { badge: t('Turtle Sanctuary Milestone! 🐢'), title: t('Sanctuary Adventure Complete!') };
+    case 'dinosaur': return { badge: t('Jurassic Milestone! 🦖'), title: t('Prehistoric Expedition Complete!') };
+    case 'frog': return { badge: t('Lily Pad Milestone! 🐸'), title: t('Pond Adventure Complete!') };
+    case 'train': return { badge: t('Railway Milestone! 🚂'), title: t('Rail Journey Complete!') };
+    case 'space': return { badge: t('Cosmic Milestone! 🚀'), title: t('Space Mission Complete!') };
+    case 'ocean': return { badge: t('Deep Sea Milestone! 🌊'), title: t('Ocean Expedition Complete!') };
+    case 'fantasy':
+    case 'magic': return { badge: t('Enchanted Milestone! 🏰'), title: t('Fairytale Quest Complete!') };
+    case 'racing': return { badge: t('Victory Lap! 🏎️'), title: t('Championship Adventure Complete!') };
+    default: return { badge: t('Adventure Milestone! 🐝'), title: t('Adventure Complete!') };
+  }
+};
+
 export const AdventuresView: React.FC = () => {
   const {
     settings,
@@ -75,6 +91,9 @@ export const AdventuresView: React.FC = () => {
   } = useApp();
 
   const themeStyles = getThemeWidgetStyles(activeTheme);
+  const themePalette = activeTheme?.palette;
+  const milestone = getThemeMilestone(activeTheme?.category);
+  const trophySticker = getThemeTrophySticker(activeTheme?.category);
   const isColorCoded = settings?.colorCodedActionCards === true;
 
   const [activeTab, setActiveTab] = useState<'adventures' | 'stories'>('adventures');
@@ -448,7 +467,7 @@ export const AdventuresView: React.FC = () => {
 
             {/* Spoken Phrase Toast Notification */}
             {spokenPhraseToast && (
-              <div className="w-full max-w-md mx-auto px-4 py-2 rounded-2xl bg-amber-500 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md animate-in fade-in slide-in-from-top-2">
+              <div className={`w-full max-w-md mx-auto px-4 py-2 rounded-2xl ${themePalette?.primaryBg || 'bg-amber-500'} text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md animate-in fade-in slide-in-from-top-2`}>
                 <Volume2 className="w-4 h-4 shrink-0" />
                 <span>{t('Spoke')}: "{spokenPhraseToast}"</span>
               </div>
@@ -507,14 +526,14 @@ export const AdventuresView: React.FC = () => {
                   <div className={`${activeTheme?.palette?.primaryLight || 'bg-amber-50'} border ${activeTheme?.palette?.primaryBorder || 'border-amber-200'} rounded-2xl p-3 text-xs sm:text-sm font-semibold ${activeTheme?.palette?.textAccent || 'text-amber-900'} max-w-lg mb-5 flex items-start sm:items-center gap-2.5 text-left`}>
                     <Ear className={`w-5 h-5 ${activeTheme?.palette?.textAccent || 'text-amber-600'} shrink-0 mt-0.5 sm:mt-0`} />
                     <div className="flex-1">
-                      <span className="font-black block text-[11px] uppercase tracking-wider text-amber-800">{t('Sensory Tip')}:</span>
+                      <span className={`font-black block text-[11px] uppercase tracking-wider ${themePalette?.textAccent || 'text-amber-800'}`}>{t('Sensory Tip')}:</span>
                       <span>{t(step.sensoryTip)}</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => speak(t(step.sensoryTip!))}
                       title={t('Hear sensory tip')}
-                      className="p-1.5 rounded-lg bg-amber-200/60 hover:bg-amber-200 text-amber-950 cursor-pointer shrink-0"
+                      className={`p-1.5 rounded-lg ${themePalette?.badgeBg || 'bg-amber-200/60'} hover:opacity-90 ${themePalette?.textAccent || 'text-amber-950'} cursor-pointer shrink-0`}
                     >
                       <Volume2 className="w-3.5 h-3.5" />
                     </button>
@@ -576,7 +595,7 @@ export const AdventuresView: React.FC = () => {
                             completeAdventure(selectedAdventure.id);
                             setShowCelebration(true);
                           }}
-                          className="py-3 px-5 rounded-2xl font-black text-xs sm:text-sm bg-amber-500 text-white shadow-xs hover:bg-amber-600 active:scale-95 transition-all cursor-pointer flex items-center gap-1"
+                          className={`py-3 px-5 rounded-2xl font-black text-xs sm:text-sm ${themePalette?.primaryBg || 'bg-amber-500'} text-white shadow-xs ${themePalette?.primaryHover || 'hover:bg-amber-600'} active:scale-95 transition-all cursor-pointer flex items-center gap-1`}
                         >
                           <span>{t('Finish')}</span>
                           <Star className="w-4 h-4 fill-amber-300 text-amber-300" />
@@ -590,13 +609,13 @@ export const AdventuresView: React.FC = () => {
                 <div className="w-full max-w-lg border-t border-slate-100 pt-5 mt-1">
                   <div className="flex items-center justify-between mb-2.5">
                     <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-slate-700">
-                      <MessageCircle className="w-3.5 h-3.5 text-amber-500" />
+                      <MessageCircle className={`w-3.5 h-3.5 ${themePalette?.textAccent || 'text-amber-500'}`} />
                       <span>{t('Things I Can Say Right Now (Tap to Speak):')}</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => setAdventureSubTab('say')}
-                      className="text-[11px] font-bold text-amber-700 hover:underline cursor-pointer"
+                      className={`text-[11px] font-bold ${themePalette?.textAccent || 'text-amber-700'} hover:underline cursor-pointer`}
                     >
                       {t('View All')} →
                     </button>
@@ -611,7 +630,7 @@ export const AdventuresView: React.FC = () => {
                         className={`flex items-center justify-between p-2.5 sm:p-3 rounded-2xl ${activeTheme?.palette?.primaryLight || 'bg-amber-50/80'} hover:bg-amber-100 border border-amber-200/80 ${activeTheme?.palette?.textAccent || 'text-amber-950'} font-bold text-xs sm:text-sm transition-all active:scale-95 shadow-2xs cursor-pointer text-left group`}
                       >
                         <span className="flex-1 pr-1 font-black leading-snug">{t(phrase)}</span>
-                        <Volume2 className="w-3.5 h-3.5 text-amber-600 opacity-70 group-hover:opacity-100 shrink-0" />
+                        <Volume2 className={`w-3.5 h-3.5 ${themePalette?.textAccent || 'text-amber-600'} opacity-70 group-hover:opacity-100 shrink-0`} />
                       </button>
                     ))}
                   </div>
@@ -672,7 +691,7 @@ export const AdventuresView: React.FC = () => {
                       completeAdventure(selectedAdventure.id);
                       setShowCelebration(true);
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow-xs flex items-center gap-1 cursor-pointer"
+                    className={`px-3 py-1.5 rounded-xl ${themePalette?.primaryBg || 'bg-amber-500'} ${themePalette?.primaryHover || 'hover:bg-amber-600'} text-white text-xs font-black shadow-xs flex items-center gap-1 cursor-pointer`}
                   >
                     <Star className="w-3.5 h-3.5 fill-amber-300 text-amber-300" />
                     <span>{t('Mark All Done')}</span>
@@ -689,7 +708,7 @@ export const AdventuresView: React.FC = () => {
                           isDone
                             ? 'bg-emerald-50/60 border-emerald-200'
                             : idx === currentStepIndex
-                            ? 'bg-amber-50/60 border-amber-300 shadow-xs'
+                            ? `${themePalette?.primaryLight || 'bg-amber-50/60'} ${themePalette?.primaryBorder || 'border-amber-300'} shadow-xs`
                             : 'bg-white border-slate-200 hover:border-slate-300'
                         }`}
                       >
@@ -730,8 +749,8 @@ export const AdventuresView: React.FC = () => {
                           )}
 
                           {st.sensoryTip && (
-                            <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-100/70 border border-amber-200 text-[11px] font-bold text-amber-900">
-                              <Ear className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                            <div className={`mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${themePalette?.badgeBg || 'bg-amber-100/70'} border ${themePalette?.primaryBorder || 'border-amber-200'} text-[11px] font-bold ${themePalette?.textAccent || 'text-amber-900'}`}>
+                              <Ear className={`w-3.5 h-3.5 ${themePalette?.textAccent || 'text-amber-700'} shrink-0`} />
                               <span>{t(st.sensoryTip)}</span>
                             </div>
                           )}
@@ -755,7 +774,7 @@ export const AdventuresView: React.FC = () => {
                               playChime('tap');
                             }}
                             title={t('Focus on step')}
-                            className="p-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 cursor-pointer"
+                            className={`p-2 rounded-xl ${themePalette?.badgeBg || 'bg-amber-100'} hover:opacity-90 ${themePalette?.textAccent || 'text-amber-900'} cursor-pointer`}
                           >
                             <Maximize2 className="w-4 h-4" />
                           </button>
@@ -881,7 +900,7 @@ export const AdventuresView: React.FC = () => {
         {/* SUB-TAB 4: PRACTICE SIMULATION MODE */}
         {adventureSubTab === 'practice' && (
           <div className="bg-white rounded-3xl border-2 border-slate-200 p-5 sm:p-7 shadow-sm flex flex-col items-center text-center">
-            <MessageSquare className="w-10 h-10 text-amber-500 mb-2 drop-shadow-xs" />
+            <MessageSquare className={`w-10 h-10 ${themePalette?.textAccent || 'text-amber-500'} mb-2 drop-shadow-xs`} />
             <h3 className="text-lg font-black text-slate-800">{t('Practice Conversation')}</h3>
             <p className="text-xs sm:text-sm text-slate-600 font-medium max-w-md mt-1 mb-6">
               {t('Practice asking for a break or saying stop. See how friendly people respond when you speak your mind!')}
@@ -946,21 +965,24 @@ export const AdventuresView: React.FC = () => {
         {/* CELEBRATION MODAL OVERLAY */}
         {showCelebration && (
           <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
-            <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl border-4 border-amber-300 relative animate-in zoom-in-95">
-              <div className="w-24 h-24 sm:w-28 sm:h-28 mx-auto flex items-center justify-center mb-3">
+            <div className={`bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl border-4 ${themePalette?.primaryBorder || 'border-amber-300'} relative animate-in zoom-in-95 overflow-hidden`}>
+              {/* Soft ambient theme glow behind trophy */}
+              <div className={`absolute -top-12 left-1/2 -translate-x-1/2 w-48 h-48 rounded-full ${themePalette?.badgeBg || 'bg-amber-200'} blur-3xl opacity-35 pointer-events-none`} />
+
+              <div className="w-24 h-24 sm:w-28 sm:h-28 mx-auto flex items-center justify-center mb-3 relative">
                 <RoutineStickerIcon
-                  emoji="/assets/stickers/reward_trophy.webp"
+                  emoji={trophySticker}
                   title={t('Adventure Complete Trophy')}
                   className="w-24 h-24 sm:w-28 sm:h-28 object-contain drop-shadow-md select-none animate-bounce"
                 />
               </div>
 
-              <div className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-black text-xs mb-2">
-                {t('Adventure Complete!')}
+              <div className={`inline-block px-3 py-1 rounded-full ${themePalette?.badgeBg || 'bg-amber-100'} ${themePalette?.textAccent || 'text-amber-900'} font-black text-xs mb-2 border ${themePalette?.primaryBorder || 'border-amber-300/60'}`}>
+                {milestone.badge}
               </div>
 
               <h3 className="text-2xl font-black text-slate-800 mb-2">
-                {t('You Did It!')}
+                {milestone.title}
               </h3>
 
               <p className="text-sm text-slate-600 font-medium mb-6">
@@ -968,11 +990,11 @@ export const AdventuresView: React.FC = () => {
               </p>
 
               {selectedAdventure.whatHappensAfter && (
-                <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-left mb-6">
-                  <span className="text-[11px] font-black uppercase tracking-wider text-amber-800 block mb-1">
+                <div className={`${themePalette?.primaryLight || 'bg-amber-50'} border-2 ${themePalette?.primaryBorder || 'border-amber-200'} rounded-2xl p-4 text-left mb-6`}>
+                  <span className={`text-[11px] font-black uppercase tracking-wider ${themePalette?.textAccent || 'text-amber-800'} block mb-1`}>
                     {t('What happens now:')}
                   </span>
-                  <p className="text-xs sm:text-sm font-bold text-amber-950 leading-relaxed">
+                  <p className={`text-xs sm:text-sm font-bold ${themePalette?.textAccent || 'text-amber-950'} leading-relaxed`}>
                     {t(selectedAdventure.whatHappensAfter)}
                   </p>
                 </div>
@@ -999,9 +1021,9 @@ export const AdventuresView: React.FC = () => {
                     setActiveAdventureId(null);
                     setCurrentStepIndex(0);
                   }}
-                  className="flex-1 py-3 px-4 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md cursor-pointer"
+                  className={`flex-1 py-3 px-4 rounded-2xl ${themePalette?.primaryBg || 'bg-amber-500'} ${themePalette?.primaryHover || 'hover:bg-amber-600'} text-white font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md cursor-pointer`}
                 >
-                  <Star className="w-4 h-4 fill-amber-300 text-amber-300" />
+                  <Star className="w-4 h-4 fill-white text-white" />
                   <span>{t('Back to Adventures')}</span>
                 </button>
               </div>
@@ -1090,19 +1112,19 @@ export const AdventuresView: React.FC = () => {
               setIsAdventureModalOpen(true);
               playChime('tap');
             }}
-            className="w-full text-left rounded-3xl p-4 sm:p-5 border-2 border-dashed border-amber-300 hover:border-amber-500 bg-amber-50/50 hover:bg-amber-100/60 transition-all active:scale-98 cursor-pointer flex items-center gap-3.5 group"
+            className={`w-full text-left rounded-3xl p-4 sm:p-5 border-2 border-dashed ${themePalette?.primaryBorder || 'border-amber-300'} hover:opacity-90 ${themePalette?.primaryLight || 'bg-amber-50/50'} transition-all active:scale-98 cursor-pointer flex items-center gap-3.5 group`}
           >
-            <div className="w-16 h-16 rounded-2xl flex items-center justify-center p-1.5 shrink-0 bg-white border-2 border-amber-300 group-hover:scale-105 transition shadow-2xs text-amber-600">
+            <div className={`w-16 h-16 rounded-2xl flex items-center justify-center p-1.5 shrink-0 bg-white border-2 ${themePalette?.primaryBorder || 'border-amber-300'} group-hover:scale-105 transition shadow-2xs ${themePalette?.textAccent || 'text-amber-600'}`}>
               <Plus className="w-8 h-8 stroke-[2.5]" />
             </div>
             <div className="flex-1">
-              <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md inline-block bg-amber-200/80 text-amber-950 mb-1">
+              <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md inline-block ${themePalette?.badgeBg || 'bg-amber-200/80 text-amber-950'} mb-1`}>
                 {t('Custom')}
               </span>
-              <h3 className="font-black text-amber-950 text-base sm:text-lg leading-snug">
+              <h3 className={`font-black ${themePalette?.textAccent || 'text-amber-950'} text-base sm:text-lg leading-snug`}>
                 + {t('Add Your Own Adventure')}
               </h3>
-              <p className="text-xs text-amber-800 font-medium mt-0.5">
+              <p className={`text-xs ${themePalette?.textAccent || 'text-amber-800'} font-medium mt-0.5`}>
                 {t('Create personalized steps, sensory tips, and helpful AAC phrases for any outing.')}
               </p>
             </div>
@@ -1149,7 +1171,7 @@ export const AdventuresView: React.FC = () => {
                         {t(adventure.category)}
                       </span>
                       {adventure.isCustom && (
-                        <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-200">
+                        <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md ${themePalette?.badgeBg || 'bg-amber-100 text-amber-900 border border-amber-200'}`}>
                           {t('Custom')}
                         </span>
                       )}
@@ -1167,8 +1189,8 @@ export const AdventuresView: React.FC = () => {
                       {adventure.completedCount ? (
                         <>
                           <span>•</span>
-                          <span className="text-amber-700 font-black inline-flex items-center gap-1">
-                            <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500 shrink-0" />
+                          <span className={`font-black inline-flex items-center gap-1 ${themePalette?.textAccent || 'text-amber-700'}`}>
+                            <Star className={`w-3.5 h-3.5 fill-current ${themePalette?.textAccent || 'text-amber-500'} shrink-0`} />
                             <span>{t('Done')} {adventure.completedCount}x</span>
                           </span>
                         </>
@@ -1182,13 +1204,13 @@ export const AdventuresView: React.FC = () => {
                       if (compSteps > 0 && compSteps < totSteps) {
                         return (
                           <div className="mt-2.5 pt-2 border-t border-slate-100">
-                            <div className="flex items-center justify-between text-[11px] font-bold text-amber-900 mb-1">
+                            <div className={`flex items-center justify-between text-[11px] font-bold ${themePalette?.textAccent || 'text-amber-900'} mb-1`}>
                               <span>{compSteps} / {totSteps} {t('steps checked')}</span>
                               <span>{Math.round((compSteps / totSteps) * 100)}%</span>
                             </div>
                             <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
                               <div
-                                className="h-full bg-amber-500 rounded-full"
+                                className={`h-full ${themePalette?.primaryBg || 'bg-amber-500'} rounded-full`}
                                 style={{ width: `${(compSteps / totSteps) * 100}%` }}
                               />
                             </div>
