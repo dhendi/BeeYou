@@ -82,56 +82,10 @@ const getCategoryIconStyle = (categoryId: string) => {
 };
 
 const renderRoutineCardIcon = (routine: Routine) => {
-  const title = (routine.title || '').toLowerCase();
-  const id = (routine.id || '').toLowerCase();
-
-  if (title.includes('dentist') || title.includes('tooth') || id.includes('dentist')) {
-    return <ToothIcon className="w-6 h-6 text-amber-700" />;
-  }
-  if (
-    title.includes('evening') ||
-    title.includes('reset') ||
-    title.includes('bedtime') ||
-    title.includes('sleep') ||
-    id.includes('evening') ||
-    id.includes('bed') ||
-    id.includes('selfcare')
-  ) {
-    return <Moon className="w-6 h-6 text-indigo-600 stroke-[2.2]" />;
-  }
-  if (title.includes('morning') || title.includes('wake') || id.includes('morning') || id.includes('prep')) {
-    return <Sun className="w-6 h-6 text-amber-600 stroke-[2.2]" />;
-  }
-  if (title.includes('school') || title.includes('study') || id.includes('school')) {
-    return <BookOpen className="w-6 h-6 text-sky-600 stroke-[2.2]" />;
-  }
-  return <RoutineStickerIcon emoji={routine.emoji} title={routine.title} className="w-7 h-7 object-contain" />;
+  return <RoutineStickerIcon emoji={routine.emoji} title={routine.title} className="w-10 h-10 object-contain" />;
 };
 
 const getRoutineCardIconBoxStyle = (routine: Routine) => {
-  const title = (routine.title || '').toLowerCase();
-  const id = (routine.id || '').toLowerCase();
-
-  if (title.includes('dentist') || title.includes('tooth') || id.includes('dentist')) {
-    return 'bg-[#FFF5EB] dark:bg-amber-950/60 border-amber-200/90 dark:border-amber-800/60';
-  }
-  if (
-    title.includes('evening') ||
-    title.includes('reset') ||
-    title.includes('bedtime') ||
-    title.includes('sleep') ||
-    id.includes('evening') ||
-    id.includes('bed') ||
-    id.includes('selfcare')
-  ) {
-    return 'bg-[#EEF2FF] dark:bg-indigo-950/60 border-indigo-100/90 dark:border-indigo-800/60';
-  }
-  if (title.includes('morning') || title.includes('wake') || id.includes('morning') || id.includes('prep')) {
-    return 'bg-[#FFF8E7] dark:bg-amber-950/60 border-amber-200/90 dark:border-amber-800/60';
-  }
-  if (title.includes('school') || title.includes('study') || id.includes('school')) {
-    return 'bg-[#EBF5FF] dark:bg-sky-950/60 border-sky-200/90 dark:border-sky-800/60';
-  }
   return 'bg-[#FFF9EE] dark:bg-slate-800 border-amber-200/80 dark:border-slate-700';
 };
 
@@ -219,7 +173,7 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
   const isTimerRunning = activeRoutineTimer?.isRunning ?? false;
   const isWaitingForNext = activeRoutineTimer?.isWaitingForNext ?? false;
 
-  // Sync expanded routine only when active timer runs
+  // Sync expanded routine when active timer runs or selectedRoutineId is passed
   React.useEffect(() => {
     if (activeRoutineTimer?.routineId) {
       setExpandedRoutineIds((prev) => {
@@ -229,6 +183,16 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
       });
     }
   }, [activeRoutineTimer?.routineId]);
+
+  React.useEffect(() => {
+    if (selectedRoutineIdProp) {
+      setExpandedRoutineIds((prev) => {
+        const next = new Set(prev);
+        next.add(selectedRoutineIdProp);
+        return next;
+      });
+    }
+  }, [selectedRoutineIdProp]);
 
   // Recurrence text helper matching mockup format: "46m · 🔄 Daily"
   const getRecurrenceText = (assignedDays?: number[]) => {
