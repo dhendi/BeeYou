@@ -207,78 +207,65 @@ export const KeyboardSticker = renderThemedStickerPng(
   'Keyboard'
 );
 
-// 🌡️ Feelings & Thermometer (Swaps to Bamboo Gauge & Heart in Turtle Sanctuary theme)
-export const ThermometerSticker = renderThemedStickerPng(
+// 🌡️ Feelings & Thermometer (Swaps across all 8 themes)
+export const ThermometerSticker = renderStickerPng(
   '/assets/stickers/feelings_thermometer.webp',
-  '/assets/stickers/turtle_bamboo_thermometer.webp',
   'Feelings Thermometer'
 );
 
-// 💊 Medications & Health (Swaps to Leaf Dish & Vitamins in Turtle Sanctuary theme)
-export const MedicationSticker = renderThemedStickerPng(
+// 💊 Medications & Health (Swaps across all 8 themes)
+export const MedicationSticker = renderStickerPng(
   '/assets/stickers/medications_health.webp',
-  '/assets/stickers/turtle_leaf_vitamins.webp',
   'Medications Health'
 );
 
-// 🌙 Evening Reflection (Swaps to Crescent Moon Over Lagoon in Turtle Sanctuary theme)
-export const EveningMoonSticker = renderThemedStickerPng(
+// 🌙 Evening Reflection (Swaps across all 8 themes)
+export const EveningMoonSticker = renderStickerPng(
   '/assets/stickers/evening_moon.webp',
-  '/assets/stickers/turtle_lagoon_moon.webp',
   'Evening Moon'
 );
 
 // Routine, Wellness & Activity stickers
-export const ToothbrushSticker = renderThemedStickerPng(
+export const ToothbrushSticker = renderStickerPng(
   '/assets/stickers/toothbrush.webp',
-  '/assets/stickers/turtle_bamboo_toothbrush.webp',
   'Toothbrush'
 );
-export const ToyBoxSticker = renderThemedStickerPng(
+export const ToyBoxSticker = renderStickerPng(
   '/assets/stickers/toy_box.webp',
-  '/assets/stickers/turtle_seagrass_toy_box.webp',
   'Clean Up Toys'
 );
-export const GetDressedSticker = renderThemedStickerPng(
+export const GetDressedSticker = renderStickerPng(
   '/assets/stickers/clothes_dressed.webp',
-  '/assets/stickers/turtle_cozy_hoodie.webp',
   'Get Dressed'
 );
-export const WashHandsSticker = renderThemedStickerPng(
+export const WashHandsSticker = renderStickerPng(
   '/assets/stickers/soap_wash_hands.webp',
-  '/assets/stickers/turtle_leaf_soap_wash.webp',
   'Wash Hands'
 );
-export const QuietTimeSticker = renderThemedStickerPng(
+export const QuietTimeSticker = renderStickerPng(
   '/assets/stickers/breathing_cloud.webp',
-  '/assets/stickers/turtle_cozy_shell_retreat.webp',
   'Quiet Time'
 );
-export const SpoonSticker = renderThemedStickerPng(
+export const SpoonSticker = renderStickerPng(
   '/assets/stickers/spoons_energy.webp',
-  '/assets/stickers/turtle_bamboo_spoons.webp',
   'Spoon Energy'
 );
-export const MoodJournalSticker = renderThemedStickerPng(
+export const MoodJournalSticker = renderStickerPng(
   '/assets/stickers/passport_book.webp',
-  '/assets/stickers/turtle_firefly_lantern_book.webp',
   'Mood Journal'
 );
-export const TabletIpadSticker = renderThemedStickerPng(
+export const TabletIpadSticker = renderStickerPng(
   '/assets/stickers/tablet_ipad.webp',
-  '/assets/stickers/turtle_bamboo_tablet.webp',
   'Tablet iPad'
 );
 
 // Morning Routine & School Step Stickers
-export const AlarmClockSticker = renderThemedStickerPng(
+export const AlarmClockSticker = renderStickerPng(
   '/assets/stickers/alarm_clock.webp',
-  '/assets/stickers/turtle_dawn_bell_clock.webp',
   'Wake Up Alarm Clock'
 );
-export const ToiletSticker = renderThemedStickerPng(
+export const ToiletSticker = renderStickerPng(
   '/assets/stickers/routine_toilet_restroom.webp',
-  '/assets/stickers/turtle_bamboo_restroom.webp',
   'Toilet Restroom'
 );
 export const PancakesSticker = renderThemedStickerPng(
@@ -802,19 +789,16 @@ export const JigsawPuzzleSticker = renderThemedStickerPng(
 );
 
 // Table C Sensory Triggers, Daily Care & Community Adventures (User Provided Sheets)
-export const BrightLightsSticker = renderThemedStickerPng(
+export const BrightLightsSticker = renderStickerPng(
   '/assets/stickers/sensory_bright_lights.webp',
-  '/assets/stickers/turtle_shaded_canopy_lamp.webp',
   'Bright Lights Sensory Trigger'
 );
-export const LoudNoiseSticker = renderThemedStickerPng(
+export const LoudNoiseSticker = renderStickerPng(
   '/assets/stickers/sensory_loud_noise.webp',
-  '/assets/stickers/turtle_sound_softening_shell.webp',
   'Loud Noise Sensitivity Trigger'
 );
-export const SocialMaskingSticker = renderThemedStickerPng(
+export const SocialMaskingSticker = renderStickerPng(
   '/assets/stickers/sensory_social_masking.webp',
-  '/assets/stickers/turtle_cozy_shell_retreat.webp',
   'Social Masking Fatigue'
 );
 export const LungsBreathingStickerNew = renderStickerPng('/assets/stickers/coping_lungs_breathing.webp', 'Deep Breathing Lungs Pacer');
@@ -3169,11 +3153,11 @@ export const RoutineStickerIcon: React.FC<{
   if (normEmoji === '🧩' || normTitle.includes('puzzle') || normTitle.includes('jigsaw')) return <JigsawPuzzleSticker className={className} size={size} />;
 
   // 💡 Bright Lights Sensory Trigger
-  if (normEmoji === '💡' || normTitle.includes('bright light') || normTitle.includes('light sensitivity') || normTitle.includes('glare') || normTitle.includes('overhead light')) return <BrightLightsSticker className={className} size={size} />;
+  if (normEmoji === '💡' || normEmoji === 'bright_lights' || normTitle.includes('bright light') || normTitle.includes('light sensitivity') || normTitle.includes('glare') || normTitle.includes('overhead light')) return <BrightLightsSticker className={className} size={size} />;
   // 🔊 Loud Noise Sensitivity Trigger
-  if (normEmoji === '🔊' || normEmoji === '📢' || normTitle.includes('loud noise') || normTitle.includes('loud sound') || normTitle.includes('noise sensitivity') || normTitle.includes('loud chatter')) return <LoudNoiseSticker className={className} size={size} />;
+  if (normEmoji === '🔊' || normEmoji === '📢' || normEmoji === 'loud_noise' || normTitle.includes('loud noise') || normTitle.includes('loud sound') || normTitle.includes('noise sensitivity') || normTitle.includes('loud chatter')) return <LoudNoiseSticker className={className} size={size} />;
   // 🎭 Social Masking Fatigue
-  if (normEmoji === '🎭' || normTitle.includes('social masking') || normTitle.includes('masking') || normTitle.includes('pretending') || normTitle.includes('social fatigue') || normTitle.includes('burnout')) return <SocialMaskingSticker className={className} size={size} />;
+  if (normEmoji === '🎭' || normEmoji === 'social_masking' || normEmoji === 'social_battery_empty' || normTitle.includes('social masking') || normTitle.includes('masking') || normTitle.includes('pretending') || normTitle.includes('social fatigue') || normTitle.includes('social battery') || normTitle.includes('burnout')) return <SocialMaskingSticker className={className} size={size} />;
   // ✍️ / 📝 Writing & Reflection / Journaling
   if (normEmoji === '✍️' || normEmoji === '✍' || (normEmoji === '📝' && (normTitle.includes('journal') || normTitle.includes('reflect') || normTitle.includes('write'))) || normTitle.includes('journal') || normTitle.includes('reflection') || normTitle.includes('diary')) return <WritingJournalSticker className={className} size={size} />;
   // 🏊 Swimming Pool Outing
@@ -3278,7 +3262,7 @@ export const RoutineStickerIcon: React.FC<{
   // ❤️ Health / Caregiver Heart
   if (normEmoji === '❤️' || normEmoji === 'heart' || normEmoji === '🩹' || normEmoji === 'shield' || normTitle.includes('health')) return <ConnectHeartSticker className={className} size={size} />;
   // 🔄 Repeat / Loop / Cycle / Again / Refresh / Plans Change / Routine Change
-  if (normTitle.includes('plans change') || normTitle.includes('routine change') || (normTitle.includes('plan') && normTitle.includes('change'))) return <PlansChangeStorySticker className={className} size={size} />;
+  if (normEmoji === 'routine_change' || normTitle.includes('plans change') || normTitle.includes('routine change') || (normTitle.includes('plan') && normTitle.includes('change'))) return <PlansChangeStorySticker className={className} size={size} />;
   if (normEmoji === '🔄' || normEmoji === '🔁' || normTitle.includes('repeat') || normTitle.includes('loop') || normTitle.includes('cycle') || normTitle.includes('again') || normTitle.includes('refresh')) return <RepeatLoopSticker className={className} size={size} />;
   // 🌬️ Wind / Breeze / Fresh Air
   if (normEmoji === '🌬️' || normEmoji === '💨' || normTitle.includes('wind') || normTitle.includes('breeze') || normTitle.includes('fresh air')) return <WindBreezeSticker className={className} size={size} />;

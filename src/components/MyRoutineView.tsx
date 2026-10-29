@@ -27,7 +27,7 @@ const ScheduleSetupModal = lazy(() => import('./ScheduleSetupModal').then((m) =>
 import { Routine, RoutineTemplate } from '../types';
 import { getCurrentTimeRoutine } from '../utils/routineTimeHelper';
 import { t } from '../services/translator';
-import { TurtleArchedBridgeSticker, DinoRexSticker, BeeMascotSticker } from './icons/JournalStickers';
+import { TurtleArchedBridgeSticker, DinoRexSticker, BeeMascotSticker, FrogMascotSticker } from './icons/JournalStickers';
 
 export const MyRoutineView: React.FC = () => {
   const {
@@ -432,7 +432,7 @@ export const MyRoutineView: React.FC = () => {
                   ) : activeTheme?.category === 'dinosaur' || activeTheme?.id === 'theme-dino' ? (
                     <DinoRexSticker className="w-5 h-5 object-contain inline-block" />
                   ) : activeTheme?.category === 'frog' || activeTheme?.id === 'theme-frog' ? (
-                    <span className="text-base select-none leading-none">🐸</span>
+                    <FrogMascotSticker className="w-5 h-5 object-contain inline-block" />
                   ) : (
                     <BookOpen className="w-4 h-4 opacity-80" />
                   )}

@@ -40,7 +40,8 @@ import {
   RoutineStickerIcon,
   AlarmClockSticker,
   OutdoorSunSticker,
-  EveningMoonSticker
+  EveningMoonSticker,
+  BrightLightsSticker
 } from './icons/JournalStickers';
 
 const MOOD_OPTIONS: { id: EmotionType; label: string; Sticker: React.FC<{ className?: string }>; response: string }[] = [
@@ -472,7 +473,8 @@ export const MorningBriefModal: React.FC = () => {
                 </div>
                 <div className="mt-2.5 p-2 rounded-xl bg-white/80 border border-amber-100/80">
                   <p className="text-xs text-slate-700 font-medium leading-relaxed">
-                    💡 <strong className="text-amber-950 font-bold">{t('Sensory Comfort Tip:')}</strong> {t(weatherData.sensoryTip)}
+                    <BrightLightsSticker className="w-4 h-4 object-contain inline-block align-middle mr-1.5" />
+                    <strong className="text-amber-950 font-bold">{t('Sensory Comfort Tip:')}</strong> {t(weatherData.sensoryTip)}
                   </p>
                 </div>
               </div>

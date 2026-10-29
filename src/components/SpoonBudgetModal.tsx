@@ -8,6 +8,7 @@ import {
 import { playChime } from '../utils/audio';
 import { SpoonCost, SpoonBudgetEntry } from '../types';
 import { t } from '../services/translator';
+import { SpoonSticker } from './icons/JournalStickers';
 
 interface TaskPreset {
   label: string;
@@ -134,17 +135,7 @@ export const SpoonBudgetModal: React.FC = () => {
         } p-4 sm:p-5 text-white flex items-center justify-between shrink-0`}>
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center p-1 shadow-inner border border-white/30 shrink-0">
-              {isFrogTheme ? (
-                <span className="text-2xl select-none leading-none">🐸</span>
-              ) : isDinoTheme ? (
-                <span className="text-2xl select-none leading-none">🦖</span>
-              ) : (
-                <img
-                  src={isTurtleTheme ? '/assets/stickers/turtle_bamboo_spoons.webp' : '/assets/stickers/spoons_energy.webp'}
-                  alt="Spoons"
-                  className="w-8 h-8 object-contain drop-shadow-2xs select-none pointer-events-none"
-                />
-              )}
+              <SpoonSticker className="w-8 h-8 object-contain drop-shadow-2xs select-none pointer-events-none" />
             </div>
             <div>
               <div className="flex items-center gap-2">

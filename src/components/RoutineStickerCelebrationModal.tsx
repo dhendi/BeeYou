@@ -82,19 +82,11 @@ export const RoutineStickerCelebrationModal: React.FC = () => {
                 ? 'bg-green-100 border-green-300 text-green-900'
                 : 'bg-amber-100 border-amber-300 text-amber-900'
           }`}>
-            {isFrogTheme ? (
-              <span className="text-base select-none leading-none">🐸</span>
-            ) : isTurtleTheme ? (
-              <TurtleLotusTrophySticker className="w-4 h-4 object-contain inline-block" />
-            ) : isDinoTheme ? (
-              <span className="text-base select-none leading-none">🦖</span>
-            ) : (
-              <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
-            )}
+            <RoutineStickerIcon emoji="reward_trophy" className="w-4 h-4 object-contain inline-block shrink-0" />
             <span>{isFrogTheme ? 'Pond Milestone!' : isTurtleTheme ? 'Sanctuary Milestone!' : isDinoTheme ? 'Jurassic Milestone!' : 'Routine Completed!'}</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-black text-slate-800 leading-tight">
-            {isFrogTheme ? 'Lily Pad Sticker Earned! 🐸' : isTurtleTheme ? 'Sanctuary Sticker Earned! 🐢' : isDinoTheme ? 'Prehistoric Sticker Earned! 🦖' : 'You Earned a Sticker! 🎉'}
+            {isFrogTheme ? 'Lily Pad Sticker Earned!' : isTurtleTheme ? 'Sanctuary Sticker Earned!' : isDinoTheme ? 'Prehistoric Sticker Earned!' : 'You Earned a Sticker!'}
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 font-medium mt-1">
             Great perseverance finishing your <strong>{newlyAwardedSticker.routineTitle}</strong>!

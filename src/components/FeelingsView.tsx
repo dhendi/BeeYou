@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
-import { RoutineStickerIcon } from './icons/JournalStickers';
+import { RoutineStickerIcon, ThermometerSticker, PencilSticker } from './icons/JournalStickers';
 import { DailyRecollectionChart } from './DailyRecollectionChart';
 
 export const FeelingsView: React.FC = () => {
@@ -179,7 +179,7 @@ export const FeelingsView: React.FC = () => {
           className="min-w-[100px] py-2 px-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap bg-[#C4E7D4] hover:bg-[#B2DEC5] text-[#1C3E25] border border-[#99C2A2] shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.9)]"
           title="Open 5-Point Emotional Scale"
         >
-          <span>🌡️</span>
+          <ThermometerSticker className="w-4 h-4 object-contain inline-block shrink-0" />
           <span>{t('Scale')}</span>
         </button>
       </div>
@@ -212,7 +212,7 @@ export const FeelingsView: React.FC = () => {
           <div className="space-y-3">
             {moodJournalEntries.length === 0 ? (
               <div className="bg-white p-8 rounded-3xl border border-dashed border-slate-300 text-center space-y-2">
-                <span className="text-3xl block">📝</span>
+                <PencilSticker className="w-10 h-10 object-contain mx-auto" />
                 <h4 className="font-bold text-slate-700 text-sm">No reflections written yet</h4>
                 <p className="text-xs text-slate-500 max-w-md mx-auto">
                   Take a calm moment to explore how your body and thoughts feel right now.
@@ -287,7 +287,7 @@ export const FeelingsView: React.FC = () => {
           <div className="space-y-3">
             {cycleLogs.length === 0 ? (
               <div className="bg-white p-8 rounded-3xl border border-dashed border-slate-300 text-center space-y-2">
-                <span className="text-3xl block">🌸</span>
+                <RoutineStickerIcon emoji="🌸" className="w-10 h-10 object-contain mx-auto" />
                 <h4 className="font-bold text-slate-700 text-sm">{t('No cycle logs recorded yet')}</h4>
               </div>
             ) : (

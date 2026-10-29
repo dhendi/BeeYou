@@ -754,7 +754,7 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
               title={t('Test hearing the voice for this button')}
             >
               <Volume2 className="w-4 h-4 text-amber-600" />
-              <span>{t('Test Sound 🔊')}</span>
+              <span>{t('Test Sound')}</span>
             </button>
           </div>
 

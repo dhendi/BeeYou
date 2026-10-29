@@ -18,7 +18,7 @@ import {
   Hourglass
 } from 'lucide-react';
 import { Routine, VisualScheduleStep } from '../types';
-import { RoutineStickerIcon } from './icons/JournalStickers';
+import { RoutineStickerIcon, BrightLightsSticker } from './icons/JournalStickers';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
 
@@ -328,7 +328,7 @@ export const VisualStepPacer: React.FC<VisualStepPacerProps> = ({
           )}
           {activeStep?.sensoryNote && (
             <div className="mt-2.5 py-1 px-3 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-semibold flex items-center gap-1.5">
-              <span>💡</span>
+              <BrightLightsSticker className="w-4 h-4 object-contain inline-block shrink-0" />
               <span>{t(activeStep.sensoryNote)}</span>
             </div>
           )}

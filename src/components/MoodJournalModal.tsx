@@ -26,7 +26,14 @@ import {
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
-import { RoutineStickerIcon, TurtleRiverStoneSticker } from './icons/JournalStickers';
+import { 
+  RoutineStickerIcon, 
+  TurtleRiverStoneSticker,
+  FrogMascotSticker,
+  DinoRexSticker,
+  WritingJournalSticker,
+  SecurityLockSticker
+} from './icons/JournalStickers';
 import { ThemedEmotionFace } from './ThemedEmotionFace';
 import { MoodJournalEmotion, MoodTriggerCategory, CopingStrategyUsed, MoodJournalEntry } from '../types';
 
@@ -220,13 +227,13 @@ export const MoodJournalModal: React.FC = () => {
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center text-2xl shadow-inner backdrop-blur-xs p-1">
               {isFrogTheme ? (
-                <span className="text-2xl select-none leading-none">🐸</span>
+                <FrogMascotSticker className="w-8 h-8 object-contain" />
               ) : isTurtleTheme ? (
                 <TurtleRiverStoneSticker className="w-8 h-8 object-contain" />
               ) : isDinoTheme ? (
-                <span className="text-2xl select-none leading-none">🦖</span>
+                <DinoRexSticker className="w-8 h-8 object-contain" />
               ) : (
-                '📖'
+                <WritingJournalSticker className="w-8 h-8 object-contain" />
               )}
             </div>
             <div>
@@ -827,8 +834,9 @@ export const MoodJournalModal: React.FC = () => {
 
         {/* Footer */}
         <div className="bg-slate-50 border-t border-slate-200 p-3 sm:p-4 flex items-center justify-between shrink-0">
-          <span className="text-xs text-slate-500 font-medium">
-            🔒 Private & stored locally on this device
+          <span className="text-xs text-slate-500 font-medium flex items-center gap-1.5">
+            <SecurityLockSticker className="w-3.5 h-3.5 object-contain inline-block shrink-0" />
+            <span>Private & stored locally on this device</span>
           </span>
 
           <button

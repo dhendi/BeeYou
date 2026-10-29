@@ -25,7 +25,7 @@ import {
   HeartPulse,
   Activity
 } from 'lucide-react';
-import { RoutineStickerIcon } from './icons/JournalStickers';
+import { RoutineStickerIcon, HaircutAdventureSticker } from './icons/JournalStickers';
 import { resolveAacImageUrl } from '../services/symbolService';
 import { Routine, VisualScheduleStep } from '../types';
 import { computeAacCommunicationMetrics, computeAacIepGoals } from '../utils/aacAnalytics';
@@ -698,7 +698,10 @@ export const PrintScheduleModal: React.FC = () => {
               {includeHolderBoard && (
                 <div className="mt-8 pt-6 border-t-3 border-stone-300 print-avoid-break">
                   <div className="flex items-center justify-between text-xs font-black text-stone-500 mb-2 uppercase tracking-wider">
-                    <span>✂️ {t('Cut-Out Daily Schedule Holder Board (Attach Velcro strip below)')}</span>
+                    <span className="flex items-center gap-1.5">
+                      <HaircutAdventureSticker className="w-4 h-4 object-contain inline-block shrink-0" />
+                      <span>{t('Cut-Out Daily Schedule Holder Board (Attach Velcro strip below)')}</span>
+                    </span>
                     <span>{t('BeeYou PECS Board')}</span>
                   </div>
 

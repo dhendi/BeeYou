@@ -275,7 +275,7 @@ export const AACGuideModal: React.FC<AACGuideModalProps> = ({
                     2
                   </div>
                   <div>
-                    <h4 className="font-bold text-xs text-slate-900 dark:text-white">Tap "Speak 🔊" to Read Aloud</h4>
+                    <h4 className="font-bold text-xs text-slate-900 dark:text-white">Tap "Speak" to Read Aloud</h4>
                     <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                       Tap the green Speak button or the sentence bar to play the full sentence in clear speech.
                     </p>
@@ -377,7 +377,7 @@ export const AACGuideModal: React.FC<AACGuideModalProps> = ({
                   }`}
                 >
                   <Volume2 className="w-4 h-4" />
-                  <span>Speak 🔊</span>
+                  <span>Speak</span>
                 </button>
               </div>
 
