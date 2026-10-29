@@ -384,6 +384,51 @@ export const TrialCrownSticker = renderThemedStickerPng(
   '15-Day Free Trial Crown'
 );
 
+// Routine & Care Stickers (Warm golden honey circular badges with 8-theme support)
+export const HairCombBrushSticker = renderThemedStickerPng(
+  '/assets/stickers/hair_comb_brush.webp',
+  '/assets/stickers/turtle_grooming_comb_brush.webp',
+  'Hair Comb and Brush',
+  '/assets/stickers/dino_bone_comb_brush.webp',
+  '/assets/stickers/frog_grooming_comb_brush.webp',
+  '/assets/stickers/train_conductor_comb_brush.webp',
+  '/assets/stickers/space_capsule_comb_brush.webp'
+);
+export const LotionSunscreenSticker = renderThemedStickerPng(
+  '/assets/stickers/lotion_sunscreen.webp',
+  '/assets/stickers/turtle_soothing_lotion.webp',
+  'Lotion & Sunscreen',
+  '/assets/stickers/dino_soothing_lotion.webp',
+  '/assets/stickers/frog_soothing_lotion.webp',
+  '/assets/stickers/train_soothing_lotion.webp',
+  '/assets/stickers/space_soothing_lotion.webp'
+);
+export const SpongeCleaningClothSticker = renderThemedStickerPng(
+  '/assets/stickers/sponge_cleaning_cloth.webp',
+  '/assets/stickers/turtle_cleaning_sponge.webp',
+  'Cleaning Sponge & Cloth',
+  '/assets/stickers/dino_cleaning_sponge.webp',
+  '/assets/stickers/frog_cleaning_sponge.webp',
+  '/assets/stickers/train_cleaning_sponge.webp',
+  '/assets/stickers/space_cleaning_sponge.webp'
+);
+
+// Routine Micro-Steps & Daily Items (Warm golden honey circular badges)
+export const CozyUnderwearSticker = renderStickerPng('/assets/stickers/cozy_underwear.webp', 'Cozy Underwear');
+export const PairOfSocksSticker = renderStickerPng('/assets/stickers/pair_of_socks.webp', 'Pair of Socks');
+export const EatingSpoonSticker = renderStickerPng('/assets/stickers/eating_spoon.webp', 'Eating Spoon');
+export const BroomDustpanSticker = renderStickerPng('/assets/stickers/broom_dustpan.webp', 'Broom and Dustpan');
+export const CleanSmileTeethSticker = renderStickerPng('/assets/stickers/clean_smile_teeth.webp', 'Clean Teeth Smile');
+export const MorningToastSticker = renderStickerPng('/assets/stickers/morning_toast.webp', 'Morning Toast');
+export const CalmingHerbalTeaSticker = renderStickerPng('/assets/stickers/calming_herbal_tea.webp', 'Calming Herbal Tea');
+export const SweetStrawberriesSticker = renderStickerPng('/assets/stickers/sweet_strawberries.webp', 'Sweet Strawberries');
+export const CrispGardenSaladSticker = renderStickerPng('/assets/stickers/crisp_garden_salad.webp', 'Crisp Garden Salad');
+export const CheeseSnackSticker = renderStickerPng('/assets/stickers/cheese_snack.webp', 'Cheese Snack');
+export const SensorySunglassesSticker = renderStickerPng('/assets/stickers/sensory_sunglasses.webp', 'Sensory Sunglasses');
+export const ClimbingPlaySticker = renderStickerPng('/assets/stickers/climbing_play.webp', 'Climbing Play');
+export const CalmWorryPebbleSticker = renderStickerPng('/assets/stickers/calm_worry_pebble.webp', 'Calm Worry Pebble');
+export const CasualShirtSticker = renderStickerPng('/assets/stickers/casual_shirt.webp', 'Casual Shirt');
+
 // Future Expansion Routine & Activity Stickers
 export const BedtimeSleepSticker = renderThemedStickerPng(
   '/assets/stickers/bedtime_sleep.webp',
@@ -1041,6 +1086,14 @@ export const CookingPotSticker = renderStickerPng('/assets/stickers/cooking_pot.
 export const CaregiverResponseOkaySticker = renderStickerPng('/assets/stickers/caregiver_response_okay.webp', 'Caregiver Okay Thumbs Up');
 
 export const TURTLE_STICKER_SWAPS: Record<string, string> = {
+  '/assets/stickers/eating_spoon.webp': '/assets/stickers/turtle_bamboo_cutlery.webp',
+  '/assets/stickers/calming_herbal_tea.webp': '/assets/stickers/turtle_herbal_tea_mug.webp',
+  '/assets/stickers/sweet_strawberries.webp': '/assets/stickers/turtle_berry_honey_treat.webp',
+  '/assets/stickers/calm_worry_pebble.webp': '/assets/stickers/turtle_river_stone.webp',
+  '/assets/stickers/casual_shirt.webp': '/assets/stickers/turtle_cozy_hoodie.webp',
+  '/assets/stickers/hair_comb_brush.webp': '/assets/stickers/turtle_grooming_comb_brush.webp',
+  '/assets/stickers/lotion_sunscreen.webp': '/assets/stickers/turtle_soothing_lotion.webp',
+  '/assets/stickers/sponge_cleaning_cloth.webp': '/assets/stickers/turtle_cleaning_sponge.webp',
   '/assets/stickers/birthday_gift_box.webp': '/assets/stickers/turtle_birthday_gift_box.webp',
   '/assets/stickers/birthday_cake_slice.webp': '/assets/stickers/turtle_birthday_cake_slice.webp',
   '/assets/stickers/game_controller.webp': '/assets/stickers/turtle_game_controller.webp',
@@ -1201,6 +1254,15 @@ export const TURTLE_STICKER_SWAPS: Record<string, string> = {
 };
 
 export const DINO_STICKER_SWAPS: Record<string, string> = {
+  '/assets/stickers/eating_spoon.webp': '/assets/stickers/dino_bone_cutlery_fork_spoon.webp',
+  '/assets/stickers/calming_herbal_tea.webp': '/assets/stickers/dino_herbal_tea_mug.webp',
+  '/assets/stickers/sweet_strawberries.webp': '/assets/stickers/dino_leaf_berry_treat.webp',
+  '/assets/stickers/sensory_sunglasses.webp': '/assets/stickers/dino_sun_hat_shades.webp',
+  '/assets/stickers/calm_worry_pebble.webp': '/assets/stickers/dino_sensory_eye_stone.webp',
+  '/assets/stickers/casual_shirt.webp': '/assets/stickers/dino_spike_hoodie.webp',
+  '/assets/stickers/hair_comb_brush.webp': '/assets/stickers/dino_bone_comb_brush.webp',
+  '/assets/stickers/lotion_sunscreen.webp': '/assets/stickers/dino_soothing_lotion.webp',
+  '/assets/stickers/sponge_cleaning_cloth.webp': '/assets/stickers/dino_cleaning_sponge.webp',
   '/assets/stickers/birthday_gift_box.webp': '/assets/stickers/dino_birthday_gift_box.webp',
   '/assets/stickers/birthday_cake_slice.webp': '/assets/stickers/dino_birthday_cake_slice.webp',
   '/assets/stickers/game_controller.webp': '/assets/stickers/dino_game_controller.webp',
@@ -1381,6 +1443,14 @@ export const DINO_STICKER_SWAPS: Record<string, string> = {
 };
 
 export const FROG_STICKER_SWAPS: Record<string, string> = {
+  '/assets/stickers/eating_spoon.webp': '/assets/stickers/frog_bamboo_cutlery.webp',
+  '/assets/stickers/calming_herbal_tea.webp': '/assets/stickers/frog_herbal_tea_mug.webp',
+  '/assets/stickers/sweet_strawberries.webp': '/assets/stickers/frog_pond_berry_snack.webp',
+  '/assets/stickers/sensory_sunglasses.webp': '/assets/stickers/frog_shaded_leaf_sun_hat.webp',
+  '/assets/stickers/casual_shirt.webp': '/assets/stickers/frog_raincoat_hoodie.webp',
+  '/assets/stickers/hair_comb_brush.webp': '/assets/stickers/frog_grooming_comb_brush.webp',
+  '/assets/stickers/lotion_sunscreen.webp': '/assets/stickers/frog_soothing_lotion.webp',
+  '/assets/stickers/sponge_cleaning_cloth.webp': '/assets/stickers/frog_cleaning_sponge.webp',
   '/assets/stickers/birthday_gift_box.webp': '/assets/stickers/frog_birthday_gift_box.webp',
   '/assets/stickers/birthday_cake_slice.webp': '/assets/stickers/frog_birthday_cake_slice.webp',
   '/assets/stickers/game_controller.webp': '/assets/stickers/frog_game_controller.webp',
@@ -1563,6 +1633,11 @@ export const FROG_STICKER_SWAPS: Record<string, string> = {
 };
 
 export const SPACE_STICKER_SWAPS: Record<string, string> = {
+  '/assets/stickers/eating_spoon.webp': '/assets/stickers/space_cutlery_meal.webp',
+  '/assets/stickers/casual_shirt.webp': '/assets/stickers/space_clothes_dressed.webp',
+  '/assets/stickers/hair_comb_brush.webp': '/assets/stickers/space_capsule_comb_brush.webp',
+  '/assets/stickers/lotion_sunscreen.webp': '/assets/stickers/space_soothing_lotion.webp',
+  '/assets/stickers/sponge_cleaning_cloth.webp': '/assets/stickers/space_cleaning_sponge.webp',
   '/assets/stickers/birthday_gift_box.webp': '/assets/stickers/space_birthday_gift_box.webp',
   '/assets/stickers/birthday_cake_slice.webp': '/assets/stickers/space_birthday_cake_slice.webp',
   '/assets/stickers/game_controller.webp': '/assets/stickers/space_game_controller.webp',
@@ -1756,6 +1831,10 @@ export const SPACE_STICKER_SWAPS: Record<string, string> = {
 };
 
 export const TRAIN_STICKER_SWAPS: Record<string, string> = {
+  '/assets/stickers/eating_spoon.webp': '/assets/stickers/train_cutlery_meal.webp',
+  '/assets/stickers/hair_comb_brush.webp': '/assets/stickers/train_conductor_comb_brush.webp',
+  '/assets/stickers/lotion_sunscreen.webp': '/assets/stickers/train_soothing_lotion.webp',
+  '/assets/stickers/sponge_cleaning_cloth.webp': '/assets/stickers/train_cleaning_sponge.webp',
   '/assets/stickers/birthday_gift_box.webp': '/assets/stickers/train_birthday_gift_box.webp',
   '/assets/stickers/birthday_cake_slice.webp': '/assets/stickers/train_birthday_cake_slice.webp',
   '/assets/stickers/game_controller.webp': '/assets/stickers/train_game_controller.webp',
@@ -1960,6 +2039,13 @@ export const TRAIN_STICKER_SWAPS: Record<string, string> = {
 };
 
 export const OCEAN_STICKER_SWAPS: Record<string, string> = {
+  '/assets/stickers/eating_spoon.webp': '/assets/stickers/ocean_nautical_dining_cutlery.webp',
+  '/assets/stickers/calming_herbal_tea.webp': '/assets/stickers/ocean_seaside_mug_cocoa.webp',
+  '/assets/stickers/sensory_sunglasses.webp': '/assets/stickers/ocean_polarized_sunglasses.webp',
+  '/assets/stickers/calm_worry_pebble.webp': '/assets/stickers/ocean_sea_pebble_grounding_hand.webp',
+  '/assets/stickers/hair_comb_brush.webp': '/assets/stickers/ocean_seashell_comb_brush.webp',
+  '/assets/stickers/lotion_sunscreen.webp': '/assets/stickers/ocean_soothing_lotion.webp',
+  '/assets/stickers/sponge_cleaning_cloth.webp': '/assets/stickers/ocean_cleaning_sponge.webp',
   // Batch 1 Core Routine Swaps
   '/assets/stickers/alarm_clock.webp': '/assets/stickers/ocean_porthole_alarm.webp',
   '/assets/stickers/routine_alarm_clock.webp': '/assets/stickers/ocean_porthole_alarm.webp',
@@ -2179,6 +2265,11 @@ export const OCEAN_STICKER_SWAPS: Record<string, string> = {
 };
 
 export const FAIRYTALE_STICKER_SWAPS: Record<string, string> = {
+  '/assets/stickers/eating_spoon.webp': '/assets/stickers/fairytale_cutlery_meal.webp',
+  '/assets/stickers/sweet_strawberries.webp': '/assets/stickers/fairytale_cloudberry_pancakes.webp',
+  '/assets/stickers/hair_comb_brush.webp': '/assets/stickers/fairytale_rosewood_comb_brush.webp',
+  '/assets/stickers/lotion_sunscreen.webp': '/assets/stickers/fairytale_soothing_lotion.webp',
+  '/assets/stickers/sponge_cleaning_cloth.webp': '/assets/stickers/fairytale_cleaning_sponge.webp',
   // Batch 1 Core Routine Swaps
   '/assets/stickers/alarm_clock.webp': '/assets/stickers/fairytale_tower_alarm_clock.webp',
   '/assets/stickers/routine_alarm_clock.webp': '/assets/stickers/fairytale_tower_alarm_clock.webp',
@@ -2408,6 +2499,11 @@ export const FAIRYTALE_STICKER_SWAPS: Record<string, string> = {
 };
 
 export const RACING_STICKER_SWAPS: Record<string, string> = {
+  '/assets/stickers/eating_spoon.webp': '/assets/stickers/racing_cutlery_meal.webp',
+  '/assets/stickers/casual_shirt.webp': '/assets/stickers/racing_clothes_dressed.webp',
+  '/assets/stickers/hair_comb_brush.webp': '/assets/stickers/racing_pit_comb_brush.webp',
+  '/assets/stickers/lotion_sunscreen.webp': '/assets/stickers/racing_soothing_lotion.webp',
+  '/assets/stickers/sponge_cleaning_cloth.webp': '/assets/stickers/racing_cleaning_sponge.webp',
   // Batch 1 Core Routine Swaps
   '/assets/stickers/alarm_clock.webp': '/assets/stickers/racing_alarm_clock.webp',
   '/assets/stickers/clock_time.webp': '/assets/stickers/racing_alarm_clock.webp',
@@ -3211,6 +3307,44 @@ export const RoutineStickerIcon: React.FC<{
   if (normEmoji === '🛑' || normTitle.includes('stop please') || normTitle.includes('do not want this') || normTitle.includes('please stop')) return <FavStopSticker className={className} size={size} />;
   // 😊 Happy
   if (normTitle.includes('i am happy') || normTitle.includes('am happy')) return <FavHappySticker className={className} size={size} />;
+  // 🪮 Comb hair / hairbrush / grooming
+  if (normEmoji === '🪮' || normTitle.includes('comb') || normTitle.includes('hairbrush') || normTitle.includes('comb hair')) return <HairCombBrushSticker className={className} size={size} />;
+  // 🧴 Lotion / sunscreen / cream
+  if (normEmoji === '🧴' || normTitle.includes('lotion') || normTitle.includes('sunscreen') || normTitle.includes('cream') || normTitle.includes('moisturizer')) return <LotionSunscreenSticker className={className} size={size} />;
+  // 🧽 Sponge / washcloth / wipe
+  if (normEmoji === '🧽' || normTitle.includes('sponge') || normTitle.includes('wipe') || normTitle.includes('clean desk') || normTitle.includes('washcloth')) return <SpongeCleaningClothSticker className={className} size={size} />;
+  // 🩲 Cozy Underwear
+  if (normEmoji === '🩲' || normTitle.includes('underwear') || normTitle.includes('undies')) return <CozyUnderwearSticker className={className} size={size} />;
+  // 🧦 Socks
+  if (normEmoji === '🧦' || normTitle.includes('sock') || normTitle.includes('socks')) return <PairOfSocksSticker className={className} size={size} />;
+  // 🥄 Spoon
+  if (normEmoji === '🥄' || normTitle.includes('spoon')) return <EatingSpoonSticker className={className} size={size} />;
+  // 🧹 Broom & Dustpan / Sweep
+  if (normEmoji === '🧹' || normTitle.includes('broom') || normTitle.includes('dustpan') || normTitle.includes('sweep')) return <BroomDustpanSticker className={className} size={size} />;
+  // 😬 Teeth Smile Check
+  if (normEmoji === '😬' || normTitle.includes('teeth check') || normTitle.includes('clean smile') || normTitle.includes('smile check')) return <CleanSmileTeethSticker className={className} size={size} />;
+  // 🍞 Toast
+  if (normEmoji === '🍞' || normTitle.includes('toast') || normTitle.includes('morning toast') || normTitle.includes('bread')) return <MorningToastSticker className={className} size={size} />;
+  // 🍵 Herbal Tea
+  if (normEmoji === '🍵' || normTitle.includes('tea') || normTitle.includes('herbal tea') || normTitle.includes('warm tea')) return <CalmingHerbalTeaSticker className={className} size={size} />;
+  // 🍓 Strawberries
+  if (normEmoji === '🍓' || normTitle.includes('strawberry') || normTitle.includes('strawberries') || normTitle.includes('berry')) return <SweetStrawberriesSticker className={className} size={size} />;
+  // 🥗 Garden Salad
+  if (normEmoji === '🥗' || normTitle.includes('salad') || normTitle.includes('greens') || normTitle.includes('veggie bowl')) return <CrispGardenSaladSticker className={className} size={size} />;
+  // 🧀 Cheese
+  if (normEmoji === '🧀' || normTitle.includes('cheese')) return <CheeseSnackSticker className={className} size={size} />;
+  // 🕶️ Sensory Sunglasses
+  if (normEmoji === '🕶️' || normTitle.includes('sunglasses') || normTitle.includes('shades') || normTitle.includes('dark glasses')) return <SensorySunglassesSticker className={className} size={size} />;
+  // 🧗 Climbing Play
+  if (normEmoji === '🧗' || normTitle.includes('climb') || normTitle.includes('climbing') || normTitle.includes('climbing wall')) return <ClimbingPlaySticker className={className} size={size} />;
+  // 🪨 Worry Pebble
+  if (normEmoji === '🪨' || normTitle.includes('pebble') || normTitle.includes('worry stone') || normTitle.includes('calm stone')) return <CalmWorryPebbleSticker className={className} size={size} />;
+  // 👚 Casual Shirt
+  if (normEmoji === '👚' || normTitle.includes('shirt') || normTitle.includes('t-shirt') || normTitle.includes('top')) return <CasualShirtSticker className={className} size={size} />;
+  // 🍃 Autumn Leaf
+  if (normEmoji === '🍃' || normTitle.includes('leaf') || normTitle.includes('autumn leaf')) return <AutumnLeafSticker className={className} size={size} />;
+  // 📦 Toy Box / Put Away
+  if (normEmoji === '📦' || normTitle.includes('toy box') || normTitle.includes('put away') || normTitle.includes('pack away')) return <ToyBoxSticker className={className} size={size} />;
 
   // 🪮 Comb hair / hairbrush / grooming
   if (

@@ -33,6 +33,9 @@ async function run() {
 
   console.log('3. Reloading page and navigating to Schedule tab...');
   await page.reload({ waitUntil: 'domcontentloaded' });
+  try {
+    await page.waitForFunction(() => !document.body.innerText.includes('Preloaded'), { timeout: 8000 });
+  } catch (e) {}
   await sleep(1500);
 
   await page.evaluate(() => {
