@@ -2329,6 +2329,10 @@ export const FAIRYTALE_STICKER_SWAPS: Record<string, string> = {
   '/assets/stickers/cozy_underwear.webp': '/assets/stickers/fairytale_cozy_underwear.webp',
   '/assets/stickers/pair_of_socks.webp': '/assets/stickers/fairytale_pair_of_socks.webp',
   '/assets/stickers/broom_dustpan.webp': '/assets/stickers/fairytale_broom_dustpan.webp',
+  '/assets/stickers/weighted_blanket.webp': '/assets/stickers/fairytale_weighted_blanket.webp',
+  '/assets/stickers/calming_sensory_tent.webp': '/assets/stickers/fairytale_calming_sensory_tent.webp',
+  '/assets/stickers/sensory_chew_necklace.webp': '/assets/stickers/fairytale_sensory_chew_necklace.webp',
+  '/assets/stickers/sensory_squeeze_ball.webp': '/assets/stickers/fairytale_sensory_squeeze_ball.webp',
   // Batch 1 Core Routine Swaps
   '/assets/stickers/alarm_clock.webp': '/assets/stickers/fairytale_tower_alarm_clock.webp',
   '/assets/stickers/routine_alarm_clock.webp': '/assets/stickers/fairytale_tower_alarm_clock.webp',
@@ -2566,6 +2570,10 @@ export const RACING_STICKER_SWAPS: Record<string, string> = {
   '/assets/stickers/cozy_underwear.webp': '/assets/stickers/racing_cozy_underwear.webp',
   '/assets/stickers/pair_of_socks.webp': '/assets/stickers/racing_pair_of_socks.webp',
   '/assets/stickers/broom_dustpan.webp': '/assets/stickers/racing_broom_dustpan.webp',
+  '/assets/stickers/weighted_blanket.webp': '/assets/stickers/racing_weighted_blanket.webp',
+  '/assets/stickers/calming_sensory_tent.webp': '/assets/stickers/racing_calming_sensory_tent.webp',
+  '/assets/stickers/sensory_chew_necklace.webp': '/assets/stickers/racing_sensory_chew_necklace.webp',
+  '/assets/stickers/sensory_squeeze_ball.webp': '/assets/stickers/racing_sensory_squeeze_ball.webp',
   // Batch 1 Core Routine Swaps
   '/assets/stickers/alarm_clock.webp': '/assets/stickers/racing_alarm_clock.webp',
   '/assets/stickers/clock_time.webp': '/assets/stickers/racing_alarm_clock.webp',
