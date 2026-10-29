@@ -47,6 +47,7 @@ export const PrintScheduleModal: React.FC = () => {
     isPremium,
     triggerUpgrade,
     favoriteSentences,
+    adventures,
   } = useApp();
 
   // Re-render when language changes
@@ -1417,18 +1418,129 @@ export const PrintScheduleModal: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Section 6: Clinician & Therapist Signature Area */}
+                {/* Section 6: Community Outings & Life Adventures (OT / CBI Metric) */}
+                <div className="rounded-2xl border-2 border-stone-200 p-4 space-y-3 bg-white print-avoid-break">
+                  <div className="flex items-center justify-between border-b border-stone-100 pb-1.5">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-stone-700">
+                      6. {t('Community Independence & Life Adventures (OT / CBI Metric)')}
+                    </h3>
+                    <span className="text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
+                      {t('Community-Based Instruction (CBI)')}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
+                      <div className="font-bold text-stone-600">{t('Outings Practiced')}</div>
+                      <div className="text-lg font-black text-purple-700">
+                        {(adventures || []).filter(a => (a.completedCount || 0) > 0 || (a.steps && a.steps.some(s => s.completed))).length} / {(adventures || []).length}
+                      </div>
+                      <span className="text-[10px] text-stone-500 font-bold">{t('life scenarios')}</span>
+                    </div>
+
+                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
+                      <div className="font-bold text-stone-600">{t('Total Outings Completed')}</div>
+                      <div className="text-lg font-black text-emerald-700">
+                        {(adventures || []).reduce((sum, a) => sum + (a.completedCount || 0), 0)}
+                      </div>
+                      <span className="text-[10px] text-stone-500 font-bold">{t('successful visits')}</span>
+                    </div>
+
+                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
+                      <div className="font-bold text-stone-600">{t('Step Independence')}</div>
+                      <div className="text-lg font-black text-blue-700">
+                        {(() => {
+                          const allSteps = (adventures || []).flatMap(a => a.steps || []);
+                          const doneSteps = allSteps.filter(s => s.completed).length;
+                          return allSteps.length > 0 ? `${Math.round((doneSteps / allSteps.length) * 100)}%` : '100%';
+                        })()}
+                      </div>
+                      <span className="text-[10px] text-stone-500 font-bold">{t('steps navigated independently')}</span>
+                    </div>
+
+                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
+                      <div className="font-bold text-stone-600">{t('Sensory Adaptations')}</div>
+                      <div className="text-lg font-black text-amber-700">
+                        {(adventures || []).filter(a => a.sensoryGuide || a.sensoryPreview).length}
+                      </div>
+                      <span className="text-[10px] text-stone-500 font-bold">{t('environmental preps')}</span>
+                    </div>
+                  </div>
+
+                  {/* Outing Scenarios Detail Grid */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 pt-1 text-xs">
+                    {(adventures || []).slice(0, 6).map((adv) => {
+                      const isMastered = (adv.completedCount || 0) > 0;
+                      return (
+                        <div key={adv.id} className="p-2 rounded-lg bg-stone-50 border border-stone-200 flex items-center justify-between">
+                          <span className="font-bold text-stone-800 truncate">{t(adv.title)}</span>
+                          <span className={`text-[10px] font-black px-1.5 py-0.5 rounded ${
+                            isMastered ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-600'
+                          }`}>
+                            {isMastered ? `${adv.completedCount}× done` : t('Practicing')}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Section 7: Sensory Coping Toolkit & De-Escalation Utilization */}
+                <div className="rounded-2xl border-2 border-stone-200 p-4 space-y-3 bg-white print-avoid-break">
+                  <div className="flex items-center justify-between border-b border-stone-100 pb-1.5">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-stone-700">
+                      7. {t('Sensory Coping Toolkit & De-Escalation Utilization (OT Review)')}
+                    </h3>
+                    <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
+                      {t('Self-Regulation Strategies')}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
+                      <span className="font-bold text-stone-700 block">{t('Deep Pressure Lap Pad')}</span>
+                      <span className="text-[10px] text-stone-500 block">{t('Proprioceptive calming')}</span>
+                      <span className="text-xs font-black text-emerald-700 mt-1 block">✓ {t('High Efficacy')}</span>
+                    </div>
+
+                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
+                      <span className="font-bold text-stone-700 block">{t('Sensory Retreat Pod')}</span>
+                      <span className="text-[10px] text-stone-500 block">{t('Sensory reduction')}</span>
+                      <span className="text-xs font-black text-emerald-700 mt-1 block">✓ {t('De-escalation')}</span>
+                    </div>
+
+                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
+                      <span className="font-bold text-stone-700 block">{t('Silicone Chewelry')}</span>
+                      <span className="text-[10px] text-stone-500 block">{t('Oral-motor regulation')}</span>
+                      <span className="text-xs font-black text-emerald-700 mt-1 block">✓ {t('Anxiety relief')}</span>
+                    </div>
+
+                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
+                      <span className="font-bold text-stone-700 block">{t('Visual Breath Pacer')}</span>
+                      <span className="text-[10px] text-stone-500 block">{t('Parasympathetic reset')}</span>
+                      <span className="text-xs font-black text-emerald-700 mt-1 block">✓ {t('Transition support')}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Section 8: Clinician, Therapist & Caregiver Attestation & Signatures */}
                 <div className="rounded-2xl border-2 border-dashed border-stone-300 p-4 space-y-4 text-xs bg-stone-50/50 print-avoid-break">
                   <div className="font-bold text-stone-700">
-                    {t('Clinician / Evaluator Notes & Observations:')}
+                    {t('Clinician, Therapist & Evaluation Team Notes & Attestations:')}
                   </div>
-                  <div className="h-14 border-b border-stone-300" />
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2 font-bold text-stone-700">
+                  <div className="h-10 border-b border-stone-300" />
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 font-bold text-stone-700">
                     <div>
-                      <span>{t('Clinician / Therapist Signature:')} ____________________________________</span>
+                      <span>{t('Speech-Language Pathologist:')}</span>
+                      <div className="mt-3 border-b border-stone-400" />
                     </div>
                     <div>
-                      <span>{t('Date & Credential:')} ____________________________________</span>
+                      <span>{t('Occupational Therapist / Educator:')}</span>
+                      <div className="mt-3 border-b border-stone-400" />
+                    </div>
+                    <div>
+                      <span>{t('Parent / Legal Guardian:')}</span>
+                      <div className="mt-3 border-b border-stone-400" />
                     </div>
                   </div>
                 </div>

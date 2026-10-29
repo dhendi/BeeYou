@@ -7,6 +7,7 @@ import { getAlertHistory } from '../../services/caregiverSync';
 import { DailyRecollectionEntry, MoodJournalEntry } from '../../types';
 import { computeAacCommunicationMetrics } from '../../utils/aacAnalytics';
 import { CaregiverAacIepProgressCard } from './CaregiverAacIepProgressCard';
+import { CaregiverAnalyticsHeatmap } from './CaregiverAnalyticsHeatmap';
 
 interface CaregiverDaySummaryTabProps {
   onShowNotification?: (msg: string) => void;
@@ -34,6 +35,7 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
     triggerUpgrade,
     openPrintSchedule,
     favoriteSentences,
+    adventures,
   } = useApp();
 
   const habitsCompletedToday = habits.filter((h) => h.completedToday).length;
@@ -349,6 +351,15 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
 
       {/* AAC VISUAL GROWTH & IEP GOAL TRACKER */}
       <CaregiverAacIepProgressCard onShowNotification={onShowNotification} />
+
+      {/* MULTI-DAY STREAK & SENSORY REGULATION HEATMAP */}
+      <CaregiverAnalyticsHeatmap
+        onShowNotification={onShowNotification}
+        selectedWindow={filterPeriod === '30days' ? 30 : filterPeriod === '90days' ? 90 : 7}
+        onWindowChange={(w) => {
+          setFilterPeriod(w === 30 ? '30days' : w === 90 ? '90days' : '7days');
+        }}
+      />
 
       {/* FILTER & HISTORY CONTROL */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
