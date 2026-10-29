@@ -153,6 +153,50 @@ export function useGamificationState({
     return newSticker;
   };
 
+  const awardSocialStorySticker = (story: SocialStory): EarnedRoutineSticker => {
+    const dateFormatted = new Date().toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+
+    const stickerSrc =
+      story.stickerSrc ||
+      (story.id === 'story-plans-change'
+        ? '/assets/stickers/story_plans_change.webp'
+        : story.id === 'story-birthday'
+        ? '/assets/stickers/story_birthday.webp'
+        : story.id === 'story-sharing'
+        ? '/assets/stickers/story_sharing.webp'
+        : story.emoji || '/assets/stickers/story_plans_change.webp');
+
+    const newSticker: EarnedRoutineSticker = {
+      id: `story-stk-${story.id}-${Date.now()}`,
+      routineId: story.id,
+      routineTitle: story.title,
+      stickerName: `${story.title} Keepsake`,
+      emoji: stickerSrc,
+      description: `Completed picture-book story: "${story.title}"`,
+      earnedAt: dateFormatted,
+      starsAwarded: 3,
+    };
+
+    setEarnedStickers((prev) => {
+      const updated = [newSticker, ...prev.filter((s) => s.routineId !== story.id).slice(0, 49)];
+      try {
+        localStorage.setItem('beeyou_earned_routine_stickers', JSON.stringify(updated));
+      } catch (e) {}
+      return updated;
+    });
+
+    if (soundEffects) {
+      playChime('star');
+    }
+
+    return newSticker;
+  };
+
   const dismissStickerCelebration = () => {
     setNewlyAwardedSticker(null);
   };
@@ -445,6 +489,7 @@ export function useGamificationState({
     newlyAwardedSticker,
     awardRoutineSticker,
     dismissStickerCelebration,
+    awardSocialStorySticker,
 
     adventures,
     setAdventures,

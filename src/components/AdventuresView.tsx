@@ -33,6 +33,7 @@ import { t } from '../services/translator';
 import { getThemeWidgetStyles } from '../utils/themeWidgetHelper';
 import { CreateAdventureModal } from './adventures/CreateAdventureModal';
 import { CreateSocialStoryModal } from './adventures/CreateSocialStoryModal';
+import { SocialStoryReaderModal } from './adventures/SocialStoryReaderModal';
 
 const getAdventureSticker = (id: string): string | undefined => {
   if (id === 'adv-dentist') return '/assets/stickers/adventure_dentist.webp';
@@ -72,6 +73,7 @@ const getThemeMilestone = (category?: string | null) => {
 
 export const AdventuresView: React.FC = () => {
   const {
+    childProfile,
     settings,
     adventures,
     socialStories,
@@ -136,117 +138,24 @@ export const AdventuresView: React.FC = () => {
 
   // If a story is open
   if (selectedStory) {
-    const page = selectedStory.pages[currentPageIndex] || selectedStory.pages[0];
-    const isLastPage = currentPageIndex === selectedStory.pages.length - 1;
-
     return (
-      <div className="flex flex-col flex-1 pb-24 max-w-3xl mx-auto w-full px-3 sm:px-4 py-2">
-        <div className="flex items-center justify-between mb-3">
-          <button
-            onClick={() => {
-              setActiveStoryId(null);
-              setCurrentPageIndex(0);
-            }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-all cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{t('Back to Stories')}</span>
-          </button>
-
-          {selectedStory.isCustom && (
-            <button
-              onClick={() => {
+      <SocialStoryReaderModal
+        story={selectedStory}
+        childName={childProfile?.name}
+        onClose={() => {
+          setActiveStoryId(null);
+          setCurrentPageIndex(0);
+        }}
+        onEdit={
+          selectedStory.isCustom
+            ? () => {
                 setEditingStory(selectedStory);
                 setIsStoryModalOpen(true);
                 playChime('tap');
-              }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-all cursor-pointer"
-            >
-              <Edit3 className="w-3.5 h-3.5" />
-              <span>{t('Edit Story')}</span>
-            </button>
-          )}
-        </div>
-
-        <div className={`bg-white rounded-3xl border-3 ${activeTheme?.palette?.primaryBorder || 'border-amber-300/80'} shadow-md p-6 sm:p-8 flex flex-col items-center text-center`}>
-          <div className="flex items-center gap-2 mb-2">
-            <RoutineStickerIcon
-              emoji={selectedStory.stickerSrc || getStorySticker(selectedStory.id) || selectedStory.emoji}
-              title={selectedStory.title}
-              className="w-10 h-10 object-contain drop-shadow-xs shrink-0"
-            />
-            <h2 className="text-xl sm:text-2xl font-black text-slate-800">{t(selectedStory.title)}</h2>
-          </div>
-
-          <div className={`text-xs font-bold ${activeTheme?.palette?.textAccent || 'text-amber-950'} mb-6 ${activeTheme?.palette?.badgeBg || 'bg-amber-100 border border-amber-300/60'} px-3 py-1 rounded-full`}>
-            {t('Page')} {currentPageIndex + 1} {t('of')} {selectedStory.pages.length}
-          </div>
-
-          <div className={`w-36 h-36 sm:w-44 sm:h-44 rounded-3xl ${activeTheme?.palette?.primaryLight || 'bg-amber-50'} border-2 ${activeTheme?.palette?.primaryBorder || 'border-amber-200'} flex items-center justify-center p-4 mb-6 shadow-inner`}>
-            <RoutineStickerIcon emoji={page.emoji} className="w-24 h-24 sm:w-28 sm:h-28 object-contain" />
-          </div>
-
-          <p className="text-base sm:text-xl font-bold text-slate-800 max-w-lg leading-relaxed mb-6">
-            {t(page.text)}
-          </p>
-
-          <button
-            onClick={() => speak(t(page.text))}
-            className={`flex items-center gap-2 px-4 py-2 rounded-2xl ${activeTheme?.palette?.badgeBg || 'bg-amber-100'} hover:opacity-90 ${activeTheme?.palette?.textAccent || 'text-amber-950'} font-bold text-xs sm:text-sm active:scale-95 transition-all mb-8 cursor-pointer`}
-          >
-            <Volume2 className="w-4 h-4" />
-            <span>{t('Read Page Aloud')}</span>
-          </button>
-
-          {/* Navigation Controls */}
-          <div className="flex items-center justify-between w-full max-w-sm gap-4">
-            <button
-              onClick={() => {
-                if (currentPageIndex > 0) {
-                  setCurrentPageIndex((p) => p - 1);
-                  playChime('tap');
-                }
-              }}
-              disabled={currentPageIndex === 0}
-              className={`flex items-center gap-1.5 px-4 py-2.5 rounded-2xl font-black text-xs sm:text-sm transition-all cursor-pointer ${
-                currentPageIndex === 0
-                  ? 'bg-slate-100 text-slate-300 cursor-not-allowed'
-                  : 'bg-slate-200 hover:bg-slate-300 text-slate-800 active:scale-95'
-              }`}
-            >
-              <ChevronLeft className="w-4 h-4" />
-              <span>{t('Previous')}</span>
-            </button>
-
-            <button
-              onClick={() => {
-                if (!isLastPage) {
-                  setCurrentPageIndex((p) => p + 1);
-                  playChime('tap');
-                } else {
-                  playChime('star');
-                  announce(t('Story complete! Great reading!'));
-                  setActiveStoryId(null);
-                  setCurrentPageIndex(0);
-                }
-              }}
-              className={`flex items-center gap-1.5 px-6 py-2.5 rounded-2xl font-black text-xs sm:text-sm ${activeTheme?.palette?.primaryBg || 'bg-amber-500'} ${activeTheme?.palette?.primaryHover || 'hover:bg-amber-600'} text-white shadow-md active:scale-95 transition-all cursor-pointer`}
-            >
-              <span className="flex items-center gap-1.5">
-                {isLastPage ? (
-                  <>
-                    <span>{t('All Done!')}</span>
-                    <Star className="w-4 h-4 fill-amber-300 text-amber-300 shrink-0 inline-block" />
-                  </>
-                ) : (
-                  t('Next Page')
-                )}
-              </span>
-              {!isLastPage && <ChevronRight className="w-4 h-4" />}
-            </button>
-          </div>
-        </div>
-      </div>
+              }
+            : undefined
+        }
+      />
     );
   }
 

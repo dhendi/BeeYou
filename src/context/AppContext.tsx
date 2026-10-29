@@ -897,6 +897,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     earnedStickers: gamification.earnedStickers,
     newlyAwardedSticker: gamification.newlyAwardedSticker,
     awardRoutineSticker: gamification.awardRoutineSticker,
+    awardSocialStorySticker: gamification.awardSocialStorySticker,
     dismissStickerCelebration: gamification.dismissStickerCelebration,
 
     // Daily Mood & Recollection

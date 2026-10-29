@@ -235,6 +235,7 @@ export interface AppContextType {
   earnedStickers: EarnedRoutineSticker[];
   newlyAwardedSticker: EarnedRoutineSticker | null;
   awardRoutineSticker: (routine: Routine) => EarnedRoutineSticker;
+  awardSocialStorySticker?: (story: SocialStory) => EarnedRoutineSticker;
   dismissStickerCelebration: () => void;
 
   // Daily Mood & Recollection
