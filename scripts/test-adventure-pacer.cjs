@@ -116,7 +116,7 @@ const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
     const allDoneBtn = btns.find(b => b.innerText.includes('Mark All Done'));
     if (allDoneBtn) allDoneBtn.click();
   });
-  await new Promise(r => setTimeout(r, 1000));
+  await new Promise(r => setTimeout(r, 1500));
 
   // Screenshot 3: Celebration Modal
   const shot3 = path.join(ARTIFACT_DIR, 'adventure_pacer_celebration.png');

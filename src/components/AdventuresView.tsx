@@ -947,8 +947,12 @@ export const AdventuresView: React.FC = () => {
         {showCelebration && (
           <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
             <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl border-4 border-amber-300 relative animate-in zoom-in-95">
-              <div className="w-20 h-20 mx-auto rounded-full bg-amber-100 border-2 border-amber-300 flex items-center justify-center mb-4 shadow-inner">
-                <Trophy className="w-10 h-10 text-amber-600" />
+              <div className="w-24 h-24 sm:w-28 sm:h-28 mx-auto flex items-center justify-center mb-3">
+                <RoutineStickerIcon
+                  emoji="/assets/stickers/reward_trophy.webp"
+                  title={t('Adventure Complete Trophy')}
+                  className="w-24 h-24 sm:w-28 sm:h-28 object-contain drop-shadow-md select-none animate-bounce"
+                />
               </div>
 
               <div className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-black text-xs mb-2">

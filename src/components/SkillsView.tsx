@@ -139,7 +139,13 @@ export const SkillsView: React.FC = () => {
         {/* All Steps Completed Celebration Box */}
         {isAllDone && (
           <div className={`${activeTheme?.palette?.primaryLight || 'bg-amber-100'} border-3 ${activeTheme?.palette?.primaryBorder || 'border-amber-300'} rounded-3xl p-5 text-center shadow-md animate-in fade-in zoom-in-95`}>
-            <Trophy className="w-14 h-14 text-amber-500 fill-amber-400 mx-auto drop-shadow-md" />
+            <div className="w-20 h-20 mx-auto flex items-center justify-center mb-1">
+              <RoutineStickerIcon
+                emoji="/assets/stickers/reward_trophy.webp"
+                title={t('Mission Accomplished Trophy')}
+                className="w-20 h-20 object-contain drop-shadow-md select-none animate-bounce"
+              />
+            </div>
             <h3 className={`text-xl font-black ${activeTheme?.palette?.textAccent || 'text-amber-950'} mt-2`}>{t('Mission Accomplished!')}</h3>
             <p className={`text-xs sm:text-sm font-bold ${activeTheme?.palette?.textAccent || 'text-amber-800'} mt-1`}>
               {t('You completed')} "{t(selectedSkill.title)}" {t('independently!')}
