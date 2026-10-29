@@ -1093,7 +1093,7 @@ export const WeightedBlanketSticker = renderStickerPng('/assets/stickers/weighte
 export const SensorySqueezeBallSticker = renderStickerPng('/assets/stickers/sensory_squeeze_ball.webp', 'Sensory Squeeze Stress Ball');
 export const CalmingSensoryTentSticker = renderThemedStickerPng(
   '/assets/stickers/calming_sensory_tent.webp',
-  '/assets/stickers/turtle_canopy_reed_tent.webp',
+  '/assets/stickers/turtle_calming_sensory_tent.webp',
   'Calming Sensory Pod Tent'
 );
 export const SensoryChewNecklaceSticker = renderStickerPng('/assets/stickers/sensory_chew_necklace.webp', 'Sensory Chew Necklace Pendant');
@@ -1111,6 +1111,10 @@ export const TURTLE_STICKER_SWAPS: Record<string, string> = {
   '/assets/stickers/cozy_underwear.webp': '/assets/stickers/turtle_cozy_underwear.webp',
   '/assets/stickers/pair_of_socks.webp': '/assets/stickers/turtle_pair_of_socks.webp',
   '/assets/stickers/broom_dustpan.webp': '/assets/stickers/turtle_broom_dustpan.webp',
+  '/assets/stickers/weighted_blanket.webp': '/assets/stickers/turtle_weighted_blanket.webp',
+  '/assets/stickers/calming_sensory_tent.webp': '/assets/stickers/turtle_calming_sensory_tent.webp',
+  '/assets/stickers/sensory_chew_necklace.webp': '/assets/stickers/turtle_sensory_chew_necklace.webp',
+  '/assets/stickers/sensory_squeeze_ball.webp': '/assets/stickers/turtle_sensory_squeeze_ball.webp',
   '/assets/stickers/birthday_gift_box.webp': '/assets/stickers/turtle_birthday_gift_box.webp',
   '/assets/stickers/birthday_cake_slice.webp': '/assets/stickers/turtle_birthday_cake_slice.webp',
   '/assets/stickers/game_controller.webp': '/assets/stickers/turtle_game_controller.webp',
@@ -1283,6 +1287,10 @@ export const DINO_STICKER_SWAPS: Record<string, string> = {
   '/assets/stickers/cozy_underwear.webp': '/assets/stickers/dino_cozy_underwear.webp',
   '/assets/stickers/pair_of_socks.webp': '/assets/stickers/dino_pair_of_socks.webp',
   '/assets/stickers/broom_dustpan.webp': '/assets/stickers/dino_broom_dustpan.webp',
+  '/assets/stickers/weighted_blanket.webp': '/assets/stickers/dino_weighted_blanket.webp',
+  '/assets/stickers/calming_sensory_tent.webp': '/assets/stickers/dino_calming_sensory_tent.webp',
+  '/assets/stickers/sensory_chew_necklace.webp': '/assets/stickers/dino_sensory_chew_necklace.webp',
+  '/assets/stickers/sensory_squeeze_ball.webp': '/assets/stickers/dino_sensory_squeeze_ball.webp',
   '/assets/stickers/birthday_gift_box.webp': '/assets/stickers/dino_birthday_gift_box.webp',
   '/assets/stickers/birthday_cake_slice.webp': '/assets/stickers/dino_birthday_cake_slice.webp',
   '/assets/stickers/game_controller.webp': '/assets/stickers/dino_game_controller.webp',
