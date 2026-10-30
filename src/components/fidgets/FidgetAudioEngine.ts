@@ -1,17 +1,31 @@
 // Web Audio Synthesizer for Realistic Tactile Feedback
 export class FidgetAudioEngine {
   private ctx: AudioContext | null = null;
+  private masterGain: GainNode | null = null;
+  private limiter: DynamicsCompressorNode | null = null;
 
   private init() {
     if (!this.ctx && typeof window !== 'undefined') {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
+        this.limiter = this.ctx.createDynamicsCompressor();
+        this.limiter.threshold.setValueAtTime(-1.0, this.ctx.currentTime);
+        this.limiter.ratio.setValueAtTime(12.0, this.ctx.currentTime);
+        this.limiter.connect(this.getDestination());
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.setValueAtTime(0.38, this.ctx.currentTime);
+        this.masterGain.connect(this.limiter);
       }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume();
     }
+  }
+
+  private getDestination(): AudioNode {
+    return this.masterGain || (this.ctx ? this.getDestination() : null as any);
   }
 
   playPopIt(isPoppingIn = true, pitchModifier = 1.0, enabled = true) {
@@ -42,7 +56,7 @@ export class FidgetAudioEngine {
 
       snapSource.connect(snapFilter);
       snapFilter.connect(snapGain);
-      snapGain.connect(this.ctx.destination);
+      snapGain.connect(this.getDestination());
       snapSource.start(now);
 
       // 2. Resonant air cavity plop/thock (Helmholtz dome displacement)
@@ -65,7 +79,7 @@ export class FidgetAudioEngine {
 
       osc.connect(cavityFilter);
       cavityFilter.connect(oscGain);
-      oscGain.connect(this.ctx.destination);
+      oscGain.connect(this.getDestination());
 
       osc.start(now);
       osc.stop(now + 0.065);
@@ -81,7 +95,7 @@ export class FidgetAudioEngine {
       subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
 
       subOsc.connect(subGain);
-      subGain.connect(this.ctx.destination);
+      subGain.connect(this.getDestination());
 
       subOsc.start(now);
       subOsc.stop(now + 0.045);
@@ -119,7 +133,7 @@ export class FidgetAudioEngine {
 
       burstSource.connect(burstFilter);
       burstFilter.connect(burstGain);
-      burstGain.connect(this.ctx.destination);
+      burstGain.connect(this.getDestination());
       burstSource.start(now);
 
       // 2. Rapid acoustic air decompression pop
@@ -134,7 +148,7 @@ export class FidgetAudioEngine {
       airGain.gain.exponentialRampToValueAtTime(0.001, now + 0.018);
 
       airOsc.connect(airGain);
-      airGain.connect(this.ctx.destination);
+      airGain.connect(this.getDestination());
       airOsc.start(now);
       airOsc.stop(now + 0.022);
 
@@ -161,7 +175,7 @@ export class FidgetAudioEngine {
 
         cSource.connect(cFilter);
         cFilter.connect(cGain);
-        cGain.connect(this.ctx.destination);
+        cGain.connect(this.getDestination());
         cSource.start(now + crinkleDelay);
       }
     } catch (e) {}
@@ -190,7 +204,7 @@ export class FidgetAudioEngine {
       gain.gain.exponentialRampToValueAtTime(0.001, now + len);
       src.connect(filter);
       filter.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.getDestination());
       src.start(now);
     } catch (e) {}
   }
@@ -216,7 +230,7 @@ export class FidgetAudioEngine {
         gain.gain.setValueAtTime(0.4, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.getDestination());
         osc.start(now);
         osc.stop(now + 0.035);
       } else if (type === 'brown') {
@@ -229,7 +243,7 @@ export class FidgetAudioEngine {
         gain.gain.setValueAtTime(0.35, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.getDestination());
         osc.start(now);
         osc.stop(now + 0.055);
       } else if (type === 'red') {
@@ -242,7 +256,7 @@ export class FidgetAudioEngine {
         gain.gain.setValueAtTime(0.25, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.getDestination());
         osc.start(now);
         osc.stop(now + 0.045);
       } else {
@@ -255,7 +269,7 @@ export class FidgetAudioEngine {
         gain.gain.setValueAtTime(0.2, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.getDestination());
         osc.start(now);
         osc.stop(now + 0.045);
       }
@@ -276,7 +290,7 @@ export class FidgetAudioEngine {
       gain.gain.setValueAtTime(0.08, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.015);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.getDestination());
       osc.start(now);
       osc.stop(now + 0.02);
     } catch (e) {}
@@ -298,7 +312,7 @@ export class FidgetAudioEngine {
       gain1.gain.setValueAtTime(0.35, now);
       gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.014);
       osc1.connect(gain1);
-      gain1.connect(this.ctx.destination);
+      gain1.connect(this.getDestination());
       osc1.start(now);
       osc1.stop(now + 0.016);
 
@@ -311,7 +325,7 @@ export class FidgetAudioEngine {
       gain2.gain.setValueAtTime(0.28, now + 0.008);
       gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.038);
       osc2.connect(gain2);
-      gain2.connect(this.ctx.destination);
+      gain2.connect(this.getDestination());
       osc2.start(now + 0.008);
       osc2.stop(now + 0.04);
     } catch (e) {}
@@ -342,7 +356,7 @@ export class FidgetAudioEngine {
       noiseGain.gain.exponentialRampToValueAtTime(0.001, now + len);
       noiseSource.connect(filter);
       filter.connect(noiseGain);
-      noiseGain.connect(this.ctx.destination);
+      noiseGain.connect(this.getDestination());
       noiseSource.start(now);
 
       // 2. Elastic gel wobble pop
@@ -354,7 +368,7 @@ export class FidgetAudioEngine {
       oscGain.gain.setValueAtTime(0.32, now);
       oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
       osc.connect(oscGain);
-      oscGain.connect(this.ctx.destination);
+      oscGain.connect(this.getDestination());
       osc.start(now);
       osc.stop(now + 0.045);
     } catch (e) {}
@@ -377,7 +391,7 @@ export class FidgetAudioEngine {
       gain1.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
       osc1.connect(gain1);
-      gain1.connect(this.ctx.destination);
+      gain1.connect(this.getDestination());
       osc1.start(now);
       osc1.stop(now + duration + 0.05);
 
@@ -391,7 +405,7 @@ export class FidgetAudioEngine {
       gain2.gain.exponentialRampToValueAtTime(0.001, now + (duration * 0.7));
 
       osc2.connect(gain2);
-      gain2.connect(this.ctx.destination);
+      gain2.connect(this.getDestination());
       osc2.start(now);
       osc2.stop(now + duration);
     } catch (e) {}
@@ -424,7 +438,7 @@ export class FidgetAudioEngine {
 
       source.connect(filter);
       filter.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.getDestination());
       source.start(now);
     } catch (e) {}
   }
@@ -445,7 +459,7 @@ export class FidgetAudioEngine {
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.012);
 
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.getDestination());
       osc.start(now);
       osc.stop(now + 0.015);
     } catch (e) {}

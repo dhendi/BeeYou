@@ -137,7 +137,7 @@ export function playProceduralChime(type: 'tap' | 'speak' | 'star' | 'complete' 
         const noteGain = ctx.createGain();
         noteOsc.type = 'sine';
         noteOsc.frequency.setValueAtTime(freq, now + idx * 0.12);
-        noteGain.gain.setValueAtTime(0.18, now + idx * 0.12);
+        noteGain.gain.setValueAtTime(0.11, now + idx * 0.12);
         noteGain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.35);
         noteOsc.connect(noteGain);
         noteGain.connect(ctx.destination);

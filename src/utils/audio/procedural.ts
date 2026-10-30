@@ -1,3 +1,4 @@
+import { getMasterLimiter, getProceduralLoudnessMultiplier } from './loudnessCalibration';
 import { SoundscapeId } from '../../types';
 import { getAudioContext } from './context';
 import { ActiveSoundTrack } from './procedural/types';
@@ -18,13 +19,15 @@ export function startProceduralTrack(id: SoundscapeId, volume: number, track: Ac
 
     const now = ctx.currentTime;
     let masterGain = track.gainNode;
+    const mult = getProceduralLoudnessMultiplier(id);
     if (!masterGain) {
       masterGain = ctx.createGain();
-      masterGain.connect(ctx.destination);
+      const limiter = getMasterLimiter(ctx);
+      masterGain.connect(limiter);
       track.gainNode = masterGain;
       track.nodes.push(masterGain);
     }
-    const targetVol = Math.max(0.0001, volume);
+    const targetVol = Math.max(0.0001, volume * mult);
     masterGain.gain.value = targetVol;
     track.active = true;
 

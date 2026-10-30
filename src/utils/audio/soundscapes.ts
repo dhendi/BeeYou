@@ -3,6 +3,11 @@ import { getAudioContext, unlockAudioHardwareNode } from './context';
 import { SOUNDSCAPE_AUDIO_FILES, SOUNDSCAPES_CATALOG } from './catalog';
 import { ActiveSoundTrack, startProceduralTrack } from './procedural';
 import { updateBackgroundAudioKeeper, registerSoundscapeControlCallbacks } from './background';
+import { 
+  getSoundscapeLoudnessMultiplier, 
+  getProceduralLoudnessMultiplier, 
+  getMasterLimiter 
+} from './loudnessCalibration';
 
 const activeSoundTracks: Map<SoundscapeId, ActiveSoundTrack> = new Map();
 const soundscapeChangeListeners: Set<(ids: SoundscapeId[]) => void> = new Set();
@@ -119,18 +124,22 @@ export function setSoundscapeVolume(vol: number, soundId?: SoundscapeId | null):
       const track = activeSoundTracks.get(soundId);
       if (track) {
         track.volume = clamped;
-        if (track.audioElement) {
-          try {
-            track.audioElement.volume = clamped;
-          } catch (e) {}
-        }
+        const mult = getSoundscapeLoudnessMultiplier(soundId);
         if (track.gainNode) {
           const ctx = getAudioContext();
           if (ctx) {
-            track.gainNode.gain.cancelScheduledValues(ctx.currentTime);
-            track.gainNode.gain.setValueAtTime(track.gainNode.gain.value, ctx.currentTime);
-            track.gainNode.gain.linearRampToValueAtTime(clamped, ctx.currentTime + 0.03);
+            const now = ctx.currentTime;
+            track.gainNode.gain.cancelScheduledValues(now);
+            track.gainNode.gain.setValueAtTime(track.gainNode.gain.value, now);
+            track.gainNode.gain.linearRampToValueAtTime(clamped * mult, now + 0.03);
           }
+        }
+        if (track.audioElement) {
+          try {
+            track.audioElement.volume = track.gainNode
+              ? 1.0
+              : Math.max(0.01, Math.min(1.0, clamped * Math.min(mult, 1.0)));
+          } catch (e) {}
         }
       }
     } else {
@@ -306,8 +315,38 @@ function startHtmlAudioOrProcedural(
   try {
     const audio = new Audio(soundFile);
     audio.loop = true;
-    audio.volume = normalizeSoundscapeVolume(volume);
+    audio.crossOrigin = 'anonymous';
     track.audioElement = audio;
+
+    const mult = getSoundscapeLoudnessMultiplier(id);
+    const ctx = getAudioContext();
+
+    if (ctx) {
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      unlockAudioHardwareNode(ctx);
+
+      try {
+        const source = ctx.createMediaElementSource(audio);
+        const gainNode = ctx.createGain();
+        gainNode.gain.value = volume * mult;
+
+        const limiter = getMasterLimiter(ctx);
+        source.connect(gainNode);
+        gainNode.connect(limiter);
+
+        track.sourceNode = source as any;
+        track.gainNode = gainNode;
+        track.nodes.push(source, gainNode);
+        audio.volume = 1.0;
+      } catch (e) {
+        // Fallback to direct element volume if MediaElementSource fails (e.g. strict origin)
+        audio.volume = Math.max(0.01, Math.min(1.0, volume * Math.min(mult, 1.0)));
+      }
+    } else {
+      audio.volume = Math.max(0.01, Math.min(1.0, volume * Math.min(mult, 1.0)));
+    }
 
     audio.onerror = () => {
       track.audioElement = null;
@@ -379,9 +418,11 @@ export function playSoundscape(id: SoundscapeId, volume?: number, isPremiumUser 
       }
       unlockAudioHardwareNode(ctx);
 
+      const mult = getProceduralLoudnessMultiplier(id);
       const gain = ctx.createGain();
-      gain.gain.value = targetVol;
-      gain.connect(ctx.destination);
+      gain.gain.value = targetVol * mult;
+      const limiter = getMasterLimiter(ctx);
+      gain.connect(limiter);
       track.gainNode = gain;
       track.nodes.push(gain);
     }
