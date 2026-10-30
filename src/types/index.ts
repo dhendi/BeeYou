@@ -1183,7 +1183,8 @@ export type DashboardWidgetId =
   | 'communication_passport'
   | 'quick_aac'
   | 'mascot_companion'
-  | 'adventure_spotlight';
+  | 'adventure_spotlight'
+  | 'soundscape';
 
 export interface DashboardWidgetConfig {
   id: DashboardWidgetId;

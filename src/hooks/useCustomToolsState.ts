@@ -58,7 +58,7 @@ export function useCustomToolsState({ userAgeGroup, soundEffects }: UseCustomToo
         if (Array.isArray(parsed) && parsed.length > 0) {
           const existingIds = new Set(parsed.map((p: any) => p.id));
           const missing = DEFAULT_DASHBOARD_WIDGETS.filter((d: DashboardWidgetConfig) => !existingIds.has(d.id));
-          return [...parsed, ...missing.map((m) => ({ ...m, enabled: false }))];
+          return [...parsed, ...missing.map((m) => ({ ...m, enabled: m.id === 'soundscape' ? true : false }))];
         }
       }
     } catch (e) {}

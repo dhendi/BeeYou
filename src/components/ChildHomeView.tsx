@@ -78,6 +78,7 @@ import { t } from '../services/translator';
 import { getThemeWidgetStyles, getThemeFloatingNavStyles } from '../utils/themeWidgetHelper';
 import { getThemeIcon } from '../data/themesData';
 import { AppTheme } from '../types';
+import { SoundscapeWidget } from './soundscapes/SoundscapeWidget';
 
 const IconLibraryModal = React.lazy(() => import('./common/IconLibraryModal').then((m) => ({ default: m.IconLibraryModal })));
 
@@ -939,6 +940,16 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
             </div>
           </button>
         ) : null;
+
+      case 'soundscape':
+        return (
+          <div 
+            key={widget.id} 
+            className={isFullWidth ? 'col-span-1 md:col-span-2' : 'col-span-1'}
+          >
+            <SoundscapeWidget isFullWidth={isFullWidth} />
+          </div>
+        );
 
       default:
         return null;

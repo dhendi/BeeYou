@@ -186,16 +186,6 @@ export const CopingToolkitModal: React.FC = () => {
     };
   }, [showCopingToolkit, activeTab, inhaleSec, holdSec, exhaleSec, pauseSec, settings?.soundEffects, breathingAudioEnabled]);
 
-  // Stop soundscapes whenever modal is closed or unmounted
-  useEffect(() => {
-    if (!showCopingToolkit) {
-      stopSoundscape();
-    }
-    return () => {
-      stopSoundscape();
-    };
-  }, [showCopingToolkit]);
-
   const selectTab = (tab: 'breathing' | 'strategies' | 'timer' | 'grounding' | 'sound') => {
     setCopingToolkitTab(tab);
   };
@@ -301,7 +291,6 @@ export const CopingToolkitModal: React.FC = () => {
       aria-label={t(headerInfo.title)}
       className="fixed inset-0 z-[200] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
       onClick={() => {
-        stopSoundscape();
         stopTimerAlertLoop();
         setShowCopingToolkit(false);
       }}
@@ -351,7 +340,6 @@ export const CopingToolkitModal: React.FC = () => {
             data-compact="true"
             onClick={() => {
               playChime('tap');
-              stopSoundscape();
               stopTimerAlertLoop();
               setShowCopingToolkit(false);
             }}

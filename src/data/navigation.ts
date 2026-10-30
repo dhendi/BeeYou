@@ -110,6 +110,14 @@ export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
     category: 'core',
     enabled: false,
   },
+  {
+    id: 'soundscape',
+    title: 'Sensory Soundscape',
+    emoji: '🎧',
+    description: 'Instant calming background noise: rain, ocean waves, stream & brown noise',
+    category: 'sensory',
+    enabled: true,
+  },
 ];
 
 /**
@@ -127,6 +135,7 @@ export const WIDGET_FEATURE_GATE: Partial<Record<DashboardWidgetId, keyof Enable
   medication_tracker: 'medicationReminders',
   mood_journal: 'moodJournal',
   adventure_spotlight: 'socialStories',
+  soundscape: 'sensoryBreathingPacer',
 };
 
 export const isWidgetAvailable = (id: DashboardWidgetId, features?: EnabledFeatures): boolean => {
@@ -137,11 +146,11 @@ export const isWidgetAvailable = (id: DashboardWidgetId, features?: EnabledFeatu
 /** Widgets switched on by default for each age group. Everything else stays one tap away in the customizer. */
 export const AGE_DEFAULT_WIDGETS: Record<'kid' | 'teen' | 'adult', DashboardWidgetId[]> = {
   // My Day, Communicate, mascot companion, 5-point scale, and visual timer
-  kid: ['routine_schedule', 'quick_aac', 'mascot_companion', 'five_point_scale', 'pie_timer'],
+  kid: ['routine_schedule', 'quick_aac', 'mascot_companion', 'five_point_scale', 'pie_timer', 'soundscape'],
   // My Day, Communicate, Mood, Energy, visual timer
-  teen: ['routine_schedule', 'quick_aac', 'mascot_companion', 'mood_journal', 'spoon_budget', 'pie_timer'],
+  teen: ['routine_schedule', 'quick_aac', 'mascot_companion', 'mood_journal', 'spoon_budget', 'pie_timer', 'soundscape'],
   // Schedule, Communicate, Energy, Mood/reflection, Health reminders
-  adult: ['routine_schedule', 'quick_aac', 'spoon_budget', 'mood_journal', 'medication_tracker', 'pie_timer'],
+  adult: ['routine_schedule', 'quick_aac', 'spoon_budget', 'mood_journal', 'medication_tracker', 'pie_timer', 'soundscape'],
 };
 
 /** The "Minimal" preset: just the day plan and quick communication. */
