@@ -120,6 +120,7 @@ export interface VisualScheduleStep {
   microSteps?: Array<{ id: string; title: string; emoji: string; completed: boolean }>; // Magic Task Breakdown
   isEssential?: boolean; // When true, preserved as vital self-care during Low Spoon / Gentle Energy Mode
   spoonCost?: number; // 1 (low energy), 2 (moderate), 3 (high energy drain)
+  skippedForRest?: boolean; // When true, step was skipped guilt-free for rest in Gentle Mode (costs 0 spoons)
 }
 
 export interface Routine {
@@ -1129,12 +1130,30 @@ export interface CommunicationPassport {
 
 // ── FEATURE: Spoon Theory Budget ─────────────────────────────────────────────
 export type SpoonCost = 1 | 2 | 3;
+
+export interface SpoonActivityLogItem {
+  label: string;
+  cost: SpoonCost | 0;
+  emoji: string;
+  stepId?: string;
+  routineId?: string;
+  routineTitle?: string;
+  timestamp?: string;
+}
+
+export interface SpoonToast {
+  message: string;
+  type: 'depleted' | 'refunded' | 'conserved' | 'warning';
+  cost?: number;
+  timestamp: number;
+}
+
 export interface SpoonBudgetEntry {
   id: string;
   date: string; // YYYY-MM-DD
   totalSpoons: number; // morning check-in
   usedSpoons: number;
-  activityLog: Array<{ label: string; cost: SpoonCost; emoji: string }>;
+  activityLog: Array<SpoonActivityLogItem>;
   notes?: string;
 }
 

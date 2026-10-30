@@ -8,7 +8,7 @@ import {
 import { playChime } from '../utils/audio';
 import { SpoonCost, SpoonBudgetEntry } from '../types';
 import { t } from '../services/translator';
-import { SpoonSticker } from './icons/JournalStickers';
+import { SpoonSticker, RoutineStickerIcon } from './icons/JournalStickers';
 
 interface TaskPreset {
   label: string;
@@ -50,6 +50,8 @@ export const SpoonBudgetModal: React.FC = () => {
     activeTheme,
     isLowSpoonMode,
     setIsLowSpoonMode,
+    adaptiveSpoonDepletion,
+    setAdaptiveSpoonDepletion,
   } = useApp();
 
   const isTurtleTheme = activeTheme?.category === 'turtle' || activeTheme?.id === 'theme-turtle';
@@ -405,6 +407,38 @@ export const SpoonBudgetModal: React.FC = () => {
                 </div>
               </div>
 
+              {/* Adaptive Spoon Sync Setting */}
+              <div className="p-3.5 rounded-2xl bg-white/90 border-2 border-amber-200/80 shadow-2xs flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-sm">⚡</span>
+                    <span className="text-xs font-black text-slate-900">{t('Adaptive Schedule Sync')}</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 font-medium mt-0.5">
+                    {t('Automatically deducts spoons when you complete daily routine steps.')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={adaptiveSpoonDepletion}
+                  aria-label={t('Toggle adaptive schedule sync')}
+                  onClick={() => {
+                    setAdaptiveSpoonDepletion(!adaptiveSpoonDepletion);
+                    playChime('tap');
+                  }}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                    adaptiveSpoonDepletion ? 'bg-amber-500' : 'bg-stone-300'
+                  }`}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-xs ring-0 transition duration-200 ease-in-out ${
+                      adaptiveSpoonDepletion ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+
               {/* Activity Log */}
               {current.activityLog.length > 0 && (
                 <div>
@@ -421,13 +455,29 @@ export const SpoonBudgetModal: React.FC = () => {
                                 alt={item.label}
                                 className="w-7 h-7 object-contain drop-shadow-2xs select-none pointer-events-none"
                               />
+                            ) : item.emoji ? (
+                              <RoutineStickerIcon emoji={item.emoji} title={item.label} className="w-7 h-7 object-contain" />
                             ) : (
                               <Activity className="w-4 h-4 text-amber-800" aria-hidden="true" />
                             )}
                           </div>
-                          <span className="flex-1 text-xs sm:text-sm font-black text-slate-800 truncate">{t(item.label)}</span>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-xs sm:text-sm font-black text-slate-800 truncate">{t(item.label)}</span>
+                              {item.routineTitle && (
+                                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-stone-100 text-stone-600 border border-stone-200 shrink-0">
+                                  {t(item.routineTitle)}
+                                </span>
+                              )}
+                            </div>
+                            {item.timestamp && (
+                              <span className="text-[10px] text-stone-400 font-semibold block">
+                                {new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </span>
+                            )}
+                          </div>
                           <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300" aria-label={`Cost: ${item.cost} spoons`}>
-                            {item.cost} {item.cost === 1 ? t('spoon') : t('spoons')}
+                            {item.cost === 0 ? t('0 spoons (rest)') : `${item.cost} ${item.cost === 1 ? t('spoon') : t('spoons')}`}
                           </span>
                           <button
                             type="button"

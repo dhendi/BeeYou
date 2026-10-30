@@ -118,7 +118,13 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     speak: speechEngine.speak,
   });
 
-  // 7. Routines & Schedule Hook
+  // 7. Sensory & Regulation Tools Hook (initialized before routinesSchedule for adaptive spoon sync)
+  const sensoryTools = useSensoryToolsState({
+    childName: profileSettings.childProfile.name,
+    soundEffects: profileSettings.settings.soundEffects,
+  });
+
+  // 8. Routines & Schedule Hook
   const routinesSchedule = useRoutinesSchedule({
     soundEffects: profileSettings.settings.soundEffects,
     isPremium: subscriptionState.isPremium,
@@ -126,9 +132,12 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     onRoutineCompleted: (routine) => {
       gamification.awardRoutineSticker(routine);
     },
+    onStepToggled: (routine, step, willBeCompleted) => {
+      sensoryTools.recordStepSpoonTransition(routine, step, willBeCompleted);
+    },
   });
 
-  // 8. AAC Communication Hook
+  // 9. AAC Communication Hook
   const aacComm = useAacCommunication({
     language: profileSettings.settings.language,
     soundEffects: profileSettings.settings.soundEffects,
@@ -136,12 +145,6 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     childName: profileSettings.childProfile.name,
     currentMood: gamification.currentMood,
     speak: speechEngine.speak,
-  });
-
-  // 9. Sensory & Regulation Tools Hook
-  const sensoryTools = useSensoryToolsState({
-    childName: profileSettings.childProfile.name,
-    soundEffects: profileSettings.settings.soundEffects,
   });
 
   // 9b. Persistent Visual & Break Timers Hook
@@ -836,6 +839,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     startRoutineTimerWhenReady: routinesSchedule.startRoutineTimerWhenReady,
     stopRoutineTimer: routinesSchedule.stopRoutineTimer,
     toggleRoutineStep: routinesSchedule.toggleRoutineStep,
+    skipRoutineStepForRest: routinesSchedule.skipRoutineStepForRest,
     resetRoutine: routinesSchedule.resetRoutine,
     addRoutine: routinesSchedule.addRoutine,
     updateRoutine: routinesSchedule.updateRoutine,
@@ -1039,6 +1043,10 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     getTodaySpoonEntry: sensoryTools.getTodaySpoonEntry,
     showSpoonModal: sensoryTools.showSpoonModal,
     setShowSpoonModal: sensoryTools.setShowSpoonModal,
+    adaptiveSpoonDepletion: sensoryTools.adaptiveSpoonDepletion,
+    setAdaptiveSpoonDepletion: sensoryTools.setAdaptiveSpoonDepletion,
+    lastSpoonToast: sensoryTools.lastSpoonToast,
+    dismissSpoonToast: sensoryTools.dismissSpoonToast,
 
     // Visual Pie Clock, Fidget & Calm Paint
     showPieTimerModal: sensoryTools.showPieTimerModal,

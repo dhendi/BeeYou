@@ -111,6 +111,7 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
     routines,
     setShowScheduleSetupModal,
     toggleRoutineStep,
+    skipRoutineStepForRest,
     resetRoutine,
     updateRoutine,
     openPrintSchedule,
@@ -129,6 +130,7 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
     isLowSpoonMode,
     lowSpoonViewFilter,
     setShowSpoonModal,
+    adaptiveSpoonDepletion,
   } = useApp();
 
   // Re-render when language changes
@@ -695,12 +697,23 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
                                             </span>
                                           )}
 
-                                          {step.completed && (
+                                          {!isLowSpoonMode && adaptiveSpoonDepletion && !step.completed && (
+                                            <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-slate-800 text-stone-600 dark:text-stone-300 text-[10px] font-black border border-amber-200 dark:border-slate-700 shrink-0" title={`${spoonCost} spoons`}>
+                                              🥄 {spoonCost}
+                                            </span>
+                                          )}
+
+                                          {step.completed && step.skippedForRest ? (
+                                            <span className="px-2 py-0.5 rounded-full bg-teal-100 dark:bg-teal-950/70 text-teal-800 dark:text-teal-200 text-[10px] font-black border border-teal-300 dark:border-teal-700 shrink-0 flex items-center gap-1 shadow-2xs">
+                                              <span>💤</span>
+                                              <span>{t('Rested / Energy Saved')}</span>
+                                            </span>
+                                          ) : step.completed ? (
                                             <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black border border-emerald-200 shrink-0 flex items-center gap-1">
                                               <Check className="w-2.5 h-2.5 stroke-[3]" />
                                               {t('Already Done')}
                                             </span>
-                                          )}
+                                          ) : null}
                                           {step.audioDataUrl && (
                                             <span className="px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 text-[10px] font-black border border-purple-200 dark:border-purple-800 shrink-0 flex items-center gap-1" title={`${step.audioRecordedBy || 'Caregiver'} Voice Attached`}>
                                               <Mic className="w-2.5 h-2.5 text-purple-600 dark:text-purple-400" />
@@ -741,12 +754,12 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
                                           type="button"
                                           onClick={(e) => {
                                             e.stopPropagation();
-                                            toggleRoutineStep(routine.id, step.id);
-                                            playChime('tap');
+                                            skipRoutineStepForRest(routine.id, step.id);
                                           }}
-                                          className="px-2 py-1 rounded-xl bg-amber-100 dark:bg-amber-950/60 hover:bg-amber-200 text-amber-900 dark:text-amber-200 text-[10px] font-bold transition cursor-pointer shrink-0 border border-amber-300 dark:border-amber-800"
-                                          title={t('Skip guilt-free for rest')}
+                                          className="px-2.5 py-1 rounded-xl bg-teal-100 dark:bg-teal-950/60 hover:bg-teal-200 text-teal-950 dark:text-teal-200 text-[10px] font-black transition cursor-pointer shrink-0 border border-teal-300 dark:border-teal-800 flex items-center gap-1 active:scale-95 shadow-2xs"
+                                          title={t('Skip guilt-free for rest (saves spoons)')}
                                         >
+                                          <span>💤</span>
                                           <span>{t('Rest / Skip')}</span>
                                         </button>
                                       )}

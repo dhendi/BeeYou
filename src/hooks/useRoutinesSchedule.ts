@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Routine, PlansChangedState, ActiveRoutineTimer, TimerAlertSound } from '../types';
+import { Routine, PlansChangedState, ActiveRoutineTimer, TimerAlertSound, VisualScheduleStep } from '../types';
 import { DEFAULT_ROUTINES, DEFAULT_PLANS_CHANGED } from '../data/defaultData';
 import { playChime, playTimerAlertSound, startTimerAlertLoop, stopTimerAlertLoop } from '../utils/audio';
 import { triggerHaptic } from '../services/haptics';
@@ -8,11 +8,12 @@ import { pushFamilyStateUpdate } from '../services/familySync';
 interface UseRoutinesScheduleProps {
   soundEffects: boolean;
   onRoutineCompleted?: (routine: Routine) => void;
+  onStepToggled?: (routine: Routine, step: VisualScheduleStep, willBeCompleted: boolean) => void;
   isPremium?: boolean;
   triggerUpgrade?: (reason?: string) => void;
 }
 
-export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremium, triggerUpgrade }: UseRoutinesScheduleProps) {
+export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepToggled, isPremium, triggerUpgrade }: UseRoutinesScheduleProps) {
   const [showMyDayGuideModal, setShowMyDayGuideModal] = useState<boolean>(false);
   const [showPlansChangedModal, setShowPlansChangedModal] = useState<boolean>(false);
   const [showMorningBrief, setShowMorningBrief] = useState<boolean>(false);
@@ -281,10 +282,21 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremiu
 
       if (targetIndex === -1) return prev;
 
-      const newSteps = currentSteps.map((s, idx) =>
-        idx === targetIndex ? { ...s, completed: !s.completed } : s
-      );
+      const targetStep = currentSteps[targetIndex];
+      const willBeCompleted = !targetStep.completed;
 
+      const newSteps = currentSteps.map((s, idx) => {
+        if (idx === targetIndex) {
+          return {
+            ...s,
+            completed: willBeCompleted,
+            skippedForRest: willBeCompleted ? s.skippedForRest : false,
+          };
+        }
+        return s;
+      });
+
+      const updatedStep = newSteps[targetIndex];
       const updatedRoutine = { ...targetRoutine, steps: newSteps };
       const nextRoutines = [...prev];
       nextRoutines[routineIndex] = updatedRoutine;
@@ -292,6 +304,10 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremiu
       try {
         localStorage.setItem('beeyou_routines', JSON.stringify(nextRoutines));
       } catch {}
+
+      if (onStepToggled) {
+        onStepToggled(updatedRoutine, updatedStep, willBeCompleted);
+      }
 
       const wasAllCompleted = currentSteps.length > 0 && currentSteps.every((s) => s.completed);
       const isNowAllCompleted = newSteps.length > 0 && newSteps.every((s) => s.completed);
@@ -305,6 +321,47 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremiu
             onRoutineCompleted(updatedRoutine);
           }, 350);
         }
+      }
+
+      return nextRoutines;
+    });
+  };
+
+  const skipRoutineStepForRest = (routineId: string, stepId: string) => {
+    triggerHaptic('light');
+    if (soundEffects) playChime('tap');
+    setRoutines((prev) => {
+      const routineIndex = prev.findIndex(
+        (r) => r.id === routineId || r.title.toLowerCase() === routineId.toLowerCase()
+      );
+      if (routineIndex === -1) return prev;
+
+      const targetRoutine = prev[routineIndex];
+      const currentSteps = targetRoutine.steps || [];
+      const targetIndex = currentSteps.findIndex((s) => s.id === stepId);
+      if (targetIndex === -1) return prev;
+
+      const targetStep = currentSteps[targetIndex];
+      const updatedStep: VisualScheduleStep = {
+        ...targetStep,
+        completed: true,
+        skippedForRest: true,
+      };
+
+      const newSteps = currentSteps.map((s, idx) =>
+        idx === targetIndex ? updatedStep : s
+      );
+
+      const updatedRoutine = { ...targetRoutine, steps: newSteps };
+      const nextRoutines = [...prev];
+      nextRoutines[routineIndex] = updatedRoutine;
+
+      try {
+        localStorage.setItem('beeyou_routines', JSON.stringify(nextRoutines));
+      } catch {}
+
+      if (onStepToggled) {
+        onStepToggled(updatedRoutine, updatedStep, true);
       }
 
       return nextRoutines;
@@ -727,6 +784,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremiu
     showMorningBrief,
     setShowMorningBrief,
     toggleRoutineStep,
+    skipRoutineStepForRest,
     resetRoutine,
     addRoutine,
     updateRoutine,

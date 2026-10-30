@@ -1,4 +1,4 @@
-import { VisualScheduleStep, SpoonBudgetEntry } from '../types';
+import { VisualScheduleStep, SpoonBudgetEntry, Routine, SpoonCost } from '../types';
 
 /**
  * Keywords in titles or instructions that automatically identify essential self-care steps
@@ -108,5 +108,95 @@ export function getSpoonStatus(todayEntry?: SpoonBudgetEntry | null) {
     total,
     isLow,
     percentage,
+  };
+}
+
+/**
+ * Deducts spoon cost when a routine step is completed.
+ * Returns the updated SpoonBudgetEntry, deductedCost, and whether depletion occurred.
+ */
+export function deductStepSpoons(
+  entry: SpoonBudgetEntry | null,
+  routine: Routine,
+  step: VisualScheduleStep
+): { updatedEntry: SpoonBudgetEntry; deductedCost: number; wasDepleted: boolean } {
+  const todayStr = new Date().toISOString().split('T')[0];
+  const baseEntry: SpoonBudgetEntry =
+    entry && entry.date === todayStr
+      ? { ...entry, activityLog: [...entry.activityLog] }
+      : {
+          id: `spoon-${Date.now()}`,
+          date: todayStr,
+          totalSpoons: 10,
+          usedSpoons: 0,
+          activityLog: [],
+        };
+
+  // If the step was skipped for rest, it costs 0 spoons (energy conserved)
+  if (step.skippedForRest) {
+    const alreadyLogged = baseEntry.activityLog.some((item) => item.stepId === step.id);
+    if (!alreadyLogged) {
+      baseEntry.activityLog.push({
+        label: `${step.title} (Rested)`,
+        cost: 0,
+        emoji: '💤',
+        stepId: step.id,
+        routineId: routine.id,
+        routineTitle: routine.title,
+        timestamp: new Date().toISOString(),
+      });
+    }
+    return { updatedEntry: baseEntry, deductedCost: 0, wasDepleted: false };
+  }
+
+  // Prevent duplicate deductions for the same step today
+  const alreadyLogged = baseEntry.activityLog.some((item) => item.stepId === step.id);
+  if (alreadyLogged) {
+    return { updatedEntry: baseEntry, deductedCost: 0, wasDepleted: false };
+  }
+
+  const cost = Math.min(3, Math.max(1, getStepSpoonCost(step))) as SpoonCost;
+  baseEntry.usedSpoons = baseEntry.usedSpoons + cost;
+  baseEntry.activityLog.push({
+    label: step.title,
+    cost,
+    emoji: step.emoji || '🥄',
+    stepId: step.id,
+    routineId: routine.id,
+    routineTitle: routine.title,
+    timestamp: new Date().toISOString(),
+  });
+
+  return { updatedEntry: baseEntry, deductedCost: cost, wasDepleted: true };
+}
+
+/**
+ * Refunds spoon cost when a routine step is unchecked (undone).
+ */
+export function refundStepSpoons(
+  entry: SpoonBudgetEntry | null,
+  stepId: string
+): { updatedEntry: SpoonBudgetEntry | null; refundedCost: number } {
+  if (!entry) {
+    return { updatedEntry: null, refundedCost: 0 };
+  }
+
+  const existingIdx = entry.activityLog.findIndex((item) => item.stepId === stepId);
+  if (existingIdx === -1) {
+    return { updatedEntry: entry, refundedCost: 0 };
+  }
+
+  const item = entry.activityLog[existingIdx];
+  const refundedCost = item.cost || 0;
+  const newUsed = Math.max(0, entry.usedSpoons - refundedCost);
+  const newLog = entry.activityLog.filter((_, idx) => idx !== existingIdx);
+
+  return {
+    updatedEntry: {
+      ...entry,
+      usedSpoons: newUsed,
+      activityLog: newLog,
+    },
+    refundedCost,
   };
 }

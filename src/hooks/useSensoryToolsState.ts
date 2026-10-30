@@ -7,9 +7,13 @@ import {
   DecisionWheelOption,
   CommunicationPassport,
   SpoonBudgetEntry,
+  SpoonToast,
+  Routine,
+  VisualScheduleStep,
 } from '../types';
 import { playChime } from '../utils/audio';
 import { sendEmergencySafeModeEvent } from '../services/caregiverSync';
+import { deductStepSpoons, refundStepSpoons } from '../utils/spoonHelper';
 
 interface UseSensoryToolsStateProps {
   childName: string;
@@ -302,6 +306,98 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
     return spoonEntries.find((e) => e.date === todayStr) || null;
   };
 
+  // Adaptive Spoon Depletion (auto-sync with routines)
+  const [adaptiveSpoonDepletion, setAdaptiveSpoonDepletion] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('beeyou_adaptive_spoon_depletion');
+      return saved !== null ? saved === 'true' : true;
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('beeyou_adaptive_spoon_depletion', String(adaptiveSpoonDepletion));
+    } catch {}
+  }, [adaptiveSpoonDepletion]);
+
+  const [lastSpoonToast, setLastSpoonToast] = useState<SpoonToast | null>(null);
+
+  useEffect(() => {
+    if (!lastSpoonToast) return;
+    const timer = setTimeout(() => {
+      setLastSpoonToast(null);
+    }, 3500);
+    return () => clearTimeout(timer);
+  }, [lastSpoonToast]);
+
+  const dismissSpoonToast = () => setLastSpoonToast(null);
+
+  const recordStepSpoonTransition = (
+    routine: Routine,
+    step: VisualScheduleStep,
+    willBeCompleted: boolean
+  ) => {
+    if (!adaptiveSpoonDepletion) return;
+
+    const current = getTodaySpoonEntry();
+    if (willBeCompleted) {
+      const { updatedEntry, deductedCost, wasDepleted } = deductStepSpoons(current, routine, step);
+      if (wasDepleted) {
+        setSpoonEntries((prev) => {
+          const idx = prev.findIndex((e) => e.id === updatedEntry.id);
+          if (idx !== -1) {
+            const next = [...prev];
+            next[idx] = updatedEntry;
+            return next;
+          }
+          return [updatedEntry, ...prev.slice(0, 29)];
+        });
+
+        const remaining = Math.max(0, updatedEntry.totalSpoons - updatedEntry.usedSpoons);
+        if (remaining <= 3) {
+          setLastSpoonToast({
+            message: `-${deductedCost} Spoon${deductedCost > 1 ? 's' : ''} (🥄 ${remaining} left) • Take it easy!`,
+            type: 'warning',
+            cost: deductedCost,
+            timestamp: Date.now(),
+          });
+        } else {
+          setLastSpoonToast({
+            message: `-${deductedCost} Spoon${deductedCost > 1 ? 's' : ''} (🥄 ${remaining} remaining)`,
+            type: 'depleted',
+            cost: deductedCost,
+            timestamp: Date.now(),
+          });
+        }
+      } else if (step.skippedForRest) {
+        setLastSpoonToast({
+          message: 'Energy conserved! 🥄 0 spoons used',
+          type: 'conserved',
+          cost: 0,
+          timestamp: Date.now(),
+        });
+      }
+    } else {
+      // Unchecking step -> refund spoons!
+      if (!current) return;
+      const { updatedEntry, refundedCost } = refundStepSpoons(current, step.id);
+      if (updatedEntry && refundedCost > 0) {
+        setSpoonEntries((prev) =>
+          prev.map((e) => (e.id === updatedEntry.id ? updatedEntry : e))
+        );
+        const remaining = Math.max(0, updatedEntry.totalSpoons - updatedEntry.usedSpoons);
+        setLastSpoonToast({
+          message: `+${refundedCost} Spoon${refundedCost > 1 ? 's' : ''} refunded (🥄 ${remaining} left)`,
+          type: 'refunded',
+          cost: refundedCost,
+          timestamp: Date.now(),
+        });
+      }
+    }
+  };
+
   // 6. Generic Tool Modal States
   const [showPieTimerModal, setShowPieTimerModal] = useState<boolean>(false);
   const [showFidgetModal, setShowFidgetModal] = useState<boolean>(false);
@@ -343,6 +439,11 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
     getTodaySpoonEntry,
     showSpoonModal,
     setShowSpoonModal,
+    adaptiveSpoonDepletion,
+    setAdaptiveSpoonDepletion,
+    lastSpoonToast,
+    dismissSpoonToast,
+    recordStepSpoonTransition,
 
     showPieTimerModal,
     setShowPieTimerModal,

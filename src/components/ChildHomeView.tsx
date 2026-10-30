@@ -43,6 +43,7 @@ import { setActiveDeviceView } from '../services/authService';
 import { resolveAacImageUrl } from '../services/symbolService';
 import { DashboardWidgetId, AACItem, VisualScheduleStep, Routine } from '../types';
 import { isWidgetAvailable } from '../data/navigation';
+import { getStepSpoonCost } from '../utils/spoonHelper';
 import { ContextualHelpButton } from './ContextualHelpButton';
 import {
   FidgetBubblesSticker,
@@ -122,6 +123,8 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     setShowDashboardCustomizer,
     showOnboardingModal,
     updateRoutine,
+    toggleRoutineStep: toggleAppRoutineStep,
+    adaptiveSpoonDepletion,
     updateTheme,
     isPremium,
     triggerUpgrade,
@@ -309,27 +312,8 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     const step = currentRoutine.steps.find((s) => s.id === stepId);
     const willBeCompleted = !step?.completed;
 
-    const updatedSteps = currentRoutine.steps.map((s) => {
-      if (s.id === stepId) {
-        return { ...s, completed: willBeCompleted };
-      }
-      return s;
-    });
-
-    const updated: Routine = {
-      ...currentRoutine,
-      steps: updatedSteps,
-      firstThen: currentRoutine.firstThen
-        ? {
-            ...currentRoutine.firstThen,
-            completedFirst: updatedSteps[0]?.completed ?? false,
-            completedThen: updatedSteps[1]?.completed ?? false,
-          }
-        : undefined,
-    };
-
-    updateRoutine(updated);
-    playChime(willBeCompleted ? 'star' : 'tap');
+    // Use central toggleAppRoutineStep so adaptive spoon depletion & callbacks fire consistently
+    toggleAppRoutineStep(currentRoutine.id, stepId);
 
     // If step was completed and it was the active timer step, advance timer
     if (
@@ -523,9 +507,21 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                           <span>{formatTimerSeconds(activeRoutineTimer.secondsLeft)} {t('remaining')}</span>
                         </span>
                       ) : (
-                        <p className="text-[10px] text-stone-500 dark:text-stone-400 font-bold">
-                          {step.time || `${step.durationMin || 5} min`}
-                        </p>
+                        <div className="flex items-center gap-2">
+                          <p className="text-[10px] text-stone-500 dark:text-stone-400 font-bold">
+                            {step.time || `${step.durationMin || 5} min`}
+                          </p>
+                          {step.completed && step.skippedForRest && (
+                            <span className="text-[9px] font-black text-teal-700 dark:text-teal-300 bg-teal-100 dark:bg-teal-950/80 px-1.5 py-0.2 rounded-full border border-teal-300 dark:border-teal-800">
+                              💤 {t('Rested')}
+                            </span>
+                          )}
+                          {!step.completed && adaptiveSpoonDepletion && (
+                            <span className="text-[9px] font-bold text-stone-500 dark:text-stone-400 bg-stone-100 dark:bg-slate-800 px-1.5 py-0.2 rounded border border-stone-200 dark:border-slate-700">
+                              🥄 {getStepSpoonCost(step)}
+                            </span>
+                          )}
+                        </div>
                       )}
                     </div>
                   </div>

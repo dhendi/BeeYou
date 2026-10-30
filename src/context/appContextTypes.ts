@@ -40,6 +40,7 @@ import {
   DecisionWheelConfig,
   CommunicationPassport,
   SpoonBudgetEntry,
+  SpoonToast,
   DashboardWidgetConfig,
   DashboardWidgetId,
   BeeYouBackupData,
@@ -174,6 +175,7 @@ export interface AppContextType {
   startRoutineTimerWhenReady: () => void;
   stopRoutineTimer: () => void;
   toggleRoutineStep: (routineId: string, stepId: string) => void;
+  skipRoutineStepForRest: (routineId: string, stepId: string) => void;
   resetRoutine: (routineId: string) => void;
   addRoutine: (routine: Omit<Routine, 'id'> & { id?: string }) => Routine;
   updateRoutine: (routine: Routine) => void;
@@ -389,6 +391,10 @@ export interface AppContextType {
   getTodaySpoonEntry: () => SpoonBudgetEntry | null;
   showSpoonModal: boolean;
   setShowSpoonModal: (val: boolean) => void;
+  adaptiveSpoonDepletion: boolean;
+  setAdaptiveSpoonDepletion: (val: boolean | ((prev: boolean) => boolean)) => void;
+  lastSpoonToast: SpoonToast | null;
+  dismissSpoonToast: () => void;
 
   // Visual Pie Clock, Fidget, Calm Paint, Noise Meter & Fluid Sandbox
   showPieTimerModal: boolean;

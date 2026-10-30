@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect, Suspense, lazy } from 'react';
-import { ShieldAlert } from 'lucide-react';
+import { ShieldAlert, X } from 'lucide-react';
 import { AppProvider, useApp } from '../context/AppContext';
 import { playChime } from '../utils/audio';
 import { ChildHeader } from './ChildHeader';
@@ -133,6 +133,8 @@ const ChildAppContent: React.FC = () => {
     settings,
     isParentMode,
     isSafeModeActive,
+    lastSpoonToast,
+    dismissSpoonToast,
   } = useApp();
 
   // Prefetch high-priority views during idle browser time
@@ -377,6 +379,38 @@ const ChildAppContent: React.FC = () => {
           <div className="print:hidden">
             <OfflineIndicator />
           </div>
+
+          {/* Adaptive Spoon Depletion Micro-Toast */}
+          {lastSpoonToast && (
+            <div
+              role="status"
+              aria-live="polite"
+              className={`fixed top-4 left-1/2 -translate-x-1/2 z-[250] max-w-sm px-4 py-2.5 rounded-2xl shadow-xl border-2 flex items-center justify-between gap-3 text-xs font-black animate-in fade-in slide-in-from-top-3 duration-200 select-none print:hidden ${
+                lastSpoonToast.type === 'warning'
+                  ? 'bg-amber-100 dark:bg-amber-950/95 border-amber-400 dark:border-amber-700 text-amber-950 dark:text-amber-100'
+                  : lastSpoonToast.type === 'conserved'
+                  ? 'bg-teal-100 dark:bg-teal-950/95 border-teal-400 dark:border-teal-700 text-teal-950 dark:text-teal-100'
+                  : lastSpoonToast.type === 'refunded'
+                  ? 'bg-emerald-100 dark:bg-emerald-950/95 border-emerald-400 dark:border-emerald-700 text-emerald-950 dark:text-emerald-100'
+                  : 'bg-stone-900/95 dark:bg-slate-850/95 border-amber-300/60 text-white'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <span className="text-base shrink-0">
+                  {lastSpoonToast.type === 'conserved' ? '💤' : '🥄'}
+                </span>
+                <span>{t(lastSpoonToast.message)}</span>
+              </div>
+              <button
+                type="button"
+                onClick={dismissSpoonToast}
+                aria-label={t('Dismiss')}
+                className="w-5 h-5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center cursor-pointer shrink-0 ml-1"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+          )}
         </>
       )}
 
