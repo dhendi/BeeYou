@@ -61,7 +61,6 @@ export const ToolsView: React.FC = () => {
 
   const [toolsConfig, setToolsConfig] = useState<ToolCardConfig[]>(() => {
     try {
-      const isSetupDone = localStorage.getItem('beeyou_tools_setup_completed') === 'true';
       const saved = localStorage.getItem('beeyou_toolkit_cards_config_v1');
       if (saved) {
         const parsed = JSON.parse(saved);
@@ -71,26 +70,10 @@ export const ToolsView: React.FC = () => {
           return [...parsed, ...missing];
         }
       }
-      // At the beginning, when visiting for the first time, tools start empty
-      if (!isSetupDone) {
-        return DEFAULT_TOOLKIT_CARDS.map((c) => ({ ...c, enabled: false }));
-      }
     } catch {}
+    // Sensible core defaults enabled out-of-the-box
     return DEFAULT_TOOLKIT_CARDS;
   });
-
-  // When visiting for the first time, auto-open setup popup
-  useEffect(() => {
-    try {
-      const isSetupDone = localStorage.getItem('beeyou_tools_setup_completed') === 'true';
-      if (!isSetupDone) {
-        const timer = setTimeout(() => {
-          setShowCustomizer(true);
-        }, 350);
-        return () => clearTimeout(timer);
-      }
-    } catch {}
-  }, []);
 
   const handleUpdateConfig = (newConfig: ToolCardConfig[]) => {
     setToolsConfig(newConfig);

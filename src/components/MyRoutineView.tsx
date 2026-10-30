@@ -80,19 +80,6 @@ export const MyRoutineView: React.FC = () => {
     }
   }, [selectedCalendarDate, routines]);
 
-  // Auto-prompt schedule setup modal if schedule setup hasn't been completed yet
-  React.useEffect(() => {
-    try {
-      const isSetupDone = localStorage.getItem('beeyou_schedule_setup_completed') === 'true';
-      if (!isSetupDone) {
-        const timer = setTimeout(() => {
-          setShowScheduleSetupModal(true);
-        }, 350);
-        return () => clearTimeout(timer);
-      }
-    } catch {}
-  }, [setShowScheduleSetupModal]);
-
   // Parent edit mode unlocked state
   const [isParentMode, setIsParentMode] = useState<boolean>(false);
 

@@ -289,20 +289,6 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
 
   const enabledWidgets = dashboardWidgets.filter((w) => w.enabled);
 
-  // Auto-prompt customizer if dashboard setup hasn't been completed yet
-  useEffect(() => {
-    try {
-      const isSetupDone = localStorage.getItem('beeyou_dashboard_setup_completed') === 'true';
-      if (!isSetupDone && !showOnboardingModal) {
-        const timer = setTimeout(() => {
-          setShowDashboardCustomizer(true);
-        }, 350);
-        return () => clearTimeout(timer);
-      }
-    } catch {}
-  }, [showOnboardingModal, setShowDashboardCustomizer]);
-
-
   // Routine Schedule Handlers & Step Timer Controls
   const handleToggleStepComplete = (stepId: string, e?: React.MouseEvent) => {
     if (e) {

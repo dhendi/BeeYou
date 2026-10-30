@@ -54,7 +54,6 @@ export const MeView: React.FC = () => {
   const [showCustomizer, setShowCustomizer] = useState<boolean>(false);
   const [cardsConfig, setCardsConfig] = useState<MeCardConfig[]>(() => {
     try {
-      const isSetupDone = localStorage.getItem('beeyou_me_setup_completed') === 'true';
       const saved = localStorage.getItem('beeyou_me_cards_config_v1');
       if (saved) {
         const parsed = JSON.parse(saved);
@@ -64,26 +63,10 @@ export const MeView: React.FC = () => {
           return [...parsed, ...missing];
         }
       }
-      // At the beginning, when visiting for the first time, Me & Wellbeing starts empty
-      if (!isSetupDone) {
-        return DEFAULT_ME_CARDS.map((c) => ({ ...c, enabled: false }));
-      }
     } catch {}
+    // Sensible core defaults enabled out-of-the-box
     return DEFAULT_ME_CARDS;
   });
-
-  // When visiting for the first time, auto-open setup popup
-  useEffect(() => {
-    try {
-      const isSetupDone = localStorage.getItem('beeyou_me_setup_completed') === 'true';
-      if (!isSetupDone) {
-        const timer = setTimeout(() => {
-          setShowCustomizer(true);
-        }, 350);
-        return () => clearTimeout(timer);
-      }
-    } catch {}
-  }, []);
 
   const handleUpdateConfig = (newConfig: MeCardConfig[]) => {
     setCardsConfig(newConfig);

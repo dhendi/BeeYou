@@ -409,6 +409,15 @@ export const SoundscapeWidget: React.FC<SoundscapeWidgetProps> = ({ isFullWidth 
                 <div className="relative z-10 flex items-center justify-center pointer-events-none">
                   {pod.icon(isActive)}
                 </div>
+
+                {/* Active Calming Audio Wave Pulse Indicator */}
+                {isActive && (
+                  <span className="absolute -bottom-1 z-20 flex items-center gap-0.5 bg-amber-600 dark:bg-amber-500 text-white px-1.5 py-0.5 rounded-full shadow-2xs pointer-events-none">
+                    <span className="w-0.5 h-1.5 bg-white rounded-full animate-bounce" style={{ animationDuration: '0.8s' }} />
+                    <span className="w-0.5 h-2.5 bg-white rounded-full animate-bounce" style={{ animationDuration: '0.6s' }} />
+                    <span className="w-0.5 h-1.5 bg-white rounded-full animate-bounce" style={{ animationDuration: '0.9s' }} />
+                  </span>
+                )}
               </button>
 
               {/* Centered Name Below Pod */}
@@ -460,29 +469,53 @@ export const SoundscapeWidget: React.FC<SoundscapeWidgetProps> = ({ isFullWidth 
           </span>
         </div>
 
-        {/* Sleep / Focus Timer Dropdown */}
-        <div className="relative shrink-0">
-          <button
-            type="button"
-            onClick={() => setShowTimerMenu((prev) => !prev)}
-            className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-bold border flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs ${
-              timerMinutes !== null
-                ? 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-700'
-                : 'bg-white/80 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700 hover:bg-stone-50'
-            }`}
-            title={t('Set an automatic shut-off timer')}
-            aria-label={t('Set an automatic shut-off timer')}
-          >
-            <Clock className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400" />
-            {timerSecondsLeft !== null ? (
-              <span className="font-black tabular-nums text-amber-700 dark:text-amber-300">
-                {formatCountdown(timerSecondsLeft)}
-              </span>
-            ) : (
-              <span>{t('Timer')}</span>
-            )}
-            <ChevronDown className="w-3 h-3 opacity-60" />
-          </button>
+        {/* Sleep / Focus Timer Controls */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {/* Quick Sleep Timer Pills for one-tap auto shut-off */}
+          <div className="flex items-center gap-1">
+            {[15, 30, 45].map((mins) => {
+              const isSelected = timerMinutes === mins;
+              return (
+                <button
+                  key={mins}
+                  type="button"
+                  onClick={() => handleSelectTimer(isSelected ? null : mins)}
+                  className={`min-h-[30px] px-2 py-0.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer active:scale-95 ${
+                    isSelected
+                      ? 'bg-amber-400 text-amber-950 border-amber-500 font-black shadow-2xs'
+                      : 'bg-white/80 dark:bg-stone-800 text-stone-600 dark:text-stone-300 border-stone-200 dark:border-stone-700 hover:bg-stone-50'
+                  }`}
+                  title={`${mins} ${t('minutes sleep timer')}`}
+                >
+                  {mins}m
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Sleep / Focus Timer Dropdown & Active Countdown Badge */}
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowTimerMenu((prev) => !prev)}
+              className={`min-h-[30px] px-2.5 py-1 rounded-lg text-xs font-bold border flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs ${
+                timerMinutes !== null
+                  ? 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-700'
+                  : 'bg-white/80 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700 hover:bg-stone-50'
+              }`}
+              title={t('Set an automatic shut-off timer')}
+              aria-label={t('Set an automatic shut-off timer')}
+            >
+              <Clock className={`w-3.5 h-3.5 ${timerMinutes !== null ? 'animate-spin text-amber-600 dark:text-amber-400' : 'text-stone-500 dark:text-stone-400'}`} style={timerMinutes !== null ? { animationDuration: '6s' } : undefined} />
+              {timerSecondsLeft !== null ? (
+                <span className="font-black tabular-nums text-amber-700 dark:text-amber-300">
+                  {formatCountdown(timerSecondsLeft)}
+                </span>
+              ) : (
+                <span className="hidden sm:inline">{t('More')}</span>
+              )}
+              <ChevronDown className="w-3 h-3 opacity-60" />
+            </button>
 
           {showTimerMenu && (
             <div 
@@ -514,5 +547,6 @@ export const SoundscapeWidget: React.FC<SoundscapeWidgetProps> = ({ isFullWidth 
         </div>
       </div>
     </div>
-  );
+  </div>
+);
 };

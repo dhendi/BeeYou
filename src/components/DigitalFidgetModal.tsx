@@ -11,7 +11,8 @@ import {
   CircleDot,
   Keyboard,
   RotateCw,
-  Box
+  Box,
+  Waves
 } from 'lucide-react';
 import { t } from '../services/translator';
 import { 
@@ -34,7 +35,7 @@ import {
 export type FidgetCategory = 'pop' | 'bubblewrap' | 'switches' | 'spinner' | 'toggles' | 'starlight' | 'cube';
 
 export const DigitalFidgetModal: React.FC = () => {
-  const { showFidgetModal, setShowFidgetModal, activeTheme } = useApp();
+  const { showFidgetModal, setShowFidgetModal, setShowFluidSandboxModal, activeTheme } = useApp();
   const isTurtleTheme = activeTheme?.category === 'turtle' || activeTheme?.id === 'theme-turtle';
   const isDinoTheme = activeTheme?.category === 'dinosaur' || activeTheme?.id === 'theme-dino';
   const isFrogTheme = activeTheme?.category === 'frog' || activeTheme?.id === 'theme-frog';
@@ -110,17 +111,33 @@ export const DigitalFidgetModal: React.FC = () => {
 
       {/* Floating Top Glass Navigation Bar */}
       <header className="relative z-30 pt-[max(0.75rem,calc(env(safe-area-inset-top,0px)+0.5rem))] px-4 py-3 sm:py-4 flex items-center justify-between border-b border-white/5 backdrop-blur-md shrink-0">
-        {/* Left: Exit Sensory Room */}
-        <button
-          type="button"
-          onClick={closeSensoryRoom}
-          aria-label={t('Exit sensory room')}
-          className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 text-slate-200 hover:text-white text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-xs"
-        >
-          <ArrowLeft className="w-4 h-4 text-slate-300" />
-          <span>{t('Exit')}</span>
-          <span className="hidden sm:inline text-[10px] font-mono text-slate-400 opacity-60 ml-0.5">[Esc]</span>
-        </button>
+        {/* Left: Exit Sensory Room & Sandbox Shortcut */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={closeSensoryRoom}
+            aria-label={t('Exit sensory room')}
+            className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 text-slate-200 hover:text-white text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-xs"
+          >
+            <ArrowLeft className="w-4 h-4 text-slate-300" />
+            <span>{t('Exit')}</span>
+            <span className="hidden sm:inline text-[10px] font-mono text-slate-400 opacity-60 ml-0.5">[Esc]</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowFidgetModal(false);
+              setShowFluidSandboxModal(true);
+            }}
+            aria-label={t('Kinetic Sand & Fluid Stim Sandbox')}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-200 text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-xs"
+            title={t('Open Kinetic Sand & Fluid Stim Sandbox')}
+          >
+            <Waves className="w-3.5 h-3.5 text-amber-300" />
+            <span className="hidden md:inline">{t('Stim Sandbox')}</span>
+          </button>
+        </div>
 
         {/* Center: Toy Title & Mascot Branding */}
         <div className="flex items-center gap-2.5">
@@ -244,6 +261,21 @@ export const DigitalFidgetModal: React.FC = () => {
               </button>
             );
           })}
+
+          <div className="w-px h-5 bg-white/20 mx-0.5 shrink-0" />
+          <button
+            type="button"
+            onClick={() => {
+              setShowFidgetModal(false);
+              setShowFluidSandboxModal(true);
+            }}
+            title={t('Open Kinetic Sand & Fluid Stim Sandbox')}
+            aria-label={t('Kinetic Sand & Fluid Stim Sandbox')}
+            className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl sm:rounded-full text-xs font-bold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 transition-all cursor-pointer shrink-0 min-h-[36px] sm:min-h-[38px] active:scale-95 touch-manipulation select-none"
+          >
+            <Waves className="w-4 h-4 text-amber-300 shrink-0" />
+            <span>{t('Sandbox')}</span>
+          </button>
         </div>
       </nav>
     </div>

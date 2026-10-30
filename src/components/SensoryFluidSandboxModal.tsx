@@ -12,6 +12,7 @@ import {
   Palette,
   Orbit,
   HelpCircle,
+  CircleDot,
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
@@ -101,6 +102,7 @@ export const SensoryFluidSandboxModal: React.FC = () => {
   const {
     showFluidSandboxModal,
     setShowFluidSandboxModal,
+    setShowFidgetModal,
     activeTheme,
     announce,
   } = useApp();
@@ -778,6 +780,22 @@ export const SensoryFluidSandboxModal: React.FC = () => {
               className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition-all cursor-pointer"
             >
               <HelpCircle className="w-4 h-4" />
+            </button>
+
+            {/* Quick Switch to Fidget Toys */}
+            <button
+              type="button"
+              onClick={() => {
+                setShowFluidSandboxModal(false);
+                setShowFidgetModal(true);
+                playChime('tap');
+              }}
+              aria-label={t('Digital Fidget Toys')}
+              className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-xs transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-2xs"
+              title={t('Switch to Digital Fidget Toys')}
+            >
+              <CircleDot className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="hidden sm:inline">{t('Fidgets')}</span>
             </button>
 
             {/* Zen Mode Button */}
