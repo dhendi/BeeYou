@@ -39,7 +39,6 @@ export const MeView: React.FC = () => {
     setShowCycleTrackerModal,
     setShowSpoonModal,
     setShowRecollectionModal,
-    setShowBodyMapModal,
     activeTheme,
     updateEnabledFeatures,
   } = useApp();
@@ -138,21 +137,6 @@ export const MeView: React.FC = () => {
       show: true,
       action: () => {
         setShowFivePointModal(true);
-        playChime('tap');
-      },
-    },
-    'body-map': {
-      id: 'body-map',
-      title: 'Body Feelings & Interoception Map',
-      desc: 'Tap where your body feels tight, tired, dizzy, or hungry to get instant micro-relief and fast speech.',
-      badge: 'Somatic Check-In',
-      badgeClass: 'bg-purple-100 text-purple-800 border-purple-200',
-      color: 'border-2 border-purple-300/80 bg-purple-50/40 hover:bg-purple-50/80 text-purple-950',
-      stickerBox: 'bg-white border-purple-200/90 shadow-2xs',
-      Sticker: ChildPersonaSticker,
-      show: true,
-      action: () => {
-        setShowBodyMapModal(true);
         playChime('tap');
       },
     },

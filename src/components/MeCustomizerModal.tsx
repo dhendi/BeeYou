@@ -24,7 +24,6 @@ import {
 
 export type MeCardId =
   | 'feelings'
-  | 'body-map'
   | 'medications'
   | 'evening-reflection'
   | 'cycle-tracker'
@@ -38,7 +37,6 @@ export interface MeCardConfig {
 
 export const DEFAULT_ME_CARDS: MeCardConfig[] = [
   { id: 'feelings', enabled: true },
-  { id: 'body-map', enabled: true },
   { id: 'medications', enabled: true },
   { id: 'evening-reflection', enabled: true },
   { id: 'cycle-tracker', enabled: true },
@@ -48,7 +46,6 @@ export const DEFAULT_ME_CARDS: MeCardConfig[] = [
 
 export const EMPTY_ME_CARDS: MeCardConfig[] = [
   { id: 'feelings', enabled: false },
-  { id: 'body-map', enabled: false },
   { id: 'medications', enabled: false },
   { id: 'evening-reflection', enabled: false },
   { id: 'cycle-tracker', enabled: false },
@@ -94,12 +91,6 @@ export const MeCustomizerModal: React.FC<MeCustomizerModalProps> = ({
       desc: 'Check in on emotions, sensory energy, and find coping tools on the 5-point scale.',
       badge: 'Regulation',
       Sticker: ThermometerSticker,
-    },
-    'body-map': {
-      title: 'Body Feelings & Interoception Map',
-      desc: 'Interactive body map to pinpoint physical sensations (headache, dizzy, tummy, tight chest) and find quick relief.',
-      badge: 'Somatic Check-In',
-      Sticker: ChildPersonaSticker,
     },
     medications: {
       title: 'Medications & Health',

@@ -396,8 +396,6 @@ export interface AppContextType {
   setShowNoiseMeterModal: (val: boolean) => void;
   showFluidSandboxModal: boolean;
   setShowFluidSandboxModal: (val: boolean) => void;
-  showBodyMapModal: boolean;
-  setShowBodyMapModal: (val: boolean) => void;
 
   // Persistent Visual & Break Countdown Timers
   activeVisualTimer: ActiveVisualTimer | null;

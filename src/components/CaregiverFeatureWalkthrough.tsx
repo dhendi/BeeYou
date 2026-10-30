@@ -16,7 +16,6 @@ export type GuideFeatureId =
   | 'passport'
   | 'noise_meter'
   | 'fluid_sandbox'
-  | 'body_map'
   | 'feature_toggles';
 
 interface CaregiverFeatureWalkthroughProps {
@@ -34,7 +33,6 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
     setShowPassportModal,
     setShowNoiseMeterModal,
     setShowFluidSandboxModal,
-    setShowBodyMapModal,
     setChildView,
     setShowCaregiverModal,
     setShowAccessibilityModal,
@@ -220,21 +218,6 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
       modalLauncher: 'fluid_sandbox',
     },
     {
-      id: 'body_map',
-      title: 'Interactive Interoception & Somatic Body Map',
-      badge: 'Interoception & Alexisomia',
-      summary: 'Interactive 2D body feelings scanner to help neurodivergent users pinpoint physical sensations and request targeted micro-relief.',
-      steps: [
-        { step: 1, title: 'Open Me Tab', desc: 'Tap "Me" in navigation and select "Body Feelings & Interoception Map".', clickTarget: 'Tap "Body Map"' },
-        { step: 2, title: 'Tap Body Zones', desc: 'Tap the interactive silhouette (Head, Chest, Tummy, Arms, Legs) to zoom in on body sensations.', clickTarget: 'Tap Zone' },
-        { step: 3, title: 'Select Physical Feelings', desc: 'Check off headache, dizziness, full bladder, tight chest, or restlessness.', clickTarget: 'Select Feelings' },
-        { step: 4, title: 'Instant Relief & AAC', desc: 'Access targeted micro-relief tips, generate spoken sentences, and send instant caregiver alerts.', clickTarget: 'Tap "Speak Aloud"' },
-      ],
-      mockupType: 'tools',
-      actionLabel: 'Try Body Feelings Map Live',
-      modalLauncher: 'body_map',
-    },
-    {
       id: 'feature_toggles',
       title: 'Granular Feature Switchboard',
       badge: 'Simplicity',
@@ -267,7 +250,6 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
     else if (launcher === 'passport') setShowPassportModal(true);
     else if (launcher === 'noise_meter') setShowNoiseMeterModal(true);
     else if (launcher === 'fluid_sandbox') setShowFluidSandboxModal(true);
-    else if (launcher === 'body_map') setShowBodyMapModal(true);
     else if (launcher === 'tools') setChildView('tools');
     else if (launcher === 'accessibility') setShowAccessibilityModal(true);
   };
