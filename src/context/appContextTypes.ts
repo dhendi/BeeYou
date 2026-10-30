@@ -160,6 +160,11 @@ export interface AppContextType {
   resetRoutines: () => void;
   showScheduleSetupModal: boolean;
   setShowScheduleSetupModal: (val: boolean) => void;
+  isLowSpoonMode: boolean;
+  setIsLowSpoonMode: (val: boolean | ((prev: boolean) => boolean)) => void;
+  lowSpoonViewFilter: 'essentials_only' | 'dim_optional';
+  setLowSpoonViewFilter: (val: 'essentials_only' | 'dim_optional') => void;
+  toggleLowSpoonMode: () => void;
   activeRoutineTimer: ActiveRoutineTimer | null;
   startRoutineTimer: (routine: Routine, stepIndex?: number) => void;
   selectRoutineTimerStep: (routine: Routine, stepIndex: number) => void;

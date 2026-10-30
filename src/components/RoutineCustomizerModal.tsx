@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { Routine, VisualScheduleStep } from '../types';
 import { playChime, playAudioUrl } from '../utils/audio';
+import { isStepEssential } from '../utils/spoonHelper';
 import { AACQuickRecordModal } from './aac/AACQuickRecordModal';
 import { RoutineStickerIcon } from './icons/JournalStickers';
 import {
@@ -105,6 +106,7 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
   const [newStepDuration, setNewStepDuration] = useState(5);
   const [newStepEmoji, setNewStepEmoji] = useState('⭐');
   const [newStepSensoryNote, setNewStepSensoryNote] = useState('');
+  const [newStepIsEssential, setNewStepIsEssential] = useState<boolean>(true);
 
   // Voice Recording per step (all hooks must be declared at the top level)
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -199,6 +201,7 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
       completed: false,
       emoji: newStepEmoji || '/assets/stickers/star_gold.webp',
       sensoryNote: newStepSensoryNote.trim() || undefined,
+      isEssential: newStepIsEssential,
     };
     setSteps([...steps, newStep]);
     setNewStepTitle('');
@@ -757,6 +760,29 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
                     </div>
 
                     <div className="flex items-center justify-end gap-1 shrink-0 w-full sm:w-auto pt-1 sm:pt-0 border-t border-slate-200/70 sm:border-t-0">
+                      {/* ⭐ Essential toggle for Low Spoon Mode */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const updated = [...steps];
+                          updated[idx] = {
+                            ...updated[idx],
+                            isEssential: !(updated[idx].isEssential ?? isStepEssential(updated[idx])),
+                          };
+                          setSteps(updated);
+                          playChime('tap');
+                        }}
+                        className={`px-2 py-0.5 rounded-lg text-[10px] font-bold flex items-center gap-1 transition cursor-pointer border ${
+                          (st.isEssential ?? isStepEssential(st))
+                            ? 'bg-amber-100 text-amber-900 border-amber-300'
+                            : 'bg-white text-slate-400 border-slate-200 hover:text-slate-600'
+                        }`}
+                        title="Toggle Essential Self-Care (kept in Gentle / Low Spoon Mode)"
+                      >
+                        <span>⭐</span>
+                        <span>{(st.isEssential ?? isStepEssential(st)) ? 'Essential' : 'Optional'}</span>
+                      </button>
+
                       <button type="button" onClick={() => handleMoveStep(idx, 'up')} disabled={idx === 0}
                         className="p-1 rounded-md text-slate-400 hover:text-slate-700 disabled:opacity-30 cursor-pointer" title="Move up">
                         <ChevronUp className="w-4 h-4" />
@@ -894,6 +920,17 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
                 placeholder="Optional sensory or regulation tip (e.g. Tagless shirt, dim lighting)"
                 className="w-full px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-[11px]"
               />
+              <div className="flex items-center justify-between pt-0.5 text-xs">
+                <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={newStepIsEssential}
+                    onChange={(e) => setNewStepIsEssential(e.target.checked)}
+                    className="rounded border-slate-300 text-amber-600 focus:ring-amber-500 cursor-pointer"
+                  />
+                  <span>⭐ Mark as Essential Self-Care (Kept in Gentle / Low Spoon Mode)</span>
+                </label>
+              </div>
             </div>
           </div>
         </form>

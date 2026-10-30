@@ -36,6 +36,8 @@ import {
   getTimeOrderedCategoryOrder,
   sortRoutinesByTime
 } from '../utils/routineTimeHelper';
+import { LowSpoonRoutineBanner } from './routine/LowSpoonRoutineBanner';
+import { isStepEssential, getStepSpoonCost } from '../utils/spoonHelper';
 
 
 const ToothIcon: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
@@ -124,6 +126,9 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
     addRoutineTimerGraceTime,
     startRoutineTimerWhenReady,
     stopRoutineTimer,
+    isLowSpoonMode,
+    lowSpoonViewFilter,
+    setShowSpoonModal,
   } = useApp();
 
   // Re-render when language changes
@@ -390,6 +395,11 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
         </div>
       ) : null}
 
+      {/* Low Spoon / Gentle Energy Mode Banner */}
+      {validRoutines.length > 0 && (
+        <LowSpoonRoutineBanner onOpenSpoonBudget={() => setShowSpoonModal(true)} />
+      )}
+
       {/* Routine Category Sections */}
       {categorizedGroups.map((group) => {
         const isCollapsed = collapsedCategories.has(group.id);
@@ -589,139 +599,195 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
                               onToggleStep={(stepId) => toggleRoutineStep(routine.id, stepId)}
                             />
                           ) : (
-                            routine.steps.map((step, stepIdx) => {
-                            const isStepActiveOnTimer =
-                              timerRoutine?.id === routine.id && timerStepIndex === stepIdx;
+                            (() => {
+                              const displaySteps = isLowSpoonMode && lowSpoonViewFilter === 'essentials_only'
+                                ? routine.steps.filter((s) => isStepEssential(s))
+                                : routine.steps;
 
-                            return (
-                              <div
-                                key={step.id}
-                                onClick={() => selectRoutineTimerStep(routine, stepIdx)}
-                                className={`flex items-center justify-between gap-3 py-2 px-3 rounded-2xl cursor-pointer select-none transition-all group ${
-                                  isStepActiveOnTimer
-                                    ? `${activeTheme?.palette?.primaryLight || 'bg-amber-50/90'} border-2 ${activeTheme?.palette?.primaryBorder || 'border-amber-400'} shadow-xs`
-                                    : 'hover:bg-stone-50 border-2 border-transparent'
-                                }`}
-                                title={t('Click to put on top timer')}
-                              >
-                                <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                                  {/* Status indicator: Gold checkmark badge when done, themed play icon when on timer, hollow gray circle otherwise */}
+                              if (isLowSpoonMode && displaySteps.length === 0) {
+                                return (
+                                  <div className="p-4 rounded-2xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-center space-y-1 my-2">
+                                    <span className="text-sm font-black text-amber-950 dark:text-amber-200 block">
+                                      {t('🥄 Rest Day Routine')}
+                                    </span>
+                                    <p className="text-xs text-amber-900/80 dark:text-amber-300 font-medium">
+                                      {t('All steps in this routine are optional today. Enjoy saving your energy spoons!')}
+                                    </p>
+                                  </div>
+                                );
+                              }
+
+                              return displaySteps.map((step) => {
+                                const stepIdx = routine.steps.findIndex((s) => s.id === step.id);
+                                const isStepActiveOnTimer =
+                                  timerRoutine?.id === routine.id && timerStepIndex === stepIdx;
+                                const essential = isStepEssential(step);
+                                const spoonCost = getStepSpoonCost(step);
+                                const isDimmed = isLowSpoonMode && !essential && lowSpoonViewFilter === 'dim_optional';
+
+                                return (
                                   <div
-                                    className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shrink-0 transition-all ${
-                                      step.completed
-                                        ? 'bg-[#FACC15] text-stone-950 shadow-xs'
+                                    key={step.id}
+                                    onClick={() => selectRoutineTimerStep(routine, stepIdx)}
+                                    className={`flex items-center justify-between gap-3 py-2 px-3 rounded-2xl cursor-pointer select-none transition-all group ${
+                                      isDimmed
+                                        ? 'opacity-60 hover:opacity-100 bg-stone-50/60 dark:bg-slate-800/40 border-2 border-dashed border-stone-200 dark:border-slate-700'
                                         : isStepActiveOnTimer
-                                        ? `${activeTheme?.palette?.primaryBg || 'bg-amber-400'} text-white ring-2 ring-black/10 shadow-xs animate-pulse`
-                                        : 'border-2 border-stone-300 group-hover:border-stone-400 bg-transparent'
+                                        ? `${activeTheme?.palette?.primaryLight || 'bg-amber-50/90'} border-2 ${activeTheme?.palette?.primaryBorder || 'border-amber-400'} shadow-xs`
+                                        : 'hover:bg-stone-50 border-2 border-transparent'
                                     }`}
+                                    title={t('Click to put on top timer')}
                                   >
-                                    {step.completed ? (
-                                      <Check className="w-4 h-4 sm:w-5 sm:h-5 stroke-[3] text-stone-950" />
-                                    ) : isStepActiveOnTimer ? (
-                                      <Play className="w-3.5 h-3.5 fill-white text-white ml-0.5" />
-                                    ) : null}
-                                  </div>
-
-                                  {/* Custom Hand-Drawn Sticker Icon / Emoji */}
-                                  <div className="shrink-0 flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9">
-                                    <RoutineStickerIcon
-                                      emoji={step.emoji}
-                                      title={step.title}
-                                      className="w-8 h-8 sm:w-9 sm:h-9 object-contain"
-                                    />
-                                  </div>
-
-                                  {/* Title & timer badge: Strikethrough when done, theme highlight when active on timer, dark clean when pending */}
-                                  <div className="min-w-0 flex-1">
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                      <span
-                                        className={`text-sm sm:text-base font-semibold break-words transition-colors ${
+                                    <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                                      {/* Status indicator */}
+                                      <div
+                                        className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shrink-0 transition-all ${
                                           step.completed
-                                            ? 'line-through text-stone-400 font-medium'
+                                            ? 'bg-[#FACC15] text-stone-950 shadow-xs'
                                             : isStepActiveOnTimer
-                                            ? `${activeTheme?.palette?.textAccent || 'text-amber-950'} font-bold`
-                                            : 'text-stone-800'
+                                            ? `${activeTheme?.palette?.primaryBg || 'bg-amber-400'} text-white ring-2 ring-black/10 shadow-xs animate-pulse`
+                                            : 'border-2 border-stone-300 group-hover:border-stone-400 bg-transparent'
                                         }`}
                                       >
-                                        {t(step.title)}
-                                      </span>
-                                      {step.completed && (
-                                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black border border-emerald-200 shrink-0 flex items-center gap-1">
-                                          <Check className="w-2.5 h-2.5 stroke-[3]" />
-                                          {t('Already Done')}
-                                        </span>
-                                      )}
-                                      {step.audioDataUrl && (
-                                        <span className="px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 text-[10px] font-black border border-purple-200 dark:border-purple-800 shrink-0 flex items-center gap-1" title={`${step.audioRecordedBy || 'Caregiver'} Voice Attached`}>
-                                          <Mic className="w-2.5 h-2.5 text-purple-600 dark:text-purple-400" />
-                                          <span>{step.audioRecordedBy || t('Caregiver Voice')}</span>
-                                        </span>
-                                      )}
-                                      {isStepActiveOnTimer && (
-                                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black tracking-wide shrink-0 ${
-                                          step.completed
-                                            ? `${activeTheme?.palette?.primaryLight || 'bg-amber-100'} ${activeTheme?.palette?.textAccent || 'text-amber-900'} border ${activeTheme?.palette?.primaryBorder || 'border-amber-300'}`
-                                            : `${activeTheme?.palette?.badgeBg || 'bg-amber-200/80'} ${activeTheme?.palette?.textAccent || 'text-amber-900'}`
-                                        }`}>
-                                          {t('On Timer')}
-                                        </span>
-                                      )}
-                                    </div>
-                                    {isStepActiveOnTimer && (
-                                      <p className={`text-[11px] font-medium mt-0.5 flex items-center gap-1 ${
-                                        step.completed ? 'text-emerald-700 font-bold' : (activeTheme?.palette?.textAccent || 'text-amber-700')
-                                      }`}>
                                         {step.completed ? (
-                                          <>
-                                            <Check className="w-3.5 h-3.5 stroke-[3] text-emerald-600 shrink-0" />
-                                            <span>{t('Already done! Click "Next" on the top timer to continue.')}</span>
-                                          </>
-                                        ) : (
-                                          <span>{t('Click "Done" on the top timer to finish')}</span>
+                                          <Check className="w-4 h-4 sm:w-5 sm:h-5 stroke-[3] text-stone-950" />
+                                        ) : isStepActiveOnTimer ? (
+                                          <Play className="w-3.5 h-3.5 fill-white text-white ml-0.5" />
+                                        ) : null}
+                                      </div>
+
+                                      {/* Custom Hand-Drawn Sticker Icon / Emoji */}
+                                      <div className="shrink-0 flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9">
+                                        <RoutineStickerIcon
+                                          emoji={step.emoji}
+                                          title={step.title}
+                                          className="w-8 h-8 sm:w-9 sm:h-9 object-contain"
+                                        />
+                                      </div>
+
+                                      {/* Title & timer badge */}
+                                      <div className="min-w-0 flex-1">
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                          <span
+                                            className={`text-sm sm:text-base font-semibold break-words transition-colors ${
+                                              step.completed
+                                                ? 'line-through text-stone-400 font-medium'
+                                                : isStepActiveOnTimer
+                                                ? `${activeTheme?.palette?.textAccent || 'text-amber-950'} font-bold`
+                                                : 'text-stone-800 dark:text-stone-100'
+                                            }`}
+                                          >
+                                            {t(step.title)}
+                                          </span>
+
+                                          {/* Low Spoon Essential / Optional Badges */}
+                                          {isLowSpoonMode && essential && (
+                                            <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 text-[10px] font-black border border-amber-300 dark:border-amber-700 flex items-center gap-1 shrink-0">
+                                              <span>⭐</span>
+                                              <span>{t('Essential Care')}</span>
+                                              <span className="opacity-75">• 🥄 {spoonCost}</span>
+                                            </span>
+                                          )}
+
+                                          {isLowSpoonMode && !essential && (
+                                            <span className="px-2 py-0.5 rounded-full bg-stone-200/80 dark:bg-slate-700 text-stone-600 dark:text-stone-300 text-[10px] font-bold border border-stone-300 dark:border-slate-600 shrink-0">
+                                              {t('Optional')} (🥄 {spoonCost})
+                                            </span>
+                                          )}
+
+                                          {step.completed && (
+                                            <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black border border-emerald-200 shrink-0 flex items-center gap-1">
+                                              <Check className="w-2.5 h-2.5 stroke-[3]" />
+                                              {t('Already Done')}
+                                            </span>
+                                          )}
+                                          {step.audioDataUrl && (
+                                            <span className="px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 text-[10px] font-black border border-purple-200 dark:border-purple-800 shrink-0 flex items-center gap-1" title={`${step.audioRecordedBy || 'Caregiver'} Voice Attached`}>
+                                              <Mic className="w-2.5 h-2.5 text-purple-600 dark:text-purple-400" />
+                                              <span>{step.audioRecordedBy || t('Caregiver Voice')}</span>
+                                            </span>
+                                          )}
+                                          {isStepActiveOnTimer && (
+                                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black tracking-wide shrink-0 ${
+                                              step.completed
+                                                ? `${activeTheme?.palette?.primaryLight || 'bg-amber-100'} ${activeTheme?.palette?.textAccent || 'text-amber-900'} border ${activeTheme?.palette?.primaryBorder || 'border-amber-300'}`
+                                                : `${activeTheme?.palette?.badgeBg || 'bg-amber-200/80'} ${activeTheme?.palette?.textAccent || 'text-amber-900'}`
+                                            }`}>
+                                              {t('On Timer')}
+                                            </span>
+                                          )}
+                                        </div>
+                                        {isStepActiveOnTimer && (
+                                          <p className={`text-[11px] font-medium mt-0.5 flex items-center gap-1 ${
+                                            step.completed ? 'text-emerald-700 font-bold' : (activeTheme?.palette?.textAccent || 'text-amber-700')
+                                          }`}>
+                                            {step.completed ? (
+                                              <>
+                                                <Check className="w-3.5 h-3.5 stroke-[3] text-emerald-600 shrink-0" />
+                                                <span>{t('Already done! Click "Next" on the top timer to continue.')}</span>
+                                              </>
+                                            ) : (
+                                              <span>{t('Click "Done" on the top timer to finish')}</span>
+                                            )}
+                                          </p>
                                         )}
-                                      </p>
-                                    )}
-                                  </div>
-                                </div>
-
-                                {/* Actions on the right: Read Aloud + Duration / Countdown */}
-                                <div className="flex items-center gap-2 shrink-0">
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      playChime('tap');
-                                      if (step.audioDataUrl) {
-                                        void playAudioUrl(step.audioDataUrl, step.title);
-                                      } else {
-                                        speakText(`${t(step.title)}${step.durationMin ? `, ${step.durationMin} minutes` : ''}`);
-                                      }
-                                    }}
-                                    className={`w-7 h-7 rounded-full flex items-center justify-center cursor-pointer active:scale-95 transition-all ${
-                                      step.audioDataUrl
-                                        ? 'bg-purple-100 hover:bg-purple-200 dark:bg-purple-950/70 dark:hover:bg-purple-900 text-purple-700 dark:text-purple-300 border border-purple-300 dark:border-purple-700 shadow-2xs'
-                                        : 'bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200'
-                                    }`}
-                                    title={step.audioDataUrl ? `${t('Play recorded voice')} (${step.audioRecordedBy || t('Caregiver')})` : t('Read step aloud')}
-                                  >
-                                    <Volume2 className="w-3.5 h-3.5" />
-                                  </button>
-
-                                  {isStepActiveOnTimer ? (
-                                    <div className={`flex items-center gap-1.5 shrink-0 ${activeTheme?.palette?.primaryBg || 'bg-amber-400'} text-white px-2.5 py-1 rounded-full font-black text-xs shadow-xs animate-pulse`}>
-                                      <Clock className="w-3 h-3 text-white" />
-                                      <span>{Math.floor(timerSecondsLeft / 60)}:{String(timerSecondsLeft % 60).padStart(2, '0')}</span>
+                                      </div>
                                     </div>
-                                  ) : (
-                                    <span className="text-xs sm:text-sm font-semibold shrink-0 text-stone-400">
-                                      {step.durationMin || 5}m
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            );
-                          })
-                        )}
+
+                                    {/* Actions on the right: Skip/Rest button (for dimmed items), Read Aloud + Duration */}
+                                    <div className="flex items-center gap-2 shrink-0">
+                                      {isDimmed && !step.completed && (
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            toggleRoutineStep(routine.id, step.id);
+                                            playChime('tap');
+                                          }}
+                                          className="px-2 py-1 rounded-xl bg-amber-100 dark:bg-amber-950/60 hover:bg-amber-200 text-amber-900 dark:text-amber-200 text-[10px] font-bold transition cursor-pointer shrink-0 border border-amber-300 dark:border-amber-800"
+                                          title={t('Skip guilt-free for rest')}
+                                        >
+                                          <span>{t('Rest / Skip')}</span>
+                                        </button>
+                                      )}
+
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          playChime('tap');
+                                          if (step.audioDataUrl) {
+                                            void playAudioUrl(step.audioDataUrl, step.title);
+                                          } else {
+                                            speakText(`${t(step.title)}${step.durationMin ? `, ${step.durationMin} minutes` : ''}`);
+                                          }
+                                        }}
+                                        className={`w-7 h-7 rounded-full flex items-center justify-center cursor-pointer active:scale-95 transition-all ${
+                                          step.audioDataUrl
+                                            ? 'bg-purple-100 hover:bg-purple-200 dark:bg-purple-950/70 dark:hover:bg-purple-900 text-purple-700 dark:text-purple-300 border border-purple-300 dark:border-purple-700 shadow-2xs'
+                                            : 'bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200'
+                                        }`}
+                                        title={step.audioDataUrl ? `${t('Play recorded voice')} (${step.audioRecordedBy || t('Caregiver')})` : t('Read step aloud')}
+                                      >
+                                        <Volume2 className="w-3.5 h-3.5" />
+                                      </button>
+
+                                      {isStepActiveOnTimer ? (
+                                        <div className={`flex items-center gap-1.5 shrink-0 ${activeTheme?.palette?.primaryBg || 'bg-amber-400'} text-white px-2.5 py-1 rounded-full font-black text-xs shadow-xs animate-pulse`}>
+                                          <Clock className="w-3 h-3 text-white" />
+                                          <span>{Math.floor(timerSecondsLeft / 60)}:{String(timerSecondsLeft % 60).padStart(2, '0')}</span>
+                                        </div>
+                                      ) : (
+                                        <span className="text-xs sm:text-sm font-semibold shrink-0 text-stone-400">
+                                          {step.durationMin || 5}m
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              });
+                            })()
+                          )}
 
                           {/* Routine Footer: Completed summary, Print, and Reset */}
                           <div className="flex items-center justify-between flex-wrap gap-2 pt-2 px-2 text-xs font-bold text-stone-400 border-t border-stone-100">

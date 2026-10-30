@@ -118,6 +118,8 @@ export interface VisualScheduleStep {
   audioRecordedBy?: string; // e.g. "Mom", "Dad", "Caregiver", "Child", "SLP"
   audioRecordedAt?: string;
   microSteps?: Array<{ id: string; title: string; emoji: string; completed: boolean }>; // Magic Task Breakdown
+  isEssential?: boolean; // When true, preserved as vital self-care during Low Spoon / Gentle Energy Mode
+  spoonCost?: number; // 1 (low energy), 2 (moderate), 3 (high energy drain)
 }
 
 export interface Routine {

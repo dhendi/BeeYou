@@ -18,6 +18,43 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremiu
   const [showMorningBrief, setShowMorningBrief] = useState<boolean>(false);
   const [showScheduleSetupModal, setShowScheduleSetupModal] = useState<boolean>(false);
 
+  // Low Spoon / Gentle Energy Mode (Neurodivergent spoon budgeting integration)
+  const [isLowSpoonMode, setIsLowSpoonMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('beeyou_low_spoon_mode') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const [lowSpoonViewFilter, setLowSpoonViewFilter] = useState<'essentials_only' | 'dim_optional'>(() => {
+    try {
+      const saved = localStorage.getItem('beeyou_low_spoon_view_filter');
+      return saved === 'dim_optional' ? 'dim_optional' : 'essentials_only';
+    } catch {
+      return 'essentials_only';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('beeyou_low_spoon_mode', String(isLowSpoonMode));
+    } catch {}
+  }, [isLowSpoonMode]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('beeyou_low_spoon_view_filter', lowSpoonViewFilter);
+    } catch {}
+  }, [lowSpoonViewFilter]);
+
+  const toggleLowSpoonMode = () => {
+    setIsLowSpoonMode((prev) => !prev);
+    try {
+      playChime('tap');
+    } catch {}
+  };
+
   const [routines, setRoutines] = useState<Routine[]>(() => {
     try {
       const isSetupDone = localStorage.getItem('beeyou_schedule_setup_completed') === 'true';
@@ -699,5 +736,10 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, isPremiu
     activatePlansChanged,
     syncRemotePlansChanged,
     dismissPlansChanged,
+    isLowSpoonMode,
+    setIsLowSpoonMode,
+    lowSpoonViewFilter,
+    setLowSpoonViewFilter,
+    toggleLowSpoonMode,
   };
 }

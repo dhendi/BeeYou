@@ -48,6 +48,8 @@ export const SpoonBudgetModal: React.FC = () => {
     getTodaySpoonEntry,
     announce,
     activeTheme,
+    isLowSpoonMode,
+    setIsLowSpoonMode,
   } = useApp();
 
   const isTurtleTheme = activeTheme?.category === 'turtle' || activeTheme?.id === 'theme-turtle';
@@ -69,6 +71,9 @@ export const SpoonBudgetModal: React.FC = () => {
       activityLog: [],
     };
     addSpoonEntry(entry);
+    if (selectedSpoons <= 3) {
+      setIsLowSpoonMode(true);
+    }
     setPhase('tracker');
     playChime('complete');
     announce(`You have ${selectedSpoons} spoons today. Use them wisely.`);
@@ -327,6 +332,39 @@ export const SpoonBudgetModal: React.FC = () => {
                   <p className="mt-2 text-xs font-bold text-rose-600 text-center">
                     {t("You've used all your spoons. Time to rest!")}
                   </p>
+                )}
+
+                {/* Low Spoon Routine Sync Prompt */}
+                {remaining <= 3 && (
+                  <div className="mt-3 p-3 rounded-2xl bg-amber-100/90 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/80 flex items-center justify-between gap-3 text-xs">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="text-xl shrink-0">🥄</span>
+                      <div>
+                        <span className="font-black text-amber-950 dark:text-amber-100 block">
+                          {isLowSpoonMode ? t('Gentle Routine Mode Active') : t('Low Spoons: Switch to Gentle Mode?')}
+                        </span>
+                        <p className="text-[11px] text-amber-800 dark:text-amber-300 font-medium">
+                          {isLowSpoonMode
+                            ? t('Schedules are showing essential self-care only.')
+                            : t('Automatically filters non-essentials from today\'s schedules.')}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsLowSpoonMode(!isLowSpoonMode);
+                        playChime('tap');
+                      }}
+                      className={`px-3 py-1.5 rounded-xl font-bold text-xs cursor-pointer shadow-xs shrink-0 transition ${
+                        isLowSpoonMode
+                          ? 'bg-stone-200 dark:bg-slate-700 text-stone-800 dark:text-stone-200 hover:bg-stone-300'
+                          : 'bg-amber-500 hover:bg-amber-600 text-white'
+                      }`}
+                    >
+                      {isLowSpoonMode ? t('Turn Off') : t('Turn On')}
+                    </button>
+                  </div>
                 )}
               </div>
 
