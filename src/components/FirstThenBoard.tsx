@@ -19,23 +19,43 @@ export const FirstThenBoard: React.FC<FirstThenBoardProps> = ({
 }) => {
   const { activeTheme } = useApp();
 
-  // Determine First and Then steps
-  // 1. From routine.firstThen if specified
-  // 2. Otherwise first two uncompleted or first two steps of the routine
+  // Determine First and Then steps dynamically
+  // 1. Current active incomplete step is FIRST
+  // 2. Following incomplete or next chronological step is THEN
   const steps = routine.steps || [];
-  const firstStep: Partial<VisualScheduleStep> = steps[0] || {
-    id: 'first-step',
-    title: routine.firstThen?.first || 'First Activity',
-    emoji: routine.firstThen?.firstEmoji || routine.emoji,
-    completed: routine.firstThen?.completedFirst || false,
-  };
+  const pendingSteps = steps.filter((s) => !s.completed);
+  const allCompleted = steps.length > 0 && pendingSteps.length === 0;
+  const hasCustomFirstThen = !!(routine.firstThen?.first && routine.firstThen?.then);
 
-  const thenStep: Partial<VisualScheduleStep> = steps[1] || {
-    id: 'then-step',
-    title: routine.firstThen?.then || 'Then Reward / Play',
-    emoji: routine.firstThen?.thenEmoji || '⭐',
-    completed: routine.firstThen?.completedThen || false,
-  };
+  let firstStep: Partial<VisualScheduleStep>;
+  let thenStep: Partial<VisualScheduleStep>;
+
+  if (hasCustomFirstThen && steps.length === 0) {
+    firstStep = {
+      id: 'first-step',
+      title: routine.firstThen!.first,
+      emoji: routine.firstThen!.firstEmoji || routine.emoji,
+      completed: routine.firstThen!.completedFirst || false,
+    };
+    thenStep = {
+      id: 'then-step',
+      title: routine.firstThen!.then,
+      emoji: routine.firstThen!.thenEmoji || '⭐',
+      completed: routine.firstThen!.completedThen || false,
+    };
+  } else if (allCompleted) {
+    firstStep = steps[steps.length - 2] || steps[0] || {};
+    thenStep = steps[steps.length - 1] || steps[0] || {};
+  } else {
+    firstStep = pendingSteps[0] || steps[0] || {};
+    const firstIndex = steps.findIndex((s) => s.id === firstStep.id);
+    thenStep = pendingSteps[1] || steps[firstIndex + 1] || {
+      id: 'reward-step',
+      title: routine.firstThen?.then || t('Free Play & Sticker Reward'),
+      emoji: '⭐',
+      completed: false,
+    };
+  }
 
   const isFirstCompleted = !!firstStep.completed;
   const isThenCompleted = !!thenStep.completed;
@@ -80,7 +100,13 @@ export const FirstThenBoard: React.FC<FirstThenBoardProps> = ({
             {t('First-Then Visual Board')}
           </span>
           <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400">
-            {isFirstCompleted && !isThenCompleted ? t('1 of 2 done — almost there!') : isThenCompleted ? t('All done! Great job!') : t('Step by step')}
+            {allCompleted
+              ? t('All routine steps finished! Great job!')
+              : isFirstCompleted && !isThenCompleted
+              ? t('1 of 2 done — almost there!')
+              : isThenCompleted
+              ? t('All done! Great job!')
+              : t('Step by step')}
           </span>
         </div>
       </div>

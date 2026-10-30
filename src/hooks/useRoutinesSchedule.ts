@@ -58,21 +58,20 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
 
   const [routines, setRoutines] = useState<Routine[]>(() => {
     try {
-      const isSetupDone = localStorage.getItem('beeyou_schedule_setup_completed') === 'true';
       const saved = localStorage.getItem('beeyou_routines');
-      if (saved && isSetupDone) {
+      if (saved) {
         let parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
+        if (Array.isArray(parsed) && parsed.length > 0) {
           // PURGE legacy 20-step routine
           parsed = parsed.filter(
             (r: Routine) => r.id !== 'routine-school-full' && (r.steps?.length || 0) < 18
           );
-          return parsed;
+          if (parsed.length > 0) return parsed;
         }
       }
     } catch {}
-    // At the beginning, the schedule should be empty!
-    return [];
+    // Sensible core routines provided out of the box (Morning & Evening)
+    return DEFAULT_ROUTINES;
   });
 
   const [plansChanged, setPlansChanged] = useState<PlansChangedState>(() => {

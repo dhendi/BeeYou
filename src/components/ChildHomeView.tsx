@@ -79,6 +79,7 @@ import { getThemeWidgetStyles, getThemeFloatingNavStyles } from '../utils/themeW
 import { getThemeIcon } from '../data/themesData';
 import { AppTheme } from '../types';
 import { SoundscapeWidget } from './soundscapes/SoundscapeWidget';
+import { FirstThenBoard } from './FirstThenBoard';
 
 const IconLibraryModal = React.lazy(() => import('./common/IconLibraryModal').then((m) => ({ default: m.IconLibraryModal })));
 
@@ -394,6 +395,22 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     },
   ];
 
+  const [homeRoutineMode, setHomeRoutineMode] = useState<'first-then' | 'list'>(() => {
+    try {
+      return (localStorage.getItem('beeyou_home_routine_mode') as 'first-then' | 'list') || 'first-then';
+    } catch {
+      return 'first-then';
+    }
+  });
+
+  const toggleHomeRoutineMode = (mode: 'first-then' | 'list') => {
+    setHomeRoutineMode(mode);
+    try {
+      localStorage.setItem('beeyou_home_routine_mode', mode);
+    } catch {}
+    playChime('tap');
+  };
+
   const pendingRoutineSteps = currentRoutine?.steps.filter((s) => !s.completed) || [];
   const displayedRoutineSteps = pendingRoutineSteps.length > 0 
     ? pendingRoutineSteps.slice(0, 2) 
@@ -408,145 +425,185 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
 
     return (
       <div className={`space-y-2 ${isDesktopWidget ? 'w-full' : ''}`}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-lg bg-amber-100 dark:bg-amber-950/60 flex items-center justify-center text-amber-800 dark:text-amber-400">
+        <div className="flex items-center justify-between gap-1.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-6 h-6 rounded-lg bg-amber-100 dark:bg-amber-950/60 flex items-center justify-center text-amber-800 dark:text-amber-400 shrink-0">
               <Calendar className="w-3.5 h-3.5" />
             </div>
-            <h2 className="text-sm font-black text-stone-900 dark:text-stone-100 leading-none">
+            <h2 className="text-sm font-black text-stone-900 dark:text-stone-100 leading-none truncate">
               {t("Today's routine")}
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setChildView('my-routine');
-              playChime('tap');
-            }}
-            className="text-xs font-black text-amber-800 dark:text-amber-400 hover:text-amber-900 flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100/70 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 cursor-pointer active:scale-95 transition-all"
-          >
-            <span>{t('Open schedule')}</span>
-            <ArrowRight className="w-3 h-3" />
-          </button>
-        </div>
 
-        <div className={`bg-white dark:bg-slate-900 border-2 ${navStyles.cardBorder} rounded-3xl p-3 space-y-2 shadow-xs transition-colors duration-300`}>
-          {displayedRoutineSteps.length === 0 ? (
-            <div className="text-center py-4 text-xs font-bold text-stone-500">
-              {t('All routine steps completed for today!')}
-            </div>
-          ) : (
-            displayedRoutineSteps.map((step, idx) => {
-              const timerActive = isStepTimerActive(step.id);
-              const timerSelected = isStepTimerSelected(step.id);
-              const stepIndexInRoutine = currentRoutine.steps.findIndex((s) => s.id === step.id);
-              const stepDisplayNumber = stepIndexInRoutine !== -1 ? stepIndexInRoutine + 1 : idx + 1;
-
-              return (
-                <div
-                  key={step.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => handleStepRowClick(step)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      handleStepRowClick(step);
-                    }
-                  }}
-                  title={timerActive ? t('Pause step timer') : t('Start step timer')}
-                  className={`flex items-center justify-between p-2 rounded-2xl hover:bg-stone-50 dark:hover:bg-slate-800/50 transition-all cursor-pointer active:scale-[0.99] select-none ${
-                    timerActive
-                      ? 'bg-amber-50/80 dark:bg-amber-950/40 ring-2 ring-amber-400 dark:ring-amber-500 shadow-xs'
-                      : timerSelected
-                      ? 'bg-stone-50/80 dark:bg-slate-800/40 ring-1 ring-amber-300 dark:ring-amber-700'
-                      : ''
-                  }`}
-                >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <span
-                      className={`w-6 h-6 rounded-full font-black text-xs flex items-center justify-center shrink-0 transition-colors ${
-                        timerActive
-                          ? 'bg-amber-400 text-stone-900 animate-pulse'
-                          : 'bg-amber-100 dark:bg-amber-950 text-amber-950 dark:text-amber-200'
-                      }`}
-                    >
-                      {stepDisplayNumber}
-                    </span>
-                    <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 p-1 flex items-center justify-center shrink-0">
-                      {step.photoUrl ? (
-                        <img src={step.photoUrl} alt={step.title} className="w-full h-full object-contain" />
-                      ) : (
-                        <RoutineStickerIcon emoji={step.emoji || 'routine'} title={step.title} className="w-full h-full object-contain" />
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h3
-                        className={`text-xs font-black leading-snug break-words text-stone-900 dark:text-stone-100 ${
-                          step.completed ? 'line-through opacity-60' : ''
-                        }`}
-                      >
-                        {t(step.title)}
-                      </h3>
-                      {timerActive && activeRoutineTimer ? (
-                        <span className="text-[10px] text-amber-600 dark:text-amber-400 font-black flex items-center gap-1">
-                          <Clock className="w-3 h-3 animate-spin" style={{ animationDuration: '4s' }} />
-                          <span>{formatTimerSeconds(activeRoutineTimer.secondsLeft)} {t('remaining')}</span>
-                        </span>
-                      ) : (
-                        <div className="flex items-center gap-2">
-                          <p className="text-[10px] text-stone-500 dark:text-stone-400 font-bold">
-                            {step.time || `${step.durationMin || 5} min`}
-                          </p>
-                          {step.completed && step.skippedForRest && (
-                            <span className="text-[9px] font-black text-teal-700 dark:text-teal-300 bg-teal-100 dark:bg-teal-950/80 px-1.5 py-0.2 rounded-full border border-teal-300 dark:border-teal-800">
-                              💤 {t('Rested')}
-                            </span>
-                          )}
-                          {!step.completed && adaptiveSpoonDepletion && (
-                            <span className="text-[9px] font-bold text-stone-500 dark:text-stone-400 bg-stone-100 dark:bg-slate-800 px-1.5 py-0.2 rounded border border-stone-200 dark:border-slate-700">
-                              🥄 {getStepSpoonCost(step)}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={(e) => handleToggleStepComplete(step.id, e)}
-                    aria-label={`Mark ${step.title} complete`}
-                    title={step.completed ? t('Mark incomplete') : t('Mark complete')}
-                    className={`w-7 h-7 rounded-full border-2 flex items-center justify-center transition-all cursor-pointer shrink-0 ${
-                      step.completed
-                        ? 'bg-emerald-500 border-emerald-500 text-white shadow-xs'
-                        : 'border-stone-300 dark:border-stone-600 text-transparent hover:border-emerald-500 hover:text-emerald-500'
-                    }`}
-                  >
-                    <Check className="w-4 h-4 stroke-[3]" />
-                  </button>
-                </div>
-              );
-            })
-          )}
-
-          {allRoutineStepsCompleted && (
-            <div className="flex items-center justify-between pt-1 px-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                <span>{t('All routine steps completed for today!')}</span>
-              </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {/* First-Then vs List Mode Switch */}
+            <div className="bg-stone-100 dark:bg-slate-800 p-0.5 rounded-xl border border-stone-200 dark:border-slate-700 flex items-center shadow-2xs">
               <button
                 type="button"
-                onClick={() => resetRoutine(currentRoutine.id)}
-                className="text-[10px] font-black text-amber-700 dark:text-amber-400 hover:underline flex items-center gap-1 cursor-pointer"
+                onClick={() => toggleHomeRoutineMode('first-then')}
+                className={`px-2 py-0.5 rounded-lg text-[10px] font-black transition-all cursor-pointer ${
+                  homeRoutineMode === 'first-then'
+                    ? 'bg-amber-400 text-amber-950 shadow-xs'
+                    : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200'
+                }`}
+                title={t('Focus on 2 steps at a time')}
               >
-                <RotateCcw className="w-2.5 h-2.5" />
-                <span>{t('Reset')}</span>
+                {t('First-Then')}
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleHomeRoutineMode('list')}
+                className={`px-2 py-0.5 rounded-lg text-[10px] font-black transition-all cursor-pointer ${
+                  homeRoutineMode === 'list'
+                    ? 'bg-amber-400 text-amber-950 shadow-xs'
+                    : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200'
+                }`}
+                title={t('Show all upcoming routine steps')}
+              >
+                {t('List')}
               </button>
             </div>
-          )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setChildView('my-routine');
+                playChime('tap');
+              }}
+              className="text-xs font-black text-amber-800 dark:text-amber-400 hover:text-amber-900 flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100/70 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 cursor-pointer active:scale-95 transition-all"
+            >
+              <span>{t('Schedule')}</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          </div>
         </div>
+
+        {homeRoutineMode === 'first-then' ? (
+          <div className={`bg-white dark:bg-slate-900 border-2 ${navStyles.cardBorder} rounded-3xl p-3 shadow-xs transition-colors duration-300`}>
+            <FirstThenBoard
+              routine={currentRoutine}
+              onToggleStep={(stepId) => handleToggleStepComplete(stepId)}
+            />
+          </div>
+        ) : (
+          <div className={`bg-white dark:bg-slate-900 border-2 ${navStyles.cardBorder} rounded-3xl p-3 space-y-2 shadow-xs transition-colors duration-300`}>
+            {displayedRoutineSteps.length === 0 ? (
+              <div className="text-center py-4 text-xs font-bold text-stone-500">
+                {t('All routine steps completed for today!')}
+              </div>
+            ) : (
+              displayedRoutineSteps.map((step, idx) => {
+                const timerActive = isStepTimerActive(step.id);
+                const timerSelected = isStepTimerSelected(step.id);
+                const stepIndexInRoutine = currentRoutine.steps.findIndex((s) => s.id === step.id);
+                const stepDisplayNumber = stepIndexInRoutine !== -1 ? stepIndexInRoutine + 1 : idx + 1;
+
+                return (
+                  <div
+                    key={step.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => handleStepRowClick(step)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleStepRowClick(step);
+                      }
+                    }}
+                    title={timerActive ? t('Pause step timer') : t('Start step timer')}
+                    className={`flex items-center justify-between p-2 rounded-2xl hover:bg-stone-50 dark:hover:bg-slate-800/50 transition-all cursor-pointer active:scale-[0.99] select-none ${
+                      timerActive
+                        ? 'bg-amber-50/80 dark:bg-amber-950/40 ring-2 ring-amber-400 dark:ring-amber-500 shadow-xs'
+                        : timerSelected
+                        ? 'bg-stone-50/80 dark:bg-slate-800/40 ring-1 ring-amber-300 dark:ring-amber-700'
+                        : ''
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <span
+                        className={`w-6 h-6 rounded-full font-black text-xs flex items-center justify-center shrink-0 transition-colors ${
+                          timerActive
+                            ? 'bg-amber-400 text-stone-900 animate-pulse'
+                            : 'bg-amber-100 dark:bg-amber-950 text-amber-950 dark:text-amber-200'
+                        }`}
+                      >
+                        {stepDisplayNumber}
+                      </span>
+                      <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 p-1 flex items-center justify-center shrink-0">
+                        {step.photoUrl ? (
+                          <img src={step.photoUrl} alt={step.title} className="w-full h-full object-contain" />
+                        ) : (
+                          <RoutineStickerIcon emoji={step.emoji || 'routine'} title={step.title} className="w-full h-full object-contain" />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h3
+                          className={`text-xs font-black leading-snug break-words text-stone-900 dark:text-stone-100 ${
+                            step.completed ? 'line-through opacity-60' : ''
+                          }`}
+                        >
+                          {t(step.title)}
+                        </h3>
+                        {timerActive && activeRoutineTimer ? (
+                          <span className="text-[10px] text-amber-600 dark:text-amber-400 font-black flex items-center gap-1">
+                            <Clock className="w-3 h-3 animate-spin" style={{ animationDuration: '4s' }} />
+                            <span>{formatTimerSeconds(activeRoutineTimer.secondsLeft)} {t('remaining')}</span>
+                          </span>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <p className="text-[10px] text-stone-500 dark:text-stone-400 font-bold">
+                              {step.time || `${step.durationMin || 5} min`}
+                            </p>
+                            {step.completed && step.skippedForRest && (
+                              <span className="text-[9px] font-black text-teal-700 dark:text-teal-300 bg-teal-100 dark:bg-teal-950/80 px-1.5 py-0.2 rounded-full border border-teal-300 dark:border-teal-800">
+                                💤 {t('Rested')}
+                              </span>
+                            )}
+                            {!step.completed && adaptiveSpoonDepletion && (
+                              <span className="text-[9px] font-bold text-stone-500 dark:text-stone-400 bg-stone-100 dark:bg-slate-800 px-1.5 py-0.2 rounded border border-stone-200 dark:border-slate-700">
+                                🥄 {getStepSpoonCost(step)}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => handleToggleStepComplete(step.id, e)}
+                      aria-label={`Mark ${step.title} complete`}
+                      title={step.completed ? t('Mark incomplete') : t('Mark complete')}
+                      className={`w-7 h-7 rounded-full border-2 flex items-center justify-center transition-all cursor-pointer shrink-0 ${
+                        step.completed
+                          ? 'bg-emerald-500 border-emerald-500 text-white shadow-xs'
+                          : 'border-stone-300 dark:border-stone-600 text-transparent hover:border-emerald-500 hover:text-emerald-500'
+                      }`}
+                    >
+                      <Check className="w-4 h-4 stroke-[3]" />
+                    </button>
+                  </div>
+                );
+              })
+            )}
+
+            {allRoutineStepsCompleted && (
+              <div className="flex items-center justify-between pt-1 px-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                <span className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t('All routine steps completed for today!')}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => resetRoutine(currentRoutine.id)}
+                  className="text-[10px] font-black text-amber-700 dark:text-amber-400 hover:underline flex items-center gap-1 cursor-pointer"
+                >
+                  <RotateCcw className="w-2.5 h-2.5" />
+                  <span>{t('Reset')}</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     );
   };

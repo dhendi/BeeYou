@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, ShieldAlert, Volume2, VolumeX, Heart, MicOff, Hand, Moon, PhoneCall } from 'lucide-react';
+import { X, ShieldAlert, Volume2, VolumeX, Heart, MicOff, Hand, Moon, PhoneCall, Waves } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { playSoundscape, stopSoundscape, setSoundscapeVolume, playChime } from '../utils/audio';
 import { SoundscapeId } from '../types';
@@ -66,6 +66,7 @@ export const SensorySafeModeOverlay: React.FC = () => {
     setEmergencyMode,
     speak,
     setShowCaregiverAlertModal,
+    setShowFluidSandboxModal,
   } = useApp();
 
   const [soundOn, setSoundOn] = useState(false);
@@ -241,6 +242,20 @@ export const SensorySafeModeOverlay: React.FC = () => {
               </option>
             ))}
           </select>
+
+          {/* Quick Stim Sandbox Soothing Shortcut */}
+          <button
+            type="button"
+            onClick={() => {
+              handleClose();
+              setShowFluidSandboxModal(true);
+            }}
+            className="flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-bold text-xs sm:text-sm cursor-pointer transition-all active:scale-95 shadow-md shadow-amber-950/40"
+            title={t('Open Kinetic Sand & Fluid Stim Sandbox')}
+          >
+            <Waves className="w-4 h-4 text-amber-300" />
+            <span>{t('Stim Sandbox')}</span>
+          </button>
 
           {/* Caregiver ping */}
           <button
