@@ -11,6 +11,8 @@ import {
   signOut,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   sendEmailVerification,
   User as FirebaseUser
 } from 'firebase/auth';
@@ -249,82 +251,115 @@ export async function loginWithSharedEmail(
 }
 
 /**
- * 1-Click Quick Login with Google
+ * Internal helper to process authenticated Google Firebase user
  */
-export async function loginWithGoogle(): Promise<{ success: boolean; account?: FamilyAccount; message: string }> {
+export async function processGoogleUser(user: FirebaseUser): Promise<{ success: boolean; account?: FamilyAccount; message: string }> {
+  const email = user.email || `google-${user.uid.slice(0, 8)}@beeyou.app`;
+  const deterministicCode = getDeterministicFamilyCode(email);
+  let idToken = '';
   try {
-    const result = await signInWithPopup(auth, googleProvider);
-    const user = result.user;
-    const email = user.email || `google-${user.uid.slice(0, 8)}@beeyou.app`;
-    const deterministicCode = getDeterministicFamilyCode(email);
-    const idToken = await user.getIdToken();
+    idToken = await user.getIdToken();
+  } catch {}
 
-    let serverAccount: any = null;
-    if (idToken) {
-      try {
-        const res = await fetch('/api/caregiver/family/login', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${idToken}`,
-          },
-          body: JSON.stringify({ email }),
-        });
-        if (res.ok) {
+  let serverAccount: any = null;
+  if (idToken) {
+    try {
+      const res = await fetch('/api/caregiver/family/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ email }),
+      });
+      if (res.ok) {
+        const contentType = res.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
           const data = await res.json();
           if (data?.account) serverAccount = data.account;
           if (data?.token) saveClientAuthToken(data.token);
-        } else if (res.status === 403) {
-          return {
-            success: false,
-            message: 'Access denied. Family membership has been revoked by the account owner.',
-          };
         }
-      } catch (e) {
-        console.warn('Google login server sync notice:', e);
+      } else if (res.status === 403) {
+        return {
+          success: false,
+          message: 'Access denied. Family membership has been revoked by the account owner.',
+        };
       }
+    } catch (e) {
+      console.warn('Google login server sync notice:', e);
+    }
+  }
+
+  const displayName = serverAccount?.caregiverName || user.displayName || 'Caregiver';
+  const resolvedFamilyCode = serverAccount?.familyCode || deterministicCode;
+  const resolvedChildProfile = serverAccount?.childProfile || {
+    name: 'Child',
+    ageGroup: 'kid',
+    interests: ['Visual Schedules'],
+    pronouns: 'they/them',
+    pin: '',
+  };
+
+  let account: FamilyAccount = {
+    id: user.uid,
+    email: email,
+    caregiverName: displayName,
+    caregiverRole: serverAccount?.caregiverRole || 'Parent / Caregiver',
+    familyCode: resolvedFamilyCode,
+    childProfile: resolvedChildProfile,
+    subscriptionTier: 'premium',
+    emailVerified: true,
+    createdAt: serverAccount?.createdAt || new Date().toISOString(),
+    lastSyncedAt: new Date().toISOString(),
+  };
+
+  saveStoredFamilyAccount(account);
+  setPairingCode(account.familyCode);
+  await syncUserFamilyMembership(user.uid, account.familyCode, serverAccount?.ownerUid === user.uid);
+
+  try {
+    await sendHeartbeat({
+      role: 'caregiver',
+      name: account.caregiverName,
+      pairingCode: account.familyCode,
+    });
+  } catch {}
+
+  return {
+    success: true,
+    account,
+    message: `Signed in with Google as ${email}! Family sync code: ${account.familyCode}.`,
+  };
+}
+
+/**
+ * 1-Click Quick Login / Sign Up with Google
+ */
+export async function loginWithGoogle(): Promise<{ success: boolean; account?: FamilyAccount; message: string }> {
+  try {
+    let user: FirebaseUser | null = null;
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      user = result.user;
+    } catch (popupErr: any) {
+      // If popup was blocked (common on mobile browsers/PWAs), attempt redirect fallback
+      if (popupErr?.code === 'auth/popup-blocked' && typeof window !== 'undefined') {
+        console.warn('Popup blocked, attempting signInWithRedirect fallback...');
+        sessionStorage.setItem('beeyou_auth_in_progress', 'google');
+        await signInWithRedirect(auth, googleProvider);
+        return {
+          success: false,
+          message: 'Redirecting to Google Sign-In...',
+        };
+      }
+      throw popupErr;
     }
 
-    const displayName = serverAccount?.caregiverName || user.displayName || 'Caregiver';
-    const resolvedFamilyCode = serverAccount?.familyCode || deterministicCode;
-    const resolvedChildProfile = serverAccount?.childProfile || {
-      name: 'Child',
-      ageGroup: 'kid',
-      interests: ['Visual Schedules'],
-      pronouns: 'they/them',
-      pin: '1234',
-    };
+    if (!user) {
+      return { success: false, message: 'Google sign-in was not completed.' };
+    }
 
-    let account: FamilyAccount = {
-      id: user.uid,
-      email: email,
-      caregiverName: displayName,
-      caregiverRole: serverAccount?.caregiverRole || 'Parent / Caregiver',
-      familyCode: resolvedFamilyCode,
-      childProfile: resolvedChildProfile,
-      subscriptionTier: 'premium',
-      emailVerified: true,
-      createdAt: serverAccount?.createdAt || new Date().toISOString(),
-      lastSyncedAt: new Date().toISOString(),
-    };
-
-    saveStoredFamilyAccount(account);
-    setPairingCode(account.familyCode);
-    await syncUserFamilyMembership(user.uid, account.familyCode, serverAccount?.ownerUid === user.uid);
-
-    try {
-      await sendHeartbeat({
-        role: 'caregiver',
-        name: account.caregiverName,
-        pairingCode: account.familyCode,
-      });
-    } catch {}
-
-    return {
-      success: true,
-      account,
-      message: `Signed in with Google as ${email}! Family sync code: ${account.familyCode}.`,
-    };
+    return await processGoogleUser(user);
   } catch (err: any) {
     console.error('Google Sign-In Error:', err);
     return {
@@ -332,6 +367,28 @@ export async function loginWithGoogle(): Promise<{ success: boolean; account?: F
       message: sanitizeAuthErrorMessage(err),
     };
   }
+}
+
+/**
+ * Check if user returned from Google redirect authentication
+ */
+export async function checkGoogleRedirectResult(): Promise<{ success: boolean; account?: FamilyAccount; message: string } | null> {
+  if (typeof window === 'undefined') return null;
+  try {
+    const redirectResult = await getRedirectResult(auth);
+    if (redirectResult && redirectResult.user) {
+      sessionStorage.removeItem('beeyou_auth_in_progress');
+      return await processGoogleUser(redirectResult.user);
+    }
+  } catch (err: any) {
+    console.warn('getRedirectResult notice:', err);
+    sessionStorage.removeItem('beeyou_auth_in_progress');
+    return {
+      success: false,
+      message: sanitizeAuthErrorMessage(err),
+    };
+  }
+  return null;
 }
 
 /**
