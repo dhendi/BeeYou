@@ -329,15 +329,7 @@ export const ThemedSoundPodShape: React.FC<ThemedSoundPodShapeProps> = ({
                   ? `url(#grad-blue-${id})`
                   : `url(#grad-classic-${id})`
                 : isNightMode
-                ? type === 'frequency'
-                  ? '#152033'
-                  : type === 'blue'
-                  ? '#232D42'
-                  : '#231C2D'
-                : type === 'frequency'
-                ? '#1E293B'
-                : type === 'blue'
-                ? '#E2ECF8'
+                ? '#231C2D'
                 : '#FAF3E7'
             }
             stroke={
@@ -348,15 +340,7 @@ export const ThemedSoundPodShape: React.FC<ThemedSoundPodShapeProps> = ({
                   ? '#3B82F6'
                   : '#D97706'
                 : isNightMode
-                ? type === 'frequency'
-                  ? 'rgba(56, 189, 248, 0.4)'
-                  : type === 'blue'
-                  ? 'rgba(147, 197, 253, 0.3)'
-                  : 'rgba(255, 255, 255, 0.14)'
-                : type === 'frequency'
-                ? '#0284C7'
-                : type === 'blue'
-                ? '#BACEE8'
+                ? 'rgba(255, 255, 255, 0.14)'
                 : '#DECCAF'
             }
             strokeWidth={isPlaying ? 2.6 : 1.8}

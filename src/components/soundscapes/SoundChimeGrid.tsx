@@ -459,7 +459,7 @@ export const SOUND_HONEYCOMB_CATALOG: HoneycombSoundDef[] = [
     id: 'bubble_wrap',
     name: 'Bubble Wrap',
     category: 'focus',
-    type: 'blue',
+    type: 'wood',
     icon: (active) => (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-7 h-7 sm:w-8 sm:h-8">
         <rect x="3" y="3" width="18" height="18" rx="4" />
@@ -499,8 +499,7 @@ export const SOUND_HONEYCOMB_CATALOG: HoneycombSoundDef[] = [
     id: 'bilateral_stimulation',
     name: 'Bilateral 8D',
     category: 'focus',
-    type: 'frequency',
-    freqHz: '8D',
+    type: 'wood',
     icon: (active) => (
       <div className="relative flex items-center justify-center">
         <Headphones
@@ -522,7 +521,7 @@ export const SOUND_HONEYCOMB_CATALOG: HoneycombSoundDef[] = [
     type: 'wood',
     icon: (active) => (
       <Heart
-        className="w-7 h-7 sm:w-8 sm:h-8 text-rose-500"
+        className="w-7 h-7 sm:w-8 sm:h-8"
         strokeWidth={2}
         fill={active ? 'currentColor' : 'none'}
         fillOpacity={0.3}
@@ -556,7 +555,7 @@ export const SOUND_HONEYCOMB_CATALOG: HoneycombSoundDef[] = [
           fill={active ? 'currentColor' : 'none'}
           fillOpacity={0.2}
         />
-        <Droplets className="absolute -top-1 -right-1 w-3.5 h-3.5 text-sky-500 opacity-90" />
+        <Droplets className="absolute -top-1 -right-1 w-3.5 h-3.5 opacity-80" />
       </div>
     ),
   },
@@ -573,7 +572,7 @@ export const SOUND_HONEYCOMB_CATALOG: HoneycombSoundDef[] = [
           fill={active ? 'currentColor' : 'none'}
           fillOpacity={0.2}
         />
-        <Moon className="absolute -top-1 -right-1 w-3.5 h-3.5 text-amber-500 opacity-90 fill-amber-400" />
+        <Moon className="absolute -top-1 -right-1 w-3.5 h-3.5 opacity-80" fill={active ? 'currentColor' : 'none'} fillOpacity={0.4} />
       </div>
     ),
   },
@@ -585,12 +584,12 @@ export const SOUND_HONEYCOMB_CATALOG: HoneycombSoundDef[] = [
     icon: (active) => (
       <div className="relative flex items-center justify-center">
         <Sprout
-          className="w-7 h-7 sm:w-8 sm:h-8 text-emerald-600"
+          className="w-7 h-7 sm:w-8 sm:h-8"
           strokeWidth={2}
           fill={active ? 'currentColor' : 'none'}
           fillOpacity={0.2}
         />
-        <Droplets className="absolute -top-1 -right-1 w-3.5 h-3.5 text-teal-500 opacity-90" />
+        <Droplets className="absolute -top-1 -right-1 w-3.5 h-3.5 opacity-80" />
       </div>
     ),
   },
@@ -668,12 +667,12 @@ export const SOUND_HONEYCOMB_CATALOG: HoneycombSoundDef[] = [
     icon: (active) => (
       <div className="relative flex items-center justify-center">
         <Trees
-          className="w-7 h-7 sm:w-8 sm:h-8 text-emerald-600"
+          className="w-7 h-7 sm:w-8 sm:h-8"
           strokeWidth={2}
           fill={active ? 'currentColor' : 'none'}
           fillOpacity={0.25}
         />
-        <Wind className="absolute -top-1 -right-1 w-3.5 h-3.5 text-sky-500 opacity-90" />
+        <Wind className="absolute -top-1 -right-1 w-3.5 h-3.5 opacity-80" />
       </div>
     ),
   },
@@ -702,12 +701,12 @@ export const SOUND_HONEYCOMB_CATALOG: HoneycombSoundDef[] = [
     icon: (active) => (
       <div className="relative flex items-center justify-center">
         <Tent
-          className="w-7 h-7 sm:w-8 sm:h-8 text-amber-600"
+          className="w-7 h-7 sm:w-8 sm:h-8"
           strokeWidth={2}
           fill={active ? 'currentColor' : 'none'}
           fillOpacity={0.25}
         />
-        <Droplets className="absolute -top-1 -right-1 w-3.5 h-3.5 text-sky-500 opacity-90" />
+        <Droplets className="absolute -top-1 -right-1 w-3.5 h-3.5 opacity-80" />
       </div>
     ),
   },
@@ -718,7 +717,7 @@ export const SOUND_HONEYCOMB_CATALOG: HoneycombSoundDef[] = [
     type: 'wood',
     icon: (active) => (
       <Disc3
-        className="w-7 h-7 sm:w-8 sm:h-8 text-amber-700"
+        className="w-7 h-7 sm:w-8 sm:h-8"
         strokeWidth={2}
         fill={active ? 'currentColor' : 'none'}
         fillOpacity={0.25}
@@ -732,7 +731,7 @@ export const SOUND_HONEYCOMB_CATALOG: HoneycombSoundDef[] = [
     type: 'wood',
     icon: (active) => (
       <div className="relative flex items-center justify-center">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-7 h-7 sm:w-8 sm:h-8 text-indigo-500">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-7 h-7 sm:w-8 sm:h-8">
           <path d="M5 10c0 5 3.1 8 7 8s7-3 7-8H5z" fill={active ? 'currentColor' : 'none'} fillOpacity={0.25} />
           <ellipse cx="12" cy="10" rx="7" ry="2" />
           <path d="M9 18h6" />
@@ -748,12 +747,12 @@ export const SOUND_HONEYCOMB_CATALOG: HoneycombSoundDef[] = [
     icon: (active) => (
       <div className="relative flex items-center justify-center">
         <Wind
-          className="w-7 h-7 sm:w-8 sm:h-8 text-teal-600"
+          className="w-7 h-7 sm:w-8 sm:h-8"
           strokeWidth={2}
           fill={active ? 'currentColor' : 'none'}
           fillOpacity={0.25}
         />
-        <Music className="absolute -top-1 -right-1 w-3.5 h-3.5 text-emerald-500 opacity-90" />
+        <Music className="absolute -top-1 -right-1 w-3.5 h-3.5 opacity-80" />
       </div>
     ),
   },
@@ -765,12 +764,12 @@ export const SOUND_HONEYCOMB_CATALOG: HoneycombSoundDef[] = [
     icon: (active) => (
       <div className="relative flex items-center justify-center">
         <Fish
-          className="w-7 h-7 sm:w-8 sm:h-8 text-cyan-600"
+          className="w-7 h-7 sm:w-8 sm:h-8"
           strokeWidth={2}
           fill={active ? 'currentColor' : 'none'}
           fillOpacity={0.25}
         />
-        <Waves className="absolute -top-1 -right-1 w-3.5 h-3.5 text-blue-500 opacity-90" />
+        <Waves className="absolute -top-1 -right-1 w-3.5 h-3.5 opacity-80" />
       </div>
     ),
   },
@@ -782,12 +781,12 @@ export const SOUND_HONEYCOMB_CATALOG: HoneycombSoundDef[] = [
     icon: (active) => (
       <div className="relative flex items-center justify-center">
         <Cat
-          className="w-7 h-7 sm:w-8 sm:h-8 text-orange-600"
+          className="w-7 h-7 sm:w-8 sm:h-8"
           strokeWidth={2}
           fill={active ? 'currentColor' : 'none'}
           fillOpacity={0.25}
         />
-        <Heart className="absolute -top-1 -right-1 w-3.5 h-3.5 text-rose-500 opacity-90 fill-rose-400" />
+        <Heart className="absolute -top-1 -right-1 w-3.5 h-3.5 opacity-80" fill={active ? 'currentColor' : 'none'} fillOpacity={0.4} />
       </div>
     ),
   },
@@ -799,7 +798,7 @@ export const SOUND_HONEYCOMB_CATALOG: HoneycombSoundDef[] = [
     icon: (active) => (
       <div className="relative flex items-center justify-center">
         <Music2
-          className="w-7 h-7 sm:w-8 sm:h-8 text-purple-600"
+          className="w-7 h-7 sm:w-8 sm:h-8"
           strokeWidth={2}
           fill={active ? 'currentColor' : 'none'}
           fillOpacity={0.25}
@@ -815,12 +814,12 @@ export const SOUND_HONEYCOMB_CATALOG: HoneycombSoundDef[] = [
     icon: (active) => (
       <div className="relative flex items-center justify-center">
         <Heart
-          className="w-7 h-7 sm:w-8 sm:h-8 text-pink-500"
+          className="w-7 h-7 sm:w-8 sm:h-8"
           strokeWidth={2}
           fill={active ? 'currentColor' : 'none'}
           fillOpacity={0.25}
         />
-        <Music3 className="absolute -top-1 -right-1 w-3.5 h-3.5 text-purple-500 opacity-90" />
+        <Music3 className="absolute -top-1 -right-1 w-3.5 h-3.5 opacity-80" />
       </div>
     ),
   },
@@ -832,7 +831,7 @@ export const SOUND_HONEYCOMB_CATALOG: HoneycombSoundDef[] = [
     icon: (active) => (
       <div className="relative flex items-center justify-center">
         <Music4
-          className="w-7 h-7 sm:w-8 sm:h-8 text-amber-500"
+          className="w-7 h-7 sm:w-8 sm:h-8"
           strokeWidth={2}
           fill={active ? 'currentColor' : 'none'}
           fillOpacity={0.25}
@@ -1603,14 +1602,6 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
                         : item.type === 'blue'
                         ? 'drop-shadow-[0_0_14px_rgba(59,130,246,0.6)] text-[#1E3A8A] scale-105'
                         : 'drop-shadow-[0_0_16px_rgba(245,158,11,0.65)] text-[#451A03] scale-105'
-                      : item.type === 'frequency'
-                      ? isNightMode
-                        ? 'drop-shadow-[0_3px_6px_rgba(0,0,0,0.3)] text-cyan-300 hover:scale-103'
-                        : 'drop-shadow-[0_2px_4px_rgba(0,0,0,0.12)] text-cyan-200 hover:scale-103'
-                      : item.type === 'blue'
-                      ? isNightMode
-                        ? 'drop-shadow-[0_3px_6px_rgba(0,0,0,0.3)] text-sky-200 hover:scale-103'
-                        : 'drop-shadow-[0_2px_4px_rgba(0,0,0,0.06)] text-[#2B4365] hover:scale-103'
                       : isNightMode
                       ? 'drop-shadow-[0_3px_6px_rgba(0,0,0,0.35)] text-[#D8CFE8] hover:text-white hover:scale-103'
                       : 'drop-shadow-[0_2px_4px_rgba(120,94,58,0.08)] text-[#6B512F] hover:text-[#451A03] hover:scale-103'
