@@ -37,6 +37,7 @@ import {
   getLocalCacheOnly,
   getTtsCacheKey,
   getTtsStreamUrl,
+  speakText,
 } from '../utils/audio';
 import { prewarmPhrases, prewarmCoreAudioVocabulary } from '../utils/audio/speech';
 import { getDefaultVoicePersonaForLanguage } from '../data/voicePersonasData';
@@ -538,13 +539,27 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <h3
-                          className={`text-xs font-black leading-snug break-words text-stone-900 dark:text-stone-100 ${
-                            step.completed ? 'line-through opacity-60' : ''
-                          }`}
-                        >
-                          {t(step.title)}
-                        </h3>
+                        <div className="flex items-center gap-1.5">
+                          <h3
+                            className={`text-xs font-black leading-snug break-words text-stone-900 dark:text-stone-100 ${
+                              step.completed ? 'line-through opacity-60' : ''
+                            }`}
+                          >
+                            {t(step.title)}
+                          </h3>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              speakText(t(step.title));
+                            }}
+                            title={t('Read aloud')}
+                            aria-label={`${t('Read aloud')}: ${t(step.title)}`}
+                            className="w-5 h-5 rounded-full hover:bg-amber-100 dark:hover:bg-amber-950/50 flex items-center justify-center text-stone-400 hover:text-amber-700 dark:hover:text-amber-300 transition-colors cursor-pointer shrink-0"
+                          >
+                            <Volume2 className="w-3 h-3" />
+                          </button>
+                        </div>
                         {timerActive && activeRoutineTimer ? (
                           <span className="text-[10px] text-amber-600 dark:text-amber-400 font-black flex items-center gap-1">
                             <Clock className="w-3 h-3 animate-spin" style={{ animationDuration: '4s' }} />

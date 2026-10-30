@@ -295,15 +295,162 @@ export function stopSoundscape(id?: SoundscapeId | null): void {
         cleanupTrack(track);
         activeSoundTracks.delete(id);
         notifySoundscapeChange();
+        if (activeSoundTracks.size === 0 && currentSleepTimerState.minutes !== null) {
+          setSoundscapeSleepTimer(null);
+        }
       }
     } else {
       activeSoundTracks.forEach((track) => cleanupTrack(track));
       activeSoundTracks.clear();
       notifySoundscapeChange();
+      if (currentSleepTimerState.minutes !== null) {
+        setSoundscapeSleepTimer(null);
+      }
     }
   } catch (e) {
     console.error('Error stopping soundscape:', e);
   }
+}
+
+// ── UNIFIED SLEEP TIMER WITH GENTLE SENSORY FADE-OUT ──
+
+export interface SoundscapeSleepTimerState {
+  minutes: number | null;
+  secondsLeft: number | null;
+  endsAt: number | null;
+  isFading: boolean;
+}
+
+let currentSleepTimerState: SoundscapeSleepTimerState = {
+  minutes: null,
+  secondsLeft: null,
+  endsAt: null,
+  isFading: false,
+};
+
+let sleepTimerInterval: ReturnType<typeof setInterval> | null = null;
+const sleepTimerListeners: Set<(state: SoundscapeSleepTimerState) => void> = new Set();
+
+function notifySleepTimerChange(): void {
+  const snapshot: SoundscapeSleepTimerState = { ...currentSleepTimerState };
+  sleepTimerListeners.forEach((l) => {
+    try {
+      l(snapshot);
+    } catch (e) {
+      console.error(e);
+    }
+  });
+}
+
+export function subscribeToSoundscapeSleepTimer(
+  listener: (state: SoundscapeSleepTimerState) => void
+): () => void {
+  sleepTimerListeners.add(listener);
+  listener({ ...currentSleepTimerState });
+  return () => {
+    sleepTimerListeners.delete(listener);
+  };
+}
+
+export function getSoundscapeSleepTimer(): SoundscapeSleepTimerState {
+  return { ...currentSleepTimerState };
+}
+
+export function setSoundscapeSleepTimer(minutes: number | null): void {
+  if (sleepTimerInterval) {
+    clearInterval(sleepTimerInterval);
+    sleepTimerInterval = null;
+  }
+
+  const wasFading = currentSleepTimerState.isFading;
+
+  if (!minutes || minutes <= 0) {
+    currentSleepTimerState = {
+      minutes: null,
+      secondsLeft: null,
+      endsAt: null,
+      isFading: false,
+    };
+    notifySleepTimerChange();
+
+    // If was fading when cancelled, restore regular track volume
+    if (wasFading) {
+      activeSoundTracks.forEach((track, id) => {
+        setSoundscapeVolume(track.volume, id);
+      });
+    }
+    return;
+  }
+
+  const endsAt = Date.now() + minutes * 60 * 1000;
+  currentSleepTimerState = {
+    minutes,
+    secondsLeft: minutes * 60,
+    endsAt,
+    isFading: false,
+  };
+  notifySleepTimerChange();
+
+  sleepTimerInterval = setInterval(() => {
+    if (!currentSleepTimerState.endsAt) {
+      if (sleepTimerInterval) clearInterval(sleepTimerInterval);
+      return;
+    }
+
+    const msLeft = currentSleepTimerState.endsAt - Date.now();
+    const secLeft = Math.ceil(msLeft / 1000);
+
+    if (secLeft <= 0) {
+      if (sleepTimerInterval) {
+        clearInterval(sleepTimerInterval);
+        sleepTimerInterval = null;
+      }
+      currentSleepTimerState = {
+        minutes: null,
+        secondsLeft: null,
+        endsAt: null,
+        isFading: false,
+      };
+      notifySleepTimerChange();
+      stopSoundscape();
+      return;
+    }
+
+    // ── GENTLE 30-SECOND SENSORY FADE-OUT ──
+    const FADE_WINDOW_SEC = 30;
+    const isFading = secLeft <= FADE_WINDOW_SEC;
+    currentSleepTimerState.secondsLeft = secLeft;
+    currentSleepTimerState.isFading = isFading;
+
+    if (isFading) {
+      const progress = (FADE_WINDOW_SEC - secLeft) / FADE_WINDOW_SEC; // 0 to 1
+      // Smooth cosine fade curve: cos(0)=1 -> cos(pi/2)=0
+      const fadeMultiplier = Math.max(0.001, Math.cos((progress * Math.PI) / 2));
+
+      const ctx = getAudioContext();
+      activeSoundTracks.forEach((track, soundId) => {
+        const baseVol = normalizeSoundscapeVolume(track.volume ?? 0.5);
+        const loudnessMult = getSoundscapeLoudnessMultiplier(soundId);
+        const targetGain = baseVol * loudnessMult * fadeMultiplier;
+
+        if (track.gainNode && ctx) {
+          const now = ctx.currentTime;
+          track.gainNode.gain.cancelScheduledValues(now);
+          track.gainNode.gain.setValueAtTime(track.gainNode.gain.value, now);
+          track.gainNode.gain.linearRampToValueAtTime(Math.max(0.0001, targetGain), now + 0.95);
+        }
+        if (track.audioElement) {
+          try {
+            track.audioElement.volume = track.gainNode
+              ? 1.0
+              : Math.max(0.001, Math.min(1.0, targetGain));
+          } catch (e) {}
+        }
+      });
+    }
+
+    notifySleepTimerChange();
+  }, 1000);
 }
 
 function startHtmlAudioOrProcedural(

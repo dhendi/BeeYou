@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { AACCategory, AACItem, FavoriteSentence, AACFolder } from '../types';
-import { Folder, FolderPlus, Plus, Edit3, Trash2, Check, Compass, Lock, Unlock, Mic, History, Volume2 } from 'lucide-react';
+import { Folder, FolderPlus, Plus, Edit3, Trash2, Check, Compass, Lock, Unlock, Mic, History, Volume2, Sun, Moon, Star } from 'lucide-react';
 import { AACFolderEditorModal } from './AACFolderEditorModal';
 import { AAC_SCENES } from '../data/aacScenesData';
 import {
@@ -176,6 +176,55 @@ export const AACView: React.FC = () => {
     try {
       localStorage.removeItem('beeyou_aac_recent_phrases');
     } catch {}
+  };
+
+  // ── TIME-AWARE CONTEXTUAL AAC SUGGESTIONS & FAVORITES ──
+  const getCurrentTimeContext = (): 'morning' | 'day' | 'night' => {
+    const hour = new Date().getHours();
+    if (hour >= 5 && hour < 12) return 'morning';
+    if (hour >= 12 && hour < 18) return 'day';
+    return 'night';
+  };
+
+  const [timeContext, setTimeContext] = useState<'morning' | 'day' | 'night'>(getCurrentTimeContext);
+  const [favoritePhrases, setFavoritePhrases] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('beeyou_favorite_aac_phrases');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return ['I need help', 'I want a break', 'Yes please', 'No thank you'];
+  });
+  const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
+
+  const toggleFavoritePhrase = (phrase: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    playChime('tap');
+    setFavoritePhrases((prev) => {
+      const exists = prev.includes(phrase);
+      const next = exists ? prev.filter((p) => p !== phrase) : [...prev, phrase];
+      try {
+        localStorage.setItem('beeyou_favorite_aac_phrases', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const TIME_SUGGESTIONS: Record<'morning' | 'day' | 'night', { label: string; icon: any; phrases: string[] }> = {
+    morning: {
+      label: 'Morning',
+      icon: Sun,
+      phrases: ['Good morning', 'I want breakfast', 'Brush teeth', 'Get dressed', 'Drink water', 'I am ready'],
+    },
+    day: {
+      label: 'Daytime',
+      icon: Compass,
+      phrases: ['I need a break', 'I want lunch', 'Can I play?', 'Bathroom please', 'I feel tired', 'Help me please'],
+    },
+    night: {
+      label: 'Bedtime',
+      icon: Moon,
+      phrases: ['Good night', 'I want dinner', 'Quiet time please', 'Read a story', 'I feel sleepy', 'Comfort hug'],
+    },
   };
 
   // Gradual Onboarding Grid Stage State (1 = 4 tiles, 2 = 12 tiles, 3 = Standard 30, 4 = Pro 60, 5 = Pro 84)
@@ -964,6 +1013,118 @@ export const AACView: React.FC = () => {
           </div>
         )}
 
+        {/* 1.7 TIME-AWARE CONTEXTUAL AAC SUGGESTIONS & FAVORITES BAR */}
+        <div className="flex items-center gap-1.5 overflow-x-auto py-1 px-1.5 bg-white/90 dark:bg-slate-900/90 rounded-2xl border border-stone-200/90 dark:border-slate-800 shadow-2xs scrollbar-none">
+          {/* Time Context Switcher Pills */}
+          <div className="flex items-center gap-1 shrink-0 pr-1.5 border-r border-stone-200 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={() => {
+                setShowFavoritesOnly(false);
+                setTimeContext('morning');
+              }}
+              className={`px-2 py-0.5 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer ${
+                !showFavoritesOnly && timeContext === 'morning'
+                  ? 'bg-amber-400 text-amber-950 font-black shadow-2xs'
+                  : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-slate-800'
+              }`}
+              title={t('Morning phrases')}
+            >
+              <Sun className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+              <span className="hidden sm:inline">{t('Morning')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowFavoritesOnly(false);
+                setTimeContext('day');
+              }}
+              className={`px-2 py-0.5 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer ${
+                !showFavoritesOnly && timeContext === 'day'
+                  ? 'bg-amber-400 text-amber-950 font-black shadow-2xs'
+                  : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-slate-800'
+              }`}
+              title={t('Daytime phrases')}
+            >
+              <Compass className="w-3 h-3 text-sky-600 dark:text-sky-400" />
+              <span className="hidden sm:inline">{t('Day')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowFavoritesOnly(false);
+                setTimeContext('night');
+              }}
+              className={`px-2 py-0.5 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer ${
+                !showFavoritesOnly && timeContext === 'night'
+                  ? 'bg-amber-400 text-amber-950 font-black shadow-2xs'
+                  : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-slate-800'
+              }`}
+              title={t('Bedtime & evening phrases')}
+            >
+              <Moon className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
+              <span className="hidden sm:inline">{t('Bedtime')}</span>
+            </button>
+
+            {/* Favorites Filter Button */}
+            <button
+              type="button"
+              onClick={() => setShowFavoritesOnly((prev) => !prev)}
+              className={`px-2 py-0.5 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer ${
+                showFavoritesOnly
+                  ? 'bg-amber-500 text-amber-950 font-black shadow-2xs'
+                  : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-slate-800'
+              }`}
+              title={t('Show favorite phrases')}
+            >
+              <Star className={`w-3 h-3 ${showFavoritesOnly ? 'fill-current' : 'text-amber-500'}`} />
+              <span className="hidden sm:inline">{t('Favorites')}</span>
+              {favoritePhrases.length > 0 && (
+                <span className="text-[9px] font-mono opacity-80">({favoritePhrases.length})</span>
+              )}
+            </button>
+          </div>
+
+          {/* Contextual Suggestion Chips */}
+          <div className="flex items-center gap-1.5 flex-1 min-w-0 overflow-x-auto scrollbar-none">
+            {(showFavoritesOnly ? favoritePhrases : TIME_SUGGESTIONS[timeContext].phrases).map((phrase) => {
+              const isFav = favoritePhrases.includes(phrase);
+              return (
+                <div
+                  key={phrase}
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FCF9F2] dark:bg-amber-950/30 border border-amber-200/90 dark:border-amber-800/60 shadow-2xs shrink-0 group hover:border-amber-400 transition-all"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playChime('tap');
+                      speak(phrase, { force: true });
+                      recordRecentPhrase(phrase);
+                    }}
+                    className="text-xs font-bold text-amber-950 dark:text-amber-100 cursor-pointer flex items-center gap-1.5 active:scale-95 transition-transform"
+                    title={t('Tap to speak aloud')}
+                  >
+                    <Volume2 className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0" />
+                    <span className="truncate max-w-[130px] sm:max-w-[200px]">{t(phrase)}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={(e) => toggleFavoritePhrase(phrase, e)}
+                    className="p-0.5 rounded text-stone-400 hover:text-amber-500 cursor-pointer transition-colors"
+                    title={isFav ? t('Remove from favorites') : t('Add to favorites')}
+                    aria-label={isFav ? t('Remove from favorites') : t('Add to favorites')}
+                  >
+                    <Star className={`w-3 h-3 ${isFav ? 'fill-amber-400 text-amber-500' : 'text-stone-400 opacity-60 group-hover:opacity-100'}`} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
         {/* 1.8 RECENT SPOKEN PHRASES STRIP */}
         {recentPhrases.length > 0 && (
           <div className="flex items-center gap-1.5 overflow-x-auto py-1 px-1.5 bg-white/80 dark:bg-slate-900/80 rounded-2xl border border-stone-200/90 dark:border-slate-800 shadow-2xs scrollbar-none">
@@ -974,19 +1135,34 @@ export const AACView: React.FC = () => {
               </span>
             </div>
             <div className="flex items-center gap-1.5 flex-1 min-w-0 overflow-x-auto scrollbar-none">
-              {recentPhrases.map((rec) => (
-                <button
-                  key={rec.id}
-                  type="button"
-                  onClick={() => handleSpeakRecentPhrase(rec)}
-                  className="px-2.5 py-1 rounded-xl text-xs font-bold bg-[#FCF9F2] hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-950/70 text-amber-950 dark:text-amber-100 border border-amber-200/90 dark:border-amber-800/60 transition-all cursor-pointer shrink-0 active:scale-95 flex items-center gap-1.5 shadow-2xs"
-                  title={t('Tap to speak aloud')}
-                  aria-label={`${t('Recent phrase')}: ${rec.text}`}
-                >
-                  <Volume2 className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0" />
-                  <span className="truncate max-w-[130px] sm:max-w-[220px]">{rec.text}</span>
-                </button>
-              ))}
+              {recentPhrases.map((rec) => {
+                const isFav = favoritePhrases.includes(rec.text);
+                return (
+                  <div
+                    key={rec.id}
+                    className="flex items-center gap-1 px-2 py-1 rounded-xl bg-[#FCF9F2] hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-950/70 text-amber-950 dark:text-amber-100 border border-amber-200/90 dark:border-amber-800/60 transition-all shrink-0 shadow-2xs group"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleSpeakRecentPhrase(rec)}
+                      className="text-xs font-bold cursor-pointer active:scale-95 flex items-center gap-1.5"
+                      title={t('Tap to speak aloud')}
+                      aria-label={`${t('Recent phrase')}: ${rec.text}`}
+                    >
+                      <Volume2 className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0" />
+                      <span className="truncate max-w-[130px] sm:max-w-[200px]">{rec.text}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => toggleFavoritePhrase(rec.text, e)}
+                      className="p-0.5 rounded text-stone-400 hover:text-amber-500 cursor-pointer transition-colors"
+                      title={isFav ? t('Remove from favorites') : t('Star to favorites')}
+                    >
+                      <Star className={`w-3 h-3 ${isFav ? 'fill-amber-400 text-amber-500' : 'text-stone-400 opacity-60 group-hover:opacity-100'}`} />
+                    </button>
+                  </div>
+                );
+              })}
             </div>
             <button
               type="button"

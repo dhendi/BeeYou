@@ -21,7 +21,11 @@ import {
   subscribeToSoundscapes, 
   setSoundscapeVolume, 
   getSavedSoundscapeVolume,
-  playChime 
+  playChime,
+  subscribeToSoundscapeSleepTimer,
+  setSoundscapeSleepTimer,
+  getSoundscapeSleepTimer,
+  SoundscapeSleepTimerState
 } from '../../utils/audio';
 import { SOUNDSCAPES_CATALOG } from '../../utils/audio/catalog';
 import { FREE_SOUNDSCAPE_IDS } from './SoundChimeGrid';
@@ -133,11 +137,12 @@ export const SoundscapeWidget: React.FC<SoundscapeWidgetProps> = ({ isFullWidth 
   const [selectedId, setSelectedId] = useState<SoundscapeId>('ocean');
   const [volume, setVolume] = useState<number>(() => getSavedSoundscapeVolume('ocean'));
   const [previousVolume, setPreviousVolume] = useState<number>(0.5);
-  const [timerMinutes, setTimerMinutes] = useState<number | null>(null);
-  const [timerSecondsLeft, setTimerSecondsLeft] = useState<number | null>(null);
+  const [sleepTimer, setSleepTimer] = useState<SoundscapeSleepTimerState>(() => getSoundscapeSleepTimer());
   const [showTimerMenu, setShowTimerMenu] = useState<boolean>(false);
 
-  const timerEndsAtRef = useRef<number | null>(null);
+  const timerMinutes = sleepTimer.minutes;
+  const timerSecondsLeft = sleepTimer.secondsLeft;
+  const isFading = sleepTimer.isFading;
   const isPlaying = activeSoundIds.length > 0;
 
   // Subscribe to live audio playback state
@@ -152,42 +157,13 @@ export const SoundscapeWidget: React.FC<SoundscapeWidgetProps> = ({ isFullWidth 
     return () => unsub();
   }, []);
 
-  // Sleep & focus timer countdown handler
+  // Subscribe to centralized sleep & focus timer with gentle sensory fade-out
   useEffect(() => {
-    if (!timerMinutes) {
-      timerEndsAtRef.current = null;
-      setTimerSecondsLeft(null);
-      return;
-    }
-
-    timerEndsAtRef.current = Date.now() + timerMinutes * 60 * 1000;
-    setTimerSecondsLeft(timerMinutes * 60);
-
-    const interval = setInterval(() => {
-      if (!timerEndsAtRef.current) return;
-      const msLeft = timerEndsAtRef.current - Date.now();
-      if (msLeft <= 0) {
-        stopSoundscape();
-        setTimerMinutes(null);
-        setTimerSecondsLeft(null);
-        timerEndsAtRef.current = null;
-        clearInterval(interval);
-      } else {
-        setTimerSecondsLeft(Math.ceil(msLeft / 1000));
-      }
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [timerMinutes]);
-
-  // When playback stops, reset timer if running
-  useEffect(() => {
-    if (!isPlaying && timerMinutes !== null) {
-      setTimerMinutes(null);
-      setTimerSecondsLeft(null);
-      timerEndsAtRef.current = null;
-    }
-  }, [isPlaying, timerMinutes]);
+    const unsub = subscribeToSoundscapeSleepTimer((st) => {
+      setSleepTimer(st);
+    });
+    return () => unsub();
+  }, []);
 
   const handleMasterToggle = () => {
     playChime('tap');
@@ -236,7 +212,7 @@ export const SoundscapeWidget: React.FC<SoundscapeWidgetProps> = ({ isFullWidth 
 
   const handleSelectTimer = (minutes: number | null) => {
     playChime('tap');
-    setTimerMinutes(minutes);
+    setSoundscapeSleepTimer(minutes);
     setShowTimerMenu(false);
   };
 
@@ -508,8 +484,8 @@ export const SoundscapeWidget: React.FC<SoundscapeWidgetProps> = ({ isFullWidth 
             >
               <Clock className={`w-3.5 h-3.5 ${timerMinutes !== null ? 'animate-spin text-amber-600 dark:text-amber-400' : 'text-stone-500 dark:text-stone-400'}`} style={timerMinutes !== null ? { animationDuration: '6s' } : undefined} />
               {timerSecondsLeft !== null ? (
-                <span className="font-black tabular-nums text-amber-700 dark:text-amber-300">
-                  {formatCountdown(timerSecondsLeft)}
+                <span className={`font-black tabular-nums ${isFading ? 'text-purple-600 dark:text-purple-300 animate-pulse' : 'text-amber-700 dark:text-amber-300'}`}>
+                  {isFading ? t('Fading out...') : formatCountdown(timerSecondsLeft)}
                 </span>
               ) : (
                 <span className="hidden sm:inline">{t('More')}</span>

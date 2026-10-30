@@ -59,6 +59,7 @@ export const FirstThenBoard: React.FC<FirstThenBoardProps> = ({
 
   const isFirstCompleted = !!firstStep.completed;
   const isThenCompleted = !!thenStep.completed;
+  const [speakingTarget, setSpeakingTarget] = React.useState<'first' | 'then' | 'sequence' | null>(null);
 
   const handleToggleFirst = () => {
     if (firstStep.id && onToggleStep) {
@@ -84,12 +85,31 @@ export const FirstThenBoard: React.FC<FirstThenBoardProps> = ({
 
   const handleSpeakFirst = (e: React.MouseEvent) => {
     e.stopPropagation();
-    speakText(`First: ${firstStep.title || 'First task'}`);
+    const title = t(firstStep.title || 'First task');
+    setSpeakingTarget('first');
+    speakText(`${t('First')}: ${title}`);
+    setTimeout(() => setSpeakingTarget(null), 2500);
   };
 
   const handleSpeakThen = (e: React.MouseEvent) => {
     e.stopPropagation();
-    speakText(`Then: ${thenStep.title || 'Then task'}`);
+    const title = t(thenStep.title || 'Then task');
+    setSpeakingTarget('then');
+    speakText(`${t('Then')}: ${title}`);
+    setTimeout(() => setSpeakingTarget(null), 2500);
+  };
+
+  const handleSpeakSequence = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSpeakingTarget('sequence');
+    const firstTitle = t(firstStep.title || 'First task');
+    const thenTitle = t(thenStep.title || 'Next task');
+    if (isFirstCompleted) {
+      speakText(`${t('First is complete!')} ${t('Now then')}: ${thenTitle}`);
+    } else {
+      speakText(`${t('First')}: ${firstTitle}. ${t('Then')}: ${thenTitle}.`);
+    }
+    setTimeout(() => setSpeakingTarget(null), 4000);
   };
 
   return (
@@ -109,6 +129,22 @@ export const FirstThenBoard: React.FC<FirstThenBoardProps> = ({
               : t('Step by step')}
           </span>
         </div>
+
+        {/* Read Entire Sequence Aloud Button */}
+        <button
+          type="button"
+          onClick={handleSpeakSequence}
+          className={`px-2.5 py-1 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer border shadow-2xs active:scale-95 ${
+            speakingTarget === 'sequence'
+              ? 'bg-amber-400 text-amber-950 border-amber-500 scale-102 shadow-xs font-black'
+              : 'bg-white/90 dark:bg-slate-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-slate-700 hover:bg-stone-100'
+          }`}
+          title={t('Read First-Then sequence aloud')}
+          aria-label={t('Read First-Then sequence aloud')}
+        >
+          <Volume2 className={`w-3.5 h-3.5 ${speakingTarget === 'sequence' ? 'animate-bounce text-amber-950' : 'text-stone-500 dark:text-stone-400'}`} />
+          <span className="hidden sm:inline">{t('Read Sequence')}</span>
+        </button>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch relative">
@@ -136,10 +172,15 @@ export const FirstThenBoard: React.FC<FirstThenBoardProps> = ({
             <button
               type="button"
               onClick={handleSpeakFirst}
-              title={t('Read aloud')}
-              className="w-7 h-7 rounded-full bg-stone-100 dark:bg-slate-800 hover:bg-stone-200 flex items-center justify-center text-stone-600 dark:text-stone-300 cursor-pointer transition-all"
+              title={t('Read First task aloud')}
+              aria-label={t('Read First task aloud')}
+              className={`w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-all border ${
+                speakingTarget === 'first'
+                  ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-xs scale-105'
+                  : 'bg-stone-100 dark:bg-slate-800 hover:bg-stone-200 text-stone-600 dark:text-stone-300 border-stone-200/60 dark:border-slate-700'
+              }`}
             >
-              <Volume2 className="w-3.5 h-3.5" />
+              <Volume2 className={`w-3.5 h-3.5 ${speakingTarget === 'first' ? 'animate-pulse' : ''}`} />
             </button>
           </div>
 
@@ -211,10 +252,15 @@ export const FirstThenBoard: React.FC<FirstThenBoardProps> = ({
             <button
               type="button"
               onClick={handleSpeakThen}
-              title={t('Read aloud')}
-              className="w-7 h-7 rounded-full bg-stone-100 dark:bg-slate-800 hover:bg-stone-200 flex items-center justify-center text-stone-600 dark:text-stone-300 cursor-pointer transition-all"
+              title={t('Read Then task aloud')}
+              aria-label={t('Read Then task aloud')}
+              className={`w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-all border ${
+                speakingTarget === 'then'
+                  ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-xs scale-105'
+                  : 'bg-stone-100 dark:bg-slate-800 hover:bg-stone-200 text-stone-600 dark:text-stone-300 border-stone-200/60 dark:border-slate-700'
+              }`}
             >
-              <Volume2 className="w-3.5 h-3.5" />
+              <Volume2 className={`w-3.5 h-3.5 ${speakingTarget === 'then' ? 'animate-pulse' : ''}`} />
             </button>
           </div>
 
