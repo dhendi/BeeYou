@@ -1,5 +1,47 @@
 import React, { useState, useEffect } from 'react';
 import { preloadThemeAssetsImmediate } from '../../utils/appAssetPreloader';
+import {
+  AlarmClock,
+  ShowerHead,
+  Shirt,
+  Utensils,
+  Backpack,
+  Bus,
+  BookOpen,
+  Book,
+  Calendar,
+  Clock,
+  CheckCircle2,
+  Star,
+  Award,
+  Heart,
+  Smile,
+  Frown,
+  Meh,
+  Flame,
+  Zap,
+  Coffee,
+  Apple,
+  GraduationCap,
+  Car,
+  Home,
+  Bed,
+  Moon,
+  Sun,
+  Activity,
+  Compass,
+  HelpCircle,
+  Music,
+  Palette,
+  Gamepad2,
+  Dumbbell,
+  Footprints,
+  Shield,
+  Waves,
+  Volume2,
+  MessageSquare,
+  Headphones,
+} from 'lucide-react';
 
 interface StickerProps {
   className?: string;
@@ -2867,10 +2909,195 @@ export const RACING_STICKER_SWAPS: Record<string, string> = {
   '/assets/stickers/birthday_card.webp': '/assets/stickers/racing_birthday_gift_box.webp',
 };
 
+// Emoji & Semantic Category to Lucide Vector Icon Fallback Mapping
+const EMOJI_LUCIDE_MAP: Record<string, { icon: React.ComponentType<{ className?: string }>; color?: string }> = {
+  // Emotions & Sensory States
+  '😊': { icon: Smile, color: 'text-amber-500' },
+  '🙂': { icon: Smile, color: 'text-emerald-500' },
+  '😀': { icon: Smile, color: 'text-amber-500' },
+  '😃': { icon: Smile, color: 'text-amber-500' },
+  '😄': { icon: Smile, color: 'text-amber-500' },
+  '😢': { icon: Frown, color: 'text-blue-500' },
+  '😭': { icon: Frown, color: 'text-blue-600' },
+  '😠': { icon: Flame, color: 'text-rose-500' },
+  '😡': { icon: Flame, color: 'text-rose-600' },
+  '😤': { icon: Flame, color: 'text-orange-500' },
+  '😣': { icon: Meh, color: 'text-orange-500' },
+  '🤯': { icon: Zap, color: 'text-amber-600' },
+  '😨': { icon: Meh, color: 'text-purple-500' },
+  '😰': { icon: Meh, color: 'text-indigo-500' },
+  '🤔': { icon: HelpCircle, color: 'text-indigo-400' },
+  '💭': { icon: MessageSquare, color: 'text-slate-400' },
+  '😴': { icon: Moon, color: 'text-indigo-400' },
+  '💤': { icon: Moon, color: 'text-teal-400' },
+  '🤷': { icon: HelpCircle, color: 'text-amber-500' },
+
+  // Actions & Physical Movement
+  '🏃': { icon: Footprints, color: 'text-emerald-500' },
+  '🚶': { icon: Footprints, color: 'text-emerald-400' },
+  '🧘': { icon: Activity, color: 'text-teal-500' },
+  '🏋️': { icon: Dumbbell, color: 'text-blue-500' },
+  '🏋': { icon: Dumbbell, color: 'text-blue-500' },
+
+  // Nourishment, Food & Drink
+  '🥣': { icon: Utensils, color: 'text-amber-600' },
+  '🍎': { icon: Apple, color: 'text-red-500' },
+  '🍏': { icon: Apple, color: 'text-emerald-500' },
+  '🍌': { icon: Apple, color: 'text-yellow-500' },
+  '🍪': { icon: Utensils, color: 'text-amber-700' },
+  '🍘': { icon: Utensils, color: 'text-amber-600' },
+  '🧃': { icon: Coffee, color: 'text-orange-500' },
+  '🥛': { icon: Coffee, color: 'text-sky-400' },
+  '☕': { icon: Coffee, color: 'text-amber-800' },
+  '🥪': { icon: Utensils, color: 'text-amber-600' },
+  '🍕': { icon: Utensils, color: 'text-amber-500' },
+  '🥞': { icon: Utensils, color: 'text-amber-500' },
+
+  // School, Tasks & Learning
+  '🏫': { icon: GraduationCap, color: 'text-blue-600' },
+  '🧑‍🏫': { icon: GraduationCap, color: 'text-blue-500' },
+  '👩': { icon: Smile, color: 'text-indigo-500' },
+  '👨': { icon: Smile, color: 'text-blue-500' },
+  '👨‍⚕️': { icon: Shield, color: 'text-teal-600' },
+  '👩‍⚕️': { icon: Shield, color: 'text-teal-600' },
+  '🤕': { icon: Activity, color: 'text-rose-500' },
+  '📚': { icon: BookOpen, color: 'text-indigo-500' },
+  '📖': { icon: Book, color: 'text-indigo-400' },
+  '✏️': { icon: BookOpen, color: 'text-amber-500' },
+  '📝': { icon: BookOpen, color: 'text-amber-500' },
+  '🎒': { icon: Backpack, color: 'text-rose-500' },
+  '🚌': { icon: Bus, color: 'text-amber-500' },
+  '🚗': { icon: Car, color: 'text-blue-500' },
+  '⏰': { icon: AlarmClock, color: 'text-amber-500' },
+  '🕰️': { icon: Clock, color: 'text-stone-500' },
+  '📅': { icon: Calendar, color: 'text-emerald-600' },
+  '🎲': { icon: Gamepad2, color: 'text-purple-500' },
+  '🎮': { icon: Gamepad2, color: 'text-indigo-500' },
+  '🎨': { icon: Palette, color: 'text-pink-500' },
+  '🎵': { icon: Music, color: 'text-violet-500' },
+  '🎶': { icon: Music, color: 'text-violet-500' },
+  '🎧': { icon: Headphones, color: 'text-indigo-500' },
+
+  // Rest, Hygiene & Home
+  '🛏️': { icon: Bed, color: 'text-indigo-400' },
+  '🛌': { icon: Bed, color: 'text-indigo-400' },
+  '🏡': { icon: Home, color: 'text-emerald-600' },
+  '🏠': { icon: Home, color: 'text-emerald-600' },
+  '🚿': { icon: ShowerHead, color: 'text-cyan-500' },
+  '🛁': { icon: ShowerHead, color: 'text-cyan-500' },
+  '🧼': { icon: CheckCircle2, color: 'text-sky-400' },
+  '👕': { icon: Shirt, color: 'text-blue-500' },
+  '🧦': { icon: Shirt, color: 'text-purple-400' },
+  '🪥': { icon: CheckCircle2, color: 'text-teal-500' },
+  '🚰': { icon: ShowerHead, color: 'text-cyan-500' },
+
+  // Sensory, Nature & Calming
+  '🌊': { icon: Waves, color: 'text-sky-500' },
+  '☀️': { icon: Sun, color: 'text-amber-500' },
+  '🌙': { icon: Moon, color: 'text-indigo-400' },
+  '⭐': { icon: Star, color: 'text-amber-400' },
+  '🌟': { icon: Award, color: 'text-amber-400' },
+  '❤️': { icon: Heart, color: 'text-rose-500' },
+  '💡': { icon: Zap, color: 'text-amber-400' },
+  '⚡': { icon: Zap, color: 'text-amber-500' },
+  '🥄': { icon: Utensils, color: 'text-amber-600' },
+  '🛡️': { icon: Shield, color: 'text-rose-500' },
+  '💬': { icon: MessageSquare, color: 'text-blue-500' },
+  '❓': { icon: HelpCircle, color: 'text-amber-500' },
+  '❗': { icon: Activity, color: 'text-rose-500' },
+  '❌': { icon: CheckCircle2, color: 'text-rose-500' },
+  '⛔': { icon: Shield, color: 'text-rose-500' },
+  '👎': { icon: Frown, color: 'text-rose-500' },
+  '✅': { icon: CheckCircle2, color: 'text-emerald-500' },
+  '🟢': { icon: CheckCircle2, color: 'text-emerald-500' },
+  '🏁': { icon: Award, color: 'text-emerald-600' },
+  '🎉': { icon: Award, color: 'text-amber-500' },
+  '🕯️': { icon: Sun, color: 'text-amber-500' },
+  '🦁': { icon: Heart, color: 'text-amber-600' },
+  '🌾': { icon: Sun, color: 'text-emerald-500' },
+  '🌀': { icon: Waves, color: 'text-indigo-500' },
+  '🤲': { icon: Heart, color: 'text-emerald-500' },
+  '🙏': { icon: Heart, color: 'text-teal-500' },
+  '👉': { icon: Activity, color: 'text-blue-500' },
+  '🙋': { icon: Smile, color: 'text-amber-500' },
+  '➕': { icon: Activity, color: 'text-emerald-500' },
+
+  // Text aliases
+  'star': { icon: Star, color: 'text-amber-400' },
+  'routine': { icon: Calendar, color: 'text-indigo-500' },
+  'calendar': { icon: Calendar, color: 'text-indigo-500' },
+  'clock': { icon: Clock, color: 'text-amber-500' },
+  'alarm': { icon: AlarmClock, color: 'text-amber-500' },
+  'check': { icon: CheckCircle2, color: 'text-emerald-500' },
+  'heart': { icon: Heart, color: 'text-rose-500' },
+};
+
+function resolveLucideEmojiFallback(cleanEmoji: string, normTitle: string): { icon: React.ComponentType<{ className?: string }>; color?: string } | null {
+  if (cleanEmoji && EMOJI_LUCIDE_MAP[cleanEmoji]) {
+    return EMOJI_LUCIDE_MAP[cleanEmoji];
+  }
+  const noVar = cleanEmoji ? cleanEmoji.replace(/[\uFE00-\uFE0F]/g, '').trim() : '';
+  if (noVar && EMOJI_LUCIDE_MAP[noVar]) {
+    return EMOJI_LUCIDE_MAP[noVar];
+  }
+
+  // Contextual fallback by keywords in title
+  if (normTitle.includes('wake') || normTitle.includes('morning') || normTitle.includes('alarm') || normTitle.includes('clock') || normTitle.includes('time')) {
+    return { icon: AlarmClock, color: 'text-amber-500' };
+  }
+  if (normTitle.includes('shower') || normTitle.includes('bath') || normTitle.includes('wash')) {
+    return { icon: ShowerHead, color: 'text-cyan-500' };
+  }
+  if (normTitle.includes('dress') || normTitle.includes('clothes') || normTitle.includes('shirt')) {
+    return { icon: Shirt, color: 'text-blue-500' };
+  }
+  if (normTitle.includes('eat') || normTitle.includes('breakfast') || normTitle.includes('lunch') || normTitle.includes('dinner') || normTitle.includes('snack') || normTitle.includes('food') || normTitle.includes('meal')) {
+    return { icon: Utensils, color: 'text-amber-600' };
+  }
+  if (normTitle.includes('drink') || normTitle.includes('water') || normTitle.includes('juice')) {
+    return { icon: Coffee, color: 'text-orange-500' };
+  }
+  if (normTitle.includes('pack') || normTitle.includes('backpack') || normTitle.includes('bag')) {
+    return { icon: Backpack, color: 'text-rose-500' };
+  }
+  if (normTitle.includes('bus') || normTitle.includes('ride') || normTitle.includes('car')) {
+    return { icon: Bus, color: 'text-amber-500' };
+  }
+  if (normTitle.includes('school') || normTitle.includes('class') || normTitle.includes('study') || normTitle.includes('lesson')) {
+    return { icon: GraduationCap, color: 'text-blue-600' };
+  }
+  if (normTitle.includes('read') || normTitle.includes('book') || normTitle.includes('story')) {
+    return { icon: BookOpen, color: 'text-indigo-500' };
+  }
+  if (normTitle.includes('write') || normTitle.includes('draw') || normTitle.includes('art') || normTitle.includes('color')) {
+    return { icon: Palette, color: 'text-pink-500' };
+  }
+  if (normTitle.includes('music') || normTitle.includes('song')) {
+    return { icon: Music, color: 'text-violet-500' };
+  }
+  if (normTitle.includes('play') || normTitle.includes('game') || normTitle.includes('recess')) {
+    return { icon: Gamepad2, color: 'text-purple-500' };
+  }
+  if (normTitle.includes('sleep') || normTitle.includes('bed') || normTitle.includes('nap')) {
+    return { icon: Bed, color: 'text-indigo-400' };
+  }
+  if (normTitle.includes('rest') || normTitle.includes('calm') || normTitle.includes('breathe') || normTitle.includes('relax')) {
+    return { icon: Moon, color: 'text-teal-500' };
+  }
+  if (normTitle.includes('walk') || normTitle.includes('run') || normTitle.includes('stretch') || normTitle.includes('exercise')) {
+    return { icon: Footprints, color: 'text-emerald-500' };
+  }
+  if (normTitle.includes('talk') || normTitle.includes('speak') || normTitle.includes('chat') || normTitle.includes('communicate')) {
+    return { icon: MessageSquare, color: 'text-sky-500' };
+  }
+
+  return null;
+}
+
 /**
  * Universal component that replaces raw emojis in routines with cute hand-drawn journal stickers.
  * Optically weighted to maintain harmonious sizing across all steps.
- * Gracefully falls back to original emoji if no sticker exists for that specific action.
+ * Falls back to clean Lucide vector icons rather than raw OS emojis.
  */
 export const RoutineStickerIcon: React.FC<{
   emoji?: string;
@@ -2880,6 +3107,7 @@ export const RoutineStickerIcon: React.FC<{
   loading?: 'lazy' | 'eager';
 }> = ({ emoji, title, className = 'w-8 h-8', size, loading = 'eager' }) => {
   const normEmoji = (emoji || '').trim();
+  const cleanEmoji = normEmoji.replace(/[\uFE00-\uFE0F]/g, '').trim();
   const normTitle = (title || '').toLowerCase();
   const activeTheme = useActiveThemeCategory();
   const isTurtle = activeTheme === 'turtle';
@@ -3452,8 +3680,33 @@ export const RoutineStickerIcon: React.FC<{
     return <DiningTableBoothSticker className={className} size={size} />;
   }
 
-  // Fallback to raw emoji if none match
-  return <span className={className} style={size ? { fontSize: size * 0.75 } : undefined}>{emoji || '⭐'}</span>;
+  // Fallback to clean Lucide vector icon (never raw OS emojis)
+  const mapped = resolveLucideEmojiFallback(cleanEmoji, normTitle);
+  if (mapped) {
+    const IconComponent = mapped.icon;
+    return (
+      <div 
+        className={`${className} flex items-center justify-center shrink-0 select-none pointer-events-none`}
+        style={size ? { width: size, height: size } : undefined}
+      >
+        <IconComponent 
+          className={`w-full h-full object-contain ${mapped.color || 'text-amber-500'}`} 
+        />
+      </div>
+    );
+  }
+
+  // Universal ultimate clean vector fallback
+  return (
+    <div 
+      className={`${className} flex items-center justify-center shrink-0 select-none pointer-events-none`}
+      style={size ? { width: size, height: size } : undefined}
+    >
+      <Star 
+        className="w-full h-full object-contain text-amber-500 fill-amber-400/20 stroke-[2]" 
+      />
+    </div>
+  );
 };
 
 /**

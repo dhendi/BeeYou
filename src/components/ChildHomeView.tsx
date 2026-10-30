@@ -29,7 +29,8 @@ import {
   Crown,
   Wifi,
   WifiOff,
-  Bell
+  Bell,
+  Utensils
 } from 'lucide-react';
 import { 
   playChime,
@@ -555,13 +556,15 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                               {step.time || `${step.durationMin || 5} min`}
                             </p>
                             {step.completed && step.skippedForRest && (
-                              <span className="text-[9px] font-black text-teal-700 dark:text-teal-300 bg-teal-100 dark:bg-teal-950/80 px-1.5 py-0.2 rounded-full border border-teal-300 dark:border-teal-800">
-                                💤 {t('Rested')}
+                              <span className="inline-flex items-center gap-1 text-[9px] font-black text-teal-700 dark:text-teal-300 bg-teal-100 dark:bg-teal-950/80 px-1.5 py-0.5 rounded-full border border-teal-300 dark:border-teal-800">
+                                <Moon className="w-2.5 h-2.5 text-teal-600 dark:text-teal-400" />
+                                <span>{t('Rested')}</span>
                               </span>
                             )}
                             {!step.completed && adaptiveSpoonDepletion && (
-                              <span className="text-[9px] font-bold text-stone-500 dark:text-stone-400 bg-stone-100 dark:bg-slate-800 px-1.5 py-0.2 rounded border border-stone-200 dark:border-slate-700">
-                                🥄 {getStepSpoonCost(step)}
+                              <span className="inline-flex items-center gap-1 text-[9px] font-bold text-stone-500 dark:text-stone-400 bg-stone-100 dark:bg-slate-800 px-1.5 py-0.5 rounded border border-stone-200 dark:border-slate-700">
+                                <Utensils className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
+                                <span>{getStepSpoonCost(step)}</span>
                               </span>
                             )}
                           </div>
