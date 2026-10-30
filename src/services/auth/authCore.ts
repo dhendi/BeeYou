@@ -446,6 +446,11 @@ export async function registerSharedFamilyAccount(params: {
     };
   }
 
+  const isAdult = params.childAgeGroup === 'adult';
+  const effectiveCaregiverName = (params.caregiverName || '').trim() || (isAdult ? (params.childName || 'Self') : 'Caregiver');
+  const effectiveCaregiverRole = (params.caregiverRole || '').trim() || (isAdult ? 'Self' : 'Parent');
+  const effectiveChildName = (params.childName || '').trim() || (isAdult ? effectiveCaregiverName : 'Child');
+
   // Register authoritatively with server
   let serverAccount: any = null;
   if (idToken) {
@@ -458,9 +463,9 @@ export async function registerSharedFamilyAccount(params: {
         },
         body: JSON.stringify({
           email: cleanEmail,
-          caregiverName: params.caregiverName,
-          caregiverRole: params.caregiverRole,
-          childName: params.childName,
+          caregiverName: effectiveCaregiverName,
+          caregiverRole: effectiveCaregiverRole,
+          childName: effectiveChildName,
           childAgeGroup: params.childAgeGroup,
           pin: params.pin,
         }),
@@ -478,7 +483,7 @@ export async function registerSharedFamilyAccount(params: {
   const hashedPin = await hashPin(params.pin || '1234');
   const resolvedFamilyCode = serverAccount?.familyCode || deterministicCode;
   const resolvedChildProfile = serverAccount?.childProfile || {
-    name: params.childName.trim() || 'Child',
+    name: effectiveChildName,
     ageGroup: params.childAgeGroup || 'kid',
     interests: [],
     pronouns: '',
@@ -489,8 +494,8 @@ export async function registerSharedFamilyAccount(params: {
     id: firebaseUid,
     email: cleanEmail,
     backupEmail: cleanBackupEmail || undefined,
-    caregiverName: params.caregiverName.trim() || 'Caregiver',
-    caregiverRole: params.caregiverRole.trim() || 'Parent',
+    caregiverName: effectiveCaregiverName,
+    caregiverRole: effectiveCaregiverRole,
     familyCode: resolvedFamilyCode,
     childProfile: resolvedChildProfile,
     subscriptionTier: 'free',
