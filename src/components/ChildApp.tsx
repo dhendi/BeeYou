@@ -62,6 +62,7 @@ const SpoonBudgetModal = lazy(() => import('./SpoonBudgetModal').then(m => ({ de
 const PieTimerModal = lazy(() => import('./PieTimerModal').then(m => ({ default: m.PieTimerModal })));
 const DigitalFidgetModal = lazy(() => import('./DigitalFidgetModal').then(m => ({ default: m.DigitalFidgetModal })));
 const CalmPaintModal = lazy(() => import('./CalmPaintModal').then(m => ({ default: m.CalmPaintModal })));
+const SensoryNoiseMeterModal = lazy(() => import('./SensoryNoiseMeterModal').then(m => ({ default: m.SensoryNoiseMeterModal })));
 const AacKeyboardModal = lazy(() => import('./AacKeyboardModal').then(m => ({ default: m.AacKeyboardModal })));
 const AccessibilityPreferencesModal = lazy(() => import('./AccessibilityPreferencesModal').then(m => ({ default: m.AccessibilityPreferencesModal })));
 const DashboardCustomizerModal = lazy(() => import('./DashboardCustomizerModal').then(m => ({ default: m.DashboardCustomizerModal })));
@@ -112,6 +113,7 @@ const ChildAppContent: React.FC = () => {
     showPieTimerModal,
     showFidgetModal,
     showCalmPaintModal,
+    showNoiseMeterModal,
     showAacKeyboardModal,
     showAccessibilityModal,
     showDashboardCustomizer,
@@ -495,6 +497,9 @@ const ChildAppContent: React.FC = () => {
 
         {/* Calm Paint & Doodle Sensory Canvas Modal */}
         {showCalmPaintModal && <CalmPaintModal />}
+
+        {/* Sensory Sound Level & Noise Meter Modal */}
+        {showNoiseMeterModal && <SensoryNoiseMeterModal />}
 
         {/* Dyslexia-Friendly AAC Keyboard Modal */}
         {showAacKeyboardModal && <AacKeyboardModal />}

@@ -307,6 +307,7 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
   const [showFidgetModal, setShowFidgetModal] = useState<boolean>(false);
   const [showCalmPaintModal, setShowCalmPaintModal] = useState<boolean>(false);
   const [showAccessibilityModal, setShowAccessibilityModal] = useState<boolean>(false);
+  const [showNoiseMeterModal, setShowNoiseMeterModal] = useState<boolean>(false);
 
   return {
     emergencyMode,
@@ -350,5 +351,7 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
     setShowCalmPaintModal,
     showAccessibilityModal,
     setShowAccessibilityModal,
+    showNoiseMeterModal,
+    setShowNoiseMeterModal,
   };
 }

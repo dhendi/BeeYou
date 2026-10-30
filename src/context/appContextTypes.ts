@@ -385,13 +385,15 @@ export interface AppContextType {
   showSpoonModal: boolean;
   setShowSpoonModal: (val: boolean) => void;
 
-  // Visual Pie Clock, Fidget & Calm Paint
+  // Visual Pie Clock, Fidget, Calm Paint & Noise Level Meter
   showPieTimerModal: boolean;
   setShowPieTimerModal: (val: boolean) => void;
   showFidgetModal: boolean;
   setShowFidgetModal: (val: boolean) => void;
   showCalmPaintModal: boolean;
   setShowCalmPaintModal: (val: boolean) => void;
+  showNoiseMeterModal: boolean;
+  setShowNoiseMeterModal: (val: boolean) => void;
 
   // Persistent Visual & Break Countdown Timers
   activeVisualTimer: ActiveVisualTimer | null;

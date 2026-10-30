@@ -20,6 +20,8 @@ import {
   DecisionWheelSticker,
   ThermometerSticker,
   ArtCraftsSticker,
+  TeenHeadphonesSticker,
+  TurtleShellHeadphonesSticker,
   TurtlePondFidgetBubblesSticker,
   TurtlePottedFernSticker,
   TurtleSandTimerSticker,
@@ -33,6 +35,7 @@ export type ToolCardId =
   | 'calm-paint'
   | 'breathing'
   | 'pie-timer'
+  | 'noise-meter'
   | 'grounding'
   | 'ambient-sounds'
   | 'decision-wheel'
@@ -48,6 +51,7 @@ export const DEFAULT_TOOLKIT_CARDS: ToolCardConfig[] = [
   { id: 'calm-paint', enabled: true },
   { id: 'breathing', enabled: true },
   { id: 'pie-timer', enabled: true },
+  { id: 'noise-meter', enabled: true },
   { id: 'grounding', enabled: true },
   { id: 'ambient-sounds', enabled: true },
   { id: 'decision-wheel', enabled: true },
@@ -59,6 +63,7 @@ export const EMPTY_TOOLKIT_CARDS: ToolCardConfig[] = [
   { id: 'calm-paint', enabled: false },
   { id: 'breathing', enabled: false },
   { id: 'pie-timer', enabled: false },
+  { id: 'noise-meter', enabled: false },
   { id: 'grounding', enabled: false },
   { id: 'ambient-sounds', enabled: false },
   { id: 'decision-wheel', enabled: false },
@@ -135,6 +140,13 @@ export const ToolkitCustomizerModal: React.FC<ToolkitCustomizerModalProps> = ({
       badge: 'Visual Clock',
       category: 'focus',
       Sticker: isTurtleTheme ? TurtleSandTimerSticker : CountdownTimerSticker,
+    },
+    'noise-meter': {
+      title: 'Sensory Sound Level Meter',
+      desc: 'Real-time room noise meter with sensory overload zones, ear protection prompts, and calm shortcuts.',
+      badge: 'Sound & Noise',
+      category: 'sos',
+      Sticker: isTurtleTheme ? TurtleShellHeadphonesSticker : TeenHeadphonesSticker,
     },
     grounding: {
       title: '5-4-3-2-1 Grounding',

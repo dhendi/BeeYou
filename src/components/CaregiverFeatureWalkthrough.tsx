@@ -14,6 +14,7 @@ export type GuideFeatureId =
   | 'spoon_budget'
   | 'medications'
   | 'passport'
+  | 'noise_meter'
   | 'feature_toggles';
 
 interface CaregiverFeatureWalkthroughProps {
@@ -29,6 +30,7 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
     setShowFidgetModal,
     setShowSpoonModal,
     setShowPassportModal,
+    setShowNoiseMeterModal,
     setChildView,
     setShowCaregiverModal,
     setShowAccessibilityModal,
@@ -184,6 +186,21 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
       modalLauncher: 'passport',
     },
     {
+      id: 'noise_meter',
+      title: 'Sensory Sound Level & Ambient Overload Meter',
+      badge: 'Sensory Support',
+      summary: 'Real-time room noise decibel meter with sensory overload zones, ear protection prompts, and calm shortcuts.',
+      steps: [
+        { step: 1, title: 'Open Tools Tab', desc: 'Tap "Tools" in navigation and select "Sensory Sound Level Meter".', clickTarget: 'Tap "Sound Meter"' },
+        { step: 2, title: 'View Decibel Zones', desc: 'Watch room volume in real time across Calm (<50 dB), Normal, Loud, and Overload (>80 dB) zones.', clickTarget: 'Watch Gauge' },
+        { step: 3, title: 'Put on Headphones', desc: 'Tap "Put On" to track ear defender protection and cushion sound by ~22 dB.', clickTarget: 'Tap "Put On"' },
+        { step: 4, title: 'Quick Calm Reset', desc: 'Instant one-tap shortcuts to Deep Sensory Breathing or soothing ambient soundscapes.', clickTarget: 'Tap Calm Shortcuts' },
+      ],
+      mockupType: 'tools',
+      actionLabel: 'Try Sound Level Meter Live',
+      modalLauncher: 'noise_meter',
+    },
+    {
       id: 'feature_toggles',
       title: 'Granular Feature Switchboard',
       badge: 'Simplicity',
@@ -214,6 +231,7 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
     else if (launcher === 'fidgets') setShowFidgetModal(true);
     else if (launcher === 'spoon') setShowSpoonModal(true);
     else if (launcher === 'passport') setShowPassportModal(true);
+    else if (launcher === 'noise_meter') setShowNoiseMeterModal(true);
     else if (launcher === 'tools') setChildView('tools');
     else if (launcher === 'accessibility') setShowAccessibilityModal(true);
   };

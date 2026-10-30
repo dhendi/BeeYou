@@ -1042,6 +1042,8 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     setShowFidgetModal: sensoryTools.setShowFidgetModal,
     showCalmPaintModal: sensoryTools.showCalmPaintModal,
     setShowCalmPaintModal: sensoryTools.setShowCalmPaintModal,
+    showNoiseMeterModal: sensoryTools.showNoiseMeterModal,
+    setShowNoiseMeterModal: sensoryTools.setShowNoiseMeterModal,
 
     // Persistent Visual & Break Countdown Timers
     activeVisualTimer: visualTimer.activeVisualTimer,

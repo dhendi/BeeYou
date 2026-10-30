@@ -18,6 +18,8 @@ import {
   TurtleBambooThermometerSticker,
   BeeMascotSticker,
   ArtCraftsSticker,
+  TeenHeadphonesSticker,
+  TurtleShellHeadphonesSticker,
 } from './icons/JournalStickers';
 import { playChime } from '../utils/audio';
 import { getThemeWidgetStyles } from '../utils/themeWidgetHelper';
@@ -41,6 +43,7 @@ export const ToolsView: React.FC = () => {
     setShowDecisionWheelModal,
     setShowPieTimerModal,
     setShowFivePointModal,
+    setShowNoiseMeterModal,
     openCopingToolkit,
     updateEnabledFeatures,
   } = useApp();
@@ -189,6 +192,25 @@ export const ToolsView: React.FC = () => {
         : 'border-2 border-amber-300/80 bg-amber-50/40 hover:bg-amber-50/80 text-amber-950',
       Sticker: isTurtleTheme ? TurtleSandTimerSticker : CountdownTimerSticker,
       action: () => setShowPieTimerModal(true),
+    },
+    'noise-meter': {
+      id: 'noise-meter',
+      category: 'sos',
+      title: 'Sensory Sound Level Meter',
+      desc: 'Real-time room noise decibel meter with sensory overload zones, ear protection prompts, and calm shortcuts.',
+      badge: 'Sound & Noise',
+      badgeClass: isFrogTheme
+        ? 'bg-lime-100 text-lime-900 border-lime-300'
+        : isTurtleTheme
+        ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+        : 'bg-amber-100 text-amber-900 border-amber-300',
+      color: isFrogTheme
+        ? 'border-2 border-lime-400/90 bg-lime-50/50 hover:bg-lime-50/90 text-lime-950'
+        : isTurtleTheme
+        ? 'border-2 border-emerald-300/80 bg-emerald-50/40 hover:bg-emerald-50/80 text-emerald-950'
+        : 'border-2 border-amber-300/80 bg-amber-50/40 hover:bg-amber-50/80 text-amber-950',
+      Sticker: isTurtleTheme ? TurtleShellHeadphonesSticker : TeenHeadphonesSticker,
+      action: () => setShowNoiseMeterModal(true),
     },
     grounding: {
       id: 'grounding',
