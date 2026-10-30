@@ -362,8 +362,8 @@ export const SoundscapeWidget: React.FC<SoundscapeWidgetProps> = ({ isFullWidth 
             type="button"
             onClick={handleOpenSoundboard}
             className="min-h-[40px] min-w-[40px] p-2 rounded-xl bg-white/90 dark:bg-stone-800 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-700 border border-stone-200 dark:border-stone-700 shadow-2xs active:scale-95 transition-all cursor-pointer flex items-center justify-center"
-            title={t('Explore all 29 soundscapes & mixer')}
-            aria-label={t('Explore all 29 soundscapes & mixer')}
+            title={t('Explore all soundscapes & mixer')}
+            aria-label={t('Explore all soundscapes & mixer')}
           >
             <SlidersHorizontal className="w-4 h-4" />
           </button>

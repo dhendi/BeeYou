@@ -46,7 +46,12 @@ import {
   Disc3,
   Music2,
   Music3,
-  Music4
+  Music4,
+  Star,
+  Plus,
+  Trash2,
+  Check,
+  Search
 } from 'lucide-react';
 import { 
   playSoundscape, 
@@ -61,7 +66,7 @@ import { triggerHaptic } from '../../services/haptics';
 import { useApp } from '../../context/AppContext';
 import { ThemedSoundPodShape, SoundPodThemeCategory } from './ThemedSoundPodShape';
 
-export type SoundGroup = 'all' | 'ambiance' | 'city' | 'animal' | 'focus';
+export type SoundGroup = 'all' | 'favorites' | 'ambiance' | 'animal' | 'city' | 'focus';
 
 export interface HoneycombSoundDef {
   id: SoundscapeId;
@@ -76,6 +81,7 @@ export type ChimeSoundDef = HoneycombSoundDef;
 
 export const SOUND_CATEGORIES = [
   { id: 'all', label: 'All', icon: LayoutGrid },
+  { id: 'favorites', label: 'Favorites', icon: Star },
   { id: 'ambiance', label: 'Ambiance', icon: Trees },
   { id: 'animal', label: 'Animal', icon: PawPrint },
   { id: 'city', label: 'City', icon: Building2 },
@@ -858,9 +864,11 @@ export interface SoundscapePreset {
   id: string;
   name: string;
   description: string;
-  emoji: string;
+  icon?: string;
+  emoji?: string;
   soundIds: SoundscapeId[];
   volumes: Record<string, number>;
+  isCustom?: boolean;
 }
 
 export const SOUNDSCAPE_PRESETS: SoundscapePreset[] = [
@@ -868,7 +876,7 @@ export const SOUNDSCAPE_PRESETS: SoundscapePreset[] = [
     id: 'rainy-cabin',
     name: 'Cozy Rainy Cabin',
     description: 'Gentle rain, crackling fireplace, and calming 396Hz frequency',
-    emoji: '🌧️',
+    icon: 'rain',
     soundIds: ['rain', 'fireplace', 'anxiety_396hz'],
     volumes: { rain: 0.65, fireplace: 0.50, anxiety_396hz: 0.40 },
   },
@@ -876,7 +884,7 @@ export const SOUNDSCAPE_PRESETS: SoundscapePreset[] = [
     id: 'ocean-sanctuary',
     name: 'Deep Ocean Sanctuary',
     description: 'Rolling ocean surf, Tibetan singing bowls, and 528Hz healing tone',
-    emoji: '🌊',
+    icon: 'waves',
     soundIds: ['ocean', 'tibetan_bowl', 'release_528hz'],
     volumes: { ocean: 0.60, tibetan_bowl: 0.45, release_528hz: 0.35 },
   },
@@ -884,7 +892,7 @@ export const SOUNDSCAPE_PRESETS: SoundscapePreset[] = [
     id: 'forest-twilight',
     name: 'Forest River Twilight',
     description: 'Babbling stream, evening crickets, and gentle wind chimes',
-    emoji: '🌲',
+    icon: 'trees',
     soundIds: ['stream', 'crickets', 'wind_chimes'],
     volumes: { stream: 0.55, crickets: 0.40, wind_chimes: 0.35 },
   },
@@ -892,11 +900,57 @@ export const SOUNDSCAPE_PRESETS: SoundscapePreset[] = [
     id: 'safe-sensory-sleep',
     name: 'Sensory Safe Sleep',
     description: 'Purring kitten, warm brown noise, and soothing maternal heartbeat',
-    emoji: '🐱',
+    icon: 'cat',
     soundIds: ['kitten', 'brown_noise', 'heartbeat_womb'],
     volumes: { kitten: 0.60, brown_noise: 0.45, heartbeat_womb: 0.35 },
   },
 ];
+
+const BLEND_ICON_OPTIONS = [
+  { id: 'star', label: 'Star', icon: Star },
+  { id: 'heart', label: 'Heart', icon: Heart },
+  { id: 'moon', label: 'Moon', icon: Moon },
+  { id: 'sun', label: 'Sun', icon: Sun },
+  { id: 'rain', label: 'Rain', icon: CloudRain },
+  { id: 'waves', label: 'Waves', icon: Waves },
+  { id: 'trees', label: 'Trees', icon: Trees },
+  { id: 'cat', label: 'Cat', icon: Cat },
+  { id: 'music', label: 'Music', icon: Music },
+  { id: 'headphones', label: 'Headphones', icon: Headphones },
+];
+
+const getPresetIconComponent = (icon?: string, id?: string) => {
+  const iconKey = icon || id;
+  switch (iconKey) {
+    case 'rain':
+    case 'rainy-cabin':
+      return <CloudRain className="w-5 h-5 text-sky-500" />;
+    case 'waves':
+    case 'ocean-sanctuary':
+      return <Waves className="w-5 h-5 text-blue-500" />;
+    case 'trees':
+    case 'forest-twilight':
+      return <Trees className="w-5 h-5 text-emerald-500" />;
+    case 'cat':
+    case 'safe-sensory-sleep':
+      return <Cat className="w-5 h-5 text-amber-500" />;
+    case 'heart':
+      return <Heart className="w-5 h-5 text-rose-500 fill-rose-500/30" />;
+    case 'moon':
+      return <Moon className="w-5 h-5 text-indigo-400 fill-indigo-400/30" />;
+    case 'sun':
+      return <Sun className="w-5 h-5 text-amber-500" />;
+    case 'music':
+      return <Music className="w-5 h-5 text-purple-500" />;
+    case 'flame':
+      return <Flame className="w-5 h-5 text-orange-500" />;
+    case 'headphones':
+      return <Headphones className="w-5 h-5 text-teal-500" />;
+    case 'star':
+    default:
+      return <Star className="w-5 h-5 text-amber-500 fill-amber-500/30" />;
+  }
+};
 
 export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
   activeSoundIds,
@@ -921,6 +975,129 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
   // Theme state: defaults to false (cozy warm cream as selected by user), with night toggle option
   const [isNightMode, setIsNightMode] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<SoundGroup>('all');
+
+  // Favorites state: initialized with gentle calming sounds so user immediately sees favorites in action
+  const [favoriteSoundIds, setFavoriteSoundIds] = useState<SoundscapeId[]>(() => {
+    try {
+      const saved = localStorage.getItem('beeyou_favorite_soundscapes');
+      if (saved) {
+        return JSON.parse(saved);
+      }
+    } catch {
+      // ignore
+    }
+    return ['rain', 'ocean', 'stream'];
+  });
+
+  // Custom favorite blends state
+  const [customBlends, setCustomBlends] = useState<SoundscapePreset[]>(() => {
+    try {
+      const saved = localStorage.getItem('beeyou_favorite_sound_blends');
+      if (saved) {
+        return JSON.parse(saved);
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  });
+
+  // Modal state for adding a favorite blend
+  const [isAddBlendModalOpen, setIsAddBlendModalOpen] = useState(false);
+  const [newBlendName, setNewBlendName] = useState('');
+  const [newBlendIcon, setNewBlendIcon] = useState('star');
+  const [newBlendSelectedSounds, setNewBlendSelectedSounds] = useState<SoundscapeId[]>([]);
+  const [newBlendVolumes, setNewBlendVolumes] = useState<Record<string, number>>({});
+  const [catalogSearch, setCatalogSearch] = useState('');
+
+  // Toggle favorite sound
+  const toggleFavoriteSound = (id: SoundscapeId) => {
+    triggerHaptic('light');
+    setFavoriteSoundIds((prev) => {
+      const next = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id];
+      try {
+        localStorage.setItem('beeyou_favorite_soundscapes', JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  // Save custom favorite blend
+  const saveCustomBlend = (newBlend: SoundscapePreset) => {
+    triggerHaptic('success');
+    setCustomBlends((prev) => {
+      const next = [newBlend, ...prev.filter((b) => b.id !== newBlend.id)];
+      try {
+        localStorage.setItem('beeyou_favorite_sound_blends', JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  // Delete custom favorite blend
+  const deleteCustomBlend = (blendId: string) => {
+    triggerHaptic('medium');
+    setCustomBlends((prev) => {
+      const next = prev.filter((b) => b.id !== blendId);
+      try {
+        localStorage.setItem('beeyou_favorite_sound_blends', JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  const handleOpenAddBlendModal = () => {
+    triggerHaptic('light');
+    if (!isPremium) {
+      if (onTriggerUpgrade) {
+        onTriggerUpgrade(t('Creating custom soundscape blends and multi-sound layering are exclusive to BeeYou Plus!'));
+      }
+      return;
+    }
+    if (activeSoundIds.length > 0) {
+      setNewBlendSelectedSounds([...activeSoundIds]);
+      const vols: Record<string, number> = {};
+      activeSoundIds.forEach((sid) => {
+        vols[sid] = soundVolumes[sid] ?? getSavedSoundscapeVolume(sid) ?? 0.5;
+      });
+      setNewBlendVolumes(vols);
+      const firstSound = SOUND_HONEYCOMB_CATALOG.find((s) => s.id === activeSoundIds[0]);
+      setNewBlendName(firstSound ? `${firstSound.name} Blend` : 'My Calming Blend');
+    } else {
+      setNewBlendSelectedSounds(['rain', 'ocean']);
+      setNewBlendVolumes({ rain: 0.6, ocean: 0.5 });
+      setNewBlendName('My Calming Blend');
+    }
+    setNewBlendIcon('star');
+    setCatalogSearch('');
+    setIsAddBlendModalOpen(true);
+  };
+
+  const handleSaveBlend = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedName = newBlendName.trim() || t('My Calming Blend');
+    if (newBlendSelectedSounds.length === 0) return;
+
+    const newBlend: SoundscapePreset = {
+      id: `custom-blend-${Date.now()}`,
+      name: trimmedName,
+      description: `Custom blend of ${newBlendSelectedSounds.length} calming sounds`,
+      icon: newBlendIcon,
+      soundIds: newBlendSelectedSounds,
+      volumes: newBlendVolumes,
+      isCustom: true,
+    };
+
+    saveCustomBlend(newBlend);
+    setIsAddBlendModalOpen(false);
+    applyPreset(newBlend);
+  };
 
   // Preload soundscape buffers in background for zero-latency, gapless looping
   useEffect(() => {
@@ -967,11 +1144,14 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
 
   const getCategoryCount = (catId: SoundGroup) => {
     if (catId === 'all') return SOUND_HONEYCOMB_CATALOG.length;
+    if (catId === 'favorites') return favoriteSoundIds.length;
     return SOUND_HONEYCOMB_CATALOG.filter((s) => s.category === catId).length;
   };
 
   const displayedSounds = selectedCategory === 'all'
     ? SOUND_HONEYCOMB_CATALOG
+    : selectedCategory === 'favorites'
+    ? SOUND_HONEYCOMB_CATALOG.filter((s) => favoriteSoundIds.includes(s.id))
     : SOUND_HONEYCOMB_CATALOG.filter((s) => s.category === selectedCategory);
 
   return (
@@ -1044,6 +1224,19 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              {/* Save Blend Button */}
+              {activeSoundIds.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleOpenAddBlendModal}
+                  className="px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-950 dark:text-amber-200 shadow-2xs active:scale-95"
+                  title={t('Save this mix as a favorite blend')}
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">{t('Save Blend')}</span>
+                </button>
+              )}
+
               {/* Theme Toggle */}
               <button
                 type="button"
@@ -1130,15 +1323,30 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
                     />
                   </div>
 
-                  {/* Individual Stop / Remove Button */}
-                  <button
-                    type="button"
-                    onClick={() => stopSoundscape(id)}
-                    aria-label={`${t('Stop')} ${t(item?.name || id)}`}
-                    className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-white/10 hover:bg-rose-500 hover:text-white text-slate-500 dark:text-slate-300 flex items-center justify-center cursor-pointer transition-colors shrink-0"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
+                  {/* Individual Actions: Favorite Star & Stop Remove Button */}
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => toggleFavoriteSound(id)}
+                      aria-label={favoriteSoundIds.includes(id) ? `${t('Remove')} ${t(item?.name || id)} ${t('from favorites')}` : `${t('Add')} ${t(item?.name || id)} ${t('to favorites')}`}
+                      className={`w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer transition-colors ${
+                        favoriteSoundIds.includes(id)
+                          ? 'bg-amber-100 dark:bg-amber-400/25 text-amber-600 dark:text-amber-400'
+                          : 'bg-slate-100 dark:bg-white/10 hover:bg-amber-100 text-slate-400 dark:text-slate-400'
+                      }`}
+                      title={favoriteSoundIds.includes(id) ? t('Remove from favorites') : t('Add to favorites')}
+                    >
+                      <Star className={`w-3.5 h-3.5 ${favoriteSoundIds.includes(id) ? 'fill-current' : ''}`} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => stopSoundscape(id)}
+                      aria-label={`${t('Stop')} ${t(item?.name || id)}`}
+                      className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-white/10 hover:bg-rose-500 hover:text-white text-slate-500 dark:text-slate-300 flex items-center justify-center cursor-pointer transition-colors shrink-0"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               );
             })}
@@ -1162,19 +1370,107 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
         </div>
       )}
 
-      {/* ── PRE-BUILT 1-TAP SOUNDSCAPE BLENDS ── */}
+      {/* ── 1-TAP CALMING SOUNDSCAPE BLENDS ── */}
       <div className="mb-3.5 shrink-0">
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs font-bold text-amber-950 dark:text-amber-200 flex items-center gap-1.5">
             <SlidersHorizontal className="w-3.5 h-3.5 text-amber-500" />
             <span>{t('1-Tap Calming Soundscape Blends')}</span>
           </span>
-          <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
-            {isPremium ? t('Sound Blends Unlocked') : t('Plus Only 👑')}
+          <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+            {isPremium ? (
+              <span>{t('Sound Blends Unlocked')}</span>
+            ) : (
+              <span className="flex items-center gap-1">
+                <span>{t('Plus Only')}</span>
+                <Crown className="w-3 h-3 text-amber-500 inline" />
+              </span>
+            )}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="flex items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-1.5">
+          {/* ── ADD A FAVORITE BLEND CARD ── */}
+          <button
+            type="button"
+            onClick={handleOpenAddBlendModal}
+            className="p-2.5 rounded-2xl border-2 border-dashed border-amber-400/80 hover:border-amber-500 dark:border-amber-400/40 dark:hover:border-amber-400 bg-amber-500/5 hover:bg-amber-500/15 dark:bg-amber-500/10 text-left transition-all cursor-pointer flex flex-col justify-between gap-2 shadow-2xs active:scale-95 min-w-[145px] sm:min-w-[165px] shrink-0"
+            title={t('Create and save a new favorite soundscape blend')}
+          >
+            <div className="flex items-center justify-between">
+              <div className="w-7 h-7 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300 flex items-center justify-center">
+                <Plus className="w-4 h-4" />
+              </div>
+              <div className="flex items-center gap-1 text-[10px] font-black text-amber-700 dark:text-amber-300 uppercase tracking-wider">
+                <Star className="w-3 h-3 fill-amber-400 text-amber-500" />
+                <span>{t('Blend')}</span>
+              </div>
+            </div>
+            <div>
+              <div className="text-xs font-black text-amber-950 dark:text-amber-200">
+                + {t('Add Favorite Blend')}
+              </div>
+              <div className="text-[10px] text-amber-800/70 dark:text-amber-300/70 font-medium truncate">
+                {activeSoundIds.length > 0 
+                  ? `${activeSoundIds.length} ${t('layers playing')}` 
+                  : t('Save custom mix')}
+              </div>
+            </div>
+          </button>
+
+          {/* ── USER'S CUSTOM FAVORITE BLENDS ── */}
+          {customBlends.map((preset) => {
+            const isPresetActive = isPremium && preset.soundIds.every(sid => activeSoundIds.includes(sid));
+
+            return (
+              <div
+                key={preset.id}
+                className={`relative group p-2.5 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between gap-1 shadow-2xs active:scale-95 min-w-[145px] sm:min-w-[165px] shrink-0 ${
+                  isPresetActive
+                    ? 'bg-amber-400/20 border-amber-500 ring-2 ring-amber-400/50'
+                    : 'bg-white/80 dark:bg-white/5 border-amber-200/80 dark:border-white/10 hover:border-amber-400'
+                }`}
+                onClick={() => applyPreset(preset)}
+                role="button"
+                tabIndex={0}
+                title={preset.description}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="w-7 h-7 rounded-xl bg-amber-500/10 dark:bg-amber-400/10 flex items-center justify-center">
+                    {getPresetIconComponent(preset.icon, preset.id)}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <span className="text-[9px] font-black px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-800 dark:text-amber-300 uppercase tracking-tight flex items-center gap-0.5">
+                      <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-500" />
+                      {t('Favorite')}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteCustomBlend(preset.id);
+                      }}
+                      aria-label={`${t('Delete')} ${preset.name}`}
+                      className="w-5 h-5 rounded-md hover:bg-rose-500 hover:text-white text-slate-400 dark:text-slate-500 flex items-center justify-center transition-colors cursor-pointer"
+                      title={t('Delete custom blend')}
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs font-black text-slate-800 dark:text-slate-100 truncate">
+                    {preset.name}
+                  </div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium truncate">
+                    {preset.soundIds.length} {t('layers blended')}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+
+          {/* ── BUILT-IN CALMING PRESETS ── */}
           {SOUNDSCAPE_PRESETS.map((preset) => {
             const isPresetActive = isPremium && preset.soundIds.every(sid => activeSoundIds.includes(sid));
 
@@ -1183,7 +1479,7 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
                 key={preset.id}
                 type="button"
                 onClick={() => applyPreset(preset)}
-                className={`p-2.5 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between gap-1 shadow-2xs active:scale-95 ${
+                className={`p-2.5 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between gap-1 shadow-2xs active:scale-95 min-w-[145px] sm:min-w-[165px] shrink-0 ${
                   isPresetActive
                     ? 'bg-amber-400/20 border-amber-500 ring-2 ring-amber-400/50'
                     : 'bg-white/80 dark:bg-white/5 border-amber-200/80 dark:border-white/10 hover:border-amber-400'
@@ -1191,7 +1487,9 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
                 title={preset.description}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-base">{preset.emoji}</span>
+                  <div className="w-7 h-7 rounded-xl bg-amber-500/10 dark:bg-amber-400/10 flex items-center justify-center">
+                    {getPresetIconComponent(preset.icon, preset.id)}
+                  </div>
                   {!isPremium && <Crown className="w-3 h-3 text-amber-500" />}
                 </div>
                 <div>
@@ -1208,7 +1506,7 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
         </div>
       </div>
 
-      {/* ── CATEGORY GROUP TABS (All, Ambiance, City, Animal, Focus) ── */}
+      {/* ── CATEGORY GROUP TABS (All, Favorites, Ambiance, Animal, City, Focus) ── */}
       <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-3 mb-3 shrink-0 border-b border-amber-900/10 dark:border-white/10">
         {SOUND_CATEGORIES.map((tab) => {
           const isSelected = selectedCategory === tab.id;
@@ -1228,7 +1526,7 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
                   : 'bg-amber-900/5 text-slate-700 hover:bg-amber-900/10 hover:text-slate-900 border border-amber-900/10'
               }`}
             >
-              <IconComp className={`w-3.5 h-3.5 ${isSelected ? 'text-amber-950' : isNightMode ? 'text-amber-400' : 'text-amber-700'}`} />
+              <IconComp className={`w-3.5 h-3.5 ${isSelected ? 'text-amber-950' : tab.id === 'favorites' ? 'text-amber-500 fill-amber-400/30' : isNightMode ? 'text-amber-400' : 'text-amber-700'}`} />
               <span>{t(tab.label)}</span>
               <span
                 className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-black ${
@@ -1248,82 +1546,336 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
 
       {/* ── THE HONEYCOMB PODS GRID (Zero cords, zero chimes) ── */}
       <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-x-3 sm:gap-x-4 gap-y-4 sm:gap-y-5 justify-items-center py-2 pb-6">
-        {displayedSounds.map((item) => {
-          const isPlaying = activeSoundIds.includes(item.id);
+        {displayedSounds.length === 0 && selectedCategory === 'favorites' ? (
+          <div className="col-span-full py-10 px-4 flex flex-col items-center justify-center text-center">
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/15 dark:bg-amber-400/15 flex items-center justify-center text-amber-600 dark:text-amber-400 mb-3 border border-amber-500/20">
+              <Star className="w-6 h-6" />
+            </div>
+            <h4 className="text-sm font-black text-slate-800 dark:text-slate-100 mb-1">
+              {t('No Favorite Sounds Yet')}
+            </h4>
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs mb-4">
+              {t('Tap the star icon on any sound pod to save your favorite sounds here for quick 1-tap access.')}
+            </p>
+            <button
+              type="button"
+              onClick={() => setSelectedCategory('all')}
+              className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950 font-bold text-xs cursor-pointer shadow-xs transition-all active:scale-95"
+            >
+              {t('Explore All Sounds')}
+            </button>
+          </div>
+        ) : (
+          displayedSounds.map((item) => {
+            const isPlaying = activeSoundIds.includes(item.id);
+            const isFavorite = favoriteSoundIds.includes(item.id);
 
-          return (
-            <div key={item.id} className="flex flex-col items-center group w-full max-w-[88px]">
-              {/* Tactile Honeycomb Pod Button */}
+            return (
+              <div key={item.id} className="relative flex flex-col items-center group w-full max-w-[88px]">
+                {/* Favorite Star Button over pod */}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleFavoriteSound(item.id);
+                  }}
+                  aria-label={isFavorite ? `${t('Remove')} ${t(item.name)} ${t('from favorites')}` : `${t('Add')} ${t(item.name)} ${t('to favorites')}`}
+                  className={`absolute top-0.5 left-2 sm:left-1 z-30 w-5 h-5 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                    isFavorite
+                      ? 'bg-amber-400 text-amber-950 shadow-xs scale-100 ring-1.5 ring-white dark:ring-[#151226]'
+                      : 'bg-white/85 dark:bg-black/50 text-slate-400 hover:text-amber-500 hover:scale-110 opacity-35 group-hover:opacity-100 focus-visible:opacity-100'
+                  }`}
+                  title={isFavorite ? t('Favorited sound') : t('Star to favorite')}
+                >
+                  <Star className={`w-3 h-3 ${isFavorite ? 'fill-current' : ''}`} />
+                </button>
+
+                {/* Tactile Honeycomb Pod Button */}
+                <button
+                  type="button"
+                  onClick={() => toggleSound(item.id)}
+                  aria-label={`${item.name} sound pod. ${isPlaying ? 'Currently playing' : 'Tap to play'}`}
+                  aria-pressed={isPlaying}
+                  className={`relative w-[70px] h-[78px] sm:w-[76px] sm:h-[84px] flex items-center justify-center p-2 cursor-pointer transition-all duration-300 transform active:scale-92 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+                    isPlaying
+                      ? item.type === 'frequency'
+                        ? 'drop-shadow-[0_0_14px_rgba(56,189,248,0.7)] text-[#082F49] scale-105'
+                        : item.type === 'blue'
+                        ? 'drop-shadow-[0_0_14px_rgba(59,130,246,0.6)] text-[#1E3A8A] scale-105'
+                        : 'drop-shadow-[0_0_16px_rgba(245,158,11,0.65)] text-[#451A03] scale-105'
+                      : item.type === 'frequency'
+                      ? isNightMode
+                        ? 'drop-shadow-[0_3px_6px_rgba(0,0,0,0.3)] text-cyan-300 hover:scale-103'
+                        : 'drop-shadow-[0_2px_4px_rgba(0,0,0,0.12)] text-cyan-200 hover:scale-103'
+                      : item.type === 'blue'
+                      ? isNightMode
+                        ? 'drop-shadow-[0_3px_6px_rgba(0,0,0,0.3)] text-sky-200 hover:scale-103'
+                        : 'drop-shadow-[0_2px_4px_rgba(0,0,0,0.06)] text-[#2B4365] hover:scale-103'
+                      : isNightMode
+                      ? 'drop-shadow-[0_3px_6px_rgba(0,0,0,0.35)] text-[#D8CFE8] hover:text-white hover:scale-103'
+                      : 'drop-shadow-[0_2px_4px_rgba(120,94,58,0.08)] text-[#6B512F] hover:text-[#451A03] hover:scale-103'
+                  }`}
+                >
+                  {!isPremium && !FREE_SOUNDSCAPE_IDS.includes(item.id) && (
+                    <span className="absolute top-1 right-1 z-20 px-1.5 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[9px] font-bold shadow-2xs">
+                      Plus
+                    </span>
+                  )}
+                  {/* Custom Themed Pod Background Shape */}
+                  <ThemedSoundPodShape
+                    id={item.id}
+                    isPlaying={isPlaying}
+                    type={item.type}
+                    isNightMode={isNightMode}
+                    themeCategory={activeThemeCategory}
+                  />
+
+                  {/* Content: Frequency Number or Vector Icon */}
+                  <div className="relative z-10 flex items-center justify-center pointer-events-none">
+                    {item.type === 'frequency' ? (
+                      <div className="flex flex-col items-center justify-center leading-none select-none">
+                        <span className="text-sm sm:text-base font-black tracking-tight">{item.freqHz}</span>
+                        <span className="text-[9px] font-bold opacity-85 mt-0.5">Hz</span>
+                      </div>
+                    ) : (
+                      item.icon(isPlaying)
+                    )}
+                  </div>
+                </button>
+
+                {/* Just Icon & Name At Bottom */}
+                <span 
+                  className={`mt-1.5 text-center text-xs sm:text-[13px] leading-tight transition-colors line-clamp-2 px-1 select-none max-w-[82px] sm:max-w-[90px] ${
+                    isPlaying 
+                      ? isNightMode
+                        ? 'font-black text-amber-300 drop-shadow-[0_1px_3px_rgba(251,191,36,0.5)]'
+                        : 'font-black text-amber-950'
+                      : isNightMode 
+                      ? 'font-semibold text-slate-300 group-hover:text-white' 
+                      : 'font-bold text-slate-700 group-hover:text-slate-950'
+                  }`}
+                >
+                  {t(item.name)}
+                </span>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* ── CREATE / SAVE FAVORITE BLEND MODAL ── */}
+      {isAddBlendModalOpen && (
+        <div 
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="add-blend-modal-title"
+        >
+          <div 
+            className="w-full max-w-lg bg-[#FCF9F2] dark:bg-[#1A162B] text-slate-800 dark:text-slate-100 rounded-3xl p-5 sm:p-6 shadow-2xl border-2 border-amber-300/80 dark:border-white/10 flex flex-col max-h-[90vh] overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-amber-900/10 dark:border-white/10 shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300 flex items-center justify-center">
+                  <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
+                </div>
+                <div>
+                  <h3 id="add-blend-modal-title" className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                    {t('Add Favorite Blend')}
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {t('Save a custom sound mix for 1-tap sensory relaxation')}
+                  </p>
+                </div>
+              </div>
               <button
                 type="button"
-                onClick={() => toggleSound(item.id)}
-                aria-label={`${item.name} sound pod. ${isPlaying ? 'Currently playing' : 'Tap to play'}`}
-                aria-pressed={isPlaying}
-                className={`relative w-[70px] h-[78px] sm:w-[76px] sm:h-[84px] flex items-center justify-center p-2 cursor-pointer transition-all duration-300 transform active:scale-92 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
-                  isPlaying
-                    ? item.type === 'frequency'
-                      ? 'drop-shadow-[0_0_14px_rgba(56,189,248,0.7)] text-[#082F49] scale-105'
-                      : item.type === 'blue'
-                      ? 'drop-shadow-[0_0_14px_rgba(59,130,246,0.6)] text-[#1E3A8A] scale-105'
-                      : 'drop-shadow-[0_0_16px_rgba(245,158,11,0.65)] text-[#451A03] scale-105'
-                    : item.type === 'frequency'
-                    ? isNightMode
-                      ? 'drop-shadow-[0_3px_6px_rgba(0,0,0,0.3)] text-cyan-300 hover:scale-103'
-                      : 'drop-shadow-[0_2px_4px_rgba(0,0,0,0.12)] text-cyan-200 hover:scale-103'
-                    : item.type === 'blue'
-                    ? isNightMode
-                      ? 'drop-shadow-[0_3px_6px_rgba(0,0,0,0.3)] text-sky-200 hover:scale-103'
-                      : 'drop-shadow-[0_2px_4px_rgba(0,0,0,0.06)] text-[#2B4365] hover:scale-103'
-                    : isNightMode
-                    ? 'drop-shadow-[0_3px_6px_rgba(0,0,0,0.35)] text-[#D8CFE8] hover:text-white hover:scale-103'
-                    : 'drop-shadow-[0_2px_4px_rgba(120,94,58,0.08)] text-[#6B512F] hover:text-[#451A03] hover:scale-103'
-                }`}
+                onClick={() => setIsAddBlendModalOpen(false)}
+                className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 text-slate-500 dark:text-slate-300 flex items-center justify-center cursor-pointer transition-colors"
+                aria-label={t('Close')}
               >
-                {!isPremium && !FREE_SOUNDSCAPE_IDS.includes(item.id) && (
-                  <span className="absolute top-1 right-1 z-20 px-1.5 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[9px] font-bold shadow-2xs">
-                    Plus
-                  </span>
-                )}
-                {/* Custom Themed Pod Background Shape */}
-                <ThemedSoundPodShape
-                  id={item.id}
-                  isPlaying={isPlaying}
-                  type={item.type}
-                  isNightMode={isNightMode}
-                  themeCategory={activeThemeCategory}
-                />
-
-                {/* Content: Frequency Number or Vector Icon */}
-                <div className="relative z-10 flex items-center justify-center pointer-events-none">
-                  {item.type === 'frequency' ? (
-                    <div className="flex flex-col items-center justify-center leading-none select-none">
-                      <span className="text-sm sm:text-base font-black tracking-tight">{item.freqHz}</span>
-                      <span className="text-[9px] font-bold opacity-85 mt-0.5">Hz</span>
-                    </div>
-                  ) : (
-                    item.icon(isPlaying)
-                  )}
-                </div>
+                <X className="w-4 h-4" />
               </button>
-
-              {/* Just Icon & Name At Bottom */}
-              <span 
-                className={`mt-1.5 text-center text-xs sm:text-[13px] leading-tight transition-colors line-clamp-2 px-1 select-none max-w-[82px] sm:max-w-[90px] ${
-                  isPlaying 
-                    ? isNightMode
-                      ? 'font-black text-amber-300 drop-shadow-[0_1px_3px_rgba(251,191,36,0.5)]'
-                      : 'font-black text-amber-950'
-                    : isNightMode 
-                    ? 'font-semibold text-slate-300 group-hover:text-white' 
-                    : 'font-bold text-slate-700 group-hover:text-slate-950'
-                }`}
-              >
-                {t(item.name)}
-              </span>
             </div>
-          );
-        })}
-      </div>
+
+            {/* Modal Scrollable Body */}
+            <div className="flex-1 overflow-y-auto py-4 space-y-4 pr-1">
+              {/* Blend Name Input */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  {t('Blend Name')}
+                </label>
+                <input
+                  type="text"
+                  value={newBlendName}
+                  onChange={(e) => setNewBlendName(e.target.value)}
+                  placeholder={t('e.g. Cozy Nightfall, Rain & Fire')}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 dark:border-white/20 bg-white dark:bg-black/30 text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  maxLength={40}
+                />
+              </div>
+
+              {/* Blend Icon Picker */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  {t('Choose an Icon')}
+                </label>
+                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                  {BLEND_ICON_OPTIONS.map((opt) => {
+                    const isSelected = newBlendIcon === opt.id;
+                    const IconComp = opt.icon;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setNewBlendIcon(opt.id)}
+                        className={`w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer transition-all shrink-0 ${
+                          isSelected
+                            ? 'bg-amber-500 text-amber-950 ring-2 ring-amber-400 scale-105 shadow-xs'
+                            : 'bg-white dark:bg-white/10 text-slate-600 dark:text-slate-300 hover:bg-amber-100'
+                        }`}
+                        title={opt.label}
+                        aria-label={opt.label}
+                      >
+                        <IconComp className="w-4 h-4" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Selected Sound Layers with Volume Sliders */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                    {t('Sound Layers')} ({newBlendSelectedSounds.length})
+                  </label>
+                  <span className="text-[11px] text-slate-400">
+                    {t('2-4 sounds recommended')}
+                  </span>
+                </div>
+
+                {newBlendSelectedSounds.length === 0 ? (
+                  <div className="p-3 text-center rounded-xl bg-amber-500/10 text-xs text-amber-800 dark:text-amber-300 font-medium">
+                    {t('Select at least one sound from the list below.')}
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {newBlendSelectedSounds.map((sid) => {
+                      const item = SOUND_HONEYCOMB_CATALOG.find((s) => s.id === sid);
+                      const vol = newBlendVolumes[sid] ?? 0.5;
+
+                      return (
+                        <div
+                          key={sid}
+                          className="p-2.5 rounded-xl bg-white dark:bg-white/5 border border-amber-200/80 dark:border-white/10 flex items-center gap-3 shadow-2xs"
+                        >
+                          <div className="w-7 h-7 rounded-lg bg-amber-100 dark:bg-amber-400/15 flex items-center justify-center text-amber-800 dark:text-amber-300 shrink-0">
+                            {item?.icon ? (
+                              <div className="scale-60 origin-center">{item.icon(true)}</div>
+                            ) : (
+                              <Volume2 className="w-3.5 h-3.5" />
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between text-xs font-bold mb-1">
+                              <span className="truncate">{item?.name || sid}</span>
+                              <span className="font-mono text-[11px] text-amber-700 dark:text-amber-300">
+                                {Math.round(vol * 100)}%
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min="0.1"
+                              max="1.0"
+                              step="0.05"
+                              value={vol}
+                              onChange={(e) => {
+                                const val = parseFloat(e.target.value);
+                                setNewBlendVolumes((prev) => ({ ...prev, [sid]: val }));
+                              }}
+                              className="w-full h-2 bg-amber-200/70 dark:bg-white/15 rounded-lg accent-amber-600 dark:accent-amber-400 cursor-pointer"
+                              aria-label={`${item?.name || sid} volume`}
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNewBlendSelectedSounds((prev) => prev.filter((id) => id !== sid));
+                            }}
+                            className="w-6 h-6 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center cursor-pointer transition-colors"
+                            aria-label={`${t('Remove')} ${item?.name || sid}`}
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Add More Sounds Dropdown / Quick Picker */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  {t('Add Sounds to Blend')}
+                </label>
+                <div className="relative mb-2">
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-3 text-slate-400" />
+                  <input
+                    type="text"
+                    value={catalogSearch}
+                    onChange={(e) => setCatalogSearch(e.target.value)}
+                    placeholder={t('Search sounds...')}
+                    className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-amber-200/80 dark:border-white/10 bg-white dark:bg-black/20 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                  />
+                </div>
+                <div className="max-h-36 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-1.5 p-1 rounded-xl bg-amber-900/5 dark:bg-black/20 border border-amber-900/10 dark:border-white/10">
+                  {SOUND_HONEYCOMB_CATALOG
+                    .filter((s) => !newBlendSelectedSounds.includes(s.id))
+                    .filter((s) => s.name.toLowerCase().includes(catalogSearch.toLowerCase()))
+                    .map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setNewBlendSelectedSounds((prev) => [...prev, item.id]);
+                          setNewBlendVolumes((prev) => ({ ...prev, [item.id]: 0.5 }));
+                        }}
+                        className="p-1.5 rounded-lg bg-white/80 dark:bg-white/5 hover:bg-amber-100 dark:hover:bg-amber-400/20 text-left text-xs font-medium text-slate-700 dark:text-slate-200 flex items-center gap-1.5 truncate cursor-pointer transition-colors border border-amber-200/50 dark:border-transparent"
+                      >
+                        <Plus className="w-3 h-3 text-amber-600 shrink-0" />
+                        <span className="truncate">{item.name}</span>
+                      </button>
+                    ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Actions Footer */}
+            <div className="pt-3 border-t border-amber-900/10 dark:border-white/10 flex items-center justify-end gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsAddBlendModalOpen(false)}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer transition-colors"
+              >
+                {t('Cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveBlend}
+                disabled={newBlendSelectedSounds.length === 0}
+                className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed text-amber-950 font-black text-xs flex items-center gap-1.5 shadow-sm active:scale-95 cursor-pointer transition-all"
+              >
+                <Star className="w-3.5 h-3.5 fill-current" />
+                <span>{t('Save Favorite Blend')}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
