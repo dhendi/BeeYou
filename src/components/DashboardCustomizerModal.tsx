@@ -11,8 +11,8 @@ import {
   EyeOff
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
-import { DashboardWidgetId } from '../types';
-import { isWidgetAvailable, MINIMAL_WIDGETS } from '../data/navigation';
+import { DashboardWidgetId, EnabledFeatures } from '../types';
+import { isWidgetAvailable, MINIMAL_WIDGETS, WIDGET_FEATURE_GATE } from '../data/navigation';
 import {
   RoutineStickerIcon,
   ScheduleCalendarSticker,
@@ -31,6 +31,7 @@ export const DashboardCustomizerModal: React.FC = () => {
     resetDashboardWidgets,
     setDashboardWidgets,
     enabledFeatures,
+    updateEnabledFeatures,
   } = useApp();
 
   const [activeCategory, setActiveCategory] = useState<'all' | 'core' | 'sensory' | 'wellness' | 'support'>('all');
@@ -39,6 +40,13 @@ export const DashboardCustomizerModal: React.FC = () => {
 
   const handleToggle = (id: DashboardWidgetId) => {
     toggleDashboardWidget(id);
+    const gate = WIDGET_FEATURE_GATE[id];
+    if (gate && updateEnabledFeatures) {
+      const widget = dashboardWidgets.find((w) => w.id === id);
+      if (widget && !widget.enabled) {
+        updateEnabledFeatures({ [gate]: true });
+      }
+    }
     playChime('tap');
   };
 
@@ -49,12 +57,19 @@ export const DashboardCustomizerModal: React.FC = () => {
     playChime('tap');
   };
 
-  const available = (id: DashboardWidgetId) => isWidgetAvailable(id, enabledFeatures);
-  const visibleWidgets = dashboardWidgets.filter((w) => available(w.id));
-  const hiddenByFeatures = dashboardWidgets.length - visibleWidgets.length;
+  const visibleWidgets = dashboardWidgets;
+  const hiddenByFeatures = 0;
 
   const handleEnableAll = () => {
-    setDashboardWidgets(dashboardWidgets.map((w) => ({ ...w, enabled: available(w.id) })));
+    setDashboardWidgets(dashboardWidgets.map((w) => ({ ...w, enabled: true })));
+    if (updateEnabledFeatures) {
+      const featureUpdates: Partial<EnabledFeatures> = {};
+      dashboardWidgets.forEach((w) => {
+        const gate = WIDGET_FEATURE_GATE[w.id];
+        if (gate) featureUpdates[gate] = true;
+      });
+      updateEnabledFeatures(featureUpdates);
+    }
     playChime('star');
   };
 

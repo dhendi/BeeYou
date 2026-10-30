@@ -73,6 +73,7 @@ const Rewards = lazy(() => import('./Rewards').then(m => ({ default: m.Rewards }
 const StickerScrapbookView = lazy(() => import('./StickerScrapbookView').then(m => ({ default: m.StickerScrapbookView })));
 const PrintScheduleModal = lazy(() => import('./PrintScheduleModal').then(m => ({ default: m.PrintScheduleModal })));
 const ThemeCustomizerModal = lazy(() => import('./ThemeCustomizerModal').then(m => ({ default: m.ThemeCustomizerModal })));
+const ScheduleSetupModal = lazy(() => import('./ScheduleSetupModal').then(m => ({ default: m.ScheduleSetupModal })));
 const PaywallModal = lazy(() => import('./PaywallModal').then(m => ({ default: m.PaywallModal })));
 
 const ChildAppContent: React.FC = () => {
@@ -114,6 +115,10 @@ const ChildAppContent: React.FC = () => {
     showAacKeyboardModal,
     showAccessibilityModal,
     showDashboardCustomizer,
+    routines,
+    setRoutines,
+    showScheduleSetupModal,
+    setShowScheduleSetupModal,
     showEditAlertsModal,
     showEditCalmModal,
     showPaywallModal,
@@ -499,6 +504,19 @@ const ChildAppContent: React.FC = () => {
 
         {/* Editable Dashboard Customizer Modal */}
         {showDashboardCustomizer && <DashboardCustomizerModal />}
+
+        {/* Schedule Setup Modal ("What do you want on your schedule?") */}
+        {showScheduleSetupModal && (
+          <ScheduleSetupModal
+            isOpen={showScheduleSetupModal}
+            onClose={() => setShowScheduleSetupModal(false)}
+            currentRoutines={routines}
+            onSave={(selectedRoutines) => {
+              setRoutines(selectedRoutines);
+              setShowScheduleSetupModal(false);
+            }}
+          />
+        )}
 
         {/* Editable Help Alerts & Caregiver Responses Customizer Modal */}
         {showEditAlertsModal && <EditAlertsModal />}

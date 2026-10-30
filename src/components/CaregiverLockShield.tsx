@@ -33,6 +33,10 @@ export const CaregiverLockShield: React.FC<CaregiverLockShieldProps> = ({
   const { settings, userPersona, userAgeGroup, userRole } = useApp();
   const [showPinModal, setShowPinModal] = useState(false);
   const [pinInput, setPinInput] = useState('');
+  const pinInputRef = useRef('');
+  useEffect(() => {
+    pinInputRef.current = pinInput;
+  }, [pinInput]);
   const [isHolding, setIsHolding] = useState(false);
   const [holdProgress, setHoldProgress] = useState(0);
   const [pinError, setPinError] = useState(false);
@@ -120,8 +124,9 @@ export const CaregiverLockShield: React.FC<CaregiverLockShieldProps> = ({
   };
 
   const handlePinDigit = async (digit: string) => {
-    if (pinInput.length < 4) {
-      const next = pinInput + digit;
+    if (pinInputRef.current.length < 4) {
+      const next = pinInputRef.current + digit;
+      pinInputRef.current = next;
       setPinInput(next);
       playChime('tap');
       setPinError(false);
@@ -139,11 +144,15 @@ export const CaregiverLockShield: React.FC<CaregiverLockShieldProps> = ({
               localStorage.setItem('beeyou_settings', JSON.stringify(s));
             } catch {}
           }
+          pinInputRef.current = '';
           triggerSuccess();
         } else {
           setPinError(true);
           playChime('clear');
-          setTimeout(() => setPinInput(''), 600);
+          setTimeout(() => {
+            pinInputRef.current = '';
+            setPinInput('');
+          }, 600);
         }
       }
     }

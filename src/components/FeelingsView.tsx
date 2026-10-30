@@ -39,9 +39,9 @@ export const FeelingsView: React.FC = () => {
   } = useApp();
 
   const isTeenOrAdult = userAgeGroup === 'teen' || userAgeGroup === 'adult';
-  const showMoodJournalTab = isTeenOrAdult && enabledFeatures?.moodJournal !== false;
-  const showCycleTab = isTeenOrAdult && enabledFeatures?.cycleTracker !== false;
-  const cyclePhaseInfo = isTeenOrAdult && getCyclePhaseInfo ? getCyclePhaseInfo() : null;
+  const showMoodJournalTab = enabledFeatures?.moodJournal === true || (isTeenOrAdult && enabledFeatures?.moodJournal !== false);
+  const showCycleTab = enabledFeatures?.cycleTracker === true || (isTeenOrAdult && enabledFeatures?.cycleTracker !== false);
+  const cyclePhaseInfo = (isTeenOrAdult || enabledFeatures?.cycleTracker === true) && getCyclePhaseInfo ? getCyclePhaseInfo() : null;
 
   const [activeSubTab, setActiveSubTab] = useState<'check-in' | 'journal' | 'cycle' | 'recollection'>('check-in');
   const [selectedEmotion, setSelectedEmotion] = useState<EmotionType | null>(currentMood);

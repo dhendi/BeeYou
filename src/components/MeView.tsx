@@ -39,6 +39,7 @@ export const MeView: React.FC = () => {
     setShowSpoonModal,
     setShowRecollectionModal,
     activeTheme,
+    updateEnabledFeatures,
   } = useApp();
 
   const themeStyles = getThemeWidgetStyles(activeTheme);
@@ -88,6 +89,16 @@ export const MeView: React.FC = () => {
     try {
       localStorage.setItem('beeyou_me_cards_config_v1', JSON.stringify(newConfig));
     } catch {}
+
+    const enabledIds = new Set(newConfig.filter((c) => c.enabled).map((c) => c.id));
+    const featureUpdates: Partial<EnabledFeatures> = {};
+    if (enabledIds.has('mood-journal')) featureUpdates.moodJournal = true;
+    if (enabledIds.has('medications')) featureUpdates.medicationReminders = true;
+    if (enabledIds.has('evening-reflection')) featureUpdates.dailyMoodRecollection = true;
+    if (enabledIds.has('cycle-tracker')) featureUpdates.cycleTracker = true;
+    if (Object.keys(featureUpdates).length > 0 && updateEnabledFeatures) {
+      updateEnabledFeatures(featureUpdates);
+    }
   };
 
   const handleResetConfig = () => {
@@ -139,7 +150,7 @@ export const MeView: React.FC = () => {
       color: 'border-2 border-blue-300/80 bg-blue-50/40 hover:bg-blue-50/80 text-blue-950',
       stickerBox: 'bg-white border-blue-200/90 shadow-2xs',
       Sticker: MedicationSticker,
-      show: enabledFeatures?.medicationReminders !== false,
+      show: true,
       action: () => {
         setShowMedicationModal(true);
         playChime('tap');
@@ -157,7 +168,7 @@ export const MeView: React.FC = () => {
       color: 'border-2 border-teal-300/80 bg-teal-50/40 hover:bg-teal-50/80 text-teal-950',
       stickerBox: 'bg-white border-teal-200/90 shadow-2xs',
       Sticker: EveningMoonSticker,
-      show: enabledFeatures?.dailyMoodRecollection !== false,
+      show: true,
       action: () => {
         setShowRecollectionModal(true);
         playChime('tap');
@@ -189,7 +200,7 @@ export const MeView: React.FC = () => {
       color: 'border-2 border-indigo-300/80 bg-indigo-50/40 hover:bg-indigo-50/80 text-indigo-950',
       stickerBox: 'bg-white border-indigo-200/90 shadow-2xs',
       Sticker: ReadingBookSticker,
-      show: isTeenOrAdult && enabledFeatures?.moodJournal !== false,
+      show: true,
       action: () => {
         setShowMoodJournalModal(true);
         playChime('tap');

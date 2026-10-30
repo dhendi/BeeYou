@@ -23,7 +23,6 @@ const SkillsView = lazy(() => import('./SkillsView').then((m) => ({ default: m.S
 import { RoutineCalendarStrip } from './RoutineCalendarStrip';
 const RoutineTemplatesLibrary = lazy(() => import('./RoutineTemplatesLibrary').then((m) => ({ default: m.RoutineTemplatesLibrary })));
 const RoutineCustomizerModal = lazy(() => import('./RoutineCustomizerModal').then((m) => ({ default: m.RoutineCustomizerModal })));
-const ScheduleSetupModal = lazy(() => import('./ScheduleSetupModal').then((m) => ({ default: m.ScheduleSetupModal })));
 import { Routine, RoutineTemplate } from '../types';
 import { getCurrentTimeRoutine } from '../utils/routineTimeHelper';
 import { t } from '../services/translator';
@@ -498,35 +497,6 @@ export const MyRoutineView: React.FC = () => {
             onClose={() => setCustomizerOpen(false)}
             initialRoutine={customizingRoutine}
             onSave={handleSaveCustomizedRoutine}
-          />
-        </Suspense>
-      )}
-
-      {/* Schedule Setup Choices & Guide Modal */}
-      {showScheduleSetupModal && (
-        <Suspense fallback={null}>
-          <ScheduleSetupModal
-            isOpen={showScheduleSetupModal}
-            onClose={() => setShowScheduleSetupModal(false)}
-            currentRoutines={routines}
-            onSave={(selectedRoutines) => {
-              setRoutines(selectedRoutines);
-              if (selectedRoutines.length > 0) {
-                setSelectedRoutineId(selectedRoutines[0].id);
-              }
-              showToast(
-                selectedRoutines.length > 0
-                  ? `${t('Updated')} ${selectedRoutines.length} ${t('routines on your schedule!')}`
-                  : t('Your schedule is now clear.')
-              );
-            }}
-            onOpenCustomizer={() => {
-              setCustomizingRoutine(null);
-              setCustomizerOpen(true);
-            }}
-            onOpenTemplatesLibrary={() => {
-              setActiveSubTab('templates');
-            }}
           />
         </Suspense>
       )}

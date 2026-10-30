@@ -42,6 +42,7 @@ export const ToolsView: React.FC = () => {
     setShowPieTimerModal,
     setShowFivePointModal,
     openCopingToolkit,
+    updateEnabledFeatures,
   } = useApp();
 
   const themeStyles = getThemeWidgetStyles(activeTheme);
@@ -91,6 +92,16 @@ export const ToolsView: React.FC = () => {
     try {
       localStorage.setItem('beeyou_toolkit_cards_config_v1', JSON.stringify(newConfig));
     } catch {}
+
+    const enabledIds = new Set(newConfig.filter((c) => c.enabled).map((c) => c.id));
+    const featureUpdates: any = {};
+    if (enabledIds.has('pie-timer')) featureUpdates.visualCountdownTimer = true;
+    if (enabledIds.has('fidgets') || enabledIds.has('breathing') || enabledIds.has('decision-wheel') || enabledIds.has('five-point-scale')) {
+      featureUpdates.sensoryBreathingPacer = true;
+    }
+    if (Object.keys(featureUpdates).length > 0 && updateEnabledFeatures) {
+      updateEnabledFeatures(featureUpdates);
+    }
   };
 
   const handleResetConfig = () => {

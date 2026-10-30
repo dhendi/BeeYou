@@ -283,9 +283,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     return dashboardWidgets?.some((w) => w.id === id && w.enabled) ?? false;
   };
 
-  const enabledWidgets = dashboardWidgets.filter(
-    (w) => w.enabled && isWidgetAvailable(w.id, enabledFeatures)
-  );
+  const enabledWidgets = dashboardWidgets.filter((w) => w.enabled);
 
   // Auto-prompt customizer if dashboard setup hasn't been completed yet
   useEffect(() => {
@@ -1090,13 +1088,13 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
             )}
 
             {/* 4. TODAY'S ROUTINE (if enabled) */}
-            {isWidgetEnabled('routine_schedule') && enabledFeatures?.firstThenSchedules !== false && renderRoutineScheduleCard(false)}
+            {isWidgetEnabled('routine_schedule') && renderRoutineScheduleCard(false)}
 
             {/* 5. QUICK TOOLS (if any of spoon, medication, pie timer are enabled) */}
             {(() => {
-              const showSpoon = isWidgetEnabled('spoon_budget') && isWidgetAvailable('spoon_budget', enabledFeatures);
-              const showMed = isWidgetEnabled('medication_tracker') && isWidgetAvailable('medication_tracker', enabledFeatures);
-              const showTimer = isWidgetEnabled('pie_timer') && isWidgetAvailable('pie_timer', enabledFeatures);
+              const showSpoon = isWidgetEnabled('spoon_budget');
+              const showMed = isWidgetEnabled('medication_tracker');
+              const showTimer = isWidgetEnabled('pie_timer');
               const activeQuickCount = (showSpoon ? 1 : 0) + (showMed ? 1 : 0) + (showTimer ? 1 : 0);
               if (activeQuickCount === 0) return null;
 
