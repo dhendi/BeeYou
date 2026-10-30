@@ -5,6 +5,7 @@ import { useApp } from '../context/AppContext';
 import { playChime } from '../utils/audio';
 import { verifyPin } from '../utils/security';
 import { saveSecureCaregiverPin } from '../services/authService';
+import { CreatePinModal } from './CreatePinModal';
 
 interface CaregiverLockShieldProps {
   children: React.ReactNode;
@@ -32,6 +33,7 @@ export const CaregiverLockShield: React.FC<CaregiverLockShieldProps> = ({
 }) => {
   const { settings, userPersona, userAgeGroup, userRole } = useApp();
   const [showPinModal, setShowPinModal] = useState(false);
+  const [showCreatePinModal, setShowCreatePinModal] = useState(false);
   const [pinInput, setPinInput] = useState('');
   const pinInputRef = useRef('');
   useEffect(() => {
@@ -275,16 +277,39 @@ export const CaregiverLockShield: React.FC<CaregiverLockShieldProps> = ({
               </button>
             </div>
 
-            {/* Bypass / Hint info */}
-            <div className="pt-2 border-t border-stone-100 flex items-center justify-between text-[11px] text-slate-400 font-medium">
-              <span className="flex items-center gap-1">
+            {/* Bypass / Hint info & Direct Change PIN Button */}
+            <div className="pt-2 border-t border-stone-100 flex items-center justify-between text-[11px] text-slate-500 font-medium">
+              <span className="flex items-center gap-1 text-slate-400">
                 <Clock className="w-3 h-3 text-slate-400" />
-                <span>Tip: 3s long-press bypasses PIN</span>
+                <span>Tip: 3s hold bypasses</span>
               </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPinModal(false);
+                  setShowCreatePinModal(true);
+                  playChime('tap');
+                }}
+                className="text-indigo-700 hover:text-indigo-900 font-bold hover:underline cursor-pointer flex items-center gap-1"
+              >
+                <KeyRound className="w-3 h-3" />
+                <span>Create / Change PIN</span>
+              </button>
             </div>
           </div>
         </div>,
         document.body
+      )}
+
+      {showCreatePinModal && (
+        <CreatePinModal
+          isOpen={showCreatePinModal}
+          onClose={() => setShowCreatePinModal(false)}
+          onSuccess={() => {
+            triggerSuccess();
+          }}
+          requireCurrentPin={true}
+        />
       )}
     </>
   );

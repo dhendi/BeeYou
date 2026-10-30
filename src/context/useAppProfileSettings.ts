@@ -113,13 +113,21 @@ export function useAppProfileSettings({
     });
   }, []);
 
-  // Re-sync secure PIN from device storage asynchronously
+  // Re-sync secure PIN from device storage asynchronously and listen for real-time updates
   useEffect(() => {
     getSecureCaregiverPin().then((secPin) => {
       if (secPin) {
         setSettings((prev) => (prev.pin !== secPin ? { ...prev, pin: secPin } : prev));
       }
     });
+
+    const handleSettingsUpdated = (e: any) => {
+      if (e?.detail?.pin) {
+        setSettings((prev) => (prev.pin !== e.detail.pin ? { ...prev, pin: e.detail.pin } : prev));
+      }
+    };
+    window.addEventListener('beeyou_settings_updated', handleSettingsUpdated);
+    return () => window.removeEventListener('beeyou_settings_updated', handleSettingsUpdated);
   }, []);
 
   const updateChildProfile = (profile: Partial<ChildProfile>) => {

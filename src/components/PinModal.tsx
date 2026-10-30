@@ -309,14 +309,25 @@ export const PinModal: React.FC = () => {
               ))}
             </div>
 
-            {/* Forgot PIN Link */}
-            <div className="flex items-center justify-center w-full pt-3 border-t border-slate-100 text-xs">
+            {/* PIN Actions Footer: Forgot PIN & Create / Change PIN */}
+            <div className="flex items-center justify-between w-full pt-3 border-t border-slate-100 text-xs">
               <button
                 type="button"
                 onClick={() => setView('forgot_options')}
-                className="text-indigo-600 hover:text-indigo-800 font-bold underline cursor-pointer transition"
+                className="text-slate-500 hover:text-slate-800 font-bold underline cursor-pointer transition"
               >
                 Forgot PIN?
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setView('set_new_pin');
+                  playChime('tap');
+                }}
+                className="text-indigo-600 hover:text-indigo-800 font-black hover:underline cursor-pointer transition flex items-center gap-1"
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                <span>Create / Change PIN</span>
               </button>
             </div>
 
@@ -517,6 +528,17 @@ export const PinModal: React.FC = () => {
               className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-md transition active:scale-95 cursor-pointer"
             >
               Save New PIN &amp; Open Caregiver Hub
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setView('keypad');
+                setRecoveryError(null);
+              }}
+              className="text-xs font-bold text-slate-500 hover:text-slate-800 underline cursor-pointer"
+            >
+              Back to Keypad
             </button>
           </form>
         )}

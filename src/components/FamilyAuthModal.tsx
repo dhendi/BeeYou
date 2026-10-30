@@ -21,6 +21,8 @@ import {
   setActiveDeviceView,
   sendAccountPasswordResetEmail,
   sanitizeAuthErrorMessage,
+  updateCaregiverPin,
+  saveSecureCaregiverPin,
   FamilyAccount
 } from '../services/authService';
 import { 
@@ -87,7 +89,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
   const [regChildName, setRegChildName] = useState('');
   const [regChildAgeGroup, setRegChildAgeGroup] = useState<'kid' | 'teen' | 'adult'>('kid');
   const [regLanguage, setRegLanguage] = useState<AppLanguage>(() => settings?.language || 'en');
-  const [regPin, setRegPin] = useState('1234');
+  const [regPin, setRegPin] = useState('');
   const [regNeedsAac, setRegNeedsAac] = useState<boolean>(true);
   const [showAacLoadingScreen, setShowAacLoadingScreen] = useState<boolean>(false);
   const [pendingAccountContext, setPendingAccountContext] = useState<{ account: FamilyAccount; asRole: 'child' | 'caregiver' } | null>(null);
@@ -159,6 +161,9 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
           ageGroup: account.childProfile.ageGroup,
           userRole: 'caregiver_managing',
         });
+        if (account.childProfile?.pin) {
+          saveSecureCaregiverPin(account.childProfile.pin).catch(() => {});
+        }
         setSuccessMessage(`Caregiver active! Linked with ${account.childProfile.name} (Code: ${account.familyCode}). Opening Caregiver Link...`);
         try {
           speak(`You are connected to ${account.childProfile.name}`);
@@ -319,6 +324,8 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
         localStorage.setItem('beeyou_aac_enabled', String(regNeedsAac));
       } catch {}
 
+      const chosenPin = regPin.trim() || '1234';
+
       const res = await registerSharedFamilyAccount({
         email: regEmail,
         password: regPassword,
@@ -327,11 +334,17 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
         caregiverRole: regCaregiverRole,
         childName: regChildName,
         childAgeGroup: regChildAgeGroup,
-        pin: regPin,
+        pin: chosenPin,
       });
       setRegLoading(false);
 
       if (res.success && res.account) {
+        // Immediately persist the custom caregiver PIN to device secure vault and app context
+        await updateCaregiverPin(chosenPin);
+        if (updateSettings) {
+          updateSettings({ pin: chosenPin });
+        }
+
         if (regNeedsAac) {
           setPendingAccountContext({ account: res.account, asRole: 'caregiver' });
           setShowAacLoadingScreen(true);
@@ -1086,17 +1099,27 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 block mb-1">
-                    Caregiver PIN (to protect settings):
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                      Caregiver PIN (to protect settings):
+                    </label>
+                    <span className="text-[11px] font-bold text-slate-400">
+                      {regPin.length}/4 digits
+                    </span>
+                  </div>
                   <input
                     type="password"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     maxLength={4}
                     value={regPin}
-                    onChange={(e) => setRegPin(e.target.value)}
-                    placeholder="1234"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold text-xs tracking-widest font-mono"
+                    onChange={(e) => setRegPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                    placeholder="Choose 4-digit PIN (default: 1234)"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold text-sm tracking-widest font-mono text-slate-900 dark:text-white"
                   />
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-1">
+                    Used to unlock Caregiver Hub, routines setup, and protected settings. You can also customize this anytime in Caregiver settings.
+                  </p>
                 </div>
 
                 {/* Verified Parental Consent & COPPA Compliance Checkbox */}
