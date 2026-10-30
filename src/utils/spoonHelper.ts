@@ -200,3 +200,101 @@ export function refundStepSpoons(
     refundedCost,
   };
 }
+
+export interface RechargePreset {
+  label: string;
+  spoons: 1 | 2 | 3;
+  stickerSrc: string;
+  category: 'rest' | 'sensory' | 'comfort' | 'hydration';
+  description: string;
+}
+
+export const RECHARGE_PRESETS: RechargePreset[] = [
+  {
+    label: 'Quiet Dark Room / Rest',
+    spoons: 2,
+    stickerSrc: '/assets/stickers/bedtime_sleep.webp',
+    category: 'rest',
+    description: 'Turn down bright lights, close eyes, and let sensory overload fade.',
+  },
+  {
+    label: 'Headphones & Calming Sounds',
+    spoons: 1,
+    stickerSrc: '/assets/stickers/teen_headphones.webp',
+    category: 'sensory',
+    description: 'Block harsh auditory noise with calming music or ambient frequencies.',
+  },
+  {
+    label: 'Weighted Blanket & Deep Pressure',
+    spoons: 2,
+    stickerSrc: '/assets/stickers/weighted_blanket.webp',
+    category: 'comfort',
+    description: 'Proprioceptive deep pressure input to reset the nervous system.',
+  },
+  {
+    label: 'Hydration & Calming Tea',
+    spoons: 1,
+    stickerSrc: '/assets/stickers/calming_herbal_tea.webp',
+    category: 'hydration',
+    description: 'Drink refreshing cool water or warm tea to rehydrate cells.',
+  },
+  {
+    label: 'Fidgeting & Special Interest Stimming',
+    spoons: 1,
+    stickerSrc: '/assets/stickers/sensory_squeeze_ball.webp',
+    category: 'sensory',
+    description: 'Engage in comforting tactile movements and focus on your passion.',
+  },
+  {
+    label: '20-Minute Power Nap',
+    spoons: 3,
+    stickerSrc: '/assets/stickers/bedtime_sleep.webp',
+    category: 'rest',
+    description: 'Deep restorative physical reset to restore depleted spoons.',
+  },
+];
+
+/**
+ * Recharges spoons when the user engages in intentional rest or sensory recovery.
+ * Decreases usedSpoons (minimum 0) and records a 'recharge' activity in the log.
+ */
+export function rechargeSpoons(
+  entry: SpoonBudgetEntry | null,
+  label: string,
+  rechargeAmount: number,
+  emoji?: string
+): { updatedEntry: SpoonBudgetEntry; rechargedSpoons: number } {
+  const todayStr = new Date().toISOString().split('T')[0];
+  const baseEntry: SpoonBudgetEntry =
+    entry && entry.date === todayStr
+      ? { ...entry, activityLog: [...entry.activityLog] }
+      : {
+          id: `spoon-${Date.now()}`,
+          date: todayStr,
+          totalSpoons: 10,
+          usedSpoons: 0,
+          activityLog: [],
+        };
+
+  const amount = Math.min(3, Math.max(1, rechargeAmount)) as SpoonCost;
+  let newUsed = Math.max(0, baseEntry.usedSpoons - amount);
+  let newTotal = baseEntry.totalSpoons;
+
+  // If user has already replenished all used spoons, allow small bonus cushion up to total + 2
+  if (baseEntry.usedSpoons < amount) {
+    const surplus = amount - baseEntry.usedSpoons;
+    newTotal = Math.min(baseEntry.totalSpoons + 2, baseEntry.totalSpoons + surplus);
+  }
+
+  baseEntry.usedSpoons = newUsed;
+  baseEntry.totalSpoons = newTotal;
+  baseEntry.activityLog.push({
+    label: label.includes('(Recharge)') ? label : `${label} (Recharge)`,
+    cost: amount,
+    emoji: emoji || '🔋',
+    type: 'recharge',
+    timestamp: new Date().toISOString(),
+  });
+
+  return { updatedEntry: baseEntry, rechargedSpoons: amount };
+}

@@ -395,6 +395,7 @@ export interface AppContextType {
   setAdaptiveSpoonDepletion: (val: boolean | ((prev: boolean) => boolean)) => void;
   lastSpoonToast: SpoonToast | null;
   dismissSpoonToast: () => void;
+  rechargeTodaySpoons: (label: string, amount: number, emoji?: string) => void;
 
   // Visual Pie Clock, Fidget, Calm Paint, Noise Meter & Fluid Sandbox
   showPieTimerModal: boolean;

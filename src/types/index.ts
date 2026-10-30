@@ -1139,11 +1139,12 @@ export interface SpoonActivityLogItem {
   routineId?: string;
   routineTitle?: string;
   timestamp?: string;
+  type?: 'drain' | 'recharge'; // 'drain' for spent energy, 'recharge' for sensory recovery & rest
 }
 
 export interface SpoonToast {
   message: string;
-  type: 'depleted' | 'refunded' | 'conserved' | 'warning';
+  type: 'depleted' | 'refunded' | 'conserved' | 'warning' | 'recharged';
   cost?: number;
   timestamp: number;
 }

@@ -1047,6 +1047,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     setAdaptiveSpoonDepletion: sensoryTools.setAdaptiveSpoonDepletion,
     lastSpoonToast: sensoryTools.lastSpoonToast,
     dismissSpoonToast: sensoryTools.dismissSpoonToast,
+    rechargeTodaySpoons: sensoryTools.rechargeTodaySpoons,
 
     // Visual Pie Clock, Fidget & Calm Paint
     showPieTimerModal: sensoryTools.showPieTimerModal,

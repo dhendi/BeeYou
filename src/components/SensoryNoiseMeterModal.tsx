@@ -15,7 +15,6 @@ import {
   CheckCircle2,
   AlertTriangle,
   RotateCcw,
-  Sparkles as SparklesIcon,
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';

@@ -13,7 +13,7 @@ import {
 } from '../types';
 import { playChime } from '../utils/audio';
 import { sendEmergencySafeModeEvent } from '../services/caregiverSync';
-import { deductStepSpoons, refundStepSpoons } from '../utils/spoonHelper';
+import { deductStepSpoons, refundStepSpoons, rechargeSpoons } from '../utils/spoonHelper';
 
 interface UseSensoryToolsStateProps {
   childName: string;
@@ -398,6 +398,31 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
     }
   };
 
+  const rechargeTodaySpoons = (label: string, amount: number, emoji?: string) => {
+    const current = getTodaySpoonEntry();
+    const { updatedEntry, rechargedSpoons } = rechargeSpoons(current, label, amount, emoji);
+
+    setSpoonEntries((prev) => {
+      const idx = prev.findIndex((e) => e.id === updatedEntry.id);
+      if (idx !== -1) {
+        const next = [...prev];
+        next[idx] = updatedEntry;
+        return next;
+      }
+      return [updatedEntry, ...prev.slice(0, 29)];
+    });
+
+    const remaining = Math.max(0, updatedEntry.totalSpoons - updatedEntry.usedSpoons);
+    playChime('star');
+
+    setLastSpoonToast({
+      message: `+${rechargedSpoons} Spoon${rechargedSpoons > 1 ? 's' : ''} recharged! (🥄 ${remaining} stamina)`,
+      type: 'recharged',
+      cost: rechargedSpoons,
+      timestamp: Date.now(),
+    });
+  };
+
   // 6. Generic Tool Modal States
   const [showPieTimerModal, setShowPieTimerModal] = useState<boolean>(false);
   const [showFidgetModal, setShowFidgetModal] = useState<boolean>(false);
@@ -444,6 +469,7 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
     lastSpoonToast,
     dismissSpoonToast,
     recordStepSpoonTransition,
+    rechargeTodaySpoons,
 
     showPieTimerModal,
     setShowPieTimerModal,

@@ -4,7 +4,7 @@ import { playChime } from '../../utils/audio';
 import { t } from '../../services/translator';
 import { getSpoonStatus } from '../../utils/spoonHelper';
 import { SpoonSticker } from '../icons/JournalStickers';
-import { Check, Moon, Zap, Eye, EyeOff } from 'lucide-react';
+import { Check, Moon, Zap, Eye, EyeOff, BatteryCharging } from 'lucide-react';
 
 interface LowSpoonRoutineBannerProps {
   onOpenSpoonBudget?: () => void;
@@ -21,6 +21,7 @@ export const LowSpoonRoutineBanner: React.FC<LowSpoonRoutineBannerProps> = ({
     getTodaySpoonEntry,
     activeTheme,
     userAgeGroup,
+    rechargeTodaySpoons,
   } = useApp();
 
   const isAdult = userAgeGroup === 'adult';
@@ -76,6 +77,16 @@ export const LowSpoonRoutineBanner: React.FC<LowSpoonRoutineBannerProps> = ({
                 <span>{spoonStatus.remaining} / {spoonStatus.total} {t('spoons')}</span>
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={() => rechargeTodaySpoons('Sensory Rest Break', 1)}
+              className="text-xs font-black px-2.5 py-1 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700 hover:bg-emerald-200 cursor-pointer shadow-2xs flex items-center gap-1 active:scale-95"
+              title={t('Quick sensory recharge (+1 spoon)')}
+            >
+              <BatteryCharging className="w-3.5 h-3.5 text-emerald-600" />
+              <span>+1 🥄 {t('Recharge')}</span>
+            </button>
 
             <button
               type="button"
@@ -146,6 +157,18 @@ export const LowSpoonRoutineBanner: React.FC<LowSpoonRoutineBannerProps> = ({
       </div>
 
       <div className="flex items-center gap-2">
+        {spoonStatus.isLow && (
+          <button
+            type="button"
+            onClick={() => rechargeTodaySpoons('Sensory Pause', 1)}
+            className="px-2.5 py-1 rounded-xl font-black text-xs bg-emerald-100 text-emerald-900 dark:bg-emerald-950/80 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700 hover:bg-emerald-200 cursor-pointer flex items-center gap-1 shadow-2xs active:scale-95"
+            title={t('Take a quick sensory rest break to restore 1 spoon')}
+          >
+            <BatteryCharging className="w-3.5 h-3.5 text-emerald-600" />
+            <span>+1 🥄 {t('Rest')}</span>
+          </button>
+        )}
+
         {onOpenSpoonBudget && !spoonStatus.hasEntry && (
           <button
             type="button"

@@ -3,12 +3,15 @@ import { useApp } from '../context/AppContext';
 import { 
   X, 
   RotateCcw,
-  Activity
+  Activity,
+  BatteryCharging,
+  Zap,
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { SpoonCost, SpoonBudgetEntry } from '../types';
 import { t } from '../services/translator';
 import { SpoonSticker, RoutineStickerIcon } from './icons/JournalStickers';
+import { RECHARGE_PRESETS } from '../utils/spoonHelper';
 
 interface TaskPreset {
   label: string;
@@ -52,6 +55,7 @@ export const SpoonBudgetModal: React.FC = () => {
     setIsLowSpoonMode,
     adaptiveSpoonDepletion,
     setAdaptiveSpoonDepletion,
+    rechargeTodaySpoons,
   } = useApp();
 
   const isTurtleTheme = activeTheme?.category === 'turtle' || activeTheme?.id === 'theme-turtle';
@@ -62,6 +66,7 @@ export const SpoonBudgetModal: React.FC = () => {
   const todayEntry = getTodaySpoonEntry();
   const [phase, setPhase] = useState<'checkin' | 'tracker'>(todayEntry ? 'tracker' : 'checkin');
   const [selectedSpoons, setSelectedSpoons] = useState(todayEntry?.totalSpoons || 8);
+  const [actionTab, setActionTab] = useState<'drain' | 'recharge'>('drain');
 
   if (!showSpoonModal) return null;
 
@@ -97,10 +102,18 @@ export const SpoonBudgetModal: React.FC = () => {
 
   const handleRemoveTask = (idx: number) => {
     if (!todayEntry) return;
-    const removedCost = todayEntry.activityLog[idx].cost;
+    const item = todayEntry.activityLog[idx];
     const newLog = todayEntry.activityLog.filter((_, i) => i !== idx);
+
+    let newUsed = todayEntry.usedSpoons;
+    if (item.type === 'recharge') {
+      newUsed = Math.min(todayEntry.totalSpoons, todayEntry.usedSpoons + (item.cost || 0));
+    } else {
+      newUsed = Math.max(0, todayEntry.usedSpoons - (item.cost || 0));
+    }
+
     updateSpoonEntry(todayEntry.id, {
-      usedSpoons: Math.max(0, todayEntry.usedSpoons - removedCost),
+      usedSpoons: newUsed,
       activityLog: newLog,
     });
     playChime('clear');
@@ -370,42 +383,139 @@ export const SpoonBudgetModal: React.FC = () => {
                 )}
               </div>
 
-              {/* Quick-add presets */}
-              <div>
-                <p className="text-xs font-black uppercase tracking-wider text-amber-900 mb-2.5">{t('Add an Activity')}</p>
-                <div className="grid grid-cols-2 gap-2.5">
-                  {TASK_PRESETS.map((task) => (
-                    <button
-                      key={task.label}
-                      type="button"
-                      aria-label={`Add activity: ${task.label}, cost ${task.cost} spoon${task.cost > 1 ? 's' : ''}`}
-                      onClick={() => handleAddTask(task)}
-                      disabled={remaining === 0}
-                      className="flex items-center gap-3 p-2.5 sm:p-3 min-h-[54px] rounded-2xl bg-white border-2 border-amber-200/80 hover:border-amber-400 hover:bg-amber-50/40 text-left cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-all active:scale-[0.98] shadow-2xs group focus-visible:ring-4 focus-visible:ring-amber-400 focus-visible:outline-none"
-                    >
-                      <div className="w-11 h-11 rounded-2xl bg-[#FFF2D4] border border-[#FED676] flex items-center justify-center p-1.5 shadow-2xs shrink-0 group-hover:scale-105 transition-transform">
-                        <img
-                          src={task.stickerSrc}
-                          alt={task.label}
-                          className="w-8 h-8 object-contain drop-shadow-2xs select-none pointer-events-none"
-                          onError={(e) => {
-                            (e.currentTarget as HTMLElement).style.display = 'none';
-                          }}
-                        />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs sm:text-sm font-black text-slate-800 leading-tight truncate">{t(task.label)}</p>
-                        <p className="text-[11px] font-bold text-slate-500 mt-0.5 flex items-center gap-1">
-                          <span className="font-black px-1.5 py-0.2 rounded-md bg-amber-100/90 text-amber-950 border border-amber-200/80">
-                            {task.cost}
-                          </span>
-                          <span>{task.cost === 1 ? t('spoon') : t('spoons')}</span>
-                        </p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
+              {/* Action Switcher: Spend Energy vs Recharge Station */}
+              <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-stone-100 dark:bg-slate-800 border border-stone-200 dark:border-slate-700 shadow-inner">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActionTab('drain');
+                    playChime('tap');
+                  }}
+                  className={`flex-1 py-2 px-3 rounded-xl font-black text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                    actionTab === 'drain'
+                      ? 'bg-white dark:bg-slate-900 text-stone-900 dark:text-stone-100 shadow-xs'
+                      : 'text-stone-500 hover:text-stone-800 dark:text-stone-400'
+                  }`}
+                >
+                  <Zap className="w-3.5 h-3.5 text-amber-500" />
+                  <span>{t('Spend Spoons')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActionTab('recharge');
+                    playChime('tap');
+                  }}
+                  className={`flex-1 py-2 px-3 rounded-xl font-black text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                    actionTab === 'recharge'
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'text-stone-500 hover:text-stone-800 dark:text-stone-400'
+                  }`}
+                >
+                  <BatteryCharging className="w-3.5 h-3.5" />
+                  <span>{t('Recharge Station')}</span>
+                  <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 font-black">
+                    +🥄
+                  </span>
+                </button>
               </div>
+
+              {actionTab === 'drain' ? (
+                /* Quick-add presets */
+                <div>
+                  <p className="text-xs font-black uppercase tracking-wider text-amber-900 mb-2.5">{t('Add an Activity (Spend Energy)')}</p>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {TASK_PRESETS.map((task) => (
+                      <button
+                        key={task.label}
+                        type="button"
+                        aria-label={`Add activity: ${task.label}, cost ${task.cost} spoon${task.cost > 1 ? 's' : ''}`}
+                        onClick={() => handleAddTask(task)}
+                        disabled={remaining === 0}
+                        className="flex items-center gap-3 p-2.5 sm:p-3 min-h-[54px] rounded-2xl bg-white border-2 border-amber-200/80 hover:border-amber-400 hover:bg-amber-50/40 text-left cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-all active:scale-[0.98] shadow-2xs group focus-visible:ring-4 focus-visible:ring-amber-400 focus-visible:outline-none"
+                      >
+                        <div className="w-11 h-11 rounded-2xl bg-[#FFF2D4] border border-[#FED676] flex items-center justify-center p-1.5 shadow-2xs shrink-0 group-hover:scale-105 transition-transform">
+                          <img
+                            src={task.stickerSrc}
+                            alt={task.label}
+                            className="w-8 h-8 object-contain drop-shadow-2xs select-none pointer-events-none"
+                            onError={(e) => {
+                              (e.currentTarget as HTMLElement).style.display = 'none';
+                            }}
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs sm:text-sm font-black text-slate-800 leading-tight truncate">{t(task.label)}</p>
+                          <p className="text-[11px] font-bold text-slate-500 mt-0.5 flex items-center gap-1">
+                            <span className="font-black px-1.5 py-0.2 rounded-md bg-amber-100/90 text-amber-950 border border-amber-200/80">
+                              {task.cost}
+                            </span>
+                            <span>{task.cost === 1 ? t('spoon') : t('spoons')}</span>
+                          </p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                /* Recharge Station presets */
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-black uppercase tracking-wider text-emerald-900 dark:text-emerald-300">
+                      {t('Sensory Rest & Energy Recharge')}
+                    </p>
+                    <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                      {t('Restore spent spoons')}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {RECHARGE_PRESETS.map((item) => (
+                      <button
+                        key={item.label}
+                        type="button"
+                        onClick={() => rechargeTodaySpoons(item.label, item.spoons)}
+                        className="flex items-center gap-3 p-2.5 sm:p-3 rounded-2xl bg-gradient-to-br from-emerald-50/90 to-teal-50/60 dark:from-slate-800 dark:to-slate-850 border-2 border-emerald-200 dark:border-emerald-800/80 hover:border-emerald-400 text-left cursor-pointer transition-all active:scale-[0.98] shadow-2xs group"
+                      >
+                        <div className="w-11 h-11 rounded-2xl bg-emerald-100 dark:bg-emerald-950/70 border border-emerald-300 dark:border-emerald-700 flex items-center justify-center p-1.5 shadow-2xs shrink-0 group-hover:scale-105 transition-transform">
+                          <img
+                            src={item.stickerSrc}
+                            alt={item.label}
+                            className="w-8 h-8 object-contain drop-shadow-2xs select-none pointer-events-none"
+                            onError={(e) => {
+                              (e.currentTarget as HTMLElement).style.display = 'none';
+                            }}
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs sm:text-sm font-black text-slate-900 dark:text-stone-100 leading-tight">
+                            {t(item.label)}
+                          </p>
+                          <p className="text-[10px] text-slate-500 dark:text-stone-400 font-medium line-clamp-1 mt-0.5">
+                            {t(item.description)}
+                          </p>
+                          <div className="mt-1">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200 text-[10px] font-black border border-emerald-300 dark:border-emerald-800">
+                              <span>+{item.spoons}</span>
+                              <span>{item.spoons === 1 ? t('Spoon Recharged') : t('Spoons Recharged')}</span>
+                            </span>
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => rechargeTodaySpoons('Quick 5m Sensory Pause', 1)}
+                    className="w-full p-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs sm:text-sm cursor-pointer transition shadow-xs flex items-center justify-center gap-2 active:scale-98"
+                  >
+                    <BatteryCharging className="w-4 h-4" />
+                    <span>{t('Quick 5-Minute Sensory Pause (+1 Spoon)')}</span>
+                  </button>
+                </div>
+              )}
 
               {/* Adaptive Spoon Sync Setting */}
               <div className="p-3.5 rounded-2xl bg-white/90 border-2 border-amber-200/80 shadow-2xs flex items-center justify-between gap-3">
@@ -446,15 +556,37 @@ export const SpoonBudgetModal: React.FC = () => {
                   <div className="space-y-2">
                     {current.activityLog.map((item, idx) => {
                       const matchedPreset = TASK_PRESETS.find((p) => p.label === item.label);
+                      const matchedRecharge = RECHARGE_PRESETS.find((p) => item.label.includes(p.label));
+                      const isRecharge = item.type === 'recharge' || item.label.includes('(Recharge)');
+
                       return (
-                        <div key={idx} className="flex items-center gap-3 p-2.5 sm:p-3 rounded-2xl bg-white border-2 border-amber-200/70 shadow-2xs">
-                          <div className="w-9 h-9 rounded-xl bg-[#FFF2D4] border border-[#FED676] flex items-center justify-center p-1 shrink-0">
+                        <div
+                          key={idx}
+                          className={`flex items-center gap-3 p-2.5 sm:p-3 rounded-2xl bg-white border-2 shadow-2xs ${
+                            isRecharge ? 'border-emerald-200/90' : 'border-amber-200/70'
+                          }`}
+                        >
+                          <div
+                            className={`w-9 h-9 rounded-xl border flex items-center justify-center p-1 shrink-0 ${
+                              isRecharge
+                                ? 'bg-emerald-50 border-emerald-300'
+                                : 'bg-[#FFF2D4] border-[#FED676]'
+                            }`}
+                          >
                             {matchedPreset ? (
                               <img
                                 src={matchedPreset.stickerSrc}
                                 alt={item.label}
                                 className="w-7 h-7 object-contain drop-shadow-2xs select-none pointer-events-none"
                               />
+                            ) : matchedRecharge ? (
+                              <img
+                                src={matchedRecharge.stickerSrc}
+                                alt={item.label}
+                                className="w-7 h-7 object-contain drop-shadow-2xs select-none pointer-events-none"
+                              />
+                            ) : isRecharge ? (
+                              <BatteryCharging className="w-4 h-4 text-emerald-700" aria-hidden="true" />
                             ) : item.emoji ? (
                               <RoutineStickerIcon emoji={item.emoji} title={item.label} className="w-7 h-7 object-contain" />
                             ) : (
@@ -469,6 +601,11 @@ export const SpoonBudgetModal: React.FC = () => {
                                   {t(item.routineTitle)}
                                 </span>
                               )}
+                              {isRecharge && (
+                                <span className="text-[10px] font-black px-1.5 py-0.2 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0">
+                                  {t('Restored')}
+                                </span>
+                              )}
                             </div>
                             {item.timestamp && (
                               <span className="text-[10px] text-stone-400 font-semibold block">
@@ -476,8 +613,19 @@ export const SpoonBudgetModal: React.FC = () => {
                               </span>
                             )}
                           </div>
-                          <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300" aria-label={`Cost: ${item.cost} spoons`}>
-                            {item.cost === 0 ? t('0 spoons (rest)') : `${item.cost} ${item.cost === 1 ? t('spoon') : t('spoons')}`}
+                          <span
+                            className={`text-xs font-black px-2.5 py-0.5 rounded-full border ${
+                              isRecharge
+                                ? 'bg-emerald-100 text-emerald-950 border-emerald-300'
+                                : 'bg-amber-100 text-amber-950 border border-amber-300'
+                            }`}
+                            aria-label={`Cost: ${item.cost} spoons`}
+                          >
+                            {isRecharge
+                              ? `+${item.cost} ${item.cost === 1 ? t('spoon') : t('spoons')}`
+                              : item.cost === 0
+                              ? t('0 spoons (rest)')
+                              : `${item.cost} ${item.cost === 1 ? t('spoon') : t('spoons')}`}
                           </span>
                           <button
                             type="button"

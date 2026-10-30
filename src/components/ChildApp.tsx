@@ -390,14 +390,14 @@ const ChildAppContent: React.FC = () => {
                   ? 'bg-amber-100 dark:bg-amber-950/95 border-amber-400 dark:border-amber-700 text-amber-950 dark:text-amber-100'
                   : lastSpoonToast.type === 'conserved'
                   ? 'bg-teal-100 dark:bg-teal-950/95 border-teal-400 dark:border-teal-700 text-teal-950 dark:text-teal-100'
-                  : lastSpoonToast.type === 'refunded'
-                  ? 'bg-emerald-100 dark:bg-emerald-950/95 border-emerald-400 dark:border-emerald-700 text-emerald-950 dark:text-emerald-100'
+                  : lastSpoonToast.type === 'refunded' || lastSpoonToast.type === 'recharged'
+                  ? 'bg-emerald-100 dark:bg-emerald-950/95 border-emerald-400 dark:border-emerald-700 text-emerald-950 dark:text-emerald-100 shadow-emerald-500/10 ring-2 ring-emerald-300 dark:ring-emerald-800'
                   : 'bg-stone-900/95 dark:bg-slate-850/95 border-amber-300/60 text-white'
               }`}
             >
               <div className="flex items-center gap-2">
                 <span className="text-base shrink-0">
-                  {lastSpoonToast.type === 'conserved' ? '💤' : '🥄'}
+                  {lastSpoonToast.type === 'recharged' ? '🔋' : lastSpoonToast.type === 'conserved' ? '💤' : '🥄'}
                 </span>
                 <span>{t(lastSpoonToast.message)}</span>
               </div>
