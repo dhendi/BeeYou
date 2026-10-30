@@ -11,7 +11,8 @@ import {
   BarChart3,
   HeartPulse,
   Plus,
-  Volume2
+  Volume2,
+  PenLine
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
@@ -44,10 +45,36 @@ export const FeelingsView: React.FC = () => {
   const cyclePhaseInfo = (isTeenOrAdult || enabledFeatures?.cycleTracker === true) && getCyclePhaseInfo ? getCyclePhaseInfo() : null;
 
   const [activeSubTab, setActiveSubTab] = useState<'check-in' | 'journal' | 'cycle' | 'recollection'>('check-in');
-  const [selectedEmotion, setSelectedEmotion] = useState<EmotionType | null>(currentMood);
+  const [selectedEmotion, setSelectedEmotion] = useState<EmotionType | 'other' | null>(currentMood);
+  const [customEmotionText, setCustomEmotionText] = useState<string>('');
   const [selectedReason, setSelectedReason] = useState<string | null>(null);
   const [selectedNeed, setSelectedNeed] = useState<string | null>(null);
   const [savedCheckIn, setSavedCheckIn] = useState<boolean>(false);
+
+  const coreFeelings: Array<{ id: EmotionType | 'other'; label: string; emoji: string; color: string; desc: string }> = [
+    { id: 'calm', label: 'Peaceful', emoji: '😌', color: '#0284c7', desc: 'Serene & relaxed' },
+    { id: 'happy', label: 'Content', emoji: '😊', color: '#16a34a', desc: 'Warm & positive' },
+    { id: 'excited', label: 'Energized', emoji: '⚡', color: '#ea580c', desc: 'Full of spark' },
+    { id: 'tired', label: 'Burnt Out', emoji: '🔋', color: '#64748b', desc: 'Low stamina' },
+    { id: 'worried', label: 'Anxious', emoji: '😟', color: '#d97706', desc: 'Nervous flutter' },
+    { id: 'sad', label: 'Sad', emoji: '🌧️', color: '#2563eb', desc: 'Heavy cloud' },
+    { id: 'frustrated', label: 'Frustrated', emoji: '😤', color: '#c026d3', desc: 'Stuck or angry' },
+    { id: 'overwhelmed', label: 'Overwhelmed', emoji: '🌊', color: '#7c3aed', desc: 'Sensory flood' },
+    { id: 'other', label: 'Other', emoji: '💭', color: '#9333ea', desc: 'Personal feeling' },
+  ];
+
+  const suggestedFeelings = [
+    'Reflective',
+    'Inspired',
+    'Grateful',
+    'Focused',
+    'Spacey',
+    'Sensitive',
+    'Melancholic',
+    'Lonely',
+    'Restless',
+    'Confused',
+  ];
 
   const reasons = [
     { text: 'A plan changed', emoji: '🔄' },
@@ -71,24 +98,35 @@ export const FeelingsView: React.FC = () => {
     { text: 'I want to go home', emoji: '🏠' },
   ];
 
-  const handleSelectEmotion = (emo: EmotionType, label: string) => {
+  const handleSelectEmotion = (emo: EmotionType | 'other', label: string) => {
     setSelectedEmotion(emo);
     setSavedCheckIn(false);
     playChime('tap');
-    announce(`I feel ${label}.`);
+    if (emo === 'other') {
+      announce(`I feel something else.`);
+    } else {
+      announce(`I feel ${label}.`);
+    }
   };
 
   const getCheckInSummary = () => {
     if (!selectedEmotion) return '';
-    const emotionObj = EMOTIONS.find((e) => e.id === selectedEmotion);
-    return `I feel ${emotionObj?.label}. ${
+    const emotionLabel = selectedEmotion === 'other'
+      ? (customEmotionText.trim() || t('Other feeling'))
+      : (coreFeelings.find((e) => e.id === selectedEmotion)?.label || selectedEmotion);
+    return `I feel ${emotionLabel}. ${
       selectedReason ? `Because ${selectedReason.toLowerCase()}. ` : ''
     }${selectedNeed ? `Right now, ${selectedNeed.toLowerCase()}.` : ''}`;
   };
 
   const handleCompleteCheckIn = () => {
     if (!selectedEmotion) return;
-    recordEmotion(selectedEmotion, selectedReason || undefined, selectedNeed || undefined);
+    const baseEmotion: EmotionType = selectedEmotion === 'other' ? 'calm' : selectedEmotion;
+    const customReason = selectedEmotion === 'other' && customEmotionText.trim()
+      ? `Feeling: ${customEmotionText.trim()}${selectedReason ? ` • ${selectedReason}` : ''}`
+      : selectedReason || undefined;
+
+    recordEmotion(baseEmotion, customReason, selectedNeed || undefined);
     setSavedCheckIn(true);
     playChime('star');
 
@@ -333,35 +371,103 @@ export const FeelingsView: React.FC = () => {
             </div>
           </div>
 
-          {/* ── 11 EMOTION CARDS (TACTILE CLAY TILES) ── */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-            {EMOTIONS.map((emo) => {
+          {/* ── 8 CORE FEELINGS + OTHER (TACTILE CLAY TILES) ── */}
+          <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-3 gap-2.5 sm:gap-3.5">
+            {coreFeelings.map((emo) => {
               const isSelected = selectedEmotion === emo.id;
               return (
                 <button
                   key={emo.id}
                   onClick={() => handleSelectEmotion(emo.id, emo.label)}
-                  className={`p-3.5 sm:p-4 rounded-3xl border-2 flex flex-col items-center justify-center transition-all active:scale-95 cursor-pointer ${
+                  className={`p-3 sm:p-4 rounded-3xl border-2 flex flex-col items-center justify-center transition-all active:scale-95 cursor-pointer relative ${
                     isSelected
                       ? 'border-[#E2A44E] bg-[#FFF8EE] shadow-[0_6px_16px_rgba(245,184,101,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.9)] scale-[1.02]'
                       : 'border-[#E0D8CB] bg-[#FCF9F2] hover:bg-white shadow-[0_4px_10px_rgba(0,0,0,0.04),inset_0_1.5px_0.5px_rgba(255,255,255,0.9)]'
                   }`}
                 >
-                  <ThemedEmotionFace
-                    emotionId={emo.id}
-                    theme={activeTheme}
-                    className="w-14 h-14 sm:w-16 sm:h-16 mb-2 transition-transform hover:scale-105"
-                  />
+                  {emo.id !== 'other' ? (
+                    <ThemedEmotionFace
+                      emotionId={emo.id}
+                      theme={activeTheme}
+                      className="w-12 h-12 sm:w-16 sm:h-16 mb-1.5 transition-transform hover:scale-105"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 sm:w-16 sm:h-16 mb-1.5 flex items-center justify-center text-3xl sm:text-4xl filter drop-shadow-xs">
+                      💭
+                    </div>
+                  )}
                   <span
                     className="font-black text-xs sm:text-sm tracking-tight text-center leading-tight"
                     style={{ color: emo.color }}
                   >
                     {t(emo.label)}
                   </span>
+                  <span className="text-[10px] sm:text-[11px] text-[#7A6C60] font-bold mt-0.5 hidden sm:inline text-center">
+                    {t(emo.desc)}
+                  </span>
                 </button>
               );
             })}
           </div>
+
+          {/* ── CUSTOM "OTHER" FEELING INPUT ── */}
+          {selectedEmotion === 'other' && (
+            <div className="bg-[#FAF5FF] p-4 sm:p-5 rounded-3xl border-2 border-purple-200 shadow-[0_4px_16px_rgba(147,51,234,0.08)] space-y-3 animate-in fade-in slide-in-from-top-1 duration-200">
+              <div className="flex items-center justify-between">
+                <label htmlFor="custom-feeling-input" className="text-xs font-black text-purple-950 flex items-center gap-1.5">
+                  <PenLine className="w-4 h-4 text-purple-600" />
+                  <span>{t("What emotion are you feeling today?")}</span>
+                </label>
+                <span className="text-[11px] text-purple-600 font-bold">{t("Type or pick a suggestion")}</span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <input
+                  id="custom-feeling-input"
+                  type="text"
+                  value={customEmotionText}
+                  onChange={(e) => setCustomEmotionText(e.target.value)}
+                  placeholder={t("e.g. Reflective, Inspired, Grateful, Spacey, Lonely...")}
+                  maxLength={32}
+                  className="flex-1 px-3.5 py-2.5 text-xs sm:text-sm font-bold bg-white border border-purple-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-purple-500 text-slate-800 placeholder:text-slate-400 placeholder:font-normal shadow-xs"
+                />
+                {customEmotionText && (
+                  <button
+                    type="button"
+                    onClick={() => setCustomEmotionText('')}
+                    className="px-3 py-2 text-xs font-bold text-purple-600 hover:text-purple-800 hover:bg-purple-100 rounded-xl transition-colors cursor-pointer"
+                  >
+                    {t("Clear")}
+                  </button>
+                )}
+              </div>
+
+              {/* Quick suggestions */}
+              <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                <span className="text-[10px] font-bold text-purple-700 uppercase tracking-wider mr-1">
+                  {t("Suggestions:")}
+                </span>
+                {suggestedFeelings.map((sug) => (
+                  <button
+                    type="button"
+                    key={sug}
+                    onClick={() => {
+                      setCustomEmotionText(sug);
+                      playChime('tap');
+                      announce(sug);
+                    }}
+                    className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                      customEmotionText.toLowerCase() === sug.toLowerCase()
+                        ? 'bg-purple-600 text-white shadow-xs scale-105'
+                        : 'bg-white border border-purple-200 text-purple-800 hover:bg-purple-100 hover:border-purple-300'
+                    }`}
+                  >
+                    {t(sug)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* ── 2. WHAT HAPPENED? (Tactile Silicone Follow-up) ── */}
           {selectedEmotion && (

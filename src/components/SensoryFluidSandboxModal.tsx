@@ -122,7 +122,7 @@ export const SensoryFluidSandboxModal: React.FC = () => {
   const animFrameRef = useRef<number | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const lastSoundTimeRef = useRef<number>(0);
-  const pointerDownRef = useRef<boolean>(false);
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
 
   // Sand / 2D particles state
   const sandParticlesRef = useRef<Array<{
@@ -322,6 +322,23 @@ export const SensoryFluidSandboxModal: React.FC = () => {
           ctx.fillStyle = '#0f172a';
           ctx.fillRect(0, 0, width, height);
 
+          // Continuous multi-finger pouring while pointers are held
+          if (activePointersRef.current.size > 0) {
+            activePointersRef.current.forEach(({ x, y }) => {
+              for (let k = 0; k < 3; k++) {
+                sandParticlesRef.current.push({
+                  x: x + (Math.random() - 0.5) * 20,
+                  y: y + (Math.random() - 0.5) * 20,
+                  vx: (Math.random() - 0.5) * 2.5,
+                  vy: 1.5 + Math.random() * 3,
+                  color: colors[Math.floor(Math.random() * colors.length)],
+                  size: 3 + Math.random() * 2.5,
+                  settled: false,
+                });
+              }
+            });
+          }
+
           const particles = sandParticlesRef.current;
           for (let i = 0; i < particles.length; i++) {
             const p = particles[i];
@@ -372,6 +389,23 @@ export const SensoryFluidSandboxModal: React.FC = () => {
         const loop = () => {
           ctx.fillStyle = '#090d16';
           ctx.fillRect(0, 0, width, height);
+
+          // Continuous multi-touch attraction
+          if (activePointersRef.current.size > 0) {
+            activePointersRef.current.forEach(({ x, y }) => {
+              for (let i = 0; i < lavaBlobsRef.current.length; i++) {
+                const b = lavaBlobsRef.current[i];
+                const dx = x - b.x;
+                const dy = y - b.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < 260) {
+                  const force = (260 - dist) * 0.015;
+                  b.vx += (dx / dist) * force;
+                  b.vy += (dy / dist) * force;
+                }
+              }
+            });
+          }
 
           const blobs = lavaBlobsRef.current;
           for (let i = 0; i < blobs.length; i++) {
@@ -432,6 +466,24 @@ export const SensoryFluidSandboxModal: React.FC = () => {
         const loop = () => {
           ctx.fillStyle = '#05070e';
           ctx.fillRect(0, 0, width, height);
+
+          // Continuous multi-touch vortex
+          if (activePointersRef.current.size > 0) {
+            activePointersRef.current.forEach(({ x, y }) => {
+              const particles = cosmicParticlesRef.current;
+              for (let i = 0; i < particles.length; i++) {
+                const p = particles[i];
+                const dx = x - p.x;
+                const dy = y - p.y;
+                const dist = Math.max(25, Math.sqrt(dx * dx + dy * dy));
+                if (dist < 320) {
+                  const force = 25 / dist;
+                  p.vx += (dx / dist) * force * 0.25 - (dy / dist) * force * 0.45;
+                  p.vy += (dy / dist) * force * 0.25 + (dx / dist) * force * 0.45;
+                }
+              }
+            });
+          }
 
           const particles = cosmicParticlesRef.current;
           const pLen = particles.length;
@@ -517,31 +569,9 @@ export const SensoryFluidSandboxModal: React.FC = () => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // 2D Interaction handlers for Sand, Lava, and Cosmic modes
-  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    pointerDownRef.current = true;
-    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
-    handlePointerMove(e);
-  };
-
-  const handlePointerUp = (e?: React.PointerEvent<HTMLCanvasElement>) => {
-    pointerDownRef.current = false;
-    if (e) {
-      (e.target as HTMLElement).releasePointerCapture?.(e.pointerId);
-    }
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (activeMode === 'fluid') return; // Handled directly by WebGL engine
-    if (!pointerDownRef.current && e.type !== 'pointerdown') return;
-
-    const canvas = canvas2dRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-
-    playHarmonicChime(x / rect.width, y / rect.height);
+  // 2D Multi-Touch Action Handler for Sand, Lava, and Cosmic modes
+  const handlePointerAction = useCallback((x: number, y: number, width: number, height: number) => {
+    playHarmonicChime(x / width, y / height);
 
     const palette = PALETTES[activePaletteId];
     const colors = palette.displayHex;
@@ -550,10 +580,10 @@ export const SensoryFluidSandboxModal: React.FC = () => {
       // Pour kinetic sand particles from touch location
       for (let i = 0; i < 12; i++) {
         sandParticlesRef.current.push({
-          x: x + (Math.random() - 0.5) * 28,
-          y: y + (Math.random() - 0.5) * 28,
+          x: x + (Math.random() - 0.5) * 26,
+          y: y + (Math.random() - 0.5) * 26,
           vx: (Math.random() - 0.5) * 3,
-          vy: 1 + Math.random() * 3,
+          vy: 1.2 + Math.random() * 3.5,
           color: colors[Math.floor(Math.random() * colors.length)],
           size: 3 + Math.random() * 2.5,
           settled: false,
@@ -567,8 +597,8 @@ export const SensoryFluidSandboxModal: React.FC = () => {
         const dx = x - b.x;
         const dy = y - b.y;
         const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < 220) {
-          const force = (220 - dist) * 0.05;
+        if (dist < 240) {
+          const force = (240 - dist) * 0.055;
           b.vx += (dx / dist) * force;
           b.vy += (dy / dist) * force;
         }
@@ -580,24 +610,57 @@ export const SensoryFluidSandboxModal: React.FC = () => {
         const p = particles[i];
         const dx = x - p.x;
         const dy = y - p.y;
-        const dist = Math.max(30, Math.sqrt(dx * dx + dy * dy));
-        if (dist < 280) {
-          const force = 45 / dist;
-          // Swirling orbit
+        const dist = Math.max(25, Math.sqrt(dx * dx + dy * dy));
+        if (dist < 300) {
+          const force = 48 / dist;
           p.vx += (dx / dist) * force * 0.3 - (dy / dist) * force * 0.6;
           p.vy += (dy / dist) * force * 0.3 + (dx / dist) * force * 0.6;
         }
       }
     }
+  }, [activeMode, activePaletteId, playHarmonicChime]);
+
+  // 2D Interaction handlers supporting multiple simultaneous touch points
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvas2dRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    activePointersRef.current.set(e.pointerId, { x, y });
+    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+    handlePointerAction(x, y, rect.width, rect.height);
+  };
+
+  const handlePointerUp = (e?: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e) {
+      activePointersRef.current.delete(e.pointerId);
+      (e.target as HTMLElement).releasePointerCapture?.(e.pointerId);
+    } else {
+      activePointersRef.current.clear();
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (activeMode === 'fluid') return; // Handled directly by WebGL engine
+    if (!activePointersRef.current.has(e.pointerId)) return;
+
+    const canvas = canvas2dRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    activePointersRef.current.set(e.pointerId, { x, y });
+    handlePointerAction(x, y, rect.width, rect.height);
   };
 
   const handleClearCanvas = () => {
     playChime('clear');
     if (activeMode === 'fluid' && fluidEngineRef.current) {
       fluidEngineRef.current.clear();
-    } else if (activeMode === 'sand') {
-      sandParticlesRef.current = [];
-    } else if (activeMode === 'lava' || activeMode === 'cosmic') {
+    } else {
       initMode(activeMode, activePaletteId);
     }
   };
@@ -929,6 +992,22 @@ export const SensoryFluidSandboxModal: React.FC = () => {
         {/* Floating Controls in Zen Mode */}
         {isZenMode && (
           <div className="absolute top-4 right-4 z-50 flex items-center gap-2 animate-in fade-in">
+            <button
+              type="button"
+              onClick={handleSplatBurst}
+              className="px-3 py-2 rounded-2xl bg-slate-900/80 hover:bg-slate-800 text-white border border-slate-700/80 backdrop-blur-md font-bold text-xs shadow-lg transition-all active:scale-95 cursor-pointer"
+              title={t('Burst')}
+            >
+              {t('Burst')}
+            </button>
+            <button
+              type="button"
+              onClick={handleClearCanvas}
+              className="p-2 rounded-2xl bg-slate-900/80 hover:bg-slate-800 text-white border border-slate-700/80 backdrop-blur-md shadow-lg transition-all active:scale-95 cursor-pointer"
+              title={t('Clear')}
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
             <button
               type="button"
               onClick={() => {
