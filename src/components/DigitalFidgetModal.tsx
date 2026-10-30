@@ -11,7 +11,6 @@ import {
   CircleDot,
   Keyboard,
   RotateCw,
-  Waves,
   Box
 } from 'lucide-react';
 import { t } from '../services/translator';
@@ -28,12 +27,11 @@ import {
   MechanicalClickerToy,
   PhysicsFidgetSpinnerToy,
   ToggleSwitchBoardToy,
-  SquishySlimeToy,
   CalmingStarlightToy,
   FidgetCubeWorryStoneToy
 } from './fidgets';
 
-export type FidgetCategory = 'pop' | 'bubblewrap' | 'switches' | 'spinner' | 'toggles' | 'slime' | 'starlight' | 'cube';
+export type FidgetCategory = 'pop' | 'bubblewrap' | 'switches' | 'spinner' | 'toggles' | 'starlight' | 'cube';
 
 export const DigitalFidgetModal: React.FC = () => {
   const { showFidgetModal, setShowFidgetModal, activeTheme } = useApp();
@@ -84,7 +82,6 @@ export const DigitalFidgetModal: React.FC = () => {
     { id: 'switches' as const, label: 'Macro Pad', icon: Keyboard, desc: 'Mechanical Key Switches' },
     { id: 'spinner' as const, label: 'Spinner', icon: RotateCw, desc: 'Physics RPM Gyro' },
     { id: 'toggles' as const, label: 'Switches', icon: ToggleLeft, desc: 'Relays & Sliders' },
-    { id: 'slime' as const, label: 'Slime', icon: Waves, desc: 'Squishy Stress Ball' },
     { id: 'starlight' as const, label: 'Starlight', icon: Star, desc: 'Calming Galaxy Flow' },
     { id: 'cube' as const, label: 'Worry Stone', icon: Box, desc: 'Tactile Fidget Cube' },
   ];
@@ -200,7 +197,6 @@ export const DigitalFidgetModal: React.FC = () => {
           {activeFidget === 'switches' && <MechanicalClickerToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
           {activeFidget === 'spinner' && <PhysicsFidgetSpinnerToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
           {activeFidget === 'toggles' && <ToggleSwitchBoardToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
-          {activeFidget === 'slime' && <SquishySlimeToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
           {activeFidget === 'starlight' && <CalmingStarlightToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
           {activeFidget === 'cube' && <FidgetCubeWorryStoneToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
         </div>
