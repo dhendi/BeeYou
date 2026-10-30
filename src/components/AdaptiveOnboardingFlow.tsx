@@ -43,8 +43,6 @@ import {
   ScheduleCalendarSticker,
   TrialCrownSticker,
   QuickPhrasesSticker,
-  SpoonSticker,
-  ShieldSosSticker,
   FidgetBubblesSticker,
   ConnectHeartSticker,
 } from './icons/JournalStickers';
@@ -117,7 +115,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
     });
   };
 
-  const totalSteps = 4;
+  const totalSteps = 3;
 
   const [selectedPersona, setSelectedPersonaState] = useState<UserPersona>(() => {
     try {
@@ -242,24 +240,6 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
       aac: prev.aac !== undefined ? prev.aac : true,
       firstThenSchedules: true,
     }));
-  };
-
-  const toggleFeature = (key: keyof EnabledFeatures) => {
-    playChime('tap');
-    setFeaturesState((prev) => {
-      const nextVal = !prev[key];
-      if (key === 'aacCommunication') {
-        return {
-          ...prev,
-          aacCommunication: nextVal,
-          aac: nextVal,
-        };
-      }
-      return {
-        ...prev,
-        [key]: nextVal,
-      };
-    });
   };
 
   const handleNext = () => {
@@ -396,8 +376,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
               <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
                 {t('Step')} {step} {t('of')} {totalSteps} <span className="opacity-40 mx-1">·</span> {step === 1 && t('Welcome to BeeYou')}
                 {step === 2 && t('Role & Profile')}
-                {step === 3 && t('Modular Toolkit Customization')}
-                {step === 4 && (isPremium ? t('Personalize & Complete') : t('BeeYou Plus & Free Trial'))}
+                {step === 3 && (isPremium ? t('Personalize & Complete') : t('BeeYou Plus & Free Trial'))}
               </span>
             </div>
 
@@ -425,7 +404,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
         </div>
 
         {/* Scrollable Step Body */}
-        <div className={`flex-1 overflow-y-auto ${step === 4 ? 'p-3 sm:p-5 flex flex-col justify-center min-h-0' : 'p-5 sm:p-8 space-y-6'}`}>
+        <div className={`flex-1 overflow-y-auto ${step === 3 ? 'p-3 sm:p-5 flex flex-col justify-center min-h-0' : 'p-5 sm:p-8 space-y-6'}`}>
           {/* ════════════════ STEP 1: WELCOME TO BEEYOU ════════════════ */}
           {step === 1 && (
             <div className="space-y-6 text-center py-2 sm:py-4 animate-in fade-in">
@@ -668,144 +647,8 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
             </div>
           )}
 
-          {/* ════════════════ STEP 3: MODULAR TOOLKIT CUSTOMIZATION ════════════════ */}
-          {step === 3 && (
-            <div className="space-y-5 animate-in fade-in">
-              <div>
-                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-                  {t('Modular Toolkit Customization')}
-                </h2>
-                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 font-medium">
-                  {t('Toggle on only what you need to prevent sensory clutter and cognitive overload.')}
-                </p>
-              </div>
-
-              <div className="space-y-3">
-                {/* 1. AAC Grid */}
-                <div className="p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 flex items-center justify-between">
-                  <div className="flex items-start gap-3.5 pr-2">
-                    <div className="w-10 h-10 rounded-xl bg-orange-100 dark:bg-orange-950/50 flex items-center justify-center shrink-0">
-                      <QuickPhrasesSticker className="w-7 h-7 sm:w-8 sm:h-8" />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-sm text-slate-900 dark:text-white">
-                        {t('AAC Communication Grid')}
-                      </h4>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        {t('High-contrast speech tiles categorized with the Fitzgerald Key.')}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => toggleFeature('aacCommunication')}
-                    className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer ${
-                      featuresState.aacCommunication !== false ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
-                    }`}
-                  >
-                    <span 
-                      className={`block w-4 h-4 rounded-full bg-white transition-transform transform absolute top-1 ${
-                        featuresState.aacCommunication !== false ? 'right-1' : 'left-1'
-                      }`}
-                    />
-                  </button>
-                </div>
-
-                {/* 2. Visual Schedules */}
-                <div className="p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 flex items-center justify-between">
-                  <div className="flex items-start gap-3.5 pr-2">
-                    <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-950/50 flex items-center justify-center shrink-0">
-                      <ScheduleCalendarSticker className="w-7 h-7 sm:w-8 sm:h-8" />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-sm text-slate-900 dark:text-white">
-                        {t('Visual Schedules & First-Then')}
-                      </h4>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        {t('Step-by-step visual routines and pie timer transitions.')}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => toggleFeature('firstThenSchedules')}
-                    className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer ${
-                      featuresState.firstThenSchedules !== false ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
-                    }`}
-                  >
-                    <span 
-                      className={`block w-4 h-4 rounded-full bg-white transition-transform transform absolute top-1 ${
-                        featuresState.firstThenSchedules !== false ? 'right-1' : 'left-1'
-                      }`}
-                    />
-                  </button>
-                </div>
-
-                {/* 3. Spoon Theory Energy Budget */}
-                <div className="p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 flex items-center justify-between">
-                  <div className="flex items-start gap-3.5 pr-2">
-                    <div className="w-10 h-10 rounded-xl bg-teal-100 dark:bg-teal-950/50 flex items-center justify-center shrink-0">
-                      <SpoonSticker className="w-7 h-7 sm:w-8 sm:h-8" />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-sm text-slate-900 dark:text-white">
-                        {t('Spoon Theory Energy Budget')}
-                      </h4>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        {t('1–5 scale daily energy pacing for executive task management.')}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => toggleFeature('spoonBudget')}
-                    className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer ${
-                      featuresState.spoonBudget !== false ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
-                    }`}
-                  >
-                    <span 
-                      className={`block w-4 h-4 rounded-full bg-white transition-transform transform absolute top-1 ${
-                        featuresState.spoonBudget !== false ? 'right-1' : 'left-1'
-                      }`}
-                    />
-                  </button>
-                </div>
-
-                {/* 4. Sensory Safe Mode & Emergency SOS */}
-                <div className="p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 flex items-center justify-between">
-                  <div className="flex items-start gap-3.5 pr-2">
-                    <div className="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-950/50 flex items-center justify-center shrink-0">
-                      <ShieldSosSticker className="w-7 h-7 sm:w-8 sm:h-8" />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-sm text-slate-900 dark:text-white">
-                        {t('Sensory Safe Mode & Overload Shield')}
-                      </h4>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        {t('High-contrast red emergency button with 4 survival tactile tiles.')}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => toggleFeature('emergencyAlertSOS')}
-                    className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer ${
-                      featuresState.emergencyAlertSOS === true ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
-                    }`}
-                  >
-                    <span 
-                      className={`block w-4 h-4 rounded-full bg-white transition-transform transform absolute top-1 ${
-                        featuresState.emergencyAlertSOS === true ? 'right-1' : 'left-1'
-                      }`}
-                    />
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ════════════════ STEP 4: SUBSCRIPTION OR PROFILE COMPLETE ════════════════ */}
-          {step === 4 && isPremium && (
+          {/* ════════════════ STEP 3: SUBSCRIPTION OR PROFILE COMPLETE ════════════════ */}
+          {step === 3 && isPremium && (
             <div className="space-y-4 sm:space-y-5 animate-in fade-in max-w-xl mx-auto w-full my-auto">
               <div className="text-center space-y-1.5">
                 <div className="flex items-center justify-center gap-2">
@@ -882,8 +725,8 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
             </div>
           )}
 
-          {/* ════════════════ STEP 4: SUBSCRIPTION & 15-DAY FREE TRIAL (BASIC USERS) ════════════════ */}
-          {step === 4 && !isPremium && (
+          {/* ════════════════ STEP 3: SUBSCRIPTION & 15-DAY FREE TRIAL (BASIC USERS) ════════════════ */}
+          {step === 3 && !isPremium && (
             <div className="space-y-3 sm:space-y-3.5 animate-in fade-in max-w-xl mx-auto w-full my-auto">
               <div className="text-center space-y-1">
                 <div className="flex items-center justify-center gap-2">
