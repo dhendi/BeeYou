@@ -10,7 +10,7 @@ import {
   Waves,
   Sun,
   Palette,
-  Sparkles as SparklesIcon,
+  Orbit,
   HelpCircle,
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
@@ -87,6 +87,16 @@ const PALETTES: Record<PaletteId, PaletteOption> = {
 // Gentle pentatonic chime frequencies (C major pentatonic: C, D, E, G, A)
 const PENTATONIC_FREQS = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
 
+function hexToRgb(hex: string): { r: number; g: number; b: number } {
+  const clean = hex.replace('#', '');
+  const num = parseInt(clean, 16);
+  return {
+    r: (num >> 16) & 255,
+    g: (num >> 8) & 255,
+    b: num & 255,
+  };
+}
+
 export const SensoryFluidSandboxModal: React.FC = () => {
   const {
     showFluidSandboxModal,
@@ -105,7 +115,9 @@ export const SensoryFluidSandboxModal: React.FC = () => {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [showHelpDrawer, setShowHelpDrawer] = useState<boolean>(false);
 
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  // Separate canvas refs: WebGL cannot share the same DOM canvas with 2D context
+  const fluidCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const canvas2dRef = useRef<HTMLCanvasElement | null>(null);
   const fluidEngineRef = useRef<FluidEngineInstance | null>(null);
   const animFrameRef = useRef<number | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -242,18 +254,18 @@ export const SensoryFluidSandboxModal: React.FC = () => {
   // Initialize selected simulation mode
   const initMode = useCallback((mode: SandboxMode, paletteId: PaletteId) => {
     cleanupSimulations();
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const rect = canvas.getBoundingClientRect();
-    const width = rect.width || window.innerWidth;
-    const height = rect.height || window.innerHeight;
-    canvas.width = width;
-    canvas.height = height;
-
     const palette = PALETTES[paletteId];
 
     if (mode === 'fluid') {
+      const canvas = fluidCanvasRef.current;
+      if (!canvas) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const width = rect.width || window.innerWidth;
+      const height = rect.height || window.innerHeight;
+      canvas.width = width;
+      canvas.height = height;
+
       try {
         const engine = createFluidSimulation(canvas, {
           palette: palette.colors,
@@ -268,191 +280,200 @@ export const SensoryFluidSandboxModal: React.FC = () => {
         // Initial gentle ripples
         engine.splatRandom(3);
       } catch (err) {
-        console.warn('WebGL Fluid simulation failed, falling back to 2D water:', err);
+        console.warn('WebGL Fluid simulation failed, falling back to 2D sand:', err);
         setActiveMode('sand');
       }
-    } else if (mode === 'sand') {
-      // Initialize kinetic sand particles
+    } else {
+      // 2D modes: sand, lava, cosmic (all run on the dedicated 2D canvas)
+      const canvas = canvas2dRef.current;
+      if (!canvas) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const width = rect.width || window.innerWidth;
+      const height = rect.height || window.innerHeight;
+      canvas.width = width;
+      canvas.height = height;
+
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
-      sandParticlesRef.current = [];
 
-      const colors = palette.displayHex;
-      // Pre-seed bottom dune layer
-      for (let x = 0; x < width; x += 6) {
-        const duneHeight = 60 + Math.sin(x * 0.015) * 25 + Math.cos(x * 0.04) * 15;
-        for (let y = height - duneHeight; y < height; y += 7) {
-          sandParticlesRef.current.push({
-            x: x + (Math.random() - 0.5) * 4,
-            y: y + (Math.random() - 0.5) * 4,
-            vx: 0,
-            vy: 0,
-            color: colors[Math.floor(Math.random() * colors.length)],
-            size: 3.5 + Math.random() * 2,
-            settled: true,
+      if (mode === 'sand') {
+        // Initialize kinetic sand particles
+        sandParticlesRef.current = [];
+        const colors = palette.displayHex;
+
+        // Pre-seed bottom dune layer
+        for (let x = 0; x < width; x += 6) {
+          const duneHeight = 60 + Math.sin(x * 0.015) * 25 + Math.cos(x * 0.04) * 15;
+          for (let y = height - duneHeight; y < height; y += 7) {
+            sandParticlesRef.current.push({
+              x: x + (Math.random() - 0.5) * 4,
+              y: y + (Math.random() - 0.5) * 4,
+              vx: 0,
+              vy: 0,
+              color: colors[Math.floor(Math.random() * colors.length)],
+              size: 3.5 + Math.random() * 2,
+              settled: true,
+            });
+          }
+        }
+
+        const loop = () => {
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(0, 0, width, height);
+
+          const particles = sandParticlesRef.current;
+          for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
+            if (!p.settled) {
+              p.vy += 0.35; // gentle gravity
+              p.x += p.vx;
+              p.y += p.vy;
+              p.vx *= 0.95;
+
+              if (p.y >= height - p.size) {
+                p.y = height - p.size;
+                p.settled = true;
+              }
+            }
+
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Limit sand particles count for 60fps performance
+          if (particles.length > 2500) {
+            particles.splice(0, particles.length - 2500);
+          }
+
+          animFrameRef.current = requestAnimationFrame(loop);
+        };
+        animFrameRef.current = requestAnimationFrame(loop);
+      } else if (mode === 'lava') {
+        // Initialize lava lamp blobs
+        lavaBlobsRef.current = [];
+        const colors = palette.displayHex;
+        const count = 12;
+        for (let i = 0; i < count; i++) {
+          lavaBlobsRef.current.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            vx: (Math.random() - 0.5) * 0.8,
+            vy: (Math.random() - 0.5) * 0.9,
+            radius: 45 + Math.random() * 50,
+            color: colors[i % colors.length],
+            targetY: Math.random() * height,
+            phase: Math.random() * Math.PI * 2,
           });
         }
-      }
 
-      const loop = () => {
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(0, 0, width, height);
+        const loop = () => {
+          ctx.fillStyle = '#090d16';
+          ctx.fillRect(0, 0, width, height);
 
-        const particles = sandParticlesRef.current;
-        for (let i = 0; i < particles.length; i++) {
-          const p = particles[i];
-          if (!p.settled) {
-            p.vy += 0.35; // gentle gravity
+          const blobs = lavaBlobsRef.current;
+          for (let i = 0; i < blobs.length; i++) {
+            const b = blobs[i];
+            b.phase += 0.015;
+
+            // Gentle lava float
+            b.vy += (b.targetY - b.y) * 0.0004;
+            b.vy *= 0.96;
+            b.vx *= 0.97;
+            b.x += b.vx + Math.sin(b.phase) * 0.4;
+            b.y += b.vy;
+
+            if (b.y < -b.radius) {
+              b.y = height + b.radius;
+              b.targetY = height * 0.3;
+            }
+            if (b.y > height + b.radius) {
+              b.y = -b.radius;
+              b.targetY = height * 0.7;
+            }
+            if (b.x < 0 || b.x > width) b.vx *= -1;
+
+            // Render soft glowing metaball
+            const rgb = hexToRgb(b.color);
+            const grad = ctx.createRadialGradient(b.x, b.y, b.radius * 0.15, b.x, b.y, b.radius);
+            grad.addColorStop(0, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.95)`);
+            grad.addColorStop(0.5, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.6)`);
+            grad.addColorStop(0.85, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.2)`);
+            grad.addColorStop(1, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0)`);
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          animFrameRef.current = requestAnimationFrame(loop);
+        };
+        animFrameRef.current = requestAnimationFrame(loop);
+      } else if (mode === 'cosmic') {
+        // Initialize cosmic particles
+        cosmicParticlesRef.current = [];
+        const colors = palette.displayHex;
+        const count = 110;
+        for (let i = 0; i < count; i++) {
+          cosmicParticlesRef.current.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            vx: (Math.random() - 0.5) * 1.2,
+            vy: (Math.random() - 0.5) * 1.2,
+            radius: 2 + Math.random() * 3,
+            color: colors[i % colors.length],
+            trail: [],
+          });
+        }
+
+        const loop = () => {
+          ctx.fillStyle = '#05070e';
+          ctx.fillRect(0, 0, width, height);
+
+          const particles = cosmicParticlesRef.current;
+          const pLen = particles.length;
+
+          // Draw subtle constellation filaments between close particles
+          ctx.lineWidth = 0.8;
+          for (let i = 0; i < pLen; i++) {
+            for (let j = i + 1; j < pLen; j++) {
+              const dx = particles[i].x - particles[j].x;
+              const dy = particles[i].y - particles[j].y;
+              const dist = Math.sqrt(dx * dx + dy * dy);
+              if (dist < 80) {
+                const alpha = (1 - dist / 80) * 0.28;
+                ctx.strokeStyle = `rgba(168, 85, 247, ${alpha})`;
+                ctx.beginPath();
+                ctx.moveTo(particles[i].x, particles[i].y);
+                ctx.lineTo(particles[j].x, particles[j].y);
+                ctx.stroke();
+              }
+            }
+          }
+
+          // Draw particles and update trails
+          for (let i = 0; i < pLen; i++) {
+            const p = particles[i];
             p.x += p.vx;
             p.y += p.vy;
-            p.vx *= 0.95;
 
-            if (p.y >= height - p.size) {
-              p.y = height - p.size;
-              p.settled = true;
-            }
+            if (p.x < 0 || p.x > width) p.vx *= -1;
+            if (p.y < 0 || p.y > height) p.vy *= -1;
+
+            // Render particle
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+            ctx.fill();
           }
 
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Limit sand particles count for 60fps performance
-        if (particles.length > 2500) {
-          particles.splice(0, particles.length - 2500);
-        }
-
+          animFrameRef.current = requestAnimationFrame(loop);
+        };
         animFrameRef.current = requestAnimationFrame(loop);
-      };
-      animFrameRef.current = requestAnimationFrame(loop);
-    } else if (mode === 'lava') {
-      // Initialize lava lamp blobs
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      lavaBlobsRef.current = [];
-
-      const colors = palette.displayHex;
-      const count = 12;
-      for (let i = 0; i < count; i++) {
-        lavaBlobsRef.current.push({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          vx: (Math.random() - 0.5) * 0.8,
-          vy: (Math.random() - 0.5) * 0.9,
-          radius: 45 + Math.random() * 50,
-          color: colors[i % colors.length],
-          targetY: Math.random() * height,
-          phase: Math.random() * Math.PI * 2,
-        });
       }
-
-      const loop = () => {
-        ctx.fillStyle = '#090d16';
-        ctx.fillRect(0, 0, width, height);
-
-        const blobs = lavaBlobsRef.current;
-        for (let i = 0; i < blobs.length; i++) {
-          const b = blobs[i];
-          b.phase += 0.015;
-
-          // Gentle lava float
-          b.vy += (b.targetY - b.y) * 0.0004;
-          b.vy *= 0.96;
-          b.vx *= 0.97;
-          b.x += b.vx + Math.sin(b.phase) * 0.4;
-          b.y += b.vy;
-
-          if (b.y < -b.radius) {
-            b.y = height + b.radius;
-            b.targetY = height * 0.3;
-          }
-          if (b.y > height + b.radius) {
-            b.y = -b.radius;
-            b.targetY = height * 0.7;
-          }
-          if (b.x < 0 || b.x > width) b.vx *= -1;
-
-          // Render soft glowing metaball
-          const grad = ctx.createRadialGradient(b.x, b.y, b.radius * 0.2, b.x, b.y, b.radius);
-          grad.addColorStop(0, b.color);
-          grad.addColorStop(0.7, `${b.color}aa`);
-          grad.addColorStop(1, `${b.color}00`);
-
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        animFrameRef.current = requestAnimationFrame(loop);
-      };
-      animFrameRef.current = requestAnimationFrame(loop);
-    } else if (mode === 'cosmic') {
-      // Initialize cosmic particles
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      cosmicParticlesRef.current = [];
-
-      const colors = palette.displayHex;
-      const count = 110;
-      for (let i = 0; i < count; i++) {
-        cosmicParticlesRef.current.push({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          vx: (Math.random() - 0.5) * 1.2,
-          vy: (Math.random() - 0.5) * 1.2,
-          radius: 2 + Math.random() * 3,
-          color: colors[i % colors.length],
-          trail: [],
-        });
-      }
-
-      const loop = () => {
-        ctx.fillStyle = '#05070e';
-        ctx.fillRect(0, 0, width, height);
-
-        const particles = cosmicParticlesRef.current;
-        const pLen = particles.length;
-
-        // Draw subtle constellation filaments between close particles
-        ctx.lineWidth = 0.8;
-        for (let i = 0; i < pLen; i++) {
-          for (let j = i + 1; j < pLen; j++) {
-            const dx = particles[i].x - particles[j].x;
-            const dy = particles[i].y - particles[j].y;
-            const dist = Math.sqrt(dx * dx + dy * dy);
-            if (dist < 75) {
-              const alpha = (1 - dist / 75) * 0.25;
-              ctx.strokeStyle = `rgba(168, 85, 247, ${alpha})`;
-              ctx.beginPath();
-              ctx.moveTo(particles[i].x, particles[i].y);
-              ctx.lineTo(particles[j].x, particles[j].y);
-              ctx.stroke();
-            }
-          }
-        }
-
-        // Draw particles and update trails
-        for (let i = 0; i < pLen; i++) {
-          const p = particles[i];
-          p.x += p.vx;
-          p.y += p.vy;
-
-          if (p.x < 0 || p.x > width) p.vx *= -1;
-          if (p.y < 0 || p.y > height) p.vy *= -1;
-
-          // Render particle
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        animFrameRef.current = requestAnimationFrame(loop);
-      };
-      animFrameRef.current = requestAnimationFrame(loop);
     }
   }, [cleanupSimulations, playHarmonicChime]);
 
@@ -478,13 +499,18 @@ export const SensoryFluidSandboxModal: React.FC = () => {
     const handleResize = () => {
       if (fluidEngineRef.current) {
         fluidEngineRef.current.resize();
-      } else {
-        const canvas = canvasRef.current;
-        if (canvas) {
-          const rect = canvas.getBoundingClientRect();
-          canvas.width = rect.width;
-          canvas.height = rect.height;
-        }
+      }
+      const canvas2d = canvas2dRef.current;
+      if (canvas2d) {
+        const rect = canvas2d.getBoundingClientRect();
+        canvas2d.width = rect.width;
+        canvas2d.height = rect.height;
+      }
+      const fluidCanvas = fluidCanvasRef.current;
+      if (fluidCanvas) {
+        const rect = fluidCanvas.getBoundingClientRect();
+        fluidCanvas.width = rect.width;
+        fluidCanvas.height = rect.height;
       }
     };
     window.addEventListener('resize', handleResize);
@@ -494,18 +520,22 @@ export const SensoryFluidSandboxModal: React.FC = () => {
   // 2D Interaction handlers for Sand, Lava, and Cosmic modes
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     pointerDownRef.current = true;
+    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
     handlePointerMove(e);
   };
 
-  const handlePointerUp = () => {
+  const handlePointerUp = (e?: React.PointerEvent<HTMLCanvasElement>) => {
     pointerDownRef.current = false;
+    if (e) {
+      (e.target as HTMLElement).releasePointerCapture?.(e.pointerId);
+    }
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (activeMode === 'fluid') return; // Handled directly by WebGL engine
     if (!pointerDownRef.current && e.type !== 'pointerdown') return;
 
-    const canvas = canvasRef.current;
+    const canvas = canvas2dRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
     const x = e.clientX - rect.left;
@@ -517,13 +547,13 @@ export const SensoryFluidSandboxModal: React.FC = () => {
     const colors = palette.displayHex;
 
     if (activeMode === 'sand') {
-      // Pour kinetic sand particles
-      for (let i = 0; i < 9; i++) {
+      // Pour kinetic sand particles from touch location
+      for (let i = 0; i < 12; i++) {
         sandParticlesRef.current.push({
-          x: x + (Math.random() - 0.5) * 26,
-          y: y + (Math.random() - 0.5) * 26,
+          x: x + (Math.random() - 0.5) * 28,
+          y: y + (Math.random() - 0.5) * 28,
           vx: (Math.random() - 0.5) * 3,
-          vy: Math.random() * 2,
+          vy: 1 + Math.random() * 3,
           color: colors[Math.floor(Math.random() * colors.length)],
           size: 3 + Math.random() * 2.5,
           settled: false,
@@ -537,8 +567,8 @@ export const SensoryFluidSandboxModal: React.FC = () => {
         const dx = x - b.x;
         const dy = y - b.y;
         const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < 180) {
-          const force = (180 - dist) * 0.04;
+        if (dist < 220) {
+          const force = (220 - dist) * 0.05;
           b.vx += (dx / dist) * force;
           b.vy += (dy / dist) * force;
         }
@@ -551,8 +581,8 @@ export const SensoryFluidSandboxModal: React.FC = () => {
         const dx = x - p.x;
         const dy = y - p.y;
         const dist = Math.max(30, Math.sqrt(dx * dx + dy * dy));
-        if (dist < 260) {
-          const force = 40 / dist;
+        if (dist < 280) {
+          const force = 45 / dist;
           // Swirling orbit
           p.vx += (dx / dist) * force * 0.3 - (dy / dist) * force * 0.6;
           p.vy += (dy / dist) * force * 0.3 + (dx / dist) * force * 0.6;
@@ -576,8 +606,46 @@ export const SensoryFluidSandboxModal: React.FC = () => {
     playChime('star');
     if (activeMode === 'fluid' && fluidEngineRef.current) {
       fluidEngineRef.current.splatRandom(5);
-    } else {
-      initMode(activeMode, activePaletteId);
+    } else if (activeMode === 'sand') {
+      // Shower of sand particles from top
+      const canvas = canvas2dRef.current;
+      if (!canvas) return;
+      const palette = PALETTES[activePaletteId];
+      const colors = palette.displayHex;
+      for (let i = 0; i < 180; i++) {
+        sandParticlesRef.current.push({
+          x: canvas.width * 0.15 + Math.random() * (canvas.width * 0.7),
+          y: Math.random() * 80,
+          vx: (Math.random() - 0.5) * 6,
+          vy: 2 + Math.random() * 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          size: 3 + Math.random() * 3,
+          settled: false,
+        });
+      }
+    } else if (activeMode === 'lava') {
+      // Give all lava blobs a burst of kinetic energy
+      const blobs = lavaBlobsRef.current;
+      for (let i = 0; i < blobs.length; i++) {
+        blobs[i].vx = (Math.random() - 0.5) * 8;
+        blobs[i].vy = (Math.random() - 0.5) * 8;
+        blobs[i].targetY = Math.random() * (canvas2dRef.current?.height || 500);
+      }
+    } else if (activeMode === 'cosmic') {
+      // Explode star particles from center
+      const canvas = canvas2dRef.current;
+      if (!canvas) return;
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const particles = cosmicParticlesRef.current;
+      for (let i = 0; i < particles.length; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2 + Math.random() * 6;
+        particles[i].x = cx + Math.cos(angle) * 10;
+        particles[i].y = cy + Math.sin(angle) * 10;
+        particles[i].vx = Math.cos(angle) * speed;
+        particles[i].vy = Math.sin(angle) * speed;
+      }
     }
   };
 
@@ -742,7 +810,7 @@ export const SensoryFluidSandboxModal: React.FC = () => {
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              <SparklesIcon className="w-3.5 h-3.5" />
+              <Orbit className="w-3.5 h-3.5" />
               <span>{t('Cosmic Dust')}</span>
             </button>
           </div>
@@ -838,13 +906,24 @@ export const SensoryFluidSandboxModal: React.FC = () => {
 
       {/* 4. MAIN INTERACTIVE CANVAS AREA */}
       <div className="relative flex-1 w-full h-full min-h-0 bg-slate-950 overflow-hidden cursor-crosshair">
+        {/* Dedicated WebGL Canvas for Fluid Simulation */}
         <canvas
-          ref={canvasRef}
+          ref={fluidCanvasRef}
+          className={`w-full h-full absolute inset-0 block touch-none transition-opacity duration-150 ${
+            activeMode === 'fluid' ? 'z-10 opacity-100 pointer-events-auto' : 'z-0 opacity-0 pointer-events-none'
+          }`}
+        />
+
+        {/* Dedicated 2D Canvas for Kinetic Sand, Lava Blobs, and Cosmic Dust */}
+        <canvas
+          ref={canvas2dRef}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          className="w-full h-full block touch-none"
+          className={`w-full h-full absolute inset-0 block touch-none transition-opacity duration-150 ${
+            activeMode !== 'fluid' ? 'z-10 opacity-100 pointer-events-auto' : 'z-0 opacity-0 pointer-events-none'
+          }`}
         />
 
         {/* Floating Controls in Zen Mode */}
@@ -871,11 +950,17 @@ export const SensoryFluidSandboxModal: React.FC = () => {
           </div>
         )}
 
-        {/* Subtle touch hint overlay on empty canvas */}
+        {/* Dynamic touch hint overlay */}
         {!isZenMode && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 pointer-events-none text-center">
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 pointer-events-none text-center z-20">
             <span className="px-3 py-1 rounded-full bg-slate-900/70 border border-slate-800 text-slate-400 text-[11px] font-semibold backdrop-blur-xs">
-              {t('Touch, swipe, or drag anywhere to create calming motion')}
+              {activeMode === 'sand'
+                ? t('Click or drag anywhere to pour calming kinetic sand')
+                : activeMode === 'lava'
+                ? t('Touch or drag to stir and attract soothing lava blobs')
+                : activeMode === 'cosmic'
+                ? t('Touch or drag to create cosmic gravitational whirlpools')
+                : t('Touch, swipe, or drag anywhere to create calming motion')}
             </span>
           </div>
         )}
