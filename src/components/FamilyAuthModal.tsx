@@ -2,7 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { 
   X, 
   RefreshCw,
-  AlertTriangle 
+  AlertTriangle,
+  Eye,
+  EyeOff,
+  Check
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { useApp } from '../context/AppContext';
@@ -72,6 +75,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
   // Login form state
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [loginDeviceRole, setLoginDeviceRole] = useState<'child' | 'caregiver'>('caregiver');
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
@@ -85,6 +89,9 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
   // Register form state
   const [regEmail, setRegEmail] = useState('');
   const [regPassword, setRegPassword] = useState('');
+  const [regConfirmPassword, setRegConfirmPassword] = useState('');
+  const [showRegPassword, setShowRegPassword] = useState(false);
+  const [showRegConfirmPassword, setShowRegConfirmPassword] = useState(false);
   const [regBackupEmail, setRegBackupEmail] = useState('');
   const [regCaregiverName, setRegCaregiverName] = useState('');
   const [regCaregiverRole, setRegCaregiverRole] = useState('Parent');
@@ -360,6 +367,16 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
     try {
       if (!regPassword || regPassword.length < 8) {
         setRegError('Please choose a password with at least 8 characters to secure your family space.');
+        return;
+      }
+
+      if (!regConfirmPassword) {
+        setRegError('Please re-enter your password in the Confirm Password field.');
+        return;
+      }
+
+      if (regPassword !== regConfirmPassword) {
+        setRegError('Passwords do not match. Please ensure both password fields are identical.');
         return;
       }
 
@@ -710,7 +727,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
 
           {/* TAB 2: SIGN IN WITH EXISTING EMAIL */}
           {activeTab === 'login' && (
-            <form onSubmit={handleLoginSubmit} className="space-y-4 animate-in fade-in">
+            <form onSubmit={handleLoginSubmit} name="family_login" method="post" action="#" autoComplete="on" className="space-y-4 animate-in fade-in">
               <div className="p-5 rounded-3xl bg-white dark:bg-slate-800 border-2 border-stone-200 dark:border-slate-700 shadow-xs space-y-4">
                 <div>
                   <h3 className="text-base font-black text-slate-900 dark:text-white">
@@ -722,12 +739,15 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 block mb-1">
+                  <label htmlFor="login-email" className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 block mb-1">
                     Family Email:
                   </label>
                   <div>
                     <input
+                      id="login-email"
+                      name="username"
                       type="email"
+                      autoComplete="username"
                       value={loginEmail}
                       onChange={(e) => setLoginEmail(e.target.value)}
                       placeholder="e.g. family@gmail.com"
@@ -739,7 +759,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
 
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
+                    <label htmlFor="login-password" className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
                       Password (or PIN):
                     </label>
                     <button
@@ -756,15 +776,26 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
                       Forgot Password?
                     </button>
                   </div>
-                  <div>
+                  <div className="relative">
                     <input
-                      type="password"
+                      id="login-password"
+                      name="password"
+                      type={showLoginPassword ? "text" : "password"}
+                      autoComplete="current-password"
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full px-4 py-3 rounded-2xl border-2 border-stone-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold text-sm focus:border-amber-500 outline-none"
+                      className="w-full px-4 py-3 pr-12 rounded-2xl border-2 border-stone-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold text-sm focus:border-amber-500 outline-none"
                       required
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowLoginPassword(!showLoginPassword)}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-1"
+                      aria-label={showLoginPassword ? "Hide password" : "Show password"}
+                    >
+                      {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
                   </div>
                 </div>
 
@@ -911,7 +942,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
 
           {/* TAB 3: REGISTER NEW FAMILY ACCOUNT */}
           {activeTab === 'register' && (
-            <form onSubmit={handleRegisterSubmit} className="space-y-4 animate-in fade-in">
+            <form onSubmit={handleRegisterSubmit} name="family_registration" method="post" action="#" autoComplete="on" className="space-y-4 animate-in fade-in">
               <div className="p-5 rounded-3xl bg-white dark:bg-slate-800 border-2 border-stone-200 dark:border-slate-700 shadow-xs space-y-4">
                 <div>
                   <h3 className="text-base font-black text-slate-900 dark:text-white">
@@ -973,11 +1004,14 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 block mb-1">
+                    <label htmlFor="reg-email" className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 block mb-1">
                       Family Email *
                     </label>
                     <input
+                      id="reg-email"
+                      name="email"
                       type="email"
+                      autoComplete="email"
                       value={regEmail}
                       onChange={(e) => setRegEmail(e.target.value)}
                       placeholder="e.g. family@gmail.com"
@@ -987,34 +1021,97 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 block mb-1">
-                      Account Password *
+                    <label htmlFor="reg-backup-email" className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 block mb-1">
+                      Backup Recovery Email (Optional)
                     </label>
                     <input
-                      type="password"
-                      value={regPassword}
-                      onChange={(e) => setRegPassword(e.target.value)}
-                      placeholder="Min. 8 characters"
+                      id="reg-backup-email"
+                      name="backup-email"
+                      type="email"
+                      autoComplete="email"
+                      value={regBackupEmail}
+                      onChange={(e) => setRegBackupEmail(e.target.value)}
+                      placeholder="e.g. secondary@gmail.com or spouse@gmail.com"
                       className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold text-xs"
-                      required
                     />
                   </div>
                 </div>
 
-                <div>
-                  <label className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 block mb-1">
-                    Backup Recovery Email (Optional)
-                  </label>
-                  <input
-                    type="email"
-                    value={regBackupEmail}
-                    onChange={(e) => setRegBackupEmail(e.target.value)}
-                    placeholder="e.g. secondary@gmail.com or spouse@gmail.com"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold text-xs"
-                  />
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-medium">
-                    Used to safely recover your family space if you ever forget your primary email address.
-                  </p>
+                {/* Password and Confirm Password */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="reg-password" className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 block mb-1">
+                      Account Password *
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="reg-password"
+                        name="new-password"
+                        type={showRegPassword ? "text" : "password"}
+                        autoComplete="new-password"
+                        value={regPassword}
+                        onChange={(e) => setRegPassword(e.target.value)}
+                        placeholder="Min. 8 characters"
+                        className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-stone-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold text-xs focus:border-amber-500 outline-none"
+                        required
+                        minLength={8}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowRegPassword(!showRegPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-0.5"
+                        aria-label={showRegPassword ? "Hide password" : "Show password"}
+                      >
+                        {showRegPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label htmlFor="reg-confirm-password" className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
+                        Confirm Password *
+                      </label>
+                      {regConfirmPassword && regPassword === regConfirmPassword && (
+                        <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5">
+                          <Check className="w-3 h-3" /> Match
+                        </span>
+                      )}
+                      {regConfirmPassword && regPassword !== regConfirmPassword && (
+                        <span className="text-[10px] font-black text-rose-500">
+                          Does Not Match
+                        </span>
+                      )}
+                    </div>
+                    <div className="relative">
+                      <input
+                        id="reg-confirm-password"
+                        name="confirm-new-password"
+                        type={showRegConfirmPassword ? "text" : "password"}
+                        autoComplete="new-password"
+                        value={regConfirmPassword}
+                        onChange={(e) => setRegConfirmPassword(e.target.value)}
+                        placeholder="Re-enter password"
+                        className={`w-full px-3.5 py-2.5 pr-10 rounded-xl border font-bold text-xs outline-none transition-colors ${
+                          regConfirmPassword
+                            ? regPassword === regConfirmPassword
+                              ? 'border-emerald-400 bg-emerald-50/30 dark:bg-emerald-950/20'
+                              : 'border-rose-400 bg-rose-50/30 dark:bg-rose-950/20'
+                            : 'border-stone-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 focus:border-amber-500'
+                        }`}
+                        required
+                        minLength={8}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowRegConfirmPassword(!showRegConfirmPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-0.5"
+                        aria-label={showRegConfirmPassword ? "Hide password" : "Show password"}
+                      >
+                        {showRegConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1180,7 +1277,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
 
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                    <label htmlFor="reg-pin-numeric" className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">
                       Caregiver PIN (to protect settings):
                     </label>
                     <span className="text-[11px] font-bold text-slate-400">
@@ -1188,10 +1285,16 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
                     </span>
                   </div>
                   <input
+                    id="reg-pin-numeric"
+                    name="caregiver_pin_numeric"
                     type="password"
                     inputMode="numeric"
                     pattern="[0-9]*"
                     maxLength={4}
+                    autoComplete="off"
+                    data-1p-ignore="true"
+                    data-lpignore="true"
+                    data-form-type="other"
                     value={regPin}
                     onChange={(e) => setRegPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                     placeholder="Choose 4-digit PIN (default: 1234)"
