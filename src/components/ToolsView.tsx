@@ -20,6 +20,7 @@ import {
   ArtCraftsSticker,
   TeenHeadphonesSticker,
   TurtleShellHeadphonesSticker,
+  TurtleSpringLagoonPoolSticker,
 } from './icons/JournalStickers';
 import { playChime } from '../utils/audio';
 import { getThemeWidgetStyles } from '../utils/themeWidgetHelper';
@@ -44,6 +45,7 @@ export const ToolsView: React.FC = () => {
     setShowPieTimerModal,
     setShowFivePointModal,
     setShowNoiseMeterModal,
+    setShowFluidSandboxModal,
     openCopingToolkit,
     updateEnabledFeatures,
   } = useApp();
@@ -211,6 +213,25 @@ export const ToolsView: React.FC = () => {
         : 'border-2 border-amber-300/80 bg-amber-50/40 hover:bg-amber-50/80 text-amber-950',
       Sticker: isTurtleTheme ? TurtleShellHeadphonesSticker : TeenHeadphonesSticker,
       action: () => setShowNoiseMeterModal(true),
+    },
+    'fluid-sandbox': {
+      id: 'fluid-sandbox',
+      category: 'play',
+      title: 'Kinetic Sand & Fluid Stim Sandbox',
+      desc: 'Mesmerizing visual stim sandbox with fluid waves, kinetic sand dunes, lava blobs, and cosmic starlight.',
+      badge: 'Visual Stim & Play',
+      badgeClass: isFrogTheme
+        ? 'bg-lime-100 text-lime-900 border-lime-300'
+        : isTurtleTheme
+        ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+        : 'bg-indigo-100 text-indigo-900 border-indigo-300',
+      color: isFrogTheme
+        ? 'border-2 border-lime-400/90 bg-lime-50/50 hover:bg-lime-50/90 text-lime-950'
+        : isTurtleTheme
+        ? 'border-2 border-emerald-300/80 bg-emerald-50/40 hover:bg-emerald-50/80 text-emerald-950'
+        : 'border-2 border-indigo-300/80 bg-indigo-50/40 hover:bg-indigo-50/80 text-indigo-950',
+      Sticker: isTurtleTheme ? TurtleSpringLagoonPoolSticker : FidgetBubblesSticker,
+      action: () => setShowFluidSandboxModal(true),
     },
     grounding: {
       id: 'grounding',

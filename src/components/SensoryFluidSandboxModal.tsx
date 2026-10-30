@@ -1,0 +1,885 @@
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useApp } from '../context/AppContext';
+import {
+  X,
+  Maximize2,
+  Minimize2,
+  Volume2,
+  VolumeX,
+  RotateCcw,
+  Waves,
+  Sun,
+  Palette,
+  Sparkles as SparklesIcon,
+  HelpCircle,
+} from 'lucide-react';
+import { playChime } from '../utils/audio';
+import { t } from '../services/translator';
+import { useModalBackHandler } from '../services/modalBackHandler';
+import {
+  FidgetBubblesSticker,
+  TurtleSpringLagoonPoolSticker,
+  TurtlePondFidgetBubblesSticker,
+  BeeMascotSticker,
+  DinoRexSticker,
+  FrogMascotSticker,
+} from './icons/JournalStickers';
+import { createFluidSimulation, FluidEngineInstance, ColorRGB } from './fidgets/PavelFluidEngine';
+
+export type SandboxMode = 'fluid' | 'sand' | 'lava' | 'cosmic';
+export type PaletteId = 'aurora' | 'sunset' | 'ocean' | 'honey';
+
+interface PaletteOption {
+  id: PaletteId;
+  label: string;
+  badge: string;
+  colors: ColorRGB[];
+  displayHex: string[];
+}
+
+const PALETTES: Record<PaletteId, PaletteOption> = {
+  aurora: {
+    id: 'aurora',
+    label: 'Aurora Lagoon',
+    badge: 'Teal & Purple',
+    colors: [
+      { r: 0.1, g: 0.9, b: 0.65 },
+      { r: 0.2, g: 0.6, b: 0.95 },
+      { r: 0.75, g: 0.25, b: 0.95 },
+    ],
+    displayHex: ['#10b981', '#06b6d4', '#a855f7'],
+  },
+  sunset: {
+    id: 'sunset',
+    label: 'Warm Sunset',
+    badge: 'Coral & Gold',
+    colors: [
+      { r: 0.95, g: 0.5, b: 0.15 },
+      { r: 0.95, g: 0.25, b: 0.4 },
+      { r: 0.9, g: 0.75, b: 0.15 },
+    ],
+    displayHex: ['#f97316', '#f43f5e', '#eab308'],
+  },
+  ocean: {
+    id: 'ocean',
+    label: 'Deep Ocean',
+    badge: 'Turquoise & Blue',
+    colors: [
+      { r: 0.05, g: 0.45, b: 0.95 },
+      { r: 0.15, g: 0.85, b: 0.9 },
+      { r: 0.35, g: 0.95, b: 0.75 },
+    ],
+    displayHex: ['#0284c7', '#06b6d4', '#14b8a6'],
+  },
+  honey: {
+    id: 'honey',
+    label: 'Golden Honey',
+    badge: 'Warm Amber',
+    colors: [
+      { r: 0.98, g: 0.78, b: 0.2 },
+      { r: 0.9, g: 0.58, b: 0.1 },
+      { r: 0.85, g: 0.42, b: 0.15 },
+    ],
+    displayHex: ['#f59e0b', '#d97706', '#b45309'],
+  },
+};
+
+// Gentle pentatonic chime frequencies (C major pentatonic: C, D, E, G, A)
+const PENTATONIC_FREQS = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
+
+export const SensoryFluidSandboxModal: React.FC = () => {
+  const {
+    showFluidSandboxModal,
+    setShowFluidSandboxModal,
+    activeTheme,
+    announce,
+  } = useApp();
+
+  const isTurtleTheme = activeTheme?.category === 'turtle' || activeTheme?.id === 'theme-turtle';
+  const isDinoTheme = activeTheme?.category === 'dinosaur' || activeTheme?.id === 'theme-dino';
+  const isFrogTheme = activeTheme?.category === 'frog' || activeTheme?.id === 'theme-frog';
+
+  const [activeMode, setActiveMode] = useState<SandboxMode>('fluid');
+  const [activePaletteId, setActivePaletteId] = useState<PaletteId>(isTurtleTheme ? 'aurora' : 'sunset');
+  const [isZenMode, setIsZenMode] = useState<boolean>(false);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
+  const [showHelpDrawer, setShowHelpDrawer] = useState<boolean>(false);
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fluidEngineRef = useRef<FluidEngineInstance | null>(null);
+  const animFrameRef = useRef<number | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const lastSoundTimeRef = useRef<number>(0);
+  const pointerDownRef = useRef<boolean>(false);
+
+  // Sand / 2D particles state
+  const sandParticlesRef = useRef<Array<{
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    color: string;
+    size: number;
+    settled: boolean;
+  }>>([]);
+
+  // Lava blobs state
+  const lavaBlobsRef = useRef<Array<{
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    radius: number;
+    color: string;
+    targetY: number;
+    phase: number;
+  }>>([]);
+
+  // Cosmic particles state
+  const cosmicParticlesRef = useRef<Array<{
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    radius: number;
+    color: string;
+    trail: Array<{ x: number; y: number }>;
+  }>>([]);
+
+  const handleClose = useCallback(() => {
+    setShowFluidSandboxModal(false);
+  }, [setShowFluidSandboxModal]);
+
+  useModalBackHandler(showFluidSandboxModal, () => {
+    if (isZenMode) {
+      setIsZenMode(false);
+    } else {
+      handleClose();
+    }
+  });
+
+  // Keyboard navigation & shortcuts
+  useEffect(() => {
+    if (!showFluidSandboxModal) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) return;
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (isZenMode) setIsZenMode(false);
+        else handleClose();
+      } else if (e.key === '1') {
+        setActiveMode('fluid');
+      } else if (e.key === '2') {
+        setActiveMode('sand');
+      } else if (e.key === '3') {
+        setActiveMode('lava');
+      } else if (e.key === '4') {
+        setActiveMode('cosmic');
+      } else if (e.key.toLowerCase() === 'm') {
+        setSoundEnabled((prev) => !prev);
+      } else if (e.key.toLowerCase() === 'f' || e.key.toLowerCase() === 'z') {
+        setIsZenMode((prev) => !prev);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showFluidSandboxModal, isZenMode, handleClose]);
+
+  // Gentle pentatonic tone generator
+  const playHarmonicChime = useCallback((xRatio: number, yRatio: number) => {
+    if (!soundEnabled) return;
+    const now = Date.now();
+    if (now - lastSoundTimeRef.current < 80) return; // Rate limit tone triggers
+    lastSoundTimeRef.current = now;
+
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!audioCtxRef.current) {
+        audioCtxRef.current = new AudioCtx();
+      }
+      const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+
+      // Map X position to pentatonic note index (0 to 7)
+      const noteIdx = Math.max(0, Math.min(7, Math.floor(xRatio * PENTATONIC_FREQS.length)));
+      const freq = PENTATONIC_FREQS[noteIdx];
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+
+      // Volume inversely related to Y (higher on screen = slightly softer)
+      const volume = 0.035 + (1 - yRatio) * 0.02;
+      gain.gain.setValueAtTime(volume, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.45);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start();
+      osc.stop(ctx.currentTime + 0.48);
+    } catch (e) {}
+  }, [soundEnabled]);
+
+  // Clean up canvas animations and engines
+  const cleanupSimulations = useCallback(() => {
+    if (animFrameRef.current) {
+      cancelAnimationFrame(animFrameRef.current);
+      animFrameRef.current = null;
+    }
+    if (fluidEngineRef.current) {
+      fluidEngineRef.current.destroy();
+      fluidEngineRef.current = null;
+    }
+  }, []);
+
+  // Initialize selected simulation mode
+  const initMode = useCallback((mode: SandboxMode, paletteId: PaletteId) => {
+    cleanupSimulations();
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const width = rect.width || window.innerWidth;
+    const height = rect.height || window.innerHeight;
+    canvas.width = width;
+    canvas.height = height;
+
+    const palette = PALETTES[paletteId];
+
+    if (mode === 'fluid') {
+      try {
+        const engine = createFluidSimulation(canvas, {
+          palette: palette.colors,
+          onSplat: () => {
+            playHarmonicChime(0.5, 0.5);
+          },
+        });
+        fluidEngineRef.current = engine;
+        engine.setBloom(true);
+        engine.setSunrays(true);
+        engine.setVorticity(25);
+        // Initial gentle ripples
+        engine.splatRandom(3);
+      } catch (err) {
+        console.warn('WebGL Fluid simulation failed, falling back to 2D water:', err);
+        setActiveMode('sand');
+      }
+    } else if (mode === 'sand') {
+      // Initialize kinetic sand particles
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      sandParticlesRef.current = [];
+
+      const colors = palette.displayHex;
+      // Pre-seed bottom dune layer
+      for (let x = 0; x < width; x += 6) {
+        const duneHeight = 60 + Math.sin(x * 0.015) * 25 + Math.cos(x * 0.04) * 15;
+        for (let y = height - duneHeight; y < height; y += 7) {
+          sandParticlesRef.current.push({
+            x: x + (Math.random() - 0.5) * 4,
+            y: y + (Math.random() - 0.5) * 4,
+            vx: 0,
+            vy: 0,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            size: 3.5 + Math.random() * 2,
+            settled: true,
+          });
+        }
+      }
+
+      const loop = () => {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, width, height);
+
+        const particles = sandParticlesRef.current;
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (!p.settled) {
+            p.vy += 0.35; // gentle gravity
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vx *= 0.95;
+
+            if (p.y >= height - p.size) {
+              p.y = height - p.size;
+              p.settled = true;
+            }
+          }
+
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Limit sand particles count for 60fps performance
+        if (particles.length > 2500) {
+          particles.splice(0, particles.length - 2500);
+        }
+
+        animFrameRef.current = requestAnimationFrame(loop);
+      };
+      animFrameRef.current = requestAnimationFrame(loop);
+    } else if (mode === 'lava') {
+      // Initialize lava lamp blobs
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      lavaBlobsRef.current = [];
+
+      const colors = palette.displayHex;
+      const count = 12;
+      for (let i = 0; i < count; i++) {
+        lavaBlobsRef.current.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          vx: (Math.random() - 0.5) * 0.8,
+          vy: (Math.random() - 0.5) * 0.9,
+          radius: 45 + Math.random() * 50,
+          color: colors[i % colors.length],
+          targetY: Math.random() * height,
+          phase: Math.random() * Math.PI * 2,
+        });
+      }
+
+      const loop = () => {
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(0, 0, width, height);
+
+        const blobs = lavaBlobsRef.current;
+        for (let i = 0; i < blobs.length; i++) {
+          const b = blobs[i];
+          b.phase += 0.015;
+
+          // Gentle lava float
+          b.vy += (b.targetY - b.y) * 0.0004;
+          b.vy *= 0.96;
+          b.vx *= 0.97;
+          b.x += b.vx + Math.sin(b.phase) * 0.4;
+          b.y += b.vy;
+
+          if (b.y < -b.radius) {
+            b.y = height + b.radius;
+            b.targetY = height * 0.3;
+          }
+          if (b.y > height + b.radius) {
+            b.y = -b.radius;
+            b.targetY = height * 0.7;
+          }
+          if (b.x < 0 || b.x > width) b.vx *= -1;
+
+          // Render soft glowing metaball
+          const grad = ctx.createRadialGradient(b.x, b.y, b.radius * 0.2, b.x, b.y, b.radius);
+          grad.addColorStop(0, b.color);
+          grad.addColorStop(0.7, `${b.color}aa`);
+          grad.addColorStop(1, `${b.color}00`);
+
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        animFrameRef.current = requestAnimationFrame(loop);
+      };
+      animFrameRef.current = requestAnimationFrame(loop);
+    } else if (mode === 'cosmic') {
+      // Initialize cosmic particles
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      cosmicParticlesRef.current = [];
+
+      const colors = palette.displayHex;
+      const count = 110;
+      for (let i = 0; i < count; i++) {
+        cosmicParticlesRef.current.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          vx: (Math.random() - 0.5) * 1.2,
+          vy: (Math.random() - 0.5) * 1.2,
+          radius: 2 + Math.random() * 3,
+          color: colors[i % colors.length],
+          trail: [],
+        });
+      }
+
+      const loop = () => {
+        ctx.fillStyle = '#05070e';
+        ctx.fillRect(0, 0, width, height);
+
+        const particles = cosmicParticlesRef.current;
+        const pLen = particles.length;
+
+        // Draw subtle constellation filaments between close particles
+        ctx.lineWidth = 0.8;
+        for (let i = 0; i < pLen; i++) {
+          for (let j = i + 1; j < pLen; j++) {
+            const dx = particles[i].x - particles[j].x;
+            const dy = particles[i].y - particles[j].y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 75) {
+              const alpha = (1 - dist / 75) * 0.25;
+              ctx.strokeStyle = `rgba(168, 85, 247, ${alpha})`;
+              ctx.beginPath();
+              ctx.moveTo(particles[i].x, particles[i].y);
+              ctx.lineTo(particles[j].x, particles[j].y);
+              ctx.stroke();
+            }
+          }
+        }
+
+        // Draw particles and update trails
+        for (let i = 0; i < pLen; i++) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+
+          if (p.x < 0 || p.x > width) p.vx *= -1;
+          if (p.y < 0 || p.y > height) p.vy *= -1;
+
+          // Render particle
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        animFrameRef.current = requestAnimationFrame(loop);
+      };
+      animFrameRef.current = requestAnimationFrame(loop);
+    }
+  }, [cleanupSimulations, playHarmonicChime]);
+
+  // Sync mode and palette
+  useEffect(() => {
+    if (!showFluidSandboxModal) {
+      cleanupSimulations();
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      initMode(activeMode, activePaletteId);
+    }, 60);
+
+    return () => {
+      clearTimeout(timer);
+      cleanupSimulations();
+    };
+  }, [showFluidSandboxModal, activeMode, activePaletteId, initMode, cleanupSimulations]);
+
+  // Handle window resizing
+  useEffect(() => {
+    const handleResize = () => {
+      if (fluidEngineRef.current) {
+        fluidEngineRef.current.resize();
+      } else {
+        const canvas = canvasRef.current;
+        if (canvas) {
+          const rect = canvas.getBoundingClientRect();
+          canvas.width = rect.width;
+          canvas.height = rect.height;
+        }
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // 2D Interaction handlers for Sand, Lava, and Cosmic modes
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    pointerDownRef.current = true;
+    handlePointerMove(e);
+  };
+
+  const handlePointerUp = () => {
+    pointerDownRef.current = false;
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (activeMode === 'fluid') return; // Handled directly by WebGL engine
+    if (!pointerDownRef.current && e.type !== 'pointerdown') return;
+
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    playHarmonicChime(x / rect.width, y / rect.height);
+
+    const palette = PALETTES[activePaletteId];
+    const colors = palette.displayHex;
+
+    if (activeMode === 'sand') {
+      // Pour kinetic sand particles
+      for (let i = 0; i < 9; i++) {
+        sandParticlesRef.current.push({
+          x: x + (Math.random() - 0.5) * 26,
+          y: y + (Math.random() - 0.5) * 26,
+          vx: (Math.random() - 0.5) * 3,
+          vy: Math.random() * 2,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          size: 3 + Math.random() * 2.5,
+          settled: false,
+        });
+      }
+    } else if (activeMode === 'lava') {
+      // Attract/push nearby blobs
+      const blobs = lavaBlobsRef.current;
+      for (let i = 0; i < blobs.length; i++) {
+        const b = blobs[i];
+        const dx = x - b.x;
+        const dy = y - b.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 180) {
+          const force = (180 - dist) * 0.04;
+          b.vx += (dx / dist) * force;
+          b.vy += (dy / dist) * force;
+        }
+      }
+    } else if (activeMode === 'cosmic') {
+      // Cosmic gravity vortex toward touch
+      const particles = cosmicParticlesRef.current;
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        const dx = x - p.x;
+        const dy = y - p.y;
+        const dist = Math.max(30, Math.sqrt(dx * dx + dy * dy));
+        if (dist < 260) {
+          const force = 40 / dist;
+          // Swirling orbit
+          p.vx += (dx / dist) * force * 0.3 - (dy / dist) * force * 0.6;
+          p.vy += (dy / dist) * force * 0.3 + (dx / dist) * force * 0.6;
+        }
+      }
+    }
+  };
+
+  const handleClearCanvas = () => {
+    playChime('clear');
+    if (activeMode === 'fluid' && fluidEngineRef.current) {
+      fluidEngineRef.current.clear();
+    } else if (activeMode === 'sand') {
+      sandParticlesRef.current = [];
+    } else if (activeMode === 'lava' || activeMode === 'cosmic') {
+      initMode(activeMode, activePaletteId);
+    }
+  };
+
+  const handleSplatBurst = () => {
+    playChime('star');
+    if (activeMode === 'fluid' && fluidEngineRef.current) {
+      fluidEngineRef.current.splatRandom(5);
+    } else {
+      initMode(activeMode, activePaletteId);
+    }
+  };
+
+  if (!showFluidSandboxModal) return null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="fluid-sandbox-title"
+      className="fixed inset-0 z-[200] bg-slate-950 flex flex-col text-slate-100 select-none animate-in fade-in duration-200 overflow-hidden"
+    >
+      {/* 1. TOP HEADER (Hidden in Zen Mode) */}
+      {!isZenMode && (
+        <div className="px-4 py-3 sm:px-6 sm:py-3.5 border-b border-slate-800/80 bg-slate-900/90 backdrop-blur-md flex items-center justify-between z-10 shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center p-1 shadow-sm">
+              {isTurtleTheme ? (
+                <TurtleSpringLagoonPoolSticker className="w-8 h-8 object-contain drop-shadow" />
+              ) : (
+                <FidgetBubblesSticker className="w-8 h-8 object-contain drop-shadow" />
+              )}
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 id="fluid-sandbox-title" className="text-base sm:text-lg font-black text-white">
+                  {t('Kinetic Sand & Fluid Stim Sandbox')}
+                </h2>
+                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
+                  {t('Sensory Zen')}
+                </span>
+              </div>
+              <p className="text-xs text-slate-400 font-medium">
+                {isTurtleTheme
+                  ? t('Wise Turtle Sanctuary Spring & Lagoon Sandbox')
+                  : isDinoTheme
+                  ? t('Jurassic Kinetic Sand & Amber Flow')
+                  : t('Soothing visual stimming, fluid ripples & kinetic sand')}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            {/* Audio chimes toggle */}
+            <button
+              type="button"
+              onClick={() => {
+                setSoundEnabled(!soundEnabled);
+                playChime('tap');
+              }}
+              aria-label={soundEnabled ? t('Mute sensory chimes') : t('Unmute sensory chimes')}
+              className={`p-2 rounded-xl border transition-all cursor-pointer ${
+                soundEnabled
+                  ? 'bg-indigo-950/60 border-indigo-700 text-indigo-300'
+                  : 'bg-slate-800 border-slate-700 text-slate-400'
+              }`}
+              title={soundEnabled ? 'Chimes ON' : 'Chimes Muted'}
+            >
+              {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+            </button>
+
+            {/* Help / tips toggle */}
+            <button
+              type="button"
+              onClick={() => setShowHelpDrawer(!showHelpDrawer)}
+              aria-label={t('Sensory tips')}
+              className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition-all cursor-pointer"
+            >
+              <HelpCircle className="w-4 h-4" />
+            </button>
+
+            {/* Zen Mode Button */}
+            <button
+              type="button"
+              onClick={() => {
+                setIsZenMode(true);
+                playChime('tap');
+                if (announce) announce(t('Full-screen Zen Mode active. Tap exit button or press Escape to return.'));
+              }}
+              aria-label={t('Full-screen Zen Mode')}
+              className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs transition-all cursor-pointer flex items-center gap-1.5 shadow-sm active:scale-95"
+            >
+              <Maximize2 className="w-3.5 h-3.5" />
+              <span>{t('Zen Mode')}</span>
+            </button>
+
+            {/* Close Modal Button */}
+            <button
+              type="button"
+              onClick={handleClose}
+              aria-label={t('Close Sandbox')}
+              className="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center cursor-pointer transition-all active:scale-95"
+            >
+              <X className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 2. MODE SELECTOR & PALETTE TOOLBAR (Hidden in Zen Mode) */}
+      {!isZenMode && (
+        <div className="px-4 py-2 bg-slate-900/60 border-b border-slate-800/60 flex flex-wrap items-center justify-between gap-2.5 z-10 text-xs shrink-0">
+          {/* Simulation Mode Tabs */}
+          <div className="flex items-center gap-1 p-1 bg-slate-950/80 rounded-2xl border border-slate-800">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveMode('fluid');
+                playChime('tap');
+              }}
+              className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                activeMode === 'fluid'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Waves className="w-3.5 h-3.5" />
+              <span>{t('Fluid Waves')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setActiveMode('sand');
+                playChime('tap');
+              }}
+              className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                activeMode === 'sand'
+                  ? 'bg-amber-600 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Sun className="w-3.5 h-3.5" />
+              <span>{t('Kinetic Sand')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setActiveMode('lava');
+                playChime('tap');
+              }}
+              className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                activeMode === 'lava'
+                  ? 'bg-rose-600 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Palette className="w-3.5 h-3.5" />
+              <span>{t('Lava Blobs')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setActiveMode('cosmic');
+                playChime('tap');
+              }}
+              className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                activeMode === 'cosmic'
+                  ? 'bg-purple-600 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <SparklesIcon className="w-3.5 h-3.5" />
+              <span>{t('Cosmic Dust')}</span>
+            </button>
+          </div>
+
+          {/* Palette Picker & Action Buttons */}
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 p-1 bg-slate-950/80 rounded-2xl border border-slate-800">
+              {(Object.keys(PALETTES) as PaletteId[]).map((pId) => {
+                const opt = PALETTES[pId];
+                const isSelected = activePaletteId === pId;
+                return (
+                  <button
+                    key={pId}
+                    type="button"
+                    onClick={() => {
+                      setActivePaletteId(pId);
+                      playChime('tap');
+                    }}
+                    className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
+                      isSelected
+                        ? 'bg-slate-800 border-indigo-400 text-white shadow-xs'
+                        : 'border-transparent text-slate-400 hover:text-slate-200'
+                    }`}
+                    title={opt.label}
+                  >
+                    <span
+                      className="w-2.5 h-2.5 rounded-full"
+                      style={{ backgroundColor: opt.displayHex[0] }}
+                    />
+                    <span>{opt.label.split(' ')[0]}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleSplatBurst}
+              className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs transition-all cursor-pointer active:scale-95"
+              title={t('Gentle Color Burst')}
+            >
+              {t('Burst')}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleClearCanvas}
+              className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs transition-all cursor-pointer active:scale-95 flex items-center gap-1"
+              title={t('Smooth / Clear Canvas')}
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>{t('Clear')}</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 3. OPTIONAL HELP & ADVICE DRAWER */}
+      {showHelpDrawer && !isZenMode && (
+        <div className="p-3.5 sm:p-4 bg-slate-900 border-b border-slate-800 flex items-start gap-3 text-xs animate-in slide-in-from-top-2">
+          <div className="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0 p-1">
+            {isTurtleTheme ? (
+              <TurtlePondFidgetBubblesSticker className="w-8 h-8 object-contain drop-shadow" />
+            ) : isDinoTheme ? (
+              <DinoRexSticker className="w-8 h-8 object-contain drop-shadow" />
+            ) : isFrogTheme ? (
+              <FrogMascotSticker className="w-8 h-8 object-contain drop-shadow" />
+            ) : (
+              <BeeMascotSticker className="w-8 h-8 object-contain drop-shadow" />
+            )}
+          </div>
+          <div className="space-y-1">
+            <h4 className="font-black text-amber-300">
+              {isTurtleTheme
+                ? t('Wise Turtle Sensory Stimming Guidance')
+                : t('Calming Visual Stimming Tips')}
+            </h4>
+            <p className="text-slate-300 leading-relaxed font-medium">
+              {t(
+                'Visual stimming gives your nervous system a gentle, rhythmic anchor to slow racing thoughts. Drag your fingers smoothly across the screen, listen to the soft harmonic chimes, and take slow, easy breaths.'
+              )}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowHelpDrawer(false)}
+            className="text-slate-400 hover:text-white p-1"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* 4. MAIN INTERACTIVE CANVAS AREA */}
+      <div className="relative flex-1 w-full h-full min-h-0 bg-slate-950 overflow-hidden cursor-crosshair">
+        <canvas
+          ref={canvasRef}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          className="w-full h-full block touch-none"
+        />
+
+        {/* Floating Controls in Zen Mode */}
+        {isZenMode && (
+          <div className="absolute top-4 right-4 z-50 flex items-center gap-2 animate-in fade-in">
+            <button
+              type="button"
+              onClick={() => {
+                setIsZenMode(false);
+                playChime('tap');
+              }}
+              className="px-3.5 py-2 rounded-2xl bg-slate-900/80 hover:bg-slate-800 text-white border border-slate-700/80 backdrop-blur-md font-bold text-xs shadow-lg transition-all active:scale-95 cursor-pointer flex items-center gap-1.5"
+            >
+              <Minimize2 className="w-3.5 h-3.5" />
+              <span>{t('Exit Zen')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleClose}
+              className="p-2 rounded-full bg-slate-900/80 hover:bg-slate-800 text-white border border-slate-700/80 backdrop-blur-md shadow-lg transition-all active:scale-95 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {/* Subtle touch hint overlay on empty canvas */}
+        {!isZenMode && (
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 pointer-events-none text-center">
+            <span className="px-3 py-1 rounded-full bg-slate-900/70 border border-slate-800 text-slate-400 text-[11px] font-semibold backdrop-blur-xs">
+              {t('Touch, swipe, or drag anywhere to create calming motion')}
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

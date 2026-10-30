@@ -63,6 +63,7 @@ const PieTimerModal = lazy(() => import('./PieTimerModal').then(m => ({ default:
 const DigitalFidgetModal = lazy(() => import('./DigitalFidgetModal').then(m => ({ default: m.DigitalFidgetModal })));
 const CalmPaintModal = lazy(() => import('./CalmPaintModal').then(m => ({ default: m.CalmPaintModal })));
 const SensoryNoiseMeterModal = lazy(() => import('./SensoryNoiseMeterModal').then(m => ({ default: m.SensoryNoiseMeterModal })));
+const SensoryFluidSandboxModal = lazy(() => import('./SensoryFluidSandboxModal').then(m => ({ default: m.SensoryFluidSandboxModal })));
 const AacKeyboardModal = lazy(() => import('./AacKeyboardModal').then(m => ({ default: m.AacKeyboardModal })));
 const AccessibilityPreferencesModal = lazy(() => import('./AccessibilityPreferencesModal').then(m => ({ default: m.AccessibilityPreferencesModal })));
 const DashboardCustomizerModal = lazy(() => import('./DashboardCustomizerModal').then(m => ({ default: m.DashboardCustomizerModal })));
@@ -114,6 +115,7 @@ const ChildAppContent: React.FC = () => {
     showFidgetModal,
     showCalmPaintModal,
     showNoiseMeterModal,
+    showFluidSandboxModal,
     showAacKeyboardModal,
     showAccessibilityModal,
     showDashboardCustomizer,
@@ -500,6 +502,9 @@ const ChildAppContent: React.FC = () => {
 
         {/* Sensory Sound Level & Noise Meter Modal */}
         {showNoiseMeterModal && <SensoryNoiseMeterModal />}
+
+        {/* Kinetic Sand & Fluid Stim Sandbox Modal */}
+        {showFluidSandboxModal && <SensoryFluidSandboxModal />}
 
         {/* Dyslexia-Friendly AAC Keyboard Modal */}
         {showAacKeyboardModal && <AacKeyboardModal />}

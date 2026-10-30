@@ -28,6 +28,7 @@ import {
   TurtlePondReedsSticker,
   TurtleWoodenWheelSticker,
   TurtleBambooThermometerSticker,
+  TurtleSpringLagoonPoolSticker,
 } from './icons/JournalStickers';
 
 export type ToolCardId =
@@ -36,6 +37,7 @@ export type ToolCardId =
   | 'breathing'
   | 'pie-timer'
   | 'noise-meter'
+  | 'fluid-sandbox'
   | 'grounding'
   | 'ambient-sounds'
   | 'decision-wheel'
@@ -52,6 +54,7 @@ export const DEFAULT_TOOLKIT_CARDS: ToolCardConfig[] = [
   { id: 'breathing', enabled: true },
   { id: 'pie-timer', enabled: true },
   { id: 'noise-meter', enabled: true },
+  { id: 'fluid-sandbox', enabled: true },
   { id: 'grounding', enabled: true },
   { id: 'ambient-sounds', enabled: true },
   { id: 'decision-wheel', enabled: true },
@@ -64,6 +67,7 @@ export const EMPTY_TOOLKIT_CARDS: ToolCardConfig[] = [
   { id: 'breathing', enabled: false },
   { id: 'pie-timer', enabled: false },
   { id: 'noise-meter', enabled: false },
+  { id: 'fluid-sandbox', enabled: false },
   { id: 'grounding', enabled: false },
   { id: 'ambient-sounds', enabled: false },
   { id: 'decision-wheel', enabled: false },
@@ -147,6 +151,13 @@ export const ToolkitCustomizerModal: React.FC<ToolkitCustomizerModalProps> = ({
       badge: 'Sound & Noise',
       category: 'sos',
       Sticker: isTurtleTheme ? TurtleShellHeadphonesSticker : TeenHeadphonesSticker,
+    },
+    'fluid-sandbox': {
+      title: 'Kinetic Sand & Fluid Stim Sandbox',
+      desc: 'Mesmerizing visual stim sandbox with fluid waves, kinetic sand dunes, lava blobs, and cosmic starlight.',
+      badge: 'Visual Stim & Play',
+      category: 'play',
+      Sticker: isTurtleTheme ? TurtleSpringLagoonPoolSticker : FidgetBubblesSticker,
     },
     grounding: {
       title: '5-4-3-2-1 Grounding',

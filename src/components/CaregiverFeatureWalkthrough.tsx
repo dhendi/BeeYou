@@ -15,6 +15,7 @@ export type GuideFeatureId =
   | 'medications'
   | 'passport'
   | 'noise_meter'
+  | 'fluid_sandbox'
   | 'feature_toggles';
 
 interface CaregiverFeatureWalkthroughProps {
@@ -31,6 +32,7 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
     setShowSpoonModal,
     setShowPassportModal,
     setShowNoiseMeterModal,
+    setShowFluidSandboxModal,
     setChildView,
     setShowCaregiverModal,
     setShowAccessibilityModal,
@@ -201,6 +203,21 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
       modalLauncher: 'noise_meter',
     },
     {
+      id: 'fluid_sandbox',
+      title: 'Kinetic Sand & Soothing Fluid Stim Sandbox',
+      badge: 'Visual Sensory Stim',
+      summary: 'Physics-driven visual stimming canvas with fluid waves, kinetic sand dunes, lava blobs, and cosmic starlight dust.',
+      steps: [
+        { step: 1, title: 'Open Tools Tab', desc: 'Tap "Tools" in navigation and select "Kinetic Sand & Fluid Stim Sandbox".', clickTarget: 'Tap "Fluid Sandbox"' },
+        { step: 2, title: 'Choose Stim Mode', desc: 'Switch between Fluid Waves, Kinetic Sand, Lava Blobs, and Cosmic Dust.', clickTarget: 'Choose Mode' },
+        { step: 3, title: 'Touch & Stim', desc: 'Drag fingers across the screen to create calming fluid motion and hear harmonic pentatonic bell chimes.', clickTarget: 'Swipe Canvas' },
+        { step: 4, title: 'Full-Screen Zen Mode', desc: 'Tap "Zen Mode" to hide all buttons for an immersive, distraction-free regulation experience.', clickTarget: 'Tap Zen Mode' },
+      ],
+      mockupType: 'tools',
+      actionLabel: 'Try Fluid Stim Sandbox Live',
+      modalLauncher: 'fluid_sandbox',
+    },
+    {
       id: 'feature_toggles',
       title: 'Granular Feature Switchboard',
       badge: 'Simplicity',
@@ -232,6 +249,7 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
     else if (launcher === 'spoon') setShowSpoonModal(true);
     else if (launcher === 'passport') setShowPassportModal(true);
     else if (launcher === 'noise_meter') setShowNoiseMeterModal(true);
+    else if (launcher === 'fluid_sandbox') setShowFluidSandboxModal(true);
     else if (launcher === 'tools') setChildView('tools');
     else if (launcher === 'accessibility') setShowAccessibilityModal(true);
   };
