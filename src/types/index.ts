@@ -377,7 +377,8 @@ export type MoodJournalEmotion =
   | 'exhausted'
   | 'sad'
   | 'lonely'
-  | 'frustrated';
+  | 'frustrated'
+  | 'other';
 
 export type MoodTriggerCategory =
   | 'sensory_overload'
@@ -415,6 +416,7 @@ export interface MoodJournalEntry {
   time: string;               // HH:MM
   timestamp: number;
   primaryMood: MoodJournalEmotion;
+  customMood?: string;        // Custom emotion when primaryMood is 'other' or user-defined
   moodIntensity: number;      // 1 - 10
   energyLevel: number;        // 1 - 5 (1=Drained, 5=Overcharged)
   sensoryDistress: number;    // 0 - 100%

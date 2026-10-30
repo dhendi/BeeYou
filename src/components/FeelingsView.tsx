@@ -232,7 +232,7 @@ export const FeelingsView: React.FC = () => {
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
                           <h4 className="font-bold text-slate-900 text-sm">
-                            {MOOD_META[entry.primaryMood]?.label || entry.primaryMood}
+                            {entry.customMood || MOOD_META[entry.primaryMood]?.label || entry.primaryMood}
                           </h4>
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
                             Intensity: {entry.moodIntensity}/10

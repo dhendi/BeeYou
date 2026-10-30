@@ -22,7 +22,8 @@ import {
   BarChart2,
   Zap,
   Battery,
-  AlertCircle
+  AlertCircle,
+  PenLine
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
@@ -36,6 +37,7 @@ import {
 } from './icons/JournalStickers';
 import { ThemedEmotionFace } from './ThemedEmotionFace';
 import { MoodJournalEmotion, MoodTriggerCategory, CopingStrategyUsed, MoodJournalEntry } from '../types';
+import { MOOD_META } from '../data/defaultData';
 
 export const MoodJournalModal: React.FC = () => {
   const {
@@ -73,10 +75,12 @@ export const MoodJournalModal: React.FC = () => {
     sad: 'sad',
     lonely: 'sad',
     frustrated: 'frustrated',
+    other: 'calm',
   };
 
   const [activeTab, setActiveTab] = useState<'new' | 'history' | 'insights'>('new');
-  const [selectedMood, setSelectedMood] = useState<MoodJournalEmotion>('reflective');
+  const [selectedMood, setSelectedMood] = useState<MoodJournalEmotion>('peaceful');
+  const [customMood, setCustomMood] = useState<string>('');
   const [intensity, setIntensity] = useState<number>(6);
   const [energyLevel, setEnergyLevel] = useState<number>(3);
   const [sensoryDistress, setSensoryDistress] = useState<number>(30);
@@ -100,29 +104,14 @@ export const MoodJournalModal: React.FC = () => {
   }
 
   const moodOptions: MoodOption[] = [
-    // Positive / Grounded
     { id: 'peaceful', label: 'Peaceful', emoji: '😌', category: 'positive', bg: 'bg-emerald-50 border-emerald-200', text: 'text-emerald-800' },
     { id: 'content', label: 'Content', emoji: '😊', category: 'positive', bg: 'bg-teal-50 border-teal-200', text: 'text-teal-800' },
-    { id: 'inspired', label: 'Inspired', emoji: '⭐', category: 'positive', bg: 'bg-amber-50 border-amber-200', text: 'text-amber-800' },
-    { id: 'energized', label: 'Energized', emoji: '⚡', category: 'positive', bg: 'bg-yellow-50 border-yellow-200', text: 'text-yellow-800' },
-    { id: 'confident', label: 'Confident', emoji: '🦁', category: 'positive', bg: 'bg-orange-50 border-orange-200', text: 'text-orange-800' },
-    { id: 'grateful', label: 'Grateful', emoji: '🙏', category: 'positive', bg: 'bg-emerald-50 border-emerald-200', text: 'text-emerald-800' },
-    { id: 'focused', label: 'Focused', emoji: '🎯', category: 'positive', bg: 'bg-sky-50 border-sky-200', text: 'text-sky-800' },
-
-    // Reflective / Nuanced
-    { id: 'reflective', label: 'Reflective', emoji: '💭', category: 'reflective', bg: 'bg-indigo-50 border-indigo-200', text: 'text-indigo-800' },
-    { id: 'melancholic', label: 'Melancholic', emoji: '🍂', category: 'reflective', bg: 'bg-amber-50 border-amber-200', text: 'text-amber-900' },
-    { id: 'sensitive', label: 'Sensitive', emoji: '🌾', category: 'reflective', bg: 'bg-purple-50 border-purple-200', text: 'text-purple-800' },
-    { id: 'spacey', label: 'Spacey', emoji: '🪐', category: 'reflective', bg: 'bg-slate-100 border-slate-300', text: 'text-slate-800' },
-
-    // Heavy / Overwhelmed
     { id: 'anxious', label: 'Anxious', emoji: '😟', category: 'heavy', bg: 'bg-rose-50 border-rose-200', text: 'text-rose-800' },
     { id: 'overwhelmed', label: 'Overwhelmed', emoji: '🌊', category: 'heavy', bg: 'bg-violet-50 border-violet-200', text: 'text-violet-800' },
-    { id: 'irritable', label: 'Irritable', emoji: '⚡', category: 'heavy', bg: 'bg-red-50 border-red-200', text: 'text-red-800' },
     { id: 'exhausted', label: 'Burnt Out', emoji: '🔋', category: 'heavy', bg: 'bg-slate-100 border-slate-300', text: 'text-slate-700' },
     { id: 'sad', label: 'Sad', emoji: '🌧️', category: 'heavy', bg: 'bg-blue-50 border-blue-200', text: 'text-blue-800' },
-    { id: 'lonely', label: 'Lonely', emoji: '🕯️', category: 'heavy', bg: 'bg-indigo-50 border-indigo-200', text: 'text-indigo-800' },
     { id: 'frustrated', label: 'Frustrated', emoji: '😤', category: 'heavy', bg: 'bg-rose-50 border-rose-200', text: 'text-rose-800' },
+    { id: 'other', label: 'Other', emoji: '💭', category: 'reflective', bg: 'bg-purple-50 border-purple-200', text: 'text-purple-800' },
   ];
 
   const triggerOptions: { id: MoodTriggerCategory; label: string; emoji: string }[] = [
@@ -178,6 +167,7 @@ export const MoodJournalModal: React.FC = () => {
       date: dateStr,
       time: timeStr,
       primaryMood: selectedMood,
+      customMood: selectedMood === 'other' && customMood.trim() ? customMood.trim() : undefined,
       moodIntensity: intensity,
       energyLevel,
       sensoryDistress,
@@ -190,6 +180,7 @@ export const MoodJournalModal: React.FC = () => {
 
     setJournalText('');
     setGratitudeOrWin('');
+    setCustomMood('');
     setActiveTab('history');
   };
 
@@ -357,16 +348,21 @@ export const MoodJournalModal: React.FC = () => {
                     <span className={isFrogTheme ? 'text-lime-600' : isTurtleTheme ? 'text-emerald-600' : 'text-purple-600'}>*</span>
                   </label>
                   <span className="text-xs font-bold text-slate-500 inline-flex items-center gap-1.5">
-                    Selected: {moodOptions.find((m) => m.id === selectedMood)?.label}
+                    Selected:{' '}
+                    <span className="font-black text-slate-800">
+                      {selectedMood === 'other'
+                        ? customMood.trim() || t('Other')
+                        : (moodOptions.find((m) => m.id === selectedMood)?.label || 'Peaceful')}
+                    </span>
                     {(isTurtleTheme || isDinoTheme || isFrogTheme) && MOOD_TO_EMOTION_MAP[selectedMood] ? (
                       <ThemedEmotionFace emotionId={MOOD_TO_EMOTION_MAP[selectedMood] as any} theme={activeTheme} className="w-5 h-5 inline-block" />
                     ) : (
-                      <RoutineStickerIcon emoji={moodOptions.find((m) => m.id === selectedMood)?.emoji || '😊'} className="w-4 h-4 object-contain inline-block" />
+                      <RoutineStickerIcon emoji={moodOptions.find((m) => m.id === selectedMood)?.emoji || '💭'} className="w-4 h-4 object-contain inline-block" />
                     )}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   {moodOptions.map((opt) => {
                     const isSelected = selectedMood === opt.id;
                     return (
@@ -377,7 +373,7 @@ export const MoodJournalModal: React.FC = () => {
                           setSelectedMood(opt.id);
                           playChime('tap');
                         }}
-                        className={`p-2.5 rounded-2xl border-2 transition-all flex flex-col items-center justify-center gap-1 cursor-pointer text-center ${
+                        className={`p-3 rounded-2xl border-2 transition-all flex flex-col items-center justify-center gap-1.5 cursor-pointer text-center active:scale-95 ${
                           isSelected
                             ? isFrogTheme
                               ? 'bg-lime-50 border-lime-500 ring-2 ring-lime-500 text-lime-950 scale-102 shadow-xs font-black'
@@ -386,21 +382,78 @@ export const MoodJournalModal: React.FC = () => {
                               : isTurtleTheme
                                 ? 'bg-emerald-50 border-emerald-500 ring-2 ring-emerald-500 text-emerald-950 scale-102 shadow-xs font-black'
                                 : `${opt.bg} ring-2 ring-indigo-500 scale-102 shadow-xs font-black`
-                            : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold'
+                            : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold shadow-2xs'
                         }`}
                       >
-                        <div className="w-8 h-8 flex items-center justify-center">
+                        <div className="w-9 h-9 flex items-center justify-center">
                           {(isTurtleTheme || isDinoTheme || isFrogTheme) && MOOD_TO_EMOTION_MAP[opt.id] ? (
-                            <ThemedEmotionFace emotionId={MOOD_TO_EMOTION_MAP[opt.id] as any} theme={activeTheme} className="w-8 h-8" />
+                            <ThemedEmotionFace emotionId={MOOD_TO_EMOTION_MAP[opt.id] as any} theme={activeTheme} className="w-9 h-9" />
                           ) : (
-                            <RoutineStickerIcon emoji={opt.emoji} className="w-8 h-8 object-contain" />
+                            <RoutineStickerIcon emoji={opt.emoji} className="w-9 h-9 object-contain" />
                           )}
                         </div>
-                        <span className="text-xs truncate w-full">{opt.label}</span>
+                        <span className="text-xs truncate w-full">{t(opt.label)}</span>
                       </button>
                     );
                   })}
                 </div>
+
+                {/* Custom emotion input when "Other" is selected */}
+                {selectedMood === 'other' && (
+                  <div className="mt-3 p-3.5 sm:p-4 bg-purple-50/70 border border-purple-200 rounded-2xl space-y-2.5 animate-in fade-in slide-in-from-top-1 duration-200">
+                    <div className="flex items-center justify-between">
+                      <label htmlFor="custom-mood-input" className="text-xs font-black text-purple-900 flex items-center gap-1.5">
+                        <PenLine className="w-3.5 h-3.5 text-purple-600" />
+                        <span>{t("What emotion are you feeling today?")}</span>
+                      </label>
+                      <span className="text-[11px] text-purple-600 font-bold">{t("Type or pick a suggestion")}</span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <input
+                        id="custom-mood-input"
+                        type="text"
+                        value={customMood}
+                        onChange={(e) => setCustomMood(e.target.value)}
+                        placeholder={t("e.g., Excited, Spacey, Grateful, Sensitive, Numb...")}
+                        maxLength={30}
+                        autoFocus
+                        className="flex-1 px-3.5 py-2 text-xs sm:text-sm font-bold bg-white border border-purple-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 text-slate-800 placeholder:text-slate-400 placeholder:font-normal shadow-2xs"
+                      />
+                      {customMood && (
+                        <button
+                          type="button"
+                          onClick={() => setCustomMood('')}
+                          className="px-2.5 py-2 text-xs font-bold text-purple-600 hover:text-purple-800 hover:bg-purple-100 rounded-xl transition-colors cursor-pointer"
+                        >
+                          {t("Clear")}
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Quick suggestions */}
+                    <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                      <span className="text-[10px] font-bold text-purple-700 uppercase tracking-wider mr-1">{t("Suggestions:")}</span>
+                      {['Reflective', 'Inspired', 'Grateful', 'Focused', 'Spacey', 'Sensitive', 'Melancholic', 'Lonely', 'Restless', 'Excited'].map((sug) => (
+                        <button
+                          type="button"
+                          key={sug}
+                          onClick={() => {
+                            setCustomMood(sug);
+                            playChime('tap');
+                          }}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                            customMood.toLowerCase() === sug.toLowerCase()
+                              ? 'bg-purple-600 text-white shadow-2xs scale-102'
+                              : 'bg-white border border-purple-200 text-purple-800 hover:bg-purple-100 hover:border-purple-300'
+                          }`}
+                        >
+                          {sug}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* 2. Intensity & Sensory Distress Sliders */}
@@ -624,7 +677,7 @@ export const MoodJournalModal: React.FC = () => {
                     <option value="all">All Moods</option>
                     {moodOptions.map((m) => (
                       <option key={m.id} value={m.id}>
-                        {m.emoji} {m.label}
+                        {m.emoji} {m.id === 'other' ? t('Other / Custom') : t(m.label)}
                       </option>
                     ))}
                   </select>
@@ -642,7 +695,8 @@ export const MoodJournalModal: React.FC = () => {
                 </div>
               ) : (
                 filteredEntries.map((entry) => {
-                  const moodObj = moodOptions.find((m) => m.id === entry.primaryMood);
+                  const moodObj = moodOptions.find((m) => m.id === entry.primaryMood) || MOOD_META[entry.primaryMood];
+                  const displayMoodName = entry.customMood || moodObj?.label || entry.primaryMood;
                   return (
                     <div
                       key={entry.id}
@@ -657,7 +711,7 @@ export const MoodJournalModal: React.FC = () => {
                           <div>
                             <div className="flex items-center gap-2">
                               <h4 className="font-black text-base text-slate-900">
-                                {moodObj?.label || entry.primaryMood}
+                                {displayMoodName}
                               </h4>
                               <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-100 text-indigo-800">
                                 Intensity {entry.moodIntensity}/10

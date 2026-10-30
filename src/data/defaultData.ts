@@ -1401,6 +1401,7 @@ export const MOOD_META: Record<MoodJournalEmotion, { label: string; emoji: strin
   sad: { label: 'Sad', emoji: '🌧️', bg: 'bg-blue-50 border-blue-200', text: 'text-blue-800' },
   lonely: { label: 'Lonely', emoji: '🕯️', bg: 'bg-indigo-50 border-indigo-200', text: 'text-indigo-800' },
   frustrated: { label: 'Frustrated', emoji: '😤', bg: 'bg-rose-50 border-rose-200', text: 'text-rose-800' },
+  other: { label: 'Other', emoji: '💭', bg: 'bg-purple-50 border-purple-200', text: 'text-purple-800' },
 };
 
 export const TRIGGER_META: Record<MoodTriggerCategory, { label: string; emoji: string }> = {
