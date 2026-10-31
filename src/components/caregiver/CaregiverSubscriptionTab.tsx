@@ -487,21 +487,21 @@ export const CaregiverSubscriptionTab: React.FC<CaregiverSubscriptionTabProps> =
                 onClick={() => handleSimulatedTest('success')}
                 className="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 text-left cursor-pointer"
               >
-                ✓ Test Successful Purchase ($9.99)
+                Test Successful Purchase ($9.99)
               </button>
               <button
                 type="button"
                 onClick={() => handleSimulatedTest('payment_declined')}
                 className="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-left cursor-pointer"
               >
-                ✕ Test Payment Declined
+                Test Payment Declined
               </button>
               <button
                 type="button"
                 onClick={() => handleSimulatedTest('user_cancelled')}
                 className="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 text-left cursor-pointer"
               >
-                ⊘ Test User Cancelled Modal
+                Test User Cancelled Modal
               </button>
               <button
                 type="button"

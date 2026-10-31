@@ -4,7 +4,8 @@
  */
 
 import React, { useState, useEffect, Suspense, lazy } from 'react';
-import { ShieldAlert, X } from 'lucide-react';
+import { ShieldAlert, X, BatteryCharging, Moon } from 'lucide-react';
+import { SpoonSticker } from './icons/JournalStickers';
 import { AppProvider, useApp } from '../context/AppContext';
 import { playChime } from '../utils/audio';
 import { ChildHeader } from './ChildHeader';
@@ -396,8 +397,14 @@ const ChildAppContent: React.FC = () => {
               }`}
             >
               <div className="flex items-center gap-2">
-                <span className="text-base shrink-0">
-                  {lastSpoonToast.type === 'recharged' ? '🔋' : lastSpoonToast.type === 'conserved' ? '💤' : '🥄'}
+                <span className="shrink-0 flex items-center justify-center">
+                  {lastSpoonToast.type === 'recharged' ? (
+                    <BatteryCharging className="w-4 h-4 text-emerald-600" />
+                  ) : lastSpoonToast.type === 'conserved' ? (
+                    <Moon className="w-4 h-4 text-teal-600" />
+                  ) : (
+                    <SpoonSticker className="w-4 h-4 object-contain" />
+                  )}
                 </span>
                 <span>{t(lastSpoonToast.message)}</span>
               </div>

@@ -139,7 +139,7 @@ export function useAppProfileSettings({
             ? {
                 ...p,
                 name: updated.name?.trim() || p.name || 'Profile 1',
-                avatarEmoji: updated.avatarEmoji || p.avatarEmoji || '🐝',
+                avatarEmoji: updated.avatarEmoji || p.avatarEmoji || 'bee',
                 profileData: updated,
               }
             : p
@@ -163,7 +163,7 @@ export function useAppProfileSettings({
       {
         id: 'profile-1',
         name: childProfile.name?.trim() || 'Primary Profile',
-        avatarEmoji: '🐝',
+        avatarEmoji: 'bee',
         voicePersona: settings.voicePersona || 'system',
         profileData: childProfile,
       },
@@ -201,7 +201,7 @@ export function useAppProfileSettings({
     if (settings.soundEffects) playChime('tap');
   };
 
-  const addChildProfile = (name: string, avatarEmoji = '🐝'): boolean => {
+  const addChildProfile = (name: string, avatarEmoji = 'bee'): boolean => {
     const cleanName = name.trim() || `Profile ${savedProfiles.length + 1}`;
     if (!isPremium && savedProfiles.length >= MAX_FREE_PROFILES) {
       triggerUpgrade(

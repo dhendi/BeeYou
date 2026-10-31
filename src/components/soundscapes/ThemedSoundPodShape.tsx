@@ -323,22 +323,14 @@ export const ThemedSoundPodShape: React.FC<ThemedSoundPodShapeProps> = ({
             d="M 34 7 Q 40 4 46 7 L 71 20 Q 76 23 76 29 L 76 59 Q 76 65 71 68 L 46 81 Q 40 84 34 81 L 9 68 Q 4 65 4 59 L 4 29 Q 4 23 9 20 Z"
             fill={
               isPlaying
-                ? type === 'frequency'
-                  ? `url(#grad-cyan-${id})`
-                  : type === 'blue'
-                  ? `url(#grad-blue-${id})`
-                  : `url(#grad-classic-${id})`
+                ? `url(#grad-classic-${id})`
                 : isNightMode
                 ? '#231C2D'
                 : '#FAF3E7'
             }
             stroke={
               isPlaying
-                ? type === 'frequency'
-                  ? '#38BDF8'
-                  : type === 'blue'
-                  ? '#3B82F6'
-                  : '#D97706'
+                ? '#D97706'
                 : isNightMode
                 ? 'rgba(255, 255, 255, 0.14)'
                 : '#DECCAF'

@@ -336,7 +336,7 @@ export interface MedicationReminder {
   frequency: MedicationFrequency; // How often they should take it
   times: string[];             // What time(s) they should take them (e.g. ["08:00", "20:00"])
   instructions?: string;       // Helpful note (e.g. "Take with breakfast and a glass of water")
-  emoji?: string;              // Friendly visual icon: 💊, 🍬, 🫁, 💧, 🧴
+  emoji?: string;              // Friendly visual icon: pill, candy, lungs, water, soap
   color?: string;              // Visual theme color (e.g. #3b82f6)
   refillThreshold: number;     // Low supply threshold (default: 5)
   customDays?: number[];       // [0..6] (0=Sun, 1=Mon, ..., 6=Sat)
@@ -772,16 +772,16 @@ export interface CaregiverAccountData {
 }
 
 export type PredefinedAlertId = 
-  | 'need_help'      // 🆘 I NEED HELP
-  | 'overwhelmed'    // 😣 I'M OVERWHELMED
-  | 'need_break'     // 🧘 I NEED A BREAK
-  | 'want_to_talk'   // 💬 I WANT TO TALK
-  | 'im_okay'        // ❤️ I'M OKAY
-  | 'task_done'      // ⭐ FINISHED MY TASK
-  | 'love_hug'       // ❤️ SEND LOVE / HUG
-  | 'pickup_ready'   // 🚗 READY FOR PICKUP
-  | 'hungry_thirsty' // 🥪 HUNGRY / THIRSTY
-  | 'restroom'       // 🚽 NEED RESTROOM
+  | 'need_help'      // sos I NEED HELP
+  | 'overwhelmed'    // frustrated I'M OVERWHELMED
+  | 'need_break'     // calm I NEED A BREAK
+  | 'want_to_talk'   // message I WANT TO TALK
+  | 'im_okay'        // heart I'M OKAY
+  | 'task_done'      // star FINISHED MY TASK
+  | 'love_hug'       // heart SEND LOVE / HUG
+  | 'pickup_ready'   // car READY FOR PICKUP
+  | 'hungry_thirsty' // sandwich HUNGRY / THIRSTY
+  | 'restroom'       // toilet NEED RESTROOM
   | string;          // Custom user-defined alert IDs
 
 export interface HelpAlertPreset {
@@ -801,20 +801,20 @@ export interface HelpAlertPreset {
 }
 
 export type PredefinedCaregiverResponseId =
-  | 'im_here'        // ❤️ I'm here
-  | 'coming'         // 🚗 I'm coming
-  | 'okay'           // 👍 Okay
-  | 'give_minutes'   // ⏳ Give me a few minutes
-  | 'good_job'       // 🌟 Good job / proud
-  | 'awesome_work'   // 🎉 Awesome work
-  | 'proud'          // 👏 Proud of you
-  | 'love_you'       // ❤️ Love you too
-  | 'hug_back'       // 🤗 Big hug back
-  | 'snack_coming'   // 🍎 Snack coming
-  | 'drink_water'    // 💧 Drink some water
-  | 'go_ahead'       // 🚻 Go right ahead
-  | 'take_time'      // 🧘 Take your time
-  | 'headphones'     // 🎧 Put on headphones
+  | 'im_here'        // heart I'm here
+  | 'coming'         // car I'm coming
+  | 'okay'           // like Okay
+  | 'give_minutes'   // timer Give me a few minutes
+  | 'good_job'       // star Good job / proud
+  | 'awesome_work'   // party Awesome work
+  | 'proud'          // applause Proud of you
+  | 'love_you'       // heart Love you too
+  | 'hug_back'       // hug Big hug back
+  | 'snack_coming'   // apple Snack coming
+  | 'drink_water'    // water Drink some water
+  | 'go_ahead'       // restroom Go right ahead
+  | 'take_time'      // calm Take your time
+  | 'headphones'     // headphones Put on headphones
   | string;          // Custom user-defined response IDs
 
 export interface CaregiverResponsePreset {

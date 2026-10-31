@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Star, ArrowRight, ArrowLeft, X, Check, ArrowUp, ArrowDown } from 'lucide-react';
 import { playChime } from '../utils/audio';
+import { BeeMascot } from './BeeYouLogo';
 
 export interface CoachMarkStep {
   targetSelector: string;
@@ -313,7 +314,7 @@ export const CoachMarksOverlay: React.FC<CoachMarksOverlayProps> = ({
         >
           {/* Pulsing Target Click Badge */}
           <div className="absolute -top-3.5 -right-3.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[11px] font-black px-2.5 py-1 rounded-full shadow-lg flex items-center gap-1 animate-bounce">
-            <span>👇 Click here</span>
+            <span>Click here</span>
           </div>
         </div>
       )}
@@ -344,8 +345,8 @@ export const CoachMarksOverlay: React.FC<CoachMarksOverlayProps> = ({
           {/* Header with Mascot & Step Counter (Pinned shrink-0) */}
           <div className="shrink-0 flex items-center justify-between border-b border-slate-100 dark:border-slate-800 p-3.5 sm:p-4 bg-white dark:bg-slate-900">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-2xl bg-amber-400 text-amber-950 flex items-center justify-center text-lg shadow-xs shrink-0 font-black">
-                🐝
+              <div className="w-9 h-9 rounded-2xl bg-amber-400 text-amber-950 flex items-center justify-center p-1.5 shadow-xs shrink-0">
+                <BeeMascot size="xs" pose="happy" />
               </div>
               <div>
                 <span className="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">
@@ -379,7 +380,7 @@ export const CoachMarksOverlay: React.FC<CoachMarksOverlayProps> = ({
 
             {/* Mascot Tip / Speech Bubble */}
             <div className="p-2.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-center gap-2">
-              <span className="text-base shrink-0">👉</span>
+              <ArrowRight className="w-4 h-4 text-amber-600 shrink-0" />
               <span className="text-xs font-black text-amber-900 dark:text-amber-200">
                 {currentStep.mascotHint || 'Click the highlighted button on screen or tap Next!'}
               </span>
@@ -417,7 +418,7 @@ export const CoachMarksOverlay: React.FC<CoachMarksOverlayProps> = ({
               onClick={handleNext}
               className="px-4 py-2 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-xs flex items-center gap-1.5 shadow-md cursor-pointer active:scale-95 transition-all"
             >
-              <span>{currentStepIndex === steps.length - 1 ? 'Finish Guide' : 'Next Step 👉'}</span>
+              <span>{currentStepIndex === steps.length - 1 ? 'Finish Guide' : 'Next Step'}</span>
               {currentStepIndex === steps.length - 1 ? (
                 <Check className="w-4 h-4" />
               ) : (

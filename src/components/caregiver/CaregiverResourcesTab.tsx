@@ -103,7 +103,7 @@ export const CaregiverResourcesTab: React.FC<CaregiverResourcesTabProps> = ({
       setBeeTapCount(0);
       playChime('complete');
       triggerHaptic('success');
-      onShowNotification(t('Can it DOOM? Yes it can! 👾'));
+      onShowNotification(t('Can it DOOM? Yes it can!'));
       setShowDoomModal(true);
       return;
     }

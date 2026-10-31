@@ -353,7 +353,7 @@ export const SpoonBudgetModal: React.FC = () => {
                 {remaining <= 3 && (
                   <div className="mt-3 p-3 rounded-2xl bg-amber-100/90 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/80 flex items-center justify-between gap-3 text-xs">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="text-xl shrink-0">🥄</span>
+                      <SpoonSticker className="w-5 h-5 object-contain shrink-0" />
                       <div>
                         <span className="font-black text-amber-950 dark:text-amber-100 block">
                           {isLowSpoonMode ? t('Gentle Routine Mode Active') : t('Low Spoons: Switch to Gentle Mode?')}
@@ -416,7 +416,7 @@ export const SpoonBudgetModal: React.FC = () => {
                   <BatteryCharging className="w-3.5 h-3.5" />
                   <span>{t('Recharge Station')}</span>
                   <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 font-black">
-                    +🥄
+                    +1
                   </span>
                 </button>
               </div>
@@ -521,7 +521,7 @@ export const SpoonBudgetModal: React.FC = () => {
               <div className="p-3.5 rounded-2xl bg-white/90 border-2 border-amber-200/80 shadow-2xs flex items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-sm">⚡</span>
+                    <Zap className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                     <span className="text-xs font-black text-slate-900">{t('Adaptive Schedule Sync')}</span>
                   </div>
                   <p className="text-[11px] text-slate-500 font-medium mt-0.5">

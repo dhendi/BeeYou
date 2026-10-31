@@ -638,7 +638,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                           <optgroup label="Custom Folders">
                             {customFolders.map((f) => (
                               <option key={f.id || f.category} value={f.category}>
-                                📁 {f.label}
+                                {f.label}
                               </option>
                             ))}
                           </optgroup>
@@ -1119,7 +1119,7 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
                         <optgroup label="Custom Folders" className="text-slate-400">
                           {customFolders.map((f) => (
                             <option key={f.id || f.category} value={f.category} className="text-white">
-                              📁 {f.label}
+                              {f.label}
                             </option>
                           ))}
                         </optgroup>

@@ -197,7 +197,7 @@ export const CaregiverIncomingAlertModal: React.FC<CaregiverIncomingAlertModalPr
                 </span>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {allQuickReplies.slice(0, 6).map((reply) => {
-                    const cleanLabel = reply.label.replace(/^[🚗❤️💖⏳🌟🎉👏👍 ]+/, '');
+                    const cleanLabel = reply.label.replace(/^[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\s]+/u, '');
                     const isComing = reply.id === 'coming';
                     const isHere = reply.id === 'im_here';
                     const isWait = reply.id === 'give_minutes';

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../context/AppContext';
-import { Lock, Users, AlertCircle, KeyRound, Mail, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { Lock, Users, AlertCircle, KeyRound, Mail, ArrowLeft, CheckCircle2, Delete } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { useModalBackHandler } from '../services/modalBackHandler';
 import { 
@@ -283,7 +283,7 @@ export const PinModal: React.FC = () => {
 
             {/* Keypad */}
             <div className="grid grid-cols-3 gap-2.5 w-full max-w-xs mb-4">
-              {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map((k) => (
+              {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', 'back'].map((k) => (
                 <button
                   key={k}
                   type="button"
@@ -292,19 +292,20 @@ export const PinModal: React.FC = () => {
                     if (k === 'C') {
                       setPinInput('');
                       playChime('tap');
-                    } else if (k === '⌫') {
+                    } else if (k === 'back') {
                       handleBackspace();
                     } else {
                       handleDigit(k);
                     }
                   }}
+                  aria-label={k === 'back' ? 'Backspace' : k === 'C' ? 'Clear' : k}
                   className={`h-12 rounded-2xl font-black text-lg transition-all border flex items-center justify-center cursor-pointer shadow-xs ${
                     cooldownSeconds > 0
                       ? 'bg-slate-100 text-slate-300 border-slate-200 cursor-not-allowed opacity-50'
                       : 'bg-slate-50 hover:bg-slate-100 text-slate-800 active:scale-90 border-slate-200'
                   }`}
                 >
-                  {k}
+                  {k === 'back' ? <Delete className="w-5 h-5 text-slate-700" /> : k}
                 </button>
               ))}
             </div>

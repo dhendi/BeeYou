@@ -455,7 +455,7 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
                     deliveryStage === 'delivered_to_device' ? 'bg-teal-100 text-teal-900' :
                     'bg-emerald-100 text-emerald-900'
                   }`}>
-                    {deliveryStage === 'queued_offline' && <><span><WifiOff className="w-3.5 h-3.5 inline text-amber-700" /></span><span>⚠️ Offline • Queued on Device</span></>}
+                    {deliveryStage === 'queued_offline' && <><WifiOff className="w-3.5 h-3.5 inline text-amber-700" /><AlertTriangle className="w-3.5 h-3.5 inline text-amber-700" /><span>Offline • Queued on Device</span></>}
                     {deliveryStage === 'sending' && <><span><Clock className="w-3.5 h-3.5 inline" /></span><span>1. Sending to Cloud Relay...</span></>}
                     {deliveryStage === 'dispatched' && <><span><Smartphone className="w-3.5 h-3.5 inline animate-pulse" /></span><span>1. Dispatched • Awaiting Device...</span></>}
                     {deliveryStage === 'delivered_to_device' && <><span><Smartphone className="w-3.5 h-3.5 inline text-teal-600" /></span><span>2. Delivered to Caregiver's Phone {deliveredAtTime ? `(${deliveredAtTime})` : ''}</span></>}
@@ -592,7 +592,7 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
                       </>
                     ) : (
                       <p className="text-xs font-bold text-amber-900">
-                        👉 Please talk to an adult or teacher nearby for help.
+                        Please talk to an adult or teacher nearby for help.
                       </p>
                     )}
                   </div>

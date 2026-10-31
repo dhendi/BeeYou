@@ -280,7 +280,7 @@ export async function loadSecureSubscription(): Promise<SubscriptionInfo> {
       const isValid = verifyEntitlementSignature(parsed as SubscriptionInfo);
       if (!isValid) {
         console.warn(
-          '🚨 [Security Alert] Local subscription entitlement signature mismatch! Tampering detected. Downgrading to Basic.'
+          '[Security Alert] Local subscription entitlement signature mismatch! Tampering detected. Downgrading to Basic.'
         );
         const downgraded = getDefaultBasicSubscription();
         await saveSecureSubscription(downgraded);

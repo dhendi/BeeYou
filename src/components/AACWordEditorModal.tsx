@@ -26,13 +26,16 @@ import {
   Search,
   Check,
   AlertCircle,
-  Smile
+  Smile,
+  Edit3,
+  AlertTriangle
 } from 'lucide-react';
 import { playChime, playAudioUrl, speakText } from '../utils/audio';
 import { prewarmPhrases } from '../utils/audio/speech';
 import { useApp } from '../context/AppContext';
 import { AACSymbolPickerModal } from './AACSymbolPickerModal';
 import { t } from '../services/translator';
+import { RoutineStickerIcon } from './icons/JournalStickers';
 
 interface AACWordEditorModalProps {
   isOpen: boolean;
@@ -76,19 +79,19 @@ const COLOR_TYPE_OPTIONS: { id: AACItem['colorType']; label: string; desc: strin
 ];
 
 const POPULAR_EMOJIS = [
-  '❤️', '⭐', '🙋', '👉', '🤲', '❗', '👍', '🚶', '👀', '🍽️', '🥤', '🎲', '🆘', '🛑',
-  '🍕', '🧀', '🍎', '🥪', '🍌', '🍪', '🍓', '💧', '🧃', '🥛', '📱', '🛝', '📖', '🖍️',
-  '🎵', '🧱', '🧩', '🌳', '🏠', '🏫', '🌲', '🦷', '🩺', '🚗', '👩', '👨', '🧑‍🏫', '🤝',
-  '🔊', '☀️', '🎧', '🛏️', '🤫', '🧸', '😊', '😢', '😌', '🥱', '😠', '😨', '🤕', '🚽',
-  '🌻', '💬', '🎉', '💡', '🌈', '🫂', '🧘', '😴', '💊', '🧃', '🥪', '🍦', '🎈', '🎨'
+  'heart', 'star', 'hand', 'point', 'help', 'exclamation', 'thumbs_up', 'walk', 'eye', 'meal', 'drink', 'dice', 'emergency', 'stop',
+  'pizza', 'cheese', 'apple', 'snack', 'banana', 'cookie', 'strawberry', 'water', 'juice', 'milk', 'tablet', 'playground', 'book', 'crayon',
+  'music', 'blocks', 'puzzle', 'tree', 'home', 'school', 'forest', 'tooth', 'doctor', 'car', 'mom', 'dad', 'teacher', 'hug',
+  'volume', 'sun', 'headphones', 'bed', 'quiet', 'toy', 'smile', 'frown', 'calm', 'tired', 'angry', 'fear', 'hurt', 'restroom',
+  'flower', 'message', 'party', 'idea', 'rainbow', 'support', 'meditate', 'sleep', 'medicine', 'ice_cream', 'balloon', 'art'
 ];
 
 const SPEAKER_PRESETS = [
-  { id: 'Mom', label: '👩 Mom' },
-  { id: 'Dad', label: '👨 Dad' },
-  { id: 'Caregiver', label: '🤝 Caregiver' },
-  { id: 'Child', label: '⭐ Child' },
-  { id: 'Custom', label: '✏️ Custom' },
+  { id: 'Mom', label: 'Mom' },
+  { id: 'Dad', label: 'Dad' },
+  { id: 'Caregiver', label: 'Caregiver' },
+  { id: 'Child', label: 'Child' },
+  { id: 'Custom', label: 'Custom' },
 ];
 
 const DRAW_PALETTE = [
@@ -158,7 +161,7 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
   const { settings, isPremium, triggerUpgrade } = useApp();
   const [label, setLabel] = useState('');
   const [speechText, setSpeechText] = useState('');
-  const [emoji, setEmoji] = useState('💬');
+  const [emoji, setEmoji] = useState('message');
   const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined);
   const [category, setCategory] = useState<AACCategory>('favorites');
   const [colorType, setColorType] = useState<AACItem['colorType']>('noun');
@@ -222,7 +225,7 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
     if (editingItem) {
       setLabel(editingItem.label || '');
       setSpeechText(editingItem.speechText || editingItem.label || '');
-      setEmoji(editingItem.emoji || '💬');
+      setEmoji(editingItem.emoji || 'message');
       setPhotoUrl(editingItem.photoUrl);
       setCategory(editingItem.category || 'favorites');
       setColorType(editingItem.colorType || 'noun');
@@ -240,7 +243,7 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
     } else {
       setLabel('');
       setSpeechText('');
-      setEmoji('❤️');
+      setEmoji('heart');
       setPhotoUrl(undefined);
       const initialCat = (defaultCategory && defaultCategory !== 'all') ? defaultCategory : 'favorites';
       setCategory(initialCat);
@@ -604,7 +607,7 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
       id: editingItem?.id,
       label: label.trim(),
       speechText: speechText.trim() || label.trim(),
-      emoji: emoji.trim() || '💬',
+      emoji: emoji.trim() || 'message',
       photoUrl: photoUrl,
       category: category,
       colorType: colorType,
@@ -651,8 +654,8 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
         {/* Modal Header */}
         <div className="bg-gradient-to-r from-amber-500 via-rose-500 to-purple-600 p-4 text-white flex items-center justify-between shrink-0 shadow-sm">
           <div className="flex items-center gap-3">
-            <span className="text-2xl p-2 bg-white/20 rounded-2xl backdrop-blur-xs shadow-inner">
-              {editingItem ? '✏️' : '🎙️'}
+            <span className="p-2 bg-white/20 rounded-2xl backdrop-blur-xs shadow-inner flex items-center justify-center">
+              {editingItem ? <Edit3 className="w-6 h-6 text-white" /> : <Mic className="w-6 h-6 text-white" />}
             </span>
             <div>
               <h2 className="text-lg sm:text-xl font-black leading-tight tracking-tight">
@@ -697,7 +700,7 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
                       className="w-full h-full object-contain rounded-lg"
                     />
                   ) : (
-                    <span className="text-4xl leading-none select-none">{emoji || '💬'}</span>
+                    <RoutineStickerIcon emoji={emoji || 'message'} className="w-12 h-12 object-contain" />
                   )}
                 </div>
 
@@ -709,7 +712,7 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
                 {/* Favorite Heart */}
                 {isFavorite && (
                   <div className="absolute top-1 right-1 w-4 h-4 rounded-full bg-rose-500 text-white flex items-center justify-center text-[9px] shadow-xs">
-                    ❤️
+                    <Heart className="w-2.5 h-2.5 fill-current" />
                   </div>
                 )}
 
@@ -759,7 +762,7 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
           </div>
 
           {/* ═══════════════════════════════════════════════════════════════════ */}
-          {/* 🎙️ CAREGIVER VOICE RECORDING STUDIO                                */}
+          {/* CAREGIVER VOICE RECORDING STUDIO                                   */}
           {/* ═══════════════════════════════════════════════════════════════════ */}
           <div className="p-4 bg-purple-50/80 border-2 border-purple-200 rounded-3xl space-y-3.5">
             <div className="flex items-center justify-between">
@@ -922,7 +925,7 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
           </div>
 
           {/* ═══════════════════════════════════════════════════════════════════ */}
-          {/* 🎨 VISUAL SELECTION STUDIO                                        */}
+          {/* VISUAL SELECTION STUDIO                                           */}
           {/* ═══════════════════════════════════════════════════════════════════ */}
           <div className="p-4 bg-slate-50 border-2 border-slate-200 rounded-3xl space-y-3">
             <div className="flex items-center justify-between">
@@ -945,10 +948,10 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
             {/* Visual Tabs */}
             <div className="flex items-center gap-1.5 bg-slate-200/70 p-1 rounded-2xl">
               {[
-                { id: 'photo', label: '📷 Real Photo', icon: Camera },
-                { id: 'draw', label: '🎨 Draw Doodle', icon: PenTool },
-                { id: 'symbol', label: '🔍 Mulberry Symbols', icon: Search },
-                { id: 'emoji', label: '😀 Emoji', icon: Smile },
+                { id: 'photo', label: t('Real Photo'), icon: Camera },
+                { id: 'draw', label: t('Draw Doodle'), icon: PenTool },
+                { id: 'symbol', label: t('Mulberry Symbols'), icon: Search },
+                { id: 'emoji', label: t('Icon Symbol'), icon: Smile },
               ].map((tab) => {
                 const TabIcon = tab.icon;
                 return (
@@ -1164,7 +1167,7 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
                         className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95"
                       >
                         <Check className="w-3.5 h-3.5" />
-                        <span>{t('Use Drawing ✓')}</span>
+                        <span>{t('Use Drawing')}</span>
                       </button>
                     </div>
                   </div>
@@ -1204,11 +1207,12 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
                     type="text"
                     value={emoji}
                     onChange={(e) => setEmoji(e.target.value)}
-                    maxLength={4}
-                    className="w-14 text-center text-2xl py-1.5 rounded-xl border-2 border-slate-300 font-bold focus:border-amber-500 outline-none"
+                    maxLength={16}
+                    placeholder="star"
+                    className="w-24 text-center text-xs py-1.5 rounded-xl border-2 border-slate-300 font-bold focus:border-amber-500 outline-none"
                   />
                   <span className="text-xs text-slate-500 font-medium">
-                    {t('Type any emoji or pick from popular presets:')}
+                    {t('Pick from popular symbol icons:')}
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-2 bg-white rounded-2xl border border-slate-200">
@@ -1217,11 +1221,11 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
                       type="button"
                       key={idx}
                       onClick={() => setEmoji(em)}
-                      className={`w-8 h-8 rounded-xl text-lg flex items-center justify-center hover:scale-110 active:scale-95 transition-all cursor-pointer ${
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center hover:scale-110 active:scale-95 transition-all cursor-pointer ${
                         emoji === em ? 'bg-amber-300 ring-2 ring-amber-500 shadow-xs' : 'bg-slate-50'
                       }`}
                     >
-                      {em}
+                      <RoutineStickerIcon emoji={em} className="w-5 h-5 object-contain" />
                     </button>
                   ))}
                 </div>
@@ -1236,8 +1240,9 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
                 {t('Word or Phrase Label *')}
               </label>
               {!editingItem && label.trim() && existingItems.some((i) => (i.label || '').trim().toLowerCase() === label.trim().toLowerCase()) && (
-                <span className="text-[10px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md">
-                  ⚠️ {t('Word already exists (will update)')}
+                <span className="text-[10px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md flex items-center gap-1">
+                  <AlertTriangle className="w-3 h-3 text-amber-600" />
+                  <span>{t('Word already exists (will update)')}</span>
                 </span>
               )}
             </div>
@@ -1334,8 +1339,9 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
                 <Heart className={`w-5 h-5 ${isFavorite ? 'fill-rose-500 text-rose-500' : 'text-slate-400'}`} />
                 <span className="text-sm">{t('Show in Child Favorites')}</span>
               </div>
-              <span className="text-xs px-2 py-0.5 rounded-full bg-white border border-slate-300">
-                {isFavorite ? `⭐ ${t('Favorited')}` : t('Standard')}
+              <span className="text-xs px-2 py-0.5 rounded-full bg-white border border-slate-300 flex items-center gap-1">
+                {isFavorite && <Star className="w-3 h-3 fill-amber-500 text-amber-500" />}
+                <span>{isFavorite ? t('Favorited') : t('Standard')}</span>
               </span>
             </button>
           </div>

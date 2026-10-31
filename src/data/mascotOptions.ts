@@ -6,17 +6,17 @@ export interface ProfileMascotOption {
 }
 
 export const PROFILE_MASCOTS: ProfileMascotOption[] = [
-  { id: 'bee', name: 'Honey Bee', icon: '/assets/stickers/bee_mascot.webp', emoji: '🐝' },
-  { id: 'turtle', name: 'Wise Turtle', icon: '/assets/stickers/turtle_mascot.webp', emoji: '🐢' },
-  { id: 'dino', name: 'Rex Dino', icon: '/assets/stickers/dino_rex.webp', emoji: '🦖' },
-  { id: 'frog', name: 'Hoppy Frog', icon: '/assets/stickers/frog_mascot.webp', emoji: '🐸' },
-  { id: 'space', name: 'Astro Pup', icon: '/assets/stickers/space_mascot.webp', emoji: '🚀' },
-  { id: 'train', name: 'Conductor Leo', icon: '/assets/stickers/train_mascot.webp', emoji: '🚂' },
-  { id: 'ocean', name: 'Splash Dolphin', icon: '/assets/stickers/ocean_mascot.webp', emoji: '🐬' },
-  { id: 'racing', name: 'Turbo Racer', icon: '/assets/stickers/racing_mascot.webp', emoji: '🏎️' },
-  { id: 'fantasy', name: 'Stardust Unicorn', icon: '/assets/stickers/fairytale_mascot.webp', emoji: '🦄' },
-  { id: 'star', name: 'Golden Star', icon: '/assets/stickers/star_gold.webp', emoji: '⭐' },
-  { id: 'art', name: 'Creative Palette', icon: '/assets/stickers/art_crafts.webp', emoji: '🎨' },
+  { id: 'bee', name: 'Honey Bee', icon: '/assets/stickers/bee_mascot.webp', emoji: 'bee' },
+  { id: 'turtle', name: 'Wise Turtle', icon: '/assets/stickers/turtle_mascot.webp', emoji: 'turtle' },
+  { id: 'dino', name: 'Rex Dino', icon: '/assets/stickers/dino_rex.webp', emoji: 'dino' },
+  { id: 'frog', name: 'Hoppy Frog', icon: '/assets/stickers/frog_mascot.webp', emoji: 'frog' },
+  { id: 'space', name: 'Astro Pup', icon: '/assets/stickers/space_mascot.webp', emoji: 'space' },
+  { id: 'train', name: 'Conductor Leo', icon: '/assets/stickers/train_mascot.webp', emoji: 'train' },
+  { id: 'ocean', name: 'Splash Dolphin', icon: '/assets/stickers/ocean_mascot.webp', emoji: 'ocean' },
+  { id: 'racing', name: 'Turbo Racer', icon: '/assets/stickers/racing_mascot.webp', emoji: 'racing' },
+  { id: 'fantasy', name: 'Stardust Unicorn', icon: '/assets/stickers/fairytale_mascot.webp', emoji: 'fairy' },
+  { id: 'star', name: 'Golden Star', icon: '/assets/stickers/star_gold.webp', emoji: 'star' },
+  { id: 'art', name: 'Creative Palette', icon: '/assets/stickers/art_crafts.webp', emoji: 'art' },
 ];
 
 /**
@@ -30,16 +30,16 @@ export function getProfileMascotIcon(avatar?: string | null): string {
   const found = PROFILE_MASCOTS.find((m) => m.id === avatar || m.emoji === avatar);
   if (found) return found.icon;
 
-  if (avatar.includes('🐢')) return '/assets/stickers/turtle_mascot.webp';
-  if (avatar.includes('🦖')) return '/assets/stickers/dino_rex.webp';
-  if (avatar.includes('🐸')) return '/assets/stickers/frog_mascot.webp';
-  if (avatar.includes('🚀')) return '/assets/stickers/space_mascot.webp';
-  if (avatar.includes('🚂')) return '/assets/stickers/train_mascot.webp';
-  if (avatar.includes('🐬')) return '/assets/stickers/ocean_mascot.webp';
-  if (avatar.includes('🏎') || avatar.includes('🚗')) return '/assets/stickers/racing_mascot.webp';
-  if (avatar.includes('🦄')) return '/assets/stickers/fairytale_mascot.webp';
-  if (avatar.includes('⭐') || avatar.includes('🌟')) return '/assets/stickers/star_gold.webp';
-  if (avatar.includes('🎨')) return '/assets/stickers/art_crafts.webp';
+  if (avatar.includes('turtle')) return '/assets/stickers/turtle_mascot.webp';
+  if (avatar.includes('dino')) return '/assets/stickers/dino_rex.webp';
+  if (avatar.includes('frog')) return '/assets/stickers/frog_mascot.webp';
+  if (avatar.includes('space')) return '/assets/stickers/space_mascot.webp';
+  if (avatar.includes('train')) return '/assets/stickers/train_mascot.webp';
+  if (avatar.includes('ocean')) return '/assets/stickers/ocean_mascot.webp';
+  if (avatar.includes('racing')) return '/assets/stickers/racing_mascot.webp';
+  if (avatar.includes('fairy') || avatar.includes('fantasy')) return '/assets/stickers/fairytale_mascot.webp';
+  if (avatar.includes('star')) return '/assets/stickers/star_gold.webp';
+  if (avatar.includes('art')) return '/assets/stickers/art_crafts.webp';
 
   return '/assets/stickers/bee_mascot.webp';
 }

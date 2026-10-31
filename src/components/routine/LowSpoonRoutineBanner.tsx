@@ -54,7 +54,7 @@ export const LowSpoonRoutineBanner: React.FC<LowSpoonRoutineBannerProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-black uppercase tracking-wider text-amber-900 dark:text-amber-200">
-                  {t('🥄 Gentle Mode Active')}
+                  {t('Gentle Mode Active')}
                 </span>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-200/80 dark:bg-amber-900/80 text-amber-950 dark:text-amber-100">
                   {t('Low Energy & Recovery')}
@@ -85,7 +85,7 @@ export const LowSpoonRoutineBanner: React.FC<LowSpoonRoutineBannerProps> = ({
               title={t('Quick sensory recharge (+1 spoon)')}
             >
               <BatteryCharging className="w-3.5 h-3.5 text-emerald-600" />
-              <span>+1 🥄 {t('Recharge')}</span>
+              <span>+1 {t('Recharge')}</span>
             </button>
 
             <button
@@ -142,7 +142,7 @@ export const LowSpoonRoutineBanner: React.FC<LowSpoonRoutineBannerProps> = ({
   return (
     <div className="w-full flex items-center justify-between p-2.5 px-3.5 rounded-2xl bg-stone-100/80 dark:bg-slate-900/60 border border-stone-200 dark:border-slate-800 text-xs select-none">
       <div className="flex items-center gap-2">
-        <span className="text-base shrink-0">🥄</span>
+        <SpoonSticker className="w-4 h-4 object-contain shrink-0" />
         {spoonStatus.isLow ? (
           <span className="font-bold text-amber-900 dark:text-amber-200">
             {t('Low Spoons Today')} ({spoonStatus.remaining}/{spoonStatus.total}): {t('Feeling tired?')}
@@ -165,7 +165,7 @@ export const LowSpoonRoutineBanner: React.FC<LowSpoonRoutineBannerProps> = ({
             title={t('Take a quick sensory rest break to restore 1 spoon')}
           >
             <BatteryCharging className="w-3.5 h-3.5 text-emerald-600" />
-            <span>+1 🥄 {t('Rest')}</span>
+            <span>+1 {t('Rest')}</span>
           </button>
         )}
 

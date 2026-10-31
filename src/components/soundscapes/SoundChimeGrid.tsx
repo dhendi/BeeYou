@@ -373,7 +373,7 @@ export const SOUND_HONEYCOMB_CATALOG: HoneycombSoundDef[] = [
     id: 'focus_20hz',
     name: 'Focus',
     category: 'focus',
-    type: 'frequency',
+    type: 'wood',
     freqHz: '20',
     icon: () => null,
   },
@@ -381,7 +381,7 @@ export const SOUND_HONEYCOMB_CATALOG: HoneycombSoundDef[] = [
     id: 'anxiety_396hz',
     name: 'Anxiety Healer',
     category: 'focus',
-    type: 'frequency',
+    type: 'wood',
     freqHz: '396',
     icon: () => null,
   },
@@ -389,7 +389,7 @@ export const SOUND_HONEYCOMB_CATALOG: HoneycombSoundDef[] = [
     id: 'release_528hz',
     name: 'Emotional Release',
     category: 'focus',
-    type: 'frequency',
+    type: 'wood',
     freqHz: '528',
     icon: () => null,
   },
@@ -1446,7 +1446,7 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
                 >
                   {/* Mini Sound Indicator */}
                   <div className="w-8 h-8 rounded-lg bg-amber-100/90 dark:bg-amber-400/15 flex items-center justify-center text-amber-900 dark:text-amber-300 shrink-0 border border-amber-300/40">
-                    {item?.type === 'frequency' ? (
+                    {item?.freqHz ? (
                       <span className="text-[10px] font-black">{item.freqHz}Hz</span>
                     ) : item?.icon ? (
                       <div className="scale-65 origin-center">{item.icon(true)}</div>
@@ -1761,11 +1761,7 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
                   aria-pressed={isPlaying}
                   className={`relative w-[70px] h-[78px] sm:w-[76px] sm:h-[84px] flex items-center justify-center p-2 cursor-pointer transition-all duration-300 transform active:scale-92 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                     isPlaying
-                      ? item.type === 'frequency'
-                        ? 'drop-shadow-[0_0_14px_rgba(56,189,248,0.7)] text-[#082F49] scale-105'
-                        : item.type === 'blue'
-                        ? 'drop-shadow-[0_0_14px_rgba(59,130,246,0.6)] text-[#1E3A8A] scale-105'
-                        : 'drop-shadow-[0_0_16px_rgba(245,158,11,0.65)] text-[#451A03] scale-105'
+                      ? 'drop-shadow-[0_0_16px_rgba(245,158,11,0.65)] text-[#451A03] scale-105'
                       : isNightMode
                       ? 'drop-shadow-[0_3px_6px_rgba(0,0,0,0.35)] text-[#D8CFE8] hover:text-white hover:scale-103'
                       : 'drop-shadow-[0_2px_4px_rgba(120,94,58,0.08)] text-[#6B512F] hover:text-[#451A03] hover:scale-103'
@@ -1787,7 +1783,7 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
 
                   {/* Content: Frequency Number or Vector Icon */}
                   <div className="relative z-10 flex items-center justify-center pointer-events-none">
-                    {item.type === 'frequency' ? (
+                    {item.freqHz ? (
                       <div className="flex flex-col items-center justify-center leading-none select-none">
                         <span className="text-sm sm:text-base font-black tracking-tight">{item.freqHz}</span>
                         <span className="text-[9px] font-bold opacity-85 mt-0.5">Hz</span>

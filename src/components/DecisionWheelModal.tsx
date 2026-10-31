@@ -4,7 +4,7 @@ import { X, RotateCcw, Plus, Trash2 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { DecisionWheelOption } from '../types';
 import { t } from '../services/translator';
-import { TurtleWoodenWheelSticker } from './icons/JournalStickers';
+import { TurtleWoodenWheelSticker, DinoRexSticker, FrogMascotSticker } from './icons/JournalStickers';
 
 function polarToXY(cx: number, cy: number, r: number, angle: number) {
   return {
@@ -138,13 +138,13 @@ export const DecisionWheelModal: React.FC = () => {
               </div>
             )}
             {isDinoTheme && (
-              <div className="w-9 h-9 rounded-xl bg-green-100 border border-green-400 flex items-center justify-center p-1 shadow-xs shrink-0 text-xl select-none">
-                🦖
+              <div className="w-9 h-9 rounded-xl bg-green-100 border border-green-400 flex items-center justify-center p-1 shadow-xs shrink-0">
+                <DinoRexSticker className="w-full h-full object-contain" />
               </div>
             )}
             {isFrogTheme && (
-              <div className="w-9 h-9 rounded-xl bg-lime-100 border border-lime-400 flex items-center justify-center p-1 shadow-xs shrink-0 text-xl select-none">
-                🐸
+              <div className="w-9 h-9 rounded-xl bg-lime-100 border border-lime-400 flex items-center justify-center p-1 shadow-xs shrink-0">
+                <FrogMascotSticker className="w-full h-full object-contain" />
               </div>
             )}
             <div>
@@ -226,7 +226,7 @@ export const DecisionWheelModal: React.FC = () => {
                     fontWeight="bold"
                     style={{ pointerEvents: 'none', filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.5))' }}
                   >
-                    {opt.emoji || `${i + 1}`}
+                    {`${i + 1}`}
                   </text>
                 </g>
               );
@@ -304,7 +304,7 @@ export const DecisionWheelModal: React.FC = () => {
                     ? 'bg-emerald-100 text-emerald-800'
                     : 'bg-indigo-100 text-indigo-800'
                 } font-bold text-xs flex items-center justify-center shrink-0`}>
-                  {opt.emoji || `${i + 1}`}
+                  {`${i + 1}`}
                 </span>
                 <span className="flex-1 font-bold text-sm text-slate-700">{t(opt.label)}</span>
                 <button

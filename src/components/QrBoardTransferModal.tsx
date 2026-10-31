@@ -45,7 +45,7 @@ export const QrBoardTransferModal: React.FC<QrBoardTransferModalProps> = ({
     type: 'BOARD_TRANSFER',
     code: pairingCode,
     profileName: childProfile?.name || 'Child',
-    avatar: (childProfile as any)?.avatarEmoji || '🐝',
+    avatar: (childProfile as any)?.avatarEmoji || 'bee',
     aacTilesCount: aacItems?.length || 0,
     routinesCount: routines?.length || 0,
     timestamp: new Date().toISOString(),

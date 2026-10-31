@@ -24,6 +24,7 @@ import { autocorrectAacGrammar, adjustSentenceTokensOnTheSpot } from '../../util
 import { getMulberrySymbolUrl } from '../../services/symbolService';
 import { useApp } from '../../context/AppContext';
 import { LanguageDropdown } from '../LanguageDropdown';
+import { RoutineStickerIcon, BeeMascotSticker } from '../icons/JournalStickers';
 
 interface OnboardingModalProps {
   isOpen: boolean;
@@ -128,20 +129,20 @@ export const TOUR_STRINGS: Record<string, Record<string, string>> = {
   s1_badge: { en: 'Stage 1: Cause & Effect', es: 'Etapa 1: Causa y Efecto', fr: 'Étape 1 : Cause et effet', de: 'Stufe 1: Ursache & Wirkung', zh: '阶段 1：因果关系' },
   s1_title: { en: 'Tap any button to hear the voice!', es: '¡Toca cualquier botón para escuchar la voz!', fr: 'Appuyez sur un bouton pour entendre la voix !', de: 'Tippe auf eine Taste, um die Stimme zu hören!', zh: '点击任意按钮收听语音！' },
   s1_subtitle: { en: 'Start simple. Giant tactile clay buttons make communication easy with zero clutter.', es: 'Empieza simple. Los botones gigantes facilitan la comunicación sin distracciones.', fr: 'Commencez simplement. Des boutons géants facilitent la communication sans encombrement.', de: 'Einfach anfangen. Große Tasten machen Kommunikation leicht.', zh: '从简单开始。大号触觉按钮让交流更轻松，毫无杂乱。' },
-  s1_lock: { en: '✓ Perfect for Now! (Start with 4 Tiles)', es: '✓ ¡Perfecto por ahora! (Empezar con 4 casillas)', fr: "✓ Parfait pour l'instant ! (Commencer avec 4 cases)", de: '✓ Perfekt für jetzt! (Mit 4 Tasten starten)', zh: '✓ 现在这样就很合适！（以 4 个按钮开始）' },
+  s1_lock: { en: 'Perfect for Now! (Start with 4 Tiles)', es: '¡Perfecto por ahora! (Empezar con 4 casillas)', fr: "Parfait pour l'instant ! (Commencer avec 4 cases)", de: 'Perfekt für jetzt! (Mit 4 Tasten starten)', zh: '现在这样就很合适！（以 4 个按钮开始）' },
   s1_next: { en: 'Next: See 12 Tiles', es: 'Siguiente: Ver 12 casillas', fr: 'Suivant : Voir 12 cases', de: 'Weiter: 12 Tasten ansehen', zh: '下一步：查看 12 个按钮' },
 
   s2_badge: { en: 'Stage 2: Motor Continuity', es: 'Etapa 2: Continuidad Motora', fr: 'Étape 2 : Continuité motrice', de: 'Stufe 2: Motorkontinuität', zh: '阶段 2：肌肉记忆延续' },
   s2_title: { en: 'Growing to 12 Words', es: 'Creciendo a 12 palabras', fr: 'Passer à 12 mots', de: 'Erweiterung auf 12 Wörter', zh: '扩展到 12 个词语' },
   s2_subtitle: { en: "Notice how the first 4 words didn't move? That's muscle memory!", es: '¿Notas cómo las 4 primeras palabras no se movieron? ¡Eso es memoria muscular!', fr: "Remarquez comment les 4 premiers mots n'ont pas bougé ? C'est la mémoire musculaire !", de: 'Fällt dir auf, dass die ersten 4 Wörter am selben Platz blieben? Das ist Muskelgedächtnis!', zh: '注意前 4 个词的位置没有改变吗？这就是肌肉记忆！' },
-  s2_lock: { en: '✓ Lock at 12 Tiles', es: '✓ Bloquear en 12 casillas', fr: '✓ Verrouiller à 12 cases', de: '✓ Bei 12 Tasten festlegen', zh: '✓ 锁定为 12 个按钮' },
+  s2_lock: { en: 'Lock at 12 Tiles', es: 'Bloquear en 12 casillas', fr: 'Verrouiller à 12 cases', de: 'Bei 12 Tasten festlegen', zh: '锁定为 12 个按钮' },
   s2_next: { en: 'Next: See Full Board', es: 'Siguiente: Ver tablero completo', fr: 'Suivant : Voir tout le tableau', de: 'Weiter: Vollständiges Raster', zh: '下一步：查看完整面板' },
   s2_note: { en: 'Permanent Spatial Coordinates: In BeeYou, high-frequency core words never shift positions as vocabulary expands, preventing motor frustration.', es: 'Coordenadas espaciales permanentes: En BeeYou, las palabras esenciales nunca cambian de posición a medida que el vocabulario crece, evitando la frustración motora.', fr: "Coordonnées spatiales permanentes : Dans BeeYou, les mots clés ne changent jamais de place lorsque le vocabulaire s'enrichit.", de: 'Feste Koordinaten: In BeeYou bleiben Kernwörter immer am selben Platz, um Frustration zu vermeiden.', zh: '固定空间坐标：在 BeeYou 中，核心高频词汇位置永不移动，避免动作规划挫折。' },
 
   s3_badge: { en: 'Stage 3: Full Vocabulary Matrix', es: 'Etapa 3: Matriz de Vocabulario Completa', fr: 'Étape 3 : Matrice complète', de: 'Stufe 3: Vollständige Matrix', zh: '阶段 3：完整词汇矩阵' },
   s3_title: { en: 'Full Vocabulary Matrix', es: 'Matriz de vocabulario completa', fr: 'Matrice de vocabulaire complète', de: 'Vollständige Wortmatrix', zh: '完整词汇矩阵' },
   s3_subtitle: { en: 'For communicators ready to build complete multi-word sentences.', es: 'Para comunicadores listos para construir oraciones completas.', fr: 'Pour les communicateurs prêts à construire des phrases complètes.', de: 'Für Sprecher, die vollständige Sätze bilden möchten.', zh: '适合准备构建完整句子的沟通者。' },
-  s3_lock: { en: '✓ Use Full Board', es: '✓ Usar tablero completo', fr: '✓ Utiliser tout le tableau', de: '✓ Vollständiges Board verwenden', zh: '✓ 使用完整面板' },
+  s3_lock: { en: 'Use Full Board', es: 'Usar tablero completo', fr: 'Utiliser tout le tableau', de: 'Vollständiges Board verwenden', zh: '使用完整面板' },
   s3_next: { en: 'Next: How Folders Work', es: 'Siguiente: Cómo funcionan las carpetas', fr: 'Suivant : Comment fonctionnent les dossiers', de: 'Weiter: So funktionieren Ordner', zh: '下一步：文件夹如何工作' },
   s3_prompt: { en: 'Tap tiles below to build a sentence...', es: 'Toca las casillas abajo para formar una oración...', fr: 'Touchez les tuiles ci-dessous pour créer une phrase...', de: 'Tippe auf Tasten unten, um einen Satz zu bauen...', zh: '点击下方按钮构建句子...' },
   s3_speak: { en: 'SPEAK', es: 'HABLAR', fr: 'PARLER', de: 'SPRECHEN', zh: '朗读' },
@@ -151,7 +152,7 @@ export const TOUR_STRINGS: Record<string, Record<string, string>> = {
   s4_subtitle: { en: 'Group specific snacks, toys, and activities without ever getting lost.', es: 'Agrupa meriendas, juguetes y actividades sin perderte nunca.', fr: 'Regroupez collations, jouets et activités sans jamais vous perdre.', de: 'Gruppiere Snacks, Spielzeug und Aktivitäten ohne dich zu verirren.', zh: '分类存放零食、玩具与活动，永远不会迷路。' },
   s4_tip: { en: "Tap 'Home' anytime to snap straight back.", es: "Toca 'Inicio' en cualquier momento para regresar directamente.", fr: "Touchez 'Accueil' à tout moment pour revenir directement.", de: "Tippe jederzeit auf 'Home', um sofort zurückzukehren.", zh: "随时轻点“主页”即可瞬间返回。" },
   s4_folder: { en: 'Snacks Folder', es: 'Carpeta Meriendas', fr: 'Dossier Collations', de: 'Snacks-Ordner', zh: '零食文件夹' },
-  s4_folder_desc: { en: 'Tap to open ➜', es: 'Toca para abrir ➜', fr: 'Ouvrir ➜', de: 'Öffnen ➜', zh: '轻点打开 ➜' },
+  s4_folder_desc: { en: 'Tap to open →', es: 'Toca para abrir →', fr: 'Ouvrir →', de: 'Öffnen →', zh: '轻点打开 →' },
   s4_next: { en: 'Next: Adding Photo Tiles', es: 'Siguiente: Añadir casillas con foto', fr: 'Suivant : Ajouter des tuiles photo', de: 'Weiter: Fototasten hinzufügen', zh: '下一步：添加照片按钮' },
 
   s5_badge: { en: 'Step 5: Personalized Tiles', es: 'Paso 5: Casillas Personalizadas', fr: 'Étape 5 : Tuiles personnalisées', de: 'Schritt 5: Eigene Tasten', zh: '步骤 5：个性化定制' },
@@ -173,53 +174,53 @@ export const TOUR_STRINGS: Record<string, Record<string, string>> = {
 
 // 4-Tile Starter Core Words (Cause & Effect) with Official Mulberry AAC Symbols
 const STAGE_1_TILES = [
-  { id: 'want', label: 'WANT', speech: 'I want', symbolUrl: getMulberrySymbolUrl('want_,_to'), emoji: '🤲', color: 'verb', row: 0, col: 0 },
-  { id: 'more', label: 'MORE', speech: 'More, please', symbolUrl: getMulberrySymbolUrl('more'), emoji: '➕', color: 'descriptor', row: 0, col: 1 },
-  { id: 'stop', label: 'STOP', speech: 'Stop, all done', symbolUrl: getMulberrySymbolUrl('backstop'), emoji: '🛑', color: 'alert', row: 1, col: 0 },
+  { id: 'want', label: 'WANT', speech: 'I want', symbolUrl: getMulberrySymbolUrl('want_,_to'), emoji: 'want', color: 'verb', row: 0, col: 0 },
+  { id: 'more', label: 'MORE', speech: 'More, please', symbolUrl: getMulberrySymbolUrl('more'), emoji: 'plus', color: 'descriptor', row: 0, col: 1 },
+  { id: 'stop', label: 'STOP', speech: 'Stop, all done', symbolUrl: getMulberrySymbolUrl('backstop'), emoji: 'stop', color: 'alert', row: 1, col: 0 },
   { id: 'help', label: 'HELP', speech: 'I need help', symbolUrl: getMulberrySymbolUrl('help_,_to'), emoji: '🆘', color: 'social', row: 1, col: 1 },
 ];
 
 // 12-Tile Motor Expansion with Official Mulberry AAC Symbols
 const STAGE_2_TILES = [
   // Row 0
-  { id: 'want', label: 'WANT', speech: 'I want', symbolUrl: getMulberrySymbolUrl('want_,_to'), emoji: '🤲', color: 'verb', row: 0, col: 0, isOriginal: true },
-  { id: 'more', label: 'MORE', speech: 'More, please', symbolUrl: getMulberrySymbolUrl('more'), emoji: '➕', color: 'descriptor', row: 0, col: 1, isOriginal: true },
-  { id: 'go', label: 'GO', speech: 'Go', symbolUrl: getMulberrySymbolUrl('go_,_to'), emoji: '🟢', color: 'verb', row: 0, col: 2, isNew: true },
-  { id: 'like', label: 'LIKE', speech: 'I like this', symbolUrl: getMulberrySymbolUrl('good'), emoji: '👍', color: 'verb', row: 0, col: 3, isNew: true },
+  { id: 'want', label: 'WANT', speech: 'I want', symbolUrl: getMulberrySymbolUrl('want_,_to'), emoji: 'want', color: 'verb', row: 0, col: 0, isOriginal: true },
+  { id: 'more', label: 'MORE', speech: 'More, please', symbolUrl: getMulberrySymbolUrl('more'), emoji: 'plus', color: 'descriptor', row: 0, col: 1, isOriginal: true },
+  { id: 'go', label: 'GO', speech: 'Go', symbolUrl: getMulberrySymbolUrl('go_,_to'), emoji: 'go', color: 'verb', row: 0, col: 2, isNew: true },
+  { id: 'like', label: 'LIKE', speech: 'I like this', symbolUrl: getMulberrySymbolUrl('good'), emoji: 'like', color: 'verb', row: 0, col: 3, isNew: true },
   
   // Row 1
-  { id: 'stop', label: 'STOP', speech: 'Stop, all done', symbolUrl: getMulberrySymbolUrl('backstop'), emoji: '🛑', color: 'alert', row: 1, col: 0, isOriginal: true },
+  { id: 'stop', label: 'STOP', speech: 'Stop, all done', symbolUrl: getMulberrySymbolUrl('backstop'), emoji: 'stop', color: 'alert', row: 1, col: 0, isOriginal: true },
   { id: 'help', label: 'HELP', speech: 'I need help', symbolUrl: getMulberrySymbolUrl('help_,_to'), emoji: '🆘', color: 'social', row: 1, col: 1, isOriginal: true },
-  { id: 'yes', label: 'YES', speech: 'Yes', symbolUrl: getMulberrySymbolUrl('good'), emoji: '✅', color: 'social', row: 1, col: 2, isNew: true },
-  { id: 'no', label: 'NO', speech: 'No thank you', symbolUrl: getMulberrySymbolUrl('mistake_no_wrong'), emoji: '❌', color: 'social', row: 1, col: 3, isNew: true },
+  { id: 'yes', label: 'YES', speech: 'Yes', symbolUrl: getMulberrySymbolUrl('good'), emoji: 'yes', color: 'social', row: 1, col: 2, isNew: true },
+  { id: 'no', label: 'NO', speech: 'No thank you', symbolUrl: getMulberrySymbolUrl('mistake_no_wrong'), emoji: 'no', color: 'social', row: 1, col: 3, isNew: true },
   
   // Row 2
-  { id: 'me', label: 'ME', speech: 'Me', symbolUrl: getMulberrySymbolUrl('good_person'), emoji: '👤', color: 'person', row: 2, col: 0, isNew: true },
-  { id: 'you', label: 'YOU', speech: 'You', symbolUrl: getMulberrySymbolUrl('good_person'), emoji: '👥', color: 'person', row: 2, col: 1, isNew: true },
-  { id: 'eat', label: 'EAT', speech: 'I want to eat', symbolUrl: getMulberrySymbolUrl('eat_,_to'), emoji: '🥪', color: 'action', row: 2, col: 2, isNew: true },
-  { id: 'play', label: 'PLAY', speech: 'Let us play', symbolUrl: getMulberrySymbolUrl('play_,_to'), emoji: '⚽', color: 'action', row: 2, col: 3, isNew: true },
+  { id: 'me', label: 'ME', speech: 'Me', symbolUrl: getMulberrySymbolUrl('good_person'), emoji: 'me', color: 'person', row: 2, col: 0, isNew: true },
+  { id: 'you', label: 'YOU', speech: 'You', symbolUrl: getMulberrySymbolUrl('good_person'), emoji: 'you', color: 'person', row: 2, col: 1, isNew: true },
+  { id: 'eat', label: 'EAT', speech: 'I want to eat', symbolUrl: getMulberrySymbolUrl('eat_,_to'), emoji: 'eat', color: 'action', row: 2, col: 2, isNew: true },
+  { id: 'play', label: 'PLAY', speech: 'Let us play', symbolUrl: getMulberrySymbolUrl('play_,_to'), emoji: 'play', color: 'action', row: 2, col: 3, isNew: true },
 ];
 
 // Full Matrix Core Preview with Official Mulberry AAC Symbols
 const STAGE_3_TILES = [
-  { id: 'me', label: 'ME', symbolUrl: getMulberrySymbolUrl('good_person'), emoji: '👤', color: 'person' },
-  { id: 'you', label: 'YOU', symbolUrl: getMulberrySymbolUrl('good_person'), emoji: '👥', color: 'person' },
-  { id: 'want', label: 'WANT', symbolUrl: getMulberrySymbolUrl('want_,_to'), emoji: '🤲', color: 'verb', isOriginal: true },
-  { id: 'like', label: 'LIKE', symbolUrl: getMulberrySymbolUrl('good'), emoji: '❤️', color: 'verb' },
-  { id: 'go', label: 'GO', symbolUrl: getMulberrySymbolUrl('go_,_to'), emoji: '🟢', color: 'verb' },
-  { id: 'look', label: 'LOOK', symbolUrl: getMulberrySymbolUrl('look_,_to'), emoji: '👀', color: 'verb' },
-  { id: 'more', label: 'MORE', symbolUrl: getMulberrySymbolUrl('more'), emoji: '➕', color: 'descriptor', isOriginal: true },
-  { id: 'good', label: 'GOOD', symbolUrl: getMulberrySymbolUrl('good'), emoji: '🌟', color: 'descriptor' },
-  { id: 'big', label: 'BIG', symbolUrl: getMulberrySymbolUrl('large'), emoji: '🐘', color: 'descriptor' },
-  { id: 'stop', label: 'STOP', symbolUrl: getMulberrySymbolUrl('backstop'), emoji: '🛑', color: 'alert', isOriginal: true },
+  { id: 'me', label: 'ME', symbolUrl: getMulberrySymbolUrl('good_person'), emoji: 'me', color: 'person' },
+  { id: 'you', label: 'YOU', symbolUrl: getMulberrySymbolUrl('good_person'), emoji: 'you', color: 'person' },
+  { id: 'want', label: 'WANT', symbolUrl: getMulberrySymbolUrl('want_,_to'), emoji: 'want', color: 'verb', isOriginal: true },
+  { id: 'like', label: 'LIKE', symbolUrl: getMulberrySymbolUrl('good'), emoji: 'like', color: 'verb' },
+  { id: 'go', label: 'GO', symbolUrl: getMulberrySymbolUrl('go_,_to'), emoji: 'go', color: 'verb' },
+  { id: 'look', label: 'LOOK', symbolUrl: getMulberrySymbolUrl('look_,_to'), emoji: 'look', color: 'verb' },
+  { id: 'more', label: 'MORE', symbolUrl: getMulberrySymbolUrl('more'), emoji: 'plus', color: 'descriptor', isOriginal: true },
+  { id: 'good', label: 'GOOD', symbolUrl: getMulberrySymbolUrl('good'), emoji: 'good', color: 'descriptor' },
+  { id: 'big', label: 'BIG', symbolUrl: getMulberrySymbolUrl('large'), emoji: 'big', color: 'descriptor' },
+  { id: 'stop', label: 'STOP', symbolUrl: getMulberrySymbolUrl('backstop'), emoji: 'stop', color: 'alert', isOriginal: true },
   { id: 'help', label: 'HELP', symbolUrl: getMulberrySymbolUrl('help_,_to'), emoji: '🆘', color: 'social', isOriginal: true },
-  { id: 'yes', label: 'YES', symbolUrl: getMulberrySymbolUrl('good'), emoji: '✅', color: 'social' },
-  { id: 'no', label: 'NO', symbolUrl: getMulberrySymbolUrl('mistake_no_wrong'), emoji: '❌', color: 'social' },
-  { id: 'eat', label: 'EAT', symbolUrl: getMulberrySymbolUrl('eat_,_to'), emoji: '🥪', color: 'action' },
-  { id: 'drink', label: 'DRINK', symbolUrl: getMulberrySymbolUrl('drink'), emoji: '🧃', color: 'action' },
-  { id: 'play', label: 'PLAY', symbolUrl: getMulberrySymbolUrl('play_,_to'), emoji: '🎮', color: 'action' },
-  { id: 'happy', label: 'HAPPY', symbolUrl: getMulberrySymbolUrl('happy_man'), emoji: '😊', color: 'feeling' },
-  { id: 'tired', label: 'TIRED', symbolUrl: getMulberrySymbolUrl('sleep_male_,_to'), emoji: '😴', color: 'feeling' },
+  { id: 'yes', label: 'YES', symbolUrl: getMulberrySymbolUrl('good'), emoji: 'yes', color: 'social' },
+  { id: 'no', label: 'NO', symbolUrl: getMulberrySymbolUrl('mistake_no_wrong'), emoji: 'no', color: 'social' },
+  { id: 'eat', label: 'EAT', symbolUrl: getMulberrySymbolUrl('eat_,_to'), emoji: 'eat', color: 'action' },
+  { id: 'drink', label: 'DRINK', symbolUrl: getMulberrySymbolUrl('drink'), emoji: 'drink', color: 'action' },
+  { id: 'play', label: 'PLAY', symbolUrl: getMulberrySymbolUrl('play_,_to'), emoji: 'play', color: 'action' },
+  { id: 'happy', label: 'HAPPY', symbolUrl: getMulberrySymbolUrl('happy_man'), emoji: 'happy', color: 'feeling' },
+  { id: 'tired', label: 'TIRED', symbolUrl: getMulberrySymbolUrl('sleep_male_,_to'), emoji: 'tired', color: 'feeling' },
 ];
 
 // Fitzgerald Key Theme Helper
@@ -339,8 +340,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
         {/* TOP BAR / PERSISTENT ESCAPE HATCH */}
         <div className="shrink-0 px-4 sm:px-6 py-3.5 bg-gradient-to-r from-amber-100/90 to-amber-50 border-b border-amber-200/80 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-2xl bg-amber-400 text-amber-950 flex items-center justify-center font-black text-base shadow-xs">
-              🐝
+            <div className="w-8 h-8 rounded-2xl bg-amber-400 text-amber-950 flex items-center justify-center p-1 shadow-xs">
+              <BeeMascotSticker className="w-full h-full object-contain" />
             </div>
             <div>
               <span className="text-[11px] font-black uppercase tracking-wider text-amber-700">
@@ -507,9 +508,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                               }
                             }}
                           />
-                          <span aria-hidden="true" className="hidden text-2xl sm:text-3xl">
-                            {tile.emoji}
-                          </span>
+                          <div aria-hidden="true" className="hidden w-8 h-8 items-center justify-center">
+                            <RoutineStickerIcon emoji={tile.emoji} className="w-8 h-8 object-contain" />
+                          </div>
                         </div>
                         <span className="text-[11px] sm:text-xs font-black tracking-wider uppercase leading-none">
                           {label}
@@ -522,8 +523,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
               {/* Motor Continuity Explainer Callout */}
               <div className="max-w-xl mx-auto p-3.5 rounded-2xl bg-amber-100/70 border border-amber-300 flex items-start gap-2.5 text-xs text-amber-950 font-bold">
-                <div className="w-6 h-6 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 text-xs">
-                  🔒
+                <div className="w-6 h-6 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+                  <Lock className="w-3.5 h-3.5 text-white" />
                 </div>
                 <div>
                   {tTour('s2_note', 'Permanent Spatial Coordinates: In BeeYou, high-frequency core words never shift positions as vocabulary expands, preventing motor frustration.')}
@@ -696,7 +697,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   <span className="text-[11px] font-extrabold text-amber-800">
                     {currentFolder === 'snacks' 
                       ? tTour('s4_tip', "Tap 'Home' anytime to snap straight back.")
-                      : tTour('s4_folder_desc', 'Tap Snacks to open ➜')}
+                      : tTour('s4_folder_desc', 'Tap Snacks to open →')}
                   </span>
                 </div>
 
@@ -724,7 +725,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                         />
                       </div>
                       <span className="font-black text-sm text-amber-950">{tTour('s4_folder', 'Snacks Folder')}</span>
-                      <span className="text-[10px] font-bold text-amber-700">{tTour('s4_folder_desc', 'Tap to open ➜')}</span>
+                      <span className="text-[10px] font-bold text-amber-700">{tTour('s4_folder_desc', 'Tap to open →')}</span>
                     </button>
 
                     <div className="h-28 rounded-3xl border-2 border-stone-200 bg-stone-50 flex flex-col items-center justify-center gap-1 opacity-60">
@@ -807,7 +808,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     1. Real Camera Snapshot
                   </span>
                   <div className="w-28 h-28 rounded-2xl bg-amber-50 border-2 border-stone-200 overflow-hidden flex items-center justify-center relative">
-                    <span className="text-5xl">👟</span>
+                    <RoutineStickerIcon emoji="shoes" className="w-16 h-16 object-contain" />
                     <div className="absolute inset-x-0 bottom-0 py-0.5 bg-black/60 text-white text-[9px] font-bold">
                       Messy Room BG
                     </div>
@@ -827,7 +828,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     onClick={() => handleTileTap('shoes', 'My red shoes')}
                     className="w-28 h-28 rounded-3xl border-3 border-amber-500 bg-white flex flex-col items-center justify-center shadow-[0_8px_0_0_#D97706,0_12px_24px_rgba(217,119,6,0.15)] active:translate-y-1 active:shadow-[0_2px_0_0_#D97706] cursor-pointer transition-all"
                   >
-                    <span className="text-4xl drop-shadow-sm">👟</span>
+                    <RoutineStickerIcon emoji="shoes" className="w-12 h-12 object-contain" />
                     <span className="text-xs font-black text-amber-950 mt-1">My Shoes</span>
                   </button>
 

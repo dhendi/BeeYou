@@ -15,7 +15,8 @@ import {
   HelpCircle,
   ShieldCheck,
   ChevronRight,
-  Info
+  Info,
+  X
 } from 'lucide-react';
 import { playChime } from '../../utils/audio';
 import { t } from '../../services/translator';
@@ -459,7 +460,7 @@ export const CaregiverAacIepProgressCard: React.FC<CaregiverAacIepProgressCardPr
                 onClick={() => setActiveHoverPoint(null)}
                 className="text-[10px] font-bold text-emerald-700 hover:text-emerald-900 cursor-pointer"
               >
-                ✕
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
@@ -628,7 +629,7 @@ export const CaregiverAacIepProgressCard: React.FC<CaregiverAacIepProgressCardPr
                         : 'bg-stone-200 text-stone-700 border-stone-300'
                     }`}
                   >
-                    {isMastered ? t('Mastered ✓') : isEmerging ? t('Emerging') : t('Developing')}
+                    {isMastered ? t('Mastered') : isEmerging ? t('Emerging') : t('Developing')}
                   </span>
                 </div>
 

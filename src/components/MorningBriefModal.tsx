@@ -241,7 +241,7 @@ export const MorningBriefModal: React.FC = () => {
   const keyActivityTitle = firstThen
     ? `${t(firstThen.first)} → ${t('then')} ${t(firstThen.then)}`
     : t(keyAdventure?.title || keyRoutine?.title || 'Play & explore routines');
-  const keySingleEmoji = firstThen?.firstEmoji || keyRoutine?.emoji || keyAdventure?.emoji || '⭐';
+  const keySingleEmoji = firstThen?.firstEmoji || keyRoutine?.emoji || keyAdventure?.emoji || 'star';
   const keySingleTitle = firstThen?.first ? t(firstThen.first) : (keyRoutine?.title ? t(keyRoutine.title) : (keyAdventure?.title ? t(keyAdventure.title) : ''));
   const keyActivityTime = keyRoutine?.time || '10:00 AM';
 

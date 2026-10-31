@@ -92,7 +92,7 @@ export const AACWordFinderModal: React.FC<AACWordFinderModalProps> = ({
           item,
           categoryLabel: 'Core Board',
           locationType: 'core',
-          pathText: `Core Board ➔ ${label}`,
+          pathText: `Core Board → ${label}`,
           steps: [
             { label: 'Core Board', isFolder: false, iconSrc: '/assets/stickers/aac_core.webp' },
             { label, isTarget: true, iconSrc: resolveAacImageUrl(item) },
@@ -112,7 +112,7 @@ export const AACWordFinderModal: React.FC<AACWordFinderModalProps> = ({
           folder: matchedFolder,
           categoryLabel: matchedFolder.label,
           locationType: 'folder',
-          pathText: `Core Board ➔ ${matchedFolder.label} ➔ ${label}`,
+          pathText: `Core Board → ${matchedFolder.label} → ${label}`,
           steps: [
             { label: 'Core Board', isFolder: false, iconSrc: '/assets/stickers/aac_core.webp' },
             {
@@ -132,7 +132,7 @@ export const AACWordFinderModal: React.FC<AACWordFinderModalProps> = ({
         item,
         categoryLabel: item.category,
         locationType: 'folder',
-        pathText: `Categories ➔ ${item.category} ➔ ${label}`,
+        pathText: `Categories → ${item.category} → ${label}`,
         steps: [
           { label: 'Categories', isFolder: false },
           { label: item.category, isFolder: true },
@@ -159,7 +159,7 @@ export const AACWordFinderModal: React.FC<AACWordFinderModalProps> = ({
             locationType: 'scene',
             sceneId: scene.id,
             sceneName: scene.label,
-            pathText: `Scenes ➔ ${scene.label} ➔ ${label}`,
+            pathText: `Scenes → ${scene.label} → ${label}`,
             steps: [
               { label: 'Scenes' },
               { label: scene.label, isFolder: true },

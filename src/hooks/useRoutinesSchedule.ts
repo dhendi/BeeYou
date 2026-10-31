@@ -611,7 +611,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
       id: newRoutineId,
       title: `New Plan: ${target.newPlanTitle || 'Updated Schedule'}`,
       category: 'special',
-      emoji: '⭐',
+      emoji: 'star',
       time: target.newSteps[0]?.time || 'Now',
       firstThen: {
         first: target.newSteps[0]?.title || 'First step',

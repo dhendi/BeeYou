@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useApp } from '../context/AppContext';
-import { X, Plus, Trash2, Printer, Share2, ChevronDown, ChevronUp, Crown } from 'lucide-react';
+import { X, Plus, Trash2, Printer, Share2, ChevronDown, ChevronUp, Crown, ShieldAlert } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { RoutineStickerIcon } from './icons/JournalStickers';
 
@@ -170,7 +170,7 @@ export const CommunicationPassportModal: React.FC = () => {
           <div className="rounded-3xl bg-gradient-to-br from-indigo-600 to-purple-700 p-5 text-white">
             <div className="flex items-center gap-4">
               <div className="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center p-2 shrink-0">
-                <RoutineStickerIcon emoji="🪪" title="ID Card" className="w-12 h-12 object-contain drop-shadow-sm" />
+                <RoutineStickerIcon emoji="id" title="ID Card" className="w-12 h-12 object-contain drop-shadow-sm" />
               </div>
               <div>
                 <h3 className="text-2xl font-black">{childProfile.name}</h3>
@@ -183,7 +183,7 @@ export const CommunicationPassportModal: React.FC = () => {
           {/* Communication Style */}
           <div className="rounded-2xl border-2 border-blue-200 bg-blue-50 p-4 print-avoid-break print:border print:border-slate-300 print:bg-white">
             <div className="flex items-center gap-2 mb-2">
-              <RoutineStickerIcon emoji="💬" title="How I Communicate" className="w-6 h-6 object-contain shrink-0" />
+              <RoutineStickerIcon emoji="message" title="How I Communicate" className="w-6 h-6 object-contain shrink-0" />
               <span className="font-black text-sm text-slate-800">How I Communicate</span>
             </div>
             <textarea
@@ -200,7 +200,7 @@ export const CommunicationPassportModal: React.FC = () => {
 
           <SectionCard
             title="What Overwhelms Me (Sensory Triggers)"
-            emoji="⚡"
+            emoji="lightning"
             sectionKey="sensoryTriggers"
             items={communicationPassport.sensoryTriggers}
             bg="bg-red-50"
@@ -209,7 +209,7 @@ export const CommunicationPassportModal: React.FC = () => {
 
           <SectionCard
             title="What Helps Me"
-            emoji="💚"
+            emoji="heart"
             sectionKey="whatHelps"
             items={communicationPassport.whatHelps}
             bg="bg-green-50"
@@ -218,7 +218,7 @@ export const CommunicationPassportModal: React.FC = () => {
 
           <SectionCard
             title="My Special Interests"
-            emoji="⭐"
+            emoji="star"
             sectionKey="specialInterests"
             items={communicationPassport.specialInterests}
             bg="bg-amber-50"
@@ -227,7 +227,7 @@ export const CommunicationPassportModal: React.FC = () => {
 
           <SectionCard
             title="My Comfort Items"
-            emoji="🧸"
+            emoji="bear"
             sectionKey="comfortItems"
             items={communicationPassport.comfortItems}
             bg="bg-purple-50"
@@ -237,7 +237,7 @@ export const CommunicationPassportModal: React.FC = () => {
           {/* Emergency Note */}
           <div className="rounded-2xl border-2 border-rose-200 bg-rose-50 p-4 print-avoid-break print:border print:border-slate-300 print:bg-white">
             <div className="flex items-center gap-2 mb-2">
-              <span className="text-xl">🚨</span>
+              <ShieldAlert className="w-5 h-5 text-rose-600 shrink-0" />
               <span className="font-black text-sm text-slate-800">Emergency Note</span>
             </div>
             <textarea

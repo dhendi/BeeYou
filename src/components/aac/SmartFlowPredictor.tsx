@@ -1,5 +1,5 @@
 import React from 'react';
-import { Compass, ChevronDown, ChevronUp, ArrowRightCircle, Lightbulb, Eye } from 'lucide-react';
+import { Compass, ChevronDown, ChevronUp, ArrowRightCircle, Lightbulb, Eye, MessageSquare, HelpCircle, Ban, Zap } from 'lucide-react';
 import { AACItem } from '../../types';
 import { resolveAacImageUrl, getMulberrySymbolUrl } from '../../services/symbolService';
 import { t } from '../../services/translator';
@@ -92,12 +92,13 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
       {isVisible && (
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 scrollbar-none px-0.5 mb-1.5">
           {[
-            { id: 'talk' as const, label: 'Say', icon: '💬', title: 'Statements & core starters' },
-            { id: 'ask' as const, label: 'Ask', icon: '❓', title: 'Questions: Can I have, Where is, What is' },
-            { id: 'refuse' as const, label: 'Refuse', icon: '🚫', title: "Negations & refusal: Don't want, Can't, Not now" },
-            { id: 'action' as const, label: 'Action', icon: '⚡', title: 'Compound actions: Want to, Going to, Need to' },
+            { id: 'talk' as const, label: 'Say', icon: MessageSquare, title: 'Statements & core starters' },
+            { id: 'ask' as const, label: 'Ask', icon: HelpCircle, title: 'Questions: Can I have, Where is, What is' },
+            { id: 'refuse' as const, label: 'Refuse', icon: Ban, title: "Negations & refusal: Don't want, Can't, Not now" },
+            { id: 'action' as const, label: 'Action', icon: Zap, title: 'Compound actions: Want to, Going to, Need to' },
           ].map((intent) => {
             const isActive = (activeIntent || 'talk') === intent.id;
+            const IntentIcon = intent.icon;
             return (
               <button
                 key={intent.id}
@@ -106,14 +107,14 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
                   onChangeIntent?.(intent.id);
                   onPlayChime?.();
                 }}
-                className={`px-2.5 py-1 rounded-xl text-[10px] font-black flex items-center gap-1 transition-all shrink-0 cursor-pointer border ${
+                className={`px-2.5 py-1 rounded-xl text-[10px] font-black flex items-center gap-1.5 transition-all shrink-0 cursor-pointer border ${
                   isActive
                     ? 'bg-indigo-600 text-white border-indigo-700 shadow-2xs scale-102'
                     : 'bg-white/80 hover:bg-white text-indigo-950 border-indigo-200/80 shadow-2xs'
                 }`}
                 title={intent.title}
               >
-                <span className="text-xs">{intent.icon}</span>
+                <IntentIcon className="w-3.5 h-3.5 shrink-0" />
                 <span>{t(intent.label)}</span>
               </button>
             );

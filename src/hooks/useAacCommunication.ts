@@ -275,8 +275,8 @@ export function useAacCommunication({
           id: `fav-used-${Date.now()}`,
           text: cleanText,
           speechText: cleanText,
-          emoji: emoji || '💬',
-          stickerSrc: getFavoriteSentenceSticker({ emoji: emoji || '💬', text: cleanText }),
+          emoji: emoji || 'message',
+          stickerSrc: getFavoriteSentenceSticker({ emoji: emoji || 'message', text: cleanText }),
           usageCount: 1,
           lastUsedAt: new Date().toISOString(),
           isCustom: true,
@@ -312,7 +312,7 @@ export function useAacCommunication({
           id: `fav-custom-${Date.now()}`,
           text: cleanText,
           speechText: fav.speechText || cleanText,
-          emoji: fav.emoji || '💬',
+          emoji: fav.emoji || 'message',
           stickerSrc: fav.stickerSrc || getFavoriteSentenceSticker(fav),
           usageCount: fav.usageCount || 1,
           isParentPinned: fav.isParentPinned !== undefined ? fav.isParentPinned : true,
@@ -393,7 +393,7 @@ export function useAacCommunication({
     addFavoriteSentence({
       text: englishText, // Store canonical English key so it dynamically translates into any language
       speechText: englishText,
-      emoji: sentence[0]?.emoji || '💬',
+      emoji: sentence[0]?.emoji || 'message',
       isParentPinned: true,
       audioDataUrl: sentence.length === 1 ? sentence[0].audioDataUrl : undefined,
       audioRecordedBy: sentence.length === 1 ? sentence[0].audioRecordedBy : undefined,
@@ -401,7 +401,7 @@ export function useAacCommunication({
     const newQP: QuickPhrase = {
       id: `qp-custom-${Date.now()}`,
       text: localizedText,
-      emoji: sentence[0]?.emoji || '💬',
+      emoji: sentence[0]?.emoji || 'message',
       isCustom: true,
       audioDataUrl: sentence.length === 1 ? sentence[0].audioDataUrl : undefined,
       audioRecordedBy: sentence.length === 1 ? sentence[0].audioRecordedBy : undefined,

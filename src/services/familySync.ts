@@ -595,7 +595,7 @@ export async function sendNudgeMessage(params: {
   const msgObj: RemoteFamilyMessage = {
     id: `msg-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
     text: params.text,
-    emoji: params.emoji || '💬',
+    emoji: params.emoji || 'message',
     senderName: params.senderName || 'Caregiver',
     timestamp: new Date().toISOString(),
     read: false,

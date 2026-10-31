@@ -239,7 +239,7 @@ export const PlansChangedModal: React.FC = () => {
       newSteps:
         steps.length > 0
           ? steps
-          : [{ title: 'Quiet rest & relaxing at home', emoji: '⭐', time: 'Now' }],
+          : [{ title: 'Quiet rest & relaxing at home', emoji: 'star', time: 'Now' }],
       relevantPhrases:
         phrases.length > 0 ? phrases : ['What happens now?', 'I need a quiet break.'],
       targetRoutineId,

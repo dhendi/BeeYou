@@ -1,8 +1,35 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Search, RotateCcw } from 'lucide-react';
+import { 
+  X, 
+  Search, 
+  RotateCcw,
+  Sun,
+  Clock,
+  MessageSquare,
+  ShieldAlert,
+  User,
+  Link2,
+  CheckCircle2,
+  Smile,
+  Headphones,
+  Briefcase,
+  CheckCircle,
+  ArrowRight,
+  ListOrdered,
+  Palette,
+  Keyboard,
+  WifiOff,
+  PieChart,
+  Heart,
+  Smartphone,
+  Lock,
+  Shield,
+  Check
+} from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { CaregiverFeatureWalkthrough } from './CaregiverFeatureWalkthrough';
+import { BeeMascot } from './BeeYouLogo';
 
 export type HelpTopic = 
   | 'all'
@@ -224,7 +251,9 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
             {activeTopic === 'what_is_beeyou' && (
               <div className="space-y-4 animate-in fade-in">
                 <div className="p-4 rounded-3xl bg-amber-50 dark:bg-amber-950/30 border-2 border-amber-200 dark:border-amber-900/60 flex items-start gap-3.5">
-                  <span className="text-3xl shrink-0">🐝</span>
+                  <div className="w-10 h-10 rounded-2xl bg-amber-500/20 flex items-center justify-center shrink-0">
+                    <BeeMascot size="sm" pose="happy" />
+                  </div>
                   <div>
                     <h3 className="text-base sm:text-lg font-black text-amber-950 dark:text-amber-200">
                       Welcome to BeeYou
@@ -242,7 +271,7 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div className="p-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-lg">☀️</span>
+                        <Sun className="w-4 h-4 text-amber-500" />
                         <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">1. Visual Schedules</span>
                       </div>
                       <p className="text-xs text-slate-600 dark:text-slate-400">
@@ -252,7 +281,7 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
 
                     <div className="p-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-lg">⏱️</span>
+                        <Clock className="w-4 h-4 text-indigo-500" />
                         <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">2. Visual Timers</span>
                       </div>
                       <p className="text-xs text-slate-600 dark:text-slate-400">
@@ -262,7 +291,7 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
 
                     <div className="p-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-lg">💬</span>
+                        <MessageSquare className="w-4 h-4 text-emerald-500" />
                         <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">3. AAC Talker</span>
                       </div>
                       <p className="text-xs text-slate-600 dark:text-slate-400">
@@ -272,7 +301,7 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
 
                     <div className="p-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-lg">🆘</span>
+                        <ShieldAlert className="w-4 h-4 text-rose-500" />
                         <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">4. 1-Tap Help Alerts</span>
                       </div>
                       <p className="text-xs text-slate-600 dark:text-slate-400">
@@ -307,31 +336,35 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
 
                 <div className="space-y-2.5">
                   {[
-                    { step: '1', title: "Create Profile", desc: 'Enter name and pick age group (Kids, Teens, Adults).', emoji: '👤' },
-                    { step: '2', title: "Pair Device (Optional)", desc: 'Scan QR or enter 6-character code (e.g. K7P4-92).', emoji: '🔗' },
-                    { step: '3', title: "Add Morning Routine", desc: 'Add 3–5 steps: Wake up, Brush teeth, Get dressed, Breakfast.', emoji: '☀️' },
-                    { step: '4', title: "Add Visual Timers", desc: 'Attach countdown timers to transition activities.', emoji: '⏱️' },
-                    { step: '5', title: "Test Help Alerts", desc: 'Verify notifications and test 1-tap reassuring replies.', emoji: '🆘' },
-                  ].map((item) => (
-                    <div key={item.step} className="p-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center gap-3">
-                      <div className="w-7 h-7 rounded-xl bg-amber-400 text-amber-950 font-black text-xs flex items-center justify-center shrink-0">
-                        {item.step}
+                    { step: '1', title: "Create Profile", desc: 'Enter name and pick age group (Kids, Teens, Adults).', icon: User },
+                    { step: '2', title: "Pair Device (Optional)", desc: 'Scan QR or enter 6-character code (e.g. K7P4-92).', icon: Link2 },
+                    { step: '3', title: "Add Morning Routine", desc: 'Add 3–5 steps: Wake up, Brush teeth, Get dressed, Breakfast.', icon: Sun },
+                    { step: '4', title: "Add Visual Timers", desc: 'Attach countdown timers to transition activities.', icon: Clock },
+                    { step: '5', title: "Test Help Alerts", desc: 'Verify notifications and test 1-tap reassuring replies.', icon: ShieldAlert },
+                  ].map((item) => {
+                    const StepIcon = item.icon;
+                    return (
+                      <div key={item.step} className="p-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center gap-3">
+                        <div className="w-7 h-7 rounded-xl bg-amber-400 text-amber-950 font-black text-xs flex items-center justify-center shrink-0">
+                          {item.step}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h4 className="font-black text-xs text-slate-900 dark:text-white flex items-center gap-1.5">
+                            <StepIcon className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                            <span>{item.title}</span>
+                          </h4>
+                          <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 font-medium truncate sm:whitespace-normal">
+                            {item.desc}
+                          </p>
+                        </div>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <h4 className="font-black text-xs text-slate-900 dark:text-white flex items-center gap-1.5">
-                          <span>{item.emoji}</span>
-                          <span>{item.title}</span>
-                        </h4>
-                        <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 font-medium truncate sm:whitespace-normal">
-                          {item.desc}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
-                <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 text-emerald-950 dark:text-emerald-200 text-xs font-medium">
-                  💡 <strong>Ready to go:</strong> Once these 5 steps are set, the app is ready for daily use!
+                <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 text-emerald-950 dark:text-emerald-200 text-xs font-medium flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span><strong>Ready to go:</strong> Once these 5 steps are set, the app is ready for daily use!</span>
                 </div>
               </div>
             )}
@@ -350,7 +383,7 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
-                    <span className="text-2xl">🧒</span>
+                    <Smile className="w-6 h-6 text-amber-600" />
                     <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white mt-1">Children</h4>
                     <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                       Cozy visuals, friendly bee mascot, and First/Then rewards.
@@ -358,7 +391,7 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
                   </div>
 
                   <div className="p-3.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800">
-                    <span className="text-2xl">🎧</span>
+                    <Headphones className="w-6 h-6 text-indigo-600" />
                     <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white mt-1">Teens</h4>
                     <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                       Calm styling, focus countdowns, and independence habits.
@@ -366,7 +399,8 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
                   </div>
 
                   <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
-                    <span className="text-2xl">💼</span>
+                    <Briefcase className="w-6 h-6 text-emerald-600" />
+                    <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white mt-1">Adults</h4>
                     <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white mt-1">Adults</h4>
                     <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                       Executive function tools, discreet calm modes, and self-directed routines.
@@ -447,7 +481,7 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
 
                 <div className="grid grid-cols-2 gap-2">
                   <div className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center gap-2">
-                    <span className="text-xl">🪥</span>
+                    <CheckCircle className="w-5 h-5 text-amber-500 shrink-0" />
                     <div>
                       <span className="font-bold text-xs block text-slate-900 dark:text-white">Visual Icon</span>
                       <span className="text-[10px] text-slate-500">Fast recognition</span>
@@ -455,7 +489,7 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
                   </div>
 
                   <div className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center gap-2">
-                    <span className="text-xl">⏱️</span>
+                    <Clock className="w-5 h-5 text-indigo-500 shrink-0" />
                     <div>
                       <span className="font-bold text-xs block text-slate-900 dark:text-white">Step Timer</span>
                       <span className="text-[10px] text-slate-500">Shows remaining time</span>
@@ -463,7 +497,7 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
                   </div>
 
                   <div className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center gap-2">
-                    <span className="text-xl">✅</span>
+                    <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
                     <div>
                       <span className="font-bold text-xs block text-slate-900 dark:text-white">Tap Done</span>
                       <span className="text-[10px] text-slate-500">Satisfying checkmark</span>
@@ -471,7 +505,7 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
                   </div>
 
                   <div className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center gap-2">
-                    <span className="text-xl">➡️</span>
+                    <ArrowRight className="w-5 h-5 text-purple-500 shrink-0" />
                     <div>
                       <span className="font-bold text-xs block text-slate-900 dark:text-white">Next Activity</span>
                       <span className="text-[10px] text-slate-500">Always predictable</span>
@@ -481,7 +515,7 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
 
                 <div className="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-xs">
                   <span className="font-bold text-indigo-950 dark:text-indigo-200 block">First → Then Boards:</span>
-                  <span className="text-slate-600 dark:text-slate-400">Connect a task with a reward (e.g. <em>First: Brush teeth 🪥 → Then: Tablet time 📱</em>).</span>
+                  <span className="text-slate-600 dark:text-slate-400">Connect a task with a reward (e.g. <em>First: Brush teeth → Then: Tablet time</em>).</span>
                 </div>
               </div>
             )}
@@ -501,7 +535,7 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-xl">🗣️</span>
+                      <MessageSquare className="w-4 h-4 text-amber-500" />
                       <h4 className="font-bold text-xs text-amber-950 dark:text-amber-200">1. Instant Symbol Speech</h4>
                     </div>
                     <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 font-medium">
@@ -511,17 +545,17 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
 
                   <div className="p-3 rounded-2xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-xl">📝</span>
+                      <ListOrdered className="w-4 h-4 text-sky-500" />
                       <h4 className="font-bold text-xs text-sky-950 dark:text-sky-200">2. Sentence Strip</h4>
                     </div>
                     <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 font-medium">
-                      Selected tiles line up in sequence. Tap <strong>Speak 🔊</strong> to read the complete sentence aloud.
+                      Selected tiles line up in sequence. Tap <strong>Speak</strong> to read the complete sentence aloud.
                     </p>
                   </div>
 
                   <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-xl">🎨</span>
+                      <Palette className="w-4 h-4 text-emerald-500" />
                       <h4 className="font-bold text-xs text-emerald-950 dark:text-emerald-200">3. Custom Photos & Words</h4>
                     </div>
                     <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 font-medium">
@@ -531,7 +565,7 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
 
                   <div className="p-3 rounded-2xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-xl">⌨️</span>
+                      <Keyboard className="w-4 h-4 text-purple-500" />
                       <h4 className="font-bold text-xs text-purple-950 dark:text-purple-200">4. Quick Phrases & Keyboard</h4>
                     </div>
                     <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 font-medium">
@@ -540,8 +574,9 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
                   </div>
                 </div>
 
-                <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-400">
-                  📴 <strong>100% Offline & Private:</strong> All speech runs on-device. No internet or external servers required.
+                <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-400 flex items-center gap-2">
+                  <WifiOff className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span><strong>100% Offline & Private:</strong> All speech runs on-device. No internet or external servers required.</span>
                 </div>
               </div>
             )}
@@ -560,7 +595,7 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                    <span className="text-2xl">🥧</span>
+                    <PieChart className="w-6 h-6 text-indigo-500" />
                     <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white mt-1">Pie Clock Visual</h4>
                     <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 font-medium">
                       Colored disk shrinks clockwise. Easy to understand without reading numbers.
@@ -568,7 +603,7 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
                   </div>
 
                   <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                    <span className="text-2xl">🧘</span>
+                    <Heart className="w-6 h-6 text-emerald-500" />
                     <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white mt-1">Sensory-Safe Chimes</h4>
                     <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 font-medium">
                       Soft star chimes or silent visual flash. Never uses harsh or loud alarms.
@@ -576,8 +611,9 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
                   </div>
                 </div>
 
-                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs font-medium text-amber-950 dark:text-amber-200">
-                  ⏱️ <strong>Quick Action:</strong> Tap <strong>Start Timer</strong> directly on any routine step card!
+                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs font-medium text-amber-950 dark:text-amber-200 flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span><strong>Quick Action:</strong> Tap <strong>Start Timer</strong> directly on any routine step card!</span>
                 </div>
               </div>
             )}
@@ -596,7 +632,7 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
 
                 <div className="space-y-2">
                   <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 flex items-start gap-2.5">
-                    <span className="text-xl shrink-0">🆘</span>
+                    <ShieldAlert className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
                     <div>
                       <h4 className="font-black text-xs text-rose-950 dark:text-rose-200">1. User Taps Alert</h4>
                       <p className="text-xs text-rose-900 dark:text-rose-300 font-medium mt-0.5">
@@ -606,7 +642,7 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
                   </div>
 
                   <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 flex items-start gap-2.5">
-                    <span className="text-xl shrink-0">📱</span>
+                    <Smartphone className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
                     <div>
                       <h4 className="font-black text-xs text-amber-950 dark:text-amber-200">2. Caregiver Notified</h4>
                       <p className="text-xs text-amber-900 dark:text-amber-300 font-medium mt-0.5">
@@ -617,11 +653,11 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
 
                   <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 space-y-1.5">
                     <div className="flex items-center gap-2">
-                      <span className="text-xl shrink-0">❤️</span>
+                      <Heart className="w-4 h-4 text-emerald-500 shrink-0" />
                       <h4 className="font-black text-xs text-emerald-950 dark:text-emerald-200">3. 1-Tap Reassuring Response</h4>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                      {['❤️ I\'m here', '🚗 Coming', '👍 Okay', '⏳ In a few mins'].map((resp) => (
+                      {["I'm here", "Coming", "Okay", "In a few mins"].map((resp) => (
                         <span key={resp} className="px-2 py-1 bg-white dark:bg-slate-800 rounded-lg border border-emerald-300 text-[11px] font-bold text-emerald-900 dark:text-emerald-200 text-center">
                           {resp}
                         </span>
@@ -630,8 +666,9 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
                   </div>
                 </div>
 
-                <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-400 font-medium">
-                  🔒 <strong>Privacy:</strong> No in-app open chat. Native 📞 Call and 💬 SMS buttons open phone apps if needed.
+                <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-400 font-medium flex items-center gap-2">
+                  <Lock className="w-4 h-4 text-slate-500 shrink-0" />
+                  <span><strong>Privacy:</strong> No in-app open chat. Native Call and SMS buttons open phone apps if needed.</span>
                 </div>
               </div>
             )}
@@ -668,8 +705,9 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
                   </div>
                 </div>
 
-                <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-400 font-medium">
-                  🛡️ <strong>Independent Adults:</strong> Caregiver linking is 100% optional. Adults can use BeeYou independently.
+                <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-400 font-medium flex items-center gap-2">
+                  <Shield className="w-4 h-4 text-slate-500 shrink-0" />
+                  <span><strong>Independent Adults:</strong> Caregiver linking is 100% optional. Adults can use BeeYou independently.</span>
                 </div>
               </div>
             )}
@@ -821,7 +859,7 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
                         <span className={`w-5 h-5 rounded-md border flex items-center justify-center text-xs font-black ${
                           step.completed ? 'bg-emerald-500 text-white border-emerald-600' : 'bg-white border-slate-300'
                         }`}>
-                          {step.completed ? '✓' : ''}
+                          {step.completed ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : null}
                         </span>
                       </div>
                     </button>

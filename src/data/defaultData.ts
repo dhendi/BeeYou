@@ -27,17 +27,17 @@ import {
 } from '../types';
 
 export const EMOTIONS: EmotionOption[] = [
-  { id: 'happy', label: 'Happy', emoji: '😊', color: '#16a34a', bgColor: '#dcfce7' },
-  { id: 'calm', label: 'Calm', emoji: '😌', color: '#0284c7', bgColor: '#e0f2fe' },
-  { id: 'excited', label: 'Excited', emoji: '🤩', color: '#ea580c', bgColor: '#ffedd5' },
-  { id: 'tired', label: 'Tired', emoji: '🥱', color: '#64748b', bgColor: '#f1f5f9' },
-  { id: 'worried', label: 'Worried', emoji: '😟', color: '#d97706', bgColor: '#fef3c7' },
-  { id: 'sad', label: 'Sad', emoji: '😢', color: '#2563eb', bgColor: '#dbeafe' },
-  { id: 'angry', label: 'Angry', emoji: '😠', color: '#dc2626', bgColor: '#fee2e2' },
-  { id: 'frustrated', label: 'Frustrated', emoji: '😣', color: '#c026d3', bgColor: '#fae8ff' },
-  { id: 'overwhelmed', label: 'Overwhelmed', emoji: '🤯', color: '#7c3aed', bgColor: '#ede9fe' },
-  { id: 'scared', label: 'Scared', emoji: '😨', color: '#4f46e5', bgColor: '#e0e7ff' },
-  { id: 'confused', label: 'Confused', emoji: '🤔', color: '#475569', bgColor: '#f8fafc' },
+  { id: 'happy', label: 'Happy', emoji: 'happy', color: '#16a34a', bgColor: '#dcfce7' },
+  { id: 'calm', label: 'Calm', emoji: 'calm', color: '#0284c7', bgColor: '#e0f2fe' },
+  { id: 'excited', label: 'Excited', emoji: 'excited', color: '#ea580c', bgColor: '#ffedd5' },
+  { id: 'tired', label: 'Tired', emoji: 'tired', color: '#64748b', bgColor: '#f1f5f9' },
+  { id: 'worried', label: 'Worried', emoji: 'worried', color: '#d97706', bgColor: '#fef3c7' },
+  { id: 'sad', label: 'Sad', emoji: 'sad', color: '#2563eb', bgColor: '#dbeafe' },
+  { id: 'angry', label: 'Angry', emoji: 'angry', color: '#dc2626', bgColor: '#fee2e2' },
+  { id: 'frustrated', label: 'Frustrated', emoji: 'frustrated', color: '#c026d3', bgColor: '#fae8ff' },
+  { id: 'overwhelmed', label: 'Overwhelmed', emoji: 'overwhelmed', color: '#7c3aed', bgColor: '#ede9fe' },
+  { id: 'scared', label: 'Scared', emoji: 'scared', color: '#4f46e5', bgColor: '#e0e7ff' },
+  { id: 'confused', label: 'Confused', emoji: 'confused', color: '#475569', bgColor: '#f8fafc' },
 ];
 
 export const INITIAL_CHILD_PROFILE: ChildProfile = {
@@ -121,111 +121,111 @@ export const DEFAULT_AAC_FOLDERS: AACFolder[] = [
 
 export const DEFAULT_AAC_ITEMS: AACItem[] = [
   // --- CORE SUBJECTS (Yellow/Amber) ---
-  { id: 'c-1', label: 'I', speechText: 'I', emoji: '🙋', symbolId: 'good_person', symbolSource: 'mulberry', photoUrl: mulberry('good_person'), category: 'core', colorType: 'subject', motorIndex: 0, isFavorite: true },
-  { id: 'c-2', label: 'You', speechText: 'You', emoji: '👉', symbolId: 'good_person', symbolSource: 'mulberry', photoUrl: mulberry('good_person'), category: 'core', colorType: 'subject', motorIndex: 1 },
-  { id: 'c-3', label: 'We', speechText: 'We', emoji: '👥', symbolId: 'good_person', symbolSource: 'mulberry', photoUrl: mulberry('good_person'), category: 'core', colorType: 'subject', motorIndex: 2 },
-  { id: 'c-4', label: 'My', speechText: 'My', emoji: '🤲', symbolId: 'personal_passport', symbolSource: 'mulberry', photoUrl: mulberry('personal_passport'), category: 'core', colorType: 'subject', motorIndex: 3 },
+  { id: 'c-1', label: 'I', speechText: 'I', emoji: 'i', symbolId: 'good_person', symbolSource: 'mulberry', photoUrl: mulberry('good_person'), category: 'core', colorType: 'subject', motorIndex: 0, isFavorite: true },
+  { id: 'c-2', label: 'You', speechText: 'You', emoji: 'you', symbolId: 'good_person', symbolSource: 'mulberry', photoUrl: mulberry('good_person'), category: 'core', colorType: 'subject', motorIndex: 1 },
+  { id: 'c-3', label: 'We', speechText: 'We', emoji: 'we', symbolId: 'good_person', symbolSource: 'mulberry', photoUrl: mulberry('good_person'), category: 'core', colorType: 'subject', motorIndex: 2 },
+  { id: 'c-4', label: 'My', speechText: 'My', emoji: 'my', symbolId: 'personal_passport', symbolSource: 'mulberry', photoUrl: mulberry('personal_passport'), category: 'core', colorType: 'subject', motorIndex: 3 },
 
   // --- CORE VERBS (Green) ---
-  { id: 'c-5', label: 'Want', speechText: 'Want', emoji: '🤲', symbolId: 'want_,_to', symbolSource: 'mulberry', photoUrl: mulberry('want_,_to'), category: 'core', colorType: 'verb', motorIndex: 4, isFavorite: true },
-  { id: 'c-6', label: 'Need', speechText: 'Need', emoji: '❗', symbolId: 'want_,_to', symbolSource: 'mulberry', photoUrl: mulberry('want_,_to'), category: 'core', colorType: 'verb', motorIndex: 5 },
-  { id: 'c-7', label: 'Like', speechText: 'Like', emoji: '👍', symbolId: 'good', symbolSource: 'mulberry', photoUrl: mulberry('good'), category: 'core', colorType: 'verb', motorIndex: 6 },
-  { id: 'c-8', label: 'Go', speechText: 'Go', emoji: '🚶', symbolId: 'go_,_to', symbolSource: 'mulberry', photoUrl: mulberry('go_,_to'), category: 'core', colorType: 'verb', motorIndex: 7 },
-  { id: 'c-9', label: 'See', speechText: 'See', emoji: '👀', symbolId: 'look_,_to', symbolSource: 'mulberry', photoUrl: mulberry('look_,_to'), category: 'core', colorType: 'verb', motorIndex: 8 },
-  { id: 'c-10', label: 'Feel', speechText: 'Feel', emoji: '💖', symbolId: 'happy_man', symbolSource: 'mulberry', photoUrl: mulberry('happy_man'), category: 'core', colorType: 'verb', motorIndex: 9 },
-  { id: 'c-11', label: 'Eat', speechText: 'Eat', emoji: '🍽️', symbolId: 'eat_,_to', symbolSource: 'mulberry', photoUrl: mulberry('eat_,_to'), category: 'core', colorType: 'verb', motorIndex: 10 },
-  { id: 'c-12', label: 'Drink', speechText: 'Drink', emoji: '🥤', symbolId: 'drink', symbolSource: 'mulberry', photoUrl: mulberry('drink'), category: 'core', colorType: 'verb', motorIndex: 11 },
-  { id: 'c-13', label: 'Play', speechText: 'Play', emoji: '🎲', symbolId: 'play_,_to', symbolSource: 'mulberry', photoUrl: mulberry('play_,_to'), category: 'core', colorType: 'verb', motorIndex: 12 },
-  { id: 'c-14', label: 'Help', speechText: 'Help me', emoji: '🆘', symbolId: 'help_,_to', symbolSource: 'mulberry', photoUrl: mulberry('help_,_to'), category: 'core', colorType: 'verb', motorIndex: 13, isFavorite: true },
-  { id: 'c-15', label: 'Stop', speechText: 'Stop', emoji: '🛑', symbolId: 'backstop', symbolSource: 'mulberry', photoUrl: mulberry('backstop'), category: 'core', colorType: 'emergency', motorIndex: 14, isFavorite: true },
-  { id: 'c-16', label: 'Wait', speechText: 'Wait please', emoji: '⏳', symbolId: 'wait_,_to', symbolSource: 'mulberry', photoUrl: mulberry('wait_,_to'), category: 'core', colorType: 'verb', motorIndex: 15 },
+  { id: 'c-5', label: 'Want', speechText: 'Want', emoji: 'my', symbolId: 'want_,_to', symbolSource: 'mulberry', photoUrl: mulberry('want_,_to'), category: 'core', colorType: 'verb', motorIndex: 4, isFavorite: true },
+  { id: 'c-6', label: 'Need', speechText: 'Need', emoji: 'alert', symbolId: 'want_,_to', symbolSource: 'mulberry', photoUrl: mulberry('want_,_to'), category: 'core', colorType: 'verb', motorIndex: 5 },
+  { id: 'c-7', label: 'Like', speechText: 'Like', emoji: 'like', symbolId: 'good', symbolSource: 'mulberry', photoUrl: mulberry('good'), category: 'core', colorType: 'verb', motorIndex: 6 },
+  { id: 'c-8', label: 'Go', speechText: 'Go', emoji: 'walk', symbolId: 'go_,_to', symbolSource: 'mulberry', photoUrl: mulberry('go_,_to'), category: 'core', colorType: 'verb', motorIndex: 7 },
+  { id: 'c-9', label: 'See', speechText: 'See', emoji: 'eyes', symbolId: 'look_,_to', symbolSource: 'mulberry', photoUrl: mulberry('look_,_to'), category: 'core', colorType: 'verb', motorIndex: 8 },
+  { id: 'c-10', label: 'Feel', speechText: 'Feel', emoji: 'heart', symbolId: 'happy_man', symbolSource: 'mulberry', photoUrl: mulberry('happy_man'), category: 'core', colorType: 'verb', motorIndex: 9 },
+  { id: 'c-11', label: 'Eat', speechText: 'Eat', emoji: 'plate', symbolId: 'eat_,_to', symbolSource: 'mulberry', photoUrl: mulberry('eat_,_to'), category: 'core', colorType: 'verb', motorIndex: 10 },
+  { id: 'c-12', label: 'Drink', speechText: 'Drink', emoji: 'drink', symbolId: 'drink', symbolSource: 'mulberry', photoUrl: mulberry('drink'), category: 'core', colorType: 'verb', motorIndex: 11 },
+  { id: 'c-13', label: 'Play', speechText: 'Play', emoji: 'dice', symbolId: 'play_,_to', symbolSource: 'mulberry', photoUrl: mulberry('play_,_to'), category: 'core', colorType: 'verb', motorIndex: 12 },
+  { id: 'c-14', label: 'Help', speechText: 'Help me', emoji: 'sos', symbolId: 'help_,_to', symbolSource: 'mulberry', photoUrl: mulberry('help_,_to'), category: 'core', colorType: 'verb', motorIndex: 13, isFavorite: true },
+  { id: 'c-15', label: 'Stop', speechText: 'Stop', emoji: 'stop', symbolId: 'backstop', symbolSource: 'mulberry', photoUrl: mulberry('backstop'), category: 'core', colorType: 'emergency', motorIndex: 14, isFavorite: true },
+  { id: 'c-16', label: 'Wait', speechText: 'Wait please', emoji: 'timer', symbolId: 'wait_,_to', symbolSource: 'mulberry', photoUrl: mulberry('wait_,_to'), category: 'core', colorType: 'verb', motorIndex: 15 },
 
   // --- CORE MODIFIERS & ADJECTIVES (Blue) ---
-  { id: 'c-17', label: 'More', speechText: 'More', emoji: '➕', symbolId: 'more', symbolSource: 'mulberry', photoUrl: mulberry('more'), category: 'core', colorType: 'adjective', motorIndex: 16, isFavorite: true },
-  { id: 'c-18', label: 'All Done', speechText: 'All done', emoji: '🏁', symbolId: 'finish', symbolSource: 'mulberry', photoUrl: mulberry('finish'), category: 'core', colorType: 'adjective', motorIndex: 17 },
-  { id: 'c-19', label: "Don't", speechText: "Don't", emoji: '❌', symbolId: 'mistake_no_wrong', symbolSource: 'mulberry', photoUrl: mulberry('mistake_no_wrong'), category: 'core', colorType: 'adjective', motorIndex: 18 },
-  { id: 'c-20', label: 'Yes', speechText: 'Yes', emoji: '✅', symbolId: 'good', symbolSource: 'mulberry', photoUrl: mulberry('good'), category: 'core', colorType: 'social', motorIndex: 19, isFavorite: true },
-  { id: 'c-21', label: 'No', speechText: 'No', emoji: '⛔', symbolId: 'mistake_no_wrong', symbolSource: 'mulberry', photoUrl: mulberry('mistake_no_wrong'), category: 'core', colorType: 'emergency', motorIndex: 20, isFavorite: true },
-  { id: 'c-22', label: 'Break', speechText: 'I need a break', emoji: '🛋️', symbolId: 'break_,_to', symbolSource: 'mulberry', photoUrl: mulberry('break_,_to'), category: 'core', colorType: 'emergency', motorIndex: 21, isFavorite: true },
-  { id: 'c-23', label: 'Please', speechText: 'Please', emoji: '🙏', symbolId: 'communication_aid', symbolSource: 'mulberry', photoUrl: mulberry('communication_aid'), category: 'core', colorType: 'social', motorIndex: 22 },
-  { id: 'c-24', label: 'What Next?', speechText: "What's next?", emoji: '❓', symbolId: 'what', symbolSource: 'mulberry', photoUrl: mulberry('what'), category: 'core', colorType: 'social', motorIndex: 23 },
+  { id: 'c-17', label: 'More', speechText: 'More', emoji: 'plus', symbolId: 'more', symbolSource: 'mulberry', photoUrl: mulberry('more'), category: 'core', colorType: 'adjective', motorIndex: 16, isFavorite: true },
+  { id: 'c-18', label: 'All Done', speechText: 'All done', emoji: 'finish', symbolId: 'finish', symbolSource: 'mulberry', photoUrl: mulberry('finish'), category: 'core', colorType: 'adjective', motorIndex: 17 },
+  { id: 'c-19', label: "Don't", speechText: "Don't", emoji: 'no', symbolId: 'mistake_no_wrong', symbolSource: 'mulberry', photoUrl: mulberry('mistake_no_wrong'), category: 'core', colorType: 'adjective', motorIndex: 18 },
+  { id: 'c-20', label: 'Yes', speechText: 'Yes', emoji: 'check', symbolId: 'good', symbolSource: 'mulberry', photoUrl: mulberry('good'), category: 'core', colorType: 'social', motorIndex: 19, isFavorite: true },
+  { id: 'c-21', label: 'No', speechText: 'No', emoji: 'stop', symbolId: 'mistake_no_wrong', symbolSource: 'mulberry', photoUrl: mulberry('mistake_no_wrong'), category: 'core', colorType: 'emergency', motorIndex: 20, isFavorite: true },
+  { id: 'c-22', label: 'Break', speechText: 'I need a break', emoji: 'couch', symbolId: 'break_,_to', symbolSource: 'mulberry', photoUrl: mulberry('break_,_to'), category: 'core', colorType: 'emergency', motorIndex: 21, isFavorite: true },
+  { id: 'c-23', label: 'Please', speechText: 'Please', emoji: 'please', symbolId: 'communication_aid', symbolSource: 'mulberry', photoUrl: mulberry('communication_aid'), category: 'core', colorType: 'social', motorIndex: 22 },
+  { id: 'c-24', label: 'What Next?', speechText: "What's next?", emoji: 'question', symbolId: 'what', symbolSource: 'mulberry', photoUrl: mulberry('what'), category: 'core', colorType: 'social', motorIndex: 23 },
 
   // --- FOOD CATEGORY (Orange/Coral) ---
-  { id: 'f-1', label: 'Pizza', speechText: 'Pizza', emoji: '🍕', symbolId: 'pizza', symbolSource: 'mulberry', photoUrl: mulberry('pizza'), category: 'food', colorType: 'noun', motorIndex: 24, isFavorite: true },
-  { id: 'f-2', label: 'Mac & Cheese', speechText: 'Mac and cheese', emoji: '🧀', symbolId: 'sandwich_cheese', symbolSource: 'mulberry', photoUrl: mulberry('sandwich_cheese'), category: 'food', colorType: 'noun', motorIndex: 25 },
-  { id: 'f-3', label: 'Apple', speechText: 'Apple', emoji: '🍎', symbolId: 'apple', symbolSource: 'mulberry', photoUrl: mulberry('apple'), category: 'food', colorType: 'noun', motorIndex: 26 },
-  { id: 'f-4', label: 'Sandwich', speechText: 'Sandwich', emoji: '🥪', symbolId: 'sandwich', symbolSource: 'mulberry', photoUrl: mulberry('sandwich'), category: 'food', colorType: 'noun', motorIndex: 27 },
-  { id: 'f-5', label: 'Banana', speechText: 'Banana', emoji: '🍌', symbolId: 'banana', symbolSource: 'mulberry', photoUrl: mulberry('banana'), category: 'food', colorType: 'noun', motorIndex: 28 },
-  { id: 'f-6', label: 'Crackers', speechText: 'Crackers', emoji: '🍘', symbolId: 'cracker', symbolSource: 'mulberry', photoUrl: mulberry('cracker'), category: 'food', colorType: 'noun', motorIndex: 29 },
-  { id: 'f-7', label: 'Cookie', speechText: 'Cookie', emoji: '🍪', symbolId: 'biscuit_chocolate_chip', symbolSource: 'mulberry', photoUrl: mulberry('biscuit_chocolate_chip'), category: 'food', colorType: 'noun', motorIndex: 30 },
-  { id: 'f-8', label: 'Strawberries', speechText: 'Strawberries', emoji: '🍓', symbolId: 'strawberry', symbolSource: 'mulberry', photoUrl: mulberry('strawberry'), category: 'food', colorType: 'noun', motorIndex: 31 },
+  { id: 'f-1', label: 'Pizza', speechText: 'Pizza', emoji: 'pizza', symbolId: 'pizza', symbolSource: 'mulberry', photoUrl: mulberry('pizza'), category: 'food', colorType: 'noun', motorIndex: 24, isFavorite: true },
+  { id: 'f-2', label: 'Mac & Cheese', speechText: 'Mac and cheese', emoji: 'cheese', symbolId: 'sandwich_cheese', symbolSource: 'mulberry', photoUrl: mulberry('sandwich_cheese'), category: 'food', colorType: 'noun', motorIndex: 25 },
+  { id: 'f-3', label: 'Apple', speechText: 'Apple', emoji: 'apple', symbolId: 'apple', symbolSource: 'mulberry', photoUrl: mulberry('apple'), category: 'food', colorType: 'noun', motorIndex: 26 },
+  { id: 'f-4', label: 'Sandwich', speechText: 'Sandwich', emoji: 'sandwich', symbolId: 'sandwich', symbolSource: 'mulberry', photoUrl: mulberry('sandwich'), category: 'food', colorType: 'noun', motorIndex: 27 },
+  { id: 'f-5', label: 'Banana', speechText: 'Banana', emoji: 'banana', symbolId: 'banana', symbolSource: 'mulberry', photoUrl: mulberry('banana'), category: 'food', colorType: 'noun', motorIndex: 28 },
+  { id: 'f-6', label: 'Crackers', speechText: 'Crackers', emoji: 'snack', symbolId: 'cracker', symbolSource: 'mulberry', photoUrl: mulberry('cracker'), category: 'food', colorType: 'noun', motorIndex: 29 },
+  { id: 'f-7', label: 'Cookie', speechText: 'Cookie', emoji: 'cookie', symbolId: 'biscuit_chocolate_chip', symbolSource: 'mulberry', photoUrl: mulberry('biscuit_chocolate_chip'), category: 'food', colorType: 'noun', motorIndex: 30 },
+  { id: 'f-8', label: 'Strawberries', speechText: 'Strawberries', emoji: 'strawberry', symbolId: 'strawberry', symbolSource: 'mulberry', photoUrl: mulberry('strawberry'), category: 'food', colorType: 'noun', motorIndex: 31 },
 
   // --- DRINKS ---
-  { id: 'd-1', label: 'Water', speechText: 'Water', emoji: '💧', symbolId: 'water', symbolSource: 'mulberry', photoUrl: mulberry('water'), category: 'drinks', colorType: 'noun', motorIndex: 32, isFavorite: true },
-  { id: 'd-2', label: 'Apple Juice', speechText: 'Apple juice', emoji: '🧃', symbolId: 'apple_juice', symbolSource: 'mulberry', photoUrl: mulberry('apple_juice'), category: 'drinks', colorType: 'noun', motorIndex: 33 },
-  { id: 'd-3', label: 'Milk', speechText: 'Milk', emoji: '🥛', symbolId: 'milk', symbolSource: 'mulberry', photoUrl: mulberry('milk'), category: 'drinks', colorType: 'noun', motorIndex: 34 },
-  { id: 'd-4', label: 'Smoothie', speechText: 'Smoothie', emoji: '🥤', symbolId: 'blender_drinks', symbolSource: 'mulberry', photoUrl: mulberry('blender_drinks'), category: 'drinks', colorType: 'noun', motorIndex: 35 },
+  { id: 'd-1', label: 'Water', speechText: 'Water', emoji: 'water', symbolId: 'water', symbolSource: 'mulberry', photoUrl: mulberry('water'), category: 'drinks', colorType: 'noun', motorIndex: 32, isFavorite: true },
+  { id: 'd-2', label: 'Apple Juice', speechText: 'Apple juice', emoji: 'juice', symbolId: 'apple_juice', symbolSource: 'mulberry', photoUrl: mulberry('apple_juice'), category: 'drinks', colorType: 'noun', motorIndex: 33 },
+  { id: 'd-3', label: 'Milk', speechText: 'Milk', emoji: 'milk', symbolId: 'milk', symbolSource: 'mulberry', photoUrl: mulberry('milk'), category: 'drinks', colorType: 'noun', motorIndex: 34 },
+  { id: 'd-4', label: 'Smoothie', speechText: 'Smoothie', emoji: 'drink', symbolId: 'blender_drinks', symbolSource: 'mulberry', photoUrl: mulberry('blender_drinks'), category: 'drinks', colorType: 'noun', motorIndex: 35 },
 
   // --- ACTIVITIES ---
-  { id: 'a-1', label: 'Tablet', speechText: 'Tablet', emoji: '📱', symbolId: 'touch_screen', symbolSource: 'mulberry', photoUrl: mulberry('touch_screen'), category: 'activities', colorType: 'noun', motorIndex: 36, isFavorite: true },
-  { id: 'a-2', label: 'Playground', speechText: 'Playground', emoji: '🛝', symbolId: 'play_area', symbolSource: 'mulberry', photoUrl: mulberry('play_area'), category: 'activities', colorType: 'noun', motorIndex: 37 },
-  { id: 'a-3', label: 'Read Book', speechText: 'Read book', emoji: '📖', symbolId: 'communication_book', symbolSource: 'mulberry', photoUrl: mulberry('communication_book'), category: 'activities', colorType: 'noun', motorIndex: 38 },
-  { id: 'a-4', label: 'Drawing', speechText: 'Drawing', emoji: '🖍️', symbolId: 'draw_,_to', symbolSource: 'mulberry', photoUrl: mulberry('draw_,_to'), category: 'activities', colorType: 'noun', motorIndex: 39 },
-  { id: 'a-5', label: 'Music', speechText: 'Listen to music', emoji: '🎵', symbolId: 'music', symbolSource: 'mulberry', photoUrl: mulberry('music'), category: 'activities', colorType: 'noun', motorIndex: 40 },
-  { id: 'a-6', label: 'Blocks', speechText: 'Building blocks', emoji: '🧱', symbolId: 'lego', symbolSource: 'mulberry', photoUrl: mulberry('lego'), category: 'activities', colorType: 'noun', motorIndex: 41 },
-  { id: 'a-7', label: 'Puzzles', speechText: 'Puzzles', emoji: '🧩', symbolId: 'jigsaw_puzzle', symbolSource: 'mulberry', photoUrl: mulberry('jigsaw_puzzle'), category: 'activities', colorType: 'noun', motorIndex: 42 },
-  { id: 'a-8', label: 'Outside', speechText: 'Go outside', emoji: '🌳', symbolId: 'go_outside_,_to', symbolSource: 'mulberry', photoUrl: mulberry('go_outside_,_to'), category: 'activities', colorType: 'noun', motorIndex: 43 },
+  { id: 'a-1', label: 'Tablet', speechText: 'Tablet', emoji: 'tablet', symbolId: 'touch_screen', symbolSource: 'mulberry', photoUrl: mulberry('touch_screen'), category: 'activities', colorType: 'noun', motorIndex: 36, isFavorite: true },
+  { id: 'a-2', label: 'Playground', speechText: 'Playground', emoji: 'playground', symbolId: 'play_area', symbolSource: 'mulberry', photoUrl: mulberry('play_area'), category: 'activities', colorType: 'noun', motorIndex: 37 },
+  { id: 'a-3', label: 'Read Book', speechText: 'Read book', emoji: 'book', symbolId: 'communication_book', symbolSource: 'mulberry', photoUrl: mulberry('communication_book'), category: 'activities', colorType: 'noun', motorIndex: 38 },
+  { id: 'a-4', label: 'Drawing', speechText: 'Drawing', emoji: 'crayon️', symbolId: 'draw_,_to', symbolSource: 'mulberry', photoUrl: mulberry('draw_,_to'), category: 'activities', colorType: 'noun', motorIndex: 39 },
+  { id: 'a-5', label: 'Music', speechText: 'Listen to music', emoji: 'music', symbolId: 'music', symbolSource: 'mulberry', photoUrl: mulberry('music'), category: 'activities', colorType: 'noun', motorIndex: 40 },
+  { id: 'a-6', label: 'Blocks', speechText: 'Building blocks', emoji: 'lego', symbolId: 'lego', symbolSource: 'mulberry', photoUrl: mulberry('lego'), category: 'activities', colorType: 'noun', motorIndex: 41 },
+  { id: 'a-7', label: 'Puzzles', speechText: 'Puzzles', emoji: 'puzzle', symbolId: 'jigsaw_puzzle', symbolSource: 'mulberry', photoUrl: mulberry('jigsaw_puzzle'), category: 'activities', colorType: 'noun', motorIndex: 42 },
+  { id: 'a-8', label: 'Outside', speechText: 'Go outside', emoji: 'tree', symbolId: 'go_outside_,_to', symbolSource: 'mulberry', photoUrl: mulberry('go_outside_,_to'), category: 'activities', colorType: 'noun', motorIndex: 43 },
 
   // --- PLACES ---
-  { id: 'p-1', label: 'Home', speechText: 'Home', emoji: '🏠', symbolId: 'house', symbolSource: 'mulberry', photoUrl: mulberry('house'), category: 'places', colorType: 'noun', motorIndex: 44, isFavorite: true },
-  { id: 'p-2', label: 'School', speechText: 'School', emoji: '🏫', symbolId: 'school', symbolSource: 'mulberry', photoUrl: mulberry('school'), category: 'places', colorType: 'noun', motorIndex: 45 },
-  { id: 'p-3', label: 'Park', speechText: 'Park', emoji: '🌲', symbolId: 'theme_park', symbolSource: 'mulberry', photoUrl: mulberry('theme_park'), category: 'places', colorType: 'noun', motorIndex: 46 },
-  { id: 'p-4', label: 'Dentist', speechText: 'Dentist office', emoji: '🦷', symbolId: 'dentist_1a', symbolSource: 'mulberry', photoUrl: mulberry('dentist_1a'), category: 'places', colorType: 'noun', motorIndex: 47 },
-  { id: 'p-5', label: 'Doctor', speechText: "Doctor's office", emoji: '🩺', symbolId: 'doctor_1a', symbolSource: 'mulberry', photoUrl: mulberry('doctor_1a'), category: 'places', colorType: 'noun', motorIndex: 48 },
-  { id: 'p-6', label: 'Restaurant', speechText: 'Restaurant', emoji: '🍽️', symbolId: 'cafe', symbolSource: 'mulberry', photoUrl: mulberry('cafe'), category: 'places', colorType: 'noun', motorIndex: 49 },
-  { id: 'p-7', label: 'Store', speechText: 'Grocery store', emoji: '🛒', symbolId: 'shop', symbolSource: 'mulberry', photoUrl: mulberry('shop'), category: 'places', colorType: 'noun', motorIndex: 50 },
-  { id: 'p-8', label: 'Car', speechText: 'Car', emoji: '🚗', symbolId: 'car', symbolSource: 'mulberry', photoUrl: mulberry('car'), category: 'places', colorType: 'noun', motorIndex: 51 },
+  { id: 'p-1', label: 'Home', speechText: 'Home', emoji: 'home', symbolId: 'house', symbolSource: 'mulberry', photoUrl: mulberry('house'), category: 'places', colorType: 'noun', motorIndex: 44, isFavorite: true },
+  { id: 'p-2', label: 'School', speechText: 'School', emoji: 'school', symbolId: 'school', symbolSource: 'mulberry', photoUrl: mulberry('school'), category: 'places', colorType: 'noun', motorIndex: 45 },
+  { id: 'p-3', label: 'Park', speechText: 'Park', emoji: 'tree', symbolId: 'theme_park', symbolSource: 'mulberry', photoUrl: mulberry('theme_park'), category: 'places', colorType: 'noun', motorIndex: 46 },
+  { id: 'p-4', label: 'Dentist', speechText: 'Dentist office', emoji: 'tooth', symbolId: 'dentist_1a', symbolSource: 'mulberry', photoUrl: mulberry('dentist_1a'), category: 'places', colorType: 'noun', motorIndex: 47 },
+  { id: 'p-5', label: 'Doctor', speechText: "Doctor's office", emoji: 'doctor', symbolId: 'doctor_1a', symbolSource: 'mulberry', photoUrl: mulberry('doctor_1a'), category: 'places', colorType: 'noun', motorIndex: 48 },
+  { id: 'p-6', label: 'Restaurant', speechText: 'Restaurant', emoji: 'plate', symbolId: 'cafe', symbolSource: 'mulberry', photoUrl: mulberry('cafe'), category: 'places', colorType: 'noun', motorIndex: 49 },
+  { id: 'p-7', label: 'Store', speechText: 'Grocery store', emoji: 'cart', symbolId: 'shop', symbolSource: 'mulberry', photoUrl: mulberry('shop'), category: 'places', colorType: 'noun', motorIndex: 50 },
+  { id: 'p-8', label: 'Car', speechText: 'Car', emoji: 'car', symbolId: 'car', symbolSource: 'mulberry', photoUrl: mulberry('car'), category: 'places', colorType: 'noun', motorIndex: 51 },
 
   // --- PEOPLE ---
-  { id: 'pp-1', label: 'Mom', speechText: 'Mom', emoji: '👩', symbolId: 'mum_parent', symbolSource: 'mulberry', photoUrl: mulberry('mum_parent'), category: 'people', colorType: 'noun', motorIndex: 52, isFavorite: true },
-  { id: 'pp-2', label: 'Dad', speechText: 'Dad', emoji: '👨', symbolId: 'dad_parent', symbolSource: 'mulberry', photoUrl: mulberry('dad_parent'), category: 'people', colorType: 'noun', motorIndex: 53, isFavorite: true },
-  { id: 'pp-3', label: 'Teacher', speechText: 'My teacher', emoji: '🧑‍🏫', symbolId: 'teacher_1a', symbolSource: 'mulberry', photoUrl: mulberry('teacher_1a'), category: 'people', colorType: 'noun', motorIndex: 54 },
-  { id: 'pp-4', label: 'Friend', speechText: 'My friend', emoji: '🤝', symbolId: 'good_person', symbolSource: 'mulberry', photoUrl: mulberry('good_person'), category: 'people', colorType: 'noun', motorIndex: 55 },
-  { id: 'pp-5', label: 'Doctor', speechText: 'The doctor', emoji: '👨‍⚕️', symbolId: 'doctor_1a', symbolSource: 'mulberry', photoUrl: mulberry('doctor_1a'), category: 'people', colorType: 'noun', motorIndex: 56 },
-  { id: 'pp-6', label: 'Dentist', speechText: 'The dentist', emoji: '👩‍⚕️', symbolId: 'dentist_1a', symbolSource: 'mulberry', photoUrl: mulberry('dentist_1a'), category: 'people', colorType: 'noun', motorIndex: 57 },
+  { id: 'pp-1', label: 'Mom', speechText: 'Mom', emoji: 'woman', symbolId: 'mum_parent', symbolSource: 'mulberry', photoUrl: mulberry('mum_parent'), category: 'people', colorType: 'noun', motorIndex: 52, isFavorite: true },
+  { id: 'pp-2', label: 'Dad', speechText: 'Dad', emoji: 'man', symbolId: 'dad_parent', symbolSource: 'mulberry', photoUrl: mulberry('dad_parent'), category: 'people', colorType: 'noun', motorIndex: 53, isFavorite: true },
+  { id: 'pp-3', label: 'Teacher', speechText: 'My teacher', emoji: 'person‍school', symbolId: 'teacher_1a', symbolSource: 'mulberry', photoUrl: mulberry('teacher_1a'), category: 'people', colorType: 'noun', motorIndex: 54 },
+  { id: 'pp-4', label: 'Friend', speechText: 'My friend', emoji: 'friends', symbolId: 'good_person', symbolSource: 'mulberry', photoUrl: mulberry('good_person'), category: 'people', colorType: 'noun', motorIndex: 55 },
+  { id: 'pp-5', label: 'Doctor', speechText: 'The doctor', emoji: 'doctor', symbolId: 'doctor_1a', symbolSource: 'mulberry', photoUrl: mulberry('doctor_1a'), category: 'people', colorType: 'noun', motorIndex: 56 },
+  { id: 'pp-6', label: 'Dentist', speechText: 'The dentist', emoji: 'dentist', symbolId: 'dentist_1a', symbolSource: 'mulberry', photoUrl: mulberry('dentist_1a'), category: 'people', colorType: 'noun', motorIndex: 57 },
 
   // --- SENSORY ---
-  { id: 's-1', label: 'Too Loud', speechText: 'It is too loud', emoji: '🔊', symbolId: 'noisy', symbolSource: 'mulberry', photoUrl: mulberry('noisy'), category: 'sensory', colorType: 'emergency', motorIndex: 58, isFavorite: true },
-  { id: 's-2', label: 'Too Bright', speechText: 'It is too bright', emoji: '☀️', symbolId: 'bright_room', symbolSource: 'mulberry', photoUrl: mulberry('bright_room'), category: 'sensory', colorType: 'emergency', motorIndex: 59 },
-  { id: 's-3', label: 'Headphones', speechText: 'I need my headphones', emoji: '🎧', symbolId: 'headphones', symbolSource: 'mulberry', photoUrl: mulberry('headphones'), category: 'sensory', colorType: 'noun', motorIndex: 60, isFavorite: true },
-  { id: 's-4', label: 'Weighted Blanket', speechText: 'I want my weighted blanket', emoji: '🛏️', symbolId: 'blanket', symbolSource: 'mulberry', photoUrl: mulberry('blanket'), category: 'sensory', colorType: 'noun', motorIndex: 61 },
-  { id: 's-5', label: 'Quiet Room', speechText: 'I need a quiet place', emoji: '🤫', symbolId: 'quiet', symbolSource: 'mulberry', photoUrl: mulberry('quiet'), category: 'sensory', colorType: 'emergency', motorIndex: 62 },
-  { id: 's-6', label: 'Squishy Fidget', speechText: 'I want my fidget toy', emoji: '🧸', symbolId: 'squeeze_,_to', symbolSource: 'mulberry', photoUrl: mulberry('squeeze_,_to'), category: 'sensory', colorType: 'noun', motorIndex: 63 },
+  { id: 's-1', label: 'Too Loud', speechText: 'It is too loud', emoji: 'sound', symbolId: 'noisy', symbolSource: 'mulberry', photoUrl: mulberry('noisy'), category: 'sensory', colorType: 'emergency', motorIndex: 58, isFavorite: true },
+  { id: 's-2', label: 'Too Bright', speechText: 'It is too bright', emoji: 'sun', symbolId: 'bright_room', symbolSource: 'mulberry', photoUrl: mulberry('bright_room'), category: 'sensory', colorType: 'emergency', motorIndex: 59 },
+  { id: 's-3', label: 'Headphones', speechText: 'I need my headphones', emoji: 'headphones', symbolId: 'headphones', symbolSource: 'mulberry', photoUrl: mulberry('headphones'), category: 'sensory', colorType: 'noun', motorIndex: 60, isFavorite: true },
+  { id: 's-4', label: 'Weighted Blanket', speechText: 'I want my weighted blanket', emoji: 'bed️', symbolId: 'blanket', symbolSource: 'mulberry', photoUrl: mulberry('blanket'), category: 'sensory', colorType: 'noun', motorIndex: 61 },
+  { id: 's-5', label: 'Quiet Room', speechText: 'I need a quiet place', emoji: 'quiet', symbolId: 'quiet', symbolSource: 'mulberry', photoUrl: mulberry('quiet'), category: 'sensory', colorType: 'emergency', motorIndex: 62 },
+  { id: 's-6', label: 'Squishy Fidget', speechText: 'I want my fidget toy', emoji: 'toy', symbolId: 'squeeze_,_to', symbolSource: 'mulberry', photoUrl: mulberry('squeeze_,_to'), category: 'sensory', colorType: 'noun', motorIndex: 63 },
 
   // --- FEELINGS ---
-  { id: 'fl-1', label: 'Happy', speechText: 'I am happy', emoji: '😊', symbolId: 'happy_man', symbolSource: 'mulberry', photoUrl: mulberry('happy_man'), category: 'feelings', colorType: 'adjective', motorIndex: 64, isFavorite: true },
-  { id: 'fl-2', label: 'Sad', speechText: 'I feel sad', emoji: '😢', symbolId: 'sad_man', symbolSource: 'mulberry', photoUrl: mulberry('sad_man'), category: 'feelings', colorType: 'adjective', motorIndex: 65 },
-  { id: 'fl-3', label: 'Calm', speechText: 'I feel calm', emoji: '😌', symbolId: 'relax_,_to', symbolSource: 'mulberry', photoUrl: mulberry('relax_,_to'), category: 'feelings', colorType: 'adjective', motorIndex: 66 },
-  { id: 'fl-4', label: 'Tired', speechText: 'I am tired', emoji: '🥱', symbolId: 'sleep_male_,_to', symbolSource: 'mulberry', photoUrl: mulberry('sleep_male_,_to'), category: 'feelings', colorType: 'adjective', motorIndex: 67 },
-  { id: 'fl-5', label: 'Angry', speechText: 'I feel angry', emoji: '😠', symbolId: 'angry_man', symbolSource: 'mulberry', photoUrl: mulberry('angry_man'), category: 'feelings', colorType: 'adjective', motorIndex: 68 },
-  { id: 'fl-6', label: 'Scared', speechText: 'I am scared', emoji: '😨', symbolId: 'afraid_man', symbolSource: 'mulberry', photoUrl: mulberry('afraid_man'), category: 'feelings', colorType: 'emergency', motorIndex: 69 },
-  { id: 'fl-7', label: 'Hurt', speechText: 'Something hurts', emoji: '🤕', symbolId: 'headache', symbolSource: 'mulberry', photoUrl: mulberry('headache'), category: 'feelings', colorType: 'emergency', motorIndex: 70, isFavorite: true },
-  { id: 'fl-8', label: 'Toilet', speechText: 'I need to use the toilet', emoji: '🚽', symbolId: 'toilet', symbolSource: 'mulberry', photoUrl: mulberry('toilet'), category: 'personal', colorType: 'noun', motorIndex: 71, isFavorite: true },
+  { id: 'fl-1', label: 'Happy', speechText: 'I am happy', emoji: 'happy', symbolId: 'happy_man', symbolSource: 'mulberry', photoUrl: mulberry('happy_man'), category: 'feelings', colorType: 'adjective', motorIndex: 64, isFavorite: true },
+  { id: 'fl-2', label: 'Sad', speechText: 'I feel sad', emoji: 'sad', symbolId: 'sad_man', symbolSource: 'mulberry', photoUrl: mulberry('sad_man'), category: 'feelings', colorType: 'adjective', motorIndex: 65 },
+  { id: 'fl-3', label: 'Calm', speechText: 'I feel calm', emoji: 'calm', symbolId: 'relax_,_to', symbolSource: 'mulberry', photoUrl: mulberry('relax_,_to'), category: 'feelings', colorType: 'adjective', motorIndex: 66 },
+  { id: 'fl-4', label: 'Tired', speechText: 'I am tired', emoji: 'tired', symbolId: 'sleep_male_,_to', symbolSource: 'mulberry', photoUrl: mulberry('sleep_male_,_to'), category: 'feelings', colorType: 'adjective', motorIndex: 67 },
+  { id: 'fl-5', label: 'Angry', speechText: 'I feel angry', emoji: 'angry', symbolId: 'angry_man', symbolSource: 'mulberry', photoUrl: mulberry('angry_man'), category: 'feelings', colorType: 'adjective', motorIndex: 68 },
+  { id: 'fl-6', label: 'Scared', speechText: 'I am scared', emoji: 'scared', symbolId: 'afraid_man', symbolSource: 'mulberry', photoUrl: mulberry('afraid_man'), category: 'feelings', colorType: 'emergency', motorIndex: 69 },
+  { id: 'fl-7', label: 'Hurt', speechText: 'Something hurts', emoji: 'hurt', symbolId: 'headache', symbolSource: 'mulberry', photoUrl: mulberry('headache'), category: 'feelings', colorType: 'emergency', motorIndex: 70, isFavorite: true },
+  { id: 'fl-8', label: 'Toilet', speechText: 'I need to use the toilet', emoji: 'toilet', symbolId: 'toilet', symbolSource: 'mulberry', photoUrl: mulberry('toilet'), category: 'personal', colorType: 'noun', motorIndex: 71, isFavorite: true },
 ];
 
 export const DEFAULT_QUICK_PHRASES: QuickPhrase[] = [
-  { id: 'qp-1', text: 'I need a break.', emoji: '🛋️', isEmergency: true, stickerSrc: '/assets/stickers/fav_quiet_break.webp' },
-  { id: 'qp-2', text: 'Please help me.', emoji: '🆘', isEmergency: true, stickerSrc: '/assets/stickers/fav_help_sos.webp' },
-  { id: 'qp-3', text: "I don't like that.", emoji: '👎', isEmergency: false },
-  { id: 'qp-4', text: 'Stop.', emoji: '🛑', isEmergency: true, stickerSrc: '/assets/stickers/fav_stop.webp' },
-  { id: 'qp-5', text: 'I want to go home.', emoji: '🏠', isEmergency: false, stickerSrc: '/assets/stickers/home_house.webp' },
-  { id: 'qp-6', text: "I'm hungry.", emoji: '🥪', isEmergency: false, stickerSrc: '/assets/stickers/fav_sandwich.webp' },
-  { id: 'qp-7', text: "I'm tired.", emoji: '🥱', isEmergency: false, stickerSrc: '/assets/stickers/fav_rest_tired.webp' },
-  { id: 'qp-8', text: 'Something hurts.', emoji: '🩹', isEmergency: true, stickerSrc: '/assets/stickers/caregiver_heart.webp' },
-  { id: 'qp-9', text: "I'm okay.", emoji: '😊', isEmergency: false, stickerSrc: '/assets/stickers/fav_happy.webp' },
-  { id: 'qp-10', text: 'Not right now.', emoji: '⏳', isEmergency: false, stickerSrc: '/assets/stickers/timer_clock.webp' },
-  { id: 'qp-11', text: "What's next?", emoji: '❓', isEmergency: false, stickerSrc: '/assets/stickers/schedule_calendar.webp' },
-  { id: 'qp-12', text: 'Can you wait?', emoji: '🖐️', isEmergency: false, stickerSrc: '/assets/stickers/clock_time.webp' },
+  { id: 'qp-1', text: 'I need a break.', emoji: 'couch', isEmergency: true, stickerSrc: '/assets/stickers/fav_quiet_break.webp' },
+  { id: 'qp-2', text: 'Please help me.', emoji: 'sos', isEmergency: true, stickerSrc: '/assets/stickers/fav_help_sos.webp' },
+  { id: 'qp-3', text: "I don't like that.", emoji: 'dislike', isEmergency: false },
+  { id: 'qp-4', text: 'Stop.', emoji: 'stop', isEmergency: true, stickerSrc: '/assets/stickers/fav_stop.webp' },
+  { id: 'qp-5', text: 'I want to go home.', emoji: 'home', isEmergency: false, stickerSrc: '/assets/stickers/home_house.webp' },
+  { id: 'qp-6', text: "I'm hungry.", emoji: 'sandwich', isEmergency: false, stickerSrc: '/assets/stickers/fav_sandwich.webp' },
+  { id: 'qp-7', text: "I'm tired.", emoji: 'tired', isEmergency: false, stickerSrc: '/assets/stickers/fav_rest_tired.webp' },
+  { id: 'qp-8', text: 'Something hurts.', emoji: 'bandaid', isEmergency: true, stickerSrc: '/assets/stickers/caregiver_heart.webp' },
+  { id: 'qp-9', text: "I'm okay.", emoji: 'happy', isEmergency: false, stickerSrc: '/assets/stickers/fav_happy.webp' },
+  { id: 'qp-10', text: 'Not right now.', emoji: 'timer', isEmergency: false, stickerSrc: '/assets/stickers/timer_clock.webp' },
+  { id: 'qp-11', text: "What's next?", emoji: 'question', isEmergency: false, stickerSrc: '/assets/stickers/schedule_calendar.webp' },
+  { id: 'qp-12', text: 'Can you wait?', emoji: 'hand️', isEmergency: false, stickerSrc: '/assets/stickers/clock_time.webp' },
 ];
 
 export const getQuickPhraseSticker = (phrase: {
@@ -239,43 +239,43 @@ export const getQuickPhraseSticker = (phrase: {
   const text = (phrase.text || '').toLowerCase();
   const emoji = (phrase.emoji || '').trim();
 
-  if (id === 'qp-1' || text.includes('break') || text.includes('quiet') || emoji === '🛋️') {
+  if (id === 'qp-1' || text.includes('break') || text.includes('quiet') || emoji === 'couch') {
     return '/assets/stickers/fav_quiet_break.webp';
   }
-  if (id === 'qp-2' || text.includes('help') || emoji === '🆘') {
+  if (id === 'qp-2' || text.includes('help') || emoji === 'sos') {
     return '/assets/stickers/fav_help_sos.webp';
   }
-  if (id === 'qp-4' || text.includes('stop') || emoji === '🛑') {
+  if (id === 'qp-4' || text.includes('stop') || emoji === 'stop') {
     return '/assets/stickers/fav_stop.webp';
   }
-  if (id === 'qp-5' || text.includes('home') || text.includes('house') || emoji === '🏠' || emoji === '🏡') {
+  if (id === 'qp-5' || text.includes('home') || text.includes('house') || emoji === 'home' || emoji === 'home') {
     return '/assets/stickers/home_house.webp';
   }
-  if (id === 'qp-6' || text.includes('hungry') || text.includes('snack') || text.includes('eat') || emoji === '🥪') {
+  if (id === 'qp-6' || text.includes('hungry') || text.includes('snack') || text.includes('eat') || emoji === 'sandwich') {
     return '/assets/stickers/fav_sandwich.webp';
   }
-  if (id === 'qp-7' || text.includes('tired') || text.includes('sleep') || text.includes('rest') || emoji === '🥱' || emoji === '😴') {
+  if (id === 'qp-7' || text.includes('tired') || text.includes('sleep') || text.includes('rest') || emoji === 'tired' || emoji === 'sleep') {
     return '/assets/stickers/fav_rest_tired.webp';
   }
-  if (id === 'qp-8' || text.includes('hurt') || text.includes('pain') || emoji === '🩹') {
+  if (id === 'qp-8' || text.includes('hurt') || text.includes('pain') || emoji === 'bandaid') {
     return '/assets/stickers/caregiver_heart.webp';
   }
-  if (id === 'qp-9' || text.includes('okay') || text.includes('good') || text.includes('happy') || emoji === '😊' || emoji === '👍') {
+  if (id === 'qp-9' || text.includes('okay') || text.includes('good') || text.includes('happy') || emoji === 'happy' || emoji === 'like') {
     return '/assets/stickers/fav_happy.webp';
   }
-  if (id === 'qp-10' || text.includes('not right now') || text.includes('later') || text.includes('not now') || emoji === '⏳') {
+  if (id === 'qp-10' || text.includes('not right now') || text.includes('later') || text.includes('not now') || emoji === 'timer') {
     return '/assets/stickers/timer_clock.webp';
   }
-  if (id === 'qp-11' || text.includes("what's next") || text.includes('what next') || emoji === '❓') {
+  if (id === 'qp-11' || text.includes("what's next") || text.includes('what next') || emoji === 'question') {
     return '/assets/stickers/schedule_calendar.webp';
   }
-  if (id === 'qp-12' || text.includes('wait') || emoji === '🖐️' || emoji === '⏰') {
+  if (id === 'qp-12' || text.includes('wait') || emoji === 'hand️' || emoji === 'clock') {
     return '/assets/stickers/clock_time.webp';
   }
-  if (text.includes('done') || text.includes('finish') || emoji === '✅' || emoji === '✔️') {
+  if (text.includes('done') || text.includes('finish') || emoji === 'check' || emoji === 'check️') {
     return '/assets/stickers/task_done.webp';
   }
-  if (text.includes('therapy') || emoji === '🧠') {
+  if (text.includes('therapy') || emoji === 'brain') {
     return '/assets/stickers/therapy_brain.webp';
   }
   if (text.includes('water') || text.includes('drink')) return '/assets/stickers/fav_water.webp';
@@ -296,37 +296,37 @@ export const getFavoriteSentenceSticker = (fav: {
   const text = (fav.text || '').toLowerCase();
   const emoji = (fav.emoji || '').trim();
 
-  if (id === 'fav-1' || text.includes('lego') || emoji === '🧱') return '/assets/stickers/fav_lego.webp';
-  if (id === 'fav-2' || text.includes('bath') || emoji === '🛁') return '/assets/stickers/fav_bath.webp';
-  if (id === 'fav-3' || (text.includes('hungry') && text.includes('snack')) || emoji === '🥪') return '/assets/stickers/fav_sandwich.webp';
-  if (id === 'fav-4' || (text.includes('thirsty') || text.includes('water')) || emoji === '💧') return '/assets/stickers/fav_water.webp';
-  if (id === 'fav-5' || text.includes('quiet break') || text.includes('sensory quiet') || emoji === '🛋️') return '/assets/stickers/fav_quiet_break.webp';
-  if (id === 'fav-6' || text.includes('help me') || emoji === '🆘') return '/assets/stickers/fav_help_sos.webp';
-  if (id === 'fav-7' || text.includes('go outside') || emoji === '🌳') return '/assets/stickers/fav_outside.webp';
-  if (id === 'fav-8' || text.includes('love you') || emoji === '💖' || emoji === '❤️') return '/assets/stickers/fav_love_heart.webp';
-  if (id === 'fav-9' || (text.includes('tired') && text.includes('rest')) || emoji === '😴') return '/assets/stickers/fav_rest_tired.webp';
-  if (id === 'fav-10' || text.includes('listen to music') || emoji === '🎧') return '/assets/stickers/fav_music.webp';
-  if (id === 'fav-11' || text.includes('stop please') || text.includes('do not want this') || emoji === '🛑') return '/assets/stickers/fav_stop.webp';
-  if (id === 'fav-12' || text.includes('happy') || emoji === '😊') return '/assets/stickers/fav_happy.webp';
-  if (text.includes('home') || emoji === '🏠' || emoji === '🏡') return '/assets/stickers/home_house.webp';
-  if (text.includes('done') || text.includes('finish') || emoji === '✅') return '/assets/stickers/task_done.webp';
-  if (text.includes('therapy') || emoji === '🧠') return '/assets/stickers/therapy_brain.webp';
+  if (id === 'fav-1' || text.includes('lego') || emoji === 'lego') return '/assets/stickers/fav_lego.webp';
+  if (id === 'fav-2' || text.includes('bath') || emoji === 'bath') return '/assets/stickers/fav_bath.webp';
+  if (id === 'fav-3' || (text.includes('hungry') && text.includes('snack')) || emoji === 'sandwich') return '/assets/stickers/fav_sandwich.webp';
+  if (id === 'fav-4' || (text.includes('thirsty') || text.includes('water')) || emoji === 'water') return '/assets/stickers/fav_water.webp';
+  if (id === 'fav-5' || text.includes('quiet break') || text.includes('sensory quiet') || emoji === 'couch') return '/assets/stickers/fav_quiet_break.webp';
+  if (id === 'fav-6' || text.includes('help me') || emoji === 'sos') return '/assets/stickers/fav_help_sos.webp';
+  if (id === 'fav-7' || text.includes('go outside') || emoji === 'tree') return '/assets/stickers/fav_outside.webp';
+  if (id === 'fav-8' || text.includes('love you') || emoji === 'heart' || emoji === 'heart') return '/assets/stickers/fav_love_heart.webp';
+  if (id === 'fav-9' || (text.includes('tired') && text.includes('rest')) || emoji === 'sleep') return '/assets/stickers/fav_rest_tired.webp';
+  if (id === 'fav-10' || text.includes('listen to music') || emoji === 'headphones') return '/assets/stickers/fav_music.webp';
+  if (id === 'fav-11' || text.includes('stop please') || text.includes('do not want this') || emoji === 'stop') return '/assets/stickers/fav_stop.webp';
+  if (id === 'fav-12' || text.includes('happy') || emoji === 'happy') return '/assets/stickers/fav_happy.webp';
+  if (text.includes('home') || emoji === 'home' || emoji === 'home') return '/assets/stickers/home_house.webp';
+  if (text.includes('done') || text.includes('finish') || emoji === 'check') return '/assets/stickers/task_done.webp';
+  if (text.includes('therapy') || emoji === 'brain') return '/assets/stickers/therapy_brain.webp';
   return undefined;
 };
 
 export const DEFAULT_FAVORITE_SENTENCES: FavoriteSentence[] = [
-  { id: 'fav-1', text: 'I want to play lego', speechText: 'I want to play lego', emoji: '🧱', stickerSrc: '/assets/stickers/fav_lego.webp', usageCount: 14, isParentPinned: true, category: 'play' },
-  { id: 'fav-2', text: 'I want to take a bath', speechText: 'I want to take a bath', emoji: '🛁', stickerSrc: '/assets/stickers/fav_bath.webp', usageCount: 11, isParentPinned: true, category: 'daily' },
-  { id: 'fav-3', text: 'I am hungry, can I have a snack?', speechText: 'I am hungry, can I have a snack please', emoji: '🥪', stickerSrc: '/assets/stickers/fav_sandwich.webp', usageCount: 10, isParentPinned: true, category: 'requests' },
-  { id: 'fav-4', text: 'I am thirsty, I want water', speechText: 'I am thirsty, I want some water please', emoji: '💧', stickerSrc: '/assets/stickers/fav_water.webp', usageCount: 9, isParentPinned: true, category: 'requests' },
-  { id: 'fav-5', text: 'I need a sensory quiet break', speechText: 'I need a quiet break please', emoji: '🛋️', stickerSrc: '/assets/stickers/fav_quiet_break.webp', usageCount: 8, isParentPinned: true, category: 'feelings' },
-  { id: 'fav-6', text: 'Can you help me please?', speechText: 'Can you please help me right now', emoji: '🆘', stickerSrc: '/assets/stickers/fav_help_sos.webp', usageCount: 7, isParentPinned: true, category: 'requests' },
-  { id: 'fav-7', text: 'I want to go outside', speechText: 'I want to go outside and play', emoji: '🌳', stickerSrc: '/assets/stickers/fav_outside.webp', usageCount: 6, isParentPinned: true, category: 'play' },
-  { id: 'fav-8', text: 'I love you', speechText: 'I love you', emoji: '💖', stickerSrc: '/assets/stickers/fav_love_heart.webp', usageCount: 6, isParentPinned: true, category: 'social' },
-  { id: 'fav-9', text: 'I am tired, I want to rest', speechText: 'I am feeling tired and want to rest', emoji: '😴', stickerSrc: '/assets/stickers/fav_rest_tired.webp', usageCount: 5, isParentPinned: true, category: 'feelings' },
-  { id: 'fav-10', text: 'I want to listen to music', speechText: 'I want to listen to calming music', emoji: '🎧', stickerSrc: '/assets/stickers/fav_music.webp', usageCount: 4, isParentPinned: true, category: 'play' },
-  { id: 'fav-11', text: 'I do not want this, stop please', speechText: 'I do not want this, please stop', emoji: '🛑', stickerSrc: '/assets/stickers/fav_stop.webp', usageCount: 4, isParentPinned: true, category: 'feelings' },
-  { id: 'fav-12', text: 'I am happy!', speechText: 'I am feeling happy and good', emoji: '😊', stickerSrc: '/assets/stickers/fav_happy.webp', usageCount: 3, isParentPinned: false, category: 'feelings' },
+  { id: 'fav-1', text: 'I want to play lego', speechText: 'I want to play lego', emoji: 'lego', stickerSrc: '/assets/stickers/fav_lego.webp', usageCount: 14, isParentPinned: true, category: 'play' },
+  { id: 'fav-2', text: 'I want to take a bath', speechText: 'I want to take a bath', emoji: 'bath', stickerSrc: '/assets/stickers/fav_bath.webp', usageCount: 11, isParentPinned: true, category: 'daily' },
+  { id: 'fav-3', text: 'I am hungry, can I have a snack?', speechText: 'I am hungry, can I have a snack please', emoji: 'sandwich', stickerSrc: '/assets/stickers/fav_sandwich.webp', usageCount: 10, isParentPinned: true, category: 'requests' },
+  { id: 'fav-4', text: 'I am thirsty, I want water', speechText: 'I am thirsty, I want some water please', emoji: 'water', stickerSrc: '/assets/stickers/fav_water.webp', usageCount: 9, isParentPinned: true, category: 'requests' },
+  { id: 'fav-5', text: 'I need a sensory quiet break', speechText: 'I need a quiet break please', emoji: 'couch', stickerSrc: '/assets/stickers/fav_quiet_break.webp', usageCount: 8, isParentPinned: true, category: 'feelings' },
+  { id: 'fav-6', text: 'Can you help me please?', speechText: 'Can you please help me right now', emoji: 'sos', stickerSrc: '/assets/stickers/fav_help_sos.webp', usageCount: 7, isParentPinned: true, category: 'requests' },
+  { id: 'fav-7', text: 'I want to go outside', speechText: 'I want to go outside and play', emoji: 'tree', stickerSrc: '/assets/stickers/fav_outside.webp', usageCount: 6, isParentPinned: true, category: 'play' },
+  { id: 'fav-8', text: 'I love you', speechText: 'I love you', emoji: 'heart', stickerSrc: '/assets/stickers/fav_love_heart.webp', usageCount: 6, isParentPinned: true, category: 'social' },
+  { id: 'fav-9', text: 'I am tired, I want to rest', speechText: 'I am feeling tired and want to rest', emoji: 'sleep', stickerSrc: '/assets/stickers/fav_rest_tired.webp', usageCount: 5, isParentPinned: true, category: 'feelings' },
+  { id: 'fav-10', text: 'I want to listen to music', speechText: 'I want to listen to calming music', emoji: 'headphones', stickerSrc: '/assets/stickers/fav_music.webp', usageCount: 4, isParentPinned: true, category: 'play' },
+  { id: 'fav-11', text: 'I do not want this, stop please', speechText: 'I do not want this, please stop', emoji: 'stop', stickerSrc: '/assets/stickers/fav_stop.webp', usageCount: 4, isParentPinned: true, category: 'feelings' },
+  { id: 'fav-12', text: 'I am happy!', speechText: 'I am feeling happy and good', emoji: 'happy', stickerSrc: '/assets/stickers/fav_happy.webp', usageCount: 3, isParentPinned: false, category: 'feelings' },
 ];
 
 export const DEFAULT_ROUTINES: Routine[] = [
@@ -334,289 +334,289 @@ export const DEFAULT_ROUTINES: Routine[] = [
     id: 'routine-school-prep',
     title: 'Getting Ready for School',
     category: 'morning',
-    emoji: '🎒',
+    emoji: 'backpack',
     time: '7:00 AM – 8:00 AM',
     assignedDays: [1, 2, 3, 4, 5],
     firstThen: {
       first: 'Put on clothes & brush teeth',
-      firstEmoji: '🪥',
+      firstEmoji: 'tooth',
       then: 'Grab backpack & head to school',
-      thenEmoji: '🚌',
+      thenEmoji: 'bus',
       completedFirst: false,
       completedThen: false,
     },
     steps: [
-      { id: 'prep-1', title: 'Wake up & stretch', instruction: 'Gentle wake-up, open blinds, stretch arms and legs in bed', durationMin: 5, completed: false, emoji: '⏰' },
-      { id: 'prep-2', title: 'Take shower & wash face', instruction: 'Warm soothing water, wash face, towel dry', durationMin: 15, completed: false, emoji: '🚿' },
-      { id: 'prep-3', title: 'Get dressed for school', instruction: 'Put on comfortable school clothes and socks', durationMin: 10, completed: false, emoji: '👕' },
-      { id: 'prep-4', title: 'Have breakfast & drink water', instruction: 'Healthy breakfast to fuel your brain', durationMin: 15, completed: false, emoji: '🥞' },
-      { id: 'prep-5', title: 'Brush teeth', instruction: 'Brush front, back, and tongue for 2 minutes, rinse clean', durationMin: 2, completed: false, emoji: '🪥' },
-      { id: 'prep-6', title: 'Pack backpack', instruction: 'Double-check folders, lunchbox, and water bottle', durationMin: 5, completed: false, emoji: '🎒' },
-      { id: 'prep-7', title: 'Go to school', instruction: 'Safe ride on bus or car with calm playlist', durationMin: 15, completed: false, emoji: '🚌' },
+      { id: 'prep-1', title: 'Wake up & stretch', instruction: 'Gentle wake-up, open blinds, stretch arms and legs in bed', durationMin: 5, completed: false, emoji: 'clock' },
+      { id: 'prep-2', title: 'Take shower & wash face', instruction: 'Warm soothing water, wash face, towel dry', durationMin: 15, completed: false, emoji: 'shower' },
+      { id: 'prep-3', title: 'Get dressed for school', instruction: 'Put on comfortable school clothes and socks', durationMin: 10, completed: false, emoji: 'clothes' },
+      { id: 'prep-4', title: 'Have breakfast & drink water', instruction: 'Healthy breakfast to fuel your brain', durationMin: 15, completed: false, emoji: 'pancake' },
+      { id: 'prep-5', title: 'Brush teeth', instruction: 'Brush front, back, and tongue for 2 minutes, rinse clean', durationMin: 2, completed: false, emoji: 'tooth' },
+      { id: 'prep-6', title: 'Pack backpack', instruction: 'Double-check folders, lunchbox, and water bottle', durationMin: 5, completed: false, emoji: 'backpack' },
+      { id: 'prep-7', title: 'Go to school', instruction: 'Safe ride on bus or car with calm playlist', durationMin: 15, completed: false, emoji: 'bus' },
     ],
   },
   {
     id: 'routine-school-first-half',
     title: 'School Morning (1st Half)',
     category: 'school',
-    emoji: '🏫',
+    emoji: 'school',
     time: '8:15 AM – 11:30 AM',
     assignedDays: [1, 2, 3, 4, 5],
     firstThen: {
       first: 'Finish morning classes & classwork',
-      firstEmoji: '📚',
+      firstEmoji: 'books',
       then: 'Mid-morning recess & brain break',
-      thenEmoji: '🛝',
+      thenEmoji: 'playground',
       completedFirst: false,
       completedThen: false,
     },
     steps: [
-      { id: 'fh-1', title: 'Arrive at school & cubby', instruction: 'Hang jacket in locker/cubby, unpack morning binders', durationMin: 10, completed: false, emoji: '🏫' },
-      { id: 'fh-2', title: 'Morning circle & announcements', instruction: 'Sit at desk, greet teacher, active listening', durationMin: 15, completed: false, emoji: '⭕' },
-      { id: 'fh-3', title: 'Class 1: Language Arts & Reading', instruction: 'Read chapter book, vocabulary notes, ask questions', durationMin: 50, completed: false, emoji: '📚' },
-      { id: 'fh-4', title: 'Mid-morning recess & brain break', instruction: 'Fresh air, stretch, bathroom break, quick snack', durationMin: 20, completed: false, emoji: '🛝' },
-      { id: 'fh-5', title: 'Class 2: Math & Problem Solving', instruction: 'Hands-on math problems and step-by-step logic', durationMin: 50, completed: false, emoji: '🔢' },
+      { id: 'fh-1', title: 'Arrive at school & cubby', instruction: 'Hang jacket in locker/cubby, unpack morning binders', durationMin: 10, completed: false, emoji: 'school' },
+      { id: 'fh-2', title: 'Morning circle & announcements', instruction: 'Sit at desk, greet teacher, active listening', durationMin: 15, completed: false, emoji: 'circle' },
+      { id: 'fh-3', title: 'Class 1: Language Arts & Reading', instruction: 'Read chapter book, vocabulary notes, ask questions', durationMin: 50, completed: false, emoji: 'books' },
+      { id: 'fh-4', title: 'Mid-morning recess & brain break', instruction: 'Fresh air, stretch, bathroom break, quick snack', durationMin: 20, completed: false, emoji: 'playground' },
+      { id: 'fh-5', title: 'Class 2: Math & Problem Solving', instruction: 'Hands-on math problems and step-by-step logic', durationMin: 50, completed: false, emoji: 'math' },
     ],
   },
   {
     id: 'routine-school-second-half',
     title: 'School Afternoon (2nd Half)',
     category: 'school',
-    emoji: '🥪',
+    emoji: 'sandwich',
     time: '11:30 AM – 3:15 PM',
     assignedDays: [1, 2, 3, 4, 5],
     firstThen: {
       first: 'Afternoon classes & pack up backpack',
-      firstEmoji: '🎨',
+      firstEmoji: 'art',
       then: 'School dismissal & go home',
-      thenEmoji: '🚌',
+      thenEmoji: 'bus',
       completedFirst: false,
       completedThen: false,
     },
     steps: [
-      { id: 'sh-1', title: 'Lunch break & social downtime', instruction: 'Eat nourishing lunch, drink water, talk with friends', durationMin: 40, completed: false, emoji: '🥪' },
-      { id: 'sh-2', title: 'Class 3: Science & Exploration', instruction: 'Science lab exploration or nature observation', durationMin: 50, completed: false, emoji: '🔬' },
-      { id: 'sh-3', title: 'Class 4: Creative Arts / Elective', instruction: 'Art, music, or library project', durationMin: 45, completed: false, emoji: '🎨' },
-      { id: 'sh-4', title: 'Class 5: Review & Planner', instruction: 'Write down homework tasks, review lessons', durationMin: 30, completed: false, emoji: '📖' },
-      { id: 'sh-5', title: 'Pack up & school dismissal', instruction: 'Pack homework folder into backpack, head home', durationMin: 15, completed: false, emoji: '🚌' },
+      { id: 'sh-1', title: 'Lunch break & social downtime', instruction: 'Eat nourishing lunch, drink water, talk with friends', durationMin: 40, completed: false, emoji: 'sandwich' },
+      { id: 'sh-2', title: 'Class 3: Science & Exploration', instruction: 'Science lab exploration or nature observation', durationMin: 50, completed: false, emoji: 'science' },
+      { id: 'sh-3', title: 'Class 4: Creative Arts / Elective', instruction: 'Art, music, or library project', durationMin: 45, completed: false, emoji: 'art' },
+      { id: 'sh-4', title: 'Class 5: Review & Planner', instruction: 'Write down homework tasks, review lessons', durationMin: 30, completed: false, emoji: 'book' },
+      { id: 'sh-5', title: 'Pack up & school dismissal', instruction: 'Pack homework folder into backpack, head home', durationMin: 15, completed: false, emoji: 'bus' },
     ],
   },
   {
     id: 'routine-home-evening',
     title: 'Home to Bedtime',
     category: 'after-school',
-    emoji: '🏡',
+    emoji: 'home',
     time: '3:30 PM – 8:30 PM',
     assignedDays: [1, 2, 3, 4, 5],
     firstThen: {
       first: 'Finish homework sprint',
-      firstEmoji: '📝',
+      firstEmoji: 'notes',
       then: 'Family dinner & free play',
-      thenEmoji: '🍲',
+      thenEmoji: 'soup',
       completedFirst: false,
       completedThen: false,
     },
     steps: [
-      { id: 'he-1', title: 'Shoes off & wash hands', instruction: 'Warm water and foamy bubbles', durationMin: 5, completed: false, emoji: '🧼' },
-      { id: 'he-2', title: 'Afternoon snack & decompress', instruction: 'Crunchy snack, drink water, 20 min calm rest', durationMin: 25, completed: false, emoji: '🍎' },
-      { id: 'he-3', title: 'Homework & study block', instruction: 'Complete school assignments with focus timer', durationMin: 30, completed: false, emoji: '📝' },
-      { id: 'he-4', title: 'Family dinner & unwind', instruction: 'Nourishing dinner, favorite conversation, and relax', durationMin: 45, completed: false, emoji: '🍲' },
-      { id: 'he-5', title: 'Free play & special interests', instruction: 'LEGO, drawing, favorite hobby or calm play', durationMin: 30, completed: false, emoji: '🧸' },
-      { id: 'he-6', title: 'Night hygiene & pajamas', instruction: 'Brush teeth, wash face, cozy pajamas on', durationMin: 15, completed: false, emoji: '🪥' },
-      { id: 'he-7', title: 'Bedtime story & lights out', instruction: 'Read favorite book, turn on soft light, restful sleep', durationMin: 20, completed: false, emoji: '🌙' },
+      { id: 'he-1', title: 'Shoes off & wash hands', instruction: 'Warm water and foamy bubbles', durationMin: 5, completed: false, emoji: 'soap' },
+      { id: 'he-2', title: 'Afternoon snack & decompress', instruction: 'Crunchy snack, drink water, 20 min calm rest', durationMin: 25, completed: false, emoji: 'apple' },
+      { id: 'he-3', title: 'Homework & study block', instruction: 'Complete school assignments with focus timer', durationMin: 30, completed: false, emoji: 'notes' },
+      { id: 'he-4', title: 'Family dinner & unwind', instruction: 'Nourishing dinner, favorite conversation, and relax', durationMin: 45, completed: false, emoji: 'soup' },
+      { id: 'he-5', title: 'Free play & special interests', instruction: 'LEGO, drawing, favorite hobby or calm play', durationMin: 30, completed: false, emoji: 'toy' },
+      { id: 'he-6', title: 'Night hygiene & pajamas', instruction: 'Brush teeth, wash face, cozy pajamas on', durationMin: 15, completed: false, emoji: 'tooth' },
+      { id: 'he-7', title: 'Bedtime story & lights out', instruction: 'Read favorite book, turn on soft light, restful sleep', durationMin: 20, completed: false, emoji: 'moon' },
     ],
   },
   {
     id: 'routine-morning',
     title: 'My Morning Routine',
     category: 'morning',
-    emoji: '🌅',
+    emoji: 'sun',
     time: '7:30 AM',
     assignedDays: [0, 1, 2, 3, 4, 5, 6],
     firstThen: {
       first: 'Brush teeth',
-      firstEmoji: '🪥',
+      firstEmoji: 'tooth',
       then: 'Tablet time (15 min)',
-      thenEmoji: '📱',
+      thenEmoji: 'tablet',
       completedFirst: false,
       completedThen: false,
     },
     steps: [
-      { id: 'm-1', title: 'Wake up gently', instruction: 'Stretch and take 3 calm breaths', durationMin: 5, completed: false, emoji: '⏰' },
-      { id: 'm-2', title: 'Bathroom', instruction: 'Use toilet and wash hands with soap', durationMin: 5, completed: false, emoji: '🚽' },
-      { id: 'm-3', title: 'Get dressed', instruction: 'Put on comfortable clothes and socks', durationMin: 5, completed: false, emoji: '👕' },
-      { id: 'm-4', title: 'Brush teeth', instruction: 'Brush front, back, and tongue for 2 minutes', durationMin: 2, completed: false, emoji: '🪥', sensoryNote: 'Use mild berry toothpaste' },
-      { id: 'm-5', title: 'Eat breakfast', instruction: 'Enjoy pancakes, fruit, and milk', durationMin: 15, completed: false, emoji: '🥞' },
-      { id: 'm-6', title: 'Pack backpack', instruction: 'Put in water bottle, notebook, and comfort item', durationMin: 5, completed: false, emoji: '🎒' },
-      { id: 'm-7', title: 'Ready for the day', instruction: 'Shoes on and give high-five!', durationMin: 3, completed: false, emoji: '👟' },
+      { id: 'm-1', title: 'Wake up gently', instruction: 'Stretch and take 3 calm breaths', durationMin: 5, completed: false, emoji: 'clock' },
+      { id: 'm-2', title: 'Bathroom', instruction: 'Use toilet and wash hands with soap', durationMin: 5, completed: false, emoji: 'toilet' },
+      { id: 'm-3', title: 'Get dressed', instruction: 'Put on comfortable clothes and socks', durationMin: 5, completed: false, emoji: 'clothes' },
+      { id: 'm-4', title: 'Brush teeth', instruction: 'Brush front, back, and tongue for 2 minutes', durationMin: 2, completed: false, emoji: 'tooth', sensoryNote: 'Use mild berry toothpaste' },
+      { id: 'm-5', title: 'Eat breakfast', instruction: 'Enjoy pancakes, fruit, and milk', durationMin: 15, completed: false, emoji: 'pancake' },
+      { id: 'm-6', title: 'Pack backpack', instruction: 'Put in water bottle, notebook, and comfort item', durationMin: 5, completed: false, emoji: 'backpack' },
+      { id: 'm-7', title: 'Ready for the day', instruction: 'Shoes on and give high-five!', durationMin: 3, completed: false, emoji: 'shoes' },
     ],
   },
   {
     id: 'routine-bedtime',
     title: 'Bedtime Routine',
     category: 'bedtime',
-    emoji: '🌙',
+    emoji: 'moon',
     time: '8:00 PM',
     assignedDays: [0, 1, 2, 3, 4, 5, 6],
     firstThen: {
       first: 'Put on pajamas',
-      firstEmoji: '🩳',
+      firstEmoji: 'shorts',
       then: 'Bedtime story with Mom or Dad',
-      thenEmoji: '📖',
+      thenEmoji: 'book',
       completedFirst: false,
       completedThen: false,
     },
     steps: [
-      { id: 'b-1', title: 'Warm bath or wash', instruction: 'Gentle warm water and soft towel', durationMin: 15, completed: false, emoji: '🛁' },
-      { id: 'b-2', title: 'Put on pajamas', instruction: 'Soft, tagless cozy pajamas', durationMin: 5, completed: false, emoji: '🩳' },
-      { id: 'b-3', title: 'Brush teeth', instruction: 'Brush teeth before bed', durationMin: 2, completed: false, emoji: '🪥' },
-      { id: 'b-4', title: 'Read bedtime story', instruction: 'Pick one favorite storybook', durationMin: 10, completed: false, emoji: '📖' },
-      { id: 'b-5', title: 'Dim lights & white noise', instruction: 'Turn on star nightlight', durationMin: 2, completed: false, emoji: '⭐' },
-      { id: 'b-6', title: 'Cozy in bed with dinosaur', instruction: 'Safe, warm, and rest time', durationMin: 5, completed: false, emoji: '🦕' },
+      { id: 'b-1', title: 'Warm bath or wash', instruction: 'Gentle warm water and soft towel', durationMin: 15, completed: false, emoji: 'bath' },
+      { id: 'b-2', title: 'Put on pajamas', instruction: 'Soft, tagless cozy pajamas', durationMin: 5, completed: false, emoji: 'shorts' },
+      { id: 'b-3', title: 'Brush teeth', instruction: 'Brush teeth before bed', durationMin: 2, completed: false, emoji: 'tooth' },
+      { id: 'b-4', title: 'Read bedtime story', instruction: 'Pick one favorite storybook', durationMin: 10, completed: false, emoji: 'book' },
+      { id: 'b-5', title: 'Dim lights & white noise', instruction: 'Turn on star nightlight', durationMin: 2, completed: false, emoji: 'star' },
+      { id: 'b-6', title: 'Cozy in bed with dinosaur', instruction: 'Safe, warm, and rest time', durationMin: 5, completed: false, emoji: 'dino' },
     ],
   },
   {
     id: 'routine-school-kid',
     title: 'School Day Routine',
     category: 'school',
-    emoji: '🎒',
+    emoji: 'backpack',
     time: '8:30 AM',
     assignedDays: [1, 2, 3, 4, 5], // Monday through Friday (School Days)
     firstThen: {
       first: 'Unpack backpack & morning work',
-      firstEmoji: '🎒',
+      firstEmoji: 'backpack',
       then: 'Recess & playground fun',
-      thenEmoji: '🛝',
+      thenEmoji: 'playground',
       completedFirst: false,
       completedThen: false,
     },
     steps: [
-      { id: 'sk-1', title: 'Arrive & unpack cubby', instruction: 'Hang up jacket, put lunchbox in bin, and take out folder', durationMin: 5, completed: false, emoji: '🎒' },
-      { id: 'sk-2', title: 'Morning circle & calendar', instruction: 'Sit on carpet, check schedule, and greeting with classmates', durationMin: 15, completed: false, emoji: '⭕' },
-      { id: 'sk-3', title: 'Reading & phonics centers', instruction: 'Read picture book and practice sound cards', durationMin: 25, completed: false, emoji: '📖' },
-      { id: 'sk-4', title: 'Snack & playground recess', instruction: 'Crunchy snack, bathroom break, and swing on the swings', durationMin: 25, completed: false, emoji: '🛝' },
-      { id: 'sk-5', title: 'Math & counting shapes', instruction: 'Hands-on counting blocks and math game', durationMin: 25, completed: false, emoji: '🔢' },
-      { id: 'sk-6', title: 'Lunchtime in cafeteria', instruction: 'Eat sandwich, drink water, and quiet conversation', durationMin: 30, completed: false, emoji: '🥪' },
-      { id: 'sk-7', title: 'Art & science exploration', instruction: 'Coloring, building, and nature discovery', durationMin: 30, completed: false, emoji: '🎨' },
-      { id: 'sk-8', title: 'Pack bag for dismissal', instruction: 'Zip up backpack, collect artwork, and line up safely', durationMin: 10, completed: false, emoji: '👟' },
+      { id: 'sk-1', title: 'Arrive & unpack cubby', instruction: 'Hang up jacket, put lunchbox in bin, and take out folder', durationMin: 5, completed: false, emoji: 'backpack' },
+      { id: 'sk-2', title: 'Morning circle & calendar', instruction: 'Sit on carpet, check schedule, and greeting with classmates', durationMin: 15, completed: false, emoji: 'circle' },
+      { id: 'sk-3', title: 'Reading & phonics centers', instruction: 'Read picture book and practice sound cards', durationMin: 25, completed: false, emoji: 'book' },
+      { id: 'sk-4', title: 'Snack & playground recess', instruction: 'Crunchy snack, bathroom break, and swing on the swings', durationMin: 25, completed: false, emoji: 'playground' },
+      { id: 'sk-5', title: 'Math & counting shapes', instruction: 'Hands-on counting blocks and math game', durationMin: 25, completed: false, emoji: 'math' },
+      { id: 'sk-6', title: 'Lunchtime in cafeteria', instruction: 'Eat sandwich, drink water, and quiet conversation', durationMin: 30, completed: false, emoji: 'sandwich' },
+      { id: 'sk-7', title: 'Art & science exploration', instruction: 'Coloring, building, and nature discovery', durationMin: 30, completed: false, emoji: 'art' },
+      { id: 'sk-8', title: 'Pack bag for dismissal', instruction: 'Zip up backpack, collect artwork, and line up safely', durationMin: 10, completed: false, emoji: 'shoes' },
     ],
   },
   {
     id: 'routine-school-teen',
     title: 'High School & Study Day',
     category: 'school',
-    emoji: '📚',
+    emoji: 'books',
     time: '8:15 AM',
     assignedDays: [1, 2, 3, 4, 5],
     firstThen: {
       first: 'Finish morning study block',
-      firstEmoji: '📝',
+      firstEmoji: 'notes',
       then: 'Lunch & playlist recharge',
-      thenEmoji: '🎧',
+      thenEmoji: 'headphones',
       completedFirst: false,
       completedThen: false,
     },
     steps: [
-      { id: 'st-1', title: 'Check locker & daily schedule', instruction: 'Grab binders, calculator, and water bottle', durationMin: 5, completed: false, emoji: '🗄️' },
-      { id: 'st-2', title: 'Period 1 & 2 Focus classes', instruction: 'Active note taking, listen to lecture, ask questions', durationMin: 80, completed: false, emoji: '📝' },
-      { id: 'st-3', title: 'Sensory recharge break', instruction: 'Quiet library stretch, drink cold water, reset eyes', durationMin: 10, completed: false, emoji: '💧' },
-      { id: 'st-4', title: 'Science lab & group work', instruction: 'Follow lab steps, collaborate on assignment', durationMin: 50, completed: false, emoji: '🔬' },
-      { id: 'st-5', title: 'Lunch & social downtime', instruction: 'Eat nourishing lunch, listen to music or chat with friends', durationMin: 40, completed: false, emoji: '🥪' },
-      { id: 'st-6', title: 'Elective (Art / Tech / Gym)', instruction: 'Hands-on creative or movement block', durationMin: 50, completed: false, emoji: '🎨' },
-      { id: 'st-7', title: 'Pack locker & check planner', instruction: 'Note homework due dates and pack laptop', durationMin: 10, completed: false, emoji: '💻' },
-      { id: 'st-8', title: 'Homework sprint (Pomodoro)', instruction: '25-minute focused study block with zero distractions', durationMin: 25, completed: false, emoji: '⏱️' },
+      { id: 'st-1', title: 'Check locker & daily schedule', instruction: 'Grab binders, calculator, and water bottle', durationMin: 5, completed: false, emoji: 'locker' },
+      { id: 'st-2', title: 'Period 1 & 2 Focus classes', instruction: 'Active note taking, listen to lecture, ask questions', durationMin: 80, completed: false, emoji: 'notes' },
+      { id: 'st-3', title: 'Sensory recharge break', instruction: 'Quiet library stretch, drink cold water, reset eyes', durationMin: 10, completed: false, emoji: 'water' },
+      { id: 'st-4', title: 'Science lab & group work', instruction: 'Follow lab steps, collaborate on assignment', durationMin: 50, completed: false, emoji: 'science' },
+      { id: 'st-5', title: 'Lunch & social downtime', instruction: 'Eat nourishing lunch, listen to music or chat with friends', durationMin: 40, completed: false, emoji: 'sandwich' },
+      { id: 'st-6', title: 'Elective (Art / Tech / Gym)', instruction: 'Hands-on creative or movement block', durationMin: 50, completed: false, emoji: 'art' },
+      { id: 'st-7', title: 'Pack locker & check planner', instruction: 'Note homework due dates and pack laptop', durationMin: 10, completed: false, emoji: 'laptop' },
+      { id: 'st-8', title: 'Homework sprint (Pomodoro)', instruction: '25-minute focused study block with zero distractions', durationMin: 25, completed: false, emoji: 'timer' },
     ],
   },
   {
     id: 'routine-work-adult',
     title: 'Workday Focus & Flow',
     category: 'work',
-    emoji: '💼',
+    emoji: 'briefcase',
     time: '9:00 AM',
     assignedDays: [1, 2, 3, 4, 5],
     firstThen: {
       first: 'Deep work top priority task',
-      firstEmoji: '🎯',
+      firstEmoji: 'target',
       then: 'Coffee walk & fresh air break',
-      thenEmoji: '☕',
+      thenEmoji: 'coffee',
       completedFirst: false,
       completedThen: false,
     },
     steps: [
-      { id: 'wa-1', title: 'Morning workspace calibration', instruction: 'Fill water, adjust lighting, review top 3 priorities for today', durationMin: 10, completed: false, emoji: '☕' },
-      { id: 'wa-2', title: 'Deep work focus sprint #1', instruction: 'Distraction-free high-impact project execution (headphones on)', durationMin: 60, completed: false, emoji: '🎯' },
-      { id: 'wa-3', title: 'Hydrate & posture reset', instruction: 'Look 20 feet away, stretch shoulders, drink a full glass of water', durationMin: 5, completed: false, emoji: '🧘' },
-      { id: 'wa-4', title: 'Team sync & async communication', instruction: 'Process key messages, update project status, unblock teammates', durationMin: 30, completed: false, emoji: '💬' },
-      { id: 'wa-5', title: 'Nourishing lunch & screen-free walk', instruction: 'Step away from desk, eat mindful lunch, get fresh outdoor air', durationMin: 45, completed: false, emoji: '🥗' },
-      { id: 'wa-6', title: 'Afternoon execution sprint #2', instruction: 'Secondary deliverables, documentation, code review or designs', durationMin: 60, completed: false, emoji: '💻' },
-      { id: 'wa-7', title: 'Daily shutdown & tomorrow prep', instruction: 'Inbox zero, write tomorrow top 3 goals, close work tabs completely', durationMin: 15, completed: false, emoji: '📋' },
+      { id: 'wa-1', title: 'Morning workspace calibration', instruction: 'Fill water, adjust lighting, review top 3 priorities for today', durationMin: 10, completed: false, emoji: 'coffee' },
+      { id: 'wa-2', title: 'Deep work focus sprint #1', instruction: 'Distraction-free high-impact project execution (headphones on)', durationMin: 60, completed: false, emoji: 'target' },
+      { id: 'wa-3', title: 'Hydrate & posture reset', instruction: 'Look 20 feet away, stretch shoulders, drink a full glass of water', durationMin: 5, completed: false, emoji: 'calm' },
+      { id: 'wa-4', title: 'Team sync & async communication', instruction: 'Process key messages, update project status, unblock teammates', durationMin: 30, completed: false, emoji: 'message' },
+      { id: 'wa-5', title: 'Nourishing lunch & screen-free walk', instruction: 'Step away from desk, eat mindful lunch, get fresh outdoor air', durationMin: 45, completed: false, emoji: 'salad' },
+      { id: 'wa-6', title: 'Afternoon execution sprint #2', instruction: 'Secondary deliverables, documentation, code review or designs', durationMin: 60, completed: false, emoji: 'laptop' },
+      { id: 'wa-7', title: 'Daily shutdown & tomorrow prep', instruction: 'Inbox zero, write tomorrow top 3 goals, close work tabs completely', durationMin: 15, completed: false, emoji: 'clipboard' },
     ],
   },
   {
     id: 'routine-afterschool-kid',
     title: 'After-School & Homework',
     category: 'after-school',
-    emoji: '🏡',
+    emoji: 'home',
     time: '3:30 PM',
     assignedDays: [1, 2, 3, 4, 5],
     firstThen: {
       first: 'Homework & reading (20 min)',
-      firstEmoji: '📖',
+      firstEmoji: 'book',
       then: 'Free LEGO or iPad play',
-      thenEmoji: '🎮',
+      thenEmoji: 'game',
       completedFirst: false,
       completedThen: false,
     },
     steps: [
-      { id: 'as-1', title: 'Shoes off & wash hands', instruction: 'Warm water and foamy bubbles', durationMin: 5, completed: false, emoji: '🧼' },
-      { id: 'as-2', title: 'Crunchy afternoon snack', instruction: 'Fruit, cheese stick, or pretzels to recharge energy', durationMin: 15, completed: false, emoji: '🍎' },
-      { id: 'as-3', title: 'Unpack bag & sign papers', instruction: 'Show caregiver today school papers and notes', durationMin: 5, completed: false, emoji: '📁' },
-      { id: 'as-4', title: 'Homework or reading time', instruction: 'Quiet 20-minute learning timer', durationMin: 20, completed: false, emoji: '✏️' },
-      { id: 'as-5', title: 'Free play & creative fun', instruction: 'LEGO, drawing, or iPad free time', durationMin: 30, completed: false, emoji: '🧸' },
+      { id: 'as-1', title: 'Shoes off & wash hands', instruction: 'Warm water and foamy bubbles', durationMin: 5, completed: false, emoji: 'soap' },
+      { id: 'as-2', title: 'Crunchy afternoon snack', instruction: 'Fruit, cheese stick, or pretzels to recharge energy', durationMin: 15, completed: false, emoji: 'apple' },
+      { id: 'as-3', title: 'Unpack bag & sign papers', instruction: 'Show caregiver today school papers and notes', durationMin: 5, completed: false, emoji: 'folder' },
+      { id: 'as-4', title: 'Homework or reading time', instruction: 'Quiet 20-minute learning timer', durationMin: 20, completed: false, emoji: 'pencil' },
+      { id: 'as-5', title: 'Free play & creative fun', instruction: 'LEGO, drawing, or iPad free time', durationMin: 30, completed: false, emoji: 'toy' },
     ],
   },
   {
     id: 'routine-selfcare-adult',
     title: 'Adult Evening Reset',
     category: 'evening',
-    emoji: '🛋️',
+    emoji: 'couch',
     time: '6:30 PM',
     firstThen: {
       first: '15-minute quick living space tidy',
-      firstEmoji: '🧹',
+      firstEmoji: 'broom',
       then: 'Cozy reading or favorite hobby',
-      thenEmoji: '📖',
+      thenEmoji: 'book',
       completedFirst: false,
       completedThen: false,
     },
     steps: [
-      { id: 'sc-1', title: 'Cook dinner & mindful nutrition', instruction: 'Wholesome evening meal and hydration', durationMin: 35, completed: false, emoji: '🍲' },
-      { id: 'sc-2', title: '15-minute space reset', instruction: 'Wipe kitchen counter, clear clutter, start dishwasher', durationMin: 15, completed: false, emoji: '🧹' },
-      { id: 'sc-3', title: 'Sensory decompression', instruction: 'Dim ambient lights, put on cozy loungewear, soft music', durationMin: 20, completed: false, emoji: '🕯️' },
-      { id: 'sc-4', title: 'Prep tomorrow essentials', instruction: 'Set out clothes, pack bag, set gentle wake-up alarm', durationMin: 10, completed: false, emoji: '⏰' },
-      { id: 'sc-5', title: 'Unwind & restful sleep', instruction: 'Screens off 30 min before bed, read or journal', durationMin: 25, completed: false, emoji: '🌙' },
+      { id: 'sc-1', title: 'Cook dinner & mindful nutrition', instruction: 'Wholesome evening meal and hydration', durationMin: 35, completed: false, emoji: 'soup' },
+      { id: 'sc-2', title: '15-minute space reset', instruction: 'Wipe kitchen counter, clear clutter, start dishwasher', durationMin: 15, completed: false, emoji: 'broom' },
+      { id: 'sc-3', title: 'Sensory decompression', instruction: 'Dim ambient lights, put on cozy loungewear, soft music', durationMin: 20, completed: false, emoji: 'candle' },
+      { id: 'sc-4', title: 'Prep tomorrow essentials', instruction: 'Set out clothes, pack bag, set gentle wake-up alarm', durationMin: 10, completed: false, emoji: 'clock' },
+      { id: 'sc-5', title: 'Unwind & restful sleep', instruction: 'Screens off 30 min before bed, read or journal', durationMin: 25, completed: false, emoji: 'moon' },
     ],
   },
   {
     id: 'routine-appointment',
     title: 'Dentist Visit Day',
     category: 'appointment',
-    emoji: '🦷',
+    emoji: 'tooth',
     time: '2:00 PM',
     firstThen: {
       first: 'Finish dentist check-up',
-      firstEmoji: '🦷',
+      firstEmoji: 'tooth',
       then: 'Pick a sticker and playground time',
-      thenEmoji: '🛝',
+      thenEmoji: 'playground',
       completedFirst: false,
       completedThen: false,
     },
     steps: [
-      { id: 'd-1', title: 'Pack sunglasses & fidget', instruction: 'Put comfort items in bag', durationMin: 5, completed: false, emoji: '🕶️' },
-      { id: 'd-2', title: 'Drive to dentist clinic', instruction: 'Listen to favorite train songs', durationMin: 15, completed: false, emoji: '🚗' },
-      { id: 'd-3', title: 'Wait in waiting room', instruction: 'Look at picture book or play quiet game', durationMin: 10, completed: false, emoji: '🛋️' },
-      { id: 'd-4', title: 'Dentist check-up', instruction: 'Sit in chair, wear sunglasses, count teeth', durationMin: 15, completed: false, emoji: '🦷' },
-      { id: 'd-5', title: 'Choose prize sticker', instruction: 'Pick any sticker from treasure box', durationMin: 3, completed: false, emoji: '⭐' },
+      { id: 'd-1', title: 'Pack sunglasses & fidget', instruction: 'Put comfort items in bag', durationMin: 5, completed: false, emoji: 'sunglasses️' },
+      { id: 'd-2', title: 'Drive to dentist clinic', instruction: 'Listen to favorite train songs', durationMin: 15, completed: false, emoji: 'car' },
+      { id: 'd-3', title: 'Wait in waiting room', instruction: 'Look at picture book or play quiet game', durationMin: 10, completed: false, emoji: 'couch' },
+      { id: 'd-4', title: 'Dentist check-up', instruction: 'Sit in chair, wear sunglasses, count teeth', durationMin: 15, completed: false, emoji: 'tooth' },
+      { id: 'd-5', title: 'Choose prize sticker', instruction: 'Pick any sticker from treasure box', durationMin: 3, completed: false, emoji: 'star' },
     ],
   },
 ];
@@ -628,9 +628,9 @@ export const DEFAULT_PLANS_CHANGED: PlansChangedState = {
   newPlanTitle: 'Picnic Lunch & Park Afternoon',
   calmingMessage: 'It is okay to feel surprised or upset when plans change. Take a slow breath. You are safe, and here is our new calm plan.',
   newSteps: [
-    { title: 'Favorite pizza lunch at home', emoji: '🍕', time: '12:30 PM' },
-    { title: 'Play at the sunny playground swings', emoji: '🛝', time: '1:30 PM' },
-    { title: 'Drawing and cozy world building', emoji: '🎨', time: '3:00 PM' },
+    { title: 'Favorite pizza lunch at home', emoji: 'pizza', time: '12:30 PM' },
+    { title: 'Play at the sunny playground swings', emoji: 'playground', time: '1:30 PM' },
+    { title: 'Drawing and cozy world building', emoji: 'art', time: '3:00 PM' },
   ],
   relevantPhrases: [
     'Why did it change?',
@@ -648,7 +648,7 @@ export const DEFAULT_ADVENTURES: LifeAdventure[] = [
     id: 'adv-dentist',
     title: 'Visiting the Dentist',
     category: 'Health & Care',
-    emoji: '🦷',
+    emoji: 'tooth',
     stickerSrc: '/assets/stickers/adventure_dentist.webp',
     summary: 'See what happens during a regular dental check-up, practice what to say, and know what to expect.',
     steps: [
@@ -692,7 +692,7 @@ export const DEFAULT_ADVENTURES: LifeAdventure[] = [
     id: 'adv-restaurant',
     title: 'Eating at a Restaurant',
     category: 'Community',
-    emoji: '🍽️',
+    emoji: 'plate',
     stickerSrc: '/assets/stickers/adventure_restaurant.webp',
     summary: 'Ordering yummy food, sitting at a table, waiting calmly, and enjoying a meal out.',
     steps: [
@@ -733,7 +733,7 @@ export const DEFAULT_ADVENTURES: LifeAdventure[] = [
     id: 'adv-haircut',
     title: 'Getting a Haircut',
     category: 'Health & Care',
-    emoji: '✂️',
+    emoji: 'scissors',
     stickerSrc: '/assets/stickers/adventure_haircut_salon.webp',
     summary: 'A predictable look at hair trimming, scissors, water spray, and sitting in the styling chair.',
     steps: [
@@ -771,7 +771,7 @@ export const DEFAULT_ADVENTURES: LifeAdventure[] = [
     id: 'adv-doctor',
     title: 'Doctor Check-Up',
     category: 'Health & Care',
-    emoji: '🩺',
+    emoji: 'doctor',
     stickerSrc: '/assets/stickers/adventure_doctor_checkup.webp',
     summary: 'Measuring height, checking heartbeat with a stethoscope, and getting healthy advice.',
     steps: [
@@ -798,7 +798,7 @@ export const DEFAULT_ADVENTURES: LifeAdventure[] = [
     id: 'adv-pool',
     title: 'Swimming Pool Outing',
     category: 'Community',
-    emoji: '🏊',
+    emoji: 'swim',
     stickerSrc: '/assets/stickers/adventure_swimming_pool.webp',
     summary: 'Changing into swimwear, shower rinse, walking on wet tiles, splashing, and pool safety.',
     steps: [
@@ -826,7 +826,7 @@ export const DEFAULT_ADVENTURES: LifeAdventure[] = [
     id: 'adv-cinema',
     title: 'Going to the Movies',
     category: 'Community',
-    emoji: '🍿',
+    emoji: 'popcorn',
     stickerSrc: '/assets/stickers/adventure_movie_cinema.webp',
     summary: 'Buying tickets, buttery popcorn, walking into the dark theater, and watching on the giant screen.',
     steps: [
@@ -854,7 +854,7 @@ export const DEFAULT_ADVENTURES: LifeAdventure[] = [
     id: 'adv-bowling',
     title: 'Bowling with Friends',
     category: 'Community',
-    emoji: '🎳',
+    emoji: 'bowling',
     stickerSrc: '/assets/stickers/adventure_bowling_alley.webp',
     summary: 'Renting bowling shoes, rolling the ball down the glossy lane, bumpers, and celebrating strikes.',
     steps: [
@@ -882,7 +882,7 @@ export const DEFAULT_ADVENTURES: LifeAdventure[] = [
     id: 'adv-camping',
     title: 'Camping in Nature',
     category: 'Community',
-    emoji: '⛺',
+    emoji: 'tent',
     stickerSrc: '/assets/stickers/adventure_camping_tent.webp',
     summary: 'Pitching a tent, sleeping in a sleeping bag, campfire smells, nighttime crickets, and nature sounds.',
     steps: [
@@ -910,7 +910,7 @@ export const DEFAULT_ADVENTURES: LifeAdventure[] = [
     id: 'adv-museum',
     title: 'Visiting the Museum',
     category: 'Community',
-    emoji: '🏛️',
+    emoji: 'museum',
     stickerSrc: '/assets/stickers/adventure_museum_visit.webp',
     summary: 'Walking through grand halls, looking at fascinating exhibits, hands-on discovery rooms, and gift shop.',
     steps: [
@@ -940,90 +940,90 @@ export const DEFAULT_SKILLS: LifeSkill[] = [
   {
     id: 'skill-teeth',
     title: 'Brush My Teeth',
-    emoji: '🪥',
+    emoji: 'tooth',
     stickerSrc: '/assets/stickers/toothbrush.webp',
     category: 'hygiene',
     estimatedMin: 3,
     starsReward: 2,
     completedTimes: 0,
     steps: [
-      { id: 1, title: 'Get toothbrush', instruction: 'Pick up your favorite toothbrush from cup', emoji: '🪥', completed: false },
-      { id: 2, title: 'Add toothpaste', instruction: 'Squeeze a pea-sized dot of toothpaste on bristles', emoji: '🟢', completed: false },
-      { id: 3, title: 'Turn on water & wet brush', instruction: 'Run tap for 1 second to wet bristles', emoji: '💧', completed: false },
-      { id: 4, title: 'Brush top teeth', instruction: 'Brush front and back of top teeth gently', emoji: '🦷', durationSec: 30, completed: false },
-      { id: 5, title: 'Brush bottom teeth', instruction: 'Brush front and back of bottom teeth', emoji: '🦷', durationSec: 30, completed: false },
-      { id: 6, title: 'Rinse mouth & spit', instruction: 'Swish water and spit cleanly into sink', emoji: '🚰', completed: false },
-      { id: 7, title: 'Rinse brush & put away', instruction: 'Rinse bristles and put brush back in holder', emoji: '⭐', completed: false },
+      { id: 1, title: 'Get toothbrush', instruction: 'Pick up your favorite toothbrush from cup', emoji: 'tooth', completed: false },
+      { id: 2, title: 'Add toothpaste', instruction: 'Squeeze a pea-sized dot of toothpaste on bristles', emoji: 'go', completed: false },
+      { id: 3, title: 'Turn on water & wet brush', instruction: 'Run tap for 1 second to wet bristles', emoji: 'water', completed: false },
+      { id: 4, title: 'Brush top teeth', instruction: 'Brush front and back of top teeth gently', emoji: 'tooth', durationSec: 30, completed: false },
+      { id: 5, title: 'Brush bottom teeth', instruction: 'Brush front and back of bottom teeth', emoji: 'tooth', durationSec: 30, completed: false },
+      { id: 6, title: 'Rinse mouth & spit', instruction: 'Swish water and spit cleanly into sink', emoji: 'water', completed: false },
+      { id: 7, title: 'Rinse brush & put away', instruction: 'Rinse bristles and put brush back in holder', emoji: 'star', completed: false },
     ],
   },
   {
     id: 'skill-hands',
     title: 'Wash My Hands',
-    emoji: '🧼',
+    emoji: 'soap',
     stickerSrc: '/assets/stickers/soap_wash_hands.webp',
     category: 'hygiene',
     estimatedMin: 2,
     starsReward: 1,
     completedTimes: 0,
     steps: [
-      { id: 1, title: 'Turn on warm water', instruction: 'Turn tap gently and feel warm water', emoji: '🚰', completed: false },
-      { id: 2, title: 'Wet both hands', instruction: 'Get palms and fingers wet', emoji: '🤲', completed: false },
-      { id: 3, title: 'Get 1 pump of soap', instruction: 'Press pump once for bubbly soap', emoji: '🧼', completed: false },
-      { id: 4, title: 'Rub bubbles 20 seconds', instruction: 'Rub palms, back of hands, between fingers, and fingertips', emoji: '🫧', durationSec: 20, completed: false },
-      { id: 5, title: 'Rinse all bubbles off', instruction: 'Rinse clean under water stream', emoji: '💧', completed: false },
-      { id: 6, title: 'Dry with towel', instruction: 'Pat hands dry with clean towel until cozy and dry', emoji: '🧺', completed: false },
+      { id: 1, title: 'Turn on warm water', instruction: 'Turn tap gently and feel warm water', emoji: 'water', completed: false },
+      { id: 2, title: 'Wet both hands', instruction: 'Get palms and fingers wet', emoji: 'my', completed: false },
+      { id: 3, title: 'Get 1 pump of soap', instruction: 'Press pump once for bubbly soap', emoji: 'soap', completed: false },
+      { id: 4, title: 'Rub bubbles 20 seconds', instruction: 'Rub palms, back of hands, between fingers, and fingertips', emoji: 'bubbles', durationSec: 20, completed: false },
+      { id: 5, title: 'Rinse all bubbles off', instruction: 'Rinse clean under water stream', emoji: 'water', completed: false },
+      { id: 6, title: 'Dry with towel', instruction: 'Pat hands dry with clean towel until cozy and dry', emoji: 'hamper', completed: false },
     ],
   },
   {
     id: 'skill-dressed',
     title: 'Get Dressed for the Day',
-    emoji: '👕',
+    emoji: 'clothes',
     stickerSrc: '/assets/stickers/clothes_dressed.webp',
     category: 'dressing',
     estimatedMin: 5,
     starsReward: 2,
     completedTimes: 0,
     steps: [
-      { id: 1, title: 'Take off pajamas', instruction: 'Place pajamas in hamper or on bed', emoji: '🩳', completed: false },
-      { id: 2, title: 'Put on clean underwear', instruction: 'Step in one foot at a time and pull up', emoji: '🩲', completed: false },
-      { id: 3, title: 'Put on shirt', instruction: 'Head through big hole, arms through sleeves', emoji: '👕', completed: false },
+      { id: 1, title: 'Take off pajamas', instruction: 'Place pajamas in hamper or on bed', emoji: 'shorts', completed: false },
+      { id: 2, title: 'Put on clean underwear', instruction: 'Step in one foot at a time and pull up', emoji: 'clothes', completed: false },
+      { id: 3, title: 'Put on shirt', instruction: 'Head through big hole, arms through sleeves', emoji: 'clothes', completed: false },
       { id: 4, title: 'Put on pants', instruction: 'Sit down, put one leg in each pant leg, stand and pull up', emoji: '/assets/stickers/pants_folded.webp', completed: false },
-      { id: 5, title: 'Put on comfy socks', instruction: 'Pull socks over toes and heel', emoji: '🧦', completed: false },
+      { id: 5, title: 'Put on comfy socks', instruction: 'Pull socks over toes and heel', emoji: 'socks', completed: false },
     ],
   },
   {
     id: 'skill-backpack',
     title: 'Pack My Backpack',
-    emoji: '🎒',
+    emoji: 'backpack',
     stickerSrc: '/assets/stickers/backpack_school.webp',
     category: 'preparation',
     estimatedMin: 4,
     starsReward: 2,
     completedTimes: 0,
     steps: [
-      { id: 1, title: 'Open main zipper', instruction: 'Unzip backpack wide on table or floor', emoji: '🎒', completed: false },
-      { id: 2, title: 'Put in folder/notebook', instruction: 'Slide school folder in flat', emoji: '📁', completed: false },
+      { id: 1, title: 'Open main zipper', instruction: 'Unzip backpack wide on table or floor', emoji: 'backpack', completed: false },
+      { id: 2, title: 'Put in folder/notebook', instruction: 'Slide school folder in flat', emoji: 'folder', completed: false },
       { id: 3, title: 'Put in water bottle', instruction: 'Place tightly sealed water bottle in side pocket', emoji: '/assets/stickers/water_bottle.webp', completed: false },
-      { id: 4, title: 'Pack comfort fidget', instruction: 'Place calm squishy or comfort toy in front pouch', emoji: '🧸', completed: false },
-      { id: 5, title: 'Zip up completely', instruction: 'Pull zipper all the way shut', emoji: '🔒', completed: false },
+      { id: 4, title: 'Pack comfort fidget', instruction: 'Place calm squishy or comfort toy in front pouch', emoji: 'toy', completed: false },
+      { id: 5, title: 'Zip up completely', instruction: 'Pull zipper all the way shut', emoji: 'lock', completed: false },
     ],
   },
   {
     id: 'skill-snack',
     title: 'Make an Apple & Cracker Snack',
-    emoji: '🍏',
+    emoji: 'apple',
     stickerSrc: '/assets/stickers/apple_snack.webp',
     category: 'eating',
     estimatedMin: 4,
     starsReward: 2,
     completedTimes: 0,
     steps: [
-      { id: 1, title: 'Wash hands', instruction: 'Clean hands before touching food', emoji: '🧼', completed: false },
-      { id: 2, title: 'Get a clean plate', instruction: 'Place plate on clean counter', emoji: '🍽️', completed: false },
-      { id: 3, title: 'Put 4 apple slices on plate', instruction: 'Arrange sweet apple slices', emoji: '🍎', completed: false },
-      { id: 4, title: 'Add 6 crunchy crackers', instruction: 'Count crackers onto plate', emoji: '🍘', completed: false },
-      { id: 5, title: 'Pour a cup of water', instruction: 'Fill cup half full with water', emoji: '🥛', completed: false },
-      { id: 6, title: 'Carry carefully to table', instruction: 'Hold plate with two hands and sit down to enjoy', emoji: '🪑', completed: false },
+      { id: 1, title: 'Wash hands', instruction: 'Clean hands before touching food', emoji: 'soap', completed: false },
+      { id: 2, title: 'Get a clean plate', instruction: 'Place plate on clean counter', emoji: 'plate', completed: false },
+      { id: 3, title: 'Put 4 apple slices on plate', instruction: 'Arrange sweet apple slices', emoji: 'apple', completed: false },
+      { id: 4, title: 'Add 6 crunchy crackers', instruction: 'Count crackers onto plate', emoji: 'snack', completed: false },
+      { id: 5, title: 'Pour a cup of water', instruction: 'Fill cup half full with water', emoji: 'milk', completed: false },
+      { id: 6, title: 'Carry carefully to table', instruction: 'Hold plate with two hands and sit down to enjoy', emoji: 'chair', completed: false },
     ],
   },
 ];
@@ -1032,7 +1032,7 @@ export const DEFAULT_DAILY_HABITS: DailyHabit[] = [
   {
     id: 'habit-water',
     title: 'Drink Water',
-    emoji: '💧',
+    emoji: 'water',
     stickerSrc: '/assets/stickers/drink_water.webp',
     category: 'health',
     completedToday: false,
@@ -1044,7 +1044,7 @@ export const DEFAULT_DAILY_HABITS: DailyHabit[] = [
   {
     id: 'habit-shoes',
     title: 'Put Shoes Away',
-    emoji: '👟',
+    emoji: 'shoes',
     stickerSrc: '/assets/stickers/shoe_rack_tidy.webp',
     category: 'organization',
     completedToday: false,
@@ -1056,7 +1056,7 @@ export const DEFAULT_DAILY_HABITS: DailyHabit[] = [
   {
     id: 'habit-jacket',
     title: 'Hang Up Coat or Jacket',
-    emoji: '🧥',
+    emoji: 'coat',
     stickerSrc: '/assets/stickers/coat_on_hook.webp',
     category: 'organization',
     completedToday: true,
@@ -1068,7 +1068,7 @@ export const DEFAULT_DAILY_HABITS: DailyHabit[] = [
   {
     id: 'habit-backpack',
     title: 'Unpack Backpack',
-    emoji: '🎒',
+    emoji: 'backpack',
     stickerSrc: '/assets/stickers/unpack_backpack.webp',
     category: 'organization',
     completedToday: false,
@@ -1080,7 +1080,7 @@ export const DEFAULT_DAILY_HABITS: DailyHabit[] = [
   {
     id: 'habit-hamper',
     title: 'Clothes in the Hamper',
-    emoji: '🧺',
+    emoji: 'hamper',
     stickerSrc: '/assets/stickers/laundry_hamper.webp',
     category: 'self-care',
     completedToday: false,
@@ -1092,7 +1092,7 @@ export const DEFAULT_DAILY_HABITS: DailyHabit[] = [
   {
     id: 'habit-breath',
     title: 'Peaceful Breath Break',
-    emoji: '🧘',
+    emoji: 'calm',
     stickerSrc: '/assets/stickers/breathing_cloud.webp',
     category: 'self-care',
     completedToday: true,
@@ -1104,7 +1104,7 @@ export const DEFAULT_DAILY_HABITS: DailyHabit[] = [
   {
     id: 'habit-kindness',
     title: 'Kind Action or Plant Care',
-    emoji: '🪴',
+    emoji: 'plant',
     stickerSrc: '/assets/stickers/potted_plant.webp',
     category: 'kindness',
     completedToday: false,
@@ -1116,7 +1116,7 @@ export const DEFAULT_DAILY_HABITS: DailyHabit[] = [
   {
     id: 'habit-snack',
     title: 'Eat a Healthy Snack',
-    emoji: '🍎',
+    emoji: 'apple',
     stickerSrc: '/assets/stickers/apple_snack.webp',
     category: 'health',
     completedToday: false,
@@ -1131,7 +1131,7 @@ export const DEFAULT_SOCIAL_STORIES: SocialStory[] = [
   {
     id: 'story-plans-change',
     title: 'When Plans Change',
-    emoji: '🔄',
+    emoji: 'refresh',
     stickerSrc: '/assets/stickers/story_plans_change.webp',
     pages: [
       {
@@ -1175,7 +1175,7 @@ export const DEFAULT_SOCIAL_STORIES: SocialStory[] = [
   {
     id: 'story-birthday',
     title: 'Going to a Birthday Party',
-    emoji: '🎂',
+    emoji: 'birthday',
     stickerSrc: '/assets/stickers/story_birthday.webp',
     pages: [
       {
@@ -1219,7 +1219,7 @@ export const DEFAULT_SOCIAL_STORIES: SocialStory[] = [
   {
     id: 'story-sharing',
     title: 'Taking Turns with Toys',
-    emoji: '🤝',
+    emoji: 'friends',
     stickerSrc: '/assets/stickers/story_sharing.webp',
     pages: [
       {
@@ -1327,7 +1327,7 @@ export const INITIAL_MEDICATIONS: MedicationReminder[] = [
     frequency: 'daily',
     times: ['08:00'],
     instructions: 'Chew 1 gummy thoroughly with breakfast',
-    emoji: '🍬',
+    emoji: 'candy',
     color: '#f59e0b',
     refillThreshold: 7,
     takenTimesToday: [],
@@ -1342,7 +1342,7 @@ export const INITIAL_MEDICATIONS: MedicationReminder[] = [
     frequency: 'as_needed',
     times: ['08:00', '18:00'],
     instructions: 'Shake well, inhale 2 deep puffs slowly, and rinse mouth with water',
-    emoji: '🫁',
+    emoji: 'lungs',
     color: '#0284c7',
     refillThreshold: 10,
     takenTimesToday: [],
@@ -1357,7 +1357,7 @@ export const INITIAL_MEDICATIONS: MedicationReminder[] = [
     frequency: 'daily',
     times: ['20:00'],
     instructions: 'Take 30 minutes before sleep with half a cup of water',
-    emoji: '💧',
+    emoji: 'water',
     color: '#6366f1',
     refillThreshold: 5,
     takenTimesToday: [],
@@ -1382,58 +1382,58 @@ export const INITIAL_CYCLE_SETTINGS: CycleSettings = {
 export const INITIAL_CYCLE_LOGS: CycleDailyLog[] = [];
 
 export const MOOD_META: Record<MoodJournalEmotion, { label: string; emoji: string; bg: string; text: string }> = {
-  peaceful: { label: 'Peaceful', emoji: '😌', bg: 'bg-emerald-50 border-emerald-200', text: 'text-emerald-800' },
-  content: { label: 'Content', emoji: '😊', bg: 'bg-teal-50 border-teal-200', text: 'text-teal-800' },
-  inspired: { label: 'Inspired', emoji: '⭐', bg: 'bg-amber-50 border-amber-200', text: 'text-amber-800' },
-  energized: { label: 'Energized', emoji: '⚡', bg: 'bg-yellow-50 border-yellow-200', text: 'text-yellow-800' },
-  confident: { label: 'Confident', emoji: '🦁', bg: 'bg-orange-50 border-orange-200', text: 'text-orange-800' },
-  grateful: { label: 'Grateful', emoji: '🙏', bg: 'bg-emerald-50 border-emerald-200', text: 'text-emerald-800' },
-  focused: { label: 'Focused', emoji: '🎯', bg: 'bg-sky-50 border-sky-200', text: 'text-sky-800' },
-  reflective: { label: 'Reflective', emoji: '💭', bg: 'bg-indigo-50 border-indigo-200', text: 'text-indigo-800' },
-  melancholic: { label: 'Melancholic', emoji: '🍂', bg: 'bg-amber-50 border-amber-200', text: 'text-amber-900' },
-  sensitive: { label: 'Sensitive', emoji: '🌾', bg: 'bg-purple-50 border-purple-200', text: 'text-purple-800' },
-  spacey: { label: 'Spacey', emoji: '🪐', bg: 'bg-slate-100 border-slate-300', text: 'text-slate-800' },
-  restless: { label: 'Restless', emoji: '🌀', bg: 'bg-amber-50 border-amber-200', text: 'text-amber-800' },
-  anxious: { label: 'Anxious', emoji: '😟', bg: 'bg-rose-50 border-rose-200', text: 'text-rose-800' },
-  overwhelmed: { label: 'Overwhelmed', emoji: '🌊', bg: 'bg-violet-50 border-violet-200', text: 'text-violet-800' },
-  irritable: { label: 'Irritable', emoji: '⚡', bg: 'bg-red-50 border-red-200', text: 'text-red-800' },
-  exhausted: { label: 'Burnt Out', emoji: '🔋', bg: 'bg-slate-100 border-slate-300', text: 'text-slate-700' },
-  sad: { label: 'Sad', emoji: '🌧️', bg: 'bg-blue-50 border-blue-200', text: 'text-blue-800' },
-  lonely: { label: 'Lonely', emoji: '🕯️', bg: 'bg-indigo-50 border-indigo-200', text: 'text-indigo-800' },
-  frustrated: { label: 'Frustrated', emoji: '😤', bg: 'bg-rose-50 border-rose-200', text: 'text-rose-800' },
-  other: { label: 'Other', emoji: '💭', bg: 'bg-purple-50 border-purple-200', text: 'text-purple-800' },
+  peaceful: { label: 'Peaceful', emoji: 'calm', bg: 'bg-emerald-50 border-emerald-200', text: 'text-emerald-800' },
+  content: { label: 'Content', emoji: 'happy', bg: 'bg-teal-50 border-teal-200', text: 'text-teal-800' },
+  inspired: { label: 'Inspired', emoji: 'star', bg: 'bg-amber-50 border-amber-200', text: 'text-amber-800' },
+  energized: { label: 'Energized', emoji: 'lightning', bg: 'bg-yellow-50 border-yellow-200', text: 'text-yellow-800' },
+  confident: { label: 'Confident', emoji: 'lion', bg: 'bg-orange-50 border-orange-200', text: 'text-orange-800' },
+  grateful: { label: 'Grateful', emoji: 'please', bg: 'bg-emerald-50 border-emerald-200', text: 'text-emerald-800' },
+  focused: { label: 'Focused', emoji: 'target', bg: 'bg-sky-50 border-sky-200', text: 'text-sky-800' },
+  reflective: { label: 'Reflective', emoji: 'think', bg: 'bg-indigo-50 border-indigo-200', text: 'text-indigo-800' },
+  melancholic: { label: 'Melancholic', emoji: 'leaf', bg: 'bg-amber-50 border-amber-200', text: 'text-amber-900' },
+  sensitive: { label: 'Sensitive', emoji: 'wheat', bg: 'bg-purple-50 border-purple-200', text: 'text-purple-800' },
+  spacey: { label: 'Spacey', emoji: 'saturn', bg: 'bg-slate-100 border-slate-300', text: 'text-slate-800' },
+  restless: { label: 'Restless', emoji: 'spiral', bg: 'bg-amber-50 border-amber-200', text: 'text-amber-800' },
+  anxious: { label: 'Anxious', emoji: 'worried', bg: 'bg-rose-50 border-rose-200', text: 'text-rose-800' },
+  overwhelmed: { label: 'Overwhelmed', emoji: 'wave', bg: 'bg-violet-50 border-violet-200', text: 'text-violet-800' },
+  irritable: { label: 'Irritable', emoji: 'lightning', bg: 'bg-red-50 border-red-200', text: 'text-red-800' },
+  exhausted: { label: 'Burnt Out', emoji: 'battery', bg: 'bg-slate-100 border-slate-300', text: 'text-slate-700' },
+  sad: { label: 'Sad', emoji: 'rain', bg: 'bg-blue-50 border-blue-200', text: 'text-blue-800' },
+  lonely: { label: 'Lonely', emoji: 'candle', bg: 'bg-indigo-50 border-indigo-200', text: 'text-indigo-800' },
+  frustrated: { label: 'Frustrated', emoji: 'frustrated', bg: 'bg-rose-50 border-rose-200', text: 'text-rose-800' },
+  other: { label: 'Other', emoji: 'think', bg: 'bg-purple-50 border-purple-200', text: 'text-purple-800' },
 };
 
 export const TRIGGER_META: Record<MoodTriggerCategory, { label: string; emoji: string }> = {
-  sensory_overload: { label: 'Sensory Overload', emoji: '🤯' },
-  bright_lights: { label: 'Bright Lights', emoji: '💡' },
-  loud_noise: { label: 'Loud Noises', emoji: '🔊' },
-  social_masking: { label: 'Social Masking Fatigue', emoji: '🎭' },
-  social_battery_empty: { label: 'Social Battery Drained', emoji: '🪫' },
-  conflict: { label: 'Conflict / Misunderstanding', emoji: '⚡' },
-  school_work_stress: { label: 'School / Work Demands', emoji: '💼' },
-  routine_change: { label: 'Unexpected Plan Change', emoji: '🔄' },
-  lack_of_sleep: { label: 'Poor Sleep / Insomnia', emoji: '🥱' },
-  hormonal_cycle: { label: 'Hormonal / Cycle Shift', emoji: '🌸' },
-  executive_dysfunction: { label: 'Task Paralysis / Brain Fog', emoji: '🌀' },
-  physical_pain: { label: 'Physical Discomfort / Pain', emoji: '🩹' },
-  hunger_dehydration: { label: 'Hunger / Low Hydration', emoji: '💧' },
-  unknown: { label: 'Not Sure / Mystery', emoji: '🤷' },
+  sensory_overload: { label: 'Sensory Overload', emoji: 'overwhelmed' },
+  bright_lights: { label: 'Bright Lights', emoji: 'light' },
+  loud_noise: { label: 'Loud Noises', emoji: 'sound' },
+  social_masking: { label: 'Social Masking Fatigue', emoji: 'mask' },
+  social_battery_empty: { label: 'Social Battery Drained', emoji: 'battery_low' },
+  conflict: { label: 'Conflict / Misunderstanding', emoji: 'lightning' },
+  school_work_stress: { label: 'School / Work Demands', emoji: 'briefcase' },
+  routine_change: { label: 'Unexpected Plan Change', emoji: 'refresh' },
+  lack_of_sleep: { label: 'Poor Sleep / Insomnia', emoji: 'tired' },
+  hormonal_cycle: { label: 'Hormonal / Cycle Shift', emoji: 'flower' },
+  executive_dysfunction: { label: 'Task Paralysis / Brain Fog', emoji: 'spiral' },
+  physical_pain: { label: 'Physical Discomfort / Pain', emoji: 'bandaid' },
+  hunger_dehydration: { label: 'Hunger / Low Hydration', emoji: 'water' },
+  unknown: { label: 'Not Sure / Mystery', emoji: 'shrug' },
 };
 
 export const COPING_META: Record<CopingStrategyUsed, { label: string; emoji: string }> = {
-  quiet_sensory_break: { label: 'Quiet Sensory Break', emoji: '🛋️' },
-  noise_cancelling_headphones: { label: 'Noise-Cancelling', emoji: '🎧' },
-  deep_breathing: { label: 'Deep Breathing', emoji: '🫁' },
-  stimming_fidgeting: { label: 'Stimming / Fidget Toy', emoji: '🌀' },
-  weighted_blanket: { label: 'Weighted Blanket / Deep Pressure', emoji: '🛌' },
-  journaling: { label: 'Journaling & Brain Dump', emoji: '✍️' },
-  listening_to_music: { label: 'Calming Music / Audio', emoji: '🎵' },
-  walk_in_nature: { label: 'Walk in Nature', emoji: '🌲' },
-  talking_to_someone: { label: 'Talk with Safe Person', emoji: '💬' },
-  gaming_special_interest: { label: 'Special Interest / Gaming', emoji: '🎮' },
-  nap_rest: { label: 'Rest / Nap', emoji: '💤' },
-  hydration_snack: { label: 'Water & Nutritious Snack', emoji: '🍎' },
+  quiet_sensory_break: { label: 'Quiet Sensory Break', emoji: 'couch' },
+  noise_cancelling_headphones: { label: 'Noise-Cancelling', emoji: 'headphones' },
+  deep_breathing: { label: 'Deep Breathing', emoji: 'lungs' },
+  stimming_fidgeting: { label: 'Stimming / Fidget Toy', emoji: 'spiral' },
+  weighted_blanket: { label: 'Weighted Blanket / Deep Pressure', emoji: 'bed' },
+  journaling: { label: 'Journaling & Brain Dump', emoji: 'writing' },
+  listening_to_music: { label: 'Calming Music / Audio', emoji: 'music' },
+  walk_in_nature: { label: 'Walk in Nature', emoji: 'tree' },
+  talking_to_someone: { label: 'Talk with Safe Person', emoji: 'message' },
+  gaming_special_interest: { label: 'Special Interest / Gaming', emoji: 'game' },
+  nap_rest: { label: 'Rest / Nap', emoji: 'sleep' },
+  hydration_snack: { label: 'Water & Nutritious Snack', emoji: 'apple' },
 };
 
 export const DEFAULT_HELP_ALERT_PRESETS: HelpAlertPreset[] = [
@@ -1550,7 +1550,7 @@ export const DEFAULT_CALM_STRATEGIES: CalmCopingStrategy[] = [
     id: 'cs-1',
     title: 'Box Breathing Pacer',
     instruction: 'Inhale 4s, hold 4s, exhale 4s, hold 4s',
-    emoji: '🫁',
+    emoji: 'lungs',
     category: 'breathing',
     durationMin: 3,
   },
@@ -1558,7 +1558,7 @@ export const DEFAULT_CALM_STRATEGIES: CalmCopingStrategy[] = [
     id: 'cs-2',
     title: '5-4-3-2-1 Grounding',
     instruction: 'Notice 5 things to see, 4 to feel, 3 to hear, 2 to smell, 1 to taste',
-    emoji: '👀',
+    emoji: 'eyes',
     category: 'grounding',
     durationMin: 4,
   },
@@ -1566,7 +1566,7 @@ export const DEFAULT_CALM_STRATEGIES: CalmCopingStrategy[] = [
     id: 'cs-3',
     title: 'Weighted Comfort / Deep Pressure',
     instruction: 'Use weighted dino toy or blanket across lap',
-    emoji: '🦕',
+    emoji: 'dino',
     category: 'comfort',
     durationMin: 5,
   },
@@ -1574,7 +1574,7 @@ export const DEFAULT_CALM_STRATEGIES: CalmCopingStrategy[] = [
     id: 'cs-4',
     title: 'Noise-Cancelling Headphones',
     instruction: 'Put on headphones to reduce loud environment sounds',
-    emoji: '🎧',
+    emoji: 'headphones',
     category: 'sensory',
     durationMin: 5,
   },
@@ -1582,7 +1582,7 @@ export const DEFAULT_CALM_STRATEGIES: CalmCopingStrategy[] = [
     id: 'cs-5',
     title: 'Drink Cool Water & Gentle Stretch',
     instruction: 'Take slow sips of water and roll shoulders back',
-    emoji: '💧',
+    emoji: 'water',
     category: 'movement',
     durationMin: 2,
   },
@@ -1590,7 +1590,7 @@ export const DEFAULT_CALM_STRATEGIES: CalmCopingStrategy[] = [
     id: 'cs-6',
     title: 'Digital Fidget & Bubble Pop',
     instruction: 'Interact with satisfying pop bubbles and tactile switches',
-    emoji: '🫧',
+    emoji: 'bubbles',
     category: 'sensory',
     durationMin: 3,
   },
@@ -1598,7 +1598,7 @@ export const DEFAULT_CALM_STRATEGIES: CalmCopingStrategy[] = [
     id: 'cs-7',
     title: 'Squishy Sensory Squeeze Ball',
     instruction: 'Gently squeeze and release stress ball to release tension',
-    emoji: '🟡',
+    emoji: 'circle',
     category: 'sensory',
     durationMin: 3,
   },
@@ -1606,7 +1606,7 @@ export const DEFAULT_CALM_STRATEGIES: CalmCopingStrategy[] = [
     id: 'cs-8',
     title: 'Calming Sensory Tent Break',
     instruction: 'Rest inside cozy sensory nook with soft pillow and dim light',
-    emoji: '⛺',
+    emoji: 'tent',
     category: 'comfort',
     durationMin: 5,
   },
@@ -1614,7 +1614,7 @@ export const DEFAULT_CALM_STRATEGIES: CalmCopingStrategy[] = [
     id: 'cs-9',
     title: 'Sensory Chew Tool / Pendant',
     instruction: 'Oral sensory regulation with chewelry to calm your nervous system',
-    emoji: '📿',
+    emoji: 'necklace',
     category: 'sensory',
     durationMin: 3,
   },

@@ -879,8 +879,9 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
                             {step.title}
                           </span>
                           {step.durationMin ? (
-                            <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-stone-100 dark:bg-slate-700 text-stone-600 dark:text-stone-300 shrink-0">
-                              ⏱️ {step.durationMin}m
+                            <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-stone-100 dark:bg-slate-700 text-stone-600 dark:text-stone-300 shrink-0 flex items-center gap-1">
+                              <Clock className="w-2.5 h-2.5" />
+                              <span>{step.durationMin}m</span>
                             </span>
                           ) : null}
                         </div>

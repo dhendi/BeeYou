@@ -1436,9 +1436,9 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                                 }
                               }}
                             />
-                            <span aria-hidden="true" className="hidden text-2xl sm:text-3xl items-center justify-center select-none pointer-events-none">
-                              {tile.emoji}
-                            </span>
+                            <div aria-hidden="true" className="hidden w-8 h-8 items-center justify-center select-none pointer-events-none">
+                              <RoutineStickerIcon emoji={tile.emoji} className="w-8 h-8 object-contain" />
+                            </div>
                           </div>
                           <span className="font-black text-[11px] sm:text-xs md:text-sm text-stone-900 tracking-tight text-center leading-tight line-clamp-2 px-0.5 shrink-0 mt-0.5">
                             {t(tile.label)}

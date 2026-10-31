@@ -28,7 +28,7 @@ export const CaregiverHeaderProfileSwitcher: React.FC<CaregiverHeaderProfileSwit
   const [isOpen, setIsOpen] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [newProfileName, setNewProfileName] = useState('');
-  const [newProfileEmoji, setNewProfileEmoji] = useState('🐝');
+  const [newProfileEmoji, setNewProfileEmoji] = useState('bee');
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Close dropdown on outside click
@@ -96,7 +96,7 @@ export const CaregiverHeaderProfileSwitcher: React.FC<CaregiverHeaderProfileSwit
   };
 
   const activeName = childProfile?.name?.trim() || t('Child');
-  const activeEmoji = childProfile?.avatarEmoji || (savedProfiles.find((p) => p.id === activeProfileId)?.avatarEmoji) || '🐝';
+  const activeEmoji = childProfile?.avatarEmoji || (savedProfiles.find((p) => p.id === activeProfileId)?.avatarEmoji) || 'bee';
 
   return (
     <div className={`relative inline-block ${className}`} ref={dropdownRef}>

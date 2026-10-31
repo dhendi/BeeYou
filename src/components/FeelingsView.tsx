@@ -12,7 +12,8 @@ import {
   HeartPulse,
   Plus,
   Volume2,
-  PenLine
+  PenLine,
+  MessageCircle
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
@@ -52,15 +53,15 @@ export const FeelingsView: React.FC = () => {
   const [savedCheckIn, setSavedCheckIn] = useState<boolean>(false);
 
   const coreFeelings: Array<{ id: EmotionType | 'other'; label: string; emoji: string; color: string; desc: string }> = [
-    { id: 'calm', label: 'Peaceful', emoji: '😌', color: '#0284c7', desc: 'Serene & relaxed' },
-    { id: 'happy', label: 'Content', emoji: '😊', color: '#16a34a', desc: 'Warm & positive' },
-    { id: 'excited', label: 'Energized', emoji: '⚡', color: '#ea580c', desc: 'Full of spark' },
-    { id: 'tired', label: 'Burnt Out', emoji: '🔋', color: '#64748b', desc: 'Low stamina' },
-    { id: 'worried', label: 'Anxious', emoji: '😟', color: '#d97706', desc: 'Nervous flutter' },
-    { id: 'sad', label: 'Sad', emoji: '🌧️', color: '#2563eb', desc: 'Heavy cloud' },
-    { id: 'frustrated', label: 'Frustrated', emoji: '😤', color: '#c026d3', desc: 'Stuck or angry' },
-    { id: 'overwhelmed', label: 'Overwhelmed', emoji: '🌊', color: '#7c3aed', desc: 'Sensory flood' },
-    { id: 'other', label: 'Other', emoji: '💭', color: '#9333ea', desc: 'Personal feeling' },
+    { id: 'calm', label: 'Peaceful', emoji: 'peaceful', color: '#0284c7', desc: 'Serene & relaxed' },
+    { id: 'happy', label: 'Content', emoji: 'happy', color: '#16a34a', desc: 'Warm & positive' },
+    { id: 'excited', label: 'Energized', emoji: 'excited', color: '#ea580c', desc: 'Full of spark' },
+    { id: 'tired', label: 'Burnt Out', emoji: 'tired', color: '#64748b', desc: 'Low stamina' },
+    { id: 'worried', label: 'Anxious', emoji: 'anxious', color: '#d97706', desc: 'Nervous flutter' },
+    { id: 'sad', label: 'Sad', emoji: 'sad', color: '#2563eb', desc: 'Heavy cloud' },
+    { id: 'frustrated', label: 'Frustrated', emoji: 'frustrated', color: '#c026d3', desc: 'Stuck or angry' },
+    { id: 'overwhelmed', label: 'Overwhelmed', emoji: 'overwhelmed', color: '#7c3aed', desc: 'Sensory flood' },
+    { id: 'other', label: 'Other', emoji: 'message', color: '#9333ea', desc: 'Personal feeling' },
   ];
 
   const suggestedFeelings = [
@@ -77,25 +78,25 @@ export const FeelingsView: React.FC = () => {
   ];
 
   const reasons = [
-    { text: 'A plan changed', emoji: '🔄' },
-    { text: 'It got too loud', emoji: '🔊' },
-    { text: 'My body feels tired', emoji: '🥱' },
-    { text: 'Something hurts', emoji: '🩹' },
-    { text: 'Too many people or lights', emoji: '☀️' },
-    { text: 'I feel excited and full of energy', emoji: '⚡' },
-    { text: 'Something felt unfair', emoji: '🛑' },
-    { text: 'I am not sure why', emoji: '🤷' },
+    { text: 'A plan changed', emoji: 'refresh' },
+    { text: 'It got too loud', emoji: 'volume' },
+    { text: 'My body feels tired', emoji: 'sleep' },
+    { text: 'Something hurts', emoji: 'bandaid' },
+    { text: 'Too many people or lights', emoji: 'sun' },
+    { text: 'I feel excited and full of energy', emoji: 'lightning' },
+    { text: 'Something felt unfair', emoji: 'stop' },
+    { text: 'I am not sure why', emoji: 'help' },
   ];
 
   const needs = [
-    { text: 'I need a calm break', emoji: '🛋️', action: 'toolkit' },
-    { text: 'I need some quiet time', emoji: '🤫', action: 'toolkit' },
-    { text: 'I want a gentle hug', emoji: '🤗' },
-    { text: 'I need a glass of water', emoji: '💧' },
-    { text: 'I want my comfort item', emoji: '🦕' },
-    { text: 'I want to talk about it', emoji: '💬' },
+    { text: 'I need a calm break', emoji: 'couch', action: 'toolkit' },
+    { text: 'I need some quiet time', emoji: 'quiet', action: 'toolkit' },
+    { text: 'I want a gentle hug', emoji: 'hug' },
+    { text: 'I need a glass of water', emoji: 'water' },
+    { text: 'I want my comfort item', emoji: 'dino' },
+    { text: 'I want to talk about it', emoji: 'message' },
     { text: 'I need help from a grown-up', emoji: '🆘' },
-    { text: 'I want to go home', emoji: '🏠' },
+    { text: 'I want to go home', emoji: 'home' },
   ];
 
   const handleSelectEmotion = (emo: EmotionType | 'other', label: string) => {
@@ -229,7 +230,7 @@ export const FeelingsView: React.FC = () => {
           <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
               <h2 className="text-xl font-black text-slate-900">
-                Mood Journal 📖
+                Mood Journal
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5 max-w-xl">
                 Track emotional intensity, sensory load, and helpful coping tools.
@@ -265,7 +266,7 @@ export const FeelingsView: React.FC = () => {
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-2.5">
                       <div className="w-10 h-10 p-1.5 rounded-xl bg-slate-50 flex items-center justify-center shrink-0">
-                        <RoutineStickerIcon emoji={MOOD_META[entry.primaryMood]?.emoji || '💭'} className="w-7 h-7 object-contain" />
+                        <RoutineStickerIcon emoji={MOOD_META[entry.primaryMood]?.emoji || 'message'} className="w-7 h-7 object-contain" />
                       </div>
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
@@ -303,7 +304,7 @@ export const FeelingsView: React.FC = () => {
           <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
               <h2 className="text-xl font-black text-slate-900">
-                {cycleSettings.discreetMode ? t('Wellness Rhythm') : t('Cycle Tracker')} 🌸
+                {cycleSettings.discreetMode ? t('Wellness Rhythm') : t('Cycle Tracker')}
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5 max-w-xl">
                 {cyclePhaseInfo?.phaseDescription || t('Log physical and sensory symptoms anytime.')}
@@ -325,7 +326,7 @@ export const FeelingsView: React.FC = () => {
           <div className="space-y-3">
             {cycleLogs.length === 0 ? (
               <div className="bg-white p-8 rounded-3xl border border-dashed border-slate-300 text-center space-y-2">
-                <RoutineStickerIcon emoji="🌸" className="w-10 h-10 object-contain mx-auto" />
+                <HeartPulse className="w-10 h-10 text-rose-500 mx-auto" />
                 <h4 className="font-bold text-slate-700 text-sm">{t('No cycle logs recorded yet')}</h4>
               </div>
             ) : (
@@ -392,8 +393,8 @@ export const FeelingsView: React.FC = () => {
                       className="w-12 h-12 sm:w-16 sm:h-16 mb-1.5 transition-transform hover:scale-105"
                     />
                   ) : (
-                    <div className="w-12 h-12 sm:w-16 sm:h-16 mb-1.5 flex items-center justify-center text-3xl sm:text-4xl filter drop-shadow-xs">
-                      💭
+                    <div className="w-12 h-12 sm:w-16 sm:h-16 mb-1.5 flex items-center justify-center filter drop-shadow-xs">
+                      <MessageCircle className="w-10 h-10 text-purple-400" />
                     </div>
                   )}
                   <span

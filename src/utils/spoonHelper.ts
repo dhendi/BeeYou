@@ -139,7 +139,7 @@ export function deductStepSpoons(
       baseEntry.activityLog.push({
         label: `${step.title} (Rested)`,
         cost: 0,
-        emoji: '💤',
+        emoji: 'sleep',
         stepId: step.id,
         routineId: routine.id,
         routineTitle: routine.title,
@@ -160,7 +160,7 @@ export function deductStepSpoons(
   baseEntry.activityLog.push({
     label: step.title,
     cost,
-    emoji: step.emoji || '🥄',
+    emoji: step.emoji || 'spoon',
     stepId: step.id,
     routineId: routine.id,
     routineTitle: routine.title,
@@ -291,7 +291,7 @@ export function rechargeSpoons(
   baseEntry.activityLog.push({
     label: label.includes('(Recharge)') ? label : `${label} (Recharge)`,
     cost: amount,
-    emoji: emoji || '🔋',
+    emoji: emoji || 'battery',
     type: 'recharge',
     timestamp: new Date().toISOString(),
   });

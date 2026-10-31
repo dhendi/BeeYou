@@ -358,14 +358,14 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
         const remaining = Math.max(0, updatedEntry.totalSpoons - updatedEntry.usedSpoons);
         if (remaining <= 3) {
           setLastSpoonToast({
-            message: `-${deductedCost} Spoon${deductedCost > 1 ? 's' : ''} (🥄 ${remaining} left) • Take it easy!`,
+            message: `-${deductedCost} Spoon${deductedCost > 1 ? 's' : ''} (${remaining} left) • Take it easy!`,
             type: 'warning',
             cost: deductedCost,
             timestamp: Date.now(),
           });
         } else {
           setLastSpoonToast({
-            message: `-${deductedCost} Spoon${deductedCost > 1 ? 's' : ''} (🥄 ${remaining} remaining)`,
+            message: `-${deductedCost} Spoon${deductedCost > 1 ? 's' : ''} (${remaining} remaining)`,
             type: 'depleted',
             cost: deductedCost,
             timestamp: Date.now(),
@@ -373,7 +373,7 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
         }
       } else if (step.skippedForRest) {
         setLastSpoonToast({
-          message: 'Energy conserved! 🥄 0 spoons used',
+          message: 'Energy conserved! 0 spoons used',
           type: 'conserved',
           cost: 0,
           timestamp: Date.now(),
@@ -389,7 +389,7 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
         );
         const remaining = Math.max(0, updatedEntry.totalSpoons - updatedEntry.usedSpoons);
         setLastSpoonToast({
-          message: `+${refundedCost} Spoon${refundedCost > 1 ? 's' : ''} refunded (🥄 ${remaining} left)`,
+          message: `+${refundedCost} Spoon${refundedCost > 1 ? 's' : ''} refunded (${remaining} left)`,
           type: 'refunded',
           cost: refundedCost,
           timestamp: Date.now(),
@@ -416,7 +416,7 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
     playChime('star');
 
     setLastSpoonToast({
-      message: `+${rechargedSpoons} Spoon${rechargedSpoons > 1 ? 's' : ''} recharged! (🥄 ${remaining} stamina)`,
+      message: `+${rechargedSpoons} Spoon${rechargedSpoons > 1 ? 's' : ''} recharged! (${remaining} stamina)`,
       type: 'recharged',
       cost: rechargedSpoons,
       timestamp: Date.now(),

@@ -117,8 +117,8 @@ export const RoutineAnimatedWalkthrough: React.FC<RoutineAnimatedWalkthroughProp
             {/* Top Mock Header */}
             <div className="flex items-center justify-between border-b border-stone-200 dark:border-slate-800 pb-2">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-amber-100 dark:bg-amber-950 flex items-center justify-center text-sm">
-                  📅
+                <div className="w-7 h-7 rounded-lg bg-amber-100 dark:bg-amber-950 flex items-center justify-center">
+                  <Calendar className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                 </div>
                 <div>
                   <div className="text-xs font-black text-stone-800 dark:text-stone-200">
@@ -175,9 +175,9 @@ export const RoutineAnimatedWalkthrough: React.FC<RoutineAnimatedWalkthroughProp
             {/* Mock Modal Header */}
             <div className="flex items-center justify-between border-b border-stone-200 dark:border-slate-800 pb-1.5">
               <div className="flex items-center gap-2">
-                <span className="text-lg">🌅</span>
+                <RoutineStickerIcon emoji="sun" className="w-5 h-5 object-contain" />
                 <div className="text-xs font-black text-amber-900 dark:text-amber-300">
-                  {progressSec < 6.5 ? t('Title: ...') : t('Morning Adventure 🌅')}
+                  {progressSec < 6.5 ? t('Title: ...') : t('Morning Adventure')}
                 </div>
               </div>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
@@ -189,22 +189,22 @@ export const RoutineAnimatedWalkthrough: React.FC<RoutineAnimatedWalkthroughProp
             <div className="space-y-1.5 my-auto">
               <div className="flex items-center justify-between p-2 rounded-xl bg-amber-50 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 animate-in slide-in-from-left duration-200">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-base">🪥</span>
+                  <RoutineStickerIcon emoji="toothbrush" className="w-4 h-4 object-contain" />
                   <span className="text-xs font-bold text-stone-800 dark:text-stone-100">{t('Brush teeth for 2 min')}</span>
                 </div>
                 <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-stone-200 dark:bg-slate-700 text-stone-700 dark:text-stone-300">
-                  ⏱️ 2 min
+                  <span className="inline-flex items-center gap-1"><Clock className="w-2.5 h-2.5" /> 2 min</span>
                 </span>
               </div>
 
               {progressSec >= 6.8 && (
                 <div className="flex items-center justify-between p-2 rounded-xl bg-amber-50 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 animate-in slide-in-from-left duration-200">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-base">👕</span>
+                    <RoutineStickerIcon emoji="clothes" className="w-4 h-4 object-contain" />
                     <span className="text-xs font-bold text-stone-800 dark:text-stone-100">{t('Put on cozy clothes')}</span>
                   </div>
                   <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-stone-200 dark:bg-slate-700 text-stone-700 dark:text-stone-300">
-                    ⏱️ 3 min
+                    <span className="inline-flex items-center gap-1"><Clock className="w-2.5 h-2.5" /> 3 min</span>
                   </span>
                 </div>
               )}
@@ -212,11 +212,11 @@ export const RoutineAnimatedWalkthrough: React.FC<RoutineAnimatedWalkthroughProp
               {progressSec >= 8.2 && (
                 <div className="flex items-center justify-between p-2 rounded-xl bg-amber-50 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 animate-in slide-in-from-left duration-200">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-base">🥪</span>
+                    <RoutineStickerIcon emoji="breakfast" className="w-4 h-4 object-contain" />
                     <span className="text-xs font-bold text-stone-800 dark:text-stone-100">{t('Eat healthy breakfast')}</span>
                   </div>
                   <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-stone-200 dark:bg-slate-700 text-stone-700 dark:text-stone-300">
-                    ⏱️ 15 min
+                    <span className="inline-flex items-center gap-1"><Clock className="w-2.5 h-2.5" /> 15 min</span>
                   </span>
                 </div>
               )}
@@ -267,8 +267,8 @@ export const RoutineAnimatedWalkthrough: React.FC<RoutineAnimatedWalkthroughProp
               {/* Complete Result Card */}
               <div className="p-3 rounded-2xl bg-amber-100/90 dark:bg-slate-800 border-2 border-amber-300 dark:border-slate-700 flex items-center justify-between gap-2 shadow-xs">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-amber-200 dark:bg-amber-950 flex items-center justify-center text-lg">
-                    🌅
+                  <div className="w-9 h-9 rounded-xl bg-amber-200 dark:bg-amber-950 flex items-center justify-center p-1">
+                    <RoutineStickerIcon emoji="sun" className="w-6 h-6 object-contain" />
                   </div>
                   <div>
                     <h4 className="text-xs font-black text-stone-900 dark:text-stone-100">

@@ -59,7 +59,7 @@ export const DEFAULT_SCRAPBOOK_PAGES: ScrapbookPageData[] = [
       {
         id: 'init-1',
         catalogId: 'stk-morning-sun',
-        emoji: '🌅',
+        emoji: 'sun',
         title: 'Morning Superstar',
         src: '/assets/stickers/morning_sunrise.webp',
         x: 22,
@@ -70,7 +70,7 @@ export const DEFAULT_SCRAPBOOK_PAGES: ScrapbookPageData[] = [
       {
         id: 'init-2',
         catalogId: 'stk-pancakes',
-        emoji: '🥞',
+        emoji: 'pancake',
         title: 'Fluffy Pancakes',
         src: '/assets/stickers/pancakes_breakfast.webp',
         x: 68,
@@ -81,7 +81,7 @@ export const DEFAULT_SCRAPBOOK_PAGES: ScrapbookPageData[] = [
       {
         id: 'init-3',
         catalogId: 'stk-sparkle-chomper',
-        emoji: '🪥',
+        emoji: 'tooth',
         title: 'Sparkle Chomper',
         src: '/assets/stickers/toothbrush.webp',
         x: 32,
@@ -99,7 +99,7 @@ export const DEFAULT_SCRAPBOOK_PAGES: ScrapbookPageData[] = [
       {
         id: 'init-4',
         catalogId: 'stk-dino-rex',
-        emoji: '🦖',
+        emoji: 'dino',
         title: 'Friendly Dino Rex',
         src: '/assets/stickers/dino_rex.webp',
         x: 48,
@@ -117,7 +117,7 @@ export const DEFAULT_SCRAPBOOK_PAGES: ScrapbookPageData[] = [
       {
         id: 'init-5',
         catalogId: 'stk-starry-dreamer',
-        emoji: '🌙',
+        emoji: 'moon',
         title: 'Starry Dreamer',
         src: '/assets/stickers/evening_moon.webp',
         x: 50,
@@ -145,28 +145,28 @@ export const SCRAPBOOK_THEME_CONFIG: Record<
     bgClass: 'bg-gradient-to-b from-amber-50 via-orange-50/40 to-yellow-50/70',
     pageBorder: 'border-amber-200/80',
     description: 'Warm morning light, wooden desk & gentle sunrise breeze',
-    icon: '🌅',
+    icon: 'sun',
   },
   park: {
     name: 'Sunny Park Meadow',
     bgClass: 'bg-gradient-to-b from-sky-50 via-emerald-50/40 to-lime-50/60',
     pageBorder: 'border-emerald-200/80',
     description: 'Fresh green meadow, playground fun & open sky',
-    icon: '🌳',
+    icon: 'tree',
   },
   starry: {
     name: 'Midnight Starry Sky',
     bgClass: 'bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-900 text-white',
     pageBorder: 'border-indigo-500/40',
     description: 'Quiet starry cosmos with gentle celestial glow',
-    icon: '🌌',
+    icon: 'space',
   },
   kraft: {
     name: 'Kraft Paper Journal',
     bgClass: 'bg-[#F5EEDB] text-slate-800',
     pageBorder: 'border-[#DFCBB5]',
     description: 'Authentic handmade planner with washi tape borders',
-    icon: '📜',
+    icon: 'parchment',
   },
 };
 const THEME_CONFIG = SCRAPBOOK_THEME_CONFIG;
@@ -404,8 +404,8 @@ export const StickerScrapbookView: React.FC = () => {
       {!isPresentMode && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white/90 backdrop-blur-sm border-2 border-amber-200/80 rounded-3xl p-3.5 sm:p-4 mb-3 shadow-xs">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-400 to-yellow-300 text-amber-950 flex items-center justify-center text-2xl shadow-xs shrink-0">
-              📖
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-400 to-yellow-300 text-amber-950 flex items-center justify-center shadow-xs shrink-0">
+              <BookOpen className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -539,10 +539,10 @@ export const StickerScrapbookView: React.FC = () => {
         {/* Thematic Ambient Elements */}
         {activePage.theme === 'starry' && (
           <div className="absolute inset-0 pointer-events-none opacity-40">
-            <div className="absolute top-8 left-12 text-yellow-200 text-sm animate-pulse">✦</div>
-            <div className="absolute top-16 right-20 text-yellow-100 text-lg animate-pulse delay-300">★</div>
-            <div className="absolute bottom-12 left-1/3 text-sky-200 text-xs animate-pulse delay-700">✦</div>
-            <div className="absolute top-1/2 right-12 text-amber-200 text-sm animate-pulse delay-500">★</div>
+            
+            
+            
+            
           </div>
         )}
 
@@ -608,8 +608,8 @@ export const StickerScrapbookView: React.FC = () => {
                 {/* Star Cheer Burst Animation */}
                 {isCelebrating && (
                   <div className="absolute -inset-3 flex items-center justify-center pointer-events-none animate-in zoom-in-50 fade-in duration-300">
-                    <span className="text-xl animate-ping absolute -top-1 -right-1">⭐</span>
-                    <span className="text-lg animate-ping absolute -bottom-1 -left-1 delay-100">⭐</span>
+                    <Star className="w-5 h-5 fill-amber-400 text-amber-400 absolute -top-1 -right-1" />
+                    <Star className="w-4 h-4 fill-amber-400 text-amber-400 absolute -bottom-1 -left-1" />
                   </div>
                 )}
               </div>
@@ -672,8 +672,8 @@ export const StickerScrapbookView: React.FC = () => {
         {/* Empty Canvas Hint */}
         {activePage.stickers.length === 0 && (
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 pointer-events-none">
-            <div className="w-16 h-16 rounded-3xl bg-white/70 backdrop-blur-xs flex items-center justify-center text-3xl shadow-sm mb-3">
-              🎨
+            <div className="w-16 h-16 rounded-3xl bg-white/70 backdrop-blur-xs flex items-center justify-center shadow-sm mb-3">
+              <Palette className="w-8 h-8 text-amber-600" />
             </div>
             <p className="font-black text-sm text-slate-700">This scrapbook page is ready for stickers!</p>
             <p className="text-xs text-slate-500 mt-1 max-w-xs">
@@ -702,10 +702,10 @@ export const StickerScrapbookView: React.FC = () => {
             <div className="flex items-center gap-1 overflow-x-auto scrollbar-none py-0.5">
               {[
                 { id: 'all', label: 'All Stickers' },
-                { id: 'routine', label: '🏆 Routines' },
-                { id: 'daily', label: '⭐ Daily Care' },
-                { id: 'adventures', label: '🚀 Adventures' },
-                { id: 'calm', label: '🌈 Comfort' },
+                { id: 'routine', label: 'Routines' },
+                { id: 'daily', label: 'Daily Care' },
+                { id: 'adventures', label: 'Adventures' },
+                { id: 'calm', label: 'Comfort' },
               ].map((cat) => (
                 <button
                   key={cat.id}

@@ -2,9 +2,11 @@ import React from 'react';
 import { 
   RefreshCw, 
   AlertTriangle, 
-  ArrowLeft,
-  Check,
-  ChevronRight
+  ArrowLeft, 
+  Check, 
+  ChevronRight,
+  MessageSquare,
+  Smile
 } from 'lucide-react';
 import { SUPPORTED_LANGUAGES } from '../LanguageDropdown';
 import { AppLanguage, UserAgeGroup } from '../../types';
@@ -263,7 +265,9 @@ export const AuthRegisterStep2: React.FC<AuthRegisterStep2Props> = ({
             }`}
           >
             <div className="flex items-start gap-2.5">
-              <span className="text-2xl shrink-0 p-1 bg-amber-100 dark:bg-amber-950/60 rounded-xl">🗣️</span>
+              <div className="p-2 bg-amber-100 dark:bg-amber-950/60 rounded-xl shrink-0">
+                <MessageSquare className="w-5 h-5 text-amber-700 dark:text-amber-400" />
+              </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs font-black text-slate-900 dark:text-white block">
@@ -293,7 +297,9 @@ export const AuthRegisterStep2: React.FC<AuthRegisterStep2Props> = ({
             }`}
           >
             <div className="flex items-start gap-2.5">
-              <span className="text-2xl shrink-0 p-1 bg-indigo-100 dark:bg-indigo-950/60 rounded-xl">🚀</span>
+              <div className="p-2 bg-indigo-100 dark:bg-indigo-950/60 rounded-xl shrink-0">
+                <Smile className="w-5 h-5 text-indigo-700 dark:text-indigo-400" />
+              </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs font-black text-slate-900 dark:text-white block">

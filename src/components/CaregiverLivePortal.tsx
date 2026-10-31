@@ -3,7 +3,8 @@ import { t } from '../services/translator';
 import { 
   RefreshCw, 
   ArrowLeft,
-  X
+  X,
+  Check
 } from 'lucide-react';
 import { 
   fetchCaregiverSession, 
@@ -600,8 +601,8 @@ export const CaregiverLivePortal: React.FC<CaregiverLivePortalProps> = ({
           <div className="p-4 rounded-3xl bg-emerald-50 border-2 border-emerald-300 shadow-xs space-y-2 animate-in fade-in">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs text-sm font-black">
-                  ✓
+                <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <Check className="w-4 h-4 text-white stroke-[3]" />
                 </div>
                 <div>
                   <span className="text-xs font-bold text-emerald-900 block">

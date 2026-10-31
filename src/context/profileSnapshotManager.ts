@@ -103,7 +103,7 @@ export function deleteProfileSnapshot(profileId: string): void {
 export function createDefaultProfileSnapshot(
   profileId: string,
   name: string,
-  avatarEmoji = '🐝'
+  avatarEmoji = 'bee'
 ): ProfileSnapshot {
   // Deep clone default routines and guarantee every step is fresh / uncompleted
   const freshRoutines: Routine[] = JSON.parse(JSON.stringify(DEFAULT_ROUTINES)).map((r: Routine) => ({

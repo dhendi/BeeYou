@@ -22,6 +22,7 @@ import {
   Volume2,
   ArrowRight,
   Mic,
+  Star,
 } from 'lucide-react';
 import { playChime, speakText, playAudioUrl } from '../utils/audio';
 import { FirstThenBoard } from './FirstThenBoard';
@@ -202,7 +203,7 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
     }
   }, [selectedRoutineIdProp]);
 
-  // Recurrence text helper matching mockup format: "46m · 🔄 Daily"
+  // Recurrence text helper matching mockup format: "46m · Daily"
   const getRecurrenceText = (assignedDays?: number[]) => {
     if (!assignedDays || assignedDays.length === 0 || assignedDays.length === 7) {
       return 'Daily';
@@ -264,11 +265,11 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
 
   // Group routines into clean categories matching mockup style
   const categoryConfigs = [
-    { id: 'morning', label: 'Morning', emoji: '🔆', matcher: (r: Routine) => r.category === 'morning' || r.id.includes('morning') || r.id.includes('prep') },
-    { id: 'school', label: 'School & Daytime', emoji: '🏫', matcher: (r: Routine) => r.category === 'school' || r.id.includes('school') },
-    { id: 'after-school', label: 'Afternoon & Evening', emoji: '🏡', matcher: (r: Routine) => r.category === 'after-school' || r.category === 'evening' || r.id.includes('evening') || r.id.includes('home') },
-    { id: 'bedtime', label: 'Bedtime', emoji: '🌙', matcher: (r: Routine) => r.category === 'bedtime' || r.id.includes('bed') },
-    { id: 'custom', label: 'Other Routines', emoji: '⭐', matcher: () => true },
+    { id: 'morning', label: 'Morning', emoji: 'sun', matcher: (r: Routine) => r.category === 'morning' || r.id.includes('morning') || r.id.includes('prep') },
+    { id: 'school', label: 'School & Daytime', emoji: 'school', matcher: (r: Routine) => r.category === 'school' || r.id.includes('school') },
+    { id: 'after-school', label: 'Afternoon & Evening', emoji: 'home', matcher: (r: Routine) => r.category === 'after-school' || r.category === 'evening' || r.id.includes('evening') || r.id.includes('home') },
+    { id: 'bedtime', label: 'Bedtime', emoji: 'moon', matcher: (r: Routine) => r.category === 'bedtime' || r.id.includes('bed') },
+    { id: 'custom', label: 'Other Routines', emoji: 'star', matcher: () => true },
   ];
 
   // Dynamic category ordering: routines relevant to current time of day appear first
@@ -610,7 +611,7 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
                                 return (
                                   <div className="p-4 rounded-2xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-center space-y-1 my-2">
                                     <span className="text-sm font-black text-amber-950 dark:text-amber-200 block">
-                                      {t('🥄 Rest Day Routine')}
+                                      {t('Rest Day Routine')}
                                     </span>
                                     <p className="text-xs text-amber-900/80 dark:text-amber-300 font-medium">
                                       {t('All steps in this routine are optional today. Enjoy saving your energy spoons!')}
@@ -685,27 +686,27 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
                                           {/* Low Spoon Essential / Optional Badges */}
                                           {isLowSpoonMode && essential && (
                                             <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 text-[10px] font-black border border-amber-300 dark:border-amber-700 flex items-center gap-1 shrink-0">
-                                              <span>⭐</span>
+                                              <Star className="w-2.5 h-2.5 fill-amber-500 text-amber-500" />
                                               <span>{t('Essential Care')}</span>
-                                              <span className="opacity-75">• 🥄 {spoonCost}</span>
+                                              <span className="opacity-75">• {spoonCost} {t('spoons')}</span>
                                             </span>
                                           )}
 
                                           {isLowSpoonMode && !essential && (
                                             <span className="px-2 py-0.5 rounded-full bg-stone-200/80 dark:bg-slate-700 text-stone-600 dark:text-stone-300 text-[10px] font-bold border border-stone-300 dark:border-slate-600 shrink-0">
-                                              {t('Optional')} (🥄 {spoonCost})
+                                              {t('Optional')} ({spoonCost} {t('spoons')})
                                             </span>
                                           )}
 
                                           {!isLowSpoonMode && adaptiveSpoonDepletion && !step.completed && (
                                             <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-slate-800 text-stone-600 dark:text-stone-300 text-[10px] font-black border border-amber-200 dark:border-slate-700 shrink-0" title={`${spoonCost} spoons`}>
-                                              🥄 {spoonCost}
+                                              {spoonCost} {t('spoons')}
                                             </span>
                                           )}
 
                                           {step.completed && step.skippedForRest ? (
                                             <span className="px-2 py-0.5 rounded-full bg-teal-100 dark:bg-teal-950/70 text-teal-800 dark:text-teal-200 text-[10px] font-black border border-teal-300 dark:border-teal-700 shrink-0 flex items-center gap-1 shadow-2xs">
-                                              <span>💤</span>
+                                              <Moon className="w-2.5 h-2.5 text-teal-700 dark:text-teal-300" />
                                               <span>{t('Rested / Energy Saved')}</span>
                                             </span>
                                           ) : step.completed ? (
@@ -759,7 +760,7 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
                                           className="px-2.5 py-1 rounded-xl bg-teal-100 dark:bg-teal-950/60 hover:bg-teal-200 text-teal-950 dark:text-teal-200 text-[10px] font-black transition cursor-pointer shrink-0 border border-teal-300 dark:border-teal-800 flex items-center gap-1 active:scale-95 shadow-2xs"
                                           title={t('Skip guilt-free for rest (saves spoons)')}
                                         >
-                                          <span>💤</span>
+                                          <Moon className="w-2.5 h-2.5 text-teal-700 dark:text-teal-300" />
                                           <span>{t('Rest / Skip')}</span>
                                         </button>
                                       )}
@@ -864,7 +865,8 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
             className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl ${activeTheme?.palette?.primaryLight || 'bg-amber-50'} hover:opacity-90 ${activeTheme?.palette?.textAccent || 'text-amber-900'} border ${activeTheme?.palette?.primaryBorder || 'border-amber-200/80'} font-black text-xs transition-all shadow-2xs cursor-pointer active:scale-95`}
           >
             <BookOpen className="w-4 h-4 opacity-80" />
-            <span>{t('Browse Pre-Built Routine Templates Library')} ➔</span>
+            <span>{t('Browse Pre-Built Routine Templates Library')}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
       )}

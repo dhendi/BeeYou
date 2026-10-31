@@ -260,7 +260,7 @@ export const DailyRecollectionChart: React.FC<{ isParentPortal?: boolean; onStar
               className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all cursor-pointer shrink-0"
             >
               {copiedReport ? <Check className="w-4 h-4 text-emerald-300" /> : <Copy className="w-4 h-4" />}
-              <span>{copiedReport ? 'Report Copied to Clipboard! ✓' : 'Copy Therapist Summary'}</span>
+              <span>{copiedReport ? 'Report Copied to Clipboard!' : 'Copy Therapist Summary'}</span>
             </button>
           )}
         </div>

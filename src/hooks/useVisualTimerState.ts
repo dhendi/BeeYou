@@ -172,7 +172,7 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
         // Trigger high-priority lock-screen notification + vibration if app is in background or phone locked
         if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
           pushNotificationService.triggerAlertNotification({
-            title: `${activeVisualTimer.label || t('Timer')}: ${t('Time is up!')} 🎉`,
+            title: `${activeVisualTimer.label || t('Timer')}: ${t('Time is up!')}`,
             body: t('Your timer has finished. Great job! Tap to return.'),
             priority: 'high',
             tag: 'beeyou-timer-finished',

@@ -40,7 +40,7 @@ export const FirstThenBoard: React.FC<FirstThenBoardProps> = ({
     thenStep = {
       id: 'then-step',
       title: routine.firstThen!.then,
-      emoji: routine.firstThen!.thenEmoji || '⭐',
+      emoji: routine.firstThen!.thenEmoji || 'star',
       completed: routine.firstThen!.completedThen || false,
     };
   } else if (allCompleted) {
@@ -52,7 +52,7 @@ export const FirstThenBoard: React.FC<FirstThenBoardProps> = ({
     thenStep = pendingSteps[1] || steps[firstIndex + 1] || {
       id: 'reward-step',
       title: routine.firstThen?.then || t('Free Play & Sticker Reward'),
-      emoji: '⭐',
+      emoji: 'star',
       completed: false,
     };
   }
@@ -267,7 +267,7 @@ export const FirstThenBoard: React.FC<FirstThenBoardProps> = ({
           <div className="flex items-center gap-3 py-1">
             <div className="w-16 h-16 rounded-2xl bg-amber-50 dark:bg-slate-800 p-1 flex items-center justify-center shrink-0 border border-amber-200/80 dark:border-slate-700 shadow-2xs">
               <RoutineStickerIcon
-                emoji={thenStep.emoji || '⭐'}
+                emoji={thenStep.emoji || 'star'}
                 title={thenStep.title}
                 size={56}
                 className="w-14 h-14 object-contain"

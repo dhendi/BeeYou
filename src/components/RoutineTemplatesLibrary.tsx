@@ -60,28 +60,28 @@ export const RoutineTemplatesLibrary: React.FC<RoutineTemplatesLibraryProps> = (
   const [expandedTemplateId, setExpandedTemplateId] = useState<string | null>(null);
 
   const SPECIAL_PILL_BY_THEME: Record<string, { label: string; emoji: string }> = {
-    turtle: { label: 'Wise Turtle Sanctuary', emoji: '🐢' },
-    dinosaur: { label: 'Dino Kingdom', emoji: '🦖' },
-    frog: { label: 'Ribbit Pond', emoji: '🐸' },
-    train: { label: 'Steam Express', emoji: '🚂' },
-    space: { label: 'Cosmic Explorer', emoji: '🚀' },
-    ocean: { label: 'Ocean Splash', emoji: '🐬' },
-    fantasy: { label: 'Magic Fairytale', emoji: '🦄' },
-    racing: { label: 'Turbo Speedway', emoji: '🏎️' },
+    turtle: { label: 'Wise Turtle Sanctuary', emoji: 'turtle' },
+    dinosaur: { label: 'Dino Kingdom', emoji: 'dino' },
+    frog: { label: 'Ribbit Pond', emoji: 'frog' },
+    train: { label: 'Steam Express', emoji: 'train' },
+    space: { label: 'Cosmic Explorer', emoji: 'space' },
+    ocean: { label: 'Ocean Splash', emoji: 'ocean' },
+    fantasy: { label: 'Magic Fairytale', emoji: 'unicorn' },
+    racing: { label: 'Turbo Speedway', emoji: 'racing' },
   };
 
   const activeSpecialPill = SPECIAL_PILL_BY_THEME[activeThemeCategory];
 
   const categories = [
-    { id: 'all', label: 'All Templates', emoji: activeSpecialPill?.emoji || '⭐' },
+    { id: 'all', label: 'All Templates', emoji: activeSpecialPill?.emoji || 'star' },
     ...(activeSpecialPill ? [{ id: 'special', label: activeSpecialPill.label, emoji: activeSpecialPill.emoji }] : []),
-    { id: 'morning', label: 'Morning', emoji: '🌅' },
-    { id: 'school', label: 'School Day', emoji: '🏫' },
-    { id: 'bedtime', label: 'Bedtime', emoji: '🌙' },
-    { id: 'after-school', label: 'After-School', emoji: '🎒' },
-    { id: 'appointment', label: 'Appointments & Therapy', emoji: '🦷' },
-    { id: 'work', label: 'Work & Focus', emoji: '💼' },
-    { id: 'custom', label: 'Outings & Weekends', emoji: '🛒' },
+    { id: 'morning', label: 'Morning', emoji: 'sun' },
+    { id: 'school', label: 'School Day', emoji: 'school' },
+    { id: 'bedtime', label: 'Bedtime', emoji: 'moon' },
+    { id: 'after-school', label: 'After-School', emoji: 'backpack' },
+    { id: 'appointment', label: 'Appointments & Therapy', emoji: 'tooth' },
+    { id: 'work', label: 'Work & Focus', emoji: 'work' },
+    { id: 'custom', label: 'Outings & Weekends', emoji: 'cart' },
   ];
 
   const filteredTemplates = PREBUILT_ROUTINE_TEMPLATES.filter((tmpl) => {
@@ -365,10 +365,11 @@ export const RoutineTemplatesLibrary: React.FC<RoutineTemplatesLibraryProps> = (
                               <p className="text-[11px] text-slate-500 font-medium">{st.instruction}</p>
                             )}
                             {st.sensoryNote && (
-                              <p className={`text-[10px] italic mt-0.5 ${
+                              <p className={`text-[10px] italic mt-0.5 flex items-center gap-1 ${
                                 isTurtleTheme ? 'text-emerald-800' : isFrogTheme ? 'text-lime-800' : 'text-teal-700'
                               }`}>
-                                💡 {st.sensoryNote}
+                                <Lightbulb className="w-3 h-3 shrink-0" />
+                                <span>{st.sensoryNote}</span>
                               </p>
                             )}
                           </div>
@@ -463,7 +464,7 @@ export const RoutineTemplatesLibrary: React.FC<RoutineTemplatesLibraryProps> = (
 
         {filteredTemplates.length === 0 && (
           <div className="col-span-full p-8 text-center bg-white rounded-2xl border border-slate-200 space-y-2">
-            <span className="text-3xl">🔍</span>
+            <Search className="w-8 h-8 text-slate-400 mx-auto" />
             <h5 className="font-black text-slate-800 text-sm">No routine templates found</h5>
             <p className="text-xs text-slate-500">
               Try adjusting your search terms or selecting another category filter.

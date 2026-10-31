@@ -23,7 +23,11 @@ import {
   TrendingUp,
   ShieldCheck,
   HeartPulse,
-  Activity
+  Activity,
+  Lightbulb,
+  Award,
+  Pin,
+  CheckCircle2
 } from 'lucide-react';
 import { RoutineStickerIcon, HaircutAdventureSticker } from './icons/JournalStickers';
 import { resolveAacImageUrl } from '../services/symbolService';
@@ -211,8 +215,8 @@ export const PrintScheduleModal: React.FC = () => {
       <header className="no-print bg-white border-b border-stone-200 shadow-sm p-3 sm:p-4 shrink-0 z-10 flex flex-col gap-2.5 sm:gap-3">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center text-lg sm:text-xl shadow-xs shrink-0">
-              🖨️
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center shadow-xs shrink-0">
+              <Printer className="w-5 h-5 text-white" />
             </div>
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base md:text-lg font-black text-stone-900 leading-tight truncate">
@@ -459,7 +463,7 @@ export const PrintScheduleModal: React.FC = () => {
                 }`}
                 title={t('Full color palette')}
               >
-                🎨 {t('Color')}
+                <Palette className="w-3.5 h-3.5 inline mr-1" />{t('Color')}
               </button>
               <button
                 type="button"
@@ -469,7 +473,7 @@ export const PrintScheduleModal: React.FC = () => {
                 }`}
                 title={t('Ink-saver black and white for cheap printing')}
               >
-                🖤 {t('Ink-Saver B&W')}
+                <FileText className="w-3.5 h-3.5 inline mr-1" />{t('Ink-Saver B&W')}
               </button>
             </div>
 
@@ -524,7 +528,7 @@ export const PrintScheduleModal: React.FC = () => {
                 <div className="flex items-center gap-3">
                   <div className="w-14 h-14 rounded-2xl bg-amber-100 border-2 border-amber-300 flex items-center justify-center shrink-0">
                     <RoutineStickerIcon
-                      emoji={selectedRoutine.emoji || '⭐'}
+                      emoji={selectedRoutine.emoji || 'star'}
                       title={selectedRoutine.title}
                       size={44}
                       className="w-11 h-11 object-contain"
@@ -569,7 +573,7 @@ export const PrintScheduleModal: React.FC = () => {
                       {/* Icon */}
                       <div className="w-12 h-12 rounded-xl bg-amber-50/70 border border-amber-200/80 flex items-center justify-center shrink-0 p-1">
                         <RoutineStickerIcon
-                          emoji={step.emoji || '⭐'}
+                          emoji={step.emoji || 'star'}
                           title={step.title}
                           size={38}
                           className="w-9 h-9 object-contain"
@@ -588,7 +592,7 @@ export const PrintScheduleModal: React.FC = () => {
                         )}
                         {step.sensoryNote && (
                           <p className="text-[11px] text-amber-700 font-semibold mt-0.5">
-                            💡 {t('Sensory tip')}: {t(step.sensoryNote)}
+                            <Lightbulb className="w-3 h-3 inline mr-1 text-amber-500" />{t('Sensory tip')}: {t(step.sensoryNote)}
                           </p>
                         )}
                       </div>
@@ -605,7 +609,7 @@ export const PrintScheduleModal: React.FC = () => {
 
                       {/* Large dry-erase checkbox for laminating */}
                       <div className="w-8 h-8 rounded-xl border-3 border-stone-400 bg-white flex items-center justify-center hover:border-amber-500 transition-colors">
-                        <span className="text-stone-200 text-xs font-bold">✓</span>
+                        <Check className="w-3.5 h-3.5 text-stone-300 stroke-[3]" />
                       </div>
                     </div>
                   </div>
@@ -615,7 +619,7 @@ export const PrintScheduleModal: React.FC = () => {
               {/* Completion Reward & Footer */}
               <div className="mt-6 pt-4 border-t-2 border-dashed border-stone-300 flex items-center justify-between flex-wrap gap-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-2xl">🎉</span>
+                  <Award className="w-6 h-6 text-amber-500" />
                   <div>
                     <span className="text-xs font-black text-stone-900 block">
                       {t('When all steps are completed:')}
@@ -643,7 +647,7 @@ export const PrintScheduleModal: React.FC = () => {
                 <div className="flex items-center gap-2 text-stone-600 text-xs font-bold">
                   <Scissors className="w-4 h-4 text-stone-400" />
                   <span>
-                    ✂️ {t('Cut along dashed lines. Laminate and add a Velcro dot to the top circle.')}
+                    <Scissors className="w-3.5 h-3.5 inline mr-1 text-stone-500" />{t('Cut along dashed lines. Laminate and add a Velcro dot to the top circle.')}
                   </span>
                 </div>
                 <span className="text-[10px] font-black uppercase tracking-wider text-stone-400">
@@ -672,7 +676,7 @@ export const PrintScheduleModal: React.FC = () => {
                     {/* Step Icon */}
                     <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-50 to-yellow-50 border border-stone-200 flex items-center justify-center p-2 shadow-xs my-1">
                       <RoutineStickerIcon
-                        emoji={step.emoji || '⭐'}
+                        emoji={step.emoji || 'star'}
                         title={step.title}
                         size={52}
                         className="w-13 h-13 object-contain drop-shadow-2xs"
@@ -686,7 +690,7 @@ export const PrintScheduleModal: React.FC = () => {
                       </span>
                       {step.durationMin && (
                         <span className="text-[10px] font-bold text-stone-400 block mt-0.5">
-                          ⏱️ {step.durationMin} {t('min')}
+                          <Clock className="w-3 h-3 inline mr-1" />{step.durationMin} {t('min')}
                         </span>
                       )}
                     </div>
@@ -709,7 +713,7 @@ export const PrintScheduleModal: React.FC = () => {
                     {/* Left: TO DO */}
                     <div className="bg-amber-100/70 border-2 border-dashed border-amber-400 rounded-2xl p-4 text-center min-h-[110px] flex flex-col justify-between">
                       <span className="text-sm font-black text-amber-950 uppercase tracking-wider flex items-center justify-center gap-1.5">
-                        <span>📌 {t('TO DO')}</span>
+                        <span className="flex items-center gap-1.5"><Pin className="w-3.5 h-3.5 inline" />{t('TO DO')}</span>
                       </span>
                       <div className="flex items-center justify-center gap-3">
                         <div className="w-8 h-8 rounded-full border-2 border-dashed border-amber-500 bg-white flex items-center justify-center text-[9px] text-amber-600 font-bold">
@@ -727,7 +731,7 @@ export const PrintScheduleModal: React.FC = () => {
                     {/* Right: ALL DONE */}
                     <div className="bg-emerald-100/70 border-2 border-dashed border-emerald-400 rounded-2xl p-4 text-center min-h-[110px] flex flex-col justify-between">
                       <span className="text-sm font-black text-emerald-950 uppercase tracking-wider flex items-center justify-center gap-1.5">
-                        <span>🎉 {t('ALL DONE!')}</span>
+                        <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 inline text-emerald-600" />{t('ALL DONE!')}</span>
                       </span>
                       <div className="flex items-center justify-center gap-3">
                         <div className="w-8 h-8 rounded-full border-2 border-dashed border-emerald-500 bg-white flex items-center justify-center text-[9px] text-emerald-600 font-bold">
@@ -758,7 +762,7 @@ export const PrintScheduleModal: React.FC = () => {
                   {t("{childName}'s Visual Pacer").replace('{childName}', childName)}
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-black text-stone-900">
-                  {t('FIRST ➔ THEN Visual Guide')}
+                  {t('FIRST → THEN Visual Guide')}
                 </h2>
                 <p className="text-xs text-stone-500 font-medium">
                   {t('Complete step 1 first, then enjoy the rewarding step 2!')}
@@ -813,7 +817,7 @@ export const PrintScheduleModal: React.FC = () => {
 
                       <div className="w-28 h-28 rounded-3xl bg-white border-2 border-emerald-200 flex items-center justify-center p-3 shadow-md my-4">
                         <RoutineStickerIcon
-                          emoji={step1.emoji || '⭐'}
+                          emoji={step1.emoji || 'star'}
                           title={step1.title}
                           size={88}
                           className="w-22 h-22 object-contain"
@@ -831,7 +835,7 @@ export const PrintScheduleModal: React.FC = () => {
                         )}
                         {step1.durationMin && (
                           <span className="text-xs font-bold text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full inline-block mt-2">
-                            ⏱️ {step1.durationMin} {t('Minutes')}
+                            <Clock className="w-3 h-3 inline mr-1" />{step1.durationMin} {t('Minutes')}
                           </span>
                         )}
                       </div>
@@ -850,7 +854,7 @@ export const PrintScheduleModal: React.FC = () => {
 
                       <div className="w-28 h-28 rounded-3xl bg-white border-2 border-sky-200 flex items-center justify-center p-3 shadow-md my-4">
                         <RoutineStickerIcon
-                          emoji={step2.emoji || '⭐'}
+                          emoji={step2.emoji || 'star'}
                           title={step2.title}
                           size={88}
                           className="w-22 h-22 object-contain"
@@ -867,7 +871,7 @@ export const PrintScheduleModal: React.FC = () => {
                           </p>
                         )}
                         <span className="text-xs font-bold text-sky-800 bg-sky-100 px-3 py-1 rounded-full inline-block mt-2">
-                          🎉 {t('Reward / Next Activity!')}
+                          <Award className="w-3.5 h-3.5 inline mr-1 text-amber-500" />{t('Reward / Next Activity!')}
                         </span>
                       </div>
                     </div>
@@ -992,7 +996,7 @@ export const PrintScheduleModal: React.FC = () => {
                             />
                           ) : (
                             <RoutineStickerIcon
-                              emoji={item.emoji || '💬'}
+                              emoji={item.emoji || 'message'}
                               title={item.label}
                               size={44}
                               className="w-11 h-11 object-contain"
@@ -1293,19 +1297,19 @@ export const PrintScheduleModal: React.FC = () => {
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-semibold text-stone-700">
                     <label className="flex items-center gap-2 p-2 rounded-lg bg-stone-50/70 border border-stone-200">
-                      <div className="w-4 h-4 rounded border-2 border-blue-600 flex items-center justify-center text-blue-600 font-black text-xs">✓</div>
+                      <div className="w-4 h-4 rounded border-2 border-blue-600 flex items-center justify-center text-blue-600"><Check className="w-3 h-3 stroke-[3]" /></div>
                       <span>{t('Visual step schedule pacer with customizable countdowns')}</span>
                     </label>
                     <label className="flex items-center gap-2 p-2 rounded-lg bg-stone-50/70 border border-stone-200">
-                      <div className="w-4 h-4 rounded border-2 border-blue-600 flex items-center justify-center text-blue-600 font-black text-xs">✓</div>
+                      <div className="w-4 h-4 rounded border-2 border-blue-600 flex items-center justify-center text-blue-600"><Check className="w-3 h-3 stroke-[3]" /></div>
                       <span>{t('Sensory quiet space & de-escalation toolkit access')}</span>
                     </label>
                     <label className="flex items-center gap-2 p-2 rounded-lg bg-stone-50/70 border border-stone-200">
-                      <div className="w-4 h-4 rounded border-2 border-blue-600 flex items-center justify-center text-blue-600 font-black text-xs">✓</div>
+                      <div className="w-4 h-4 rounded border-2 border-blue-600 flex items-center justify-center text-blue-600"><Check className="w-3 h-3 stroke-[3]" /></div>
                       <span>{t('AAC Speech device availability across classroom settings')}</span>
                     </label>
                     <label className="flex items-center gap-2 p-2 rounded-lg bg-stone-50/70 border border-stone-200">
-                      <div className="w-4 h-4 rounded border-2 border-blue-600 flex items-center justify-center text-blue-600 font-black text-xs">✓</div>
+                      <div className="w-4 h-4 rounded border-2 border-blue-600 flex items-center justify-center text-blue-600"><Check className="w-3 h-3 stroke-[3]" /></div>
                       <span>{t('Advance notice & visual transition alerts before plan changes')}</span>
                     </label>
                   </div>
@@ -1503,25 +1507,25 @@ export const PrintScheduleModal: React.FC = () => {
                     <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
                       <span className="font-bold text-stone-700 block">{t('Deep Pressure Lap Pad')}</span>
                       <span className="text-[10px] text-stone-500 block">{t('Proprioceptive calming')}</span>
-                      <span className="text-xs font-black text-emerald-700 mt-1 block">✓ {t('High Efficacy')}</span>
+                      <span className="text-xs font-black text-emerald-700 mt-1 block">{t('High Efficacy')}</span>
                     </div>
 
                     <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
                       <span className="font-bold text-stone-700 block">{t('Sensory Retreat Pod')}</span>
                       <span className="text-[10px] text-stone-500 block">{t('Sensory reduction')}</span>
-                      <span className="text-xs font-black text-emerald-700 mt-1 block">✓ {t('De-escalation')}</span>
+                      <span className="text-xs font-black text-emerald-700 mt-1 block">{t('De-escalation')}</span>
                     </div>
 
                     <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
                       <span className="font-bold text-stone-700 block">{t('Silicone Chewelry')}</span>
                       <span className="text-[10px] text-stone-500 block">{t('Oral-motor regulation')}</span>
-                      <span className="text-xs font-black text-emerald-700 mt-1 block">✓ {t('Anxiety relief')}</span>
+                      <span className="text-xs font-black text-emerald-700 mt-1 block">{t('Anxiety relief')}</span>
                     </div>
 
                     <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
                       <span className="font-bold text-stone-700 block">{t('Visual Breath Pacer')}</span>
                       <span className="text-[10px] text-stone-500 block">{t('Parasympathetic reset')}</span>
-                      <span className="text-xs font-black text-emerald-700 mt-1 block">✓ {t('Transition support')}</span>
+                      <span className="text-xs font-black text-emerald-700 mt-1 block">{t('Transition support')}</span>
                     </div>
                   </div>
                 </div>

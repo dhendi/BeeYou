@@ -29,7 +29,7 @@ export const CaregiverProfileManagerCard: React.FC<CaregiverProfileManagerCardPr
 
   const [showAddProfileForm, setShowAddProfileForm] = useState(false);
   const [newProfileName, setNewProfileName] = useState('');
-  const [newProfileEmoji, setNewProfileEmoji] = useState('🐝');
+  const [newProfileEmoji, setNewProfileEmoji] = useState('bee');
   const [showQrTransferModal, setShowQrTransferModal] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 

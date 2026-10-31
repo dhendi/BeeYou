@@ -179,7 +179,7 @@ export const ConnectionFeedbackModal: React.FC<ConnectionFeedbackModalProps> = (
                 className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-md cursor-pointer transition active:scale-95 flex items-center justify-center gap-2"
               >
                 <Star className="w-4 h-4 text-emerald-200" />
-                <span>Great, Let's Go! 🎉</span>
+                <span>Great, Let's Go!</span>
               </button>
             ) : (
               <div className="flex flex-col sm:flex-row gap-2">

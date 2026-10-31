@@ -10,7 +10,7 @@ export interface QuickReplyOption {
 
 /**
  * Returns contextually intelligent quick reply responses tailored to the specific alert.
- * E.g., for "Finished My Task! ⭐", it offers "🌟 Great Job!", "🎉 Awesome Work!", "👏 Proud of You!"
+ * E.g., for "Finished My Task! star", it offers "star Great Job!", "party Awesome Work!", "applause Proud of You!"
  * instead of inappropriate emergency replies like "I'm on my way" or "I'm here for you".
  */
 export function getQuickRepliesForAlert(
@@ -58,10 +58,10 @@ export function getQuickRepliesForAlert(
     textCorpus.includes('completed') ||
     textCorpus.includes('routine done') ||
     textCorpus.includes('i did it') ||
-    emoji.includes('⭐') ||
-    emoji.includes('🌟') ||
-    emoji.includes('✅') ||
-    emoji.includes('🏆')
+    emoji.includes('star') ||
+    emoji.includes('star') ||
+    emoji.includes('check') ||
+    emoji.includes('trophy')
   ) {
     return [
       {
@@ -92,9 +92,9 @@ export function getQuickRepliesForAlert(
     textCorpus.includes('hug') ||
     textCorpus.includes('thinking of you') ||
     textCorpus.includes('miss you') ||
-    emoji.includes('❤️') ||
-    emoji.includes('🤗') ||
-    emoji.includes('🥰')
+    emoji.includes('heart') ||
+    emoji.includes('hug') ||
+    emoji.includes('love')
   ) {
     return [
       {
@@ -127,8 +127,8 @@ export function getQuickRepliesForAlert(
     textCorpus.includes('leave') ||
     textCorpus.includes('car') ||
     textCorpus.includes('bus') ||
-    emoji.includes('🚗') ||
-    emoji.includes('🚌')
+    emoji.includes('car') ||
+    emoji.includes('bus')
   ) {
     return [
       {
@@ -161,10 +161,10 @@ export function getQuickRepliesForAlert(
     textCorpus.includes('snack') ||
     textCorpus.includes('drink') ||
     textCorpus.includes('water') ||
-    emoji.includes('🥪') ||
-    emoji.includes('🍎') ||
-    emoji.includes('🍕') ||
-    emoji.includes('🥤')
+    emoji.includes('sandwich') ||
+    emoji.includes('apple') ||
+    emoji.includes('pizza') ||
+    emoji.includes('drink')
   ) {
     return [
       {
@@ -195,7 +195,7 @@ export function getQuickRepliesForAlert(
     textCorpus.includes('bathroom') ||
     textCorpus.includes('toilet') ||
     textCorpus.includes('potty') ||
-    emoji.includes('🚽')
+    emoji.includes('toilet')
   ) {
     return [
       {
@@ -227,8 +227,8 @@ export function getQuickRepliesForAlert(
     textCorpus.includes('pause') ||
     textCorpus.includes('rest') ||
     textCorpus.includes('quiet') ||
-    emoji.includes('🧘') ||
-    emoji.includes('🌿')
+    emoji.includes('calm') ||
+    emoji.includes('herb')
   ) {
     return [
       {
@@ -262,9 +262,9 @@ export function getQuickRepliesForAlert(
     textCorpus.includes('bright') ||
     textCorpus.includes('scared') ||
     textCorpus.includes('panic') ||
-    emoji.includes('😣') ||
-    emoji.includes('🔊') ||
-    emoji.includes('🎧')
+    emoji.includes('frustrated') ||
+    emoji.includes('sound') ||
+    emoji.includes('headphones')
   ) {
     return [
       {

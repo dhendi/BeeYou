@@ -27,7 +27,8 @@ import {
   Tablet,
   Bell,
   Crown,
-  CheckCircle2
+  CheckCircle2,
+  CheckSquare
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { 
@@ -475,7 +476,7 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
 
     setEmergencyContact(contact);
     playChime('star');
-    setSentSuccess(`Saved emergency support contact: ${contact.name}! 🛡️`);
+    setSentSuccess(`Saved emergency support contact: ${contact.name}!`);
     speak(`Saved support contact ${contact.name}.`);
     setTimeout(() => setSentSuccess(null), 3500);
   };
@@ -684,7 +685,7 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
                       : 'text-amber-800 bg-amber-100'
                   }`}>
                     <span className={`w-2 h-2 rounded-full ${connectionStatus.isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
-                    <span>{connectionStatus.isConnected ? `🟢 Connected with ${connectionStatus.peerName || 'Caregiver'}` : 'Temporary Pairing Session'}</span>
+                    <span className="flex items-center gap-1.5">{connectionStatus.isConnected ? <><span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" /><span>Connected with {connectionStatus.peerName || 'Caregiver'}</span></> : 'Temporary Pairing Session'}</span>
                   </span>
                 </div>
 
@@ -794,8 +795,8 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
               {activePhone && (
                 <div className="bg-amber-50/70 p-3.5 rounded-2xl border border-amber-200/80 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold text-sm">
-                      📞
+                    <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center">
+                      <Phone className="w-4 h-4 text-white" />
                     </div>
                     <div>
                       <span className="text-xs font-bold text-slate-900 block">Caregiver Contact</span>
@@ -1042,7 +1043,7 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
                       onChange={(e) => setPermHelp(e.target.checked)}
                       className="w-4 h-4 text-amber-500 rounded cursor-pointer"
                     />
-                    <span>☑ "I need help" quick alerts</span>
+                    <span className="flex items-center gap-1.5"><CheckSquare className="w-3.5 h-3.5 text-emerald-600" /> "I need help" quick alerts</span>
                   </label>
 
                   <label className="flex items-center gap-2.5 text-xs text-slate-700 font-medium cursor-pointer">
@@ -1052,7 +1053,7 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
                       onChange={(e) => setPermOverwhelmed(e.target.checked)}
                       className="w-4 h-4 text-amber-500 rounded cursor-pointer"
                     />
-                    <span>☑ "I'm overwhelmed / sensory break" alerts</span>
+                    <span className="flex items-center gap-1.5"><CheckSquare className="w-3.5 h-3.5 text-emerald-600" /> "I'm overwhelmed / sensory break" alerts</span>
                   </label>
 
                   <label className="flex items-center gap-2.5 text-xs text-slate-700 font-medium cursor-pointer">
@@ -1062,7 +1063,7 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
                       onChange={(e) => setPermRoutines(e.target.checked)}
                       className="w-4 h-4 text-amber-500 rounded cursor-pointer"
                     />
-                    <span>☐ Routine completion summaries</span>
+                    <span className="flex items-center gap-1.5"><Square className="w-3.5 h-3.5 text-slate-400" /> Routine completion summaries</span>
                   </label>
 
                   <label className="flex items-center gap-2.5 text-xs text-slate-700 font-medium cursor-pointer">
@@ -1072,7 +1073,7 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
                       onChange={(e) => setPermLocation(e.target.checked)}
                       className="w-4 h-4 text-amber-500 rounded cursor-pointer"
                     />
-                    <span>☑ Location tag with alert (e.g. Home, Work, Transit)</span>
+                    <span className="flex items-center gap-1.5"><CheckSquare className="w-3.5 h-3.5 text-emerald-600" /> Location tag with alert (e.g. Home, Work, Transit)</span>
                   </label>
                 </div>
 
@@ -1102,8 +1103,8 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
               {emergencyContact?.phone && (
                 <div className="bg-amber-50/70 p-3.5 rounded-2xl border border-amber-200/80 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold text-sm">
-                      📞
+                    <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center">
+                      <Phone className="w-4 h-4 text-white" />
                     </div>
                     <div>
                       <span className="text-xs font-bold text-slate-900 block">{emergencyContact.name} ({emergencyContact.relationship})</span>

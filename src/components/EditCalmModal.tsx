@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { CalmCopingStrategy, BreathingPacerConfig } from '../types';
 import { playChime } from '../utils/audio';
+import { RoutineStickerIcon } from './icons/JournalStickers';
 import { t } from '../services/translator';
 
 export const EditCalmModal: React.FC = () => {
@@ -41,7 +42,7 @@ export const EditCalmModal: React.FC = () => {
   const [newStrategy, setNewStrategy] = useState<Omit<CalmCopingStrategy, 'id'>>({
     title: '',
     instruction: '',
-    emoji: '🧘',
+    emoji: 'calm',
     category: 'sensory',
     durationMin: 3,
   });
@@ -58,7 +59,7 @@ export const EditCalmModal: React.FC = () => {
     setNewStrategy({
       title: '',
       instruction: '',
-      emoji: '🧘',
+      emoji: 'calm',
       category: 'sensory',
       durationMin: 3,
     });
@@ -292,7 +293,7 @@ export const EditCalmModal: React.FC = () => {
                       <label className="text-[11px] font-bold text-slate-700 block mb-1">Emoji Icon</label>
                       <input
                         type="text"
-                        placeholder="e.g. 🦕, 🎧, 🧊, 🧘"
+                        placeholder="e.g. dino, headphones, ice, calm"
                         value={newStrategy.emoji}
                         onChange={(e) => setNewStrategy({ ...newStrategy, emoji: e.target.value })}
                         className="w-full px-3 py-2 rounded-xl border border-amber-200 text-sm focus:outline-amber-500 bg-white"
@@ -335,7 +336,9 @@ export const EditCalmModal: React.FC = () => {
                     className="p-3.5 rounded-2xl bg-white border-2 border-amber-200/80 hover:border-amber-300 shadow-2xs flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="text-2xl p-2 rounded-2xl bg-[#FFF2D4] border border-[#FED676] flex-shrink-0">{strat.emoji}</span>
+                      <div className="w-12 h-12 p-2 rounded-2xl bg-[#FFF2D4] border border-[#FED676] flex items-center justify-center shrink-0">
+                        <RoutineStickerIcon emoji={strat.emoji} className="w-8 h-8 object-contain" />
+                      </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <p className="text-sm font-black text-slate-800 truncate">{strat.title}</p>

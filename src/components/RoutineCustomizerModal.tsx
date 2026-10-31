@@ -17,7 +17,9 @@ import {
   Square,
   ListTree,
   Search,
-  Palette
+  Palette,
+  Check,
+  Lightbulb
 } from 'lucide-react';
 import { Routine, VisualScheduleStep } from '../types';
 import { playChime, playAudioUrl } from '../utils/audio';
@@ -45,9 +47,9 @@ interface RoutineCustomizerModalProps {
 }
 
 const COMMON_EMOJIS = [
-  '🌅', '🏫', '🌙', '🎒', '🛏️', '💧', '🐕', '🎵', '☀️', 
-  '📓', '🎨', '🏆', '🛁', '🦷', '🧩', '🛒', '🥞', '🧸', 
-  '🚿', '🪥', '👕', '🥪', '🛝', '📖', '⭐', '👟', '🚌'
+  'sun', 'school', 'moon', 'backpack', 'bed', 'water', 'dog', 'music', 'sun',
+  'book', 'art', 'trophy', 'bath', 'tooth', 'puzzle', 'cart', 'pancake', 'bear',
+  'shower', 'tooth', 'clothes', 'breakfast', 'playground', 'book', 'star', 'shoes', 'bus'
 ];
 
 export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
@@ -81,7 +83,7 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
 
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<Routine['category']>('morning');
-  const [emoji, setEmoji] = useState('🌅');
+  const [emoji, setEmoji] = useState('sun');
   const [time, setTime] = useState('8:00 AM');
   
   // Themed icon filter tab: 'themed' | 'classic' | 'all'
@@ -93,9 +95,9 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
   
   // First/Then
   const [firstTask, setFirstTask] = useState('Brush teeth');
-  const [firstEmoji, setFirstEmoji] = useState('🪥');
+  const [firstEmoji, setFirstEmoji] = useState('tooth');
   const [thenTask, setThenTask] = useState('Tablet time');
-  const [thenEmoji, setThenEmoji] = useState('📱');
+  const [thenEmoji, setThenEmoji] = useState('tablet');
   
   // Steps
   const [steps, setSteps] = useState<VisualScheduleStep[]>([]);
@@ -104,7 +106,7 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
   const [newStepTitle, setNewStepTitle] = useState('');
   const [newStepInstruction, setNewStepInstruction] = useState('');
   const [newStepDuration, setNewStepDuration] = useState(5);
-  const [newStepEmoji, setNewStepEmoji] = useState('⭐');
+  const [newStepEmoji, setNewStepEmoji] = useState('star');
   const [newStepSensoryNote, setNewStepSensoryNote] = useState('');
   const [newStepIsEssential, setNewStepIsEssential] = useState<boolean>(true);
 
@@ -120,40 +122,40 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
     if (initialRoutine) {
       setTitle(initialRoutine.title || '');
       setCategory(initialRoutine.category || 'morning');
-      setEmoji(initialRoutine.emoji || '🌅');
+      setEmoji(initialRoutine.emoji || 'sun');
       setTime(initialRoutine.time || '8:00 AM');
       
       if (initialRoutine.firstThen) {
         setFirstTask(initialRoutine.firstThen.first || '');
-        setFirstEmoji(initialRoutine.firstThen.firstEmoji || '🪥');
+        setFirstEmoji(initialRoutine.firstThen.firstEmoji || 'tooth');
         setThenTask(initialRoutine.firstThen.then || '');
-        setThenEmoji(initialRoutine.firstThen.thenEmoji || '📱');
+        setThenEmoji(initialRoutine.firstThen.thenEmoji || 'tablet');
       } else {
         setFirstTask('');
-        setFirstEmoji('🪥');
+        setFirstEmoji('tooth');
         setThenTask('');
-        setThenEmoji('📱');
+        setThenEmoji('tablet');
       }
 
       if (initialRoutine.steps && initialRoutine.steps.length > 0) {
         setSteps(initialRoutine.steps.map(s => ({ ...s })));
       } else {
         setSteps([
-          { id: `step-${Date.now()}-1`, title: 'Get ready', instruction: 'Start calmly', durationMin: 5, completed: false, emoji: '⭐' },
-          { id: `step-${Date.now()}-2`, title: 'Complete first task', instruction: 'Finish current step', durationMin: 10, completed: false, emoji: '👍' },
+          { id: `step-${Date.now()}-1`, title: 'Get ready', instruction: 'Start calmly', durationMin: 5, completed: false, emoji: 'star' },
+          { id: `step-${Date.now()}-2`, title: 'Complete first task', instruction: 'Finish current step', durationMin: 10, completed: false, emoji: 'check' },
         ]);
       }
     } else {
       // Default template when creating a brand new routine from scratch
       setTitle('');
       setCategory(isFrogTheme ? 'morning' : isDinoTheme ? 'morning' : isTurtleTheme ? 'morning' : 'school');
-      setEmoji(isFrogTheme ? '/assets/stickers/frog_mascot.webp' : isDinoTheme ? '/assets/stickers/dino_rex.webp' : isTurtleTheme ? '/assets/stickers/turtle_mascot.webp' : '🎒');
+      setEmoji(isFrogTheme ? '/assets/stickers/frog_mascot.webp' : isDinoTheme ? '/assets/stickers/dino_rex.webp' : isTurtleTheme ? '/assets/stickers/turtle_mascot.webp' : 'backpack');
       setTime('8:30 AM');
       setFirstTask(isFrogTheme ? 'Morning pond splash & settle in' : isDinoTheme ? 'Expedition arrival & check gear' : isTurtleTheme ? 'Mindful arrival & settle in' : 'Unpack backpack');
-      setFirstEmoji(isFrogTheme ? '/assets/stickers/frog_explorer_backpack.webp' : isDinoTheme ? '/assets/stickers/dino_expedition_backpack.webp' : isTurtleTheme ? '/assets/stickers/turtle_welcome_sign.webp' : '🎒');
+      setFirstEmoji(isFrogTheme ? '/assets/stickers/frog_explorer_backpack.webp' : isDinoTheme ? '/assets/stickers/dino_expedition_backpack.webp' : isTurtleTheme ? '/assets/stickers/turtle_welcome_sign.webp' : 'backpack');
       setThenTask(isFrogTheme ? 'Pond splash & lily pad rest' : isDinoTheme ? 'Cavern rest & recharge' : isTurtleTheme ? 'Quiet break by lily pond' : 'Free play & break');
-      setThenEmoji(isFrogTheme ? '/assets/stickers/frog_willow_retreat_calm.webp' : isDinoTheme ? '/assets/stickers/dino_cavern_retreat.webp' : isTurtleTheme ? '/assets/stickers/turtle_lily_pads.webp' : '🛝');
-      setNewStepEmoji(isFrogTheme ? '/assets/stickers/frog_mascot.webp' : isDinoTheme ? '/assets/stickers/dino_footprint_loop.webp' : isTurtleTheme ? '/assets/stickers/turtle_tracks.webp' : '⭐');
+      setThenEmoji(isFrogTheme ? '/assets/stickers/frog_willow_retreat_calm.webp' : isDinoTheme ? '/assets/stickers/dino_cavern_retreat.webp' : isTurtleTheme ? '/assets/stickers/turtle_lily_pads.webp' : 'playground');
+      setNewStepEmoji(isFrogTheme ? '/assets/stickers/frog_mascot.webp' : isDinoTheme ? '/assets/stickers/dino_footprint_loop.webp' : isTurtleTheme ? '/assets/stickers/turtle_tracks.webp' : 'star');
       setSteps(
         isFrogTheme
           ? [
@@ -180,11 +182,11 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
               { id: `step-${Date.now()}-5`, title: 'Pack up & celebrate steady progress', instruction: 'Slow and steady wins the race!', durationMin: 5, completed: false, emoji: '/assets/stickers/turtle_mascot.webp' },
             ]
           : [
-              { id: `step-${Date.now()}-1`, title: 'Arrive & unpack cubby', instruction: 'Hang up jacket and put lunchbox in bin', durationMin: 5, completed: false, emoji: '🎒' },
-              { id: `step-${Date.now()}-2`, title: 'Morning circle & greeting', instruction: 'Sit calmly with classmates', durationMin: 15, completed: false, emoji: '⭕' },
-              { id: `step-${Date.now()}-3`, title: 'Learning activity', instruction: 'Focus on today tasks step by step', durationMin: 25, completed: false, emoji: '📖' },
-              { id: `step-${Date.now()}-4`, title: 'Recess & snack time', instruction: 'Take a break, move around, and enjoy a healthy snack', durationMin: 20, completed: false, emoji: '🛝' },
-              { id: `step-${Date.now()}-5`, title: 'Pack bag & celebrate all done', instruction: 'Zip backpack, line up calmly', durationMin: 5, completed: false, emoji: '👟' },
+              { id: `step-${Date.now()}-1`, title: 'Arrive & unpack cubby', instruction: 'Hang up jacket and put lunchbox in bin', durationMin: 5, completed: false, emoji: 'backpack' },
+              { id: `step-${Date.now()}-2`, title: 'Morning circle & greeting', instruction: 'Sit calmly with classmates', durationMin: 15, completed: false, emoji: 'circle' },
+              { id: `step-${Date.now()}-3`, title: 'Learning activity', instruction: 'Focus on today tasks step by step', durationMin: 25, completed: false, emoji: 'book' },
+              { id: `step-${Date.now()}-4`, title: 'Recess & snack time', instruction: 'Take a break, move around, and enjoy a healthy snack', durationMin: 20, completed: false, emoji: 'playground' },
+              { id: `step-${Date.now()}-5`, title: 'Pack bag & celebrate all done', instruction: 'Zip backpack, line up calmly', durationMin: 5, completed: false, emoji: 'shoes' },
             ]
       );
     }
@@ -235,39 +237,39 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
   // ─── Magic Task Breakdown ───────────────────────────────────────────────────
   const MICRO_STEP_TEMPLATES: Record<string, Array<{ title: string; emoji: string }>> = {
     default: [
-      { title: 'Get everything ready', emoji: '🎒' },
+      { title: 'Get everything ready', emoji: 'backpack' },
       { title: 'Start the task', emoji: '▶️' },
-      { title: 'Do the middle part', emoji: '⚙️' },
-      { title: 'Check your work', emoji: '✅' },
-      { title: 'All done — put things away', emoji: '📦' },
+      { title: 'Do the middle part', emoji: 'gear' },
+      { title: 'Check your work', emoji: 'check' },
+      { title: 'All done — put things away', emoji: 'box' },
     ],
     brush: [
-      { title: 'Get toothbrush & paste', emoji: '🪥' },
-      { title: 'Wet brush', emoji: '💧' },
-      { title: 'Brush top teeth', emoji: '😬' },
-      { title: 'Brush bottom teeth', emoji: '😬' },
-      { title: 'Rinse and spit', emoji: '🚿' },
+      { title: 'Get toothbrush & paste', emoji: 'tooth' },
+      { title: 'Wet brush', emoji: 'water' },
+      { title: 'Brush top teeth', emoji: 'tooth' },
+      { title: 'Brush bottom teeth', emoji: 'tooth' },
+      { title: 'Rinse and spit', emoji: 'shower' },
     ],
     dress: [
-      { title: 'Pick out clothes', emoji: '👕' },
-      { title: 'Put on underwear', emoji: '🩲' },
-      { title: 'Put on shirt', emoji: '👚' },
-      { title: 'Put on pants / skirt', emoji: '👖' },
-      { title: 'Put on socks and shoes', emoji: '🧦' },
+      { title: 'Pick out clothes', emoji: 'clothes' },
+      { title: 'Put on underwear', emoji: 'clothes' },
+      { title: 'Put on shirt', emoji: 'clothes' },
+      { title: 'Put on pants / skirt', emoji: 'clothes' },
+      { title: 'Put on socks and shoes', emoji: 'shoes' },
     ],
     eat: [
-      { title: 'Sit at the table', emoji: '🪑' },
-      { title: 'Get your food and drink', emoji: '🍽️' },
-      { title: 'Take small bites', emoji: '🥄' },
-      { title: 'Drink some water', emoji: '💧' },
-      { title: 'Clean up when done', emoji: '🧹' },
+      { title: 'Sit at the table', emoji: 'chair' },
+      { title: 'Get your food and drink', emoji: 'plate' },
+      { title: 'Take small bites', emoji: 'spoon' },
+      { title: 'Drink some water', emoji: 'water' },
+      { title: 'Clean up when done', emoji: 'clean' },
     ],
     shower: [
-      { title: 'Get towel and clothes ready', emoji: '🛁' },
-      { title: 'Adjust water temperature', emoji: '🌡️' },
-      { title: 'Wash hair with shampoo', emoji: '🧴' },
-      { title: 'Wash body with soap', emoji: '🧼' },
-      { title: 'Rinse off and dry', emoji: '🚿' },
+      { title: 'Get towel and clothes ready', emoji: 'bath' },
+      { title: 'Adjust water temperature', emoji: 'temperature' },
+      { title: 'Wash hair with shampoo', emoji: 'soap' },
+      { title: 'Wash body with soap', emoji: 'soap' },
+      { title: 'Rinse off and dry', emoji: 'shower' },
     ],
   };
 
@@ -344,7 +346,7 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
         completedThen: false,
       } : undefined,
       steps: steps.length > 0 ? steps : [
-        { id: `step-${Date.now()}`, title: 'First step', completed: false, emoji: '⭐' }
+        { id: `step-${Date.now()}`, title: 'First step', completed: false, emoji: 'star' }
       ],
     };
 
@@ -473,7 +475,7 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
                           }`}
                         >
                           <RoutineStickerIcon
-                            emoji={activeTheme?.icon || activeTheme?.emoji || '⭐'}
+                            emoji={activeTheme?.icon || activeTheme?.emoji || 'star'}
                             title={activeTheme?.name}
                             className="w-4 h-4 object-contain shrink-0"
                           />
@@ -561,7 +563,7 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-black text-slate-900 flex items-center gap-1.5">
                         <RoutineStickerIcon
-                          emoji={activeTheme?.icon || activeTheme?.emoji || '⭐'}
+                          emoji={activeTheme?.icon || activeTheme?.emoji || 'star'}
                           title={activeTheme?.name}
                           className="w-4 h-4 object-contain shrink-0"
                         />
@@ -748,7 +750,7 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
                         />
                         {st.sensoryNote && (
                           <p className="text-[10px] text-teal-700 italic truncate px-1">
-                            💡 Sensory tip: {st.sensoryNote}
+                            <span className="inline-flex items-center gap-1"><Lightbulb className="w-3.5 h-3.5 text-amber-500" /> Sensory tip: {st.sensoryNote}</span>
                           </p>
                         )}
                       </div>
@@ -760,7 +762,7 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
                     </div>
 
                     <div className="flex items-center justify-end gap-1 shrink-0 w-full sm:w-auto pt-1 sm:pt-0 border-t border-slate-200/70 sm:border-t-0">
-                      {/* ⭐ Essential toggle for Low Spoon Mode */}
+                      {/* Essential toggle for Low Spoon Mode */}
                       <button
                         type="button"
                         onClick={() => {
@@ -779,7 +781,7 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
                         }`}
                         title="Toggle Essential Self-Care (kept in Gentle / Low Spoon Mode)"
                       >
-                        <span>⭐</span>
+                        <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
                         <span>{(st.isEssential ?? isStepEssential(st)) ? 'Essential' : 'Optional'}</span>
                       </button>
 
@@ -799,7 +801,7 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
                         title={st.microSteps ? 'Remove micro-steps' : 'Break this into micro-steps'}>
                         <ListTree className="w-4 h-4" aria-hidden="true" />
                       </button>
-                      {/* 🎤 Voice Recording */}
+                      {/* Voice Recording */}
                       {!st.audioDataUrl ? (
                         recordingStepIdx === idx ? (
                           <button type="button"
@@ -853,7 +855,7 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
                     <div className="pl-8 flex items-center gap-2">
                       <span className="text-[10px] font-bold text-purple-700 bg-purple-100 dark:bg-purple-950/60 dark:text-purple-300 px-2 py-0.5 rounded-full flex items-center gap-1 border border-purple-200">
                         <Mic className="w-3 h-3 text-purple-600" />
-                        <span>{st.audioRecordedBy || 'Caregiver'} Voice Attached ✓</span>
+                        <span className="inline-flex items-center gap-1">{st.audioRecordedBy || 'Caregiver'} Voice Attached <Check className="w-3 h-3 text-emerald-600 stroke-[3]" /></span>
                       </span>
                     </div>
                   )}
@@ -928,7 +930,7 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
                     onChange={(e) => setNewStepIsEssential(e.target.checked)}
                     className="rounded border-slate-300 text-amber-600 focus:ring-amber-500 cursor-pointer"
                   />
-                  <span>⭐ Mark as Essential Self-Care (Kept in Gentle / Low Spoon Mode)</span>
+                  <span className="inline-flex items-center gap-1.5"><Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" /> Mark as Essential Self-Care (Kept in Gentle / Low Spoon Mode)</span>
                 </label>
               </div>
             </div>

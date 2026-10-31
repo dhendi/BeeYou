@@ -64,10 +64,10 @@ export const PRESET_THEMES: AppTheme[] = [
     id: 'theme-turtle',
     name: 'Wise Turtle Sanctuary',
     category: 'turtle',
-    emoji: '🐢',
+    emoji: 'turtle',
     icon: '/assets/stickers/turtle_mascot.webp',
     mascotName: 'Shelly the Wise Turtle',
-    mascotEmoji: '🐢',
+    mascotEmoji: 'turtle',
     mascotIcon: '/assets/stickers/turtle_mascot.webp',
     greetingMessage: 'Slow, steady, and peaceful! Welcome to your calm turtle sanctuary!',
     description: 'Calming turquoise waters, sacred geometric shell patterns, and gentle swimming turtles for deep relaxed focus.',
@@ -99,10 +99,10 @@ export const PRESET_THEMES: AppTheme[] = [
     id: 'theme-dino',
     name: 'Dino Kingdom',
     category: 'dinosaur',
-    emoji: '🦖',
+    emoji: 'dino',
     icon: '/assets/stickers/dino_rex.webp',
     mascotName: 'Rex the T-Rex',
-    mascotEmoji: '🦖',
+    mascotEmoji: 'dino',
     mascotIcon: '/assets/stickers/dino_rex.webp',
     greetingMessage: 'Roar! Welcome to your prehistoric dinosaur kingdom!',
     description: 'Ancient Jurassic jungle, giant footprints, and friendly T-Rex & Triceratops companions.',
@@ -134,10 +134,10 @@ export const PRESET_THEMES: AppTheme[] = [
     id: 'theme-frog',
     name: 'Ribbit Pond',
     category: 'frog',
-    emoji: '🐸',
+    emoji: 'frog',
     icon: '/assets/stickers/frog_mascot.webp',
     mascotName: 'Hoppy the Tree Frog',
-    mascotEmoji: '🐸',
+    mascotEmoji: 'frog',
     mascotIcon: '/assets/stickers/frog_mascot.webp',
     greetingMessage: 'Ribbit ribbit! Welcome to the peaceful lily pad pond!',
     description: 'Calming fresh pond water, vibrant bouncy tree frogs, and floating lily pads.',
@@ -169,10 +169,10 @@ export const PRESET_THEMES: AppTheme[] = [
     id: 'theme-trains',
     name: 'Steam Express',
     category: 'train',
-    emoji: '🚂',
+    emoji: 'train',
     icon: '/assets/stickers/train_mascot.webp',
     mascotName: 'Conductor Leo',
-    mascotEmoji: '🚂',
+    mascotEmoji: 'train',
     mascotIcon: '/assets/stickers/train_mascot.webp',
     greetingMessage: 'All aboard! Full steam ahead on our daily schedule!',
     description: 'Chugga-chugga tracks, shiny steam locomotives, and brass conductor bells.',
@@ -204,10 +204,10 @@ export const PRESET_THEMES: AppTheme[] = [
     id: 'theme-space',
     name: 'Cosmic Explorer',
     category: 'space',
-    emoji: '🚀',
+    emoji: 'rocket',
     icon: '/assets/stickers/space_mascot.webp',
     mascotName: 'Orion the Astro-Pup',
-    mascotEmoji: '🚀',
+    mascotEmoji: 'rocket',
     mascotIcon: '/assets/stickers/space_mascot.webp',
     greetingMessage: '3.. 2.. 1.. Blastoff! Ready for an interstellar space mission!',
     description: 'Stardust galaxies, glowing nebulae, planetary rings, and flying rocket ships.',
@@ -239,10 +239,10 @@ export const PRESET_THEMES: AppTheme[] = [
     id: 'theme-ocean',
     name: 'Ocean Splash',
     category: 'ocean',
-    emoji: '🐬',
+    emoji: 'dolphin',
     icon: '/assets/stickers/ocean_mascot.webp',
     mascotName: 'Splash the Dolphin',
-    mascotEmoji: '🐬',
+    mascotEmoji: 'dolphin',
     mascotIcon: '/assets/stickers/ocean_mascot.webp',
     greetingMessage: 'Splash! Smooth waters and cheerful calm ocean waves!',
     description: 'Deep ocean coral, playful sea turtles, dancing dolphins, and seafoam bubbles.',
@@ -274,10 +274,10 @@ export const PRESET_THEMES: AppTheme[] = [
     id: 'theme-classic',
     name: 'Tactile Silicone & Oat Milk',
     category: 'classic',
-    emoji: '🐝',
+    emoji: 'bee',
     icon: '/assets/stickers/bee_mascot.webp',
     mascotName: 'Honey Bee',
-    mascotEmoji: '🐝',
+    mascotEmoji: 'bee',
     mascotIcon: '/assets/stickers/bee_mascot.webp',
     greetingMessage: 'Welcome to your sensory space! You can be yourself here.',
     description: 'Warm Japanese oat milk canvas, tactile debossed silicone trays, and ergonomic pillowed action pads.',
@@ -312,10 +312,10 @@ export const PRESET_THEMES: AppTheme[] = [
     id: 'theme-racing',
     name: 'Turbo Speedway',
     category: 'racing',
-    emoji: '🏎️',
+    emoji: 'racing',
     icon: '/assets/stickers/racing_mascot.webp',
     mascotName: 'Turbo Racer',
-    mascotEmoji: '🏎️',
+    mascotEmoji: 'racing',
     mascotIcon: '/assets/stickers/racing_mascot.webp',
     greetingMessage: 'Vroom! Green flag is out — ready to zoom through today!',
     description: 'High-speed racecars, checkered finish lines, and turbo boost power.',
@@ -347,10 +347,10 @@ export const PRESET_THEMES: AppTheme[] = [
     id: 'theme-fantasy',
     name: 'Magic Fairytale',
     category: 'fantasy',
-    emoji: '🦄',
+    emoji: 'unicorn',
     icon: '/assets/stickers/fairytale_mascot.webp',
     mascotName: 'Stardust Unicorn',
-    mascotEmoji: '🦄',
+    mascotEmoji: 'unicorn',
     mascotIcon: '/assets/stickers/fairytale_mascot.webp',
     greetingMessage: 'Sparkle and wonder fill your gentle, happy day!',
     description: 'Whimsical pastel unicorns, fairy dust, and calm lavender gardens.',
@@ -382,10 +382,10 @@ export const PRESET_THEMES: AppTheme[] = [
     id: 'theme-high-contrast-yellow',
     name: 'High Contrast (CVI Gold)',
     category: 'classic',
-    emoji: '🟨',
+    emoji: 'square',
     icon: '/assets/stickers/star_gold.webp',
     mascotName: 'Gold Beacon',
-    mascotEmoji: '⭐',
+    mascotEmoji: 'star',
     mascotIcon: '/assets/stickers/star_gold.webp',
     greetingMessage: 'High-visibility visual focus activated!',
     description: 'American Printing House (APH) standard yellow-on-black. Designed for Cortical Visual Impairment (CVI), low vision, and extreme visual clarity.',
@@ -419,10 +419,10 @@ export const PRESET_THEMES: AppTheme[] = [
     id: 'theme-sensory-night',
     name: 'Midnight Sensory Calming',
     category: 'space',
-    emoji: '🌙',
+    emoji: 'moon',
     icon: '/assets/stickers/ocean_night_crescent_moon.webp',
     mascotName: 'Luna Moon',
-    mascotEmoji: '🌙',
+    mascotEmoji: 'moon',
     mascotIcon: '/assets/stickers/ocean_night_crescent_moon.webp',
     greetingMessage: 'Calm, gentle night view for soothing communication.',
     description: 'Ultra-dark slate and midnight navy with soothing sky blue and warm amber accents. Zero blue glare for evening routines and light sensitivity.',
@@ -463,20 +463,20 @@ export function getThemedAacEmoji(item: AACItem, theme?: AppTheme): string {
   const l = item.label.toLowerCase().trim();
 
   if (theme.category === 'turtle') {
-    if (l === 'i / me' || l === 'i' || l === 'me') return '🐢';
+    if (l === 'i / me' || l === 'i' || l === 'me') return 'turtle';
   } else if (theme.category === 'dinosaur') {
-    if (l === 'i / me' || l === 'i' || l === 'me') return '🦖';
+    if (l === 'i / me' || l === 'i' || l === 'me') return 'dino';
   } else if (theme.category === 'frog') {
-    if (l === 'i / me' || l === 'i' || l === 'me') return '🐸';
+    if (l === 'i / me' || l === 'i' || l === 'me') return 'frog';
   } else if (theme.category === 'train') {
-    if (l === 'i / me' || l === 'i' || l === 'me') return '🚂';
+    if (l === 'i / me' || l === 'i' || l === 'me') return 'train';
   } else if (theme.category === 'space') {
-    if (l === 'i / me' || l === 'i' || l === 'me') return '🚀';
+    if (l === 'i / me' || l === 'i' || l === 'me') return 'rocket';
   } else if (theme.category === 'ocean') {
-    if (l === 'i / me' || l === 'i' || l === 'me') return '🐬';
+    if (l === 'i / me' || l === 'i' || l === 'me') return 'dolphin';
   }
 
-  return item.emoji || '💬';
+  return item.emoji || 'message';
 }
 
 

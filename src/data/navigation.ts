@@ -17,7 +17,7 @@ export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
   {
     id: 'routine_schedule',
     title: 'Visual Schedule & Routine',
-    emoji: '📅',
+    emoji: 'calendar',
     description: 'Step-by-step routine progress, timers, and sticker unlocks',
     category: 'core',
     enabled: true,
@@ -25,7 +25,7 @@ export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
   {
     id: 'quick_aac',
     title: 'Quick Communication Phrases',
-    emoji: '💬',
+    emoji: 'message',
     description: 'Instant speech tiles for fast, motor-friendly expression',
     category: 'core',
     enabled: true,
@@ -33,7 +33,7 @@ export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
   {
     id: 'mascot_companion',
     title: 'Daily Welcome Greeting',
-    emoji: '🐝',
+    emoji: 'bee',
     description: 'Warm daily greeting and comforting encouragement',
     category: 'core',
     enabled: false,
@@ -41,7 +41,7 @@ export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
   {
     id: 'five_point_scale',
     title: 'Incredible 5-Point Scale',
-    emoji: '🌡️',
+    emoji: 'scale',
     description: 'Visual regulation thermometer with coping actions',
     category: 'sensory',
     enabled: false,
@@ -49,7 +49,7 @@ export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
   {
     id: 'spoon_budget',
     title: 'Spoon Theory Energy Budget',
-    emoji: '🥄',
+    emoji: 'spoon',
     description: 'Morning energy check-in and stamina cost tracker',
     category: 'wellness',
     enabled: false,
@@ -57,7 +57,7 @@ export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
   {
     id: 'pie_timer',
     title: 'Visual Pie Clock',
-    emoji: '⏱️',
+    emoji: 'timer',
     description: 'Time Timer visual countdown disk with color warnings',
     category: 'sensory',
     enabled: false,
@@ -65,7 +65,7 @@ export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
   {
     id: 'decision_wheel',
     title: 'Decision Wheel Spinner',
-    emoji: '🎡',
+    emoji: 'wheel',
     description: 'Break choice paralysis with an animated spin wheel',
     category: 'sensory',
     enabled: false,
@@ -73,7 +73,7 @@ export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
   {
     id: 'fidget_toys',
     title: 'Digital Fidget Corner',
-    emoji: '🧸',
+    emoji: 'fidget',
     description: 'Bubble pop with haptics, sand ripples, and marble roll',
     category: 'sensory',
     enabled: false,
@@ -81,7 +81,7 @@ export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
   {
     id: 'medication_tracker',
     title: 'Medication Reminders',
-    emoji: '💊',
+    emoji: 'pill',
     description: 'Upcoming scheduled doses, supply tracking, and logged doses',
     category: 'wellness',
     enabled: false,
@@ -89,7 +89,7 @@ export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
   {
     id: 'mood_journal',
     title: 'Mood Reflection Journal',
-    emoji: '📖',
+    emoji: 'journal',
     description: 'Deep feelings, sensory overload triggers, and body logs',
     category: 'wellness',
     enabled: false,
@@ -97,7 +97,7 @@ export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
   {
     id: 'communication_passport',
     title: 'Communication Support Passport',
-    emoji: '📋',
+    emoji: 'passport',
     description: '1-page printable summary for teachers, doctors & dentists',
     category: 'support',
     enabled: false,
@@ -105,7 +105,7 @@ export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
   {
     id: 'adventure_spotlight',
     title: "Today's Adventure Spotlight",
-    emoji: '🚀',
+    emoji: 'rocket',
     description: 'Social story and life skills preparation walkthrough',
     category: 'core',
     enabled: false,
@@ -113,7 +113,7 @@ export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
   {
     id: 'soundscape',
     title: 'Sensory Soundscape',
-    emoji: '🎧',
+    emoji: 'soundscape',
     description: 'Instant calming background noise: rain, ocean waves, stream & brown noise',
     category: 'sensory',
     enabled: true,
@@ -166,12 +166,12 @@ export interface FeatureGroup {
 }
 
 export const FEATURE_GROUPS: FeatureGroup[] = [
-  { id: 'communication', title: 'Communication', emoji: '💬', blurb: 'Talk with pictures, words and phrases', keys: ['aacCommunication'] },
-  { id: 'routines', title: 'Routines & schedules', emoji: '📅', blurb: 'Plan your day step by step', keys: ['firstThenSchedules', 'visualCountdownTimer'] },
-  { id: 'sensory', title: 'Sensory & regulation', emoji: '🛋️', blurb: 'Calm down and reset', keys: ['sensoryBreathingPacer'] },
-  { id: 'feelings', title: 'Feelings', emoji: '💛', blurb: 'Check in and reflect', keys: ['moodJournal'] },
-  { id: 'skills', title: 'Life skills & social stories', emoji: '🚀', blurb: 'Get ready for new things', keys: ['lifeSkills', 'socialStories'] },
-  { id: 'caregiver', title: 'Caregiver support', emoji: '🚨', blurb: 'Ask a trusted person for help', keys: ['emergencyAlertSOS'] },
-  { id: 'health', title: 'Health & wellness', emoji: '💊', blurb: 'Reminders and body tracking', keys: ['medicationReminders'] },
-  { id: 'rewards', title: 'Rewards & motivation', emoji: '🏆', blurb: 'Badges, stickers and celebrations', keys: ['starsAndRewards'] },
+  { id: 'communication', title: 'Communication', emoji: 'message', blurb: 'Talk with pictures, words and phrases', keys: ['aacCommunication'] },
+  { id: 'routines', title: 'Routines & schedules', emoji: 'calendar', blurb: 'Plan your day step by step', keys: ['firstThenSchedules', 'visualCountdownTimer'] },
+  { id: 'sensory', title: 'Sensory & regulation', emoji: 'couch', blurb: 'Calm down and reset', keys: ['sensoryBreathingPacer'] },
+  { id: 'feelings', title: 'Feelings', emoji: 'heart', blurb: 'Check in and reflect', keys: ['moodJournal'] },
+  { id: 'skills', title: 'Life skills & social stories', emoji: 'rocket', blurb: 'Get ready for new things', keys: ['lifeSkills', 'socialStories'] },
+  { id: 'caregiver', title: 'Caregiver support', emoji: 'alert', blurb: 'Ask a trusted person for help', keys: ['emergencyAlertSOS'] },
+  { id: 'health', title: 'Health & wellness', emoji: 'pill', blurb: 'Reminders and body tracking', keys: ['medicationReminders'] },
+  { id: 'rewards', title: 'Rewards & motivation', emoji: 'trophy', blurb: 'Badges, stickers and celebrations', keys: ['starsAndRewards'] },
 ];

@@ -6,7 +6,8 @@ import {
   GraduationCap, 
   Compass, 
   ShieldCheck, 
-  X
+  X,
+  ArrowRight
 } from 'lucide-react';
 import { playChime } from '../../utils/audio';
 import { t } from '../../services/translator';
@@ -340,8 +341,9 @@ export const AACExperiencePromptModal: React.FC<AACExperiencePromptModalProps> =
                 </span>
               </div>
             </div>
-            <span className="px-2.5 py-1 rounded-xl bg-white/20 text-white text-xs font-black shrink-0 hidden sm:inline">
-              {t('Start Tour')} ➜
+            <span className="px-2.5 py-1 rounded-xl bg-white/20 text-white text-xs font-black shrink-0 hidden sm:inline-flex items-center gap-1">
+              <span>{t('Start Tour')}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </span>
           </button>
 

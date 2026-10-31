@@ -117,7 +117,7 @@ export const MedicationRemindersModal: React.FC = () => {
       todayDoses.push({
         medId: med.id,
         medName: med.name,
-        emoji: med.emoji || '💊',
+        emoji: med.emoji || 'pill',
         color: med.color,
         time: 'As needed',
         dosage: med.dosage,
@@ -135,7 +135,7 @@ export const MedicationRemindersModal: React.FC = () => {
         todayDoses.push({
           medId: med.id,
           medName: med.name,
-          emoji: med.emoji || '💊',
+          emoji: med.emoji || 'pill',
           color: med.color,
           time: t,
           dosage: med.dosage,
@@ -208,7 +208,7 @@ export const MedicationRemindersModal: React.FC = () => {
         <div className="bg-gradient-to-r from-amber-500 via-amber-600 to-yellow-500 p-4 sm:p-5 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center p-1 shadow-inner backdrop-blur-xs">
-              <RoutineStickerIcon emoji="💊" title="Medications" className="w-8 h-8 object-contain drop-shadow-2xs" />
+              <RoutineStickerIcon emoji="pill" title="Medications" className="w-8 h-8 object-contain drop-shadow-2xs" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -648,7 +648,7 @@ export const MedicationRemindersModal: React.FC = () => {
                   >
                     <div className="flex items-start gap-3 min-w-0 flex-1">
                       <div className="w-11 h-11 rounded-2xl bg-amber-50/80 border border-amber-200/90 flex items-center justify-center shrink-0 shadow-2xs">
-                        <RoutineStickerIcon emoji={med.emoji || '💊'} title={med.name} className="w-8 h-8 object-contain drop-shadow-2xs" />
+                        <RoutineStickerIcon emoji={med.emoji || 'pill'} title={med.name} className="w-8 h-8 object-contain drop-shadow-2xs" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
@@ -789,8 +789,8 @@ export const MedicationRemindersModal: React.FC = () => {
                       className="border border-slate-200 rounded-xl p-3 bg-white flex items-center justify-between gap-3 text-xs"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-black shrink-0">
-                          ✓
+                        <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                          <Check className="w-4 h-4 stroke-[3]" />
                         </div>
                         <div className="min-w-0">
                           <h5 className="font-black text-slate-800 truncate">

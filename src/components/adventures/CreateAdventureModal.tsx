@@ -44,13 +44,13 @@ const QUICK_STARTER_ADVENTURES = [
   {
     title: 'Visiting the Public Library',
     category: 'Community',
-    emoji: '📚',
+    emoji: 'book',
     summary: 'Browsing quiet bookshelves, picking favorite books, and checking out with our library card.',
     steps: [
-      { order: 1, title: 'Enter quietly with walking feet', description: 'Hold grown-up\'s hand and use our indoor whisper voice.', emoji: '🚪', sensoryTip: 'Soft whispers, turning pages, carpeted quiet floors.' },
-      { order: 2, title: 'Explore the children\'s book area', description: 'Gently look at picture books and choose 2 or 3 favorites.', emoji: '📖' },
-      { order: 3, title: 'Wait at checkout desk', description: 'Stand calmly while the librarian scans our book barcodes.', emoji: '💳', sensoryTip: 'Friendly quiet beeps as each book is scanned.' },
-      { order: 4, title: 'Pack books in our tote bag', description: 'Carefully zip our bag and say thank you to the librarian.', emoji: '🎒' },
+      { order: 1, title: 'Enter quietly with walking feet', description: 'Hold grown-up\'s hand and use our indoor whisper voice.', emoji: 'door', sensoryTip: 'Soft whispers, turning pages, carpeted quiet floors.' },
+      { order: 2, title: 'Explore the children\'s book area', description: 'Gently look at picture books and choose 2 or 3 favorites.', emoji: 'book' },
+      { order: 3, title: 'Wait at checkout desk', description: 'Stand calmly while the librarian scans our book barcodes.', emoji: 'card', sensoryTip: 'Friendly quiet beeps as each book is scanned.' },
+      { order: 4, title: 'Pack books in our tote bag', description: 'Carefully zip our bag and say thank you to the librarian.', emoji: 'backpack' },
     ],
     thingsICanSay: ['Can I read this book?', 'I need a quiet break.', 'Where is the bathroom?', 'All done.'],
     thingsICanAskFor: ['Can I hold the library card?', 'Can we sit in the cozy reading corner?'],
@@ -65,14 +65,14 @@ const QUICK_STARTER_ADVENTURES = [
   {
     title: 'Trip to the Playground & Park',
     category: 'Recreation',
-    emoji: '🛝',
+    emoji: 'slide',
     summary: 'Playing on the slides and swings, taking turns with friends, and drinking fresh water.',
     steps: [
-      { order: 1, title: 'Walk to the playground', description: 'Look both ways and stay on the path until we reach the park gate.', emoji: '👟' },
-      { order: 2, title: 'Pick our first play area', description: 'Choose whether we want to climb, slide, or swing first.', emoji: '🛝' },
-      { order: 3, title: 'Take turns with friends', description: 'If someone is on the swing, count to 10 or ask: "Can I have a turn next?"', emoji: '🤝' },
-      { order: 4, title: 'Drink water and rest in shade', description: 'Sit on the park bench for a quick sip of cool water.', emoji: '🥤' },
-      { order: 5, title: 'Pack up and say goodbye to park', description: 'Wash our hands or use wipes, then head back home happily.', emoji: '🏡' },
+      { order: 1, title: 'Walk to the playground', description: 'Look both ways and stay on the path until we reach the park gate.', emoji: 'shoes' },
+      { order: 2, title: 'Pick our first play area', description: 'Choose whether we want to climb, slide, or swing first.', emoji: 'slide' },
+      { order: 3, title: 'Take turns with friends', description: 'If someone is on the swing, count to 10 or ask: "Can I have a turn next?"', emoji: 'friends' },
+      { order: 4, title: 'Drink water and rest in shade', description: 'Sit on the park bench for a quick sip of cool water.', emoji: 'drink' },
+      { order: 5, title: 'Pack up and say goodbye to park', description: 'Wash our hands or use wipes, then head back home happily.', emoji: 'home' },
     ],
     thingsICanSay: ['My turn please?', 'Can we play on the swings?', 'I am thirsty.', 'I need to sit down.'],
     thingsICanAskFor: ['Can you push me on the swing?', 'Can I hold my water bottle?'],
@@ -86,14 +86,14 @@ const QUICK_STARTER_ADVENTURES = [
   {
     title: 'Supermarket Grocery Run',
     category: 'Community',
-    emoji: '🛒',
+    emoji: 'cart',
     summary: 'Navigating grocery shopping: getting a cart, finding items, waiting in line, and paying.',
     steps: [
-      { order: 1, title: 'Grab a shopping cart or basket', description: 'Pick a clean cart near the entrance and stay close to our grown-up.', emoji: '🛒' },
-      { order: 2, title: 'Check our grocery list', description: 'Look at the items we need to find today.', emoji: '📋' },
-      { order: 3, title: 'Walk down the aisles', description: 'Look for healthy snacks and help put items into the cart.', emoji: '🍎', sensoryTip: 'Aisles are colorful with many labels and cool refrigerator fans.' },
-      { order: 4, title: 'Wait in checkout line', description: 'Stand calmly while the cashier scans our items.', emoji: '🛋️', sensoryTip: 'Rhythmic beeping sounds at the scanner.' },
-      { order: 5, title: 'Carry a bag home', description: 'Help carry a light grocery bag feeling proud of our teamwork!', emoji: '🏡' },
+      { order: 1, title: 'Grab a shopping cart or basket', description: 'Pick a clean cart near the entrance and stay close to our grown-up.', emoji: 'cart' },
+      { order: 2, title: 'Check our grocery list', description: 'Look at the items we need to find today.', emoji: 'list' },
+      { order: 3, title: 'Walk down the aisles', description: 'Look for healthy snacks and help put items into the cart.', emoji: 'apple', sensoryTip: 'Aisles are colorful with many labels and cool refrigerator fans.' },
+      { order: 4, title: 'Wait in checkout line', description: 'Stand calmly while the cashier scans our items.', emoji: 'couch', sensoryTip: 'Rhythmic beeping sounds at the scanner.' },
+      { order: 5, title: 'Carry a bag home', description: 'Help carry a light grocery bag feeling proud of our teamwork!', emoji: 'home' },
     ],
     thingsICanSay: ['Can I hold the list?', 'Too loud.', 'I need a break.', 'All done.'],
     thingsICanAskFor: ['Can I wear my headphones?', 'Can I help carry the basket?'],
@@ -119,7 +119,7 @@ export const CreateAdventureModal: React.FC<CreateAdventureModalProps> = ({
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('Community');
   const [customCategory, setCustomCategory] = useState('');
-  const [emoji, setEmoji] = useState('🌟');
+  const [emoji, setEmoji] = useState('star');
   const [summary, setSummary] = useState('');
   const [steps, setSteps] = useState<AdventureStep[]>([]);
   const [phrases, setPhrases] = useState<string[]>([]);
@@ -151,14 +151,14 @@ export const CreateAdventureModal: React.FC<CreateAdventureModalProps> = ({
         setCategory('Other');
         setCustomCategory(initialAdventure.category || '');
       }
-      setEmoji(initialAdventure.emoji || '🌟');
+      setEmoji(initialAdventure.emoji || 'star');
       setSummary(initialAdventure.summary || '');
       setSteps(
         initialAdventure.steps && initialAdventure.steps.length > 0
           ? initialAdventure.steps.map((s, idx) => ({ ...s, order: idx + 1 }))
           : [
-              { order: 1, title: 'Get ready & depart', description: 'Pack what we need and head out calmly.', emoji: '🚗' },
-              { order: 2, title: 'Arrive calmly', description: 'Take a deep breath and look around.', emoji: '📍' },
+              { order: 1, title: 'Get ready & depart', description: 'Pack what we need and head out calmly.', emoji: 'car' },
+              { order: 2, title: 'Arrive calmly', description: 'Take a deep breath and look around.', emoji: 'location' },
             ]
       );
       setPhrases([...(initialAdventure.thingsICanSay || [])]);
@@ -174,13 +174,13 @@ export const CreateAdventureModal: React.FC<CreateAdventureModalProps> = ({
       setTitle('');
       setCategory('Community');
       setCustomCategory('');
-      setEmoji('🌟');
+      setEmoji('star');
       setSummary('');
       setSteps([
-        { order: 1, title: 'Get ready & depart', description: 'Pack what we need and head out calmly.', emoji: '🚗' },
-        { order: 2, title: 'Arrive calmly & look around', description: 'Take a deep breath as we get there.', emoji: '📍' },
-        { order: 3, title: 'Follow our steps together', description: 'Take our time and stay with our grown-up.', emoji: '🤝' },
-        { order: 4, title: 'All done and return home', description: 'Celebrate completing our adventure!', emoji: '🏡' },
+        { order: 1, title: 'Get ready & depart', description: 'Pack what we need and head out calmly.', emoji: 'car' },
+        { order: 2, title: 'Arrive calmly & look around', description: 'Take a deep breath as we get there.', emoji: 'location' },
+        { order: 3, title: 'Follow our steps together', description: 'Take our time and stay with our grown-up.', emoji: 'friends' },
+        { order: 4, title: 'All done and return home', description: 'Celebrate completing our adventure!', emoji: 'home' },
       ]);
       setPhrases(['I need a break.', 'Can I help?', 'Too loud.', 'All done.']);
       setRequests(['Can I wear my headphones?', 'Can I hold my fidget toy?']);
@@ -221,7 +221,7 @@ export const CreateAdventureModal: React.FC<CreateAdventureModalProps> = ({
         order: prev.length + 1,
         title: `Step ${prev.length + 1}`,
         description: 'Describe what to do in this step.',
-        emoji: '👣',
+        emoji: 'steps',
       },
     ]);
     playChime('tap');

@@ -38,27 +38,27 @@ const QUICK_STARTER_STORIES = [
   {
     title: 'Taking Turns on the Playground',
     category: 'School & Friends',
-    emoji: '🛝',
+    emoji: 'slide',
     pages: [
       {
         pageNumber: 1,
         text: 'At the playground, there are lots of fun things like swings, slides, and climbing bars.',
-        emoji: '🎠',
+        emoji: 'park',
       },
       {
         pageNumber: 2,
         text: 'Sometimes a friend is already playing on the swing I want. That is okay.',
-        emoji: '🤝',
+        emoji: 'friends',
       },
       {
         pageNumber: 3,
         text: 'I can wait calmly. I can count slowly to 10 or say: "Can I have a turn next please?"',
-        emoji: '⏳',
+        emoji: 'timer',
       },
       {
         pageNumber: 4,
         text: 'When my friend finishes, it will be my turn! Everyone gets a turn to play and smile.',
-        emoji: '⭐',
+        emoji: 'star',
       },
     ],
     keyTakeaways: [
@@ -76,32 +76,32 @@ const QUICK_STARTER_STORIES = [
   {
     title: 'When It Gets Too Loud',
     category: 'Feelings & Calming',
-    emoji: '🎧',
+    emoji: 'headphones',
     pages: [
       {
         pageNumber: 1,
         text: 'Sometimes places can get very loud. There might be sirens, barking dogs, or lots of voices talking at once.',
-        emoji: '📢',
+        emoji: 'sound',
       },
       {
         pageNumber: 2,
         text: 'Loud sounds might hurt my ears or make my body feel tense or worried. That is completely normal.',
-        emoji: '⚡',
+        emoji: 'lightning',
       },
       {
         pageNumber: 3,
         text: 'I can put on my soft noise-cancelling headphones or cover my ears gently with my hands.',
-        emoji: '🎧',
+        emoji: 'headphones',
       },
       {
         pageNumber: 4,
         text: 'I can take three slow bee-breaths: smell the flower in, buzz the bee breath out.',
-        emoji: '🧘',
+        emoji: 'calm',
       },
       {
         pageNumber: 5,
         text: 'I can ask my grown-up: "Can we go to a quieter spot?" I am safe and cared for.',
-        emoji: '❤️',
+        emoji: 'heart',
       },
     ],
     keyTakeaways: [
@@ -119,32 +119,32 @@ const QUICK_STARTER_STORIES = [
   {
     title: 'Trying a New Food',
     category: 'Body & Health',
-    emoji: '🥗',
+    emoji: 'salad',
     pages: [
       {
         pageNumber: 1,
         text: 'Mealtime is a chance to give our body energy. Sometimes there is a food on my plate that looks new.',
-        emoji: '🍽️',
+        emoji: 'plate',
       },
       {
         pageNumber: 2,
         text: 'A new food might look, smell, or feel different. I do not have to eat a big bite right away.',
-        emoji: '👀',
+        emoji: 'eye',
       },
       {
         pageNumber: 3,
         text: 'I can look at it, smell it, or touch it with my fork first. Being curious is brave!',
-        emoji: '🌿',
+        emoji: 'nature',
       },
       {
         pageNumber: 4,
         text: 'If I want, I can take a tiny mouse nibble. If I don\'t like it, I can politely say: "No thank you, maybe later."',
-        emoji: '🐭',
+        emoji: 'mouse',
       },
       {
         pageNumber: 5,
         text: 'I am proud of myself for exploring new things at my own pace!',
-        emoji: '🌟',
+        emoji: 'star',
       },
     ],
     keyTakeaways: [
@@ -172,7 +172,7 @@ export const CreateSocialStoryModal: React.FC<CreateSocialStoryModalProps> = ({
 
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('Feelings & Calming');
-  const [emoji, setEmoji] = useState('📖');
+  const [emoji, setEmoji] = useState('book');
   const [summary, setSummary] = useState('');
   const [pages, setPages] = useState<SocialStoryPage[]>([]);
   const [keyTakeaways, setKeyTakeaways] = useState<string[]>([]);
@@ -193,14 +193,14 @@ export const CreateSocialStoryModal: React.FC<CreateSocialStoryModalProps> = ({
     if (initialStory) {
       setTitle(initialStory.title || '');
       setCategory(initialStory.category || 'Feelings & Calming');
-      setEmoji(initialStory.emoji || '📖');
+      setEmoji(initialStory.emoji || 'book');
       setSummary(initialStory.summary || '');
       setPages(
         initialStory.pages && initialStory.pages.length > 0
           ? initialStory.pages.map((p, idx) => ({ ...p, pageNumber: idx + 1 }))
           : [
-              { pageNumber: 1, text: 'First page of my story.', emoji: '📖' },
-              { pageNumber: 2, text: 'Second page of my story.', emoji: '🌟' },
+              { pageNumber: 1, text: 'First page of my story.', emoji: 'book' },
+              { pageNumber: 2, text: 'Second page of my story.', emoji: 'star' },
             ]
       );
       setKeyTakeaways([...(initialStory.keyTakeaways || [])]);
@@ -208,23 +208,23 @@ export const CreateSocialStoryModal: React.FC<CreateSocialStoryModalProps> = ({
     } else {
       setTitle('');
       setCategory('Changes & Flexibility');
-      setEmoji('📖');
+      setEmoji('book');
       setSummary('');
       setPages([
         {
           pageNumber: 1,
           text: 'Sometimes we have a plan, and everything feels comfortable and familiar.',
-          emoji: '📅',
+          emoji: 'calendar',
         },
         {
           pageNumber: 2,
           text: 'When something unexpected happens, I can take three calm, slow breaths.',
-          emoji: '🧘',
+          emoji: 'calm',
         },
         {
           pageNumber: 3,
           text: 'I can ask my grown-up for help: "What is our new plan?" Together, we are safe.',
-          emoji: '🤝',
+          emoji: 'friends',
         },
       ]);
       setKeyTakeaways([
@@ -261,7 +261,7 @@ export const CreateSocialStoryModal: React.FC<CreateSocialStoryModalProps> = ({
       {
         pageNumber: prev.length + 1,
         text: '',
-        emoji: '⭐',
+        emoji: 'star',
       },
     ]);
     playChime('tap');
@@ -652,7 +652,7 @@ export const CreateSocialStoryModal: React.FC<CreateSocialStoryModalProps> = ({
                       key={idx}
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl ${activeTheme?.palette?.badgeBg || 'bg-amber-50'} border ${activeTheme?.palette?.primaryBorder || 'border-amber-200'} ${activeTheme?.palette?.textAccent || 'text-amber-950'} font-bold text-xs`}
                     >
-                      <span>✓ {takeaway}</span>
+                      <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-emerald-600 inline" /><span>{takeaway}</span></span>
                       <button
                         type="button"
                         onClick={() => handleRemoveTakeaway(idx)}

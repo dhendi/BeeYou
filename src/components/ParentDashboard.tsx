@@ -816,7 +816,7 @@ export const ParentDashboard: React.FC = () => {
 
               <div className="flex items-center gap-2 w-full md:w-auto flex-wrap shrink-0">
                 {getQuickRepliesForAlert(activeAlerts[0], t).slice(0, 2).map((reply) => {
-                  const cleanLabel = reply.label.replace(/^[🚗❤️💖⏳🌟🎉👏👍 ]+/, '');
+                  const cleanLabel = reply.label.replace(/^[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\s]+/u, '');
                   return (
                     <button
                       key={reply.id}

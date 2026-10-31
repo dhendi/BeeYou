@@ -23,7 +23,8 @@ import {
   Zap,
   Battery,
   AlertCircle,
-  PenLine
+  PenLine,
+  Headphones
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
@@ -104,45 +105,45 @@ export const MoodJournalModal: React.FC = () => {
   }
 
   const moodOptions: MoodOption[] = [
-    { id: 'peaceful', label: 'Peaceful', emoji: '😌', category: 'positive', bg: 'bg-emerald-50 border-emerald-200', text: 'text-emerald-800' },
-    { id: 'content', label: 'Content', emoji: '😊', category: 'positive', bg: 'bg-teal-50 border-teal-200', text: 'text-teal-800' },
-    { id: 'anxious', label: 'Anxious', emoji: '😟', category: 'heavy', bg: 'bg-rose-50 border-rose-200', text: 'text-rose-800' },
-    { id: 'overwhelmed', label: 'Overwhelmed', emoji: '🌊', category: 'heavy', bg: 'bg-violet-50 border-violet-200', text: 'text-violet-800' },
-    { id: 'exhausted', label: 'Burnt Out', emoji: '🔋', category: 'heavy', bg: 'bg-slate-100 border-slate-300', text: 'text-slate-700' },
-    { id: 'sad', label: 'Sad', emoji: '🌧️', category: 'heavy', bg: 'bg-blue-50 border-blue-200', text: 'text-blue-800' },
-    { id: 'frustrated', label: 'Frustrated', emoji: '😤', category: 'heavy', bg: 'bg-rose-50 border-rose-200', text: 'text-rose-800' },
-    { id: 'other', label: 'Other', emoji: '💭', category: 'reflective', bg: 'bg-purple-50 border-purple-200', text: 'text-purple-800' },
+    { id: 'peaceful', label: 'Peaceful', emoji: 'peaceful', category: 'positive', bg: 'bg-emerald-50 border-emerald-200', text: 'text-emerald-800' },
+    { id: 'content', label: 'Content', emoji: 'happy', category: 'positive', bg: 'bg-teal-50 border-teal-200', text: 'text-teal-800' },
+    { id: 'anxious', label: 'Anxious', emoji: 'anxious', category: 'heavy', bg: 'bg-rose-50 border-rose-200', text: 'text-rose-800' },
+    { id: 'overwhelmed', label: 'Overwhelmed', emoji: 'overwhelmed', category: 'heavy', bg: 'bg-violet-50 border-violet-200', text: 'text-violet-800' },
+    { id: 'exhausted', label: 'Burnt Out', emoji: 'tired', category: 'heavy', bg: 'bg-slate-100 border-slate-300', text: 'text-slate-700' },
+    { id: 'sad', label: 'Sad', emoji: 'sad', category: 'heavy', bg: 'bg-blue-50 border-blue-200', text: 'text-blue-800' },
+    { id: 'frustrated', label: 'Frustrated', emoji: 'frustrated', category: 'heavy', bg: 'bg-rose-50 border-rose-200', text: 'text-rose-800' },
+    { id: 'other', label: 'Other', emoji: 'message', category: 'reflective', bg: 'bg-purple-50 border-purple-200', text: 'text-purple-800' },
   ];
 
   const triggerOptions: { id: MoodTriggerCategory; label: string; emoji: string }[] = [
-    { id: 'sensory_overload', label: 'Sensory Overload', emoji: '🤯' },
-    { id: 'bright_lights', label: 'Bright Lights', emoji: '💡' },
-    { id: 'loud_noise', label: 'Loud Noises', emoji: '🔊' },
-    { id: 'social_masking', label: 'Social Masking Fatigue', emoji: '🎭' },
-    { id: 'social_battery_empty', label: 'Social Battery Drained', emoji: '🪫' },
-    { id: 'conflict', label: 'Conflict / Misunderstanding', emoji: '⚡' },
-    { id: 'school_work_stress', label: 'School / Work Demands', emoji: '💼' },
-    { id: 'routine_change', label: 'Unexpected Plan Change', emoji: '🔄' },
-    { id: 'lack_of_sleep', label: 'Poor Sleep / Insomnia', emoji: '🥱' },
-    { id: 'hormonal_cycle', label: 'Hormonal / Cycle Shift', emoji: '🌸' },
-    { id: 'executive_dysfunction', label: 'Task Paralysis / Brain Fog', emoji: '🌀' },
-    { id: 'physical_pain', label: 'Physical Discomfort / Pain', emoji: '🩹' },
-    { id: 'hunger_dehydration', label: 'Hunger / Low Hydration', emoji: '💧' },
+    { id: 'sensory_overload', label: 'Sensory Overload', emoji: 'brain' },
+    { id: 'bright_lights', label: 'Bright Lights', emoji: 'light' },
+    { id: 'loud_noise', label: 'Loud Noises', emoji: 'volume' },
+    { id: 'social_masking', label: 'Social Masking Fatigue', emoji: 'mask' },
+    { id: 'social_battery_empty', label: 'Social Battery Drained', emoji: 'battery' },
+    { id: 'conflict', label: 'Conflict / Misunderstanding', emoji: 'lightning' },
+    { id: 'school_work_stress', label: 'School / Work Demands', emoji: 'briefcase' },
+    { id: 'routine_change', label: 'Unexpected Plan Change', emoji: 'refresh' },
+    { id: 'lack_of_sleep', label: 'Poor Sleep / Insomnia', emoji: 'sleep' },
+    { id: 'hormonal_cycle', label: 'Hormonal / Cycle Shift', emoji: 'cycle' },
+    { id: 'executive_dysfunction', label: 'Task Paralysis / Brain Fog', emoji: 'fog' },
+    { id: 'physical_pain', label: 'Physical Discomfort / Pain', emoji: 'bandaid' },
+    { id: 'hunger_dehydration', label: 'Hunger / Low Hydration', emoji: 'water' },
   ];
 
   const copingOptions: { id: CopingStrategyUsed; label: string; emoji: string }[] = [
-    { id: 'quiet_sensory_break', label: 'Quiet Sensory Break', emoji: '🛋️' },
-    { id: 'noise_cancelling_headphones', label: 'Noise-Cancelling Headphones', emoji: '🎧' },
-    { id: 'deep_breathing', label: 'Deep Breathing / Pacer', emoji: '🫁' },
-    { id: 'stimming_fidgeting', label: 'Stimming & Fidgeting', emoji: '🌀' },
-    { id: 'weighted_blanket', label: 'Weighted Blanket / Pressure', emoji: '🦕' },
-    { id: 'journaling', label: 'Writing & Journaling', emoji: '✍️' },
-    { id: 'listening_to_music', label: 'Comfort Music / Lofi', emoji: '🎵' },
-    { id: 'walk_in_nature', label: 'Walk / Fresh Air', emoji: '🌲' },
-    { id: 'talking_to_someone', label: 'Vent to Safe Person', emoji: '💬' },
-    { id: 'gaming_special_interest', label: 'Special Interest / Hobby', emoji: '🎮' },
-    { id: 'nap_rest', label: 'Rest / Power Nap', emoji: '💤' },
-    { id: 'hydration_snack', label: 'Water & Comfort Snack', emoji: '🍎' },
+    { id: 'quiet_sensory_break', label: 'Quiet Sensory Break', emoji: 'couch' },
+    { id: 'noise_cancelling_headphones', label: 'Noise-Cancelling Headphones', emoji: 'headphones' },
+    { id: 'deep_breathing', label: 'Deep Breathing / Pacer', emoji: 'lungs' },
+    { id: 'stimming_fidgeting', label: 'Stimming & Fidgeting', emoji: 'spin' },
+    { id: 'weighted_blanket', label: 'Weighted Blanket / Pressure', emoji: 'dino' },
+    { id: 'journaling', label: 'Writing & Journaling', emoji: 'pen' },
+    { id: 'listening_to_music', label: 'Comfort Music / Lofi', emoji: 'music' },
+    { id: 'walk_in_nature', label: 'Walk / Fresh Air', emoji: 'tree' },
+    { id: 'talking_to_someone', label: 'Vent to Safe Person', emoji: 'message' },
+    { id: 'gaming_special_interest', label: 'Special Interest / Hobby', emoji: 'game' },
+    { id: 'nap_rest', label: 'Rest / Power Nap', emoji: 'sleep' },
+    { id: 'hydration_snack', label: 'Water & Comfort Snack', emoji: 'apple' },
   ];
 
   const toggleTrigger = (trig: MoodTriggerCategory) => {
@@ -357,7 +358,7 @@ export const MoodJournalModal: React.FC = () => {
                     {(isTurtleTheme || isDinoTheme || isFrogTheme) && MOOD_TO_EMOTION_MAP[selectedMood] ? (
                       <ThemedEmotionFace emotionId={MOOD_TO_EMOTION_MAP[selectedMood] as any} theme={activeTheme} className="w-5 h-5 inline-block" />
                     ) : (
-                      <RoutineStickerIcon emoji={moodOptions.find((m) => m.id === selectedMood)?.emoji || '💭'} className="w-4 h-4 object-contain inline-block" />
+                      <RoutineStickerIcon emoji={moodOptions.find((m) => m.id === selectedMood)?.emoji || 'message'} className="w-4 h-4 object-contain inline-block" />
                     )}
                   </span>
                 </div>
@@ -484,7 +485,7 @@ export const MoodJournalModal: React.FC = () => {
                   <div className="flex items-center justify-between text-xs mb-1">
                     <span className="font-bold text-slate-700">Internal Energy</span>
                     <span className="font-black text-amber-700">
-                      {['Drained 🔋', 'Low 🪫', 'Steady ⚡', 'High 🚀', 'Overcharged 💥'][energyLevel - 1]}
+                      {['Drained', 'Low', 'Steady', 'High', 'Overcharged'][energyLevel - 1]}
                     </span>
                   </div>
                   <input
@@ -706,7 +707,7 @@ export const MoodJournalModal: React.FC = () => {
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3">
                           <div className="w-12 h-12 p-1.5 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0">
-                            <RoutineStickerIcon emoji={moodObj?.emoji || '💭'} className="w-8 h-8 object-contain" />
+                            <RoutineStickerIcon emoji={moodObj?.emoji || 'message'} className="w-8 h-8 object-contain" />
                           </div>
                           <div>
                             <div className="flex items-center gap-2">
@@ -779,7 +780,7 @@ export const MoodJournalModal: React.FC = () => {
                               key={t}
                               className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-rose-50 text-rose-800 border border-rose-200 inline-flex items-center gap-1"
                             >
-                              <RoutineStickerIcon emoji={trigObj?.emoji || '⚡'} className="w-3 h-3 object-contain inline-block" />
+                              <RoutineStickerIcon emoji={trigObj?.emoji || 'lightning'} className="w-3 h-3 object-contain inline-block" />
                               {trigObj?.label || t}
                             </span>
                           );
@@ -792,7 +793,7 @@ export const MoodJournalModal: React.FC = () => {
                               key={c}
                               className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 inline-flex items-center gap-1"
                             >
-                              <RoutineStickerIcon emoji={copObj?.emoji || '🌿'} className="w-3 h-3 object-contain inline-block" />
+                              <RoutineStickerIcon emoji={copObj?.emoji || 'plant'} className="w-3 h-3 object-contain inline-block" />
                               {copObj?.label || c}
                             </span>
                           );
@@ -850,8 +851,9 @@ export const MoodJournalModal: React.FC = () => {
                 </div>
                 <div className="p-3.5 rounded-2xl bg-white border border-slate-200 text-center">
                   <span className="text-xs text-slate-500 font-bold block">Top Restorer</span>
-                  <span className="text-xs font-black text-teal-800 mt-1 block truncate">
-                    🎧 Headphones
+                  <span className="text-xs font-black text-teal-800 mt-1 flex items-center justify-center gap-1.5 truncate">
+                    <Headphones className="w-3.5 h-3.5" />
+                    <span>Headphones</span>
                   </span>
                 </div>
               </div>

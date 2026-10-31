@@ -1996,7 +1996,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                           <span className="font-black text-xs sm:text-sm text-[#2D241E] truncate max-w-[120px] sm:max-w-[160px]">
                             {item.word}
                           </span>
-                          <span className="text-[10px] text-stone-400 font-bold">➔</span>
+                          <span className="text-[10px] text-stone-400 font-bold">→</span>
                           <span className="font-semibold text-xs text-[#5B8E7D] bg-[#EBF3F0] px-2 py-0.5 rounded-lg font-mono truncate max-w-[140px] sm:max-w-[200px]">
                             "{item.phoneticReplacement}"
                           </span>

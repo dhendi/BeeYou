@@ -406,7 +406,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       return {
         id: profileId,
         name: profileSettings.childProfile.name || targetProf?.name || 'Child',
-        avatarEmoji: targetProf?.avatarEmoji || '🐝',
+        avatarEmoji: targetProf?.avatarEmoji || 'bee',
         updatedAt: new Date().toISOString(),
         childProfile: profileSettings.childProfile,
         settings: profileSettings.settings,
@@ -554,7 +554,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       // 2. Find target profile entry
       const target = profileSettings.savedProfiles.find((p) => p.id === profileId);
       const targetName = target?.name || 'Child';
-      const targetEmoji = target?.avatarEmoji || '🐝';
+      const targetEmoji = target?.avatarEmoji || 'bee';
 
       // 3. Load or create target snapshot
       let targetSnap = getProfileSnapshot(profileId);
@@ -613,7 +613,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
   );
 
   const handleAddChildProfile = useCallback(
-    (name: string, avatarEmoji = '🐝'): boolean => {
+    (name: string, avatarEmoji = 'bee'): boolean => {
       const cleanName = name.trim() || `Profile ${profileSettings.savedProfiles.length + 1}`;
       if (!subscriptionState.isPremium && profileSettings.savedProfiles.length >= 1) {
         subscriptionState.triggerUpgrade(

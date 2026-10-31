@@ -699,7 +699,7 @@ export const SensoryNoiseMeterModal: React.FC = () => {
                       : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'
                   }`}
                 >
-                  🌿 {t('Library (38 dB)')}
+                  {t('Library (38 dB)')}
                 </button>
                 <button
                   type="button"
@@ -710,7 +710,7 @@ export const SensoryNoiseMeterModal: React.FC = () => {
                       : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'
                   }`}
                 >
-                  💬 {t('Class (62 dB)')}
+                  {t('Class (62 dB)')}
                 </button>
                 <button
                   type="button"
@@ -721,7 +721,7 @@ export const SensoryNoiseMeterModal: React.FC = () => {
                       : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'
                   }`}
                 >
-                  ⚠️ {t('Cafeteria (76 dB)')}
+                  {t('Cafeteria (76 dB)')}
                 </button>
                 <button
                   type="button"
@@ -732,7 +732,7 @@ export const SensoryNoiseMeterModal: React.FC = () => {
                       : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'
                   }`}
                 >
-                  🚨 {t('Siren (88 dB)')}
+                  {t('Siren (88 dB)')}
                 </button>
               </div>
             </div>

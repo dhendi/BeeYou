@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Mic, Square, Play, Pause, RotateCcw, Trash2, X, Check, AlertCircle, Volume2 } from 'lucide-react';
+import { RoutineStickerIcon } from '../icons/JournalStickers';
 import { t } from '../../services/translator';
 import { playChime, playAudioUrl } from '../../utils/audio';
 
@@ -407,8 +408,8 @@ export const AACQuickRecordModal: React.FC<AACQuickRecordModalProps> = ({
           {/* Tile Preview Badge */}
           <div className="p-3.5 bg-amber-50/80 rounded-2xl border-2 border-amber-200/80 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-white shadow-xs border border-amber-300 flex items-center justify-center text-2xl">
-                {tileEmoji || '💬'}
+              <div className="w-12 h-12 rounded-2xl bg-white shadow-xs border border-amber-300 flex items-center justify-center p-1.5">
+                <RoutineStickerIcon emoji={tileEmoji || 'message'} className="w-8 h-8 object-contain" />
               </div>
               <div>
                 <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 bg-amber-200 px-2 py-0.5 rounded-full">

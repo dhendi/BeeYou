@@ -194,18 +194,18 @@ export interface PopularMascot {
 }
 
 const POPULAR_MASCOTS: PopularMascot[] = [
-  { emoji: '🐝', name: 'Busy Bee', sound: 'classic', icon: '/assets/stickers/bee_mascot.webp' },
-  { emoji: '🐢', name: 'Wise Turtle', sound: 'turtle', icon: '/assets/stickers/turtle_mascot.webp' },
-  { emoji: '🦖', name: 'T-Rex', sound: 'dino', icon: '/assets/stickers/dino_rex.webp' },
-  { emoji: '🐸', name: 'Tree Frog', sound: 'frog', icon: '/assets/stickers/frog_mascot.webp' },
-  { emoji: '🚂', name: 'Steam Train', sound: 'train', icon: '/assets/stickers/train_mascot.webp' },
-  { emoji: '🚀', name: 'Cosmic Astro', sound: 'space', icon: '/assets/stickers/space_mascot.webp' },
-  { emoji: '🐬', name: 'Splash Dolphin', sound: 'classic', icon: '/assets/stickers/ocean_mascot.webp' },
-  { emoji: '🦄', name: 'Stardust Unicorn', sound: 'magic', icon: '/assets/stickers/fairytale_mascot.webp' },
-  { emoji: '🏎️', name: 'Turbo Racer', sound: 'train', icon: '/assets/stickers/racing_mascot.webp' },
-  { emoji: '🐶', name: 'Station Pup', sound: 'classic', icon: '/assets/stickers/train_station_dog.webp' },
-  { emoji: '🦁', name: 'Brave Lion', sound: 'classic', icon: '/assets/stickers/open_mouth_lion.webp' },
-  { emoji: '🧸', name: 'Cozy Teddy', sound: 'classic', icon: '/assets/stickers/teddy_bear.webp' },
+  { emoji: 'bee', name: 'Busy Bee', sound: 'classic', icon: '/assets/stickers/bee_mascot.webp' },
+  { emoji: 'turtle', name: 'Wise Turtle', sound: 'turtle', icon: '/assets/stickers/turtle_mascot.webp' },
+  { emoji: 'dino', name: 'T-Rex', sound: 'dino', icon: '/assets/stickers/dino_rex.webp' },
+  { emoji: 'frog', name: 'Tree Frog', sound: 'frog', icon: '/assets/stickers/frog_mascot.webp' },
+  { emoji: 'train', name: 'Steam Train', sound: 'train', icon: '/assets/stickers/train_mascot.webp' },
+  { emoji: 'space', name: 'Cosmic Astro', sound: 'space', icon: '/assets/stickers/space_mascot.webp' },
+  { emoji: 'ocean', name: 'Splash Dolphin', sound: 'classic', icon: '/assets/stickers/ocean_mascot.webp' },
+  { emoji: 'fairy', name: 'Stardust Unicorn', sound: 'magic', icon: '/assets/stickers/fairytale_mascot.webp' },
+  { emoji: 'racing', name: 'Turbo Racer', sound: 'train', icon: '/assets/stickers/racing_mascot.webp' },
+  { emoji: 'dog', name: 'Station Pup', sound: 'classic', icon: '/assets/stickers/train_station_dog.webp' },
+  { emoji: 'lion', name: 'Brave Lion', sound: 'classic', icon: '/assets/stickers/open_mouth_lion.webp' },
+  { emoji: 'bear', name: 'Cozy Teddy', sound: 'classic', icon: '/assets/stickers/teddy_bear.webp' },
 ];
 
 export interface WallpaperPatternOption {
@@ -285,7 +285,7 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
 
   // --- STUDIO & EDITOR FORM STATE ---
   const [themeName, setThemeName] = useState('My Custom Theme');
-  const [mascotEmoji, setMascotEmoji] = useState('🐝');
+  const [mascotEmoji, setMascotEmoji] = useState('bee');
   const [mascotName, setMascotName] = useState('Bee');
   const [mascotIcon, setMascotIcon] = useState('/assets/stickers/bee_mascot.webp');
   const [greetingMessage, setGreetingMessage] = useState('Welcome back! Let us explore together!');
@@ -320,7 +320,7 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
     mascotEmoji: mascotEmoji,
     mascotIcon: mascotIcon || undefined,
     greetingMessage: greetingMessage.trim() || `Welcome to ${themeName}!`,
-    description: themeDescription.trim() || `Custom theme styled with ${mascotEmoji}.`,
+    description: themeDescription.trim() || `Custom theme styled with ${mascotName || 'theme'}.`,
     costStars: 0,
     isUnlocked: true,
     palette: {
@@ -358,7 +358,7 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
 
     setTargetEditingThemeId(target.id);
     setThemeName(target.name);
-    setMascotEmoji(target.mascotEmoji || target.emoji || '🐝');
+    setMascotEmoji(target.mascotEmoji || target.emoji || 'bee');
     setMascotName(target.mascotName || 'Buddy');
     setMascotIcon(getThemeIcon(target) || target.icon || target.mascotIcon || '');
     setGreetingMessage(target.greetingMessage || 'Welcome back!');
@@ -396,7 +396,7 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
     setTargetEditingThemeId(null);
     setContextEditingThemeId(null);
     setThemeName('My Custom Theme');
-    setMascotEmoji('🐝');
+    setMascotEmoji('bee');
     setMascotName('Bee');
     setMascotIcon('/assets/stickers/bee_mascot.webp');
     setGreetingMessage('Welcome back! Let us explore together!');
@@ -497,7 +497,7 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
         mascotEmoji: mascotEmoji,
         mascotIcon: mascotIcon || undefined,
         greetingMessage: greetingMessage.trim() || `Welcome to ${themeName}!`,
-        description: themeDescription.trim() || `Theme styled with ${mascotEmoji} and warmth.`,
+        description: themeDescription.trim() || `Theme styled with ${mascotName || 'theme'} and warmth.`,
         palette: effectivePalette,
         wallpaperPattern: customWallpaperUrl ? 'custom' : selectedWallpaper,
         aacStyling: {
@@ -523,7 +523,7 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
         mascotEmoji: mascotEmoji,
         mascotIcon: mascotIcon || undefined,
         greetingMessage: greetingMessage.trim() || `Welcome to ${themeName}!`,
-        description: themeDescription.trim() || `Custom theme styled with ${mascotEmoji}.`,
+        description: themeDescription.trim() || `Custom theme styled with ${mascotName || 'theme'}.`,
         costStars: 0,
         palette: effectivePalette,
         wallpaperPattern: customWallpaperUrl ? 'custom' : selectedWallpaper,

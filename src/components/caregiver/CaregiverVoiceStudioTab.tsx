@@ -24,6 +24,7 @@ import { useApp } from '../../context/AppContext';
 import { AACItem, Routine, VisualScheduleStep } from '../../types';
 import { AACWordEditorModal } from '../AACWordEditorModal';
 import { AACQuickRecordModal } from '../aac/AACQuickRecordModal';
+import { RoutineStickerIcon } from '../icons/JournalStickers';
 // Clean minimalist accessible voice studio without redundant decorative icons
 import { playChime, playAudioUrl, prewarmCoreAudioVocabulary, stopSpeaking } from '../../utils/audio';
 import { isVoicePackLoaded } from '../../services/aacPreloadService';
@@ -48,31 +49,31 @@ interface ClinicalPrompt {
 
 const CLINICAL_PROMPTS: ClinicalPrompt[] = [
   // Sensory & Regulation
-  { id: 'cp-break', phrase: 'I need a break', emoji: '🛑', category: 'sensory', categoryLabel: 'Sensory Safety', clinicalNote: 'De-escalation trigger before sensory overload' },
-  { id: 'cp-loud', phrase: 'Too loud', emoji: '🎧', category: 'sensory', categoryLabel: 'Sensory Safety', clinicalNote: 'Auditory overstimulation signal' },
-  { id: 'cp-breath', phrase: 'Take a deep breath', emoji: '🫁', category: 'sensory', categoryLabel: 'Sensory Safety', clinicalNote: 'Co-regulation breathing prompt with caregiver' },
-  { id: 'cp-hug', phrase: 'Need a hug', emoji: '🤗', category: 'sensory', categoryLabel: 'Sensory Safety', clinicalNote: 'Proprioceptive deep pressure comfort' },
-  { id: 'cp-space', phrase: 'Quiet retreat space', emoji: '⛺', category: 'sensory', categoryLabel: 'Sensory Safety', clinicalNote: 'Safe retreat pod navigation' },
+  { id: 'cp-break', phrase: 'I need a break', emoji: 'stop', category: 'sensory', categoryLabel: 'Sensory Safety', clinicalNote: 'De-escalation trigger before sensory overload' },
+  { id: 'cp-loud', phrase: 'Too loud', emoji: 'headphones', category: 'sensory', categoryLabel: 'Sensory Safety', clinicalNote: 'Auditory overstimulation signal' },
+  { id: 'cp-breath', phrase: 'Take a deep breath', emoji: 'lungs', category: 'sensory', categoryLabel: 'Sensory Safety', clinicalNote: 'Co-regulation breathing prompt with caregiver' },
+  { id: 'cp-hug', phrase: 'Need a hug', emoji: 'hug', category: 'sensory', categoryLabel: 'Sensory Safety', clinicalNote: 'Proprioceptive deep pressure comfort' },
+  { id: 'cp-space', phrase: 'Quiet retreat space', emoji: 'tent', category: 'sensory', categoryLabel: 'Sensory Safety', clinicalNote: 'Safe retreat pod navigation' },
   
   // Core Wants & Needs
-  { id: 'cp-help', phrase: 'Help please', emoji: '🙋', category: 'needs', categoryLabel: 'Wants & Needs', clinicalNote: 'Primary functional communicative autonomy goal' },
-  { id: 'cp-water', phrase: 'I want water', emoji: '💧', category: 'needs', categoryLabel: 'Wants & Needs', clinicalNote: 'Essential hydration & bodily need' },
-  { id: 'cp-snack', phrase: 'Snack please', emoji: '🍎', category: 'needs', categoryLabel: 'Wants & Needs', clinicalNote: 'Hunger regulation & oral sensory' },
-  { id: 'cp-potty', phrase: 'Bathroom / Potty', emoji: '🚽', category: 'needs', categoryLabel: 'Wants & Needs', clinicalNote: 'Interoception & hygiene independence' },
-  { id: 'cp-alldone', phrase: 'All done', emoji: '✅', category: 'needs', categoryLabel: 'Wants & Needs', clinicalNote: 'Boundary setting & transition closure' },
-  { id: 'cp-more', phrase: 'More please', emoji: '➕', category: 'needs', categoryLabel: 'Wants & Needs', clinicalNote: 'High-frequency core vocabulary word' },
+  { id: 'cp-help', phrase: 'Help please', emoji: 'help', category: 'needs', categoryLabel: 'Wants & Needs', clinicalNote: 'Primary functional communicative autonomy goal' },
+  { id: 'cp-water', phrase: 'I want water', emoji: 'water', category: 'needs', categoryLabel: 'Wants & Needs', clinicalNote: 'Essential hydration & bodily need' },
+  { id: 'cp-snack', phrase: 'Snack please', emoji: 'apple', category: 'needs', categoryLabel: 'Wants & Needs', clinicalNote: 'Hunger regulation & oral sensory' },
+  { id: 'cp-potty', phrase: 'Bathroom / Potty', emoji: 'toilet', category: 'needs', categoryLabel: 'Wants & Needs', clinicalNote: 'Interoception & hygiene independence' },
+  { id: 'cp-alldone', phrase: 'All done', emoji: 'check', category: 'needs', categoryLabel: 'Wants & Needs', clinicalNote: 'Boundary setting & transition closure' },
+  { id: 'cp-more', phrase: 'More please', emoji: 'plus', category: 'needs', categoryLabel: 'Wants & Needs', clinicalNote: 'High-frequency core vocabulary word' },
 
   // Daily Routine Transitions
-  { id: 'cp-morning', phrase: 'Good morning!', emoji: '☀️', category: 'routines', categoryLabel: 'Daily Routines', clinicalNote: 'Warm morning orientation prompt' },
-  { id: 'cp-teeth', phrase: 'Time to brush teeth', emoji: '🪥', category: 'routines', categoryLabel: 'Daily Routines', clinicalNote: 'Oral motor hygiene transition' },
-  { id: 'cp-shoes', phrase: 'Put shoes on', emoji: '👟', category: 'routines', categoryLabel: 'Daily Routines', clinicalNote: 'Community outing transition' },
-  { id: 'cp-backpack', phrase: 'Backpack ready', emoji: '🎒', category: 'routines', categoryLabel: 'Daily Routines', clinicalNote: 'School preparation independence' },
-  { id: 'cp-bedtime', phrase: 'Time for bed, sweet dreams', emoji: '🌙', category: 'routines', categoryLabel: 'Daily Routines', clinicalNote: 'Calming bedtime wind-down' },
+  { id: 'cp-morning', phrase: 'Good morning!', emoji: 'sun', category: 'routines', categoryLabel: 'Daily Routines', clinicalNote: 'Warm morning orientation prompt' },
+  { id: 'cp-teeth', phrase: 'Time to brush teeth', emoji: 'tooth', category: 'routines', categoryLabel: 'Daily Routines', clinicalNote: 'Oral motor hygiene transition' },
+  { id: 'cp-shoes', phrase: 'Put shoes on', emoji: 'shoes', category: 'routines', categoryLabel: 'Daily Routines', clinicalNote: 'Community outing transition' },
+  { id: 'cp-backpack', phrase: 'Backpack ready', emoji: 'backpack', category: 'routines', categoryLabel: 'Daily Routines', clinicalNote: 'School preparation independence' },
+  { id: 'cp-bedtime', phrase: 'Time for bed, sweet dreams', emoji: 'moon', category: 'routines', categoryLabel: 'Daily Routines', clinicalNote: 'Calming bedtime wind-down' },
 
   // Affirmations & Co-Regulation
-  { id: 'cp-proud', phrase: "I'm so proud of you!", emoji: '🌟', category: 'affirmations', categoryLabel: 'Affirmation', clinicalNote: 'Positive neuro-affirming reinforcement' },
-  { id: 'cp-safe', phrase: 'You are safe, take your time', emoji: '💚', category: 'affirmations', categoryLabel: 'Affirmation', clinicalNote: 'Grounding reassurance in high anxiety' },
-  { id: 'cp-great', phrase: 'You did it! High five!', emoji: '🙌', category: 'affirmations', categoryLabel: 'Affirmation', clinicalNote: 'Celebration of effort and autonomy' },
+  { id: 'cp-proud', phrase: "I'm so proud of you!", emoji: 'star', category: 'affirmations', categoryLabel: 'Affirmation', clinicalNote: 'Positive neuro-affirming reinforcement' },
+  { id: 'cp-safe', phrase: 'You are safe, take your time', emoji: 'heart', category: 'affirmations', categoryLabel: 'Affirmation', clinicalNote: 'Grounding reassurance in high anxiety' },
+  { id: 'cp-great', phrase: 'You did it! High five!', emoji: 'celebrate', category: 'affirmations', categoryLabel: 'Affirmation', clinicalNote: 'Celebration of effort and autonomy' },
 ];
 
 export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = ({
@@ -763,15 +764,15 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
                       >
                         <div className="min-w-0">
                           <div className="text-[10px] font-black uppercase tracking-wider text-purple-700 flex items-center gap-1 truncate">
-                            <span>{item.routineEmoji}</span>
+                            <RoutineStickerIcon emoji={item.routineEmoji} className="w-3.5 h-3.5 object-contain shrink-0" />
                             <span className="truncate">{item.routineTitle}</span>
                           </div>
                           <div className="font-black text-xs text-slate-900 flex items-center gap-1 mt-0.5 truncate">
-                            <span>{item.stepEmoji}</span>
+                            <RoutineStickerIcon emoji={item.stepEmoji} className="w-3.5 h-3.5 object-contain shrink-0" />
                             <span className="truncate">{item.stepTitle}</span>
                           </div>
                           <div className="text-[10px] font-bold text-slate-500 mt-0.5 truncate">
-                            🎙️ {item.audioRecordedBy || t('Caregiver')}
+                            <span className="inline-flex items-center gap-1"><Mic className="w-3 h-3 text-purple-600 inline" /> {item.audioRecordedBy || t('Caregiver')}</span>
                           </div>
                         </div>
 
@@ -876,11 +877,11 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
                         >
                           <div className="min-w-0">
                             <div className="font-black text-xs text-slate-900 flex items-center gap-1.5 truncate">
-                              <span>{tile.emoji || '💬'}</span>
+                              <RoutineStickerIcon emoji={tile.emoji || 'message'} className="w-4 h-4 object-contain shrink-0" />
                               <span className="truncate">{tile.label}</span>
                             </div>
                             <div className="text-[10px] font-bold text-purple-700 mt-0.5 truncate">
-                              🎙️ {tile.audioRecordedBy || t('Caregiver')}
+                              <span className="inline-flex items-center gap-1"><Mic className="w-3 h-3 text-purple-600 inline" /> {tile.audioRecordedBy || t('Caregiver')}</span>
                             </div>
                           </div>
 

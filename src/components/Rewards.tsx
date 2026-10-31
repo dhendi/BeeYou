@@ -16,7 +16,11 @@ import {
   Award, 
   Layers, 
   ArrowRight,
-  BookOpen
+  BookOpen,
+  Gift,
+  Palette,
+  Shield,
+  Utensils
 } from 'lucide-react';
 import { StickerScrapbookView } from './StickerScrapbookView';
 import { playChime, speakText } from '../utils/audio';
@@ -402,7 +406,7 @@ export const Rewards: React.FC = () => {
                   </p>
                   {selectedBadge.unlockedStickerId && (
                     <span className="text-[11px] font-bold text-indigo-700 block mt-1">
-                      🎁 Rewards: Unlocks matching sticker in your Profile Flair!
+                      <span className="inline-flex items-center gap-1"><Gift className="w-3.5 h-3.5 text-indigo-600" /> Rewards: Unlocks matching sticker in your Profile Flair!</span>
                     </span>
                   )}
                 </div>
@@ -441,7 +445,7 @@ export const Rewards: React.FC = () => {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <span>🎨 Interactive Scrapbook Studio</span>
+              <Palette className="w-4 h-4 text-indigo-600" /><span>Interactive Scrapbook Studio</span>
             </button>
             <button
               type="button"
@@ -455,7 +459,7 @@ export const Rewards: React.FC = () => {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <span>🗂️ Sticker Collection Catalog</span>
+              <Layers className="w-4 h-4 text-indigo-600" /><span>Sticker Collection Catalog</span>
             </button>
           </div>
 
@@ -467,8 +471,8 @@ export const Rewards: React.FC = () => {
           <div className="bg-gradient-to-br from-indigo-50/70 via-sky-50/50 to-purple-50/70 border-3 border-indigo-200 rounded-3xl p-4 sm:p-6 shadow-xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-indigo-100 pb-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-xl shadow-xs">
-                  📖
+                <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+                  <BookOpen className="w-5 h-5 text-white" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
@@ -557,7 +561,7 @@ export const Rewards: React.FC = () => {
                               : 'bg-indigo-100 hover:bg-indigo-200 text-indigo-900'
                           }`}
                         >
-                          {isEquipped ? '✓ Wearing' : 'Wear on Profile'}
+                          {isEquipped ? 'Wearing' : 'Wear on Profile'}
                         </span>
                       </div>
                     </button>
@@ -757,15 +761,15 @@ export const Rewards: React.FC = () => {
               <div className="relative shrink-0">
                 <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-white/20 backdrop-blur-md p-2 flex items-center justify-center shadow-lg border-2 border-white/30">
                   <RoutineStickerIcon
-                    emoji={childProfile.activeSticker || '🏆'}
+                    emoji={childProfile.activeSticker || 'trophy'}
                     title="Active profile flair"
                     size={56}
                     className="w-14 h-14 object-contain drop-shadow-md"
                   />
                 </div>
                 {/* Active Star Badge */}
-                <div className="absolute -bottom-1 -right-1 w-8 h-8 rounded-2xl bg-amber-400 text-amber-950 flex items-center justify-center text-sm shadow-md border-2 border-white font-black">
-                  ⭐
+                <div className="absolute -bottom-1 -right-1 w-8 h-8 rounded-2xl bg-amber-400 text-amber-950 flex items-center justify-center shadow-md border-2 border-white">
+                  <Star className="w-4 h-4 fill-amber-950 text-amber-950" />
                 </div>
               </div>
 
@@ -791,7 +795,7 @@ export const Rewards: React.FC = () => {
                       key={idx}
                       className="px-2.5 py-1 rounded-xl bg-white/15 backdrop-blur-xs font-semibold text-white/90 border border-white/20"
                     >
-                      🛡️ {item}
+                      <span className="inline-flex items-center gap-1"><Shield className="w-3.5 h-3.5" />{item}</span>
                     </span>
                   ))}
                   {childProfile.favoriteFoods.slice(0, 2).map((food, idx) => (
@@ -799,7 +803,7 @@ export const Rewards: React.FC = () => {
                       key={idx}
                       className="px-2.5 py-1 rounded-xl bg-white/15 backdrop-blur-xs font-semibold text-white/90 border border-white/20"
                     >
-                      🍕 {food}
+                      <span className="inline-flex items-center gap-1"><Utensils className="w-3.5 h-3.5" />{food}</span>
                     </span>
                   ))}
                 </div>

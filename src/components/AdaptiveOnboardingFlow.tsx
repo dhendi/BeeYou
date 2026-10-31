@@ -26,6 +26,7 @@ import {
   Briefcase,
   Bell
 } from 'lucide-react';
+import { RoutineStickerIcon } from './icons/JournalStickers';
 import { useApp } from '../context/AppContext';
 import { UserPersona, EnabledFeatures, getDefaultFeaturesForAge, BillingCycle } from '../types';
 import { getPersonaLabel, getPersonaTokens, personaToAgeGroup } from '../utils/personaHelpers';
@@ -652,8 +653,8 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
             <div className="space-y-4 sm:space-y-5 animate-in fade-in max-w-xl mx-auto w-full my-auto">
               <div className="text-center space-y-1.5">
                 <div className="flex items-center justify-center gap-2">
-                  <div className="w-12 h-12 rounded-2xl bg-amber-400/30 flex items-center justify-center text-3xl">
-                    {selectedEmoji || '🌟'}
+                  <div className="w-12 h-12 rounded-2xl bg-amber-400/30 flex items-center justify-center p-2">
+                    <RoutineStickerIcon emoji={selectedEmoji || 'star'} className="w-8 h-8 object-contain" />
                   </div>
                   <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
                     {name ? `${name} ${t('is Ready!')}` : t('Profile Ready!')}
@@ -671,12 +672,12 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                   {[
-                    { id: 'theme-turtle', name: 'Wise Turtle', emoji: '🐢', bg: 'bg-emerald-500/20 border-emerald-400' },
-                    { id: 'theme-dino', name: 'Dino Kingdom', emoji: '🦖', bg: 'bg-amber-500/20 border-amber-400' },
-                    { id: 'theme-classic', name: 'Honey Bee', emoji: '🐝', bg: 'bg-yellow-500/20 border-yellow-400' },
-                    { id: 'theme-space', name: 'Space Explorer', emoji: '🚀', bg: 'bg-indigo-500/20 border-indigo-400' },
-                    { id: 'theme-fairy', name: 'Magic Garden', emoji: '🦄', bg: 'bg-pink-500/20 border-pink-400' },
-                    { id: 'theme-sensory-calm', name: 'Calm Sage', emoji: '🌿', bg: 'bg-teal-500/20 border-teal-400' },
+                    { id: 'theme-turtle', name: 'Wise Turtle', emoji: 'turtle', bg: 'bg-emerald-500/20 border-emerald-400' },
+                    { id: 'theme-dino', name: 'Dino Kingdom', emoji: 'dino', bg: 'bg-amber-500/20 border-amber-400' },
+                    { id: 'theme-classic', name: 'Honey Bee', emoji: 'bee', bg: 'bg-yellow-500/20 border-yellow-400' },
+                    { id: 'theme-space', name: 'Space Explorer', emoji: 'space', bg: 'bg-indigo-500/20 border-indigo-400' },
+                    { id: 'theme-fairy', name: 'Magic Garden', emoji: 'fairy', bg: 'bg-pink-500/20 border-pink-400' },
+                    { id: 'theme-sensory-calm', name: 'Calm Sage', emoji: 'sensory-calm', bg: 'bg-teal-500/20 border-teal-400' },
                   ].map((thm) => (
                     <button
                       key={thm.id}
@@ -691,7 +692,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                           : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 hover:border-slate-300'
                       }`}
                     >
-                      <span className="text-2xl">{thm.emoji}</span>
+                      <RoutineStickerIcon emoji={thm.emoji} className="w-8 h-8 object-contain shrink-0" />
                       <div className="min-w-0">
                         <span className="text-xs font-black text-slate-900 dark:text-white block truncate">
                           {thm.name}

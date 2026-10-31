@@ -1,5 +1,5 @@
 import React from 'react';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, Trash2, AlertTriangle, Check, X } from 'lucide-react';
 import { AccountDeletionResult } from '../../services/authService';
 
 interface AccountDeletionModalProps {
@@ -36,7 +36,7 @@ export const AccountDeletionModal: React.FC<AccountDeletionModalProps> = ({
       <div className="flex items-start justify-between">
         <div>
           <div className="flex items-center gap-1.5">
-            <span className="text-base">🗑️</span>
+            <Trash2 className="w-4 h-4 text-rose-600 shrink-0" />
             <span className="text-xs font-black uppercase tracking-wider block text-rose-900 dark:text-rose-200">
               Permanently Delete Account &amp; All Data (Apple Guideline 5.1.1v)
             </span>
@@ -58,7 +58,7 @@ export const AccountDeletionModal: React.FC<AccountDeletionModalProps> = ({
       {hasActiveSubscription && (
         <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/70 border border-amber-300 dark:border-amber-700 text-amber-950 dark:text-amber-100 space-y-2">
           <div className="flex items-start gap-2">
-            <span className="text-base shrink-0">⚠️</span>
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <div className="space-y-1 text-xs">
               <p className="font-black text-amber-900 dark:text-amber-200">
                 Active Subscription / Free Trial Notice
@@ -138,8 +138,8 @@ export const AccountDeletionModal: React.FC<AccountDeletionModalProps> = ({
             {deleteResult.steps.map((st, idx) => (
               <div key={idx} className="flex items-start justify-between gap-2 text-[11px]">
                 <div className="flex items-center gap-1.5">
-                  {st.status === 'completed' && <span className="text-emerald-600 dark:text-emerald-400 font-black">✓</span>}
-                  {st.status === 'failed' && <span className="text-rose-600 dark:text-rose-400 font-black">✗</span>}
+                  {st.status === 'completed' && <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 stroke-[3]" />}
+                  {st.status === 'failed' && <X className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 stroke-[3]" />}
                   {st.status === 'skipped' && <span className="text-slate-400 font-bold">—</span>}
                   <span className={st.status === 'failed' ? 'font-bold text-rose-700 dark:text-rose-400' : 'text-slate-700 dark:text-slate-300'}>
                     {st.label}

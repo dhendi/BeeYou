@@ -58,16 +58,16 @@ const getStorySticker = (id: string): string | undefined => {
 
 const getThemeMilestone = (category?: string | null) => {
   switch (category) {
-    case 'turtle': return { badge: t('Turtle Sanctuary Milestone! 🐢'), title: t('Sanctuary Adventure Complete!') };
-    case 'dinosaur': return { badge: t('Jurassic Milestone! 🦖'), title: t('Prehistoric Expedition Complete!') };
-    case 'frog': return { badge: t('Lily Pad Milestone! 🐸'), title: t('Pond Adventure Complete!') };
-    case 'train': return { badge: t('Railway Milestone! 🚂'), title: t('Rail Journey Complete!') };
-    case 'space': return { badge: t('Cosmic Milestone! 🚀'), title: t('Space Mission Complete!') };
-    case 'ocean': return { badge: t('Deep Sea Milestone! 🌊'), title: t('Ocean Expedition Complete!') };
+    case 'turtle': return { badge: t('Turtle Sanctuary Milestone!'), title: t('Sanctuary Adventure Complete!') };
+    case 'dinosaur': return { badge: t('Jurassic Milestone!'), title: t('Prehistoric Expedition Complete!') };
+    case 'frog': return { badge: t('Lily Pad Milestone!'), title: t('Pond Adventure Complete!') };
+    case 'train': return { badge: t('Railway Milestone!'), title: t('Rail Journey Complete!') };
+    case 'space': return { badge: t('Cosmic Milestone!'), title: t('Space Mission Complete!') };
+    case 'ocean': return { badge: t('Deep Sea Milestone!'), title: t('Ocean Expedition Complete!') };
     case 'fantasy':
-    case 'magic': return { badge: t('Enchanted Milestone! 🏰'), title: t('Fairytale Quest Complete!') };
-    case 'racing': return { badge: t('Victory Lap! 🏎️'), title: t('Championship Adventure Complete!') };
-    default: return { badge: t('Adventure Milestone! 🐝'), title: t('Adventure Complete!') };
+    case 'magic': return { badge: t('Enchanted Milestone!'), title: t('Fairytale Quest Complete!') };
+    case 'racing': return { badge: t('Victory Lap!'), title: t('Championship Adventure Complete!') };
+    default: return { badge: t('Adventure Milestone!'), title: t('Adventure Complete!') };
   }
 };
 
@@ -477,7 +477,7 @@ export const AdventuresView: React.FC = () => {
                       className={`w-full py-3.5 px-6 rounded-2xl font-black text-sm sm:text-base ${activeTheme?.palette?.primaryBg || 'bg-amber-500'} ${activeTheme?.palette?.primaryHover || 'hover:bg-amber-600'} text-white shadow-md active:scale-98 transition-all cursor-pointer flex items-center justify-center gap-2`}
                     >
                       <CheckCircle2 className="w-5 h-5 stroke-[2.5]" />
-                      <span>{isLastStep ? t('✓ Mark Done & Finish Adventure!') : t('✓ Mark Done & Next Step')}</span>
+                      <span>{isLastStep ? t('Mark Done & Finish Adventure!') : t('Mark Done & Next Step')}</span>
                     </button>
                   ) : (
                     <div className="flex items-center gap-2">
@@ -819,22 +819,22 @@ export const AdventuresView: React.FC = () => {
               {[
                 {
                   text: 'I need a break.',
-                  emoji: '🛋️',
+                  emoji: 'couch',
                   response: 'Of course! We will stop right now and take a 2-minute pause. You are doing fantastic.',
                 },
                 {
                   text: 'That hurts.',
-                  emoji: '🩹',
+                  emoji: 'bandaid',
                   response: 'Thank you for telling me! I will stop right away and be super gentle.',
                 },
                 {
                   text: 'Please stop.',
-                  emoji: '🛑',
+                  emoji: 'stop',
                   response: 'I hear you. Hands off completely. We can wait until you are ready.',
                 },
                 {
                   text: 'Can I have my sunglasses?',
-                  emoji: '🕶️',
+                  emoji: 'sunglasses',
                   response: 'Sure thing! Putting sunglasses on right now to protect your eyes from the bright light.',
                 },
               ].map((practice, idx) => (

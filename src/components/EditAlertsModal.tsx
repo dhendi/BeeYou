@@ -19,6 +19,7 @@ import {
 import { HelpAlertPreset, CaregiverResponsePreset } from '../types';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
+import { RoutineStickerIcon } from './icons/JournalStickers';
 
 export const EditAlertsModal: React.FC = () => {
   const {
@@ -59,7 +60,7 @@ export const EditAlertsModal: React.FC = () => {
   const [newResponse, setNewResponse] = useState<Omit<CaregiverResponsePreset, 'id'>>({
     label: '',
     text: '',
-    emoji: '❤️',
+    emoji: 'heart',
   });
   const [showAddResponseForm, setShowAddResponseForm] = useState(false);
 
@@ -92,7 +93,7 @@ export const EditAlertsModal: React.FC = () => {
     setNewResponse({
       label: '',
       text: '',
-      emoji: '❤️',
+      emoji: 'heart',
     });
     setShowAddResponseForm(false);
   };
@@ -195,7 +196,7 @@ export const EditAlertsModal: React.FC = () => {
                       <label className="text-[11px] font-bold text-slate-600 block mb-1">Emoji Icon</label>
                       <input
                         type="text"
-                        placeholder="e.g. 🎧, 🛑, 😣"
+                        placeholder="e.g. headphones, stop, break"
                         value={newAlert.emoji}
                         onChange={(e) => setNewAlert({ ...newAlert, emoji: e.target.value })}
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-rose-500"
@@ -248,7 +249,9 @@ export const EditAlertsModal: React.FC = () => {
                     className="p-3.5 rounded-2xl bg-white border border-slate-200 hover:border-slate-300 shadow-sm flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="text-2xl p-2 rounded-xl bg-slate-100 flex-shrink-0">{alert.emoji}</span>
+                      <div className="w-10 h-10 p-1.5 rounded-xl bg-slate-100 flex items-center justify-center shrink-0">
+                        <RoutineStickerIcon emoji={alert.emoji} className="w-6 h-6 object-contain" />
+                      </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <p className="text-sm font-black text-slate-800 truncate">{alert.label}</p>
@@ -326,7 +329,7 @@ export const EditAlertsModal: React.FC = () => {
                       <label className="text-[11px] font-bold text-slate-600 block mb-1">Emoji Icon</label>
                       <input
                         type="text"
-                        placeholder="e.g. 🚗, ⏳, ❤️"
+                        placeholder="e.g. car, clock, heart"
                         value={newResponse.emoji}
                         onChange={(e) => setNewResponse({ ...newResponse, emoji: e.target.value })}
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-rose-500"
@@ -336,7 +339,7 @@ export const EditAlertsModal: React.FC = () => {
                       <label className="text-[11px] font-bold text-slate-600 block mb-1">Sent Text Message</label>
                       <input
                         type="text"
-                        placeholder="e.g. I will be right there in 2 minutes ❤️"
+                        placeholder="e.g. I will be right there in 2 minutes"
                         value={newResponse.text}
                         onChange={(e) => setNewResponse({ ...newResponse, text: e.target.value })}
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-rose-500"
@@ -369,7 +372,9 @@ export const EditAlertsModal: React.FC = () => {
                     className="p-3.5 rounded-2xl bg-white border border-slate-200 hover:border-slate-300 shadow-sm flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="text-2xl p-2 rounded-xl bg-slate-100 flex-shrink-0">{resp.emoji}</span>
+                      <div className="w-10 h-10 p-1.5 rounded-xl bg-slate-100 flex items-center justify-center shrink-0">
+                        <RoutineStickerIcon emoji={resp.emoji} className="w-6 h-6 object-contain" />
+                      </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <p className="text-sm font-black text-slate-800 truncate">{resp.label}</p>
