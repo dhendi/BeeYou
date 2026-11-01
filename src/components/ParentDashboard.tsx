@@ -6,6 +6,7 @@ const PlansChangedModal = lazy(() => import('./PlansChangedModal').then(m => ({ 
 const AboutMeIDModal = lazy(() => import('./AboutMeIDModal').then(m => ({ default: m.AboutMeIDModal })));
 const DailyRecollectionModal = lazy(() => import('./DailyRecollectionModal').then(m => ({ default: m.DailyRecollectionModal })));
 const AccessibilityPreferencesModal = lazy(() => import('./AccessibilityPreferencesModal').then(m => ({ default: m.AccessibilityPreferencesModal })));
+const PrintScheduleModal = lazy(() => import('./PrintScheduleModal').then(m => ({ default: m.PrintScheduleModal })));
 import { ChevronDown, Mic } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
@@ -88,6 +89,8 @@ export const ParentDashboard: React.FC = () => {
     setDailyRecollections,
     showAccessibilityModal,
     setShowAccessibilityModal,
+    showPrintScheduleModal,
+    setShowPrintScheduleModal,
     speak,
   } = useApp();
 
@@ -1013,6 +1016,9 @@ export const ParentDashboard: React.FC = () => {
         <DailyRecollectionModal />
         {showAccessibilityModal && (
           <AccessibilityPreferencesModal />
+        )}
+        {showPrintScheduleModal && (
+          <PrintScheduleModal />
         )}
       </Suspense>
     </div>

@@ -33,6 +33,8 @@ import { RoutineStickerIcon, HaircutAdventureSticker } from './icons/JournalStic
 import { resolveAacImageUrl } from '../services/symbolService';
 import { Routine, VisualScheduleStep } from '../types';
 import { computeAacCommunicationMetrics, computeAacIepGoals } from '../utils/aacAnalytics';
+import { getCaregiverMoodCheckins } from '../services/caregiverDailyLog';
+import { Smartphone } from 'lucide-react';
 
 export const PrintScheduleModal: React.FC = () => {
   const {
@@ -1171,6 +1173,9 @@ export const PrintScheduleModal: React.FC = () => {
             const overstimDays = reportList.filter(e => e.energyLevel === 'overstimulated').length;
             const lowDays = reportList.filter(e => e.energyLevel === 'low').length;
 
+            // Real-time widget mood logs
+            const widgetMoodCheckins = getCaregiverMoodCheckins();
+
             // Challenges counts
             const challengeMap: Record<string, number> = {};
             reportList.forEach(e => {
@@ -1407,6 +1412,24 @@ export const PrintScheduleModal: React.FC = () => {
                               : t('Visual pacing & ambient soundscapes')}
                           </span>
                         </div>
+
+                        {/* Real-time Widget Mood Log Snippet */}
+                        <div className="pt-1 border-t border-stone-200">
+                          <div className="text-[9.5px] font-black uppercase text-amber-800 tracking-wider flex items-center justify-between">
+                            <span className="flex items-center gap-1">
+                              <Smartphone className="w-3 h-3 text-amber-700" />
+                              <span>{t('Widget Mood Check-Ins')}:</span>
+                            </span>
+                            <span className="text-[8.5px] font-bold text-stone-500 font-mono">
+                              {widgetMoodCheckins.length} {t('logged')}
+                            </span>
+                          </div>
+                          <div className="text-[9px] text-stone-700 font-medium truncate mt-0.5">
+                            {widgetMoodCheckins.length > 0 
+                              ? widgetMoodCheckins.slice(0, 2).map(w => w.formattedText).join(' • ')
+                              : t('Regular daily self-regulation tracked on home screen')}
+                          </div>
+                        </div>
                       </div>
                     </div>
 
@@ -1590,6 +1613,44 @@ export const PrintScheduleModal: React.FC = () => {
                       </div>
                     )}
                   </div>
+                </div>
+
+                {/* Section 3b: Real-Time Widget Mood Check-Ins (Daily Clinical File Logs) */}
+                <div className="rounded-2xl border-2 border-stone-200 p-4 space-y-3 bg-white print-avoid-break">
+                  <div className="flex items-center justify-between border-b border-stone-100 pb-1.5">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-stone-700 flex items-center gap-1.5">
+                      <Smartphone className="w-3.5 h-3.5 text-amber-600" />
+                      <span>3b. {t('Real-Time Widget Mood Check-Ins (Daily Clinical File Logs)')}</span>
+                    </h3>
+                    <span className="text-[10px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                      {t('In-Situ Self-Advocacy')}
+                    </span>
+                  </div>
+                  <p className="text-xs text-stone-600">
+                    {t('Captured directly from the child’s mobile home screen widget, recording real-time emotional state check-ins throughout their daily routine:')}
+                  </p>
+                  {widgetMoodCheckins.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                      {widgetMoodCheckins.slice(0, 8).map((log) => (
+                        <div key={log.id} className="p-2.5 rounded-xl border border-stone-200 bg-stone-50/70 flex items-center justify-between text-xs">
+                          <div className="flex items-center gap-2">
+                            <div className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
+                            <div>
+                              <span className="font-bold text-stone-900">{log.formattedText}</span>
+                              <span className="text-[10px] text-stone-500 block">{log.date} at {log.time}</span>
+                            </div>
+                          </div>
+                          <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-white border border-stone-200 text-stone-700">
+                            {log.mood}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-stone-500 italic py-2">
+                      {t('No home screen widget mood check-ins logged yet.')}
+                    </p>
+                  )}
                 </div>
 
                 {/* Section 4: Recommended IEP Accommodations Checklist */}

@@ -20,6 +20,7 @@ import {
   AACBackupSyncModal,
   AACQuickRecordModal,
   AACKioskModal,
+  AacVoiceSettingsModal,
   FOLDER_TILES,
 } from './aac';
 import { useAacScanning } from '../hooks/useAacScanning';
@@ -137,6 +138,7 @@ export const AACView: React.FC = () => {
   const [showWordFinder, setShowWordFinder] = useState(false);
   const [activeWordFinderGuide, setActiveWordFinderGuide] = useState<WordFinderResult | null>(null);
   const [showBackupModal, setShowBackupModal] = useState<boolean>(false);
+  const [showVoiceSettingsModal, setShowVoiceSettingsModal] = useState<boolean>(false);
 
   // Recent Spoken Phrases Strip State (persisted in localStorage)
   const [recentPhrases, setRecentPhrases] = useState<Array<{ id: string; text: string; items?: AACItem[] }>>(() => {
@@ -352,6 +354,15 @@ export const AACView: React.FC = () => {
       return true;
     }
   });
+
+  const handleToggleSmartFlowConjugation = () => {
+    const nextVal = !isSmartFlowConjugation;
+    setIsSmartFlowConjugation(nextVal);
+    try {
+      localStorage.setItem(STORAGE_KEYS.SMARTFLOW_DYNAMIC_CONJUGATION, String(nextVal));
+      window.dispatchEvent(new CustomEvent('beeyou_smartflow_conjugation_change', { detail: { enabled: nextVal } }));
+    } catch {}
+  };
 
   useEffect(() => {
     if (settings?.smartFlowDynamicConjugation !== undefined) {
@@ -1111,6 +1122,20 @@ export const AACView: React.FC = () => {
               {favoritePhrases.length > 0 && (
                 <span className="text-[9px] font-mono opacity-80">({favoritePhrases.length})</span>
               )}
+            </button>
+
+            {/* Voice & SmartFlow Quick Settings */}
+            <button
+              type="button"
+              onClick={() => {
+                setShowVoiceSettingsModal(true);
+                playChime('tap');
+              }}
+              className="px-2 py-0.5 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer bg-indigo-50 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100"
+              title={t('AAC Voice & SmartFlow Settings')}
+            >
+              <Volume2 className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
+              <span className="capitalize font-black hidden xs:inline">{settings?.voicePersona || 'Voice'}</span>
             </button>
           </div>
 
@@ -1947,6 +1972,20 @@ export const AACView: React.FC = () => {
       <AACBackupSyncModal
         isOpen={showBackupModal}
         onClose={() => setShowBackupModal(false)}
+      />
+
+      {/* AAC Voice Persona & SmartFlow Settings Modal */}
+      <AacVoiceSettingsModal
+        isOpen={showVoiceSettingsModal}
+        onClose={() => setShowVoiceSettingsModal(false)}
+        isSmartFlowVisible={isSmartFlowVisible}
+        onToggleSmartFlowVisible={handleToggleSmartFlowVisible}
+        isSpotlightEnabled={isSmartFlowSpotlight}
+        onToggleSpotlight={handleToggleSmartFlowSpotlight}
+        isSmartFlowConjugation={isSmartFlowConjugation}
+        onToggleConjugation={handleToggleSmartFlowConjugation}
+        isSmartFlowAutoReturn={isSmartFlowAutoReturn}
+        onToggleAutoReturn={handleToggleAutoReturn}
       />
 
       {/* Quick Voice Recording Modal (Option 2) */}
