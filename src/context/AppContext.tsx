@@ -1066,6 +1066,8 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     setShowNoiseMeterModal: sensoryTools.setShowNoiseMeterModal,
     showFluidSandboxModal: sensoryTools.showFluidSandboxModal,
     setShowFluidSandboxModal: sensoryTools.setShowFluidSandboxModal,
+    showWidgetStudioModal: sensoryTools.showWidgetStudioModal,
+    setShowWidgetStudioModal: sensoryTools.setShowWidgetStudioModal,
 
     // Persistent Visual & Break Countdown Timers
     activeVisualTimer: visualTimer.activeVisualTimer,

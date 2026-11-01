@@ -65,6 +65,7 @@ const DigitalFidgetModal = lazy(() => import('./DigitalFidgetModal').then(m => (
 const CalmPaintModal = lazy(() => import('./CalmPaintModal').then(m => ({ default: m.CalmPaintModal })));
 const SensoryNoiseMeterModal = lazy(() => import('./SensoryNoiseMeterModal').then(m => ({ default: m.SensoryNoiseMeterModal })));
 const SensoryFluidSandboxModal = lazy(() => import('./SensoryFluidSandboxModal').then(m => ({ default: m.SensoryFluidSandboxModal })));
+const WidgetStudioModal = lazy(() => import('./widgets/WidgetStudioModal').then(m => ({ default: m.WidgetStudioModal })));
 const AacKeyboardModal = lazy(() => import('./AacKeyboardModal').then(m => ({ default: m.AacKeyboardModal })));
 const AccessibilityPreferencesModal = lazy(() => import('./AccessibilityPreferencesModal').then(m => ({ default: m.AccessibilityPreferencesModal })));
 const DashboardCustomizerModal = lazy(() => import('./DashboardCustomizerModal').then(m => ({ default: m.DashboardCustomizerModal })));
@@ -117,6 +118,8 @@ const ChildAppContent: React.FC = () => {
     showCalmPaintModal,
     showNoiseMeterModal,
     showFluidSandboxModal,
+    showWidgetStudioModal,
+    setShowWidgetStudioModal,
     showAacKeyboardModal,
     showAccessibilityModal,
     showDashboardCustomizer,
@@ -546,6 +549,14 @@ const ChildAppContent: React.FC = () => {
 
         {/* Kinetic Sand & Fluid Stim Sandbox Modal */}
         {showFluidSandboxModal && <SensoryFluidSandboxModal />}
+
+        {/* Home Screen & In-App Widget Studio Modal */}
+        {showWidgetStudioModal && (
+          <WidgetStudioModal
+            isOpen={showWidgetStudioModal}
+            onClose={() => setShowWidgetStudioModal(false)}
+          />
+        )}
 
         {/* Dyslexia-Friendly AAC Keyboard Modal */}
         {showAacKeyboardModal && <AacKeyboardModal />}
