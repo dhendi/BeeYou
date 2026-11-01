@@ -350,42 +350,47 @@ export const SensoryNoiseMeterModal: React.FC = () => {
     >
       <div className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-xl max-h-[94vh] shadow-2xl flex flex-col overflow-hidden text-slate-800 dark:text-slate-100">
         {/* MODAL HEADER */}
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between bg-gradient-to-r from-amber-500/10 via-emerald-500/5 to-transparent">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/60 flex items-center justify-center shadow-sm p-1">
-              {isTurtleTheme ? (
-                <TurtleShellHeadphonesSticker className="w-10 h-10 object-contain drop-shadow" />
-              ) : (
-                <TeenHeadphonesSticker className="w-10 h-10 object-contain drop-shadow" />
-              )}
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 id="noise-meter-title" className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
-                  {t('Sensory Sound Level Meter')}
-                </h2>
-                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
-                  {t('100% Private')}
-                </span>
-              </div>
-              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                {isTurtleTheme
-                  ? t('Wise Turtle Sanctuary Sound Monitor')
-                  : isDinoTheme
-                  ? t('Jurassic Ambient Decibel Monitor')
-                  : t('Real-time ambient room decibels & ear protection')}
-              </p>
-            </div>
-          </div>
+        <div className="px-5 pt-2.5 pb-3 sm:py-4 border-b border-slate-100 dark:border-slate-800/80 flex flex-col bg-gradient-to-r from-amber-500/10 via-emerald-500/5 to-transparent shrink-0">
+          {/* Mobile Sheet Grab Handle */}
+          <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mb-2 sm:hidden shrink-0" aria-hidden="true" />
 
-          <button
-            type="button"
-            onClick={handleClose}
-            aria-label={t('Close Sound Meter')}
-            className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer transition-all active:scale-95"
-          >
-            <X className="w-5 h-5" aria-hidden="true" />
-          </button>
+          <div className="flex items-center justify-between w-full">
+            <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
+              <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/60 flex items-center justify-center shadow-sm p-1 shrink-0">
+                {isTurtleTheme ? (
+                  <TurtleShellHeadphonesSticker className="w-10 h-10 object-contain drop-shadow" />
+                ) : (
+                  <TeenHeadphonesSticker className="w-10 h-10 object-contain drop-shadow" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 id="noise-meter-title" className="text-base sm:text-xl font-black text-slate-900 dark:text-white truncate">
+                    {t('Sensory Sound Level Meter')}
+                  </h2>
+                  <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 whitespace-nowrap shrink-0">
+                    {t('100% Private')}
+                  </span>
+                </div>
+                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
+                  {isTurtleTheme
+                    ? t('Wise Turtle Sanctuary Sound Monitor')
+                    : isDinoTheme
+                    ? t('Jurassic Ambient Decibel Monitor')
+                    : t('Real-time ambient room decibels & ear protection')}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleClose}
+              aria-label={t('Close Sound Meter')}
+              className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
+            >
+              <X className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         {/* MODAL BODY */}

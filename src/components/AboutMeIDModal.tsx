@@ -184,41 +184,46 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
       <div className={`bg-white rounded-3xl max-w-2xl w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] flex flex-col shadow-2xl border-4 ${activeTheme?.palette?.primaryBorder || 'border-amber-300'} overflow-hidden text-slate-800`}>
         
         {/* HEADER BADGE */}
-        <div className="bg-gradient-to-r from-amber-500 via-sky-500 to-indigo-600 p-4 sm:p-5 text-white flex items-center justify-between shrink-0">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-white/30 text-white">
-                {userAgeGroup === 'adult' ? t('Advocacy & Medical Passport') : t('About Me ID Card')}
-              </span>
-              <span className="text-xs font-bold text-white/90">
-                {userAgeGroup === 'adult' ? t('Personal Profile') : t('Child Safety & AAC')}
-              </span>
+        <div className="bg-gradient-to-r from-amber-500 via-sky-500 to-indigo-600 p-4 pt-2.5 sm:p-5 text-white flex flex-col shrink-0">
+          {/* Mobile Sheet Grab Handle */}
+          <div className="w-10 h-1.5 rounded-full bg-white/40 mx-auto mb-2 sm:hidden shrink-0" aria-hidden="true" />
+
+          <div className="flex items-center justify-between w-full">
+            <div className="min-w-0 flex-1 pr-2">
+              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-white/30 text-white whitespace-nowrap shrink-0">
+                  {userAgeGroup === 'adult' ? t('Advocacy & Medical Passport') : t('About Me ID Card')}
+                </span>
+                <span className="text-xs font-bold text-white/90 whitespace-nowrap shrink-0">
+                  {userAgeGroup === 'adult' ? t('Personal Profile') : t('Child Safety & AAC')}
+                </span>
+              </div>
+              <h2 className="text-base sm:text-xl font-black tracking-tight leading-tight mt-0.5 truncate">
+                {childProfile.name ? `${childProfile.name}'s ` : ''}{t('Digital ID & Safety Card')}
+              </h2>
             </div>
-            <h2 className="text-lg sm:text-xl font-black tracking-tight leading-tight mt-0.5">
-              {childProfile.name ? `${childProfile.name}'s ` : ''}{t('Digital ID & Safety Card')}
-            </h2>
-          </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setIsWalletView(!isWalletView)}
-              className={`p-2 rounded-xl text-xs font-black flex items-center justify-center transition-all cursor-pointer ${
-                isWalletView ? `${activeTheme?.palette?.badgeBg || 'bg-amber-300'} ${activeTheme?.palette?.textAccent || 'text-amber-950'}` : 'bg-white/20 hover:bg-white/30 text-white'
-              }`}
-              title="Toggle Wallet Badge Card View"
-            >
-              <span className="hidden sm:inline">{isWalletView ? t('Detailed') : t('Wallet Card')}</span>
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                onClick={() => setIsWalletView(!isWalletView)}
+                className={`p-2 rounded-xl text-xs font-black flex items-center justify-center transition-all cursor-pointer ${
+                  isWalletView ? `${activeTheme?.palette?.badgeBg || 'bg-amber-300'} ${activeTheme?.palette?.textAccent || 'text-amber-950'}` : 'bg-white/20 hover:bg-white/30 text-white'
+                }`}
+                title="Toggle Wallet Badge Card View"
+              >
+                <span className="hidden sm:inline">{isWalletView ? t('Detailed') : t('Wallet Card')}</span>
+              </button>
 
-            <button
-              type="button"
-              aria-label={t('Close About Me ID Card')}
-              onClick={onClose}
-              className="w-10 h-10 min-w-[48px] min-h-[48px] rounded-xl bg-white/20 hover:bg-white/30 text-white transition-all cursor-pointer flex items-center justify-center focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none"
-              title={t('Close ID Card')}
-            >
-              <X className="w-5 h-5" aria-hidden="true" />
-            </button>
+              <button
+                type="button"
+                aria-label={t('Close About Me ID Card')}
+                onClick={onClose}
+                className="w-10 h-10 min-w-[48px] min-h-[48px] rounded-xl bg-white/20 hover:bg-white/30 text-white transition-all cursor-pointer flex items-center justify-center focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none"
+                title={t('Close ID Card')}
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
 

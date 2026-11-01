@@ -126,10 +126,10 @@ export const CommunicationPassportModal: React.FC = () => {
       className="fixed inset-0 z-[200] flex flex-col bg-white/95 backdrop-blur-sm overflow-y-auto print-schedule-root"
     >
       {/* Header */}
-      <div className="flex items-center justify-between px-4 pt-5 pb-3 sticky top-0 bg-white border-b border-slate-100 z-10 no-print">
-        <div>
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Communication Passport</p>
-          <h2 className="text-xl font-black text-slate-800">How to Support {childProfile.name}</h2>
+      <div className="flex items-center justify-between px-4 pt-[max(1.25rem,calc(env(safe-area-inset-top,0px)+0.75rem))] pb-3 sticky top-0 bg-white/95 backdrop-blur-md border-b border-slate-100 z-10 no-print">
+        <div className="min-w-0 flex-1 pr-2">
+          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 whitespace-nowrap">Communication Passport</p>
+          <h2 className="text-lg sm:text-xl font-black text-slate-800 truncate">How to Support {childProfile.name}</h2>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -253,7 +253,7 @@ export const CommunicationPassportModal: React.FC = () => {
           </div>
 
           {/* Footer */}
-          <div className="text-center text-xs text-slate-400 py-2">
+          <div className="text-center text-xs text-slate-400 py-3 pb-[max(1.5rem,calc(env(safe-area-inset-bottom,0px)+1rem))]">
             Created with BeeYou — Neurodivergent Support App
           </div>
         </div>

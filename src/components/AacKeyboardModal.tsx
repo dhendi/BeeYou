@@ -272,7 +272,7 @@ export const AacKeyboardModal: React.FC = () => {
   return (
     <div className="fixed inset-0 z-[200] flex flex-col bg-slate-900/95 backdrop-blur-sm">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 pt-3.5 pb-2 shrink-0">
+      <div className="flex items-center justify-between px-4 pt-[max(0.875rem,calc(env(safe-area-inset-top,0px)+0.5rem))] pb-2 shrink-0">
         <div>
           <div className="flex items-center gap-2">
             <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Dyslexia-Friendly</p>
@@ -478,7 +478,7 @@ export const AacKeyboardModal: React.FC = () => {
 
       {/* History */}
       {history.length > 0 && (
-        <div className="px-4 pb-3 flex gap-2 overflow-x-auto scrollbar-thin shrink-0">
+        <div className="px-4 pb-[max(0.75rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))] flex gap-2 overflow-x-auto scrollbar-thin shrink-0">
           <span className="text-[10px] font-black uppercase text-slate-500 shrink-0 self-center">Recent:</span>
           {history.map((item, i) => (
             <button

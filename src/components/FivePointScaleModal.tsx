@@ -63,56 +63,61 @@ export const FivePointScaleModal: React.FC = () => {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-amber-100/70 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 flex items-center justify-center p-1 shadow-2xs shrink-0">
-              <img
-                src={isFrogTheme ? '/assets/stickers/frog_scale_level_1.webp' : isTurtleTheme ? '/assets/stickers/turtle_scale_level_1.webp' : isDinoTheme ? '/assets/stickers/dino_scale_level_1.webp' : isTrainTheme ? '/assets/stickers/train_scale_level_1.webp' : isSpaceTheme ? '/assets/stickers/space_scale_level_1.webp' : isOceanTheme ? '/assets/stickers/ocean_scale_level_1.webp' : isRacingTheme ? '/assets/stickers/racing_scale_level_1.webp' : isFairytaleTheme ? '/assets/stickers/fairytale_scale_level_1.webp' : '/assets/stickers/scale_level_1.webp'}
-                alt=""
-                className="w-10 h-10 object-contain drop-shadow-2xs select-none"
-              />
+        <div className="px-5 pt-2.5 pb-3 sm:py-4 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 flex flex-col shrink-0">
+          {/* Mobile Sheet Grab Handle */}
+          <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mb-2 sm:hidden shrink-0" aria-hidden="true" />
+
+          <div className="flex items-center justify-between w-full">
+            <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-100/70 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 flex items-center justify-center p-1 shadow-2xs shrink-0">
+                <img
+                  src={isFrogTheme ? '/assets/stickers/frog_scale_level_1.webp' : isTurtleTheme ? '/assets/stickers/turtle_scale_level_1.webp' : isDinoTheme ? '/assets/stickers/dino_scale_level_1.webp' : isTrainTheme ? '/assets/stickers/train_scale_level_1.webp' : isSpaceTheme ? '/assets/stickers/space_scale_level_1.webp' : isOceanTheme ? '/assets/stickers/ocean_scale_level_1.webp' : isRacingTheme ? '/assets/stickers/racing_scale_level_1.webp' : isFairytaleTheme ? '/assets/stickers/fairytale_scale_level_1.webp' : '/assets/stickers/scale_level_1.webp'}
+                  alt=""
+                  className="w-9 h-9 sm:w-10 sm:h-10 object-contain drop-shadow-2xs select-none"
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className={`text-[10px] font-black uppercase tracking-widest truncate ${
+                  isFrogTheme ? 'text-lime-800' : isTurtleTheme ? 'text-emerald-800' : isDinoTheme ? 'text-green-800' : isTrainTheme ? 'text-sky-800 dark:text-sky-400' : isSpaceTheme ? 'text-purple-800 dark:text-purple-400' : isOceanTheme ? 'text-cyan-800 dark:text-cyan-400' : isRacingTheme ? 'text-rose-800 dark:text-rose-400' : isFairytaleTheme ? 'text-pink-800 dark:text-pink-400' : 'text-slate-400 dark:text-slate-500'
+                }`}>
+                  {isFrogTheme
+                    ? t('Ribbit Pond Calming Scale')
+                    : isTurtleTheme
+                    ? t('Wise Turtle Regulation Scale')
+                    : isDinoTheme
+                      ? t('Dino Kingdom Energy & Volcano Scale')
+                      : isTrainTheme
+                      ? t('Steam Express Pressure & Energy Scale')
+                      : isSpaceTheme
+                      ? t('Cosmic Explorer Orbit & Gravity Scale')
+                      : isOceanTheme
+                      ? t('Ocean Splash Tidal & Energy Scale')
+                      : isRacingTheme
+                      ? t('Turbo Speedway RPM & Speed Scale')
+                      : isFairytaleTheme
+                      ? t('Magic Fairytale Wonder & Energy Scale')
+                      : t('Incredible 5-Point Scale')}
+                </p>
+                <h2 className="text-base sm:text-xl font-black text-slate-800 dark:text-white truncate">{t('How do I feel right now?')}</h2>
+              </div>
             </div>
-            <div>
-              <p className={`text-[10px] font-black uppercase tracking-widest ${
-                isFrogTheme ? 'text-lime-800' : isTurtleTheme ? 'text-emerald-800' : isDinoTheme ? 'text-green-800' : isTrainTheme ? 'text-sky-800 dark:text-sky-400' : isSpaceTheme ? 'text-purple-800 dark:text-purple-400' : isOceanTheme ? 'text-cyan-800 dark:text-cyan-400' : isRacingTheme ? 'text-rose-800 dark:text-rose-400' : isFairytaleTheme ? 'text-pink-800 dark:text-pink-400' : 'text-slate-400 dark:text-slate-500'
-              }`}>
-                {isFrogTheme
-                  ? t('Ribbit Pond Calming Scale')
+            <button
+              type="button"
+              aria-label={t('Close emotional scale modal')}
+              onClick={() => setShowFivePointModal(false)}
+              className={`w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 transition-all cursor-pointer active:scale-95 focus-visible:ring-4 ${
+                isFrogTheme
+                  ? 'focus-visible:ring-lime-500/70'
                   : isTurtleTheme
-                  ? t('Wise Turtle Regulation Scale')
+                  ? 'focus-visible:ring-emerald-500/70'
                   : isDinoTheme
-                    ? t('Dino Kingdom Energy & Volcano Scale')
-                    : isTrainTheme
-                    ? t('Steam Express Pressure & Energy Scale')
-                    : isSpaceTheme
-                    ? t('Cosmic Explorer Orbit & Gravity Scale')
-                    : isOceanTheme
-                    ? t('Ocean Splash Tidal & Energy Scale')
-                    : isRacingTheme
-                    ? t('Turbo Speedway RPM & Speed Scale')
-                    : isFairytaleTheme
-                    ? t('Magic Fairytale Wonder & Energy Scale')
-                    : t('Incredible 5-Point Scale')}
-              </p>
-              <h2 className="text-xl font-black text-slate-800 dark:text-white">{t('How do I feel right now?')}</h2>
-            </div>
+                    ? 'focus-visible:ring-green-500/70'
+                    : 'focus-visible:ring-amber-500/70'
+              } focus-visible:outline-none shrink-0`}
+            >
+              <X className="w-5 h-5 text-slate-600 dark:text-slate-300" aria-hidden="true" />
+            </button>
           </div>
-          <button
-            type="button"
-            aria-label={t('Close emotional scale modal')}
-            onClick={() => setShowFivePointModal(false)}
-            className={`w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 transition-all cursor-pointer active:scale-95 focus-visible:ring-4 ${
-              isFrogTheme
-                ? 'focus-visible:ring-lime-500/70'
-                : isTurtleTheme
-                ? 'focus-visible:ring-emerald-500/70'
-                : isDinoTheme
-                  ? 'focus-visible:ring-green-500/70'
-                  : 'focus-visible:ring-amber-500/70'
-            } focus-visible:outline-none`}
-          >
-            <X className="w-5 h-5 text-slate-600 dark:text-slate-300" aria-hidden="true" />
-          </button>
         </div>
 
         {/* Content Body */}
@@ -167,10 +172,10 @@ export const FivePointScaleModal: React.FC = () => {
                 />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${l.color} ${l.textColor}`}>
+                    <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${l.color} ${l.textColor} whitespace-nowrap shrink-0`}>
                       Level {l.level}: {l.label}
                     </span>
-                    <span className="font-black text-sm text-slate-800 dark:text-white">{l.label}</span>
+                    <span className="font-black text-sm text-slate-800 dark:text-white truncate">{l.label}</span>
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 font-medium mt-1 leading-snug">{l.bodyFeelings}</p>
                 </div>

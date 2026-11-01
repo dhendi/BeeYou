@@ -200,63 +200,68 @@ export const PieTimerModal: React.FC = () => {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className={`w-9 h-9 rounded-xl ${
-              isFrogTheme
-                ? 'bg-lime-100 border-lime-400'
-                : isTurtleTheme
-                ? 'bg-emerald-50 border-emerald-300'
-                : isDinoTheme
-                  ? 'bg-green-100 border-green-400'
-                  : 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800'
-            } border flex items-center justify-center p-1 shadow-xs`}>
-              {isFrogTheme ? (
-                <Clock className="w-5 h-5 text-lime-600" aria-hidden="true" />
-              ) : isTurtleTheme ? (
-                <TurtleSandTimerSticker className="w-full h-full object-contain" />
-              ) : isDinoTheme ? (
-                <Clock className="w-5 h-5 text-green-600" aria-hidden="true" />
-              ) : (
-                <Clock className="w-5 h-5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-              )}
-            </div>
-            <div>
-              <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                {isFrogTheme
-                  ? t('Ribbit Pond Peaceful Timer')
+        <div className="px-6 pt-2.5 pb-3 sm:py-4 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 flex flex-col shrink-0">
+          {/* Mobile Sheet Grab Handle */}
+          <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mb-2 sm:hidden shrink-0" aria-hidden="true" />
+
+          <div className="flex items-center justify-between w-full">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1 pr-2">
+              <div className={`w-9 h-9 rounded-xl ${
+                isFrogTheme
+                  ? 'bg-lime-100 border-lime-400'
                   : isTurtleTheme
-                  ? t('Wise Turtle Sanctuary Timer')
+                  ? 'bg-emerald-50 border-emerald-300'
                   : isDinoTheme
-                    ? t('Dino Kingdom Jurassic Timer')
-                    : t('Visual Time Timer')}
-              </p>
-              <h2 id="pie-timer-title" className="text-lg font-black text-slate-800 dark:text-slate-100">
-                {t('Pie Clock')}
-              </h2>
+                    ? 'bg-green-100 border-green-400'
+                    : 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800'
+              } border flex items-center justify-center p-1 shadow-xs shrink-0`}>
+                {isFrogTheme ? (
+                  <Clock className="w-5 h-5 text-lime-600" aria-hidden="true" />
+                ) : isTurtleTheme ? (
+                  <TurtleSandTimerSticker className="w-full h-full object-contain" />
+                ) : isDinoTheme ? (
+                  <Clock className="w-5 h-5 text-green-600" aria-hidden="true" />
+                ) : (
+                  <Clock className="w-5 h-5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-slate-500 dark:text-slate-400 truncate">
+                  {isFrogTheme
+                    ? t('Ribbit Pond Peaceful Timer')
+                    : isTurtleTheme
+                    ? t('Wise Turtle Sanctuary Timer')
+                    : isDinoTheme
+                      ? t('Dino Kingdom Jurassic Timer')
+                      : t('Visual Time Timer')}
+                </p>
+                <h2 id="pie-timer-title" className="text-base sm:text-lg font-black text-slate-800 dark:text-slate-100 truncate">
+                  {t('Pie Clock')}
+                </h2>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (isFinished) {
+                  stopTimerAlarm();
+                }
+                setShowPieTimerModal(false);
+              }}
+              aria-label={t('Close Pie Clock')}
+              className={`w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer transition-all active:scale-95 focus-visible:ring-4 ${
+                isFrogTheme
+                  ? 'focus-visible:ring-lime-500/70'
+                  : isTurtleTheme
+                  ? 'focus-visible:ring-emerald-500/70'
+                  : isDinoTheme
+                    ? 'focus-visible:ring-green-500/70'
+                    : 'focus-visible:ring-amber-500/70'
+              } focus-visible:outline-none shrink-0`}
+            >
+              <X className="w-5 h-5" aria-hidden="true" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              if (isFinished) {
-                stopTimerAlarm();
-              }
-              setShowPieTimerModal(false);
-            }}
-            aria-label={t('Close Pie Clock')}
-            className={`w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer transition-all active:scale-95 focus-visible:ring-4 ${
-              isFrogTheme
-                ? 'focus-visible:ring-lime-500/70'
-                : isTurtleTheme
-                ? 'focus-visible:ring-emerald-500/70'
-                : isDinoTheme
-                  ? 'focus-visible:ring-green-500/70'
-                  : 'focus-visible:ring-amber-500/70'
-            } focus-visible:outline-none`}
-          >
-            <X className="w-5 h-5" aria-hidden="true" />
-          </button>
         </div>
 
         {/* Clock Dial & Controls Body */}

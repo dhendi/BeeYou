@@ -153,37 +153,42 @@ export const SpoonBudgetModal: React.FC = () => {
             : isDinoTheme
               ? 'bg-gradient-to-r from-green-700 via-emerald-800 to-amber-900'
               : 'bg-gradient-to-r from-amber-500 via-amber-600 to-yellow-500'
-        } p-4 sm:p-5 text-white flex items-center justify-between shrink-0`}>
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center p-1 shadow-inner border border-white/30 shrink-0">
-              <SpoonSticker className="w-8 h-8 object-contain drop-shadow-2xs select-none pointer-events-none" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-wider bg-white/25 px-2 py-0.5 rounded-full text-white">
-                  {isFrogTheme ? t('Ribbit Pond') : isTurtleTheme ? t('Turtle Sanctuary') : isDinoTheme ? t('Dino Kingdom') : t('Spoon Theory')}
-                </span>
-                <span className="text-xs text-white/90 font-medium">
-                  {t('Stamina & Energy')}
-                </span>
-              </div>
-              <h2 className="text-lg sm:text-xl font-black tracking-tight leading-tight mt-0.5">
-                {t('Daily Energy Budget')}
-              </h2>
-            </div>
-          </div>
+        } p-4 pt-2.5 sm:p-5 text-white flex flex-col shrink-0`}>
+          {/* Mobile Sheet Grab Handle */}
+          <div className="w-10 h-1.5 rounded-full bg-white/40 mx-auto mb-2 sm:hidden shrink-0" aria-hidden="true" />
 
-          <button
-            type="button"
-            aria-label={t('Close daily energy budget modal')}
-            onClick={() => {
-              setShowSpoonModal(false);
-              playChime('tap');
-            }}
-            className="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-all active:scale-95"
-          >
-            <X className="w-5 h-5" aria-hidden="true" />
-          </button>
+          <div className="flex items-center justify-between w-full">
+            <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
+              <div className="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center p-1 shadow-inner border border-white/30 shrink-0">
+                <SpoonSticker className="w-8 h-8 object-contain drop-shadow-2xs select-none pointer-events-none" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[10px] font-black uppercase tracking-wider bg-white/25 px-2.5 py-0.5 rounded-full text-white whitespace-nowrap shrink-0">
+                    {isFrogTheme ? t('Ribbit Pond') : isTurtleTheme ? t('Turtle Sanctuary') : isDinoTheme ? t('Dino Kingdom') : t('Spoon Theory')}
+                  </span>
+                  <span className="text-xs text-white/90 font-medium whitespace-nowrap shrink-0 truncate">
+                    {t('Stamina & Energy')}
+                  </span>
+                </div>
+                <h2 className="text-base sm:text-xl font-black tracking-tight leading-tight mt-0.5 truncate">
+                  {t('Daily Energy Budget')}
+                </h2>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              aria-label={t('Close daily energy budget modal')}
+              onClick={() => {
+                setShowSpoonModal(false);
+                playChime('tap');
+              }}
+              className="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
+            >
+              <X className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         {/* Content Body */}

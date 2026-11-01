@@ -208,7 +208,7 @@ export const MoodJournalModal: React.FC = () => {
           : 'border-indigo-100'
       }`}>
         {/* Header */}
-        <div className={`p-4 sm:p-5 text-white flex items-center justify-between shrink-0 ${
+        <div className={`p-4 pt-2.5 sm:p-5 text-white flex flex-col shrink-0 ${
           isFrogTheme
             ? 'bg-gradient-to-r from-lime-700 via-emerald-800 to-teal-900 border-b border-lime-600'
             : isTurtleTheme
@@ -217,8 +217,12 @@ export const MoodJournalModal: React.FC = () => {
               ? 'bg-gradient-to-r from-green-800 via-emerald-800 to-amber-900 border-b border-green-600'
               : 'bg-gradient-to-r from-purple-700 via-indigo-700 to-slate-900'
         }`}>
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center text-2xl shadow-inner backdrop-blur-xs p-1">
+          {/* Mobile Sheet Grab Handle */}
+          <div className="w-10 h-1.5 rounded-full bg-white/40 mx-auto mb-2 sm:hidden shrink-0" aria-hidden="true" />
+
+          <div className="flex items-center justify-between w-full">
+            <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
+              <div className="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center text-2xl shadow-inner backdrop-blur-xs p-1 shrink-0">
               {isFrogTheme ? (
                 <FrogMascotSticker className="w-8 h-8 object-contain" />
               ) : isTurtleTheme ? (
@@ -243,7 +247,7 @@ export const MoodJournalModal: React.FC = () => {
                         : 'Teen Reflection'}
                 </span>
               </div>
-              <h2 className="text-lg sm:text-xl font-black tracking-tight leading-tight">
+              <h2 className="text-base sm:text-xl font-black tracking-tight leading-tight truncate mt-0.5">
                 {isFrogTheme
                   ? 'Ribbit Pond Reflection Journal'
                   : isTurtleTheme
@@ -261,11 +265,12 @@ export const MoodJournalModal: React.FC = () => {
               setShowMoodJournalModal(false);
               playChime('tap');
             }}
-            className="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-all active:scale-95"
+            className="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
             title="Close"
           >
             <X className="w-5 h-5" />
           </button>
+          </div>
         </div>
 
         {/* Tab Selector */}

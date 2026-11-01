@@ -141,17 +141,21 @@ export const CycleTrackerModal: React.FC = () => {
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
       <div className="bg-white rounded-3xl shadow-2xl max-w-3xl w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] flex flex-col border-2 border-rose-100 overflow-hidden">
         {/* Header */}
-        <div className="bg-gradient-to-r from-rose-600 via-pink-600 to-purple-700 p-4 sm:p-5 text-white flex items-center justify-between shrink-0">
-          <div>
+        <div className="bg-gradient-to-r from-rose-600 via-pink-600 to-purple-700 p-4 pt-2.5 sm:p-5 text-white flex flex-col shrink-0">
+          {/* Mobile Sheet Grab Handle */}
+          <div className="w-10 h-1.5 rounded-full bg-white/40 mx-auto mb-2 sm:hidden shrink-0" aria-hidden="true" />
+
+          <div className="flex items-center justify-between w-full">
+            <div className="min-w-0 flex-1 pr-2">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-black uppercase tracking-wider bg-white/25 px-2 py-0.5 rounded-full text-white">
+              <span className="text-[10px] font-black uppercase tracking-wider bg-white/25 px-2.5 py-0.5 rounded-full text-white whitespace-nowrap shrink-0">
                 {cycleSettings.discreetMode ? 'Wellness Rhythm' : 'Cycle & Hormonal Health'}
               </span>
               <span className="text-xs text-white/80 font-medium">
                 {childProfile.name ? `${childProfile.name}'s ` : ''}Tracker
               </span>
             </div>
-            <h2 className="text-lg sm:text-xl font-black tracking-tight leading-tight mt-0.5">
+            <h2 className="text-base sm:text-xl font-black tracking-tight leading-tight mt-0.5 truncate">
               {cycleSettings.discreetMode ? 'Body Rhythm & Sensory Tracker' : 'Menstrual Cycle Tracker'}
             </h2>
           </div>
@@ -167,6 +171,7 @@ export const CycleTrackerModal: React.FC = () => {
           >
             <X className="w-5 h-5" />
           </button>
+          </div>
         </div>
 
         {/* Phase Hero Banner */}

@@ -231,7 +231,7 @@ export const PinModal: React.FC = () => {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[99999] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
+      className="fixed inset-0 z-[99999] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center keep-centered p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
       onClick={handleCloseModal}
     >
       <div

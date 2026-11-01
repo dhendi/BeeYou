@@ -396,7 +396,11 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
       <div className="w-full max-w-2xl rounded-3xl bg-[#FEFDF9] p-3.5 sm:p-6 shadow-2xl border-2 border-amber-300 text-slate-800 max-h-[calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-1.5rem)] flex flex-col overflow-hidden">
         
         {/* Header - Signature Theme Yellow */}
-        <div className="flex items-center justify-between gap-2 pb-3 border-b-2 border-amber-200/90 shrink-0">
+        <div className="flex flex-col gap-2 pb-3 border-b-2 border-amber-200/90 shrink-0">
+          {/* Mobile Sheet Grab Handle */}
+          <div className="w-10 h-1.5 rounded-full bg-amber-300 dark:bg-amber-600 mx-auto mb-1 sm:hidden shrink-0" aria-hidden="true" />
+
+          <div className="flex items-center justify-between gap-2 w-full">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-[#FFF2D4] border-2 border-[#FED676] flex items-center justify-center p-1.5 shadow-2xs shrink-0">
               <img
@@ -434,6 +438,7 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
           >
             <X className="w-5 h-5" />
           </button>
+          </div>
         </div>
 
         {/* Modal Body */}

@@ -103,18 +103,22 @@ export const DailyRecollectionModal: React.FC = () => {
         aria-modal="true"
       >
         {/* MODAL HEADER (Anchored) */}
-        <div className="shrink-0 p-4 sm:p-5 bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 dark:from-slate-800 dark:to-slate-850 border-b-2 border-amber-200 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-amber-800 bg-amber-200/90 px-2.5 py-0.5 rounded-full">
+        <div className="shrink-0 p-4 pt-2.5 sm:p-5 bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 dark:from-slate-800 dark:to-slate-850 border-b-2 border-amber-200 flex flex-col">
+          {/* Mobile Sheet Grab Handle */}
+          <div className="w-10 h-1.5 rounded-full bg-amber-400/70 dark:bg-slate-600 mx-auto mb-2 sm:hidden shrink-0" aria-hidden="true" />
+
+          <div className="flex items-center justify-between w-full">
+          <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-bold text-amber-800 bg-amber-200/90 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
                   Evening Check-In
                 </span>
                 <span className="text-xs font-bold text-amber-700">
                   {new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
                 </span>
               </div>
-              <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white mt-0.5">
+              <h2 className="text-base sm:text-xl font-black text-slate-900 dark:text-white mt-0.5 truncate">
                 Daily Mood & Recollection Chart
               </h2>
             </div>
@@ -136,6 +140,7 @@ export const DailyRecollectionModal: React.FC = () => {
             >
               <X className="w-5 h-5" />
             </button>
+          </div>
           </div>
         </div>
 

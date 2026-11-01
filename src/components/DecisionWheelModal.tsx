@@ -130,37 +130,41 @@ export const DecisionWheelModal: React.FC = () => {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 bg-white border-b border-slate-100 shrink-0">
-          <div className="flex items-center gap-2.5">
-            {isTurtleTheme && (
-              <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-300 flex items-center justify-center p-1 shadow-xs shrink-0">
-                <TurtleWoodenWheelSticker className="w-full h-full object-contain" />
+        <div className="px-5 pt-2.5 pb-3 sm:py-4 bg-white border-b border-slate-100 flex flex-col shrink-0">
+          {/* Mobile Sheet Grab Handle */}
+          <div className="w-10 h-1.5 rounded-full bg-slate-300 mx-auto mb-2 sm:hidden shrink-0" aria-hidden="true" />
+
+          <div className="flex items-center justify-between w-full">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1 pr-2">
+              {isTurtleTheme && (
+                <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-300 flex items-center justify-center p-1 shadow-xs shrink-0">
+                  <TurtleWoodenWheelSticker className="w-full h-full object-contain" />
+                </div>
+              )}
+              {isDinoTheme && (
+                <div className="w-9 h-9 rounded-xl bg-green-100 border border-green-400 flex items-center justify-center p-1 shadow-xs shrink-0">
+                  <DinoRexSticker className="w-full h-full object-contain" />
+                </div>
+              )}
+              {isFrogTheme && (
+                <div className="w-9 h-9 rounded-xl bg-lime-100 border border-lime-400 flex items-center justify-center p-1 shadow-xs shrink-0">
+                  <FrogMascotSticker className="w-full h-full object-contain" />
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 truncate">
+                  {isFrogTheme
+                    ? t('Ribbit Pond Peaceful Spinner')
+                    : isTurtleTheme
+                    ? t('Wise Turtle Sanctuary Spinner')
+                    : isDinoTheme
+                      ? t('Dino Kingdom Jurassic Spinner')
+                      : t('Choice Paralysis Helper')}
+                </p>
+                <h2 className="text-base sm:text-xl font-black text-slate-800 truncate">{t('Decision Wheel')}</h2>
               </div>
-            )}
-            {isDinoTheme && (
-              <div className="w-9 h-9 rounded-xl bg-green-100 border border-green-400 flex items-center justify-center p-1 shadow-xs shrink-0">
-                <DinoRexSticker className="w-full h-full object-contain" />
-              </div>
-            )}
-            {isFrogTheme && (
-              <div className="w-9 h-9 rounded-xl bg-lime-100 border border-lime-400 flex items-center justify-center p-1 shadow-xs shrink-0">
-                <FrogMascotSticker className="w-full h-full object-contain" />
-              </div>
-            )}
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                {isFrogTheme
-                  ? t('Ribbit Pond Peaceful Spinner')
-                  : isTurtleTheme
-                  ? t('Wise Turtle Sanctuary Spinner')
-                  : isDinoTheme
-                    ? t('Dino Kingdom Jurassic Spinner')
-                    : t('Choice Paralysis Helper')}
-              </p>
-              <h2 className="text-xl font-black text-slate-800">{t('Decision Wheel')}</h2>
             </div>
-          </div>
-          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => setEditMode((v) => !v)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
@@ -186,6 +190,7 @@ export const DecisionWheelModal: React.FC = () => {
             </button>
           </div>
         </div>
+      </div>
 
         {/* Content Body */}
         <div className="p-5 sm:p-6 overflow-y-auto flex-1 min-h-0 flex flex-col items-center gap-5">
