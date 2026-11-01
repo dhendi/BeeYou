@@ -86,6 +86,9 @@ server.listen(PORT, async () => {
       // 1. Capture Medium 4x2 Dual Split (default)
       console.log(`  -> Capturing Medium 4x2 Dual-Slot on ${d.id}...`);
       await page.screenshot({ path: path.join(artifactDir, `widget_studio_medium_${d.id}.png`) });
+      if (d.id === 'galaxy_s24') {
+        await page.screenshot({ path: path.join(artifactDir, 'widget_studio_phone_clean_no_pill.png') });
+      }
 
       // 2. Click Large 4x4
       console.log(`  -> Switching to Large 4x4 on ${d.id}...`);

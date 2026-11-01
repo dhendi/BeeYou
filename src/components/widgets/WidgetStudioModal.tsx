@@ -191,14 +191,9 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
         <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-4">
           {/* Size Selector Segmented Controls */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <label className="block text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                Choose Widget Footprint
-              </label>
-              <span className="text-[10px] font-bold text-slate-500 bg-stone-200/70 dark:bg-slate-800 px-2 py-0.5 rounded-full border border-stone-300/60 dark:border-slate-700">
-                {isTablet ? 'Tablet Layout' : 'Phone Layout'}
-              </span>
-            </div>
+            <label className="block text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">
+              Choose Widget Footprint
+            </label>
             <div className={`grid ${isTablet ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} gap-2`}>
               {(isTablet
                 ? [
