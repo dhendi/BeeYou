@@ -15,6 +15,7 @@ import {
   CircleDot,
   RotateCcw,
   Pause,
+  Bell,
 } from 'lucide-react';
 import {
   FavHelpSosSticker,
@@ -51,6 +52,7 @@ import {
 import { WidgetConfig, WidgetSlotConfig } from '../../types/widgets';
 import { playChime, speakText } from '../../utils/audio';
 import { logCaregiverMoodCheckin, getChildName } from '../../services/caregiverDailyLog';
+import { sendCaregiverAlert } from '../../services/caregiverSync';
 
 interface WidgetCardRendererProps {
   widget: WidgetConfig;
@@ -124,6 +126,7 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
   const [slotMoodLogs, setSlotMoodLogs] = useState<Record<number, { mood: string; text: string }>>({});
   const [slotFidgets, setSlotFidgets] = useState<Record<number, Set<number>>>({});
   const [slotTimers, setSlotTimers] = useState<Record<number, { running: boolean; secondsLeft: number; total: number }>>({});
+  const [slotAlertSent, setSlotAlertSent] = useState<Record<number, boolean>>({});
 
   // Timer interval for pie timers
   useEffect(() => {
@@ -204,6 +207,28 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
       ...prev,
       [slotIndex]: { mood, text: log.formattedText },
     }));
+  };
+
+  const handleSendCaregiverAlert = async (e: React.MouseEvent, slotIndex: number) => {
+    e.stopPropagation();
+    if (!interactive) return;
+    playChime('celebration');
+    speakText('Caregiver alert sent.');
+    setSlotAlertSent((prev) => ({ ...prev, [slotIndex]: true }));
+
+    try {
+      await sendCaregiverAlert({
+        childName: getChildName(),
+        emotion: 'need_help',
+        note: 'Emergency Safety ID SOS Alert triggered from widget',
+      });
+    } catch (err) {
+      console.warn('Failed to dispatch caregiver alert:', err);
+    }
+
+    setTimeout(() => {
+      setSlotAlertSent((prev) => ({ ...prev, [slotIndex]: false }));
+    }, 3500);
   };
 
   const handleFidgetPop = (e: React.MouseEvent, slotIndex: number, bubbleIdx: number) => {
@@ -455,6 +480,9 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
       case 'digital-id': {
         const contactName = slot.emergencyContactName || `${getChildName()} Miller`;
         const medicalNote = slot.medicalNote || 'Autistic • Uses AAC';
+        const actionType = slot.emergencyActionType || 'both';
+        const cleanPhone = (slot.emergencyPhone || '555-0199').replace(/[^0-9+]/g, '');
+        const isSent = slotAlertSent[slotIndex];
 
         return (
           <div className="w-full h-full flex flex-col justify-between p-3 gap-2">
@@ -471,17 +499,80 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
               <div className="min-w-0 flex-1">
                 <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">{contactName}</h4>
                 <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold truncate">{medicalNote}</p>
+                {slot.emergencyPhone && (
+                  <p className="text-[10px] font-bold text-rose-600 dark:text-rose-400 truncate">
+                    {slot.emergencyPhone}
+                  </p>
+                )}
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={(e) => handleActionClick(e, 'tap')}
-              className="w-full h-8 px-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition cursor-pointer shrink-0"
-            >
-              <Phone className="w-3.5 h-3.5 fill-current" />
-              <span className="truncate">{slot.emergencyPhone || 'Call Caregiver'}</span>
-            </button>
+            {/* ACTION AREA: Support Direct Phone Call, In-App Alert, or Both */}
+            {actionType === 'both' ? (
+              <div className="flex items-center gap-1.5 w-full shrink-0">
+                <a
+                  href={cleanPhone ? `tel:${cleanPhone}` : undefined}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playChime('tap');
+                  }}
+                  className="flex-1 h-8 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[11px] flex items-center justify-center gap-1 shadow-xs active:scale-95 transition cursor-pointer"
+                  title="Direct phone call"
+                >
+                  <Phone className="w-3 h-3 fill-current shrink-0" />
+                  <span className="truncate">Call</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={(e) => handleSendCaregiverAlert(e, slotIndex)}
+                  className="flex-1 h-8 px-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-[11px] flex items-center justify-center gap-1 shadow-xs active:scale-95 transition cursor-pointer"
+                  title="In-app SOS alert"
+                >
+                  {isSent ? (
+                    <>
+                      <Check className="w-3 h-3 stroke-3 shrink-0" />
+                      <span className="truncate">Sent!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Bell className="w-3 h-3 shrink-0" />
+                      <span className="truncate">App SOS</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            ) : actionType === 'in_app' ? (
+              <button
+                type="button"
+                onClick={(e) => handleSendCaregiverAlert(e, slotIndex)}
+                className="w-full h-8 px-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition cursor-pointer shrink-0"
+              >
+                {isSent ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 stroke-3" />
+                    <span>Alert Sent to Caregiver!</span>
+                  </>
+                ) : (
+                  <>
+                    <Bell className="w-3.5 h-3.5" />
+                    <span>Send In-App Caregiver Alert</span>
+                  </>
+                )}
+              </button>
+            ) : (
+              <a
+                href={cleanPhone ? `tel:${cleanPhone}` : undefined}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  playChime('tap');
+                }}
+                className="w-full h-8 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition cursor-pointer shrink-0"
+              >
+                <Phone className="w-3.5 h-3.5 fill-current" />
+                <span className="truncate">{slot.emergencyPhone ? `Call ${slot.emergencyPhone}` : 'Call Caregiver Phone'}</span>
+              </a>
+            )}
           </div>
         );
       }

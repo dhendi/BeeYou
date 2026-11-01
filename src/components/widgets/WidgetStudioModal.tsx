@@ -753,28 +753,74 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
 
               {/* Digital Safety ID Customizer */}
               {activeSlot.moduleType === 'digital-id' && (
-                <div className="space-y-3">
+                <div className="space-y-3.5">
                   <div>
                     <h4 className="text-xs font-black text-slate-900 dark:text-white">
-                      Emergency Contact & Medical Notice
+                      Digital Safety ID & Emergency Call
                     </h4>
                     <p className="text-[11px] text-slate-500 font-semibold">
-                      Configure quick-call caregiver button and essential condition tags
+                      Configure direct phone calling (tel:), in-app alerts, or dual safety actions
                     </p>
                   </div>
 
+                  {/* EMERGENCY ACTION MODE SELECTOR */}
                   <div className="space-y-1.5">
                     <label className="text-[11px] font-black uppercase text-slate-600 dark:text-slate-400 block">
-                      Caregiver Quick Contact
+                      Emergency Tap Action
                     </label>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {['Alex Miller', 'Call Mom', 'Call Caregiver'].map((name) => (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      {[
+                        { id: 'both', label: 'Dual: Call & In-App Alert', desc: 'Shows both buttons on widget' },
+                        { id: 'phone', label: 'Direct Phone Call (tel:)', desc: '1-tap native phone dialer' },
+                        { id: 'in_app', label: 'In-App Caregiver SOS', desc: 'Sends app push & peer alert' },
+                      ].map((act) => {
+                        const isCurrent = (activeSlot.emergencyActionType || 'both') === act.id;
+                        return (
+                          <button
+                            key={act.id}
+                            type="button"
+                            onClick={() => updateActiveSlot((s) => ({ ...s, emergencyActionType: act.id as any }))}
+                            className={`p-2.5 rounded-xl border-2 text-left transition cursor-pointer flex flex-col justify-between ${
+                              isCurrent
+                                ? 'border-rose-500 bg-rose-50 dark:bg-rose-950/40 ring-2 ring-rose-400/30'
+                                : 'border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-rose-300'
+                            }`}
+                          >
+                            <span className="text-xs font-black text-slate-900 dark:text-white block">{act.label}</span>
+                            <span className="text-[10px] text-slate-500 font-semibold block">{act.desc}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* CAREGIVER PHONE NUMBER INPUT */}
+                  <div className="space-y-1.5 pt-2 border-t border-stone-200 dark:border-slate-700">
+                    <label className="text-[11px] font-black uppercase text-slate-600 dark:text-slate-400 block">
+                      Emergency Phone Number
+                    </label>
+                    <input
+                      type="tel"
+                      value={activeSlot.emergencyPhone || ''}
+                      onChange={(e) => updateActiveSlot((s) => ({ ...s, emergencyPhone: e.target.value }))}
+                      placeholder="e.g. (555) 234-5678"
+                      className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-rose-400"
+                    />
+                  </div>
+
+                  {/* CAREGIVER CONTACT NAME */}
+                  <div className="space-y-1.5 pt-2 border-t border-stone-200 dark:border-slate-700">
+                    <label className="text-[11px] font-black uppercase text-slate-600 dark:text-slate-400 block">
+                      Caregiver Name / Preset
+                    </label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {['Call Mom', 'Call Dad', 'Call Caregiver'].map((name) => (
                         <button
                           key={name}
                           type="button"
                           onClick={() => updateActiveSlot((s) => ({ ...s, emergencyContactName: name }))}
                           className={`p-2 rounded-xl border-2 text-xs font-black transition cursor-pointer ${
-                            (activeSlot.emergencyContactName || 'Alex Miller') === name
+                            (activeSlot.emergencyContactName || 'Call Mom') === name
                               ? 'border-rose-500 bg-rose-500 text-white shadow-xs'
                               : 'border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                           }`}
@@ -785,6 +831,7 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
                     </div>
                   </div>
 
+                  {/* CONDITION NOTICE */}
                   <div className="space-y-1.5 pt-2 border-t border-stone-200 dark:border-slate-700">
                     <label className="text-[11px] font-black uppercase text-slate-600 dark:text-slate-400 block">
                       Condition Notice

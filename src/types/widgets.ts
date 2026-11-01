@@ -50,6 +50,7 @@ export interface WidgetSlotConfig {
   emergencyContactName?: string;
   emergencyPhone?: string;
   medicalNote?: string;
+  emergencyActionType?: 'both' | 'phone' | 'in_app';
 
   // 5. Soundscape
   soundscapeTrack?: 'rain' | 'ocean' | 'brown-noise' | 'forest';
