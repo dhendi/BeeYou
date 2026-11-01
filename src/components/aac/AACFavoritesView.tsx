@@ -17,7 +17,7 @@ export interface AACFavoritesViewProps {
   favoriteSentences: FavoriteSentence[];
   speak: (text: string) => void;
   recordSentenceSpoken: (text: string, emoji?: string) => void;
-  addToSentence: (item: AACItem) => void;
+  addToSentence: (item: AACItem, options?: { gestureTime?: number; skipAutoSpeak?: boolean }) => void;
   addFavoriteSentence: (fav: Omit<FavoriteSentence, 'id' | 'usageCount'> & { usageCount?: number }) => void;
   deleteFavoriteSentence: (id: string) => void;
   togglePinFavoriteSentence: (id: string) => void;
@@ -225,7 +225,7 @@ export const AACFavoritesView: React.FC<AACFavoritesViewProps> = ({
                     motorIndex: 0,
                     audioDataUrl: fav.audioDataUrl,
                     audioRecordedBy: fav.audioRecordedBy,
-                  });
+                  }, { skipAutoSpeak: true });
                 }}
                 className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer text-left focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none rounded-xl touch-manipulation"
                 title={t(fav.speechText || fav.text)}

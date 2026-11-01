@@ -106,7 +106,10 @@ export function useAacCommunication({
     } catch (e) {}
   }, [favoriteSentences]);
 
-  const addToSentence = (item: AACItem, options?: { gestureTime?: number }) => {
+  const addToSentence = (
+    item: AACItem,
+    options?: { gestureTime?: number; skipAutoSpeak?: boolean }
+  ) => {
     if (soundEffects) playChime('tap');
     const safeItem: AACItem = {
       ...item,
@@ -245,7 +248,7 @@ export function useAacCommunication({
       }
       return updated;
     });
-    if (autoSpeakSentence) {
+    if (autoSpeakSentence && !options?.skipAutoSpeak) {
       if (item.audioDataUrl) {
         playAudioUrl(item.audioDataUrl, item.speechText || item.label);
       } else {
@@ -610,6 +613,7 @@ export function useAacCommunication({
     updateAacFolder,
     deleteAacFolder,
     sentence,
+    setSentence,
     quickPhrases,
     setQuickPhrases,
     favoriteSentences,

@@ -793,6 +793,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     updateAacFolder: aacComm.updateAacFolder,
     deleteAacFolder: aacComm.deleteAacFolder,
     sentence: aacComm.sentence,
+    setSentence: aacComm.setSentence,
     quickPhrases: aacComm.quickPhrases,
     favoriteSentences: aacComm.favoriteSentences,
     showAacGuideModal: aacComm.showAacGuideModal,

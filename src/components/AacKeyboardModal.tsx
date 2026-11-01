@@ -126,28 +126,55 @@ export const AacKeyboardModal: React.FC = () => {
   const handleAddToSentence = () => {
     if (!text.trim()) return;
     const trimmed = text.trim();
+    const words = trimmed.split(/\s+/);
 
-    // Look for existing AAC item with matching label
-    const matchingItem = aacItems?.find(
-      (item) => item.label.toLowerCase() === trimmed.toLowerCase()
-    );
-
-    if (matchingItem) {
-      addToSentence(matchingItem);
-    } else {
-      addToSentence({
-        id: `typed-${Date.now()}`,
-        label: trimmed,
-        speechText: trimmed,
-        emoji: '',
-        colorType: 'social',
-        category: 'core',
-        motorIndex: 9999,
-        isCustom: true,
+    if (words.length > 1) {
+      // Intelligently decompose multi-word typed sentences into individual AAC tiles
+      words.forEach((word, idx) => {
+        const matchingItem = aacItems?.find(
+          (item) => item.label.toLowerCase() === word.toLowerCase()
+        );
+        if (matchingItem) {
+          addToSentence(matchingItem, { skipAutoSpeak: idx < words.length - 1 });
+        } else {
+          addToSentence(
+            {
+              id: `typed-${Date.now()}-${idx}`,
+              label: word,
+              speechText: word,
+              emoji: '',
+              colorType: 'social',
+              category: 'core',
+              motorIndex: 9999,
+              isCustom: true,
+            },
+            { skipAutoSpeak: idx < words.length - 1 }
+          );
+        }
       });
+    } else {
+      // Look for existing AAC item with matching label
+      const matchingItem = aacItems?.find(
+        (item) => item.label.toLowerCase() === trimmed.toLowerCase()
+      );
+
+      if (matchingItem) {
+        addToSentence(matchingItem);
+      } else {
+        addToSentence({
+          id: `typed-${Date.now()}`,
+          label: trimmed,
+          speechText: trimmed,
+          emoji: '',
+          colorType: 'social',
+          category: 'core',
+          motorIndex: 9999,
+          isCustom: true,
+        });
+      }
     }
 
-    recordSpokenSentenceFrequency([trimmed]);
+    recordSpokenSentenceFrequency(words);
     playChime('tap');
     setShowAacKeyboardModal(false);
   };

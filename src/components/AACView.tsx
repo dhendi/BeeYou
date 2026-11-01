@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { AACCategory, AACItem, FavoriteSentence, AACFolder } from '../types';
-import { Folder, FolderPlus, Plus, Edit3, Trash2, Check, Compass, Lock, Unlock, Mic, History, Volume2, Sun, Moon, Star } from 'lucide-react';
+import { Folder, FolderPlus, Plus, Edit3, Trash2, Check, Compass, Lock, Unlock, Mic, History, Volume2, Sun, Moon, Star, CornerDownRight } from 'lucide-react';
 import { AACFolderEditorModal } from './AACFolderEditorModal';
 import { AAC_SCENES } from '../data/aacScenesData';
 import {
@@ -35,6 +35,7 @@ import { ParentalGateModal } from './common/ParentalGateModal';
 import { GridStage, DwellMode, AACButtonSize, STORAGE_KEYS } from '../types/aac';
 import { PRO_60_CORE_ITEMS, PRO_84_CORE_ITEMS } from '../data/aacProGridsData';
 
+import { autocorrectAacGrammar } from '../utils/aacGrammar';
 import { getGrammaticalCategoryLabel } from '../utils/aacHelpers';
 import { registerScrollCancel } from '../utils/touchScrollGuard';
 import { getDefaultVoicePersonaForLanguage } from '../data/voicePersonasData';
@@ -78,6 +79,7 @@ export const AACView: React.FC = () => {
   const {
     aacItems,
     sentence,
+    setSentence,
     addToSentence,
     speakSentence,
     clearSentence,
@@ -169,6 +171,30 @@ export const AACView: React.FC = () => {
     playChime('tap');
     speak(item.text, { force: true });
     recordRecentPhrase(item.text, item.items);
+  };
+
+  const handleLoadRecentPhraseIntoSentence = (item: { id: string; text: string; items?: AACItem[] }) => {
+    playChime('tap');
+    if (item.items && item.items.length > 0) {
+      setSentence(item.items);
+      return;
+    }
+    const words = item.text.trim().split(/\s+/);
+    const newItems: AACItem[] = words.map((w, idx) => {
+      const match = aacItems.find((ai) => ai.label.toLowerCase() === w.toLowerCase());
+      if (match) return { ...match, id: `rec-token-${Date.now()}-${idx}` };
+      return {
+        id: `rec-token-${Date.now()}-${idx}`,
+        label: w,
+        speechText: w,
+        emoji: '',
+        colorType: 'social',
+        category: 'core',
+        motorIndex: 9999,
+        isCustom: true,
+      };
+    });
+    setSentence(newItems);
   };
 
   const handleClearRecentPhrases = () => {
@@ -892,12 +918,12 @@ export const AACView: React.FC = () => {
       ? t(item.speechText)
       : t(item.label);
     if (instantSpeakMode) {
-      if (item.audioDataUrl) {
-        playAudioUrl(item.audioDataUrl, speech);
-      } else {
-        speak(speech, { gestureTime });
-      }
       if (settings.soundEffects) playChime('tap');
+      if (item.audioDataUrl) {
+        void playAudioUrl(item.audioDataUrl, speech);
+      } else {
+        void speak(speech, { gestureTime });
+      }
     } else {
       addToSentence({ ...item, originalLabel: item.originalLabel || item.label, label: t(item.label), speechText: speech }, { gestureTime });
     }
@@ -1155,6 +1181,15 @@ export const AACView: React.FC = () => {
                     </button>
                     <button
                       type="button"
+                      onClick={() => handleLoadRecentPhraseIntoSentence(rec)}
+                      className="p-1 rounded text-stone-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 cursor-pointer transition-colors"
+                      title={t('Load into sentence strip to edit or expand')}
+                      aria-label={t('Load into sentence strip')}
+                    >
+                      <CornerDownRight className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={(e) => toggleFavoritePhrase(rec.text, e)}
                       className="p-0.5 rounded text-stone-400 hover:text-amber-500 cursor-pointer transition-colors"
                       title={isFav ? t('Remove from favorites') : t('Star to favorites')}
@@ -1186,7 +1221,7 @@ export const AACView: React.FC = () => {
           isSpeaking={isSpeaking}
           isPreparingSpeech={isPreparingSpeech}
           onSpeak={() => {
-            const fullText = sentence.map((item) => item.label).join(' ');
+            const fullText = autocorrectAacGrammar(sentence, settings?.language || 'en');
             if (fullText.trim()) {
               recordRecentPhrase(fullText, sentence);
             }

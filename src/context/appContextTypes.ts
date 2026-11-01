@@ -129,6 +129,7 @@ export interface AppContextType {
   updateAacFolder: (folder: AACFolder) => void;
   deleteAacFolder: (id: string) => void;
   sentence: AACItem[];
+  setSentence: React.Dispatch<React.SetStateAction<AACItem[]>>;
   quickPhrases: QuickPhrase[];
   favoriteSentences: FavoriteSentence[];
   showAacGuideModal: boolean;
@@ -137,7 +138,7 @@ export interface AppContextType {
   setShowMyDayGuideModal: (val: boolean) => void;
   speak: (text: string, options?: { force?: boolean; voicePersona?: string; previewAudio?: boolean; voiceURI?: string; gestureTime?: number; lang?: string; rate?: number; pitch?: number }) => Promise<void>;
   announce: (text: string, options?: { force?: boolean }) => Promise<void>;
-  addToSentence: (item: AACItem, options?: { gestureTime?: number }) => void;
+  addToSentence: (item: AACItem, options?: { gestureTime?: number; skipAutoSpeak?: boolean }) => void;
   speakSentence: (gestureTime?: number) => Promise<void>;
   clearSentence: () => void;
   removeLastFromSentence: () => void;
