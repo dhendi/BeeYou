@@ -15,13 +15,17 @@ export type WidgetModuleType =
   | 'digital-id'
   | 'soundscape'
   | 'calm-meter'
-  | 'spoon-budget';
+  | 'spoon-budget'
+  | 'mood-checkin'
+  | 'haptic-fidget'
+  | 'pie-timer';
 
 export interface QuickAacTile {
   id: string;
   label: string;
-  iconKey: 'help' | 'break' | 'water' | 'snack' | 'bathroom' | 'play' | 'comfort' | 'quiet' | 'yes' | 'no' | 'more' | 'stop';
+  iconKey: string;
   color: string;
+  category?: 'needs' | 'feelings' | 'food' | 'activities' | 'custom';
 }
 
 export interface WidgetSlotConfig {
@@ -56,6 +60,19 @@ export interface WidgetSlotConfig {
   // 7. Spoon Budget
   totalSpoons?: number;
   activeSpoons?: number;
+
+  // 8. Mood Check-in (logs to caregiver/therapist file)
+  moodSelected?: string;
+  moodLoggedTime?: string;
+  moodChildName?: string;
+
+  // 9. Instant Haptic Fidget
+  fidgetPoppedIndices?: number[];
+
+  // 10. Visual Pie Timer
+  pieTimerMinutes?: number;
+  pieTimerSecondsLeft?: number;
+  pieTimerRunning?: boolean;
 }
 
 export interface WidgetConfig {
@@ -134,24 +151,71 @@ export const AVAILABLE_MODULES: Record<WidgetModuleType, ModuleMetadata> = {
     iconKey: 'battery',
     allowedSizes: ['small', 'medium', 'large', 'tablet_xl'],
   },
+  'mood-checkin': {
+    type: 'mood-checkin',
+    name: 'Mood & Emotion Check-in',
+    description: '1-tap emotion logger that writes to the daily file for caregiver & therapist.',
+    badge: 'Emotions',
+    iconKey: 'heart',
+    allowedSizes: ['small', 'medium', 'large', 'tablet_xl'],
+  },
+  'haptic-fidget': {
+    type: 'haptic-fidget',
+    name: 'Instant Bubble Pop Fidget',
+    description: '4-bubble tactile silicone popper for calming sensory grounding.',
+    badge: 'Sensory',
+    iconKey: 'fidget',
+    allowedSizes: ['small', 'medium', 'large', 'tablet_xl'],
+  },
+  'pie-timer': {
+    type: 'pie-timer',
+    name: 'Visual Pie Countdown',
+    description: 'Classic shrinking colored disk timer for pre-readers and visual focus.',
+    badge: 'Focus',
+    iconKey: 'timer',
+    allowedSizes: ['small', 'medium', 'large', 'tablet_xl'],
+  },
 };
 
 export const DEFAULT_AAC_TILES: QuickAacTile[] = [
-  { id: 'help', label: 'Help', iconKey: 'help', color: 'bg-amber-100 text-amber-900 border-amber-300' },
-  { id: 'water', label: 'Water', iconKey: 'water', color: 'bg-sky-100 text-sky-900 border-sky-300' },
-  { id: 'break', label: 'Break', iconKey: 'break', color: 'bg-purple-100 text-purple-900 border-purple-300' },
-  { id: 'bathroom', label: 'Toilet', iconKey: 'bathroom', color: 'bg-emerald-100 text-emerald-900 border-emerald-300' },
+  { id: 'help', label: 'Help', iconKey: 'help', color: 'bg-amber-100 text-amber-900 border-amber-300', category: 'needs' },
+  { id: 'water', label: 'Water', iconKey: 'water', color: 'bg-sky-100 text-sky-900 border-sky-300', category: 'needs' },
+  { id: 'break', label: 'Break', iconKey: 'break', color: 'bg-purple-100 text-purple-900 border-purple-300', category: 'needs' },
+  { id: 'bathroom', label: 'Toilet', iconKey: 'bathroom', color: 'bg-emerald-100 text-emerald-900 border-emerald-300', category: 'needs' },
 ];
 
 export const AAC_TILE_CATALOG: QuickAacTile[] = [
-  { id: 'help', label: 'Help', iconKey: 'help', color: 'bg-amber-100 text-amber-900 border-amber-300' },
-  { id: 'water', label: 'Water', iconKey: 'water', color: 'bg-sky-100 text-sky-900 border-sky-300' },
-  { id: 'break', label: 'Break', iconKey: 'break', color: 'bg-purple-100 text-purple-900 border-purple-300' },
-  { id: 'bathroom', label: 'Toilet', iconKey: 'bathroom', color: 'bg-emerald-100 text-emerald-900 border-emerald-300' },
-  { id: 'snack', label: 'Snack', iconKey: 'snack', color: 'bg-orange-100 text-orange-900 border-orange-300' },
-  { id: 'play', label: 'Play', iconKey: 'play', color: 'bg-indigo-100 text-indigo-900 border-indigo-300' },
-  { id: 'comfort', label: 'Comfort', iconKey: 'comfort', color: 'bg-pink-100 text-pink-900 border-pink-300' },
-  { id: 'quiet', label: 'Quiet', iconKey: 'quiet', color: 'bg-teal-100 text-teal-900 border-teal-300' },
+  // Needs
+  { id: 'help', label: 'Help', iconKey: 'help', color: 'bg-amber-100 text-amber-900 border-amber-300', category: 'needs' },
+  { id: 'water', label: 'Water', iconKey: 'water', color: 'bg-sky-100 text-sky-900 border-sky-300', category: 'needs' },
+  { id: 'break', label: 'Break', iconKey: 'break', color: 'bg-purple-100 text-purple-900 border-purple-300', category: 'needs' },
+  { id: 'bathroom', label: 'Toilet', iconKey: 'bathroom', color: 'bg-emerald-100 text-emerald-900 border-emerald-300', category: 'needs' },
+  { id: 'quiet', label: 'Quiet', iconKey: 'quiet', color: 'bg-teal-100 text-teal-900 border-teal-300', category: 'needs' },
+  { id: 'stop', label: 'Stop', iconKey: 'stop', color: 'bg-rose-100 text-rose-900 border-rose-300', category: 'needs' },
+  { id: 'yes', label: 'Yes', iconKey: 'yes', color: 'bg-emerald-100 text-emerald-900 border-emerald-300', category: 'needs' },
+  { id: 'no', label: 'No', iconKey: 'no', color: 'bg-rose-100 text-rose-900 border-rose-300', category: 'needs' },
+
+  // Food & Drink
+  { id: 'snack', label: 'Snack', iconKey: 'snack', color: 'bg-orange-100 text-orange-900 border-orange-300', category: 'food' },
+  { id: 'drink', label: 'Drink', iconKey: 'water', color: 'bg-sky-100 text-sky-900 border-sky-300', category: 'food' },
+  { id: 'apple', label: 'Apple', iconKey: 'apple', color: 'bg-red-100 text-red-900 border-red-300', category: 'food' },
+  { id: 'toast', label: 'Toast', iconKey: 'toast', color: 'bg-amber-100 text-amber-900 border-amber-300', category: 'food' },
+
+  // Feelings & Comfort
+  { id: 'happy', label: 'Happy', iconKey: 'happy', color: 'bg-amber-100 text-amber-900 border-amber-300', category: 'feelings' },
+  { id: 'calm', label: 'Calm', iconKey: 'calm', color: 'bg-emerald-100 text-emerald-900 border-emerald-300', category: 'feelings' },
+  { id: 'anxious', label: 'Anxious', iconKey: 'anxious', color: 'bg-violet-100 text-violet-900 border-violet-300', category: 'feelings' },
+  { id: 'tired', label: 'Tired', iconKey: 'tired', color: 'bg-indigo-100 text-indigo-900 border-indigo-300', category: 'feelings' },
+  { id: 'comfort', label: 'Comfort', iconKey: 'comfort', color: 'bg-pink-100 text-pink-900 border-pink-300', category: 'feelings' },
+  { id: 'hug', label: 'Hug', iconKey: 'love', color: 'bg-rose-100 text-rose-900 border-rose-300', category: 'feelings' },
+
+  // Activities & Play
+  { id: 'play', label: 'Play', iconKey: 'play', color: 'bg-indigo-100 text-indigo-900 border-indigo-300', category: 'activities' },
+  { id: 'outside', label: 'Outside', iconKey: 'outside', color: 'bg-lime-100 text-lime-900 border-lime-300', category: 'activities' },
+  { id: 'music', label: 'Music', iconKey: 'music', color: 'bg-cyan-100 text-cyan-900 border-cyan-300', category: 'activities' },
+  { id: 'tablet', label: 'Tablet', iconKey: 'tablet', color: 'bg-sky-100 text-sky-900 border-sky-300', category: 'activities' },
+  { id: 'book', label: 'Book', iconKey: 'book', color: 'bg-amber-100 text-amber-900 border-amber-300', category: 'activities' },
+  { id: 'walk', label: 'Walk', iconKey: 'walk', color: 'bg-emerald-100 text-emerald-900 border-emerald-300', category: 'activities' },
 ];
 
 export const ROUTINE_PRESETS = [

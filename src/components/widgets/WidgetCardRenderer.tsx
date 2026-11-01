@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Volume2,
   Clock,
@@ -11,6 +11,10 @@ import {
   Plus,
   BatteryCharging,
   Wind,
+  Heart,
+  CircleDot,
+  RotateCcw,
+  Pause,
 } from 'lucide-react';
 import {
   FavHelpSosSticker,
@@ -30,9 +34,23 @@ import {
   SneakersSticker,
   BackpackSticker,
   WashHandsSticker,
+  MoodHappySticker,
+  MoodCalmSticker,
+  MoodUnsureSticker,
+  MoodSleepySticker,
+  CountdownTimerSticker,
+  MorningToastSticker,
+  AppleSticker,
+  FavOutsideSticker,
+  ReadingBookSticker,
+  TabletIpadSticker,
+  FavLoveHeartSticker,
+  FavRestTiredSticker,
+  FavStopSticker,
 } from '../icons/JournalStickers';
 import { WidgetConfig, WidgetSlotConfig } from '../../types/widgets';
 import { playChime, speakText } from '../../utils/audio';
+import { logCaregiverMoodCheckin, getChildName } from '../../services/caregiverDailyLog';
 
 interface WidgetCardRendererProps {
   widget: WidgetConfig;
@@ -82,7 +100,7 @@ const SlotHeader: React.FC<SlotHeaderProps> = ({ icon: Icon, title, badge, tone,
     <div className="w-full flex items-center justify-between gap-1.5 pb-2 border-b border-stone-200/70 dark:border-slate-700/60 shrink-0">
       <span className={`px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-black uppercase tracking-wider flex items-center gap-1.5 border whitespace-nowrap shrink-0 ${toneStyles.pill}`}>
         <Icon className="w-3 h-3 shrink-0" />
-        <span>{title}</span>
+        <span className="truncate max-w-[110px] sm:max-w-none">{title}</span>
       </span>
 
       {badge && (
@@ -102,6 +120,42 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
   className = '',
   interactive = true,
 }) => {
+  // Local state for interactive modules
+  const [slotMoodLogs, setSlotMoodLogs] = useState<Record<number, { mood: string; text: string }>>({});
+  const [slotFidgets, setSlotFidgets] = useState<Record<number, Set<number>>>({});
+  const [slotTimers, setSlotTimers] = useState<Record<number, { running: boolean; secondsLeft: number; total: number }>>({});
+
+  // Timer interval for pie timers
+  useEffect(() => {
+    const hasRunningTimers = Object.values(slotTimers).some((t) => t.running && t.secondsLeft > 0);
+    if (!hasRunningTimers) return;
+
+    const interval = setInterval(() => {
+      setSlotTimers((prev) => {
+        const next = { ...prev };
+        let changed = false;
+        Object.entries(next).forEach(([key, timer]) => {
+          const sIdx = Number(key);
+          if (timer.running && timer.secondsLeft > 0) {
+            changed = true;
+            const newSec = timer.secondsLeft - 1;
+            next[sIdx] = {
+              ...timer,
+              secondsLeft: newSec,
+              running: newSec > 0,
+            };
+            if (newSec === 0) {
+              playChime('celebration');
+            }
+          }
+        });
+        return changed ? next : prev;
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [slotTimers]);
+
   const handleAacTileClick = (e: React.MouseEvent, label: string) => {
     e.stopPropagation();
     if (!interactive) return;
@@ -116,6 +170,19 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
     else if (l.includes('play')) spoken = 'I want to play';
     else if (l.includes('comfort') || l.includes('hug')) spoken = 'I need a hug';
     else if (l.includes('quiet')) spoken = 'I need quiet time';
+    else if (l.includes('happy')) spoken = 'I feel happy';
+    else if (l.includes('calm')) spoken = 'I feel calm';
+    else if (l.includes('anxious')) spoken = 'I feel anxious';
+    else if (l.includes('tired')) spoken = 'I feel tired';
+    else if (l.includes('outside')) spoken = 'I want to go outside';
+    else if (l.includes('music')) spoken = 'I want to listen to music';
+    else if (l.includes('tablet')) spoken = 'I want my tablet';
+    else if (l.includes('book')) spoken = 'I want to read a book';
+    else if (l.includes('walk')) spoken = 'I want to go for a walk';
+    else if (l.includes('stop')) spoken = 'Please stop';
+    else if (l.includes('more')) spoken = 'I want more';
+    else if (l.includes('yes')) spoken = 'Yes';
+    else if (l.includes('no')) spoken = 'No';
     speakText(spoken);
   };
 
@@ -123,6 +190,89 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
     e.stopPropagation();
     if (!interactive) return;
     playChime(chime);
+  };
+
+  const handleMoodSelect = (e: React.MouseEvent, slotIndex: number, mood: string) => {
+    e.stopPropagation();
+    if (!interactive) return;
+    playChime('star');
+    speakText(`Feeling ${mood}`);
+
+    // Log directly to the caregiver and therapist daily file!
+    const log = logCaregiverMoodCheckin(mood);
+    setSlotMoodLogs((prev) => ({
+      ...prev,
+      [slotIndex]: { mood, text: log.formattedText },
+    }));
+  };
+
+  const handleFidgetPop = (e: React.MouseEvent, slotIndex: number, bubbleIdx: number) => {
+    e.stopPropagation();
+    if (!interactive) return;
+
+    setSlotFidgets((prev) => {
+      const currentSet = new Set(prev[slotIndex] || []);
+      if (currentSet.has(bubbleIdx)) {
+        // Toggle pop sound on repress
+        playChime('tap');
+      } else {
+        currentSet.add(bubbleIdx);
+        playChime('tap');
+        if (typeof navigator !== 'undefined' && navigator.vibrate) {
+          try { navigator.vibrate(15); } catch {}
+        }
+        if (currentSet.size === 4) {
+          playChime('celebration');
+        }
+      }
+      return {
+        ...prev,
+        [slotIndex]: currentSet,
+      };
+    });
+  };
+
+  const handleResetFidget = (e: React.MouseEvent, slotIndex: number) => {
+    e.stopPropagation();
+    if (!interactive) return;
+    playChime('tap');
+    setSlotFidgets((prev) => ({
+      ...prev,
+      [slotIndex]: new Set(),
+    }));
+  };
+
+  const handleToggleTimer = (e: React.MouseEvent, slotIndex: number, totalMinutes: number) => {
+    e.stopPropagation();
+    if (!interactive) return;
+    playChime('tap');
+
+    setSlotTimers((prev) => {
+      const current = prev[slotIndex] || {
+        running: false,
+        secondsLeft: totalMinutes * 60,
+        total: totalMinutes * 60,
+      };
+
+      if (current.secondsLeft <= 0) {
+        return {
+          ...prev,
+          [slotIndex]: {
+            running: true,
+            secondsLeft: totalMinutes * 60,
+            total: totalMinutes * 60,
+          },
+        };
+      }
+
+      return {
+        ...prev,
+        [slotIndex]: {
+          ...current,
+          running: !current.running,
+        },
+      };
+    });
   };
 
   const getAacSticker = (iconKey: string) => {
@@ -134,6 +284,19 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
       case 'play': return FavLegoSticker;
       case 'comfort': return TeddyBearSticker;
       case 'quiet': return QuietTimeSticker;
+      case 'happy': return MoodHappySticker;
+      case 'calm': return MoodCalmSticker;
+      case 'anxious': return MoodUnsureSticker;
+      case 'tired': return MoodSleepySticker;
+      case 'outside': return FavOutsideSticker;
+      case 'music': return FavMusicSticker;
+      case 'tablet': return TabletIpadSticker;
+      case 'book': return ReadingBookSticker;
+      case 'walk': return SneakersSticker;
+      case 'toast': return MorningToastSticker;
+      case 'apple': return AppleSticker;
+      case 'love': return FavLoveHeartSticker;
+      case 'stop': return FavStopSticker;
       case 'help':
       default:
         return FavHelpSosSticker;
@@ -290,7 +453,7 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
       }
 
       case 'digital-id': {
-        const contactName = slot.emergencyContactName || 'Alex Miller';
+        const contactName = slot.emergencyContactName || `${getChildName()} Miller`;
         const medicalNote = slot.medicalNote || 'Autistic • Uses AAC';
 
         return (
@@ -344,7 +507,6 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
                 <FavMusicSticker className="w-7 h-7 object-contain" />
               </div>
               <h4 className="text-xs font-black text-slate-900 dark:text-white leading-tight">{trackLabel}</h4>
-              {/* Animated Waveform Bars */}
               <div className="flex items-center justify-center gap-0.5 mt-1 h-3.5">
                 {[40, 75, 55, 90, 60, 80, 45, 70].map((h, i) => (
                   <span
@@ -431,6 +593,217 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
               <BatteryCharging className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
               <span>Sensory Rested</span>
             </div>
+          </div>
+        );
+      }
+
+      // MODULE #8: Mood & Emotion Check-in (Logs directly to caregiver daily file)
+      case 'mood-checkin': {
+        const loggedInfo = slotMoodLogs[slotIndex];
+        const childName = getChildName();
+
+        const moodOptions = [
+          { id: 'happy', label: 'Happy', Icon: MoodHappySticker, color: 'hover:border-amber-400' },
+          { id: 'calm', label: 'Calm', Icon: MoodCalmSticker, color: 'hover:border-emerald-400' },
+          { id: 'anxious', label: 'Anxious', Icon: MoodUnsureSticker, color: 'hover:border-violet-400' },
+          { id: 'tired', label: 'Tired', Icon: MoodSleepySticker, color: 'hover:border-indigo-400' },
+        ];
+
+        return (
+          <div className="w-full h-full flex flex-col justify-between p-3 gap-2">
+            <SlotHeader
+              icon={Heart}
+              title={slot.customTitle || 'Mood Check-in'}
+              badge={loggedInfo ? 'Logged' : 'Daily File'}
+              tone="rose"
+            />
+
+            <div className="grid grid-cols-2 gap-1.5 sm:gap-2 w-full flex-1 items-center min-h-0 my-0.5">
+              {moodOptions.map((opt) => {
+                const isSelected = loggedInfo?.mood === opt.id;
+                const Sticker = opt.Icon;
+
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={(e) => handleMoodSelect(e, slotIndex, opt.id)}
+                    className={`p-1 sm:p-1.5 rounded-xl sm:rounded-2xl border-2 transition-all flex flex-col items-center justify-center text-center gap-1 cursor-pointer group h-full min-h-[46px] ${
+                      isSelected
+                        ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/50 ring-2 ring-amber-400/40 shadow-xs'
+                        : `bg-white dark:bg-slate-800 border-stone-200/90 dark:border-slate-700 shadow-xs ${opt.color} active:scale-95`
+                    }`}
+                  >
+                    <div className="w-6 h-6 shrink-0 flex items-center justify-center group-hover:scale-110 transition-transform">
+                      <Sticker className="w-full h-full object-contain" />
+                    </div>
+                    <span className="text-[10px] sm:text-xs font-black text-slate-900 dark:text-white leading-tight">
+                      {opt.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="w-full h-8 px-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 flex items-center justify-center gap-1.5 text-rose-900 dark:text-rose-200 font-bold text-[10px] sm:text-[11px] truncate shrink-0">
+              {loggedInfo ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 stroke-3" />
+                  <span className="truncate">{loggedInfo.text}</span>
+                </>
+              ) : (
+                <>
+                  <Heart className="w-3 h-3 text-rose-500 fill-current shrink-0" />
+                  <span className="truncate">Logs &ldquo;{childName} is [mood]&rdquo; to daily file</span>
+                </>
+              )}
+            </div>
+          </div>
+        );
+      }
+
+      // MODULE #9: Instant Haptic Fidget (4-Bubble Silicone Pop)
+      case 'haptic-fidget': {
+        const poppedSet = slotFidgets[slotIndex] || new Set();
+        const poppedCount = poppedSet.size;
+        const allPopped = poppedCount === 4;
+
+        return (
+          <div className="w-full h-full flex flex-col justify-between p-3 gap-2">
+            <SlotHeader
+              icon={CircleDot}
+              title={slot.customTitle || 'Bubble Pop'}
+              badge={`${poppedCount}/4 Popped`}
+              tone="sky"
+            />
+
+            <div className="grid grid-cols-2 gap-2 w-full flex-1 items-center justify-center min-h-0 my-0.5 px-3">
+              {[0, 1, 2, 3].map((bubbleIdx) => {
+                const isPopped = poppedSet.has(bubbleIdx);
+
+                return (
+                  <button
+                    key={bubbleIdx}
+                    type="button"
+                    onClick={(e) => handleFidgetPop(e, slotIndex, bubbleIdx)}
+                    className={`aspect-square w-11 h-11 sm:w-12 sm:h-12 mx-auto rounded-full transition-all flex items-center justify-center cursor-pointer ${
+                      isPopped
+                        ? 'bg-sky-600 dark:bg-sky-700 shadow-inner ring-2 ring-sky-300/40 border border-sky-700 scale-95'
+                        : 'bg-linear-to-b from-sky-200 to-sky-300 dark:from-slate-700 dark:to-slate-800 shadow-md border-2 border-sky-100 dark:border-slate-600 hover:scale-105 active:scale-90'
+                    }`}
+                  >
+                    <div
+                      className={`w-6 h-6 rounded-full border flex items-center justify-center transition-transform ${
+                        isPopped
+                          ? 'border-sky-300/50 bg-sky-700 scale-90'
+                          : 'border-white/60 bg-sky-100/40'
+                      }`}
+                    >
+                      <CircleDot className={`w-3.5 h-3.5 ${isPopped ? 'text-sky-200' : 'text-sky-600 dark:text-sky-300'}`} />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {allPopped ? (
+              <button
+                type="button"
+                onClick={(e) => handleResetFidget(e, slotIndex)}
+                className="w-full h-8 px-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition cursor-pointer shrink-0"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>All Popped! Reset</span>
+              </button>
+            ) : (
+              <div className="w-full h-8 px-2 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/60 flex items-center justify-center gap-1.5 text-sky-800 dark:text-sky-300 font-bold text-[11px] shrink-0">
+                <span>{4 - poppedCount} bubbles remaining to pop</span>
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      // MODULE #10: Visual Pie Timer (Shrinking colored disk for pre-readers)
+      case 'pie-timer': {
+        const timerMins = slot.pieTimerMinutes || 10;
+        const timerState = slotTimers[slotIndex] || {
+          running: false,
+          secondsLeft: timerMins * 60,
+          total: timerMins * 60,
+        };
+
+        const fraction = timerState.total > 0 ? timerState.secondsLeft / timerState.total : 0;
+        const minutesLeft = Math.floor(timerState.secondsLeft / 60);
+        const secondsRemainder = timerState.secondsLeft % 60;
+        const timeDisplay = `${minutesLeft}:${secondsRemainder < 10 ? '0' : ''}${secondsRemainder}`;
+
+        // Compute SVG Pie Wedge Path for fraction (0 to 1)
+        // Center: 50, 50, Radius: 40
+        const angle = fraction * 360;
+        const rad = (angle - 90) * (Math.PI / 180);
+        const endX = 50 + 40 * Math.cos(rad);
+        const endY = 50 + 40 * Math.sin(rad);
+        const largeArc = angle > 180 ? 1 : 0;
+        const wedgePath =
+          fraction >= 0.999
+            ? 'M 50 10 A 40 40 0 1 1 49.99 10 Z'
+            : fraction <= 0.001
+            ? ''
+            : `M 50 50 L 50 10 A 40 40 0 ${largeArc} 1 ${endX} ${endY} Z`;
+
+        return (
+          <div className="w-full h-full flex flex-col justify-between p-3 gap-2">
+            <SlotHeader
+              icon={Clock}
+              title={slot.customTitle || 'Visual Timer'}
+              badge={`${timerMins}m Disk`}
+              tone="amber"
+            />
+
+            <div className="flex flex-col items-center justify-center text-center my-auto py-0.5">
+              <div className="relative w-16 h-16 sm:w-18 sm:h-18 flex items-center justify-center">
+                <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-xs -rotate-90">
+                  {/* Outer Ring */}
+                  <circle cx="50" cy="50" r="42" fill="#FAF7EE" stroke="#E2E8F0" strokeWidth="4" />
+                  {/* Colored Shrinking Wedge */}
+                  {wedgePath && (
+                    <path
+                      d={wedgePath}
+                      fill="#F59E0B"
+                      className="transition-all duration-300"
+                    />
+                  )}
+                  {/* Center Dot */}
+                  <circle cx="50" cy="50" r="6" fill="#78350F" />
+                </svg>
+                {/* Center Digital Overlay */}
+                <span className="absolute text-[10px] sm:text-xs font-black text-slate-900 dark:text-white bg-white/90 dark:bg-slate-900/90 px-1 py-0.5 rounded shadow-2xs">
+                  {timeDisplay}
+                </span>
+              </div>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold mt-1">
+                Visual countdown disk
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={(e) => handleToggleTimer(e, slotIndex, timerMins)}
+              className="w-full h-8 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition cursor-pointer shrink-0"
+            >
+              {timerState.running ? (
+                <>
+                  <Pause className="w-3.5 h-3.5 fill-current" />
+                  <span>Pause Timer</span>
+                </>
+              ) : (
+                <>
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>{timerState.secondsLeft < timerState.total ? 'Resume' : 'Start Timer'}</span>
+                </>
+              )}
+            </button>
           </div>
         );
       }

@@ -19,15 +19,18 @@ import {
   saveWidget,
   createBlankWidget,
 } from '../../services/widgetService';
+import { getChildName, logCaregiverMoodCheckin } from '../../services/caregiverDailyLog';
 import { WidgetCardRenderer } from './WidgetCardRenderer';
 import {
   X,
   Check,
   Save,
-  Sliders,
   RotateCcw,
   Palette,
   LayoutGrid,
+  Plus,
+  Type,
+  Sliders,
 } from 'lucide-react';
 import { playChime } from '../../utils/audio';
 import { useModalBackHandler } from '../../services/modalBackHandler';
@@ -52,6 +55,19 @@ import {
   FavWaterSticker,
   FavQuietBreakSticker,
   ToiletSticker,
+  MoodHappySticker,
+  MoodCalmSticker,
+  MoodUnsureSticker,
+  MoodSleepySticker,
+  CountdownTimerSticker,
+  MorningToastSticker,
+  AppleSticker,
+  FavOutsideSticker,
+  ReadingBookSticker,
+  TabletIpadSticker,
+  FavLoveHeartSticker,
+  FavRestTiredSticker,
+  FavStopSticker,
 } from '../icons/JournalStickers';
 
 interface WidgetStudioModalProps {
@@ -70,6 +86,11 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
   const [studioTab, setStudioTab] = useState<'customize' | 'module' | 'theme'>('customize');
   const [activeTileEditIndex, setActiveTileEditIndex] = useState<number>(0);
   const [showSavedToast, setShowSavedToast] = useState<boolean>(false);
+
+  // Custom word state for AAC talker
+  const [customWordInput, setCustomWordInput] = useState<string>('');
+  const [aacCategoryFilter, setAacCategoryFilter] = useState<'all' | 'needs' | 'food' | 'feelings' | 'activities'>('all');
+  const [customWordIcon, setCustomWordIcon] = useState<string>('help');
 
   useModalBackHandler(isOpen, onClose);
 
@@ -150,6 +171,20 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
     });
   };
 
+  const handleApplyCustomWord = () => {
+    if (!customWordInput.trim()) return;
+    playChime('celebration');
+    const customTile: QuickAacTile = {
+      id: `custom-${Date.now()}`,
+      label: customWordInput.trim(),
+      iconKey: customWordIcon,
+      color: 'bg-amber-100 text-amber-900 border-amber-300',
+      category: 'custom',
+    };
+    handleSwapAacTile(customTile);
+    setCustomWordInput('');
+  };
+
   const handleReset = () => {
     playChime('tap');
     const fresh = createBlankWidget(selectedSize);
@@ -183,6 +218,12 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
         return <BreathingCloudSticker className="w-6 h-6 object-contain" />;
       case 'spoon-budget':
         return <SpoonSticker className="w-6 h-6 object-contain" />;
+      case 'mood-checkin':
+        return <MoodHappySticker className="w-6 h-6 object-contain" />;
+      case 'haptic-fidget':
+        return <FidgetBubblesSticker className="w-6 h-6 object-contain" />;
+      case 'pie-timer':
+        return <CountdownTimerSticker className="w-6 h-6 object-contain" />;
     }
   };
 
@@ -195,6 +236,19 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
       case 'play': return FavLegoSticker;
       case 'comfort': return TeddyBearSticker;
       case 'quiet': return QuietTimeSticker;
+      case 'happy': return MoodHappySticker;
+      case 'calm': return MoodCalmSticker;
+      case 'anxious': return MoodUnsureSticker;
+      case 'tired': return MoodSleepySticker;
+      case 'outside': return FavOutsideSticker;
+      case 'music': return FavMusicSticker;
+      case 'tablet': return TabletIpadSticker;
+      case 'book': return ReadingBookSticker;
+      case 'walk': return SneakersSticker;
+      case 'toast': return MorningToastSticker;
+      case 'apple': return AppleSticker;
+      case 'love': return FavLoveHeartSticker;
+      case 'stop': return FavStopSticker;
       case 'help':
       default:
         return FavHelpSosSticker;
@@ -410,14 +464,14 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
             <div className="p-3.5 rounded-2xl bg-white/80 dark:bg-slate-800/70 border border-stone-200 dark:border-slate-700 space-y-3.5">
               {/* Quick AAC Customizer */}
               {activeSlot.moduleType === 'quick-aac' && (
-                <div className="space-y-3">
+                <div className="space-y-3.5">
                   <div className="flex items-center justify-between">
                     <div>
                       <h4 className="text-xs font-black text-slate-900 dark:text-white">
                         Customize AAC Communication Tiles
                       </h4>
                       <p className="text-[11px] text-slate-500 font-semibold">
-                        Tap a tile to select it, then pick a replacement core word below
+                        Pick whichever words you want or type a custom word/phrase for your widget
                       </p>
                     </div>
                   </div>
@@ -455,15 +509,37 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
                     })}
                   </div>
 
-                  {/* Tile Replacement Palette */}
-                  <div className="pt-2 border-t border-stone-200 dark:border-slate-700 space-y-1.5">
-                    <label className="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
-                      Choose Word for Tile {activeTileEditIndex + 1}
-                    </label>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                      {AAC_TILE_CATALOG.map((tile) => {
+                  {/* Category Filter Pills */}
+                  <div className="pt-2 border-t border-stone-200 dark:border-slate-700 space-y-2">
+                    <div className="flex items-center justify-between gap-1 flex-wrap">
+                      <label className="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                        Choose Word for Tile {activeTileEditIndex + 1}
+                      </label>
+                      <div className="inline-flex rounded-xl bg-stone-100 dark:bg-slate-800 p-0.5 border border-stone-200 dark:border-slate-700 text-[10px] font-black">
+                        {(['all', 'needs', 'food', 'feelings', 'activities'] as const).map((cat) => (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => {
+                              playChime('tap');
+                              setAacCategoryFilter(cat);
+                            }}
+                            className={`px-2 py-0.5 rounded-lg capitalize transition ${
+                              aacCategoryFilter === cat
+                                ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
+                                : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                            }`}
+                          >
+                            {cat === 'all' ? 'All' : cat}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 max-h-40 overflow-y-auto pr-1">
+                      {AAC_TILE_CATALOG.filter((t) => aacCategoryFilter === 'all' || t.category === aacCategoryFilter).map((tile) => {
                         const Icon = getAacCatalogSticker(tile.iconKey);
-                        const isCurrent = (activeSlot.aacTiles || DEFAULT_AAC_TILES)[activeTileEditIndex]?.label === tile.label;
+                        const isCurrent = (activeSlot.aacTiles || DEFAULT_AAC_TILES)[activeTileEditIndex]?.label.toLowerCase() === tile.label.toLowerCase();
                         return (
                           <button
                             key={tile.id}
@@ -477,6 +553,72 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
                           >
                             <Icon className="w-5 h-5 object-contain shrink-0" />
                             <span className="text-xs font-black truncate">{tile.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* CUSTOM WORD / PHRASE INPUT - Complete User Customization */}
+                  <div className="pt-3 border-t border-stone-200 dark:border-slate-700 space-y-2 bg-amber-50/50 dark:bg-slate-900/40 p-2.5 rounded-xl border border-amber-200/80 dark:border-slate-700">
+                    <div className="flex items-center gap-1.5 text-xs font-black text-slate-900 dark:text-white">
+                      <Type className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                      <span>Type Custom Word / Phrase for Tile {activeTileEditIndex + 1}</span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={customWordInput}
+                        onChange={(e) => setCustomWordInput(e.target.value)}
+                        placeholder="e.g. Juice, Outside, Hug, iPad, Dog..."
+                        className="flex-1 px-3 py-1.5 rounded-xl border border-stone-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-amber-400"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleApplyCustomWord();
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={handleApplyCustomWord}
+                        disabled={!customWordInput.trim()}
+                        className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-slate-950 font-black text-xs transition cursor-pointer shadow-xs shrink-0"
+                      >
+                        Set Tile
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                      <span className="text-[10px] font-bold text-slate-500 uppercase">Icon:</span>
+                      {[
+                        { id: 'help', label: 'Help' },
+                        { id: 'water', label: 'Drink' },
+                        { id: 'snack', label: 'Food' },
+                        { id: 'play', label: 'Play' },
+                        { id: 'outside', label: 'Outside' },
+                        { id: 'music', label: 'Music' },
+                        { id: 'tablet', label: 'Tablet' },
+                        { id: 'book', label: 'Book' },
+                        { id: 'love', label: 'Hug' },
+                        { id: 'comfort', label: 'Comfort' },
+                      ].map((ic) => {
+                        const IcSticker = getAacCatalogSticker(ic.id);
+                        const isSel = customWordIcon === ic.id;
+                        return (
+                          <button
+                            key={ic.id}
+                            type="button"
+                            onClick={() => {
+                              playChime('tap');
+                              setCustomWordIcon(ic.id);
+                            }}
+                            className={`p-1 rounded-lg border transition cursor-pointer ${
+                              isSel
+                                ? 'border-amber-500 bg-amber-100 dark:bg-amber-950 ring-1 ring-amber-400'
+                                : 'border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-amber-300'
+                            }`}
+                            title={ic.label}
+                          >
+                            <IcSticker className="w-4 h-4 object-contain" />
                           </button>
                         );
                       })}
@@ -766,6 +908,131 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
                         <span className="text-[10px] opacity-80 block">{sp.desc}</span>
                       </button>
                     ))}
+                  </div>
+                </div>
+              )}
+
+              {/* MODULE #8: Mood & Emotion Check-in Customizer */}
+              {activeSlot.moduleType === 'mood-checkin' && (
+                <div className="space-y-3">
+                  <div>
+                    <h4 className="text-xs font-black text-slate-900 dark:text-white">
+                      Mood & Emotion Check-in
+                    </h4>
+                    <p className="text-[11px] text-slate-500 font-semibold">
+                      1-Tap feeling logger that records directly to the caregiver and therapist daily file
+                    </p>
+                  </div>
+
+                  {/* Daily file live integration info */}
+                  <div className="p-3 rounded-2xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 space-y-1.5">
+                    <span className="text-[10px] uppercase font-black tracking-wider text-rose-700 dark:text-rose-400 block">
+                      Daily File Live Output Format
+                    </span>
+                    <p className="text-xs font-bold text-rose-950 dark:text-rose-200">
+                      &ldquo;{getChildName()} is [feeling] at [time]&rdquo;
+                    </p>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                      Whenever the user taps Happy, Calm, Anxious, or Tired on the home screen, an entry like &ldquo;{getChildName()} is happy at 10:15 AM&rdquo; is added to the caregiver log and therapist summary.
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5 pt-1">
+                    <label className="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
+                      Test 1-Tap Entry to Daily File
+                    </label>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {[
+                        { id: 'happy', label: 'Happy', Icon: MoodHappySticker },
+                        { id: 'calm', label: 'Calm', Icon: MoodCalmSticker },
+                        { id: 'anxious', label: 'Anxious', Icon: MoodUnsureSticker },
+                        { id: 'tired', label: 'Tired', Icon: MoodSleepySticker },
+                      ].map((m) => {
+                        const IconComp = m.Icon;
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => {
+                              playChime('star');
+                              logCaregiverMoodCheckin(m.id);
+                              setShowSavedToast(true);
+                              setTimeout(() => setShowSavedToast(false), 2000);
+                            }}
+                            className="p-2.5 rounded-xl border-2 border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-amber-400 flex items-center gap-2 transition cursor-pointer"
+                          >
+                            <IconComp className="w-5 h-5 object-contain shrink-0" />
+                            <span className="text-xs font-black text-slate-900 dark:text-white">Log {m.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* MODULE #9: Instant Haptic Fidget Customizer */}
+              {activeSlot.moduleType === 'haptic-fidget' && (
+                <div className="space-y-3">
+                  <div>
+                    <h4 className="text-xs font-black text-slate-900 dark:text-white">
+                      Instant Bubble Pop Fidget
+                    </h4>
+                    <p className="text-[11px] text-slate-500 font-semibold">
+                      4-bubble silicone popper for calming tactile grounding and sensory focus
+                    </p>
+                  </div>
+
+                  <div className="p-3 rounded-2xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900/60 space-y-1">
+                    <span className="text-[10px] uppercase font-black tracking-wider text-sky-700 dark:text-sky-400 block">
+                      Sensory Features
+                    </span>
+                    <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                      • Tactile sunken 3D pop states with responsive sound click
+                    </p>
+                    <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                      • Subtle haptic vibration on mobile devices
+                    </p>
+                    <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                      • 1-tap reset button when all 4 bubbles are popped
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* MODULE #10: Visual Pie Timer Customizer */}
+              {activeSlot.moduleType === 'pie-timer' && (
+                <div className="space-y-3">
+                  <div>
+                    <h4 className="text-xs font-black text-slate-900 dark:text-white">
+                      Visual Pie Countdown Timer
+                    </h4>
+                    <p className="text-[11px] text-slate-500 font-semibold">
+                      Shrinking colored disk designed for pre-readers and visual focus
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
+                      Choose Timer Duration
+                    </label>
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                      {[5, 10, 15, 20, 30].map((mins) => (
+                        <button
+                          key={mins}
+                          type="button"
+                          onClick={() => updateActiveSlot((s) => ({ ...s, pieTimerMinutes: mins }))}
+                          className={`p-2.5 rounded-xl border-2 text-center transition cursor-pointer ${
+                            (activeSlot.pieTimerMinutes || 10) === mins
+                              ? 'border-amber-500 bg-amber-500 text-slate-950 font-black shadow-xs'
+                              : 'border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          <span className="text-xs font-black block">{mins}m</span>
+                          <span className="text-[10px] opacity-80 block">Duration</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
               )}

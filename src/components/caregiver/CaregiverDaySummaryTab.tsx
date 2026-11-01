@@ -8,6 +8,7 @@ import { DailyRecollectionEntry, MoodJournalEntry } from '../../types';
 import { computeAacCommunicationMetrics } from '../../utils/aacAnalytics';
 import { CaregiverAacIepProgressCard } from './CaregiverAacIepProgressCard';
 import { CaregiverAnalyticsHeatmap } from './CaregiverAnalyticsHeatmap';
+import { getCaregiverMoodCheckins, CaregiverMoodCheckin } from '../../services/caregiverDailyLog';
 
 interface CaregiverDaySummaryTabProps {
   onShowNotification?: (msg: string) => void;
@@ -45,6 +46,15 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
 
   const [copiedReport, setCopiedReport] = useState(false);
   const [filterPeriod, setFilterPeriod] = useState<'today' | '7days' | '30days' | '90days' | 'all'>('7days');
+  const [widgetMoodCheckins, setWidgetMoodCheckins] = useState<CaregiverMoodCheckin[]>(() => getCaregiverMoodCheckins());
+
+  React.useEffect(() => {
+    const handleUpdate = () => {
+      setWidgetMoodCheckins(getCaregiverMoodCheckins());
+    };
+    window.addEventListener('beeyou_caregiver_log_updated', handleUpdate);
+    return () => window.removeEventListener('beeyou_caregiver_log_updated', handleUpdate);
+  }, []);
 
   const aacMetrics = useMemo(() => {
     return computeAacCommunicationMetrics(favoriteSentences);
@@ -152,6 +162,17 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
     } else {
       Object.entries(winCounts).forEach(([win, count]) => {
         lines.push(`- ${win.replace(/_/g, ' ')}: ${count} time(s)`);
+      });
+    }
+
+    // Real-Time Widget Mood Check-ins (from child's home screen)
+    const widgetLogs = getCaregiverMoodCheckins();
+    lines.push(`\n4b. REAL-TIME WIDGET MOOD CHECK-INS (DAILY FILE LOGS):`);
+    if (widgetLogs.length === 0) {
+      lines.push(`- No widget check-ins logged yet`);
+    } else {
+      widgetLogs.slice(0, 15).forEach((log) => {
+        lines.push(`- [${new Date(log.timestamp).toLocaleDateString()}] ${log.formattedText}`);
       });
     }
 
@@ -565,6 +586,35 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
             <Crown className="w-3.5 h-3.5" />
             <span>{t('Unlock Trends with Plus')}</span>
           </button>
+        </div>
+      )}
+
+      {/* REAL-TIME WIDGET MOOD CHECK-IN STREAM */}
+      {widgetMoodCheckins.length > 0 && (
+        <div className="bg-amber-50/70 dark:bg-slate-800/80 rounded-3xl p-4 sm:p-5 border-2 border-amber-300 dark:border-amber-700/60 shadow-xs space-y-2.5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+              <h3 className="text-xs sm:text-sm font-black text-amber-950 dark:text-amber-200 uppercase tracking-wider">
+                {t('Live Home Screen Widget Mood Logs')}
+              </h3>
+            </div>
+            <span className="text-[10px] font-bold text-amber-800 dark:text-amber-400">
+              {widgetMoodCheckins.length} {t('Entries Today')}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap gap-2 pt-1">
+            {widgetMoodCheckins.slice(0, 8).map((log) => (
+              <div
+                key={log.id}
+                className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800/80 shadow-2xs flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
+                <span>{log.formattedText}</span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
