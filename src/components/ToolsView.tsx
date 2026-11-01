@@ -43,6 +43,7 @@ export const ToolsView: React.FC = () => {
     setShowPieTimerModal,
     setShowNoiseMeterModal,
     setShowFluidSandboxModal,
+    setShowWidgetStudioModal,
     openCopingToolkit,
     updateEnabledFeatures,
   } = useApp();
@@ -246,6 +247,17 @@ export const ToolsView: React.FC = () => {
       color: 'border-2 border-purple-300/80 bg-purple-50/40 hover:bg-purple-50/80 text-purple-950',
       Sticker: isTurtleTheme ? TurtleWoodenWheelSticker : DecisionWheelSticker,
       action: () => setShowDecisionWheelModal(true),
+    },
+    'widget-studio': {
+      id: 'widget-studio',
+      category: 'focus',
+      title: 'Home Screen & Device Widgets',
+      desc: 'Design and customize 1-tap widgets for your phone or tablet home screen.',
+      badge: 'Device Widgets',
+      badgeClass: 'bg-amber-100 text-amber-900 border-amber-300',
+      color: 'border-2 border-amber-400/90 bg-amber-50/50 hover:bg-amber-50/90 text-amber-950',
+      Sticker: DecisionWheelSticker,
+      action: () => setShowWidgetStudioModal(true),
     },
   };
 
