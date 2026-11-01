@@ -12,7 +12,6 @@ import {
   HeartHandshake,
   Compass,
   MessageSquare,
-  Sparkles,
   Info,
   ChevronRight,
   X,

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { MedicationReminder, MedicationDoseLog } from '../types';
 import { INITIAL_MEDICATIONS, INITIAL_MEDICATION_LOGS } from '../data/defaultData';
 import { playChime } from '../utils/audio';
+import { getLocalDateKey } from '../utils/dateHelper';
 
 interface UseMedicationStateProps {
   isPremium: boolean;
@@ -23,7 +24,7 @@ export function useMedicationState({
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          const todayStr = new Date().toISOString().split('T')[0];
+          const todayStr = getLocalDateKey();
           return parsed.map((m: MedicationReminder) => {
             if (m.lastTakenDate !== todayStr) {
               return { ...m, takenTimesToday: [], lastTakenDate: todayStr };
@@ -83,7 +84,7 @@ export function useMedicationState({
       ...med,
       id: `med-${Date.now()}`,
       takenTimesToday: [],
-      lastTakenDate: new Date().toISOString().split('T')[0],
+      lastTakenDate: getLocalDateKey(),
     };
     setMedications((prev) => [...prev, newMed]);
     if (soundEffects) playChime('tap');
@@ -101,7 +102,7 @@ export function useMedicationState({
   };
 
   const takeMedicationDose = (medId: string, time?: string) => {
-    const todayDateStr = new Date().toISOString().split('T')[0];
+    const todayDateStr = getLocalDateKey();
     const targetTime =
       time ||
       new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });

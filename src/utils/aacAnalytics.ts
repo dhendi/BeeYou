@@ -1,5 +1,6 @@
 import { FavoriteSentence } from '../types';
 import { getSmartFlowFrequencyStats } from './smartFlowFrequency';
+import { getLocalDateKey } from './dateHelper';
 
 export interface AacCommunicationMetrics {
   totalUtterancesSpoken: number;
@@ -213,14 +214,14 @@ export function computeAacDailyTimeline(
   for (let i = daysCount - 1; i >= 0; i--) {
     const d = new Date(now);
     d.setDate(now.getDate() - i);
-    const dateStr = d.toISOString().split('T')[0];
+    const dateStr = getLocalDateKey(d);
     dateMap.set(dateStr, { utterances: 0, words: 0, wordSet: new Set<string>() });
   }
 
   // Populate from favoriteSentences
   for (const fav of favoriteSentences) {
     const dateKey = fav.lastUsedAt
-      ? fav.lastUsedAt.split('T')[0]
+      ? getLocalDateKey(new Date(fav.lastUsedAt))
       : '';
 
     const words = (fav.text || '').trim().split(/\s+/).filter(Boolean);

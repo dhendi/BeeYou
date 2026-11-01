@@ -1,4 +1,5 @@
 import { EmotionType } from '../types';
+import { getLocalDateKey } from '../utils/dateHelper';
 
 export type DayRating = 'great' | 'good' | 'okay' | 'difficult' | 'very_hard';
 export type EnergyLevelType = 'low' | 'calm' | 'high' | 'overstimulated';
@@ -267,7 +268,7 @@ export const SLEEP_OPTIONS: SleepOption[] = [
 // Helper: Seed historical data for past 6 days
 const getPastDateStr = (daysAgo: number): string => {
   const d = new Date(Date.now() - daysAgo * 86400000);
-  return d.toISOString().split('T')[0];
+  return getLocalDateKey(d);
 };
 
 export const INITIAL_DAILY_RECOLLECTIONS: DailyRecollectionEntry[] = [];

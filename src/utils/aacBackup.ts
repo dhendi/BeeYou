@@ -1,6 +1,7 @@
 import { AACItem, AACFolder, FavoriteSentence } from '../types';
 import { GridStage, DwellMode, AACButtonSize } from '../types/aac';
 import { getSmartFlowFrequencyStats } from './smartFlowFrequency';
+import { getLocalDateKey } from './dateHelper';
 
 export interface BeeYouAacBackupBundle {
   format: 'beeyou-aac-backup';
@@ -102,7 +103,7 @@ export function exportAacBackupBundle(
   };
 
   const json = JSON.stringify(bundle, null, 2);
-  const dateStr = new Date().toISOString().split('T')[0];
+  const dateStr = getLocalDateKey(new Date());
   const safeName = (childName || 'child').toLowerCase().replace(/[^a-z0-9]/g, '-');
   const filename = `beeyou-backup-${safeName}-${dateStr}.beeyou`;
 

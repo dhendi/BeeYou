@@ -4,6 +4,7 @@ import { useApp } from '../../context/AppContext';
 import { t } from '../../services/translator';
 import { playChime } from '../../utils/audio';
 import { SpoonSticker } from '../icons/JournalStickers';
+import { getLocalDateKey } from '../../utils/dateHelper';
 
 interface CaregiverHealthSummaryTabProps {
   onShowNotification?: (msg: string) => void;
@@ -40,8 +41,15 @@ export const CaregiverHealthSummaryTab: React.FC<CaregiverHealthSummaryTabProps>
     : 100;
 
   // Filter today's administration logs
-  const todayStr = new Date().toISOString().split('T')[0];
-  const todayLogs = (medicationLogs || []).filter((l) => l.timestamp?.startsWith(todayStr));
+  const todayStr = getLocalDateKey();
+  const todayLogs = (medicationLogs || []).filter((l) => {
+    if (!l.timestamp) return false;
+    try {
+      return getLocalDateKey(new Date(l.timestamp)) === todayStr;
+    } catch {
+      return l.timestamp.startsWith(todayStr);
+    }
+  });
 
   return (
     <div className="space-y-6 animate-in fade-in pb-10">

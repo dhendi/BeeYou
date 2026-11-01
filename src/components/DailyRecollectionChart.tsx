@@ -35,6 +35,7 @@ import {
 } from '../data/recollectionData';
 import { EMOTIONS } from '../data/defaultData';
 import { playChime } from '../utils/audio';
+import { getLocalDateKey } from '../utils/dateHelper';
 import { ThemedEmotionFace } from './ThemedEmotionFace';
 import { RoutineStickerIcon } from './icons/JournalStickers';
 
@@ -55,7 +56,7 @@ export const DailyRecollectionChart: React.FC<{ isParentPortal?: boolean; onStar
   const [dateFilter, setDateFilter] = useState<'7' | '14' | 'all'>('7');
   const [copiedReport, setCopiedReport] = useState<boolean>(false);
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getLocalDateKey();
   const loggedToday = dailyRecollections.some((r) => r.date === todayStr);
 
   // Filter entries

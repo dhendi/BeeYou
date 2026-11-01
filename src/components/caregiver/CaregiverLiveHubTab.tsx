@@ -205,7 +205,7 @@ export const CaregiverLiveHubTab: React.FC<CaregiverLiveHubTabProps> = ({
           <div data-tour="status-routines-pill" className="bg-white/90 backdrop-blur-xs px-2.5 py-1.5 rounded-xl border border-amber-200/70 flex items-center justify-between gap-1.5 min-w-0 shadow-2xs">
             <span className="text-[10px] uppercase font-bold text-slate-400 truncate">{t("Routines")}</span>
             <span className="text-xs font-black text-slate-900 shrink-0">
-              {routines.filter(r => r.steps.every(s => s.completed)).length} / {routines.length}
+              {routines.filter(r => r.steps && r.steps.length > 0 && r.steps.every(s => s.completed)).length} / {routines.length}
             </span>
           </div>
 
@@ -556,7 +556,7 @@ export const CaregiverLiveHubTab: React.FC<CaregiverLiveHubTabProps> = ({
               <div className="p-3 bg-sky-50/60 rounded-2xl border border-sky-200/80">
                 <div className="text-[10px] uppercase font-black text-sky-800">{t('Routines Active')}</div>
                 <div className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">
-                  {routines.filter((r) => r.steps.every((s) => s.completed)).length} / {routines.length}
+                  {routines.filter((r) => r.steps && r.steps.length > 0 && r.steps.every((s) => s.completed)).length} / {routines.length}
                 </div>
                 <div className="text-[10px] font-bold text-slate-500 mt-0.5">{t('Daily schedules active')}</div>
               </div>

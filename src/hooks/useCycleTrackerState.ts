@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { CycleSettings, CycleDailyLog, CyclePhase } from '../types';
 import { INITIAL_CYCLE_SETTINGS, INITIAL_CYCLE_LOGS } from '../data/defaultData';
 import { playChime } from '../utils/audio';
+import { getLocalDateKey } from '../utils/dateHelper';
 
 interface UseCycleTrackerStateProps {
   soundEffects: boolean;
@@ -91,7 +92,7 @@ export function useCycleTrackerState({ soundEffects, announce }: UseCycleTracker
 
   const getCyclePhaseInfo = () => {
     const startDate = new Date(
-      cycleSettings.lastPeriodStartDate || new Date().toISOString().split('T')[0]
+      cycleSettings.lastPeriodStartDate || getLocalDateKey()
     );
     const today = new Date();
     const startUtc = Date.UTC(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());

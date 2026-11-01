@@ -1,4 +1,5 @@
 import { DailyRecollectionEntry, DailyHabit, LifeAdventure, Routine } from '../types';
+import { getLocalDateKey } from './dateHelper';
 
 export interface DailyHeatmapCell {
   dateStr: string; // YYYY-MM-DD
@@ -40,7 +41,7 @@ export function generateDailyHeatmap(
 ): DailyHeatmapCell[] {
   const cells: DailyHeatmapCell[] = [];
   const now = new Date();
-  const todayStr = now.toISOString().split('T')[0];
+  const todayStr = getLocalDateKey(now);
 
   // Index recollections by date string
   const recMap = new Map<string, DailyRecollectionEntry>();
@@ -60,7 +61,7 @@ export function generateDailyHeatmap(
   for (let i = daysCount - 1; i >= 0; i--) {
     const d = new Date(now);
     d.setDate(d.getDate() - i);
-    const dateStr = d.toISOString().split('T')[0];
+    const dateStr = getLocalDateKey(d);
     const isToday = dateStr === todayStr;
 
     const rec = recMap.get(dateStr);

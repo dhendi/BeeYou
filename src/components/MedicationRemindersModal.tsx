@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
+import { getLocalDateKey } from '../utils/dateHelper';
 import { RoutineStickerIcon } from './icons/JournalStickers';
 
 export const MedicationRemindersModal: React.FC = () => {
@@ -59,7 +60,7 @@ export const MedicationRemindersModal: React.FC = () => {
 
   if (!showMedicationModal) return null;
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getLocalDateKey();
 
   // Helper to format 24h string into friendly 12h format
   const formatTime12h = (time24: string) => {

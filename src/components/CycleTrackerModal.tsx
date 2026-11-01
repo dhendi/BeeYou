@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
+import { getLocalDateKey } from '../utils/dateHelper';
 import { FlowIntensity, CycleSymptom, CycleDailyLog } from '../types';
 
 export const CycleTrackerModal: React.FC = () => {
@@ -27,7 +28,7 @@ export const CycleTrackerModal: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'summary' | 'log' | 'history' | 'settings'>('summary');
 
   // Daily Log Form State
-  const [logDate, setLogDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
+  const [logDate, setLogDate] = useState<string>(() => getLocalDateKey());
   const [flow, setFlow] = useState<FlowIntensity>('none');
   const [selectedSymptoms, setSelectedSymptoms] = useState<CycleSymptom[]>([]);
   const [painLevel, setPainLevel] = useState<number>(0);
@@ -94,7 +95,7 @@ export const CycleTrackerModal: React.FC = () => {
   };
 
   const handlePeriodStartToday = () => {
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getLocalDateKey();
     updateCycleSettings({ lastPeriodStartDate: todayStr });
     logCycleDay({
       date: todayStr,
@@ -439,7 +440,7 @@ export const CycleTrackerModal: React.FC = () => {
 
               {/* Today's Log Card & Quick Action */}
               {(() => {
-                const todayStr = new Date().toISOString().split('T')[0];
+                const todayStr = getLocalDateKey();
                 const todayLog = cycleLogs.find((l) => l.date === todayStr);
 
                 return (

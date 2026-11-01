@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
+import { getLocalDateKey } from '../utils/dateHelper';
 import { 
   RoutineStickerIcon, 
   TurtleRiverStoneSticker,
@@ -161,7 +162,7 @@ export const MoodJournalModal: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const now = new Date();
-    const dateStr = now.toISOString().split('T')[0];
+    const dateStr = getLocalDateKey(now);
     const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
 
     addMoodJournalEntry({

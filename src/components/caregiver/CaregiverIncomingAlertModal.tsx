@@ -117,7 +117,7 @@ export const CaregiverIncomingAlertModal: React.FC<CaregiverIncomingAlertModalPr
       role="dialog"
       aria-modal="true"
       aria-labelledby="incoming-alert-modal-title"
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-[100020] flex items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-md animate-in fade-in duration-200"
     >
       <div 
         className="w-full max-w-lg bg-white rounded-3xl shadow-2xl border-2 sm:border-3 border-rose-400 ring-8 ring-rose-500/20 overflow-hidden animate-in zoom-in-95 duration-200 text-slate-900"

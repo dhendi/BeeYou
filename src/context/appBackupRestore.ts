@@ -17,6 +17,7 @@ import {
   EnabledFeatures,
 } from '../types';
 import { playChime } from '../utils/audio';
+import { getLocalDateKey } from '../utils/dateHelper';
 import { wipeDeviceStorage } from '../services/authService';
 
 export interface ExportProfileBackupParams {
@@ -65,7 +66,7 @@ export function exportProfileBackup(params: ExportProfileBackupParams): BeeYouBa
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute('href', jsonString);
     const safeName = (params.childProfile.name || 'beeyou').toLowerCase().replace(/[^a-z0-9]/g, '-');
-    const dateStr = new Date().toISOString().split('T')[0];
+    const dateStr = getLocalDateKey(new Date());
     downloadAnchor.setAttribute('download', `beeyou-backup-${safeName}-${dateStr}.json`);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();

@@ -17,6 +17,7 @@ import { EMOTIONS } from '../data/defaultData';
 import { EmotionType } from '../types';
 import { playChime } from '../utils/audio';
 import { ThemedEmotionFace } from './ThemedEmotionFace';
+import { getLocalDateKey } from '../utils/dateHelper';
 
 export const DailyRecollectionModal: React.FC = () => {
   const {
@@ -30,7 +31,7 @@ export const DailyRecollectionModal: React.FC = () => {
     activeTheme,
   } = useApp();
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getLocalDateKey();
   const existingToday = dailyRecollections.find((r) => r.date === todayStr);
 
   const [submittedBy, setSubmittedBy] = useState<'child' | 'parent' | 'together'>(

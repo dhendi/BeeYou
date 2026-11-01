@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { playChime } from '../../utils/audio';
 import { t } from '../../services/translator';
+import { getLocalDateKey } from '../../utils/dateHelper';
 import {
   computeAacCommunicationMetrics,
   computeAacDailyTimeline,
@@ -93,7 +94,7 @@ export const CaregiverAacIepProgressCard: React.FC<CaregiverAacIepProgressCardPr
 
   const handleExportCsv = () => {
     const csvContent = generateAacClinicalCsv(childName, metrics, timelineData, iepGoals);
-    const dateStr = new Date().toISOString().split('T')[0];
+    const dateStr = getLocalDateKey();
     const safeName = (childName || 'child').toLowerCase().replace(/[^a-z0-9]/g, '-');
     downloadAacClinicalCsv(`beeyou-aac-iep-progress-${safeName}-${dateStr}.csv`, csvContent);
     setExportedCsv(true);
