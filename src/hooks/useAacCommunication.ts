@@ -384,6 +384,11 @@ export function useAacCommunication({
     setSentence((prev) => prev.slice(0, -1));
   };
 
+  const removeSentenceItemAtIndex = (index: number) => {
+    if (soundEffects) playChime('tap');
+    setSentence((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
   const saveSentenceAsQuickPhrase = () => {
     if (sentence.length === 0) return;
     const localizedText = autocorrectAacGrammar(sentence, language);
@@ -619,6 +624,7 @@ export function useAacCommunication({
     speakSentence,
     clearSentence,
     removeLastFromSentence,
+    removeSentenceItemAtIndex,
     saveSentenceAsQuickPhrase,
     recordSentenceSpoken,
     addFavoriteSentence,

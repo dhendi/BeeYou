@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { X, FileText } from 'lucide-react';
+import { X, FileText, CheckCircle2, AlertTriangle, Award } from 'lucide-react';
+import { RoutineStickerIcon } from '../icons/JournalStickers';
 import { playChime } from '../../utils/audio';
 import { t } from '../../services/translator';
 import { getQuickRepliesForAlert } from '../../utils/alertResponses';
@@ -46,7 +47,9 @@ export const CaregiverLiveHubTab: React.FC<CaregiverLiveHubTabProps> = ({
     caregiverResponses,
     addCaregiverResponse,
     deleteCaregiverResponse,
-    openPrintSchedule
+    openPrintSchedule,
+    getRoutineAdherenceStats,
+    routineStreakStats,
   } = useApp();
   const [customMsgText, setCustomMsgText] = useState('');
   const [typedAlertReplies, setTypedAlertReplies] = useState<Record<string, string>>({});
@@ -502,6 +505,101 @@ export const CaregiverLiveHubTab: React.FC<CaregiverLiveHubTabProps> = ({
           </div>
         )}
       </div>
+
+      {/* 2.5 ROUTINE STEP ADHERENCE & TRANSITION TRACKING */}
+      {(() => {
+        const stats = getRoutineAdherenceStats ? getRoutineAdherenceStats() : null;
+        if (!stats) return null;
+        return (
+          <div className="p-5 sm:p-6 rounded-3xl bg-white border-2 border-amber-200/90 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-amber-100 pb-3">
+              <div>
+                <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                  <Award className="w-5 h-5 text-amber-600" />
+                  <span>{t('Routine Adherence & Transition Tracking')}</span>
+                </h3>
+                <p className="text-xs text-slate-500 font-medium mt-0.5">
+                  {t('Real-time step completion, low-spoon rest deferrals, and weekly momentum trends.')}
+                </p>
+              </div>
+
+              {openPrintSchedule && (
+                <button
+                  type="button"
+                  onClick={() => openPrintSchedule('one-page')}
+                  className="self-start sm:self-center px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 font-black text-xs flex items-center gap-1.5 shadow-2xs transition active:scale-95 cursor-pointer"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>{t('1-Page IEP Brief')}</span>
+                </button>
+              )}
+            </div>
+
+            {/* Adherence Metric Badges */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="p-3 bg-amber-50/60 rounded-2xl border border-amber-200/80">
+                <div className="text-[10px] uppercase font-black text-amber-800">{t('Today Completion')}</div>
+                <div className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">{stats.completionRatePercent}%</div>
+                <div className="text-[10px] font-bold text-slate-500 mt-0.5">{stats.completedStepsToday} / {stats.totalStepsToday} {t('steps done')}</div>
+              </div>
+
+              <div className="p-3 bg-emerald-50/60 rounded-2xl border border-emerald-200/80">
+                <div className="text-[10px] uppercase font-black text-emerald-800">{t('Weekly Momentum')}</div>
+                <div className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">
+                  {routineStreakStats?.completedDaysThisWeek ?? 0} <span className="text-xs font-bold text-slate-400">/ 7 {t('days')}</span>
+                </div>
+                <div className="text-[10px] font-bold text-slate-500 mt-0.5">
+                  {routineStreakStats?.currentStreakDays ? `${routineStreakStats.currentStreakDays}-${t('day streak')}` : t('Building habit')}
+                </div>
+              </div>
+
+              <div className="p-3 bg-sky-50/60 rounded-2xl border border-sky-200/80">
+                <div className="text-[10px] uppercase font-black text-sky-800">{t('Routines Active')}</div>
+                <div className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">
+                  {routines.filter((r) => r.steps.every((s) => s.completed)).length} / {routines.length}
+                </div>
+                <div className="text-[10px] font-bold text-slate-500 mt-0.5">{t('Daily schedules active')}</div>
+              </div>
+
+              <div className="p-3 bg-indigo-50/60 rounded-2xl border border-indigo-200/80">
+                <div className="text-[10px] uppercase font-black text-indigo-800">{t('Rest Deferrals')}</div>
+                <div className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">{stats.skippedForRestStepsToday}</div>
+                <div className="text-[10px] font-bold text-slate-500 mt-0.5">{t('Low-spoon deferred')}</div>
+              </div>
+            </div>
+
+            {/* Skipped / Rest-Flagged Step Insights (For OTs & Caregivers) */}
+            {stats.skippedStepsList.length > 0 ? (
+              <div className="p-3.5 bg-rose-50/70 border border-rose-200 rounded-2xl space-y-2">
+                <div className="flex items-center gap-1.5 text-xs font-black text-rose-900">
+                  <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
+                  <span>{t('Rest-Flagged Transitions Today')} ({stats.skippedStepsList.length})</span>
+                </div>
+                <p className="text-[11px] text-rose-800/80 font-medium">
+                  {t('These steps were deferred to protect sensory spoons. Useful for speech therapists & occupational therapists to identify high-friction demands.')}
+                </p>
+                <div className="flex items-center gap-2 flex-wrap pt-1">
+                  {stats.skippedStepsList.map((item, i) => (
+                    <span
+                      key={i}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-rose-200 text-xs font-bold text-slate-800 shadow-2xs"
+                    >
+                      <RoutineStickerIcon emoji={item.stepEmoji} className="w-3.5 h-3.5 object-contain" />
+                      <span>{item.stepTitle}</span>
+                      <span className="text-[10px] font-semibold text-slate-400">({item.routineTitle})</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/80 text-[11px] font-medium text-slate-600 flex items-center justify-between">
+                <span>{t('No steps flagged for rest fatigue today. Smooth executive functioning transitions observed.')}</span>
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 ml-2" />
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* 3. REMOTE ALERT & NUDGE DISPATCHER (CAREGIVER -> CHILD TABLET) */}
       <div data-tour="caregiver-nudges-grid" className="p-5 sm:p-6 rounded-3xl bg-white border-2 border-slate-200 shadow-xs space-y-4">

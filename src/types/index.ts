@@ -686,6 +686,8 @@ export interface AppSettings {
   timerAlertSound?: TimerAlertSound;
   vibrationAlerts?: boolean;
   hapticsEnabled?: boolean;
+  hapticIntensity?: 'off' | 'gentle' | 'crisp' | 'strong';
+  autoAdvanceRoutineSteps?: boolean;
   spokenAlerts?: boolean;
   temperatureUnit?: 'F' | 'C';
   textSize?: 'standard' | 'large' | 'extra_large';

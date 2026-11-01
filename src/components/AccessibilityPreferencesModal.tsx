@@ -61,7 +61,7 @@ import {
 } from '../utils/aacScanning';
 import { AACBackupSyncModal } from './aac';
 import { playChime, prewarmCoreAudioVocabulary, stopSpeaking, TIMER_ALERT_SOUNDS, playTimerAlertSound } from '../utils/audio';
-import { triggerHaptic, setHapticsEnabled } from '../services/haptics';
+import { triggerHaptic, setHapticsEnabled, getHapticIntensity, setHapticIntensity, HapticIntensity } from '../services/haptics';
 import { EnabledFeatures } from '../types';
 import { FEATURE_GROUPS } from '../data/navigation';
 import { VOICE_PERSONAS, VoicePersona, getVoicePersonaById, getVoicePersonasForLanguage } from '../data/voicePersonasData';
@@ -85,6 +85,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'visuals' | 'audio' | 'features'>('visuals');
+  const [hapticIntensity, setHapticIntensityState] = useState<HapticIntensity>(getHapticIntensity);
   const [voiceCategoryFilter, setVoiceCategoryFilter] = useState<string>('all');
   const [freqStats, setFreqStats] = useState(() => getSmartFlowFrequencyStats());
   const [activeGridStage, setActiveGridStage] = useState<number>(() => {
@@ -1501,31 +1502,65 @@ export const AccessibilityPreferencesModal: React.FC = () => {
               </div>
 
               {/* Gentle Tactile Haptics (Vibration) */}
-              <div className="p-4 sm:p-5 rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-center justify-between gap-4">
-                <div>
-                  <h4 className="font-black text-[#2D241E] text-sm sm:text-base">
-                    {t("Gentle Tactile Haptics (Vibration)")}
-                  </h4>
-                  <p className="text-xs text-[#7A6C60] font-semibold mt-0.5">
-                    {t("Soft sensory vibration feedback when tapping AAC cards, completing routine steps, and sliding sound volumes.")}
-                  </p>
+              <div className="p-4 sm:p-5 rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-3">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <h4 className="font-black text-[#2D241E] text-sm sm:text-base">
+                      {t("Gentle Tactile Haptics (Vibration)")}
+                    </h4>
+                    <p className="text-xs text-[#7A6C60] font-semibold mt-0.5">
+                      {t("Soft sensory vibration feedback when tapping AAC cards, completing routine steps, and sliding sound volumes.")}
+                    </p>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={settings.hapticsEnabled ?? false}
+                      onChange={(e) => {
+                        const enabled = e.target.checked;
+                        updateSettings({ hapticsEnabled: enabled });
+                        setHapticsEnabled(enabled);
+                        if (enabled) {
+                          triggerHaptic('light', true);
+                        }
+                      }}
+                      className="sr-only peer"
+                    />
+                    <div className="w-12 h-7 bg-[#E0D8CB] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all after:shadow-xs peer-checked:bg-[#5B8E7D]"></div>
+                  </label>
                 </div>
-                <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                  <input
-                    type="checkbox"
-                    checked={settings.hapticsEnabled ?? false}
-                    onChange={(e) => {
-                      const enabled = e.target.checked;
-                      updateSettings({ hapticsEnabled: enabled });
-                      setHapticsEnabled(enabled);
-                      if (enabled) {
-                        triggerHaptic('light', true);
-                      }
-                    }}
-                    className="sr-only peer"
-                  />
-                  <div className="w-12 h-7 bg-[#E0D8CB] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all after:shadow-xs peer-checked:bg-[#5B8E7D]"></div>
-                </label>
+
+                {settings.hapticsEnabled && (
+                  <div className="pt-2 border-t border-[#E0D8CB]/60">
+                    <div className="flex items-center justify-between text-xs font-bold text-[#6B5E52] mb-1.5">
+                      <span>{t("Vibration Strength")}:</span>
+                      <span className="text-[#A76318] capitalize font-black">{t(hapticIntensity)}</span>
+                    </div>
+                    <div className="grid grid-cols-4 gap-1.5 p-1 bg-[#EFE9DF] rounded-2xl">
+                      {(['off', 'gentle', 'crisp', 'strong'] as const).map((lvl) => (
+                        <button
+                          key={lvl}
+                          type="button"
+                          onClick={() => {
+                            setHapticIntensity(lvl);
+                            setHapticIntensityState(lvl);
+                            updateSettings({ hapticIntensity: lvl });
+                            if (lvl !== 'off') {
+                              triggerHaptic(lvl === 'gentle' ? 'light' : lvl === 'strong' ? 'warning' : 'medium', true);
+                            }
+                          }}
+                          className={`py-1.5 rounded-xl text-xs font-black capitalize transition-all cursor-pointer ${
+                            hapticIntensity === lvl
+                              ? 'bg-white text-[#2D241E] shadow-2xs font-black'
+                              : 'text-[#7A6C60] hover:text-[#2D241E]'
+                          }`}
+                        >
+                          {t(lvl)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Spoken Announcements */}

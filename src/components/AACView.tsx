@@ -82,6 +82,7 @@ export const AACView: React.FC = () => {
     speakSentence,
     clearSentence,
     removeLastFromSentence,
+    removeSentenceItemAtIndex,
     saveSentenceAsQuickPhrase,
     favoriteSentences,
     addFavoriteSentence,
@@ -1193,6 +1194,14 @@ export const AACView: React.FC = () => {
           }}
           onStopSpeaking={stopSpeaking}
           onRemoveLast={removeLastFromSentence}
+          onRemoveAtIndex={(idx) => removeSentenceItemAtIndex(idx)}
+          onSpeakWord={(item) => {
+            if (item.audioDataUrl) {
+              void playAudioUrl(item.audioDataUrl, item.speechText || item.label);
+            } else {
+              void speak(item.speechText || item.label);
+            }
+          }}
           onClear={clearSentence}
           onSaveQuickPhrase={saveSentenceAsQuickPhrase}
           onOpenKeyboard={() => {

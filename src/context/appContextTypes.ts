@@ -141,6 +141,7 @@ export interface AppContextType {
   speakSentence: (gestureTime?: number) => Promise<void>;
   clearSentence: () => void;
   removeLastFromSentence: () => void;
+  removeSentenceItemAtIndex: (index: number) => void;
   saveSentenceAsQuickPhrase: () => void;
   addFavoriteSentence: (fav: Omit<FavoriteSentence, 'id' | 'usageCount'> & { usageCount?: number }) => void;
   deleteFavoriteSentence: (id: string) => void;
@@ -181,6 +182,21 @@ export interface AppContextType {
   updateRoutine: (routine: Routine) => void;
   deleteRoutine: (id: string) => void;
   toggleFirstThen: (routineId: string, part: 'first' | 'then') => void;
+  autoAdvanceRoutineSteps: boolean;
+  toggleAutoAdvanceRoutineSteps: () => void;
+  routineStreakStats: {
+    completedDaysThisWeek: number;
+    currentStreakDays: number;
+    totalCompletedThisWeek: number;
+    routineCountsThisWeek: Record<string, number>;
+  };
+  getRoutineAdherenceStats: () => {
+    totalStepsToday: number;
+    completedStepsToday: number;
+    skippedForRestStepsToday: number;
+    completionRatePercent: number;
+    skippedStepsList: Array<{ routineTitle: string; stepTitle: string; stepEmoji: string }>;
+  };
 
   // Plans Changed
   plansChanged: PlansChangedState;

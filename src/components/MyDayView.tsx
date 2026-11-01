@@ -23,6 +23,8 @@ import {
   ArrowRight,
   Mic,
   Star,
+  Award,
+  Zap,
 } from 'lucide-react';
 import { playChime, speakText, playAudioUrl } from '../utils/audio';
 import { FirstThenBoard } from './FirstThenBoard';
@@ -132,6 +134,9 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
     lowSpoonViewFilter,
     setShowSpoonModal,
     adaptiveSpoonDepletion,
+    routineStreakStats,
+    autoAdvanceRoutineSteps,
+    toggleAutoAdvanceRoutineSteps,
   } = useApp();
 
   // Re-render when language changes
@@ -398,6 +403,47 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
         </div>
       ) : null}
 
+      {/* Gentle Routine Momentum & Streak Banner */}
+      {validRoutines.length > 0 && routineStreakStats && (
+        <div className="bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-500/10 border-2 border-amber-300/80 dark:border-amber-700/60 rounded-3xl p-3.5 px-4.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_2px_12px_rgba(245,184,101,0.08)]">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-amber-100 dark:bg-amber-950/80 border border-amber-300/80 dark:border-amber-600/80 flex items-center justify-center shrink-0 shadow-2xs">
+              <Award className="w-5 h-5 text-amber-700 dark:text-amber-300 stroke-[2.5]" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs sm:text-sm font-black text-amber-950 dark:text-amber-100">
+                  {routineStreakStats.currentStreakDays > 0
+                    ? `${routineStreakStats.currentStreakDays}-${t('Day Gentle Streak')}`
+                    : t('Daily Routine Momentum')}
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-amber-200/80 dark:bg-amber-900/80 text-amber-950 dark:text-amber-200 text-[10px] font-black">
+                  {routineStreakStats.completedDaysThisWeek} / 7 {t('days this week')}
+                </span>
+              </div>
+              <p className="text-[11px] font-semibold text-amber-900/80 dark:text-amber-300/80 mt-0.5">
+                {t('Every completed step builds autonomy at your own pace. Great work!')}
+              </p>
+            </div>
+          </div>
+
+          {/* Hands-Free Auto-Advance Toggle Pill */}
+          <button
+            type="button"
+            onClick={toggleAutoAdvanceRoutineSteps}
+            className={`self-start sm:self-center px-3 py-1.5 rounded-xl border text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 touch-manipulation active:scale-95 shadow-2xs ${
+              autoAdvanceRoutineSteps
+                ? 'bg-amber-500 text-white border-amber-600'
+                : 'bg-white/80 dark:bg-slate-800 text-stone-700 dark:text-stone-300 border-amber-200 dark:border-slate-700 hover:bg-white'
+            }`}
+            title={t('Automatically advance to the next step when a timer runs out')}
+          >
+            <Zap className={`w-3.5 h-3.5 ${autoAdvanceRoutineSteps ? 'fill-current' : 'text-amber-600'}`} />
+            <span>{t('Hands-Free Timer')}: {autoAdvanceRoutineSteps ? t('ON') : t('OFF')}</span>
+          </button>
+        </div>
+      )}
+
       {/* Low Spoon / Gentle Energy Mode Banner */}
       {validRoutines.length > 0 && (
         <LowSpoonRoutineBanner onOpenSpoonBudget={() => setShowSpoonModal(true)} />
@@ -521,6 +567,15 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
                               <span>•</span>
                               <RotateCw className="w-3.5 h-3.5 text-sky-500 shrink-0" />
                               <span>{t(recurrenceText)}</span>
+                              {routineStreakStats?.routineCountsThisWeek?.[routine.id] ? (
+                                <>
+                                  <span>•</span>
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200 text-[10px] font-black shadow-2xs">
+                                    <Award className="w-2.5 h-2.5 text-amber-600" />
+                                    <span>{routineStreakStats.routineCountsThisWeek[routine.id]}x {t('this week')}</span>
+                                  </span>
+                                </>
+                              ) : null}
                             </div>
                           </div>
                         </div>

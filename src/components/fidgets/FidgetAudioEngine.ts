@@ -466,12 +466,19 @@ export class FidgetAudioEngine {
   }
 }
 
+import { getHapticIntensity, getHapticMultiplier } from '../../services/haptics';
+
 export const audioEngine = new FidgetAudioEngine();
 
 export const triggerHaptic = (ms = 25, enabled = true) => {
-  if (enabled && typeof navigator !== 'undefined' && navigator.vibrate) {
+  if (!enabled) return;
+  const intensity = getHapticIntensity();
+  if (intensity === 'off') return;
+  const mult = getHapticMultiplier(intensity);
+  const scaledMs = Math.max(5, Math.round(ms * mult));
+  if (typeof navigator !== 'undefined' && navigator.vibrate) {
     try {
-      navigator.vibrate(ms);
+      navigator.vibrate(scaledMs);
     } catch (e) {}
   }
 };

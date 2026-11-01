@@ -13,11 +13,106 @@ interface UseRoutinesScheduleProps {
   triggerUpgrade?: (reason?: string) => void;
 }
 
+export interface RoutineCompletionRecord {
+  id: string;
+  routineId: string;
+  routineTitle: string;
+  dateStr: string;
+  timestamp: number;
+}
+
+export interface RoutineStreakStats {
+  completedDaysThisWeek: number;
+  currentStreakDays: number;
+  totalCompletedThisWeek: number;
+  routineCountsThisWeek: Record<string, number>;
+}
+
+export function computeRoutineStreakStats(): RoutineStreakStats {
+  if (typeof window === 'undefined') {
+    return { completedDaysThisWeek: 0, currentStreakDays: 0, totalCompletedThisWeek: 0, routineCountsThisWeek: {} };
+  }
+  try {
+    const raw = localStorage.getItem('beeyou_routine_completion_history');
+    if (!raw) return { completedDaysThisWeek: 0, currentStreakDays: 0, totalCompletedThisWeek: 0, routineCountsThisWeek: {} };
+    const history: RoutineCompletionRecord[] = JSON.parse(raw);
+    if (!Array.isArray(history) || history.length === 0) {
+      return { completedDaysThisWeek: 0, currentStreakDays: 0, totalCompletedThisWeek: 0, routineCountsThisWeek: {} };
+    }
+
+    const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const recent = history.filter((h) => h.timestamp >= sevenDaysAgo);
+    const uniqueDaysThisWeek = new Set(recent.map((r) => r.dateStr));
+    const routineCountsThisWeek: Record<string, number> = {};
+    recent.forEach((r) => {
+      routineCountsThisWeek[r.routineId] = (routineCountsThisWeek[r.routineId] || 0) + 1;
+    });
+
+    const allUniqueDates = Array.from(new Set(history.map((r) => r.dateStr))).sort().reverse();
+    const todayStr = new Date().toISOString().split('T')[0];
+    const yesterdayStr = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+
+    let startOffset = 0;
+    if (!allUniqueDates.includes(todayStr)) {
+      if (allUniqueDates.includes(yesterdayStr)) {
+        startOffset = 1;
+      } else {
+        return {
+          completedDaysThisWeek: uniqueDaysThisWeek.size,
+          currentStreakDays: 0,
+          totalCompletedThisWeek: recent.length,
+          routineCountsThisWeek,
+        };
+      }
+    }
+
+    let currentStreakDays = 0;
+    for (let i = startOffset; i < 365; i++) {
+      const dStr = new Date(Date.now() - i * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      if (allUniqueDates.includes(dStr)) {
+        currentStreakDays++;
+      } else {
+        break;
+      }
+    }
+
+    return {
+      completedDaysThisWeek: uniqueDaysThisWeek.size,
+      currentStreakDays,
+      totalCompletedThisWeek: recent.length,
+      routineCountsThisWeek,
+    };
+  } catch {
+    return { completedDaysThisWeek: 0, currentStreakDays: 0, totalCompletedThisWeek: 0, routineCountsThisWeek: {} };
+  }
+}
+
 export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepToggled, isPremium, triggerUpgrade }: UseRoutinesScheduleProps) {
   const [showMyDayGuideModal, setShowMyDayGuideModal] = useState<boolean>(false);
   const [showPlansChangedModal, setShowPlansChangedModal] = useState<boolean>(false);
   const [showMorningBrief, setShowMorningBrief] = useState<boolean>(false);
   const [showScheduleSetupModal, setShowScheduleSetupModal] = useState<boolean>(false);
+  const [routineStreakStats, setRoutineStreakStats] = useState<RoutineStreakStats>(computeRoutineStreakStats);
+
+  // Hands-free auto-advance timer for sequential routines
+  const [autoAdvanceRoutineSteps, setAutoAdvanceRoutineSteps] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('beeyou_auto_advance_routine_steps') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleAutoAdvanceRoutineSteps = () => {
+    setAutoAdvanceRoutineSteps((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('beeyou_auto_advance_routine_steps', String(next));
+      } catch {}
+      if (soundEffects) playChime('tap');
+      return next;
+    });
+  };
 
   // Low Spoon / Gentle Energy Mode (Neurodivergent spoon budgeting integration)
   const [isLowSpoonMode, setIsLowSpoonMode] = useState<boolean>(() => {
@@ -155,6 +250,17 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
         const remaining = Math.max(0, Math.round((prev.targetEndTime - now) / 1000));
 
         if (remaining <= 0) {
+          if (autoAdvanceRoutineSteps) {
+            setTimeout(() => {
+              advanceRoutineTimerStep(true);
+            }, 0);
+            return {
+              ...prev,
+              secondsLeft: 0,
+              isRunning: false,
+              isWaitingForNext: false,
+            };
+          }
           if (soundEffects) {
             const savedAlert = (typeof window !== 'undefined' ? (localStorage.getItem('beeyou_timer_alert_sound') as TimerAlertSound) : null) || 'gentle_chime';
             startTimerAlertLoop(savedAlert);
@@ -190,6 +296,17 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
           const now = Date.now();
           const remaining = Math.max(0, Math.round((prev.targetEndTime - now) / 1000));
           if (remaining <= 0) {
+            if (autoAdvanceRoutineSteps) {
+              setTimeout(() => {
+                advanceRoutineTimerStep(true);
+              }, 0);
+              return {
+                ...prev,
+                secondsLeft: 0,
+                isRunning: false,
+                isWaitingForNext: false,
+              };
+            }
             if (soundEffects) {
               const savedAlert = (typeof window !== 'undefined' ? (localStorage.getItem('beeyou_timer_alert_sound') as TimerAlertSound) : null) || 'gentle_chime';
               startTimerAlertLoop(savedAlert);
@@ -315,6 +432,23 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
         if (soundEffects) {
           playChime('complete');
         }
+        try {
+          const todayStr = new Date().toISOString().split('T')[0];
+          const rawHist = localStorage.getItem('beeyou_routine_completion_history');
+          const hist: RoutineCompletionRecord[] = rawHist ? JSON.parse(rawHist) : [];
+          hist.push({
+            id: `comp-${Date.now()}`,
+            routineId: updatedRoutine.id,
+            routineTitle: updatedRoutine.title,
+            dateStr: todayStr,
+            timestamp: Date.now(),
+          });
+          const cutoff = Date.now() - 90 * 24 * 60 * 60 * 1000;
+          const pruned = hist.filter((h) => h.timestamp > cutoff);
+          localStorage.setItem('beeyou_routine_completion_history', JSON.stringify(pruned));
+          setRoutineStreakStats(computeRoutineStreakStats());
+        } catch {}
+
         if (onRoutineCompleted) {
           setTimeout(() => {
             onRoutineCompleted(updatedRoutine);
@@ -481,8 +615,8 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
           totalSeconds: nextDuration,
           secondsLeft: nextDuration,
           targetEndTime: Date.now() + nextDuration * 1000,
-          isRunning: false,
-          isWaitingForNext: true,
+          isRunning: autoAdvanceRoutineSteps,
+          isWaitingForNext: !autoAdvanceRoutineSteps,
         };
       } else {
         // Routine completed!
@@ -760,6 +894,39 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
     setRoutines([]);
   };
 
+  const getRoutineAdherenceStats = () => {
+    let totalSteps = 0;
+    let completedSteps = 0;
+    let skippedForRestSteps = 0;
+    const skippedList: Array<{ routineTitle: string; stepTitle: string; stepEmoji: string }> = [];
+
+    (routines || []).forEach((r) => {
+      (r.steps || []).forEach((s) => {
+        totalSteps++;
+        if (s.completed) {
+          completedSteps++;
+          if (s.skippedForRest) {
+            skippedForRestSteps++;
+            skippedList.push({
+              routineTitle: r.title,
+              stepTitle: s.title,
+              stepEmoji: s.emoji,
+            });
+          }
+        }
+      });
+    });
+
+    const completionRatePercent = totalSteps > 0 ? Math.round((completedSteps / totalSteps) * 100) : 0;
+    return {
+      totalStepsToday: totalSteps,
+      completedStepsToday: completedSteps,
+      skippedForRestStepsToday: skippedForRestSteps,
+      completionRatePercent,
+      skippedStepsList: skippedList,
+    };
+  };
+
   return {
     routines,
     setRoutines,
@@ -798,5 +965,9 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
     lowSpoonViewFilter,
     setLowSpoonViewFilter,
     toggleLowSpoonMode,
+    autoAdvanceRoutineSteps,
+    toggleAutoAdvanceRoutineSteps,
+    routineStreakStats,
+    getRoutineAdherenceStats,
   };
 }

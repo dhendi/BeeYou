@@ -95,6 +95,8 @@ export const INITIAL_APP_SETTINGS: AppSettings = {
   timerAlertSound: 'gentle_chime',
   vibrationAlerts: true,
   hapticsEnabled: false,
+  hapticIntensity: 'crisp',
+  autoAdvanceRoutineSteps: false,
   spokenAlerts: false,
   temperatureUnit: 'F',
   textSize: 'standard',

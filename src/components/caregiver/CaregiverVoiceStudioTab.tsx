@@ -18,7 +18,9 @@ import {
   ListMusic,
   CheckCircle2,
   SlidersHorizontal,
-  ChevronDown
+  ChevronDown,
+  LayoutGrid,
+  Table
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { AACItem, Routine, VisualScheduleStep } from '../../types';
@@ -112,6 +114,8 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
   const [studioSubTab, setStudioSubTab] = useState<'all' | 'aac' | 'routines' | 'prompts'>('all');
   const [voiceSearchQuery, setVoiceSearchQuery] = useState('');
   const [selectedSpeakerFilter, setSelectedSpeakerFilter] = useState<string>('all');
+  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+  const [quickRecordAacTarget, setQuickRecordAacTarget] = useState<AACItem | null>(null);
   const [quickRecordStepTarget, setQuickRecordStepTarget] = useState<{
     routineId: string;
     routineTitle: string;
@@ -625,6 +629,35 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
                   {spk === 'all' ? t('All') : spk === 'Other' ? t('Other') : spk}
                 </button>
               ))}
+
+              <div className="flex items-center gap-1 bg-white p-0.5 rounded-xl border border-purple-200 ml-1">
+                <button
+                  type="button"
+                  onClick={() => { setViewMode('grid'); playChime('tap'); }}
+                  className={`p-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    viewMode === 'grid'
+                      ? 'bg-purple-600 text-white shadow-2xs'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                  title={t('Grid View')}
+                  aria-label={t('Grid View')}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setViewMode('table'); playChime('tap'); }}
+                  className={`p-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    viewMode === 'table'
+                      ? 'bg-purple-600 text-white shadow-2xs'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                  title={t('Table View')}
+                  aria-label={t('Table View')}
+                >
+                  <Table className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -655,8 +688,8 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
                     }`}
                   >
                     <div className="flex items-start gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-xl shrink-0 shadow-2xs">
-                        {prompt.emoji}
+                      <div className="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0 shadow-2xs p-1.5">
+                        <RoutineStickerIcon emoji={prompt.emoji} className="w-full h-full object-contain" />
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
@@ -853,6 +886,104 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
                       {t('View SLP Core Prompts')}
                     </button>
                   </div>
+                ) : viewMode === 'table' ? (
+                  <div className="overflow-x-auto rounded-2xl border border-purple-200 bg-white shadow-2xs">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="bg-purple-50/70 border-b border-purple-100 text-purple-900 font-black uppercase text-[10px] tracking-wider">
+                          <th className="py-2.5 px-3">{t('Tile Word')}</th>
+                          <th className="py-2.5 px-3">{t('Speaker')}</th>
+                          <th className="py-2.5 px-3 text-right">{t('Actions')}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-purple-100/60 font-semibold text-slate-800">
+                        {recordedVoiceTiles
+                          .filter((tile) => {
+                            if (voiceSearchQuery) {
+                              const q = voiceSearchQuery.toLowerCase();
+                              if (!tile.label.toLowerCase().includes(q) && !(tile.speechText || '').toLowerCase().includes(q)) return false;
+                            }
+                            if (selectedSpeakerFilter !== 'all') {
+                              if (selectedSpeakerFilter === 'Other') {
+                                if (['Mom', 'Dad', 'Child', 'SLP'].includes(tile.audioRecordedBy || '')) return false;
+                              } else if (tile.audioRecordedBy !== selectedSpeakerFilter) {
+                                return false;
+                              }
+                            }
+                            return true;
+                          })
+                          .map((tile) => (
+                            <tr key={tile.id} className="hover:bg-purple-50/40 transition-colors">
+                              <td className="py-2 px-3">
+                                <div className="flex items-center gap-2">
+                                  <RoutineStickerIcon emoji={tile.emoji || 'message'} className="w-4 h-4 object-contain shrink-0" />
+                                  <span className="font-black text-slate-900">{tile.label}</span>
+                                </div>
+                              </td>
+                              <td className="py-2 px-3">
+                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-purple-700 bg-purple-100/80 px-2 py-0.5 rounded-full">
+                                  <Mic className="w-2.5 h-2.5 text-purple-600" />
+                                  <span>{tile.audioRecordedBy || t('Caregiver')}</span>
+                                </span>
+                              </td>
+                              <td className="py-2 px-3 text-right">
+                                <div className="flex items-center justify-end gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (tile.audioDataUrl) {
+                                        void playAudioUrl(tile.audioDataUrl, tile.speechText || tile.label);
+                                      }
+                                    }}
+                                    className="p-1.5 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-900 cursor-pointer"
+                                    title={t('Play')}
+                                  >
+                                    <Play className="w-3.5 h-3.5 fill-purple-700 text-purple-700" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (!isPremium) {
+                                        triggerUpgrade('Re-recording custom voice tiles is a BeeYou Plus feature!');
+                                        return;
+                                      }
+                                      setQuickRecordAacTarget(tile);
+                                      playChime('tap');
+                                    }}
+                                    className="p-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 cursor-pointer"
+                                    title={t('Re-Record Voice')}
+                                  >
+                                    <Mic className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (!isPremium) {
+                                        triggerUpgrade('Editing custom voice tiles is a BeeYou Plus feature!');
+                                        return;
+                                      }
+                                      setEditingCustomItem(tile);
+                                      setShowCustomTileModal(true);
+                                    }}
+                                    className="px-2 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-[10px] font-bold cursor-pointer"
+                                  >
+                                    {t('Edit')}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteAacVoice(tile)}
+                                    className="p-1.5 rounded-lg hover:bg-rose-100 text-slate-400 hover:text-rose-600 cursor-pointer"
+                                    title={t('Delete recording')}
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
                     {recordedVoiceTiles
@@ -897,6 +1028,22 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
                               title={t('Play')}
                             >
                               <Play className="w-3.5 h-3.5 fill-purple-700 text-purple-700" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!isPremium) {
+                                  triggerUpgrade('Re-recording custom voice tiles is a BeeYou Plus feature!');
+                                  return;
+                                }
+                                setQuickRecordAacTarget(tile);
+                                playChime('tap');
+                              }}
+                              className="p-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 cursor-pointer transition active:scale-95"
+                              title={t('Re-Record Voice')}
+                            >
+                              <Mic className="w-3.5 h-3.5" />
                             </button>
 
                             <button
@@ -1519,6 +1666,36 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
               onShowNotification(t(`Recorded voice for "${quickRecordPromptTarget.phrase}" (${recordedBy || 'Caregiver'})`));
             } else {
               setQuickRecordPromptTarget(null);
+            }
+          }}
+        />
+      )}
+
+      {/* AAC Tile Quick Voice Recorder */}
+      {quickRecordAacTarget && (
+        <AACQuickRecordModal
+          isOpen={true}
+          onClose={() => setQuickRecordAacTarget(null)}
+          tileId={quickRecordAacTarget.id}
+          tileLabel={quickRecordAacTarget.label}
+          tileEmoji={quickRecordAacTarget.emoji || 'message'}
+          initialAudioDataUrl={quickRecordAacTarget.audioDataUrl}
+          initialRecordedBy={quickRecordAacTarget.audioRecordedBy || 'Mom'}
+          subtitle={`AAC Vocabulary Tile • ${quickRecordAacTarget.category || 'Word'}`}
+          onSaveVoice={(audioDataUrl, recordedBy) => {
+            if (audioDataUrl) {
+              updateAacItem({
+                ...quickRecordAacTarget,
+                audioDataUrl,
+                audioRecordedBy: recordedBy,
+                audioRecordedAt: new Date().toISOString(),
+                isCustom: true,
+              });
+              setQuickRecordAacTarget(null);
+              playChime('complete');
+              onShowNotification(t(`Recorded voice for "${quickRecordAacTarget.label}" (${recordedBy || 'Caregiver'})`));
+            } else {
+              setQuickRecordAacTarget(null);
             }
           }}
         />

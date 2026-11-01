@@ -805,6 +805,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     speakSentence: aacComm.speakSentence,
     clearSentence: aacComm.clearSentence,
     removeLastFromSentence: aacComm.removeLastFromSentence,
+    removeSentenceItemAtIndex: aacComm.removeSentenceItemAtIndex,
     saveSentenceAsQuickPhrase: aacComm.saveSentenceAsQuickPhrase,
     addFavoriteSentence: aacComm.addFavoriteSentence,
     deleteFavoriteSentence: aacComm.deleteFavoriteSentence,
@@ -845,6 +846,10 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     updateRoutine: routinesSchedule.updateRoutine,
     deleteRoutine: routinesSchedule.deleteRoutine,
     toggleFirstThen: routinesSchedule.toggleFirstThen,
+    autoAdvanceRoutineSteps: routinesSchedule.autoAdvanceRoutineSteps,
+    toggleAutoAdvanceRoutineSteps: routinesSchedule.toggleAutoAdvanceRoutineSteps,
+    routineStreakStats: routinesSchedule.routineStreakStats,
+    getRoutineAdherenceStats: routinesSchedule.getRoutineAdherenceStats,
 
     // Plans Changed
     plansChanged: routinesSchedule.plansChanged,

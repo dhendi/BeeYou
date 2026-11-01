@@ -8,7 +8,10 @@ export type HapticFeedbackType =
   | 'warning'     // Alert notification, timer alert
   | 'error';      // Validation error
 
+export type HapticIntensity = 'off' | 'gentle' | 'crisp' | 'strong';
+
 let cachedHapticsEnabled: boolean | null = null;
+let cachedHapticIntensity: HapticIntensity | null = null;
 
 /**
  * Update the in-memory cache of the user's haptics preference.
@@ -40,6 +43,55 @@ export function isHapticsEnabled(): boolean {
 }
 
 /**
+ * Retrieve current haptic intensity setting (Off, Gentle, Crisp, Strong).
+ */
+export function getHapticIntensity(): HapticIntensity {
+  if (cachedHapticIntensity !== null) {
+    return cachedHapticIntensity;
+  }
+  if (typeof window === 'undefined') return 'crisp';
+  try {
+    const saved = localStorage.getItem('beeyou_haptic_strength') as HapticIntensity | null;
+    if (saved && ['off', 'gentle', 'crisp', 'strong'].includes(saved)) {
+      cachedHapticIntensity = saved;
+      return saved;
+    }
+  } catch {}
+  return 'crisp';
+}
+
+/**
+ * Save new haptic intensity and notify listening components.
+ */
+export function setHapticIntensity(level: HapticIntensity): void {
+  cachedHapticIntensity = level;
+  try {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('beeyou_haptic_strength', level);
+      window.dispatchEvent(new CustomEvent('beeyou_haptic_intensity_changed', { detail: { intensity: level } }));
+    }
+  } catch {}
+}
+
+/**
+ * Calculate duration multiplier for vibration intensity.
+ */
+export function getHapticMultiplier(intensity?: HapticIntensity): number {
+  const level = intensity || getHapticIntensity();
+  switch (level) {
+    case 'off':
+      return 0;
+    case 'gentle':
+      return 0.5;
+    case 'strong':
+      return 1.6;
+    case 'crisp':
+    default:
+      return 1.0;
+  }
+}
+
+/**
  * Trigger sensory tactile haptic feedback.
  * If haptics are disabled and `force` is not set, this is a zero-latency no-op.
  */
@@ -47,11 +99,33 @@ export async function triggerHaptic(
   type: HapticFeedbackType = 'light',
   force = false
 ): Promise<void> {
+  const intensity = getHapticIntensity();
+  if (intensity === 'off' && !force) return;
+  const mult = getHapticMultiplier(intensity);
+  if (mult === 0 && !force) return;
+
   const enabled = force || isHapticsEnabled();
   if (!enabled) return;
 
   // 1. Primary: Native Capacitor Haptics (iOS Taptic Engine & Android Vibration Motor)
   try {
+    // Gentle mode down-steps heavier feedback styles for sensory sensitivity
+    if (intensity === 'gentle') {
+      if (type === 'medium') {
+        await Haptics.impact({ style: ImpactStyle.Light });
+        return;
+      }
+    } else if (intensity === 'strong') {
+      if (type === 'light') {
+        await Haptics.impact({ style: ImpactStyle.Medium });
+        return;
+      }
+      if (type === 'medium') {
+        await Haptics.impact({ style: ImpactStyle.Heavy });
+        return;
+      }
+    }
+
     switch (type) {
       case 'selection':
         await Haptics.selectionChanged();
@@ -80,25 +154,26 @@ export async function triggerHaptic(
   // 2. Fallback: Browser Web Vibration API (Android Chrome & compatible mobile browsers)
   try {
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator && typeof navigator.vibrate === 'function') {
+      const scale = (val: number) => Math.max(5, Math.round(val * mult));
       switch (type) {
         case 'selection':
-          navigator.vibrate(10);
+          navigator.vibrate(scale(10));
           break;
         case 'medium':
-          navigator.vibrate(25);
+          navigator.vibrate(scale(25));
           break;
         case 'success':
-          navigator.vibrate([25, 40, 35]);
+          navigator.vibrate([scale(25), scale(40), scale(35)]);
           break;
         case 'warning':
-          navigator.vibrate([35, 40, 35]);
+          navigator.vibrate([scale(35), scale(40), scale(35)]);
           break;
         case 'error':
-          navigator.vibrate([40, 50, 40, 50, 40]);
+          navigator.vibrate([scale(40), scale(50), scale(40), scale(50), scale(40)]);
           break;
         case 'light':
         default:
-          navigator.vibrate(15);
+          navigator.vibrate(scale(15));
           break;
       }
     }

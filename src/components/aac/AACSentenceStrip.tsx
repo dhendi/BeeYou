@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   Zap, 
   Lightbulb, 
@@ -10,7 +10,10 @@ import {
   Keyboard, 
   ChevronUp, 
   ChevronDown,
-  Mic
+  Mic,
+  Copy,
+  Check,
+  X
 } from 'lucide-react';
 import { AACItem } from '../../types';
 import { resolveAacImageUrl } from '../../services/symbolService';
@@ -27,6 +30,8 @@ export interface AACSentenceStripProps {
   onSpeak: () => void;
   onStopSpeaking: () => void;
   onRemoveLast: () => void;
+  onRemoveAtIndex?: (index: number) => void;
+  onSpeakWord?: (item: AACItem) => void;
   onClear: () => void;
   onSaveQuickPhrase: () => void;
   onOpenKeyboard: () => void;
@@ -46,6 +51,8 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
   onSpeak,
   onStopSpeaking,
   onRemoveLast,
+  onRemoveAtIndex,
+  onSpeakWord,
   onClear,
   onSaveQuickPhrase,
   onOpenKeyboard,
@@ -54,6 +61,35 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
   themeId,
   language,
 }) => {
+  const [hasCopied, setHasCopied] = useState(false);
+
+  const handleCopySentence = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (sentence.length === 0) return;
+    const sentenceText = autocorrectAacGrammar(sentence, language);
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+        await navigator.clipboard.writeText(sentenceText);
+        setHasCopied(true);
+        setTimeout(() => setHasCopied(false), 2000);
+        return;
+      }
+    } catch {}
+
+    // Fallback if clipboard API is unavailable or restricted
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = sentenceText;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      setHasCopied(true);
+      setTimeout(() => setHasCopied(false), 2000);
+    } catch {}
+  };
   const isTurtleTheme = themeCategory === 'turtle' || themeId === 'theme-turtle';
   const isDinoTheme = themeCategory === 'dinosaur' || themeId === 'theme-dino';
   const isFrogTheme = themeCategory === 'frog' || themeId === 'theme-frog';
@@ -113,8 +149,8 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
     >
       <div className="flex items-center gap-2">
         {/* Sentence Display Area (Debossed Silicone Slot) */}
-        <button 
-          type="button"
+        <div 
+          role="region"
           onClick={sentence.length > 0 ? onSpeak : undefined}
           aria-label={sentence.length > 0 ? `Speak sentence: ${autocorrectAacGrammar(sentence, language)}` : 'Sentence builder. Tap words below to build sentence'}
           className={`flex-1 min-w-0 min-h-[56px] sm:min-h-[62px] touch-manipulation ${
@@ -163,9 +199,22 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
               {sentence.map((item, idx) => (
                 <div
                   key={`${item.id}-${idx}`}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.9)] animate-in fade-in zoom-in-95 duration-150 select-none shrink-0 ${getColorStyles(
+                  role="button"
+                  tabIndex={0}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSpeakWord?.(item);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.stopPropagation();
+                      onSpeakWord?.(item);
+                    }
+                  }}
+                  className={`group relative flex items-center gap-1.5 pl-3 pr-2 py-1.5 rounded-xl border shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.9)] animate-in fade-in zoom-in-95 duration-150 select-none shrink-0 cursor-pointer hover:brightness-95 active:scale-95 transition-all ${getColorStyles(
                     item.colorType
                   )}`}
+                  title={`Tap to speak "${item.label}" aloud`}
                 >
                   <img
                     src={resolveAacImageUrl(item)}
@@ -186,6 +235,20 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
                       <Mic className="w-2.5 h-2.5" />
                     </span>
                   )}
+                  {onRemoveAtIndex && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRemoveAtIndex(idx);
+                      }}
+                      aria-label={`Remove ${item.label}`}
+                      title={`Remove "${item.label}" from sentence`}
+                      className="ml-0.5 p-1 rounded-md text-stone-500 hover:text-stone-900 hover:bg-black/10 transition-colors cursor-pointer touch-manipulation"
+                    >
+                      <X className="w-3.5 h-3.5 stroke-[2.5]" />
+                    </button>
+                  )}
                 </div>
               ))}
               {sentence.length > 1 && (
@@ -204,9 +267,9 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
               )}
             </>
           )}
-        </button>
+        </div>
 
-        {/* Controls: Backspace, Clear, Speak, Save, Collapse */}
+        {/* Controls: Backspace, Clear, Copy, Speak, Save, Collapse */}
         <div className="flex items-center gap-1.5 shrink-0">
           {sentence.length > 0 && (
             <>
@@ -233,6 +296,29 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
                 aria-label="Clear all"
               >
                 <Trash2 className="w-4 h-4 sm:w-5 sm:h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleCopySentence}
+                className={`p-2.5 rounded-2xl touch-manipulation ${
+                  hasCopied
+                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                    : isFrogTheme
+                    ? 'bg-lime-100/50 hover:bg-lime-100 text-lime-950 border-lime-300'
+                    : isDinoTheme
+                    ? 'bg-green-100/50 hover:bg-green-100 text-green-950 border-green-300'
+                    : isTurtleTheme
+                    ? 'bg-emerald-100/50 hover:bg-emerald-100 text-emerald-950 border-emerald-300'
+                    : 'bg-[#EEF2F6] hover:bg-[#DDE5ED] text-[#334E68] border-[#CBD2D9]'
+                } border shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.9)] active:scale-95 transition-all cursor-pointer`}
+                title={hasCopied ? t('Sentence copied!') : t('Copy sentence to clipboard')}
+                aria-label={hasCopied ? t('Sentence copied') : t('Copy sentence')}
+              >
+                {hasCopied ? (
+                  <Check className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600" />
+                ) : (
+                  <Copy className="w-4 h-4 sm:w-5 sm:h-5" />
+                )}
               </button>
               <button
                 type="button"

@@ -31,6 +31,7 @@ import {
   CalmingStarlightToy,
   FidgetCubeWorryStoneToy
 } from './fidgets';
+import { getHapticIntensity, setHapticIntensity, HapticIntensity } from '../services/haptics';
 
 export type FidgetCategory = 'pop' | 'bubblewrap' | 'switches' | 'spinner' | 'toggles' | 'starlight' | 'cube';
 
@@ -41,7 +42,30 @@ export const DigitalFidgetModal: React.FC = () => {
   const isFrogTheme = activeTheme?.category === 'frog' || activeTheme?.id === 'theme-frog';
   const [activeFidget, setActiveFidget] = useState<FidgetCategory>('pop');
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
-  const [hapticEnabled, setHapticEnabled] = useState<boolean>(true);
+  const [hapticIntensity, setHapticIntensityState] = useState<HapticIntensity>(getHapticIntensity);
+  const [hapticEnabled, setHapticEnabled] = useState<boolean>(() => getHapticIntensity() !== 'off');
+
+  useEffect(() => {
+    const handleHapticChange = (e: any) => {
+      if (e.detail?.intensity) {
+        setHapticIntensityState(e.detail.intensity);
+        setHapticEnabled(e.detail.intensity !== 'off');
+      }
+    };
+    window.addEventListener('beeyou_haptic_intensity_changed', handleHapticChange);
+    return () => window.removeEventListener('beeyou_haptic_intensity_changed', handleHapticChange);
+  }, []);
+
+  const handleSelectIntensity = (lvl: HapticIntensity) => {
+    setHapticIntensity(lvl);
+    setHapticIntensityState(lvl);
+    if (lvl === 'off') {
+      setHapticEnabled(false);
+    } else {
+      setHapticEnabled(true);
+      triggerHaptic(lvl === 'gentle' ? 14 : lvl === 'strong' ? 38 : 22, true);
+    }
+  };
 
   const [, setLangVersion] = useState(0);
   useEffect(() => {
@@ -185,24 +209,47 @@ export const DigitalFidgetModal: React.FC = () => {
             {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
           </button>
 
-          {/* Haptic Toggle */}
-          <button
-            type="button"
-            onClick={() => {
-              const next = !hapticEnabled;
-              setHapticEnabled(next);
-              if (next) triggerHaptic(30, true);
-            }}
-            className={`w-8 h-8 rounded-full flex items-center justify-center border transition-all cursor-pointer ${
-              hapticEnabled
-                ? 'bg-indigo-500/20 border-indigo-400/40 text-indigo-400 shadow-[0_0_10px_rgba(99,102,241,0.2)]'
-                : 'bg-white/5 border-white/10 text-slate-500'
-            }`}
-            title={hapticEnabled ? t('Disable haptics (V)') : t('Enable haptics (V)')}
-            aria-label={hapticEnabled ? t('Disable haptics') : t('Enable haptics')}
-          >
-            <Smartphone className="w-4 h-4" />
-          </button>
+          {/* Haptic Toggle & 4-Level Intensity Control */}
+          <div className="flex items-center gap-1 bg-white/10 p-0.5 rounded-full border border-white/10 backdrop-blur-md">
+            <button
+              type="button"
+              onClick={() => {
+                const next = !hapticEnabled;
+                if (next) {
+                  handleSelectIntensity(hapticIntensity === 'off' ? 'crisp' : hapticIntensity);
+                } else {
+                  handleSelectIntensity('off');
+                }
+              }}
+              className={`w-7 h-7 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                hapticEnabled
+                  ? 'bg-indigo-500 text-white shadow-[0_0_8px_rgba(99,102,241,0.4)]'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+              title={hapticEnabled ? t('Disable vibration') : t('Enable vibration')}
+              aria-label={t('Haptics')}
+            >
+              <Smartphone className="w-3.5 h-3.5" />
+            </button>
+
+            <div className="hidden sm:flex items-center gap-0.5 pr-0.5">
+              {(['off', 'gentle', 'crisp', 'strong'] as const).map((lvl) => (
+                <button
+                  key={lvl}
+                  type="button"
+                  onClick={() => handleSelectIntensity(lvl)}
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-black capitalize transition-all cursor-pointer ${
+                    hapticIntensity === lvl
+                      ? 'bg-white/20 text-white shadow-2xs font-black'
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+                  }`}
+                  title={`${t('Vibration')}: ${t(lvl)}`}
+                >
+                  {lvl === 'gentle' ? t('Gentle') : lvl === 'strong' ? t('Strong') : t(lvl)}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </header>
 
