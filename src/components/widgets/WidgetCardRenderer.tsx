@@ -16,6 +16,8 @@ import {
   RotateCcw,
   Pause,
   Bell,
+  ExternalLink,
+  Maximize2,
 } from 'lucide-react';
 import {
   FavHelpSosSticker,
@@ -60,6 +62,7 @@ interface WidgetCardRendererProps {
   onSlotClick?: (slotIndex: number) => void;
   className?: string;
   interactive?: boolean;
+  onNavigate?: (target: string) => void;
 }
 
 
@@ -76,9 +79,23 @@ interface SlotHeaderProps {
   badge?: string;
   tone: 'amber' | 'emerald' | 'indigo' | 'rose' | 'teal' | 'sky';
   pulseDot?: boolean;
+  deepLink?: {
+    label: string;
+    target: string;
+    icon?: 'external' | 'maximize';
+  };
+  onDeepLink?: (target: string) => void;
 }
 
-const SlotHeader: React.FC<SlotHeaderProps> = ({ icon: Icon, title, badge, tone, pulseDot }) => {
+const SlotHeader: React.FC<SlotHeaderProps> = ({
+  icon: Icon,
+  title,
+  badge,
+  tone,
+  pulseDot,
+  deepLink,
+  onDeepLink,
+}) => {
   const toneStyles = {
     amber: {
       pill: 'bg-amber-100/90 dark:bg-amber-950/70 text-amber-900 dark:text-amber-300 border-amber-300/80 dark:border-amber-800/60',
@@ -110,15 +127,36 @@ const SlotHeader: React.FC<SlotHeaderProps> = ({ icon: Icon, title, badge, tone,
     <div className="w-full flex items-center justify-between gap-1.5 pb-2 border-b border-stone-200/70 dark:border-slate-700/60 shrink-0">
       <span className={`px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-black uppercase tracking-wider flex items-center gap-1.5 border whitespace-nowrap shrink-0 ${toneStyles.pill}`}>
         <Icon className="w-3 h-3 shrink-0" />
-        <span className="truncate max-w-[110px] sm:max-w-none">{title}</span>
+        <span className="truncate max-w-[90px] sm:max-w-none">{title}</span>
       </span>
 
-      {badge && (
-        <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black border flex items-center gap-1 whitespace-nowrap shrink-0 ${toneStyles.badge}`}>
-          {pulseDot && <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse shrink-0" />}
-          <span>{badge}</span>
-        </span>
-      )}
+      <div className="flex items-center gap-1 shrink-0">
+        {deepLink && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (onDeepLink) onDeepLink(deepLink.target);
+            }}
+            className={`px-1.5 py-0.5 rounded-md text-[9px] sm:text-[10px] font-black border flex items-center gap-1 transition-all active:scale-95 cursor-pointer ${toneStyles.badge} hover:brightness-95`}
+            title={`1-Tap Jump to ${deepLink.label}`}
+          >
+            <span>{deepLink.label}</span>
+            {deepLink.icon === 'maximize' ? (
+              <Maximize2 className="w-2.5 h-2.5 shrink-0" />
+            ) : (
+              <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+            )}
+          </button>
+        )}
+
+        {badge && (
+          <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black border flex items-center gap-1 whitespace-nowrap shrink-0 ${toneStyles.badge}`}>
+            {pulseDot && <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse shrink-0" />}
+            <span>{badge}</span>
+          </span>
+        )}
+      </div>
     </div>
   );
 };
@@ -129,7 +167,14 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
   onSlotClick,
   className = '',
   interactive = true,
+  onNavigate,
 }) => {
+  const handleDeepLink = (target: string) => {
+    if (!interactive) return;
+    playChime('tap');
+    if (onNavigate) onNavigate(target);
+    window.dispatchEvent(new CustomEvent('beeyou_widget_deeplink', { detail: { target } }));
+  };
   // Local state for interactive modules
   const [slotMoodLogs, setSlotMoodLogs] = useState<Record<number, { mood: string; text: string }>>({});
   const [slotFidgets, setSlotFidgets] = useState<Record<number, Set<number>>>({});
@@ -448,6 +493,8 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
               title={slot.customTitle || 'Quick AAC'}
               badge="Tap to Speak"
               tone="amber"
+              deepLink={{ label: 'AAC', target: 'aac', icon: 'external' }}
+              onDeepLink={handleDeepLink}
             />
 
             <div className={`grid ${isDual ? 'grid-cols-2 gap-2' : 'grid-cols-2 gap-1.5 sm:gap-2'} w-full flex-1 items-center min-h-0 my-0.5`}>
@@ -494,6 +541,8 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
               title={slot.customTitle || 'Visual Routine'}
               badge={routineState.completed ? 'Finished' : `${routineMins}m Left`}
               tone="emerald"
+              deepLink={{ label: 'Schedule', target: 'my-routine', icon: 'external' }}
+              onDeepLink={handleDeepLink}
             />
 
             <div className="flex flex-col items-center justify-center text-center my-auto py-0.5">
@@ -625,6 +674,8 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
               badge="Active SOS"
               pulseDot={true}
               tone="rose"
+              deepLink={{ label: 'ID Card', target: 'id-card', icon: 'external' }}
+              onDeepLink={handleDeepLink}
             />
 
             <div className="flex items-center gap-2 my-auto p-1.5 sm:p-2 rounded-xl bg-white dark:bg-slate-800 border border-rose-200/80 dark:border-rose-800/60 w-full">
@@ -983,6 +1034,8 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
               title={slot.customTitle || 'Visual Timer'}
               badge={`${timerMins}m Disk`}
               tone="amber"
+              deepLink={{ label: 'Timer', target: 'pie-timer', icon: 'maximize' }}
+              onDeepLink={handleDeepLink}
             />
 
             <div className="flex flex-col items-center justify-center text-center my-auto py-0.5">

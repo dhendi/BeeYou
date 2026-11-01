@@ -13,7 +13,14 @@ import { isTabletDevice } from '../../utils/deviceHelper';
 import {
   getActiveWidget,
   saveWidget,
+  isAutoScheduleEnabled,
+  setAutoScheduleEnabled,
+  getTimeOfDayProfile,
+  getMorningPresetWidget,
+  getSchoolPresetWidget,
+  getBedtimePresetWidget,
 } from '../../services/widgetService';
+import { useApp } from '../../context/AppContext';
 import { WidgetCardRenderer } from './WidgetCardRenderer';
 import { AddToHomeScreenGuideModal } from './AddToHomeScreenGuideModal';
 import {
@@ -26,6 +33,12 @@ import {
   Palette,
   Wifi,
   Battery,
+  Lock,
+  Shield,
+  Clock,
+  Sun,
+  Sunrise,
+  Moon,
 } from 'lucide-react';
 import { playChime } from '../../utils/audio';
 import { useModalBackHandler } from '../../services/modalBackHandler';
@@ -51,7 +64,12 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
   isOpen,
   onClose,
 }) => {
+  const { userPersona, userAgeGroup, userRole, setChildView, setShowPieTimerModal, setShowAboutMeModal } = useApp();
+  const isAdult = userPersona === 'adult' || userAgeGroup === 'adult' || userRole === 'independent_adult' || userRole === 'caregiver';
+
   const [isTablet, setIsTablet] = useState<boolean>(() => isTabletDevice());
+  const [autoSchedule, setAutoSchedule] = useState<boolean>(() => isAutoScheduleEnabled());
+  const [timeOfDayPhase, setTimeOfDayPhase] = useState<'custom' | 'morning' | 'school' | 'bedtime'>('custom');
   
   // 4-Step Wizard State: 1 = Size, 2 = Features, 3 = Preview, 4 = Accepted on Home Screen
   const [wizardStep, setWizardStep] = useState<1 | 2 | 3 | 4>(1);
@@ -62,6 +80,46 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
   const [showGuideModal, setShowGuideModal] = useState<boolean>(false);
 
   useModalBackHandler(isOpen, onClose);
+
+  const handleWidgetNavigate = (target: string) => {
+    playChime('tap');
+    onClose();
+    if (target === 'aac') {
+      setChildView('aac');
+    } else if (target === 'my-routine' || target === 'schedule') {
+      setChildView('my-routine');
+    } else if (target === 'pie-timer' || target === 'timer') {
+      setShowPieTimerModal(true);
+    } else if (target === 'id-card' || target === 'sos') {
+      setShowAboutMeModal(true);
+    }
+  };
+
+  const handleSelectTimePhase = (phase: 'morning' | 'school' | 'bedtime' | 'custom') => {
+    playChime('tap');
+    setTimeOfDayPhase(phase);
+    if (phase === 'morning') {
+      setCurrentWidget(getMorningPresetWidget());
+    } else if (phase === 'school') {
+      setCurrentWidget(getSchoolPresetWidget());
+    } else if (phase === 'bedtime') {
+      setCurrentWidget(getBedtimePresetWidget());
+    } else {
+      setCurrentWidget(getActiveWidget(selectedSize));
+    }
+  };
+
+  const handleToggleAutoSchedule = () => {
+    playChime('tap');
+    const next = !autoSchedule;
+    setAutoSchedule(next);
+    setAutoScheduleEnabled(next);
+    if (next) {
+      const currentPhase = getTimeOfDayProfile();
+      setCurrentWidget(currentPhase.widget);
+      setTimeOfDayPhase(currentPhase.profileId === 'default' ? 'custom' : currentPhase.profileId);
+    }
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -285,9 +343,20 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
               <DecisionWheelSticker className="w-6 h-6 object-contain" />
             </div>
             <div className="min-w-0">
-              <h2 id="widget-studio-title" className="text-base font-black text-slate-900 dark:text-white truncate">
-                Widget Studio Builder
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 id="widget-studio-title" className="text-base font-black text-slate-900 dark:text-white truncate">
+                  Widget Studio Builder
+                </h2>
+                {isAdult ? (
+                  <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-900 border border-emerald-300">
+                    <Shield className="w-2.5 h-2.5" /> PIN: OFF (Adult)
+                  </span>
+                ) : (
+                  <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-300">
+                    <Lock className="w-2.5 h-2.5" /> PIN Protected
+                  </span>
+                )}
+              </div>
               <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">
                 Design custom widgets for your device home screen
               </p>
@@ -551,6 +620,72 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
                 </div>
               </div>
 
+              {/* Option 3: Time-of-Day Automatic Profile Switching */}
+              <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/80 border border-stone-200 dark:border-slate-700 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-amber-600" />
+                    <div>
+                      <h4 className="text-xs font-black text-slate-900 dark:text-white">
+                        Time-of-Day Auto Switching
+                      </h4>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                        Automatically adapts widget between Morning, School, and Bedtime
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleToggleAutoSchedule}
+                    className={`px-3 py-1 rounded-full text-xs font-black transition-all cursor-pointer border ${
+                      autoSchedule
+                        ? 'bg-emerald-500 text-white border-emerald-600 shadow-xs'
+                        : 'bg-stone-200 text-stone-700 border-stone-300'
+                    }`}
+                  >
+                    {autoSchedule ? 'Auto ON' : 'Manual'}
+                  </button>
+                </div>
+
+                {/* 3 Time Phases Selector / Simulator */}
+                <div className="grid grid-cols-3 gap-1.5 pt-0.5">
+                  {[
+                    { id: 'morning', label: '7–9 AM', sub: 'Morning Steps & Words', icon: Sunrise },
+                    { id: 'school', label: '9 AM–3:30 PM', sub: 'Focus Timer & Tasks', icon: Sun },
+                    { id: 'bedtime', label: '7–9 PM', sub: 'Bedtime Calm & Sound', icon: Moon },
+                  ].map((phase) => {
+                    const Icon = phase.icon;
+                    const isPhaseActive = timeOfDayPhase === phase.id;
+                    return (
+                      <button
+                        key={phase.id}
+                        type="button"
+                        onClick={() => handleSelectTimePhase(phase.id as any)}
+                        className={`p-2 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                          isPhaseActive
+                            ? 'bg-amber-100 dark:bg-amber-950/60 border-amber-500 text-amber-950 dark:text-amber-200 ring-1 ring-amber-400'
+                            : 'bg-stone-50 dark:bg-slate-900 border-stone-200 dark:border-slate-700 hover:border-amber-300'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <Icon className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                          <span className="text-[9px] font-black uppercase text-amber-800 dark:text-amber-300">
+                            {phase.id}
+                          </span>
+                        </div>
+                        <div className="text-[11px] font-black mt-1 text-slate-900 dark:text-white truncate">
+                          {phase.label}
+                        </div>
+                        <div className="text-[9px] text-slate-500 font-semibold truncate">
+                          {phase.sub}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* The Live Interactive Widget Card */}
               <div className="w-full flex items-center justify-center p-3 sm:p-5 rounded-3xl bg-[#F4EFE6] dark:bg-slate-950/60 border border-[#E0D8C5] dark:border-slate-800 shadow-inner">
                 <WidgetCardRenderer
@@ -559,6 +694,7 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
                     themeId: activeThemeId,
                   }}
                   interactive={true}
+                  onNavigate={handleWidgetNavigate}
                 />
               </div>
 
@@ -610,6 +746,7 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
                     <WidgetCardRenderer
                       widget={currentWidget}
                       interactive={true}
+                      onNavigate={handleWidgetNavigate}
                     />
                   </div>
 

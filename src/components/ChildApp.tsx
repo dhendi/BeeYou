@@ -114,6 +114,7 @@ const ChildAppContent: React.FC = () => {
     showPassportModal,
     showSpoonModal,
     showPieTimerModal,
+    setShowPieTimerModal,
     showFidgetModal,
     showCalmPaintModal,
     showNoiseMeterModal,
@@ -170,6 +171,30 @@ const ChildAppContent: React.FC = () => {
       setChildView('home');
     }
   }, [isAacEnabled, childView, setChildView]);
+
+  // Option 2: 1-Tap Widget Deep-Link Actions Listener
+  useEffect(() => {
+    const handleWidgetDeepLink = (e: any) => {
+      const target = e?.detail?.target;
+      if (!target) return;
+      if (target === 'aac') {
+        setChildView('aac');
+        setShowWidgetStudioModal(false);
+      } else if (target === 'my-routine' || target === 'schedule') {
+        setChildView('my-routine');
+        setShowWidgetStudioModal(false);
+      } else if (target === 'pie-timer' || target === 'timer') {
+        setShowPieTimerModal(true);
+      } else if (target === 'id-card' || target === 'sos') {
+        setShowAboutMeModal(true);
+      }
+    };
+
+    window.addEventListener('beeyou_widget_deeplink' as any, handleWidgetDeepLink);
+    return () => {
+      window.removeEventListener('beeyou_widget_deeplink' as any, handleWidgetDeepLink);
+    };
+  }, [setChildView, setShowWidgetStudioModal, setShowPieTimerModal, setShowAboutMeModal]);
 
   // First-Time AAC Experience Knowledge Prompt Modal State ("Do you know how AAC works?")
   const [showAacExperiencePrompt, setShowAacExperiencePrompt] = useState<boolean>(false);

@@ -467,4 +467,26 @@ export const CURATED_PRESETS: CuratedWidgetPreset[] = [
       },
     ],
   },
+  {
+    id: 'preset-bedtime-calm',
+    name: 'Bedtime Calm',
+    description: 'Calm Breathing Pacer + Soothing Rain Soundscape',
+    size: 'medium',
+    themeId: 'theme-turtle',
+    badge: 'Bedtime',
+    slots: [
+      {
+        slotId: 'slot-0',
+        moduleType: 'calm-meter',
+        customTitle: 'Calm Breathing',
+        breathPaceSeconds: 4,
+      },
+      {
+        slotId: 'slot-1',
+        moduleType: 'soundscape',
+        customTitle: 'Gentle Rain',
+        soundscapeTrack: 'rain',
+      },
+    ],
+  },
 ];

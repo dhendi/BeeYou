@@ -422,7 +422,8 @@ export const ToolsView: React.FC = () => {
             const badgeClass = isColorCoded
               ? `inline-flex items-center justify-center px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-black uppercase tracking-wider whitespace-nowrap border shadow-2xs ${tool.badgeClass}`
               : `inline-flex items-center justify-center px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-black uppercase tracking-wider whitespace-nowrap border shadow-2xs ${themeStyles.adventureTag}`;
-            return (
+
+            const cardButton = (
               <button
                 key={tool.id}
                 type="button"
@@ -458,6 +459,23 @@ export const ToolsView: React.FC = () => {
                 </div>
               </button>
             );
+
+            // Option 4: Caregiver PIN / Lock on Widget Customization
+            // Active ONLY for Child & Teen modes; completely OFF for adults.
+            if (tool.id === 'widget-studio') {
+              return (
+                <CaregiverLockShield
+                  key={tool.id}
+                  title="Home Screen Widgets"
+                  onUnlocked={tool.action}
+                  className="w-full flex flex-col"
+                >
+                  {cardButton}
+                </CaregiverLockShield>
+              );
+            }
+
+            return cardButton;
           })}
         </div>
       )}
