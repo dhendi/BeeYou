@@ -141,8 +141,9 @@ export const FivePointScaleModal: React.FC = () => {
                   alt=""
                   className="w-7 h-7 object-contain mb-1 drop-shadow-2xs shrink-0 select-none"
                 />
-                <span className={`text-[10px] font-black ${l.textColor} tracking-tight text-center leading-tight line-clamp-1`}>
-                  L{l.level} {l.label}
+                <span className={`text-[10px] font-black ${l.textColor} tracking-tight text-center leading-tight whitespace-nowrap`}>
+                  <span className="hidden sm:inline">L{l.level} {l.label}</span>
+                  <span className="sm:hidden">Level {l.level}</span>
                 </span>
               </button>
             );
@@ -186,9 +187,9 @@ export const FivePointScaleModal: React.FC = () => {
 
         </div>
 
-        {/* Footer with Done Button */}
-        <div className="p-3.5 sm:px-6 sm:py-4 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
-          <div className="text-xs font-bold text-slate-500 dark:text-slate-400 truncate">
+        {/* Footer with Centered Done Button */}
+        <div className="p-3.5 sm:px-6 sm:py-4 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-3 shrink-0">
+          <div className="text-xs font-bold text-slate-500 dark:text-slate-400 text-center sm:text-left truncate w-full sm:w-auto">
             {selectedCfg ? (
               <span>{t('Selected:')} <strong className="text-slate-800 dark:text-slate-200">Level {selectedCfg.level} - {selectedCfg.label}</strong></span>
             ) : (
@@ -201,7 +202,7 @@ export const FivePointScaleModal: React.FC = () => {
               playChime('tap');
               setShowFivePointModal(false);
             }}
-            className={`min-w-[100px] px-6 py-2.5 rounded-2xl font-black text-sm cursor-pointer active:scale-95 transition-all shadow-xs flex items-center justify-center shrink-0 ${
+            className={`w-full sm:w-auto min-w-[140px] px-8 py-2.5 rounded-2xl font-black text-sm cursor-pointer active:scale-95 transition-all shadow-xs flex items-center justify-center shrink-0 ${
               isFrogTheme
                 ? 'bg-lime-600 hover:bg-lime-700 text-white'
                 : isTurtleTheme
