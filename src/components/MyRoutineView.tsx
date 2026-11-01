@@ -203,7 +203,7 @@ export const MyRoutineView: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col flex-1 max-w-4xl mx-auto w-full px-2 sm:px-4 py-2 pb-24 space-y-3.5">
+    <div className="flex flex-col flex-1 max-w-4xl mx-auto w-full px-2 sm:px-4 py-2 pb-36 sm:pb-40 space-y-3.5">
       
       {/* Toast Notification Alert */}
       {toastMessage && (

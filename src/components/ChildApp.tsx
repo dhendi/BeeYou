@@ -344,8 +344,8 @@ const ChildAppContent: React.FC = () => {
             </Suspense>
           </main>
 
-          {/* Persistent High-Contrast Sensory Emergency Button (only if user explicitly turned it on) */}
-          {enabledFeatures?.emergencyAlertSOS === true && (
+          {/* Persistent High-Contrast Sensory Emergency Button (only if user explicitly turned it on and not on full-screen AAC board) */}
+          {enabledFeatures?.emergencyAlertSOS === true && childView !== 'aac' && (
             <div className="print:hidden">
               <SensoryEmergencyButton />
             </div>
