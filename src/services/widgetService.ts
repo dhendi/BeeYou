@@ -153,3 +153,55 @@ export function createBlankWidget(size: WidgetSize, themeId: string = 'theme-cla
     updatedAt: now,
   };
 }
+
+export interface WidgetProfile {
+  id: string;
+  name: string;
+  description: string;
+  size: WidgetSize;
+  widgetId: string;
+}
+
+const PROFILES_KEY = 'beeyou_widget_profiles_v2';
+const ACTIVE_PROFILE_KEY = 'beeyou_active_widget_profile_id';
+
+export const DEFAULT_PROFILES: WidgetProfile[] = [
+  { id: 'profile-morning', name: 'Morning Routine', description: 'Steps & breakfast requests', size: 'medium', widgetId: 'preset-medium-split' },
+  { id: 'profile-school', name: 'School & Focus', description: 'Visual timer & tasks', size: 'medium', widgetId: 'preset-medium-split' },
+  { id: 'profile-bedtime', name: 'Bedtime Calm', description: 'Sensory calming & resting', size: 'medium', widgetId: 'preset-medium-split' },
+];
+
+export function loadWidgetProfiles(): WidgetProfile[] {
+  if (typeof window === 'undefined') return DEFAULT_PROFILES;
+  try {
+    const raw = localStorage.getItem(PROFILES_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {}
+  return DEFAULT_PROFILES;
+}
+
+export function saveWidgetProfiles(profiles: WidgetProfile[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
+  } catch {}
+}
+
+export function getActiveProfileId(): string {
+  if (typeof window === 'undefined') return 'profile-morning';
+  try {
+    return localStorage.getItem(ACTIVE_PROFILE_KEY) || 'profile-morning';
+  } catch {
+    return 'profile-morning';
+  }
+}
+
+export function setActiveProfileId(id: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(ACTIVE_PROFILE_KEY, id);
+  } catch {}
+}

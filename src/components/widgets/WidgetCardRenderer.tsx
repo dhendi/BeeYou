@@ -62,6 +62,14 @@ interface WidgetCardRendererProps {
   interactive?: boolean;
 }
 
+
+const ROUTINE_PRESET_STEPS = [
+  { title: 'Brush Teeth', step: 'Step 1 of 4', mins: 3, icon: 'toothbrush' as const },
+  { title: 'Wash Hands', step: 'Step 2 of 4', mins: 2, icon: 'wash_hands' as const },
+  { title: 'Put on Shoes', step: 'Step 3 of 4', mins: 3, icon: 'sneakers' as const },
+  { title: 'Pack Backpack', step: 'Step 4 of 4', mins: 2, icon: 'backpack' as const },
+];
+
 interface SlotHeaderProps {
   icon: React.ComponentType<{ className?: string }>;
   title: string;
@@ -127,6 +135,8 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
   const [slotFidgets, setSlotFidgets] = useState<Record<number, Set<number>>>({});
   const [slotTimers, setSlotTimers] = useState<Record<number, { running: boolean; secondsLeft: number; total: number }>>({});
   const [slotAlertSent, setSlotAlertSent] = useState<Record<number, boolean>>({});
+  const [slotRoutineState, setSlotRoutineState] = useState<Record<number, { stepIndex: number; completed: boolean }>>({});
+  const [slotFirstThenDone, setSlotFirstThenDone] = useState<Record<number, boolean>>({});
 
   // Timer interval for pie timers
   useEffect(() => {
@@ -187,6 +197,78 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
     else if (l.includes('yes')) spoken = 'Yes';
     else if (l.includes('no')) spoken = 'No';
     speakText(spoken);
+  };
+
+  
+  const handleAdvanceRoutine = (e: React.MouseEvent, slotIndex: number) => {
+    e.stopPropagation();
+    if (!interactive) return;
+    playChime('celebration');
+    setSlotRoutineState((prev) => {
+      const current = prev[slotIndex] || { stepIndex: 0, completed: false };
+      if (current.stepIndex >= ROUTINE_PRESET_STEPS.length - 1) {
+        return {
+          ...prev,
+          [slotIndex]: { stepIndex: 0, completed: true },
+        };
+      }
+      return {
+        ...prev,
+        [slotIndex]: { stepIndex: current.stepIndex + 1, completed: false },
+      };
+    });
+  };
+
+  const handleResetRoutine = (e: React.MouseEvent, slotIndex: number) => {
+    e.stopPropagation();
+    if (!interactive) return;
+    playChime('tap');
+    setSlotRoutineState((prev) => ({
+      ...prev,
+      [slotIndex]: { stepIndex: 0, completed: false },
+    }));
+  };
+
+  const handleToggleFirstDone = (e: React.MouseEvent, slotIndex: number) => {
+    e.stopPropagation();
+    if (!interactive) return;
+    playChime('celebration');
+    setSlotFirstThenDone((prev) => ({
+      ...prev,
+      [slotIndex]: !prev[slotIndex],
+    }));
+  };
+
+  const handleAdjustTimer = (e: React.MouseEvent, slotIndex: number, deltaSec: number) => {
+    e.stopPropagation();
+    if (!interactive) return;
+    playChime('tap');
+    setSlotTimers((prev) => {
+      const current = prev[slotIndex] || { running: false, secondsLeft: 600, total: 600 };
+      const newSec = Math.max(60, Math.min(3600, current.secondsLeft + deltaSec));
+      return {
+        ...prev,
+        [slotIndex]: {
+          ...current,
+          secondsLeft: newSec,
+          total: Math.max(current.total, newSec),
+        },
+      };
+    });
+  };
+
+  const handleResetTimer = (e: React.MouseEvent, slotIndex: number, defaultMinutes: number) => {
+    e.stopPropagation();
+    if (!interactive) return;
+    playChime('tap');
+    setSlotTimers((prev) => ({
+      ...prev,
+      [slotIndex]: {
+        running: false,
+        secondsLeft: defaultMinutes * 60,
+        total: defaultMinutes * 60,
+      },
+    }));
   };
 
   const handleActionClick = (e: React.MouseEvent, chime: 'celebration' | 'tap' = 'tap') => {
@@ -394,23 +476,37 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
       }
 
       case 'routine-pacer': {
-        const routineTitle = slot.routineTitle || 'Brush Teeth';
-        const routineStep = slot.routineStepText || 'Step 2 of 4';
-        const routineMins = slot.routineMinutesLeft ?? 5;
-        const RoutineSticker = getRoutineSticker(slot.routineIconKey);
+        const routineState = slotRoutineState[slotIndex] || { stepIndex: 0, completed: false };
+        const currentStep = ROUTINE_PRESET_STEPS[routineState.stepIndex] || ROUTINE_PRESET_STEPS[0];
+        const routineTitle = routineState.completed
+          ? 'Routine Finished!'
+          : (slot.routineTitle || currentStep.title);
+        const routineStep = routineState.completed
+          ? 'All 4 Steps Done'
+          : (routineState.stepIndex > 0 ? currentStep.step : (slot.routineStepText || currentStep.step));
+        const routineMins = routineState.completed ? 0 : (slot.routineMinutesLeft ?? currentStep.mins);
+        const RoutineSticker = getRoutineSticker(routineState.stepIndex > 0 ? currentStep.icon : (slot.routineIconKey || currentStep.icon));
 
         return (
           <div className="w-full h-full flex flex-col justify-between p-3 gap-2">
             <SlotHeader
               icon={Clock}
-              title={slot.customTitle || 'Next Routine'}
-              badge={`${routineMins}m Left`}
+              title={slot.customTitle || 'Visual Routine'}
+              badge={routineState.completed ? 'Finished' : `${routineMins}m Left`}
               tone="emerald"
             />
 
             <div className="flex flex-col items-center justify-center text-center my-auto py-0.5">
-              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 flex items-center justify-center mb-1 drop-shadow-xs">
-                <RoutineSticker className="w-8 h-8 object-contain" />
+              <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-2xl border flex items-center justify-center mb-1 drop-shadow-xs transition-all ${
+                routineState.completed
+                  ? 'bg-emerald-100 dark:bg-emerald-900/60 border-emerald-400 ring-2 ring-emerald-300'
+                  : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200'
+              }`}>
+                {routineState.completed ? (
+                  <Check className="w-6 h-6 text-emerald-600 dark:text-emerald-300 stroke-3" />
+                ) : (
+                  <RoutineSticker className="w-8 h-8 object-contain" />
+                )}
               </div>
               <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white leading-tight text-center">
                 {routineTitle}
@@ -420,19 +516,31 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={(e) => handleActionClick(e, 'celebration')}
-              className="w-full h-8 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all cursor-pointer shrink-0"
-            >
-              <Check className="w-3.5 h-3.5 stroke-3" />
-              <span>Done</span>
-            </button>
+            {routineState.completed ? (
+              <button
+                type="button"
+                onClick={(e) => handleResetRoutine(e, slotIndex)}
+                className="w-full h-8 px-3 rounded-xl bg-stone-200 dark:bg-slate-700 hover:bg-stone-300 text-slate-800 dark:text-slate-200 font-black text-xs flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all cursor-pointer shrink-0"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Restart Routine</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={(e) => handleAdvanceRoutine(e, slotIndex)}
+                className="w-full h-8 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all cursor-pointer shrink-0"
+              >
+                <Check className="w-3.5 h-3.5 stroke-3" />
+                <span>Done (Next Step)</span>
+              </button>
+            )}
           </div>
         );
       }
 
       case 'first-then': {
+        const isFirstDone = slotFirstThenDone[slotIndex] ?? false;
         const firstTitle = slot.firstTask?.title || 'Brushing';
         const FirstSticker = getFirstThenSticker(slot.firstTask?.iconKey || 'toothbrush');
         const thenTitle = slot.thenReward?.title || 'Play Time';
@@ -443,23 +551,44 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
             <SlotHeader
               icon={ArrowRight}
               title={slot.customTitle || 'First • Then'}
-              badge="Step 1 of 2"
+              badge={isFirstDone ? 'Earned!' : 'Step 1 of 2'}
               tone="indigo"
             />
 
             <div className="flex items-center justify-between gap-1.5 my-auto w-full py-0.5">
               {/* First Task */}
-              <div className="flex-1 p-1.5 rounded-xl bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-800/80 flex flex-col items-center text-center">
-                <span className="text-[9px] font-black uppercase text-indigo-700 dark:text-indigo-400 block mb-0.5">First</span>
+              <button
+                type="button"
+                onClick={(e) => handleToggleFirstDone(e, slotIndex)}
+                className={`flex-1 p-1.5 rounded-xl border flex flex-col items-center text-center transition-all cursor-pointer ${
+                  isFirstDone
+                    ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 ring-2 ring-emerald-300/40'
+                    : 'bg-white dark:bg-slate-800 border-indigo-200 dark:border-indigo-800/80 hover:border-indigo-400'
+                }`}
+              >
+                <div className="flex items-center gap-1">
+                  <span className="text-[9px] font-black uppercase text-indigo-700 dark:text-indigo-400 block">First</span>
+                  {isFirstDone && <Check className="w-2.5 h-2.5 text-emerald-600 stroke-3" />}
+                </div>
                 <FirstSticker className="w-6 h-6 object-contain my-0.5" />
-                <span className="text-[10px] font-bold text-slate-800 dark:text-slate-200 leading-tight">{firstTitle}</span>
-              </div>
+                <span className={`text-[10px] font-bold leading-tight ${isFirstDone ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-200'}`}>
+                  {firstTitle}
+                </span>
+              </button>
 
               <ArrowRight className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
 
               {/* Then Task */}
-              <div className="flex-1 p-1.5 rounded-xl bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800/80 flex flex-col items-center text-center">
-                <span className="text-[9px] font-black uppercase text-emerald-700 dark:text-emerald-400 block mb-0.5">Then</span>
+              <div
+                className={`flex-1 p-1.5 rounded-xl border flex flex-col items-center text-center transition-all ${
+                  isFirstDone
+                    ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-400 ring-2 ring-amber-300 shadow-xs'
+                    : 'bg-white dark:bg-slate-800 border-emerald-200 dark:border-emerald-800/80'
+                }`}
+              >
+                <span className="text-[9px] font-black uppercase text-emerald-700 dark:text-emerald-400 block mb-0.5">
+                  {isFirstDone ? 'Earned!' : 'Then'}
+                </span>
                 <ThenSticker className="w-6 h-6 object-contain my-0.5" />
                 <span className="text-[10px] font-bold text-slate-800 dark:text-slate-200 leading-tight">{thenTitle}</span>
               </div>
@@ -467,11 +596,15 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
 
             <button
               type="button"
-              onClick={(e) => handleActionClick(e, 'celebration')}
-              className="w-full h-8 px-3 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all cursor-pointer shrink-0"
+              onClick={(e) => handleToggleFirstDone(e, slotIndex)}
+              className={`w-full h-8 px-3 rounded-xl font-black text-xs flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all cursor-pointer shrink-0 ${
+                isFirstDone
+                  ? 'bg-stone-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200'
+                  : 'bg-indigo-500 hover:bg-indigo-600 text-white'
+              }`}
             >
               <Check className="w-3.5 h-3.5 stroke-3" />
-              <span>Next Step</span>
+              <span>{isFirstDone ? 'Reset First Task' : 'First Task Done'}</span>
             </button>
           </div>
         );

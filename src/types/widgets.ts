@@ -352,3 +352,119 @@ export const DEFAULT_TABLET_XL_WIDGET: WidgetConfig = {
   createdAt: '2026-11-01T00:00:00Z',
   updatedAt: '2026-11-01T00:00:00Z',
 };
+
+export interface CuratedWidgetPreset {
+  id: string;
+  name: string;
+  description: string;
+  size: WidgetSize;
+  themeId: string;
+  badge: string;
+  slots: WidgetSlotConfig[];
+}
+
+export const CURATED_PRESETS: CuratedWidgetPreset[] = [
+  {
+    id: 'preset-morning-ready',
+    name: 'Morning Ready',
+    description: 'Visual Routine Pacer + Quick AAC Needs',
+    size: 'medium',
+    themeId: 'theme-classic',
+    badge: 'Morning',
+    slots: [
+      {
+        slotId: 'slot-0',
+        moduleType: 'routine-pacer',
+        customTitle: 'Morning Steps',
+        routineTitle: 'Brush Teeth',
+        routineStepText: 'Step 1 of 4',
+        routineMinutesLeft: 3,
+        routineIconKey: 'toothbrush',
+      },
+      {
+        slotId: 'slot-1',
+        moduleType: 'quick-aac',
+        customTitle: 'Morning Words',
+        aacTiles: [
+          { id: 'water', label: 'Water', iconKey: 'water', color: 'bg-sky-100 text-sky-900 border-sky-300', category: 'needs' },
+          { id: 'toast', label: 'Toast', iconKey: 'toast', color: 'bg-amber-100 text-amber-900 border-amber-300', category: 'food' },
+          { id: 'break', label: 'Break', iconKey: 'break', color: 'bg-purple-100 text-purple-900 border-purple-300', category: 'needs' },
+          { id: 'help', label: 'Help', iconKey: 'help', color: 'bg-rose-100 text-rose-900 border-rose-300', category: 'needs' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'preset-sensory-calm',
+    name: 'Sensory Calming',
+    description: '4-Bubble Silicone Pop + Box Breathing',
+    size: 'medium',
+    themeId: 'theme-turtle',
+    badge: 'Calming',
+    slots: [
+      {
+        slotId: 'slot-0',
+        moduleType: 'haptic-fidget',
+        customTitle: 'Bubble Pop Fidget',
+      },
+      {
+        slotId: 'slot-1',
+        moduleType: 'calm-meter',
+        customTitle: 'Calm Breathing',
+        breathPaceSeconds: 4,
+      },
+    ],
+  },
+  {
+    id: 'preset-focus-transition',
+    name: 'Focus & Transition',
+    description: 'Visual Pie Timer + First • Then Board',
+    size: 'medium',
+    themeId: 'theme-dino',
+    badge: 'Focus',
+    slots: [
+      {
+        slotId: 'slot-0',
+        moduleType: 'pie-timer',
+        customTitle: 'Visual Timer',
+        pieTimerMinutes: 10,
+      },
+      {
+        slotId: 'slot-1',
+        moduleType: 'first-then',
+        customTitle: 'First • Then',
+        firstTask: { title: 'Shoes On', iconKey: 'sneakers' },
+        thenReward: { title: 'Play Time', iconKey: 'bubbles' },
+      },
+    ],
+  },
+  {
+    id: 'preset-safety-sos',
+    name: 'Safety & SOS',
+    description: 'Emergency AAC SOS + Digital Safety ID',
+    size: 'medium',
+    themeId: 'theme-classic',
+    badge: 'Safety',
+    slots: [
+      {
+        slotId: 'slot-0',
+        moduleType: 'quick-aac',
+        customTitle: 'Safety Words',
+        aacTiles: [
+          { id: 'sos-help', label: 'Help', iconKey: 'help', color: 'bg-rose-100 text-rose-900 border-rose-300', category: 'needs' },
+          { id: 'sos-stop', label: 'Stop', iconKey: 'stop', color: 'bg-rose-100 text-rose-900 border-rose-300', category: 'needs' },
+          { id: 'sos-comfort', label: 'Need Hug', iconKey: 'comfort', color: 'bg-purple-100 text-purple-900 border-purple-300', category: 'feelings' },
+          { id: 'sos-quiet', label: 'Too Loud', iconKey: 'quiet', color: 'bg-amber-100 text-amber-900 border-amber-300', category: 'needs' },
+        ],
+      },
+      {
+        slotId: 'slot-1',
+        moduleType: 'digital-id',
+        customTitle: 'Digital Safety ID',
+        emergencyActionType: 'both',
+        emergencyPhone: '555-0199',
+        medicalNote: 'Autistic • Uses AAC Speech',
+      },
+    ],
+  },
+];
