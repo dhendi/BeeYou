@@ -108,7 +108,6 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     setShowCopingToolkit,
     activeTheme,
     setShowThemeModal,
-    setShowWidgetStudioModal,
     enabledFeatures,
     userAgeGroup,
     userPersona,
@@ -1330,20 +1329,6 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
             title="Themes & Visual Customizer"
           >
             <Palette className={`w-4 h-4 ${isTurtleTheme ? 'text-emerald-700' : isFrogTheme ? 'text-lime-700' : isDinoTheme ? 'text-amber-800' : (currentTheme?.palette?.textAccent || 'text-amber-600')}`} aria-hidden="true" />
-          </button>
-
-          {/* Home Screen & In-App Widgets Studio */}
-          <button
-            type="button"
-            aria-label="Open Widget Studio"
-            onClick={() => {
-              setShowWidgetStudioModal(true);
-              playChime('tap');
-            }}
-            className={`p-2.5 min-w-[44px] min-h-[44px] rounded-xl ${themeStyles.headerButton} shadow-xs active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0 focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none`}
-            title="Home Screen & In-App Widgets"
-          >
-            <LayoutGrid className="w-4 h-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
           </button>
 
           {/* Caregiver Alerts */}
