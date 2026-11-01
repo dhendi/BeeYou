@@ -335,41 +335,49 @@ export const MeView: React.FC = () => {
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-1 min-[540px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4.5">
           {orderedCards.map((card) => {
             const Sticker = card.Sticker;
             const cardClass = isColorCoded
               ? card.color
-              : `${themeStyles.card} !p-4 sm:!p-5 !rounded-2xl`;
+              : `${themeStyles.card} !p-4 sm:!p-5 !rounded-3xl`;
             const badgeClass = isColorCoded
-              ? card.badgeClass
-              : themeStyles.adventureTag;
+              ? `inline-flex items-center justify-center px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-black uppercase tracking-wider whitespace-nowrap border shadow-2xs ${card.badgeClass}`
+              : `inline-flex items-center justify-center px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-black uppercase tracking-wider whitespace-nowrap border shadow-2xs ${themeStyles.adventureTag}`;
 
             return (
               <button
                 key={card.id}
+                type="button"
                 onClick={card.action}
-                className={`w-full text-left p-4 sm:p-5 rounded-2xl active:scale-[0.98] cursor-pointer transition-all flex items-center justify-between gap-4 group ${cardClass}`}
+                className={`w-full text-center p-4 sm:p-5 rounded-3xl active:scale-[0.98] cursor-pointer transition-all flex flex-col items-center justify-between text-center gap-3 group shadow-xs hover:shadow-md ${cardClass}`}
               >
-                <div className="min-w-0 flex-1">
+                {/* Centered Top Badge */}
+                <div className="w-full flex items-center justify-center">
                   <span className={badgeClass}>{t(card.badge)}</span>
+                </div>
+
+                {/* Centered Feature Sticker */}
+                <div className="w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center my-1 group-hover:scale-110 transition-transform shrink-0 drop-shadow-xs">
+                  <Sticker className="w-full h-full object-contain" />
+                </div>
+
+                {/* Centered Title & Description */}
+                <div className="w-full flex flex-col items-center text-center min-w-0">
                   <h3
-                    className={`font-bold text-sm sm:text-base leading-snug break-words mt-0.5 ${
+                    className={`font-black text-sm sm:text-base leading-snug break-words text-center ${
                       isColorCoded ? 'text-slate-900' : themeStyles.headerText
                     }`}
                   >
                     {t(card.title)}
                   </h3>
                   <p
-                    className={`text-xs font-medium leading-relaxed mt-1 ${
-                      isColorCoded ? 'opacity-80 text-slate-700' : themeStyles.headerSubtext
+                    className={`text-xs font-medium leading-relaxed mt-1 text-center line-clamp-3 break-words ${
+                      isColorCoded ? 'opacity-85 text-slate-700' : themeStyles.headerSubtext
                     }`}
                   >
                     {t(card.desc)}
                   </p>
-                </div>
-                <div className="w-13 h-13 sm:w-15 sm:h-15 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
-                  <Sticker className="w-full h-full object-contain" />
                 </div>
               </button>
             );

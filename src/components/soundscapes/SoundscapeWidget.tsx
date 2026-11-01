@@ -297,7 +297,7 @@ export const SoundscapeWidget: React.FC<SoundscapeWidgetProps> = ({ isFullWidth 
     >
       {/* ── 1. HEADER ROW ── */}
       <div className="flex items-center justify-between gap-2.5">
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white dark:bg-stone-800 p-1 border border-stone-200/80 dark:border-stone-700 shadow-2xs flex items-center justify-center shrink-0">
             <TeenHeadphonesSticker size={32} className="w-8 h-8 object-contain" />
             {isPlaying && (

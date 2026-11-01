@@ -401,40 +401,48 @@ export const ToolsView: React.FC = () => {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+        <div className="grid grid-cols-1 min-[540px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4.5 pt-1">
           {filteredCards.map((tool) => {
             const Sticker = tool.Sticker;
             const cardClass = isColorCoded
               ? tool.color
               : `${themeStyles.card} !p-4 sm:!p-5 !rounded-3xl`;
             const badgeClass = isColorCoded
-              ? tool.badgeClass
-              : themeStyles.adventureTag;
+              ? `inline-flex items-center justify-center px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-black uppercase tracking-wider whitespace-nowrap border shadow-2xs ${tool.badgeClass}`
+              : `inline-flex items-center justify-center px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-black uppercase tracking-wider whitespace-nowrap border shadow-2xs ${themeStyles.adventureTag}`;
             return (
               <button
                 key={tool.id}
+                type="button"
                 onClick={tool.action}
-                className={`w-full text-left p-4 sm:p-5 rounded-3xl shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-[0_4px_14px_rgba(245,184,101,0.18)] active:scale-[0.98] cursor-pointer transition-all flex items-center justify-between gap-4 group focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none ${cardClass}`}
+                className={`w-full text-center p-4 sm:p-5 rounded-3xl shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-[0_4px_14px_rgba(245,184,101,0.18)] active:scale-[0.98] cursor-pointer transition-all flex flex-col items-center justify-between text-center gap-3 group focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none ${cardClass}`}
               >
-                <div className="min-w-0 flex-1">
+                {/* Centered Top Badge */}
+                <div className="w-full flex items-center justify-center">
                   <span className={badgeClass}>{t(tool.badge)}</span>
+                </div>
+
+                {/* Centered Feature Sticker */}
+                <div className="w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center my-1 group-hover:scale-110 transition-transform shrink-0 drop-shadow-xs">
+                  <Sticker className="w-full h-full object-contain" />
+                </div>
+
+                {/* Centered Title & Description */}
+                <div className="w-full flex flex-col items-center text-center min-w-0">
                   <h3
-                    className={`font-black text-sm sm:text-base leading-snug transition-colors ${
+                    className={`font-black text-sm sm:text-base leading-snug transition-colors text-center break-words ${
                       isColorCoded ? 'text-slate-900 group-hover:text-slate-950' : themeStyles.headerText
                     }`}
                   >
                     {t(tool.title)}
                   </h3>
                   <p
-                    className={`text-xs font-medium leading-relaxed mt-1 ${
-                      isColorCoded ? 'opacity-80' : themeStyles.headerSubtext
+                    className={`text-xs font-medium leading-relaxed mt-1 text-center line-clamp-3 break-words ${
+                      isColorCoded ? 'opacity-85' : themeStyles.headerSubtext
                     }`}
                   >
                     {t(tool.desc)}
                   </p>
-                </div>
-                <div className="w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-108 transition-transform">
-                  <Sticker className="w-full h-full object-contain" />
                 </div>
               </button>
             );

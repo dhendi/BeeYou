@@ -203,8 +203,8 @@ export const FirstThenBoard: React.FC<FirstThenBoardProps> = ({
             </button>
           </div>
 
-          <div className="flex items-center gap-3 py-1">
-            <div className="w-16 h-16 rounded-2xl bg-amber-50 dark:bg-slate-800 p-1 flex items-center justify-center shrink-0 border border-amber-200/80 dark:border-slate-700 shadow-2xs">
+          <div className="flex flex-col items-center text-center gap-2 py-2">
+            <div className="w-16 h-16 rounded-2xl bg-amber-50 dark:bg-slate-800 p-1 flex items-center justify-center shrink-0 border border-amber-200/80 dark:border-slate-700 shadow-2xs mx-auto">
               <RoutineStickerIcon
                 emoji={firstStep.emoji || routine.emoji}
                 title={firstStep.title}
@@ -212,12 +212,12 @@ export const FirstThenBoard: React.FC<FirstThenBoardProps> = ({
                 className="w-14 h-14 object-contain"
               />
             </div>
-            <div className="min-w-0 flex-1">
-              <h3 className={`text-base font-black leading-snug line-clamp-2 ${isFirstCompleted ? 'line-through text-stone-500 dark:text-stone-400' : 'text-stone-900 dark:text-stone-100'}`}>
+            <div className="w-full text-center flex flex-col items-center min-w-0">
+              <h3 className={`text-sm sm:text-base font-black leading-snug line-clamp-2 text-center break-words ${isFirstCompleted ? 'line-through text-stone-500 dark:text-stone-400' : 'text-stone-900 dark:text-stone-100'}`}>
                 {firstStep.title}
               </h3>
               {firstStep.durationMin && (
-                <span className="text-[11px] font-bold text-amber-800 dark:text-amber-400">
+                <span className="text-[11px] font-bold text-amber-800 dark:text-amber-400 text-center mt-0.5">
                   {firstStep.durationMin} {t('min')}
                 </span>
               )}
@@ -293,8 +293,8 @@ export const FirstThenBoard: React.FC<FirstThenBoardProps> = ({
             </button>
           </div>
 
-          <div className="flex items-center gap-3 py-1">
-            <div className="w-16 h-16 rounded-2xl bg-amber-50 dark:bg-slate-800 p-1 flex items-center justify-center shrink-0 border border-amber-200/80 dark:border-slate-700 shadow-2xs">
+          <div className="flex flex-col items-center text-center gap-2 py-2">
+            <div className="w-16 h-16 rounded-2xl bg-amber-50 dark:bg-slate-800 p-1 flex items-center justify-center shrink-0 border border-amber-200/80 dark:border-slate-700 shadow-2xs mx-auto">
               <RoutineStickerIcon
                 emoji={thenStep.emoji || 'star'}
                 title={thenStep.title}
@@ -302,12 +302,12 @@ export const FirstThenBoard: React.FC<FirstThenBoardProps> = ({
                 className="w-14 h-14 object-contain"
               />
             </div>
-            <div className="min-w-0 flex-1">
-              <h3 className={`text-base font-black leading-snug line-clamp-2 ${isThenCompleted ? 'line-through text-stone-500 dark:text-stone-400' : 'text-stone-900 dark:text-stone-100'}`}>
+            <div className="w-full text-center flex flex-col items-center min-w-0">
+              <h3 className={`text-sm sm:text-base font-black leading-snug line-clamp-2 text-center break-words ${isThenCompleted ? 'line-through text-stone-500 dark:text-stone-400' : 'text-stone-900 dark:text-stone-100'}`}>
                 {thenStep.title}
               </h3>
               {thenStep.durationMin && (
-                <span className="text-[11px] font-bold text-amber-800 dark:text-amber-400">
+                <span className="text-[11px] font-bold text-amber-800 dark:text-amber-400 text-center mt-0.5">
                   {thenStep.durationMin} {t('min')}
                 </span>
               )}

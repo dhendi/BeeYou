@@ -1074,23 +1074,23 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
             type="button"
             aria-label={`Plans changed. New Plan: ${t(plansChanged.newPlanTitle)}. Tap to see calm plan.`}
             onClick={() => setShowPlansChangedModal(true)}
-            className="w-full text-left bg-amber-100/95 dark:bg-amber-950/60 border-2 border-amber-300 dark:border-amber-700/60 rounded-3xl p-4 flex items-center justify-between shadow-xs active:scale-98 transition-all cursor-pointer"
+            className="w-full bg-amber-100/95 dark:bg-amber-950/60 border-2 border-amber-300 dark:border-amber-700/60 rounded-3xl p-4 flex items-center justify-between shadow-xs active:scale-98 transition-all cursor-pointer text-left"
           >
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
               <PlansChangeStorySticker size={36} className="w-9 h-9 shrink-0 drop-shadow-xs" />
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full bg-amber-500 text-white font-bold text-xs">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-500 text-white font-bold text-xs whitespace-nowrap shrink-0">
                     {t('Plans Changed')}
                   </span>
-                  <span className="text-xs font-bold text-amber-900 dark:text-amber-200">{t('Tap to see calm plan')}</span>
+                  <span className="text-xs font-bold text-amber-900 dark:text-amber-200 truncate">{t('Tap to see calm plan')}</span>
                 </div>
-                <h2 className="text-sm font-black text-amber-950 dark:text-amber-100 mt-0.5">
+                <h2 className="text-sm font-black text-amber-950 dark:text-amber-100 mt-0.5 truncate">
                   {t('New Plan')}: {t(plansChanged.newPlanTitle)}
                 </h2>
               </div>
             </div>
-            <ArrowRight className="w-5 h-5 text-amber-700 dark:text-amber-300 shrink-0" />
+            <ArrowRight className="w-5 h-5 text-amber-700 dark:text-amber-300 shrink-0 ml-2" />
           </button>
         )}
 
@@ -1352,7 +1352,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
           onClick={() => setShowPlansChangedModal(true)}
           className={`w-full text-left ${isTurtleTheme ? 'bg-emerald-100/90 border-emerald-400' : isFrogTheme ? 'bg-lime-100/90 border-lime-400' : (currentTheme?.palette?.primaryLight || 'bg-amber-100/95')} border-2 rounded-3xl p-4 sm:p-5 flex items-center justify-between shadow-md cursor-pointer transition-all active:scale-98 animate-in fade-in focus-visible:ring-4 focus-visible:outline-none`}
         >
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             {isDinoTheme ? (
               <DinoRexSticker size={42} className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 drop-shadow-sm" />
             ) : isTurtleTheme ? (
@@ -1360,19 +1360,19 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
             ) : (
               <PlansChangeStorySticker size={42} className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 drop-shadow-sm" />
             )}
-            <div>
-              <div className="flex items-center gap-2">
-                <span className={`px-2.5 py-0.5 rounded-full ${isTurtleTheme ? 'bg-emerald-700' : isFrogTheme ? 'bg-lime-700' : (currentTheme?.palette?.primaryBg || 'bg-amber-500')} text-white font-bold text-xs`}>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className={`px-2.5 py-0.5 rounded-full ${isTurtleTheme ? 'bg-emerald-700' : isFrogTheme ? 'bg-lime-700' : (currentTheme?.palette?.primaryBg || 'bg-amber-500')} text-white font-bold text-xs whitespace-nowrap shrink-0`}>
                   {t('Plans Changed')}
                 </span>
-                <span className={`text-xs font-bold ${isTurtleTheme ? 'text-emerald-800' : isFrogTheme ? 'text-lime-800' : (currentTheme?.palette?.textAccent ? 'opacity-80' : 'text-amber-900')}`}>{t('Tap to see calm plan')}</span>
+                <span className={`text-xs font-bold ${isTurtleTheme ? 'text-emerald-800' : isFrogTheme ? 'text-lime-800' : (currentTheme?.palette?.textAccent ? 'opacity-80' : 'text-amber-900')} truncate`}>{t('Tap to see calm plan')}</span>
               </div>
-              <h2 className={`text-base sm:text-lg font-black ${isTurtleTheme ? 'text-emerald-950' : isFrogTheme ? 'text-lime-950' : (currentTheme?.palette?.textAccent || 'text-amber-950')} mt-0.5`}>
+              <h2 className={`text-base sm:text-lg font-black ${isTurtleTheme ? 'text-emerald-950' : isFrogTheme ? 'text-lime-950' : (currentTheme?.palette?.textAccent || 'text-amber-950')} mt-0.5 truncate`}>
                 {t('New Plan')}: {t(plansChanged.newPlanTitle)}
               </h2>
             </div>
           </div>
-          <ArrowRight className={`w-6 h-6 ${isTurtleTheme ? 'text-emerald-700' : isFrogTheme ? 'text-lime-700' : (currentTheme?.palette?.textAccent || 'text-amber-700')} shrink-0`} aria-hidden="true" />
+          <ArrowRight className={`w-6 h-6 ${isTurtleTheme ? 'text-emerald-700' : isFrogTheme ? 'text-lime-700' : (currentTheme?.palette?.textAccent || 'text-amber-700')} shrink-0 ml-2`} aria-hidden="true" />
         </button>
       )}
 
@@ -1385,9 +1385,9 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
         if (isAacActive) {
           // ── 2-COLUMN VIEW WITH TACTILE AAC BOARD ──
           return (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
-              {/* Left Column (60% on Desktop/Tablet): Tactile Silicone AAC Board */}
-              <div className="lg:col-span-7 flex flex-col space-y-3">
+            <div className="grid grid-cols-1 min-[860px]:grid-cols-12 gap-4 sm:gap-6 items-start">
+              {/* Left Column (60% on Wide Desktop/Tablet): Tactile Silicone AAC Board */}
+              <div className="min-[860px]:col-span-7 flex flex-col space-y-3">
                 <div className="flex items-center justify-between px-1">
                   <div className="flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" />
@@ -1476,8 +1476,8 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                 </div>
               </div>
 
-              {/* Right Column (40% on Desktop/Tablet): Dynamic Customizable Bento Column */}
-              <div className="lg:col-span-5 flex flex-col space-y-3.5">
+              {/* Right Column (40% on Wide Desktop/Tablet): Dynamic Customizable Bento Column */}
+              <div className="min-[860px]:col-span-5 flex flex-col space-y-3.5">
                 {enabledWidgets.filter((w) => w.id !== 'quick_aac').map((w) => renderWidgetCard(w, false))}
 
                 <CaregiverLockShield
