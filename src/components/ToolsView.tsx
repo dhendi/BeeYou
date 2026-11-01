@@ -7,7 +7,6 @@ import {
   BreathingCloudSticker,
   DecisionWheelSticker,
   CountdownTimerSticker,
-  ThermometerSticker,
   MusicSensorySticker,
   EyeSeeSticker,
   TurtlePondReedsSticker,
@@ -15,7 +14,6 @@ import {
   TurtlePondFidgetBubblesSticker,
   TurtleSandTimerSticker,
   TurtleWoodenWheelSticker,
-  TurtleBambooThermometerSticker,
   BeeMascotSticker,
   ArtCraftsSticker,
   TeenHeadphonesSticker,
@@ -43,7 +41,6 @@ export const ToolsView: React.FC = () => {
     setShowCalmPaintModal,
     setShowDecisionWheelModal,
     setShowPieTimerModal,
-    setShowFivePointModal,
     setShowNoiseMeterModal,
     setShowFluidSandboxModal,
     openCopingToolkit,
@@ -65,9 +62,10 @@ export const ToolsView: React.FC = () => {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          const existingIds = new Set(parsed.map((p: any) => p.id));
+          const sanitized = parsed.filter((p: any) => p.id !== 'five-point-scale');
+          const existingIds = new Set(sanitized.map((p: any) => p.id));
           const missing = DEFAULT_TOOLKIT_CARDS.filter((d) => !existingIds.has(d.id));
-          return [...parsed, ...missing];
+          return [...sanitized, ...missing];
         }
       }
     } catch {}
@@ -84,7 +82,7 @@ export const ToolsView: React.FC = () => {
     const enabledIds = new Set(newConfig.filter((c) => c.enabled).map((c) => c.id));
     const featureUpdates: any = {};
     if (enabledIds.has('pie-timer')) featureUpdates.visualCountdownTimer = true;
-    if (enabledIds.has('fidgets') || enabledIds.has('breathing') || enabledIds.has('decision-wheel') || enabledIds.has('five-point-scale')) {
+    if (enabledIds.has('fidgets') || enabledIds.has('breathing') || enabledIds.has('decision-wheel')) {
       featureUpdates.sensoryBreathingPacer = true;
     }
     if (Object.keys(featureUpdates).length > 0 && updateEnabledFeatures) {
@@ -248,17 +246,6 @@ export const ToolsView: React.FC = () => {
       color: 'border-2 border-purple-300/80 bg-purple-50/40 hover:bg-purple-50/80 text-purple-950',
       Sticker: isTurtleTheme ? TurtleWoodenWheelSticker : DecisionWheelSticker,
       action: () => setShowDecisionWheelModal(true),
-    },
-    'five-point-scale': {
-      id: 'five-point-scale',
-      category: 'sos',
-      title: 'Incredible 5-Point Scale',
-      desc: 'Emotional thermometer with 5 color-coded levels and personalized coping actions.',
-      badge: 'Emotion Scale',
-      badgeClass: 'bg-blue-100 text-blue-800 border-blue-200',
-      color: 'border-2 border-blue-300/80 bg-blue-50/40 hover:bg-blue-50/80 text-blue-950',
-      Sticker: isTurtleTheme ? TurtleBambooThermometerSticker : ThermometerSticker,
-      action: () => setShowFivePointModal(true),
     },
   };
 

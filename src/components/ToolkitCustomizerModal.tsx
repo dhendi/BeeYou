@@ -18,7 +18,6 @@ import {
   EyeSeeSticker,
   MusicSensorySticker,
   DecisionWheelSticker,
-  ThermometerSticker,
   ArtCraftsSticker,
   TeenHeadphonesSticker,
   TurtleShellHeadphonesSticker,
@@ -27,7 +26,6 @@ import {
   TurtleSandTimerSticker,
   TurtlePondReedsSticker,
   TurtleWoodenWheelSticker,
-  TurtleBambooThermometerSticker,
   TurtleSpringLagoonPoolSticker,
 } from './icons/JournalStickers';
 
@@ -40,8 +38,7 @@ export type ToolCardId =
   | 'fluid-sandbox'
   | 'grounding'
   | 'ambient-sounds'
-  | 'decision-wheel'
-  | 'five-point-scale';
+  | 'decision-wheel';
 
 export interface ToolCardConfig {
   id: ToolCardId;
@@ -58,7 +55,6 @@ export const DEFAULT_TOOLKIT_CARDS: ToolCardConfig[] = [
   { id: 'grounding', enabled: true },
   { id: 'ambient-sounds', enabled: true },
   { id: 'decision-wheel', enabled: true },
-  { id: 'five-point-scale', enabled: true },
 ];
 
 export const EMPTY_TOOLKIT_CARDS: ToolCardConfig[] = [
@@ -71,7 +67,6 @@ export const EMPTY_TOOLKIT_CARDS: ToolCardConfig[] = [
   { id: 'grounding', enabled: false },
   { id: 'ambient-sounds', enabled: false },
   { id: 'decision-wheel', enabled: false },
-  { id: 'five-point-scale', enabled: false },
 ];
 
 type ToolFilterCategory = 'all' | 'calm' | 'play' | 'focus' | 'sos';
@@ -180,13 +175,6 @@ export const ToolkitCustomizerModal: React.FC<ToolkitCustomizerModalProps> = ({
       category: 'play',
       Sticker: isTurtleTheme ? TurtleWoodenWheelSticker : DecisionWheelSticker,
     },
-    'five-point-scale': {
-      title: 'Incredible 5-Point Scale',
-      desc: 'Emotional thermometer with 5 color-coded levels and personalized coping actions.',
-      badge: 'Emotion Scale',
-      category: 'sos',
-      Sticker: isTurtleTheme ? TurtleBambooThermometerSticker : ThermometerSticker,
-    },
   };
 
   const handleToggle = (id: ToolCardId) => {
@@ -237,11 +225,12 @@ export const ToolkitCustomizerModal: React.FC<ToolkitCustomizerModalProps> = ({
     playChime('complete');
   };
 
-  const enabledCount = cardsConfig.filter((c) => c.enabled).length;
+  const validCardsConfig = cardsConfig.filter((c) => toolMetaMap[c.id]);
+  const enabledCount = validCardsConfig.filter((c) => c.enabled).length;
 
   const filteredCards = activeCategory === 'all'
-    ? cardsConfig
-    : cardsConfig.filter((c) => toolMetaMap[c.id]?.category === activeCategory);
+    ? validCardsConfig
+    : validCardsConfig.filter((c) => toolMetaMap[c.id]?.category === activeCategory);
 
   const categories: { id: ToolFilterCategory; label: string }[] = [
     { id: 'all', label: 'All' },
