@@ -269,14 +269,14 @@ export const MoodJournalModal: React.FC = () => {
         </div>
 
         {/* Tab Selector */}
-        <div className="flex border-b border-slate-200 bg-slate-50/70 p-2 gap-1 sm:gap-1.5 shrink-0 overflow-x-auto no-scrollbar">
+        <div className="flex border-b border-slate-200 bg-slate-50/70 p-2 gap-1.5 sm:gap-2 shrink-0 overflow-x-auto no-scrollbar">
           <button
             type="button"
             onClick={() => {
               setActiveTab('new');
               playChime('tap');
             }}
-            className={`flex-1 min-w-0 py-2 px-2 sm:px-3 rounded-xl font-black text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer text-center leading-tight ${
+            className={`shrink-0 sm:flex-1 py-2 px-3 sm:px-4 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 whitespace-nowrap transition-all cursor-pointer text-center leading-tight ${
               activeTab === 'new'
                 ? isFrogTheme
                   ? 'bg-white text-lime-800 shadow-xs border border-lime-400'
@@ -289,7 +289,7 @@ export const MoodJournalModal: React.FC = () => {
             }`}
           >
             <Plus className="w-4 h-4 shrink-0" />
-            <span className="truncate sm:overflow-visible break-words max-w-full">{t("New Reflection")}</span>
+            <span>{t("New Reflection")}</span>
           </button>
 
           <button
@@ -298,7 +298,7 @@ export const MoodJournalModal: React.FC = () => {
               setActiveTab('history');
               playChime('tap');
             }}
-            className={`flex-1 min-w-0 py-2 px-2 sm:px-3 rounded-xl font-black text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer text-center leading-tight ${
+            className={`shrink-0 sm:flex-1 py-2 px-3 sm:px-4 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 whitespace-nowrap transition-all cursor-pointer text-center leading-tight ${
               activeTab === 'history'
                 ? isFrogTheme
                   ? 'bg-white text-lime-800 shadow-xs border border-lime-400'
@@ -311,7 +311,7 @@ export const MoodJournalModal: React.FC = () => {
             }`}
           >
             <Calendar className="w-4 h-4 shrink-0" />
-            <span className="truncate sm:overflow-visible break-words max-w-full">{t("Past Entries")} ({moodJournalEntries.length})</span>
+            <span>{t("Past Entries")} ({moodJournalEntries.length})</span>
           </button>
 
           <button
@@ -320,7 +320,7 @@ export const MoodJournalModal: React.FC = () => {
               setActiveTab('insights');
               playChime('tap');
             }}
-            className={`flex-1 min-w-0 py-2 px-2 sm:px-3 rounded-xl font-black text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer text-center leading-tight ${
+            className={`shrink-0 sm:flex-1 py-2 px-3 sm:px-4 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 whitespace-nowrap transition-all cursor-pointer text-center leading-tight ${
               activeTab === 'insights'
                 ? isFrogTheme
                   ? 'bg-white text-lime-800 shadow-xs border border-lime-400'
@@ -333,7 +333,7 @@ export const MoodJournalModal: React.FC = () => {
             }`}
           >
             <BarChart2 className="w-4 h-4 shrink-0" />
-            <span className="truncate sm:overflow-visible break-words max-w-full">{t("Mood Patterns")}</span>
+            <span>{t("Mood Patterns")}</span>
           </button>
         </div>
 

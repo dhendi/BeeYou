@@ -139,7 +139,7 @@ export const EditAlertsModal: React.FC = () => {
                 }`}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate sm:overflow-visible break-words max-w-full">{t(tab.label)}</span>
+                <span className="whitespace-nowrap">{t(tab.label)}</span>
                 {tab.count !== undefined && (
                   <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
                     activeTab === tab.id ? 'bg-white/30 text-white' : 'bg-slate-200 text-slate-700'

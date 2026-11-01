@@ -118,7 +118,7 @@ export const EditCalmModal: React.FC = () => {
                 }`}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate sm:overflow-visible break-words max-w-full">{t(tab.label)}</span>
+                <span className="whitespace-nowrap">{t(tab.label)}</span>
                 {tab.count !== undefined && (
                   <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
                     isTabActive ? 'bg-amber-700/60 text-white' : 'bg-amber-100 text-amber-950'
