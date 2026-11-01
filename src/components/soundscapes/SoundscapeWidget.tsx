@@ -139,6 +139,23 @@ export const SoundscapeWidget: React.FC<SoundscapeWidgetProps> = ({ isFullWidth 
   const [previousVolume, setPreviousVolume] = useState<number>(0.5);
   const [sleepTimer, setSleepTimer] = useState<SoundscapeSleepTimerState>(() => getSoundscapeSleepTimer());
   const [showTimerMenu, setShowTimerMenu] = useState<boolean>(false);
+  const timerMenuRef = useRef<HTMLDivElement>(null);
+
+  // Close timer dropdown on click outside
+  useEffect(() => {
+    if (!showTimerMenu) return;
+    const handleClickOutside = (e: MouseEvent | TouchEvent) => {
+      if (timerMenuRef.current && !timerMenuRef.current.contains(e.target as Node)) {
+        setShowTimerMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
+  }, [showTimerMenu]);
 
   const timerMinutes = sleepTimer.minutes;
   const timerSecondsLeft = sleepTimer.secondsLeft;
@@ -470,7 +487,7 @@ export const SoundscapeWidget: React.FC<SoundscapeWidgetProps> = ({ isFullWidth 
           </div>
 
           {/* Sleep / Focus Timer Dropdown & Active Countdown Badge */}
-          <div className="relative shrink-0">
+          <div ref={timerMenuRef} className="relative shrink-0">
             <button
               type="button"
               onClick={() => setShowTimerMenu((prev) => !prev)}

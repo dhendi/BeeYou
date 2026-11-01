@@ -14,6 +14,7 @@ import {
 import { playChime } from '../utils/audio';
 import { sendEmergencySafeModeEvent } from '../services/caregiverSync';
 import { deductStepSpoons, refundStepSpoons, rechargeSpoons } from '../utils/spoonHelper';
+import { getLocalDateKey } from '../utils/dateHelper';
 
 interface UseSensoryToolsStateProps {
   childName: string;
@@ -302,7 +303,7 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
   };
 
   const getTodaySpoonEntry = (): SpoonBudgetEntry | null => {
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getLocalDateKey();
     return spoonEntries.find((e) => e.date === todayStr) || null;
   };
 

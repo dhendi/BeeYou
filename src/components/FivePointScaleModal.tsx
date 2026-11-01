@@ -91,7 +91,7 @@ export const FivePointScaleModal: React.FC = () => {
                     : isRacingTheme
                     ? t('Turbo Speedway RPM & Speed Scale')
                     : isFairytaleTheme
-                    ? t('Magic Fairytale Sparkle & Energy Scale')
+                    ? t('Magic Fairytale Wonder & Energy Scale')
                     : t('Incredible 5-Point Scale')}
               </p>
               <h2 className="text-xl font-black text-slate-800 dark:text-white">{t('How do I feel right now?')}</h2>

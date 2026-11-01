@@ -12,7 +12,8 @@ import {
   Keyboard,
   RotateCw,
   Box,
-  Waves
+  Waves,
+  Droplets
 } from 'lucide-react';
 import { t } from '../services/translator';
 import { 
@@ -25,6 +26,7 @@ import {
   triggerHaptic,
   PopItToy,
   BubbleWrapToy,
+  SquishySlimeToy,
   MechanicalClickerToy,
   PhysicsFidgetSpinnerToy,
   ToggleSwitchBoardToy,
@@ -33,7 +35,7 @@ import {
 } from './fidgets';
 import { getHapticIntensity, setHapticIntensity, HapticIntensity } from '../services/haptics';
 
-export type FidgetCategory = 'pop' | 'bubblewrap' | 'switches' | 'spinner' | 'toggles' | 'starlight' | 'cube';
+export type FidgetCategory = 'pop' | 'bubblewrap' | 'slime' | 'switches' | 'spinner' | 'toggles' | 'starlight' | 'cube';
 
 export const DigitalFidgetModal: React.FC = () => {
   const { showFidgetModal, setShowFidgetModal, setShowFluidSandboxModal, activeTheme } = useApp();
@@ -104,6 +106,7 @@ export const DigitalFidgetModal: React.FC = () => {
   const categories = [
     { id: 'pop' as const, label: 'Pop-It', icon: CircleDot, desc: '3D Silicone Pop-It' },
     { id: 'bubblewrap' as const, label: 'Bubble Wrap', icon: Grid, desc: 'Cellophane Air Sheet' },
+    { id: 'slime' as const, label: 'Slime', icon: Droplets, desc: 'Squishy Tactile Slime' },
     { id: 'switches' as const, label: 'Macro Pad', icon: Keyboard, desc: 'Mechanical Key Switches' },
     { id: 'spinner' as const, label: 'Spinner', icon: RotateCw, desc: 'Physics RPM Gyro' },
     { id: 'toggles' as const, label: 'Switches', icon: ToggleLeft, desc: 'Relays & Sliders' },
@@ -258,6 +261,7 @@ export const DigitalFidgetModal: React.FC = () => {
         <div className="w-full max-w-4xl my-auto flex flex-col items-center justify-center animate-in zoom-in-95 duration-200">
           {activeFidget === 'pop' && <PopItToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
           {activeFidget === 'bubblewrap' && <BubbleWrapToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
+          {activeFidget === 'slime' && <SquishySlimeToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
           {activeFidget === 'switches' && <MechanicalClickerToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
           {activeFidget === 'spinner' && <PhysicsFidgetSpinnerToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
           {activeFidget === 'toggles' && <ToggleSwitchBoardToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}

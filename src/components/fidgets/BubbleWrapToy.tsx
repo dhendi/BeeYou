@@ -307,7 +307,7 @@ export const BubbleWrapToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEn
                     >
                       {/* Curving Gloss Specular Reflection (Top-Left) */}
                       <div className="absolute top-1 left-1.5 w-3.5 h-1.5 rounded-full bg-white/95 rotate-[-30deg] shadow-[0_0_3px_rgba(255,255,255,0.9)] pointer-events-none" />
-                      {/* Micro Sparkle Pinpoint */}
+                      {/* Micro Specular Pinpoint */}
                       <div className="absolute top-2.5 left-1 w-1 h-1 rounded-full bg-white pointer-events-none" />
                       {/* Secondary Bottom Refraction Arc */}
                       <div className="absolute bottom-1 right-1.5 w-2.5 h-1 rounded-full bg-white/40 rotate-[35deg] pointer-events-none" />

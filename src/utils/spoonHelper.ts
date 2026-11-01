@@ -1,4 +1,5 @@
 import { VisualScheduleStep, SpoonBudgetEntry, Routine, SpoonCost } from '../types';
+import { getLocalDateKey } from './dateHelper';
 
 /**
  * Keywords in titles or instructions that automatically identify essential self-care steps
@@ -120,7 +121,7 @@ export function deductStepSpoons(
   routine: Routine,
   step: VisualScheduleStep
 ): { updatedEntry: SpoonBudgetEntry; deductedCost: number; wasDepleted: boolean } {
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getLocalDateKey();
   const baseEntry: SpoonBudgetEntry =
     entry && entry.date === todayStr
       ? { ...entry, activityLog: [...entry.activityLog] }
@@ -264,7 +265,7 @@ export function rechargeSpoons(
   rechargeAmount: number,
   emoji?: string
 ): { updatedEntry: SpoonBudgetEntry; rechargedSpoons: number } {
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getLocalDateKey();
   const baseEntry: SpoonBudgetEntry =
     entry && entry.date === todayStr
       ? { ...entry, activityLog: [...entry.activityLog] }

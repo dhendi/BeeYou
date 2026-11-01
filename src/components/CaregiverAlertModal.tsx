@@ -392,7 +392,7 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
   };
 
   return (
-    <div className="fixed inset-0 z-[160] flex items-center justify-center bg-black/70 backdrop-blur-xs px-2.5 sm:px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] animate-in fade-in">
+    <div className="fixed inset-0 z-[100010] flex items-center justify-center bg-black/70 backdrop-blur-xs px-2.5 sm:px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] animate-in fade-in">
       <div className="w-full max-w-2xl rounded-3xl bg-[#FEFDF9] p-3.5 sm:p-6 shadow-2xl border-2 border-amber-300 text-slate-800 max-h-[calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-1.5rem)] flex flex-col overflow-hidden">
         
         {/* Header - Signature Theme Yellow */}
@@ -934,7 +934,7 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
 
               {/* ADD 1-TAP ALERT MODAL OVERLAY */}
               {showAddAlertModal && (
-                <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in">
+                <div className="fixed inset-0 z-[100020] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in">
                   <div className="w-full max-w-md rounded-3xl bg-white p-5 border-2 border-amber-300 shadow-2xl space-y-4 text-slate-800">
                     <div className="flex items-center justify-between border-b border-amber-100 pb-3">
                       <div className="flex items-center gap-2">

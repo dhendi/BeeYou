@@ -12,6 +12,7 @@ import { SpoonCost, SpoonBudgetEntry } from '../types';
 import { t } from '../services/translator';
 import { SpoonSticker, RoutineStickerIcon } from './icons/JournalStickers';
 import { RECHARGE_PRESETS } from '../utils/spoonHelper';
+import { getLocalDateKey } from '../utils/dateHelper';
 
 interface TaskPreset {
   label: string;
@@ -62,7 +63,7 @@ export const SpoonBudgetModal: React.FC = () => {
   const isDinoTheme = activeTheme?.category === 'dinosaur' || activeTheme?.id === 'theme-dino';
   const isFrogTheme = activeTheme?.category === 'frog' || activeTheme?.id === 'theme-frog';
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = getLocalDateKey();
   const todayEntry = getTodaySpoonEntry();
   const [phase, setPhase] = useState<'checkin' | 'tracker'>(todayEntry ? 'tracker' : 'checkin');
   const [selectedSpoons, setSelectedSpoons] = useState(todayEntry?.totalSpoons || 8);

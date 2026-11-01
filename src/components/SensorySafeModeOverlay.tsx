@@ -108,10 +108,15 @@ export const SensorySafeModeOverlay: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isActive]);
 
-  const handleCard = (text: string) => {
+  const handleCard = (text: string, cardId?: string) => {
     playChime('tap');
     speak(t(text), { force: true });
     setSpokenCard(text);
+    if (cardId === 'call_caregiver') {
+      setTimeout(() => {
+        setShowCaregiverAlertModal(true);
+      }, 400);
+    }
     setTimeout(() => setSpokenCard(null), 2000);
   };
 
@@ -179,7 +184,7 @@ export const SensorySafeModeOverlay: React.FC = () => {
                 key={card.id}
                 variant="emergency"
                 label={t(card.text)}
-                onClick={() => handleCard(card.text)}
+                onClick={() => handleCard(card.text, card.id)}
                 className={`relative rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 flex flex-col items-center justify-center gap-2.5 sm:gap-4 cursor-pointer transition-all active:scale-95 border-2 ${card.bgColor} ${card.borderColor} shadow-xl min-h-[130px] sm:min-h-[160px] md:min-h-[190px]`}
                 style={{
                   borderColor: isSpoken ? '#ffffff' : undefined,
