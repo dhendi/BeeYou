@@ -20,9 +20,13 @@ import {
   SpoonSticker,
   TurtleBambooSpoonsSticker,
   ChildPersonaSticker,
+  IdCardSticker,
+  WritingJournalSticker,
 } from './icons/JournalStickers';
 
 export type MeCardId =
+  | 'about-me'
+  | 'communication-passport'
   | 'feelings'
   | 'medications'
   | 'evening-reflection'
@@ -36,6 +40,8 @@ export interface MeCardConfig {
 }
 
 export const DEFAULT_ME_CARDS: MeCardConfig[] = [
+  { id: 'about-me', enabled: true },
+  { id: 'communication-passport', enabled: true },
   { id: 'feelings', enabled: true },
   { id: 'medications', enabled: true },
   { id: 'evening-reflection', enabled: true },
@@ -45,6 +51,8 @@ export const DEFAULT_ME_CARDS: MeCardConfig[] = [
 ];
 
 export const EMPTY_ME_CARDS: MeCardConfig[] = [
+  { id: 'about-me', enabled: false },
+  { id: 'communication-passport', enabled: false },
   { id: 'feelings', enabled: false },
   { id: 'medications', enabled: false },
   { id: 'evening-reflection', enabled: false },
@@ -86,6 +94,18 @@ export const MeCustomizerModal: React.FC<MeCustomizerModalProps> = ({
     MeCardId,
     { title: string; desc: string; badge: string; Sticker: React.FC<{ className?: string }> }
   > = {
+    'about-me': {
+      title: 'About Me & Sensory ID',
+      desc: 'Emergency contacts, AAC communication notice, medical notes, and wallet card.',
+      badge: 'Safety & ID',
+      Sticker: IdCardSticker,
+    },
+    'communication-passport': {
+      title: 'Communication Passport',
+      desc: '1-page printable summary for teachers & clinicians with sensory triggers & coping items.',
+      badge: 'Advocacy Profile',
+      Sticker: ReadingBookSticker,
+    },
     feelings: {
       title: 'Feelings & Thermometer',
       desc: 'Check in on emotions, sensory energy, and find coping tools on the 5-point scale.',
@@ -114,7 +134,7 @@ export const MeCustomizerModal: React.FC<MeCustomizerModalProps> = ({
       title: 'Mood & Trigger Journal',
       desc: 'Track triggers, reflections, and emotional patterns.',
       badge: 'Reflective Log',
-      Sticker: ReadingBookSticker,
+      Sticker: WritingJournalSticker,
     },
     'spoon-budget': {
       title: 'Spoon Theory Stamina Budget',
@@ -155,7 +175,7 @@ export const MeCustomizerModal: React.FC<MeCustomizerModalProps> = ({
   };
 
   const handleMinimal = () => {
-    const minimalIds: MeCardId[] = ['feelings', 'medications', 'spoon-budget'];
+    const minimalIds: MeCardId[] = ['about-me', 'feelings', 'medications', 'spoon-budget'];
     const updated = cardsConfig.map((c) => ({
       ...c,
       enabled: minimalIds.includes(c.id),
@@ -240,7 +260,7 @@ export const MeCustomizerModal: React.FC<MeCustomizerModalProps> = ({
               data-compact="true"
               onClick={handleMinimal}
               className="px-2.5 sm:px-3 min-h-[32px] sm:min-h-[36px] rounded-xl bg-[#FCF9F2] border border-[#E0D8CB] hover:bg-white text-[#5D5045] font-black transition-all cursor-pointer shadow-[0_2px_4px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.9)]"
-              title={t('Feelings, medications, and stamina budget')}
+              title={t('About Me ID, feelings, medications, and stamina budget')}
             >
               {t('Essential')}
             </button>

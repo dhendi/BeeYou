@@ -14,6 +14,8 @@ import {
   EveningMoonSticker,
   BeeMascotSticker,
   ChildPersonaSticker,
+  IdCardSticker,
+  WritingJournalSticker,
 } from './icons/JournalStickers';
 import {
   MeCustomizerModal,
@@ -39,6 +41,9 @@ export const MeView: React.FC = () => {
     setShowCycleTrackerModal,
     setShowSpoonModal,
     setShowRecollectionModal,
+    setShowAboutMeModal,
+    setShowPassportModal,
+    childProfile,
     activeTheme,
     updateEnabledFeatures,
   } = useApp();
@@ -108,6 +113,38 @@ export const MeView: React.FC = () => {
       action: () => void;
     }
   > = {
+    'about-me': {
+      id: 'about-me',
+      title: isTeenOrAdult ? 'Advocacy & Medical ID' : 'About Me & Digital ID',
+      desc: childProfile?.name
+        ? `${childProfile.name}'s Safety ID card, emergency contacts, conditions & AAC tips.`
+        : 'Emergency contacts, AAC communication notice, medical notes, and wallet card.',
+      badge: 'Safety & ID',
+      badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      color: 'border-2 border-emerald-300/80 bg-emerald-50/40 hover:bg-emerald-50/80 text-emerald-950',
+      stickerBox: 'bg-white border-emerald-200/90 shadow-2xs',
+      Sticker: IdCardSticker,
+      show: true,
+      action: () => {
+        setShowAboutMeModal(true);
+        playChime('tap');
+      },
+    },
+    'communication-passport': {
+      id: 'communication-passport',
+      title: 'Communication Passport',
+      desc: '1-page printable summary for teachers, dentists & therapists with sensory triggers & coping items.',
+      badge: 'Advocacy Profile',
+      badgeClass: 'bg-sky-100 text-sky-800 border-sky-200',
+      color: 'border-2 border-sky-300/80 bg-sky-50/40 hover:bg-sky-50/80 text-sky-950',
+      stickerBox: 'bg-white border-sky-200/90 shadow-2xs',
+      Sticker: ReadingBookSticker,
+      show: true,
+      action: () => {
+        setShowPassportModal(true);
+        playChime('tap');
+      },
+    },
     feelings: {
       id: 'feelings',
       title: 'Feelings & Thermometer',
@@ -183,7 +220,7 @@ export const MeView: React.FC = () => {
       badgeClass: 'bg-indigo-100 text-indigo-800 border-indigo-200',
       color: 'border-2 border-indigo-300/80 bg-indigo-50/40 hover:bg-indigo-50/80 text-indigo-950',
       stickerBox: 'bg-white border-indigo-200/90 shadow-2xs',
-      Sticker: ReadingBookSticker,
+      Sticker: WritingJournalSticker,
       show: true,
       action: () => {
         setShowMoodJournalModal(true);
@@ -232,7 +269,7 @@ export const MeView: React.FC = () => {
               </span>
             </div>
             <p className="text-[11px] sm:text-xs font-semibold text-stone-500 dark:text-stone-400 leading-snug mt-0.5">
-              {t('Feelings • Reminders • Energy • Reflection')}
+              {t('Identity • Safety • Feelings • Health • Energy')}
             </p>
           </div>
         </div>
