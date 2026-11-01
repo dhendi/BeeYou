@@ -423,48 +423,48 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
               </div>
 
               {/* 4 Feature Highlights with NEW Sticker Icons */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 max-w-xl mx-auto text-left">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 max-w-xl mx-auto text-center">
                 {/* Visual Routines */}
-                <div className="p-3 rounded-2xl bg-amber-50/80 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 flex flex-col justify-between">
-                  <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center mb-1">
+                <div className="p-3 rounded-2xl bg-amber-50/80 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 flex flex-col items-center justify-between text-center">
+                  <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center mb-1 mx-auto">
                     <ScheduleCalendarSticker className="w-7 h-7 sm:w-8 sm:h-8" />
                   </div>
-                  <div>
-                    <h4 className="font-black text-xs text-slate-900 dark:text-white mt-1">{t('Visual Routines')}</h4>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">{t('Step-by-step clarity')}</p>
+                  <div className="w-full text-center">
+                    <h4 className="font-black text-xs text-slate-900 dark:text-white mt-1 text-center">{t('Visual Routines')}</h4>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight text-center">{t('Step-by-step clarity')}</p>
                   </div>
                 </div>
 
                 {/* Mulberry AAC */}
-                <div className="p-3 rounded-2xl bg-sky-50/80 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 flex flex-col justify-between">
-                  <div className="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-900/40 flex items-center justify-center mb-1">
+                <div className="p-3 rounded-2xl bg-sky-50/80 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 flex flex-col items-center justify-between text-center">
+                  <div className="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-900/40 flex items-center justify-center mb-1 mx-auto">
                     <QuickPhrasesSticker className="w-7 h-7 sm:w-8 sm:h-8" />
                   </div>
-                  <div>
-                    <h4 className="font-black text-xs text-slate-900 dark:text-white mt-1">{t('Mulberry AAC')}</h4>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">{t('Picture talker & TTS')}</p>
+                  <div className="w-full text-center">
+                    <h4 className="font-black text-xs text-slate-900 dark:text-white mt-1 text-center">{t('Mulberry AAC')}</h4>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight text-center">{t('Picture talker & TTS')}</p>
                   </div>
                 </div>
 
                 {/* Sensory Tools */}
-                <div className="p-3 rounded-2xl bg-emerald-50/80 dark:bg-slate-800 border border-emerald-200 dark:border-slate-700 flex flex-col justify-between">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center mb-1">
+                <div className="p-3 rounded-2xl bg-emerald-50/80 dark:bg-slate-800 border border-emerald-200 dark:border-slate-700 flex flex-col items-center justify-between text-center">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center mb-1 mx-auto">
                     <FidgetBubblesSticker className="w-7 h-7 sm:w-8 sm:h-8" />
                   </div>
-                  <div>
-                    <h4 className="font-black text-xs text-slate-900 dark:text-white mt-1">{t('Sensory Tools')}</h4>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">{t('Fidgets & pacers')}</p>
+                  <div className="w-full text-center">
+                    <h4 className="font-black text-xs text-slate-900 dark:text-white mt-1 text-center">{t('Sensory Tools')}</h4>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight text-center">{t('Fidgets & pacers')}</p>
                   </div>
                 </div>
 
                 {/* Caregiver Link */}
-                <div className="p-3 rounded-2xl bg-purple-50/80 dark:bg-slate-800 border border-purple-200 dark:border-slate-700 flex flex-col justify-between">
-                  <div className="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-900/40 flex items-center justify-center mb-1">
+                <div className="p-3 rounded-2xl bg-purple-50/80 dark:bg-slate-800 border border-purple-200 dark:border-slate-700 flex flex-col items-center justify-between text-center">
+                  <div className="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-900/40 flex items-center justify-center mb-1 mx-auto">
                     <CaregiverPhoneSticker className="w-7 h-7 sm:w-8 sm:h-8" />
                   </div>
-                  <div>
-                    <h4 className="font-black text-xs text-slate-900 dark:text-white mt-1">{t('Caregiver Link')}</h4>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">{t('Easy 2-way pairing')}</p>
+                  <div className="w-full text-center">
+                    <h4 className="font-black text-xs text-slate-900 dark:text-white mt-1 text-center">{t('Caregiver Link')}</h4>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight text-center">{t('Easy 2-way pairing')}</p>
                   </div>
                 </div>
               </div>
@@ -498,7 +498,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                     </p>
                   </div>
                 </div>
-                <div className="shrink-0">
+                <div className="shrink-0 flex items-center justify-center sm:justify-end w-full sm:w-auto">
                   <LanguageDropdown align="left" />
                 </div>
               </div>
@@ -509,25 +509,25 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                 <button
                   type="button"
                   onClick={() => handlePersonaSelect('child')}
-                  className={`p-4 rounded-2xl border-2 text-left flex flex-col justify-between transition-all cursor-pointer relative ${
+                  className={`p-4 sm:p-5 rounded-3xl border-2 text-center flex flex-col items-center justify-between transition-all cursor-pointer relative ${
                     selectedPersona === 'child'
                       ? 'border-amber-500 bg-amber-50/70 dark:bg-amber-950/30 ring-2 ring-amber-400/40 shadow-md'
                       : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-800/40'
                   }`}
                 >
                   {selectedPersona === 'child' && (
-                    <div className="absolute top-3 right-3 w-5 h-5 rounded-full bg-amber-500 text-white flex items-center justify-center">
+                    <div className="absolute top-3 right-3 w-5 h-5 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-xs">
                       <Check className="w-3.5 h-3.5 stroke-3" />
                     </div>
                   )}
-                  <div>
-                    <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950/40 flex items-center justify-center mb-2">
-                      <ChildPersonaSticker className="w-8 h-8 sm:w-9 sm:h-9" />
+                  <div className="w-full flex flex-col items-center text-center">
+                    <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/40 flex items-center justify-center mb-2 mx-auto">
+                      <ChildPersonaSticker className="w-9 h-9 sm:w-10 sm:h-10" />
                     </div>
-                    <h3 className="font-black text-base text-slate-900 dark:text-white mt-2">
+                    <h3 className="font-black text-base text-slate-900 dark:text-white mt-1 text-center">
                       {t('Child (Ages 3–11)')}
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed text-center">
                       {t('Warm honey palette, claymorphism cards, friendly bee mascot, playful icons.')}
                     </p>
                   </div>
@@ -537,25 +537,25 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                 <button
                   type="button"
                   onClick={() => handlePersonaSelect('teen')}
-                  className={`p-4 rounded-2xl border-2 text-left flex flex-col justify-between transition-all cursor-pointer relative ${
+                  className={`p-4 sm:p-5 rounded-3xl border-2 text-center flex flex-col items-center justify-between transition-all cursor-pointer relative ${
                     selectedPersona === 'teen'
                       ? 'border-violet-500 bg-violet-50/70 dark:bg-violet-950/30 ring-2 ring-violet-400/40 shadow-md'
                       : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-800/40'
                   }`}
                 >
                   {selectedPersona === 'teen' && (
-                    <div className="absolute top-3 right-3 w-5 h-5 rounded-full bg-violet-500 text-white flex items-center justify-center">
+                    <div className="absolute top-3 right-3 w-5 h-5 rounded-full bg-violet-500 text-white flex items-center justify-center shadow-xs">
                       <Check className="w-3.5 h-3.5 stroke-3" />
                     </div>
                   )}
-                  <div>
-                    <div className="w-10 h-10 rounded-xl bg-violet-100 dark:bg-violet-950/40 flex items-center justify-center mb-2">
-                      <TeenHeadphonesSticker className="w-8 h-8 sm:w-9 sm:h-9" />
+                  <div className="w-full flex flex-col items-center text-center">
+                    <div className="w-12 h-12 rounded-2xl bg-violet-100 dark:bg-violet-950/40 flex items-center justify-center mb-2 mx-auto">
+                      <TeenHeadphonesSticker className="w-9 h-9 sm:w-10 sm:h-10" />
                     </div>
-                    <h3 className="font-black text-base text-slate-900 dark:text-white mt-2">
+                    <h3 className="font-black text-base text-slate-900 dark:text-white mt-1 text-center">
                       {t('Teen (Ages 12–17)')}
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed text-center">
                       {t('Lo-fi muted aesthetic, minimal shadows, quick sensory resets, zero juvenile illustrations.')}
                     </p>
                   </div>
@@ -565,25 +565,25 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                 <button
                   type="button"
                   onClick={() => handlePersonaSelect('adult')}
-                  className={`p-4 rounded-2xl border-2 text-left flex flex-col justify-between transition-all cursor-pointer relative ${
+                  className={`p-4 sm:p-5 rounded-3xl border-2 text-center flex flex-col items-center justify-between transition-all cursor-pointer relative ${
                     selectedPersona === 'adult'
                       ? 'border-teal-500 bg-teal-50/70 dark:bg-teal-950/30 ring-2 ring-teal-400/40 shadow-md'
                       : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-800/40'
                   }`}
                 >
                   {selectedPersona === 'adult' && (
-                    <div className="absolute top-3 right-3 w-5 h-5 rounded-full bg-teal-500 text-white flex items-center justify-center">
+                    <div className="absolute top-3 right-3 w-5 h-5 rounded-full bg-teal-500 text-white flex items-center justify-center shadow-xs">
                       <Check className="w-3.5 h-3.5 stroke-3" />
                     </div>
                   )}
-                  <div>
-                    <div className="w-10 h-10 rounded-xl bg-teal-100 dark:bg-teal-950/40 flex items-center justify-center mb-2">
-                      <AdultBriefcaseSticker className="w-8 h-8 sm:w-9 sm:h-9" />
+                  <div className="w-full flex flex-col items-center text-center">
+                    <div className="w-12 h-12 rounded-2xl bg-teal-100 dark:bg-teal-950/40 flex items-center justify-center mb-2 mx-auto">
+                      <AdultBriefcaseSticker className="w-9 h-9 sm:w-10 sm:h-10" />
                     </div>
-                    <h3 className="font-black text-base text-slate-900 dark:text-white mt-2">
+                    <h3 className="font-black text-base text-slate-900 dark:text-white mt-1 text-center">
                       {t('Adult (Ages 18+)')}
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed text-center">
                       {t('High-efficiency Executive Minimal UI, Spoon Theory energy budget, medication tracker, passport.')}
                     </p>
                   </div>
@@ -609,10 +609,10 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
 
               {/* Profile Mascot Selection */}
               <div className="pt-1 space-y-2">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 text-center sm:text-left">
                   {t('Profile Mascot')}
                 </label>
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
                   {PROFILE_MASCOTS.map((m) => {
                     const isSelected = selectedEmoji === m.id || selectedEmoji === m.emoji || selectedEmoji === m.icon;
                     return (
@@ -750,17 +750,17 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                     playChime('tap');
                     setSelectedCycle('monthly');
                   }}
-                  className={`p-3 sm:p-3.5 rounded-2xl border-2 text-left flex items-center justify-between transition cursor-pointer relative ${
+                  className={`p-3 sm:p-3.5 rounded-2xl border-2 text-center flex flex-col items-center justify-center transition cursor-pointer relative ${
                     selectedCycle === 'monthly'
-                      ? 'border-amber-500 bg-amber-50/80 dark:bg-amber-950/40 ring-1 ring-amber-400 shadow-xs'
+                      ? 'border-amber-500 bg-amber-50/80 dark:bg-amber-950/40 ring-2 ring-amber-400 shadow-xs'
                       : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-800/40'
                   }`}
                 >
                   <div>
-                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 block leading-none mb-1">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 block leading-none mb-1 text-center">
                       {t('Monthly Plan')}
                     </span>
-                    <div className="flex items-baseline gap-1">
+                    <div className="flex items-baseline justify-center gap-1">
                       <span className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white">$9.99</span>
                       <span className="text-xs text-slate-500 font-medium">/{t('month')}</span>
                     </div>
@@ -774,31 +774,31 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                     playChime('tap');
                     setSelectedCycle('yearly');
                   }}
-                  className={`p-3 sm:p-3.5 rounded-2xl border-2 text-left flex items-center justify-between transition cursor-pointer relative ${
+                  className={`p-3 sm:p-3.5 rounded-2xl border-2 text-center flex flex-col items-center justify-center transition cursor-pointer relative overflow-hidden ${
                     selectedCycle === 'yearly'
-                      ? 'border-emerald-500 bg-emerald-50/80 dark:bg-emerald-950/40 ring-1 ring-emerald-400 shadow-xs'
+                      ? 'border-emerald-500 bg-emerald-50/80 dark:bg-emerald-950/40 ring-2 ring-emerald-400 shadow-xs'
                       : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-800/40'
                   }`}
                 >
-                  <div>
-                    <div className="flex items-center gap-1.5 leading-none mb-1">
+                  <div className="w-full flex flex-col items-center">
+                    <div className="flex items-center justify-center gap-1.5 leading-none mb-1 flex-wrap">
                       <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                         {t('Yearly Plan')}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold whitespace-nowrap">
                         {t('Save 25%')}
                       </span>
                     </div>
-                    <div className="flex items-baseline gap-1">
+                    <div className="flex flex-col min-[380px]:flex-row items-center justify-center gap-0.5 min-[380px]:gap-1">
                       <span className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white">$89.99</span>
-                      <span className="text-xs text-emerald-700 dark:text-emerald-400 font-bold">~$7.50/{t('month')}</span>
+                      <span className="text-xs text-emerald-700 dark:text-emerald-400 font-bold whitespace-nowrap">~${(89.99 / 12).toFixed(2)}/{t('month')}</span>
                     </div>
                   </div>
                 </button>
               </div>
 
               {/* Side-by-side Plan Comparison: Free vs Premium */}
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
+              <div className="grid grid-cols-1 min-[500px]:grid-cols-2 gap-2.5 sm:gap-3.5">
                 {/* Free Plan Card */}
                 <div className="p-3 sm:p-4 rounded-2xl bg-white/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/80 flex flex-col justify-between">
                   <div>
@@ -899,25 +899,39 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
         </div>
 
         {/* Footer Navigation Buttons */}
-        <div className="px-5 sm:px-8 pt-4 pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] border-t border-[#E8E2D2] dark:border-slate-800/80 bg-[#FAF7EE]/95 dark:bg-slate-950/95 backdrop-blur-md flex items-center justify-between shrink-0">
+        <div className="px-4 sm:px-8 pt-3 sm:pt-4 pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] border-t border-[#E8E2D2] dark:border-slate-800/80 bg-[#FAF7EE]/95 dark:bg-slate-950/95 backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-4 shrink-0">
           {step > 1 ? (
-            <button
-              type="button"
-              onClick={handleBack}
-              className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm flex items-center gap-2 cursor-pointer transition active:scale-95"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>{t('Back')}</span>
-            </button>
+            <div className="flex items-center justify-between w-full sm:w-auto gap-3">
+              <button
+                type="button"
+                onClick={handleBack}
+                className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition active:scale-95 shrink-0"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>{t('Back')}</span>
+              </button>
+              {step < totalSteps && (
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  className="sm:hidden flex-1 px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer transition active:scale-95"
+                >
+                  <span>{t('Continue')}</span>
+                  <ArrowRight className="w-4 h-4 stroke-3" />
+                </button>
+              )}
+            </div>
           ) : (
-            <div />
+            <div className="hidden sm:block" />
           )}
 
           {step < totalSteps ? (
             <button
               type="button"
               onClick={handleNext}
-              className="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm flex items-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer transition active:scale-95"
+              className={`w-full sm:w-auto px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer transition active:scale-95 ${
+                step > 1 ? 'hidden sm:flex' : 'flex'
+              }`}
             >
               <span>{step === 1 ? t('Get Started') : t('Continue')}</span>
               <ArrowRight className="w-4 h-4 stroke-3" />
@@ -926,24 +940,24 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
             <button
               type="button"
               onClick={() => handleComplete(true)}
-              className="w-full sm:w-auto ml-auto px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer transition active:scale-95"
+              className="w-full sm:w-auto sm:ml-auto px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer transition active:scale-95"
             >
               <span>{t('Complete Setup & Open App')}</span>
               <ArrowRight className="w-4 h-4 stroke-3" />
             </button>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-col-reverse sm:flex-row items-center gap-2 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => handleComplete(false)}
-                className="px-3.5 py-2 rounded-xl text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200 text-xs font-bold cursor-pointer transition"
+                className="w-full sm:w-auto px-3.5 py-2 rounded-xl text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200 text-xs font-bold text-center cursor-pointer transition"
               >
                 {t('Continue with Free Plan')}
               </button>
               <button
                 type="button"
                 onClick={() => handleComplete(true)}
-                className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm flex items-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer transition active:scale-95"
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer transition active:scale-95"
               >
                 <span>{t('Start 15-Day Free Trial')}</span>
                 <ArrowRight className="w-4 h-4 stroke-3" />
