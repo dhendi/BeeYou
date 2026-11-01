@@ -23,8 +23,15 @@ import {
   FavMusicSticker,
   BreathingCloudSticker,
   SpoonSticker,
+  FavSandwichSticker,
+  FavLegoSticker,
+  TeddyBearSticker,
+  QuietTimeSticker,
+  SneakersSticker,
+  BackpackSticker,
+  WashHandsSticker,
 } from '../icons/JournalStickers';
-import { WidgetConfig, WidgetSlotConfig, WidgetSize } from '../../types/widgets';
+import { WidgetConfig, WidgetSlotConfig } from '../../types/widgets';
 import { playChime, speakText } from '../../utils/audio';
 
 interface WidgetCardRendererProps {
@@ -100,10 +107,15 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
     if (!interactive) return;
     playChime('tap');
     let spoken = label;
-    if (label.toLowerCase() === 'help') spoken = 'I need help';
-    else if (label.toLowerCase() === 'water') spoken = 'I want water';
-    else if (label.toLowerCase() === 'break') spoken = 'I need a break';
-    else if (label.toLowerCase() === 'toilet') spoken = 'I need the restroom';
+    const l = label.toLowerCase();
+    if (l.includes('help')) spoken = 'I need help';
+    else if (l.includes('water')) spoken = 'I want water';
+    else if (l.includes('break')) spoken = 'I need a break';
+    else if (l.includes('toilet') || l.includes('bathroom')) spoken = 'I need the restroom';
+    else if (l.includes('snack') || l.includes('food')) spoken = 'I want a snack';
+    else if (l.includes('play')) spoken = 'I want to play';
+    else if (l.includes('comfort') || l.includes('hug')) spoken = 'I need a hug';
+    else if (l.includes('quiet')) spoken = 'I need quiet time';
     speakText(spoken);
   };
 
@@ -111,6 +123,47 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
     e.stopPropagation();
     if (!interactive) return;
     playChime(chime);
+  };
+
+  const getAacSticker = (iconKey: string) => {
+    switch (iconKey) {
+      case 'water': return FavWaterSticker;
+      case 'break': return FavQuietBreakSticker;
+      case 'bathroom': return ToiletSticker;
+      case 'snack': return FavSandwichSticker;
+      case 'play': return FavLegoSticker;
+      case 'comfort': return TeddyBearSticker;
+      case 'quiet': return QuietTimeSticker;
+      case 'help':
+      default:
+        return FavHelpSosSticker;
+    }
+  };
+
+  const getRoutineSticker = (iconKey?: string) => {
+    switch (iconKey) {
+      case 'backpack': return BackpackSticker;
+      case 'sneakers': return SneakersSticker;
+      case 'wash_hands': return WashHandsSticker;
+      case 'toothbrush':
+      default:
+        return ToothbrushSticker;
+    }
+  };
+
+  const getFirstThenSticker = (iconKey?: string) => {
+    switch (iconKey) {
+      case 'sneakers': return SneakersSticker;
+      case 'wash_hands': return WashHandsSticker;
+      case 'backpack': return BackpackSticker;
+      case 'bubbles': return FidgetBubblesSticker;
+      case 'lego': return FavLegoSticker;
+      case 'snack': return FavSandwichSticker;
+      case 'play': return FavLegoSticker;
+      case 'toothbrush':
+      default:
+        return ToothbrushSticker;
+    }
   };
 
   const renderSlotContent = (slot: WidgetSlotConfig, slotIndex: number) => {
@@ -122,17 +175,14 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
           <div className="w-full h-full flex flex-col justify-between p-3 gap-2">
             <SlotHeader
               icon={Volume2}
-              title="Quick AAC"
+              title={slot.customTitle || 'Quick AAC'}
               badge="Tap to Speak"
               tone="amber"
             />
 
             <div className={`grid ${isDual ? 'grid-cols-2 gap-2' : 'grid-cols-2 gap-1.5 sm:gap-2'} w-full flex-1 items-center min-h-0 my-0.5`}>
               {tiles.map((tile) => {
-                let StickerIcon = FavHelpSosSticker;
-                if (tile.iconKey === 'water') StickerIcon = FavWaterSticker;
-                else if (tile.iconKey === 'break') StickerIcon = FavQuietBreakSticker;
-                else if (tile.iconKey === 'bathroom') StickerIcon = ToiletSticker;
+                const StickerIcon = getAacSticker(tile.iconKey);
 
                 return (
                   <button
@@ -156,28 +206,32 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
       }
 
       case 'routine-pacer': {
+        const routineTitle = slot.routineTitle || 'Brush Teeth';
+        const routineStep = slot.routineStepText || 'Step 2 of 4';
+        const routineMins = slot.routineMinutesLeft ?? 5;
+        const RoutineSticker = getRoutineSticker(slot.routineIconKey);
+
         return (
           <div className="w-full h-full flex flex-col justify-between p-3 gap-2">
             <SlotHeader
               icon={Clock}
-              title="Next Routine"
-              badge="5m Left"
+              title={slot.customTitle || 'Next Routine'}
+              badge={`${routineMins}m Left`}
               tone="emerald"
             />
 
             <div className="flex flex-col items-center justify-center text-center my-auto py-0.5">
               <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 flex items-center justify-center mb-1 drop-shadow-xs">
-                <ToothbrushSticker className="w-8 h-8 object-contain" />
+                <RoutineSticker className="w-8 h-8 object-contain" />
               </div>
               <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white leading-tight text-center">
-                Brush Teeth
+                {routineTitle}
               </h4>
               <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold text-center">
-                Step 2 of 4
+                {routineStep}
               </p>
             </div>
 
-            {/* Checkmark Action Button */}
             <button
               type="button"
               onClick={(e) => handleActionClick(e, 'celebration')}
@@ -191,11 +245,16 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
       }
 
       case 'first-then': {
+        const firstTitle = slot.firstTask?.title || 'Brushing';
+        const FirstSticker = getFirstThenSticker(slot.firstTask?.iconKey || 'toothbrush');
+        const thenTitle = slot.thenReward?.title || 'Play Time';
+        const ThenSticker = getFirstThenSticker(slot.thenReward?.iconKey || 'bubbles');
+
         return (
           <div className="w-full h-full flex flex-col justify-between p-3 gap-2">
             <SlotHeader
               icon={ArrowRight}
-              title="First • Then"
+              title={slot.customTitle || 'First • Then'}
               badge="Step 1 of 2"
               tone="indigo"
             />
@@ -204,8 +263,8 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
               {/* First Task */}
               <div className="flex-1 p-1.5 rounded-xl bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-800/80 flex flex-col items-center text-center">
                 <span className="text-[9px] font-black uppercase text-indigo-700 dark:text-indigo-400 block mb-0.5">First</span>
-                <ToothbrushSticker className="w-6 h-6 object-contain my-0.5" />
-                <span className="text-[10px] font-bold text-slate-800 dark:text-slate-200 leading-tight">Brushing</span>
+                <FirstSticker className="w-6 h-6 object-contain my-0.5" />
+                <span className="text-[10px] font-bold text-slate-800 dark:text-slate-200 leading-tight">{firstTitle}</span>
               </div>
 
               <ArrowRight className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
@@ -213,12 +272,11 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
               {/* Then Task */}
               <div className="flex-1 p-1.5 rounded-xl bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800/80 flex flex-col items-center text-center">
                 <span className="text-[9px] font-black uppercase text-emerald-700 dark:text-emerald-400 block mb-0.5">Then</span>
-                <FidgetBubblesSticker className="w-6 h-6 object-contain my-0.5" />
-                <span className="text-[10px] font-bold text-slate-800 dark:text-slate-200 leading-tight">Play Time</span>
+                <ThenSticker className="w-6 h-6 object-contain my-0.5" />
+                <span className="text-[10px] font-bold text-slate-800 dark:text-slate-200 leading-tight">{thenTitle}</span>
               </div>
             </div>
 
-            {/* Next Step Action Button */}
             <button
               type="button"
               onClick={(e) => handleActionClick(e, 'celebration')}
@@ -232,11 +290,14 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
       }
 
       case 'digital-id': {
+        const contactName = slot.emergencyContactName || 'Alex Miller';
+        const medicalNote = slot.medicalNote || 'Autistic • Uses AAC';
+
         return (
           <div className="w-full h-full flex flex-col justify-between p-3 gap-2">
             <SlotHeader
               icon={ShieldAlert}
-              title="Safety ID"
+              title={slot.customTitle || 'Safety ID'}
               badge="Active SOS"
               pulseDot={true}
               tone="rose"
@@ -245,8 +306,8 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
             <div className="flex items-center gap-2 my-auto p-1.5 sm:p-2 rounded-xl bg-white dark:bg-slate-800 border border-rose-200/80 dark:border-rose-800/60 w-full">
               <IdCardSticker className="w-8 h-8 object-contain shrink-0" />
               <div className="min-w-0 flex-1">
-                <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">Alex Miller</h4>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold truncate">Autistic • Uses AAC</p>
+                <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">{contactName}</h4>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold truncate">{medicalNote}</p>
               </div>
             </div>
 
@@ -256,19 +317,25 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
               className="w-full h-8 px-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition cursor-pointer shrink-0"
             >
               <Phone className="w-3.5 h-3.5 fill-current" />
-              <span className="truncate">Call Caregiver</span>
+              <span className="truncate">{slot.emergencyPhone || 'Call Caregiver'}</span>
             </button>
           </div>
         );
       }
 
       case 'soundscape': {
+        const track = slot.soundscapeTrack || 'rain';
+        let trackLabel = 'Gentle Rain';
+        if (track === 'ocean') trackLabel = 'Ocean Waves';
+        else if (track === 'brown-noise') trackLabel = 'Brown Noise';
+        else if (track === 'forest') trackLabel = 'Forest Wind';
+
         return (
           <div className="w-full h-full flex flex-col justify-between p-3 gap-2">
             <SlotHeader
               icon={Music}
-              title="Soundscape"
-              badge="Gentle Rain"
+              title={slot.customTitle || 'Soundscape'}
+              badge={trackLabel}
               tone="teal"
             />
 
@@ -276,7 +343,7 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
               <div className="w-9 h-9 rounded-2xl bg-teal-100 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 flex items-center justify-center mb-1">
                 <FavMusicSticker className="w-7 h-7 object-contain" />
               </div>
-              <h4 className="text-xs font-black text-slate-900 dark:text-white leading-tight">Gentle Rain</h4>
+              <h4 className="text-xs font-black text-slate-900 dark:text-white leading-tight">{trackLabel}</h4>
               {/* Animated Waveform Bars */}
               <div className="flex items-center justify-center gap-0.5 mt-1 h-3.5">
                 {[40, 75, 55, 90, 60, 80, 45, 70].map((h, i) => (
@@ -302,12 +369,14 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
       }
 
       case 'calm-meter': {
+        const pace = slot.breathPaceSeconds || 4;
+
         return (
           <div className="w-full h-full flex flex-col justify-between p-3 gap-2">
             <SlotHeader
               icon={Wind}
-              title="Calm Breath"
-              badge="Box 4s"
+              title={slot.customTitle || 'Calm Breath'}
+              badge={`Box ${pace}s`}
               tone="sky"
             />
 
@@ -327,31 +396,34 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
               className="w-full h-8 px-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition cursor-pointer shrink-0"
             >
               <Wind className="w-3.5 h-3.5" />
-              <span>Start Breath</span>
+              <span>Breathe ({pace}s)</span>
             </button>
           </div>
         );
       }
 
       case 'spoon-budget': {
+        const total = slot.totalSpoons || 5;
+        const active = slot.activeSpoons || total;
+
         return (
           <div className="w-full h-full flex flex-col justify-between p-3 gap-2">
             <SlotHeader
               icon={BatteryCharging}
-              title="Energy Spoons"
-              badge="5 / 5 Spoons"
+              title={slot.customTitle || 'Energy Spoons'}
+              badge={`${active} / ${total} Spoons`}
               tone="amber"
             />
 
             <div className="flex flex-col items-center justify-center text-center my-auto py-0.5">
               <div className="flex items-center justify-center gap-1 my-1">
-                {[1, 2, 3, 4, 5].map((s) => (
-                  <div key={s} className="w-5 h-5 flex items-center justify-center">
+                {Array.from({ length: total }, (_, i) => i + 1).map((s) => (
+                  <div key={s} className={`w-5 h-5 flex items-center justify-center ${s > active ? 'opacity-30' : ''}`}>
                     <SpoonSticker className="w-full h-full object-contain" />
                   </div>
                 ))}
               </div>
-              <h4 className="text-xs font-black text-slate-900 dark:text-white">5 Spoons Active</h4>
+              <h4 className="text-xs font-black text-slate-900 dark:text-white">{active} Spoons Active</h4>
               <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">Energy Good</p>
             </div>
 
@@ -373,17 +445,34 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
     }
   };
 
+  const getContainerThemeClasses = () => {
+    switch (widget.themeId) {
+      case 'theme-turtle':
+        return 'bg-[#F2F9F5] dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-800';
+      case 'theme-dino':
+        return 'bg-[#FAF5EE] dark:bg-stone-900/60 border-amber-300 dark:border-amber-800';
+      case 'theme-frog':
+        return 'bg-[#F5FAF0] dark:bg-lime-950/50 border-lime-300 dark:border-lime-800';
+      case 'theme-slate':
+        return 'bg-slate-100 dark:bg-slate-900 border-slate-300 dark:border-slate-700';
+      case 'theme-classic':
+      default:
+        return 'bg-[#FAF7EE] dark:bg-slate-900 border-stone-200/90 dark:border-slate-700';
+    }
+  };
+
   // Layout sizing containers
   const getContainerClasses = () => {
+    const themeClass = getContainerThemeClasses();
     switch (widget.size) {
       case 'small':
-        return 'w-full max-w-[280px] aspect-square rounded-[2rem] p-3 sm:p-3.5 shadow-lg border-2 border-stone-200/90 dark:border-slate-700 bg-[#FAF7EE] dark:bg-slate-900 flex flex-col items-center justify-center';
+        return `w-full max-w-[280px] aspect-square rounded-[2rem] p-3 sm:p-3.5 shadow-lg border-2 ${themeClass} flex flex-col items-center justify-center`;
       case 'medium':
-        return 'w-full max-w-[580px] rounded-[2rem] p-3 sm:p-3.5 shadow-lg border-2 border-stone-200/90 dark:border-slate-700 bg-[#FAF7EE] dark:bg-slate-900 grid grid-cols-1 min-[480px]:grid-cols-2 gap-2.5 sm:gap-3';
+        return `w-full max-w-[580px] rounded-[2rem] p-3 sm:p-3.5 shadow-lg border-2 ${themeClass} grid grid-cols-1 min-[480px]:grid-cols-2 gap-2.5 sm:gap-3`;
       case 'large':
-        return 'w-full max-w-[560px] aspect-square rounded-[2.25rem] p-3 sm:p-4 shadow-lg border-2 border-stone-200/90 dark:border-slate-700 bg-[#FAF7EE] dark:bg-slate-900 grid grid-cols-2 grid-rows-2 gap-2.5 sm:gap-3';
+        return `w-full max-w-[560px] aspect-square rounded-[2.25rem] p-3 sm:p-4 shadow-lg border-2 ${themeClass} grid grid-cols-2 grid-rows-2 gap-2.5 sm:gap-3`;
       case 'tablet_xl':
-        return 'w-full max-w-5xl rounded-[2.25rem] p-3 sm:p-4 shadow-lg border-2 border-stone-200/90 dark:border-slate-700 bg-[#FAF7EE] dark:bg-slate-900 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3';
+        return `w-full max-w-5xl rounded-[2.25rem] p-3 sm:p-4 shadow-lg border-2 ${themeClass} grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3`;
     }
   };
 

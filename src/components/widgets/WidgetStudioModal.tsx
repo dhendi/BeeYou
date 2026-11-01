@@ -5,6 +5,13 @@ import {
   WidgetModuleType,
   AVAILABLE_MODULES,
   DEFAULT_AAC_TILES,
+  AAC_TILE_CATALOG,
+  ROUTINE_PRESETS,
+  FIRST_TASK_OPTIONS,
+  THEN_REWARD_OPTIONS,
+  SOUNDSCAPE_TRACKS,
+  WIDGET_THEMES,
+  QuickAacTile,
 } from '../../types/widgets';
 import { isTabletDevice } from '../../utils/deviceHelper';
 import {
@@ -19,6 +26,8 @@ import {
   Save,
   Sliders,
   RotateCcw,
+  Palette,
+  LayoutGrid,
 } from 'lucide-react';
 import { playChime } from '../../utils/audio';
 import { useModalBackHandler } from '../../services/modalBackHandler';
@@ -31,6 +40,18 @@ import {
   BreathingCloudSticker,
   SpoonSticker,
   DecisionWheelSticker,
+  ToothbrushSticker,
+  FavSandwichSticker,
+  FavLegoSticker,
+  TeddyBearSticker,
+  QuietTimeSticker,
+  SneakersSticker,
+  BackpackSticker,
+  WashHandsSticker,
+  FavHelpSosSticker,
+  FavWaterSticker,
+  FavQuietBreakSticker,
+  ToiletSticker,
 } from '../icons/JournalStickers';
 
 interface WidgetStudioModalProps {
@@ -46,6 +67,8 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
   const [selectedSize, setSelectedSize] = useState<WidgetSize>('medium');
   const [currentWidget, setCurrentWidget] = useState<WidgetConfig>(() => getActiveWidget('medium'));
   const [activeSlotIndex, setActiveSlotIndex] = useState<number>(0);
+  const [studioTab, setStudioTab] = useState<'customize' | 'module' | 'theme'>('customize');
+  const [activeTileEditIndex, setActiveTileEditIndex] = useState<number>(0);
   const [showSavedToast, setShowSavedToast] = useState<boolean>(false);
 
   useModalBackHandler(isOpen, onClose);
@@ -71,6 +94,7 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
     const loaded = getActiveWidget(selectedSize);
     setCurrentWidget(loaded);
     setActiveSlotIndex(0);
+    setActiveTileEditIndex(0);
   }, [selectedSize]);
 
   if (!isOpen) return null;
@@ -85,7 +109,7 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
     const newSlots = [...currentWidget.slots];
     if (activeSlotIndex >= 0 && activeSlotIndex < newSlots.length) {
       newSlots[activeSlotIndex] = {
-        ...newSlots[activeSlotIndex],
+        slotId: newSlots[activeSlotIndex].slotId || `slot-${activeSlotIndex}`,
         moduleType,
         aacTiles: moduleType === 'quick-aac' ? DEFAULT_AAC_TILES : undefined,
       };
@@ -96,7 +120,34 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
         updatedAt: new Date().toISOString(),
       };
       setCurrentWidget(updated);
+      setStudioTab('customize');
     }
+  };
+
+  const updateActiveSlot = (updater: (prev: typeof currentWidget.slots[0]) => typeof currentWidget.slots[0]) => {
+    playChime('tap');
+    const newSlots = [...currentWidget.slots];
+    if (activeSlotIndex >= 0 && activeSlotIndex < newSlots.length) {
+      newSlots[activeSlotIndex] = updater(newSlots[activeSlotIndex]);
+      setCurrentWidget({
+        ...currentWidget,
+        slots: newSlots,
+        updatedAt: new Date().toISOString(),
+      });
+    }
+  };
+
+  const handleSwapAacTile = (tile: QuickAacTile) => {
+    updateActiveSlot((slot) => {
+      const currentTiles = slot.aacTiles ? [...slot.aacTiles] : [...DEFAULT_AAC_TILES];
+      if (activeTileEditIndex >= 0 && activeTileEditIndex < currentTiles.length) {
+        currentTiles[activeTileEditIndex] = tile;
+      }
+      return {
+        ...slot,
+        aacTiles: currentTiles,
+      };
+    });
   };
 
   const handleReset = () => {
@@ -104,6 +155,7 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
     const fresh = createBlankWidget(selectedSize);
     setCurrentWidget(fresh);
     setActiveSlotIndex(0);
+    setActiveTileEditIndex(0);
   };
 
   const handleSave = () => {
@@ -134,6 +186,23 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
     }
   };
 
+  const getAacCatalogSticker = (iconKey: string) => {
+    switch (iconKey) {
+      case 'water': return FavWaterSticker;
+      case 'break': return FavQuietBreakSticker;
+      case 'bathroom': return ToiletSticker;
+      case 'snack': return FavSandwichSticker;
+      case 'play': return FavLegoSticker;
+      case 'comfort': return TeddyBearSticker;
+      case 'quiet': return QuietTimeSticker;
+      case 'help':
+      default:
+        return FavHelpSosSticker;
+    }
+  };
+
+  const activeSlot = currentWidget.slots[activeSlotIndex] || currentWidget.slots[0];
+
   return (
     <div
       role="dialog"
@@ -162,7 +231,7 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
                 Widget Studio & Customizer
               </h2>
               <p className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
-                Build multi-module widgets for your phone and tablet home screen
+                Build and deep-customize widgets for your home screen
               </p>
             </div>
           </div>
@@ -233,7 +302,7 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
                 <span>Live Interactive Preview</span>
               </span>
               <span className="text-[11px] text-slate-500 font-semibold">
-                Tap a slot below to swap its module
+                Tap any slot to customize its settings
               </span>
             </div>
 
@@ -249,52 +318,547 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
             </div>
           </div>
 
-          {/* Slot Swapper: Module Library Drawer */}
+          {/* Slot Switcher Chips */}
           <div className="space-y-2 pt-1">
             <div className="flex items-center justify-between">
               <label className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                Assign Module to Slot {activeSlotIndex + 1}
+                Select Active Slot
               </label>
               <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
-                Slot {activeSlotIndex + 1} of {currentWidget.slots.length} Active
+                Editing Slot {activeSlotIndex + 1} of {currentWidget.slots.length}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-              {(Object.keys(AVAILABLE_MODULES) as WidgetModuleType[]).map((type) => {
-                const meta = AVAILABLE_MODULES[type];
-                const isCurrent = currentWidget.slots[activeSlotIndex]?.moduleType === type;
-
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              {currentWidget.slots.map((s, idx) => {
+                const meta = AVAILABLE_MODULES[s.moduleType];
+                const isSelected = activeSlotIndex === idx;
                 return (
                   <button
-                    key={type}
+                    key={idx}
                     type="button"
-                    onClick={() => handleSelectModuleForSlot(type)}
-                    className={`p-2.5 rounded-2xl border-2 text-center flex flex-col items-center justify-between transition-all cursor-pointer relative ${
-                      isCurrent
-                        ? 'border-amber-500 bg-amber-50/80 dark:bg-amber-950/40 ring-2 ring-amber-400/40 shadow-xs'
-                        : 'border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 hover:border-amber-300'
+                    onClick={() => {
+                      playChime('tap');
+                      setActiveSlotIndex(idx);
+                    }}
+                    className={`px-3 py-1.5 rounded-xl border-2 text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                      isSelected
+                        ? 'border-amber-500 bg-amber-500 text-slate-950 shadow-xs ring-2 ring-amber-400/30'
+                        : 'border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:border-amber-300'
                     }`}
                   >
-                    {isCurrent && (
-                      <div className="absolute top-2 right-2 w-4 h-4 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center">
-                        <Check className="w-3 h-3 stroke-3" />
-                      </div>
-                    )}
-                    <div className="w-8 h-8 rounded-xl bg-stone-100 dark:bg-slate-700/60 flex items-center justify-center mb-1">
-                      {getModuleIcon(type)}
-                    </div>
-                    <span className="text-xs font-black text-slate-900 dark:text-white leading-tight">
-                      {meta.name}
-                    </span>
-                    <span className="text-[10px] text-slate-500 font-bold mt-0.5">
-                      {meta.badge}
-                    </span>
+                    <span>Slot {idx + 1}: {meta?.name || 'Module'}</span>
                   </button>
                 );
               })}
             </div>
           </div>
+
+          {/* Drawer Mode Tabs: [Customize Slot] [Change Module] [Palette Theme] */}
+          <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-stone-200/60 dark:bg-slate-800/80 border border-stone-300/60 dark:border-slate-700">
+            <button
+              type="button"
+              onClick={() => {
+                playChime('tap');
+                setStudioTab('customize');
+              }}
+              className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                studioTab === 'customize'
+                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+              }`}
+            >
+              <Sliders className="w-3.5 h-3.5" />
+              <span>Customize Options</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                playChime('tap');
+                setStudioTab('module');
+              }}
+              className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                studioTab === 'module'
+                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span>Change Module</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                playChime('tap');
+                setStudioTab('theme');
+              }}
+              className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                studioTab === 'theme'
+                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+              }`}
+            >
+              <Palette className="w-3.5 h-3.5" />
+              <span>Theme Palette</span>
+            </button>
+          </div>
+
+          {/* TAB 1: CUSTOMIZE OPTIONS FOR CURRENT MODULE */}
+          {studioTab === 'customize' && (
+            <div className="p-3.5 rounded-2xl bg-white/80 dark:bg-slate-800/70 border border-stone-200 dark:border-slate-700 space-y-3.5">
+              {/* Quick AAC Customizer */}
+              {activeSlot.moduleType === 'quick-aac' && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h4 className="text-xs font-black text-slate-900 dark:text-white">
+                        Customize AAC Communication Tiles
+                      </h4>
+                      <p className="text-[11px] text-slate-500 font-semibold">
+                        Tap a tile to select it, then pick a replacement core word below
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Active Tiles in this slot */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {(activeSlot.aacTiles || DEFAULT_AAC_TILES).map((tile, tIdx) => {
+                      const isSelectedTile = activeTileEditIndex === tIdx;
+                      const Icon = getAacCatalogSticker(tile.iconKey);
+                      return (
+                        <button
+                          key={tIdx}
+                          type="button"
+                          onClick={() => {
+                            playChime('tap');
+                            setActiveTileEditIndex(tIdx);
+                          }}
+                          className={`p-2 rounded-xl border-2 flex items-center gap-2 transition cursor-pointer ${
+                            isSelectedTile
+                              ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 ring-2 ring-amber-400/40'
+                              : 'border-stone-200 dark:border-slate-700 bg-stone-50/60 dark:bg-slate-800/60'
+                          }`}
+                        >
+                          <Icon className="w-6 h-6 object-contain shrink-0" />
+                          <div className="min-w-0 text-left">
+                            <span className="text-[9px] uppercase font-black text-amber-700 dark:text-amber-400 block">
+                              Tile {tIdx + 1}
+                            </span>
+                            <span className="text-xs font-black text-slate-900 dark:text-white truncate block">
+                              {tile.label}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Tile Replacement Palette */}
+                  <div className="pt-2 border-t border-stone-200 dark:border-slate-700 space-y-1.5">
+                    <label className="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
+                      Choose Word for Tile {activeTileEditIndex + 1}
+                    </label>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                      {AAC_TILE_CATALOG.map((tile) => {
+                        const Icon = getAacCatalogSticker(tile.iconKey);
+                        const isCurrent = (activeSlot.aacTiles || DEFAULT_AAC_TILES)[activeTileEditIndex]?.label === tile.label;
+                        return (
+                          <button
+                            key={tile.id}
+                            type="button"
+                            onClick={() => handleSwapAacTile(tile)}
+                            className={`p-2 rounded-xl border flex items-center gap-2 transition cursor-pointer text-left ${
+                              isCurrent
+                                ? 'border-amber-500 bg-amber-500 text-slate-950 font-black'
+                                : 'border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:border-amber-300'
+                            }`}
+                          >
+                            <Icon className="w-5 h-5 object-contain shrink-0" />
+                            <span className="text-xs font-black truncate">{tile.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Routine Pacer Customizer */}
+              {activeSlot.moduleType === 'routine-pacer' && (
+                <div className="space-y-3">
+                  <div>
+                    <h4 className="text-xs font-black text-slate-900 dark:text-white">
+                      Select Routine Task
+                    </h4>
+                    <p className="text-[11px] text-slate-500 font-semibold">
+                      Pick which step to display on the home screen widget
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {ROUTINE_PRESETS.map((r) => {
+                      const isSelected = (activeSlot.routineTitle || 'Brush Teeth') === r.title;
+                      return (
+                        <button
+                          key={r.id}
+                          type="button"
+                          onClick={() => {
+                            updateActiveSlot((s) => ({
+                              ...s,
+                              routineTitle: r.title,
+                              routineStepText: r.step,
+                              routineMinutesLeft: r.mins,
+                              routineIconKey: r.iconKey,
+                            }));
+                          }}
+                          className={`p-2.5 rounded-xl border-2 flex flex-col items-center text-center gap-1 transition cursor-pointer ${
+                            isSelected
+                              ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 ring-2 ring-emerald-400/30'
+                              : 'border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-emerald-300'
+                          }`}
+                        >
+                          <span className="text-xs font-black text-slate-900 dark:text-white">{r.title}</span>
+                          <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">{r.mins}m Duration</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Timer Duration Pills */}
+                  <div className="pt-2 border-t border-stone-200 dark:border-slate-700 space-y-1.5">
+                    <label className="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
+                      Remaining Countdown Minutes
+                    </label>
+                    <div className="flex items-center gap-2">
+                      {[3, 5, 10, 15].map((mins) => (
+                        <button
+                          key={mins}
+                          type="button"
+                          onClick={() => updateActiveSlot((s) => ({ ...s, routineMinutesLeft: mins }))}
+                          className={`flex-1 py-1.5 rounded-xl border-2 text-xs font-black transition cursor-pointer ${
+                            (activeSlot.routineMinutesLeft ?? 5) === mins
+                              ? 'border-emerald-500 bg-emerald-500 text-slate-950 shadow-xs'
+                              : 'border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          {mins}m Left
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* First • Then Customizer */}
+              {activeSlot.moduleType === 'first-then' && (
+                <div className="space-y-3">
+                  <div>
+                    <h4 className="text-xs font-black text-slate-900 dark:text-white">
+                      First Task & Then Reward
+                    </h4>
+                    <p className="text-[11px] text-slate-500 font-semibold">
+                      Pair an essential activity with an immediate reinforcer
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-black uppercase text-indigo-700 dark:text-indigo-400 block">
+                      First Task:
+                    </label>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {FIRST_TASK_OPTIONS.map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => updateActiveSlot((s) => ({ ...s, firstTask: { title: f.title, iconKey: f.iconKey } }))}
+                          className={`p-2 rounded-xl border-2 text-xs font-black transition cursor-pointer ${
+                            (activeSlot.firstTask?.title || 'Brushing') === f.title
+                              ? 'border-indigo-500 bg-indigo-500 text-white shadow-xs'
+                              : 'border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          {f.title}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 pt-2 border-t border-stone-200 dark:border-slate-700">
+                    <label className="text-[11px] font-black uppercase text-emerald-700 dark:text-emerald-400 block">
+                      Then Reward:
+                    </label>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {THEN_REWARD_OPTIONS.map((r) => (
+                        <button
+                          key={r.id}
+                          type="button"
+                          onClick={() => updateActiveSlot((s) => ({ ...s, thenReward: { title: r.title, iconKey: r.iconKey } }))}
+                          className={`p-2 rounded-xl border-2 text-xs font-black transition cursor-pointer ${
+                            (activeSlot.thenReward?.title || 'Play Time') === r.title
+                              ? 'border-emerald-500 bg-emerald-500 text-slate-950 shadow-xs'
+                              : 'border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          {r.title}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Digital Safety ID Customizer */}
+              {activeSlot.moduleType === 'digital-id' && (
+                <div className="space-y-3">
+                  <div>
+                    <h4 className="text-xs font-black text-slate-900 dark:text-white">
+                      Emergency Contact & Medical Notice
+                    </h4>
+                    <p className="text-[11px] text-slate-500 font-semibold">
+                      Configure quick-call caregiver button and essential condition tags
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-black uppercase text-slate-600 dark:text-slate-400 block">
+                      Caregiver Quick Contact
+                    </label>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {['Alex Miller', 'Call Mom', 'Call Caregiver'].map((name) => (
+                        <button
+                          key={name}
+                          type="button"
+                          onClick={() => updateActiveSlot((s) => ({ ...s, emergencyContactName: name }))}
+                          className={`p-2 rounded-xl border-2 text-xs font-black transition cursor-pointer ${
+                            (activeSlot.emergencyContactName || 'Alex Miller') === name
+                              ? 'border-rose-500 bg-rose-500 text-white shadow-xs'
+                              : 'border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          {name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5 pt-2 border-t border-stone-200 dark:border-slate-700">
+                    <label className="text-[11px] font-black uppercase text-slate-600 dark:text-slate-400 block">
+                      Condition Notice
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      {['Autistic • Uses AAC', 'Sensory Sensitive', 'Non-Speaking'].map((note) => (
+                        <button
+                          key={note}
+                          type="button"
+                          onClick={() => updateActiveSlot((s) => ({ ...s, medicalNote: note }))}
+                          className={`p-2 rounded-xl border-2 text-xs font-black transition cursor-pointer ${
+                            (activeSlot.medicalNote || 'Autistic • Uses AAC') === note
+                              ? 'border-rose-500 bg-rose-500 text-white shadow-xs'
+                              : 'border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          {note}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Soundscape Customizer */}
+              {activeSlot.moduleType === 'soundscape' && (
+                <div className="space-y-3">
+                  <div>
+                    <h4 className="text-xs font-black text-slate-900 dark:text-white">
+                      Calming Soundscape Track
+                    </h4>
+                    <p className="text-[11px] text-slate-500 font-semibold">
+                      One-tap audio calming directly from the widget
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {SOUNDSCAPE_TRACKS.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => updateActiveSlot((s) => ({ ...s, soundscapeTrack: t.id as any }))}
+                        className={`p-2.5 rounded-xl border-2 text-center transition cursor-pointer ${
+                          (activeSlot.soundscapeTrack || 'rain') === t.id
+                            ? 'border-teal-500 bg-teal-500 text-white shadow-xs'
+                            : 'border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                        }`}
+                      >
+                        <span className="text-xs font-black block">{t.label}</span>
+                        <span className="text-[10px] opacity-80 block">{t.desc}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Calm Breath Customizer */}
+              {activeSlot.moduleType === 'calm-meter' && (
+                <div className="space-y-3">
+                  <div>
+                    <h4 className="text-xs font-black text-slate-900 dark:text-white">
+                      Breathing Regulation Rhythm
+                    </h4>
+                    <p className="text-[11px] text-slate-500 font-semibold">
+                      Choose pacing for guided lung regulation
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      { pace: 4, label: 'Box 4s (Standard)', desc: '4s Inhale • 4s Exhale' },
+                      { pace: 5, label: 'Deep 5s (Relaxing)', desc: '5s Inhale • 5s Exhale' },
+                    ].map((p) => (
+                      <button
+                        key={p.pace}
+                        type="button"
+                        onClick={() => updateActiveSlot((s) => ({ ...s, breathPaceSeconds: p.pace }))}
+                        className={`p-2.5 rounded-xl border-2 text-center transition cursor-pointer ${
+                          (activeSlot.breathPaceSeconds || 4) === p.pace
+                            ? 'border-sky-500 bg-sky-500 text-white shadow-xs'
+                            : 'border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                        }`}
+                      >
+                        <span className="text-xs font-black block">{p.label}</span>
+                        <span className="text-[10px] opacity-80 block">{p.desc}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Energy Spoons Customizer */}
+              {activeSlot.moduleType === 'spoon-budget' && (
+                <div className="space-y-3">
+                  <div>
+                    <h4 className="text-xs font-black text-slate-900 dark:text-white">
+                      Daily Spoon Capacity
+                    </h4>
+                    <p className="text-[11px] text-slate-500 font-semibold">
+                      Set total daily sensory energy budget
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { total: 3, label: '3 Spoons', desc: 'Gentle Day' },
+                      { total: 5, label: '5 Spoons', desc: 'Standard Day' },
+                      { total: 7, label: '7 Spoons', desc: 'Active Day' },
+                    ].map((sp) => (
+                      <button
+                        key={sp.total}
+                        type="button"
+                        onClick={() => updateActiveSlot((s) => ({ ...s, totalSpoons: sp.total, activeSpoons: sp.total }))}
+                        className={`p-2.5 rounded-xl border-2 text-center transition cursor-pointer ${
+                          (activeSlot.totalSpoons || 5) === sp.total
+                            ? 'border-amber-500 bg-amber-500 text-slate-950 font-black shadow-xs'
+                            : 'border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                        }`}
+                      >
+                        <span className="text-xs font-black block">{sp.label}</span>
+                        <span className="text-[10px] opacity-80 block">{sp.desc}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 2: CHANGE MODULE */}
+          {studioTab === 'module' && (
+            <div className="space-y-2">
+              <label className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
+                Assign Module to Slot {activeSlotIndex + 1}
+              </label>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                {(Object.keys(AVAILABLE_MODULES) as WidgetModuleType[]).map((type) => {
+                  const meta = AVAILABLE_MODULES[type];
+                  const isCurrent = activeSlot.moduleType === type;
+
+                  return (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => handleSelectModuleForSlot(type)}
+                      className={`p-2.5 rounded-2xl border-2 text-center flex flex-col items-center justify-between transition-all cursor-pointer relative ${
+                        isCurrent
+                          ? 'border-amber-500 bg-amber-50/80 dark:bg-amber-950/40 ring-2 ring-amber-400/40 shadow-xs'
+                          : 'border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 hover:border-amber-300'
+                      }`}
+                    >
+                      {isCurrent && (
+                        <div className="absolute top-2 right-2 w-4 h-4 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center">
+                          <Check className="w-3 h-3 stroke-3" />
+                        </div>
+                      )}
+                      <div className="w-8 h-8 rounded-xl bg-stone-100 dark:bg-slate-700/60 flex items-center justify-center mb-1">
+                        {getModuleIcon(type)}
+                      </div>
+                      <span className="text-xs font-black text-slate-900 dark:text-white leading-tight">
+                        {meta.name}
+                      </span>
+                      <span className="text-[10px] text-slate-500 font-bold mt-0.5">
+                        {meta.badge}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: THEME PALETTE */}
+          {studioTab === 'theme' && (
+            <div className="space-y-2">
+              <label className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
+                Choose Widget Card Theme
+              </label>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {WIDGET_THEMES.map((th) => {
+                  const isSelected = (currentWidget.themeId || 'theme-classic') === th.id;
+                  return (
+                    <button
+                      key={th.id}
+                      type="button"
+                      onClick={() => {
+                        playChime('tap');
+                        setCurrentWidget({
+                          ...currentWidget,
+                          themeId: th.id,
+                          updatedAt: new Date().toISOString(),
+                        });
+                      }}
+                      className={`p-3 rounded-2xl border-2 flex items-center gap-3 transition cursor-pointer ${
+                        isSelected
+                          ? 'border-amber-500 ring-2 ring-amber-400/40 shadow-xs bg-white dark:bg-slate-800'
+                          : 'border-stone-200 dark:border-slate-800 bg-white/60 dark:bg-slate-800/60 hover:border-amber-300'
+                      }`}
+                    >
+                      <span className={`w-5 h-5 rounded-full ${th.dot} shadow-xs shrink-0`} />
+                      <div className="text-left min-w-0">
+                        <span className="text-xs font-black text-slate-900 dark:text-white block truncate">
+                          {th.name}
+                        </span>
+                        <span className="text-[10px] text-slate-400 font-bold block">
+                          Card Theme
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Modal Footer */}
@@ -314,16 +878,16 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-stone-200/60 dark:hover:bg-slate-800 transition cursor-pointer"
+              className="px-4 py-2 rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-black text-xs hover:bg-stone-50 transition cursor-pointer"
             >
               Close
             </button>
             <button
               type="button"
               onClick={handleSave}
-              className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-sm active:scale-95 transition cursor-pointer"
             >
-              <Save className="w-4 h-4" />
+              <Save className="w-3.5 h-3.5" />
               <span>Save Widget</span>
             </button>
           </div>
