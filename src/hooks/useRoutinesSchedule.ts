@@ -28,6 +28,13 @@ export interface RoutineStreakStats {
   routineCountsThisWeek: Record<string, number>;
 }
 
+export function getLocalDateKey(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export function computeRoutineStreakStats(): RoutineStreakStats {
   if (typeof window === 'undefined') {
     return { completedDaysThisWeek: 0, currentStreakDays: 0, totalCompletedThisWeek: 0, routineCountsThisWeek: {} };
@@ -49,8 +56,8 @@ export function computeRoutineStreakStats(): RoutineStreakStats {
     });
 
     const allUniqueDates = Array.from(new Set(history.map((r) => r.dateStr))).sort().reverse();
-    const todayStr = new Date().toISOString().split('T')[0];
-    const yesterdayStr = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    const todayStr = getLocalDateKey();
+    const yesterdayStr = getLocalDateKey(new Date(Date.now() - 24 * 60 * 60 * 1000));
 
     let startOffset = 0;
     if (!allUniqueDates.includes(todayStr)) {
@@ -68,7 +75,7 @@ export function computeRoutineStreakStats(): RoutineStreakStats {
 
     let currentStreakDays = 0;
     for (let i = startOffset; i < 365; i++) {
-      const dStr = new Date(Date.now() - i * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      const dStr = getLocalDateKey(new Date(Date.now() - i * 24 * 60 * 60 * 1000));
       if (allUniqueDates.includes(dStr)) {
         currentStreakDays++;
       } else {
@@ -433,7 +440,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
           playChime('complete');
         }
         try {
-          const todayStr = new Date().toISOString().split('T')[0];
+          const todayStr = getLocalDateKey();
           const rawHist = localStorage.getItem('beeyou_routine_completion_history');
           const hist: RoutineCompletionRecord[] = rawHist ? JSON.parse(rawHist) : [];
           hist.push({
@@ -453,6 +460,11 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
           setTimeout(() => {
             onRoutineCompleted(updatedRoutine);
           }, 350);
+        }
+      } else {
+        triggerHaptic('light');
+        if (soundEffects) {
+          playChime(willBeCompleted ? 'star' : 'tap');
         }
       }
 
@@ -593,37 +605,36 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
 
   const advanceRoutineTimerStep = (markDone: boolean = true) => {
     stopTimerAlertLoop();
-    setActiveRoutineTimer((prev) => {
-      if (!prev) return null;
-      const routine = routines.find((r) => r.id === prev.routineId);
-      if (!routine) return null;
+    if (!activeRoutineTimer) return;
+    const routine = routines.find((r) => r.id === activeRoutineTimer.routineId);
+    if (!routine) {
+      setActiveRoutineTimer(null);
+      return;
+    }
 
-      const currentStep = routine.steps[prev.stepIndex];
-      if (markDone && currentStep && !currentStep.completed) {
-        toggleRoutineStep(routine.id, currentStep.id);
-        if (soundEffects) playChime('star');
-      }
+    const currentStep = routine.steps[activeRoutineTimer.stepIndex];
+    if (markDone && currentStep && !currentStep.completed) {
+      toggleRoutineStep(routine.id, currentStep.id);
+    }
 
-      if (prev.stepIndex + 1 < routine.steps.length) {
-        const nextIdx = prev.stepIndex + 1;
-        const nextStep = routine.steps[nextIdx];
-        const nextDuration = (nextStep?.durationMin || 5) * 60;
-        return {
-          routineId: routine.id,
-          stepIndex: nextIdx,
-          stepId: nextStep?.id,
-          totalSeconds: nextDuration,
-          secondsLeft: nextDuration,
-          targetEndTime: Date.now() + nextDuration * 1000,
-          isRunning: autoAdvanceRoutineSteps,
-          isWaitingForNext: !autoAdvanceRoutineSteps,
-        };
-      } else {
-        // Routine completed!
-        if (soundEffects) playChime('complete');
-        return null;
-      }
-    });
+    if (activeRoutineTimer.stepIndex + 1 < routine.steps.length) {
+      const nextIdx = activeRoutineTimer.stepIndex + 1;
+      const nextStep = routine.steps[nextIdx];
+      const nextDuration = (nextStep?.durationMin || 5) * 60;
+      setActiveRoutineTimer({
+        routineId: routine.id,
+        stepIndex: nextIdx,
+        stepId: nextStep?.id,
+        totalSeconds: nextDuration,
+        secondsLeft: nextDuration,
+        targetEndTime: Date.now() + nextDuration * 1000,
+        isRunning: autoAdvanceRoutineSteps,
+        isWaitingForNext: !autoAdvanceRoutineSteps,
+      });
+    } else {
+      // Routine completed!
+      setActiveRoutineTimer(null);
+    }
   };
 
   const startRoutineTimerWhenReady = () => {

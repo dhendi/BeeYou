@@ -2,9 +2,10 @@ import React from 'react';
 import { useApp } from '../context/AppContext';
 import { Routine, VisualScheduleStep } from '../types';
 import { RoutineStickerIcon } from './icons/JournalStickers';
-import { playChime, speakText } from '../utils/audio';
+import { playChime, speakText, playAudioUrl } from '../utils/audio';
+import { triggerHaptic } from '../services/haptics';
 import { t } from '../services/translator';
-import { Check, ArrowRight, Volume2 } from 'lucide-react';
+import { Check, ArrowRight, Volume2, Mic } from 'lucide-react';
 
 interface FirstThenBoardProps {
   routine: Routine;
@@ -17,7 +18,7 @@ export const FirstThenBoard: React.FC<FirstThenBoardProps> = ({
   onToggleStep,
   className = '',
 }) => {
-  const { activeTheme } = useApp();
+  const { activeTheme, soundEffects } = useApp();
 
   // Determine First and Then steps dynamically
   // 1. Current active incomplete step is FIRST
@@ -64,38 +65,46 @@ export const FirstThenBoard: React.FC<FirstThenBoardProps> = ({
   const handleToggleFirst = () => {
     if (firstStep.id && onToggleStep) {
       onToggleStep(firstStep.id);
-    }
-    if (!isFirstCompleted) {
-      playChime('celebrate');
     } else {
-      playChime('tap');
+      triggerHaptic('light');
+      if (soundEffects) {
+        playChime(!isFirstCompleted ? 'star' : 'tap');
+      }
     }
   };
 
   const handleToggleThen = () => {
     if (thenStep.id && onToggleStep) {
       onToggleStep(thenStep.id);
-    }
-    if (!isThenCompleted) {
-      playChime('celebrate');
     } else {
-      playChime('tap');
+      triggerHaptic('light');
+      if (soundEffects) {
+        playChime(!isThenCompleted ? 'star' : 'tap');
+      }
     }
   };
 
   const handleSpeakFirst = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const title = t(firstStep.title || 'First task');
     setSpeakingTarget('first');
-    speakText(`${t('First')}: ${title}`);
+    if (firstStep.audioDataUrl) {
+      void playAudioUrl(firstStep.audioDataUrl, firstStep.title || 'First task');
+    } else {
+      const title = t(firstStep.title || 'First task');
+      speakText(`${t('First')}: ${title}`);
+    }
     setTimeout(() => setSpeakingTarget(null), 2500);
   };
 
   const handleSpeakThen = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const title = t(thenStep.title || 'Then task');
     setSpeakingTarget('then');
-    speakText(`${t('Then')}: ${title}`);
+    if (thenStep.audioDataUrl) {
+      void playAudioUrl(thenStep.audioDataUrl, thenStep.title || 'Then task');
+    } else {
+      const title = t(thenStep.title || 'Then task');
+      speakText(`${t('Then')}: ${title}`);
+    }
     setTimeout(() => setSpeakingTarget(null), 2500);
   };
 
@@ -166,9 +175,17 @@ export const FirstThenBoard: React.FC<FirstThenBoardProps> = ({
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="px-3 py-1 rounded-xl bg-amber-200 dark:bg-amber-900/80 text-amber-950 dark:text-amber-100 text-xs font-black uppercase tracking-wider">
-              {t('FIRST')}
-            </span>
+            <div className="flex items-center gap-1.5">
+              <span className="px-3 py-1 rounded-xl bg-amber-200 dark:bg-amber-900/80 text-amber-950 dark:text-amber-100 text-xs font-black uppercase tracking-wider">
+                {t('FIRST')}
+              </span>
+              {firstStep.audioDataUrl && (
+                <span className="px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 text-[10px] font-black border border-purple-200 dark:border-purple-800 flex items-center gap-1" title={`${firstStep.audioRecordedBy || 'Caregiver'} Voice Attached`}>
+                  <Mic className="w-2.5 h-2.5 text-purple-600 dark:text-purple-400" />
+                  <span>{firstStep.audioRecordedBy || t('Voice')}</span>
+                </span>
+              )}
+            </div>
             <button
               type="button"
               onClick={handleSpeakFirst}
@@ -177,6 +194,8 @@ export const FirstThenBoard: React.FC<FirstThenBoardProps> = ({
               className={`w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-all border ${
                 speakingTarget === 'first'
                   ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-xs scale-105'
+                  : firstStep.audioDataUrl
+                  ? 'bg-purple-100 dark:bg-purple-950 hover:bg-purple-200 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800'
                   : 'bg-stone-100 dark:bg-slate-800 hover:bg-stone-200 text-stone-600 dark:text-stone-300 border-stone-200/60 dark:border-slate-700'
               }`}
             >
@@ -237,12 +256,20 @@ export const FirstThenBoard: React.FC<FirstThenBoardProps> = ({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <span className={`px-3 py-1 rounded-xl text-xs font-black uppercase tracking-wider ${
-                isFirstCompleted
+                isThenCompleted
+                  ? 'bg-emerald-300 dark:bg-emerald-900/80 text-emerald-950 dark:text-emerald-100'
+                  : isFirstCompleted
                   ? 'bg-lime-300 dark:bg-lime-900/80 text-lime-950 dark:text-lime-100'
                   : 'bg-stone-200 dark:bg-slate-800 text-stone-700 dark:text-stone-300'
               }`}>
                 {t('THEN')}
               </span>
+              {thenStep.audioDataUrl && (
+                <span className="px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 text-[10px] font-black border border-purple-200 dark:border-purple-800 flex items-center gap-1" title={`${thenStep.audioRecordedBy || 'Caregiver'} Voice Attached`}>
+                  <Mic className="w-2.5 h-2.5 text-purple-600 dark:text-purple-400" />
+                  <span>{thenStep.audioRecordedBy || t('Voice')}</span>
+                </span>
+              )}
               {isFirstCompleted && !isThenCompleted && (
                 <span className="text-[10px] font-black text-lime-700 dark:text-lime-300 animate-bounce">
                   {t('Your turn!')}
@@ -257,6 +284,8 @@ export const FirstThenBoard: React.FC<FirstThenBoardProps> = ({
               className={`w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-all border ${
                 speakingTarget === 'then'
                   ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-xs scale-105'
+                  : thenStep.audioDataUrl
+                  ? 'bg-purple-100 dark:bg-purple-950 hover:bg-purple-200 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800'
                   : 'bg-stone-100 dark:bg-slate-800 hover:bg-stone-200 text-stone-600 dark:text-stone-300 border-stone-200/60 dark:border-slate-700'
               }`}
             >

@@ -15,11 +15,12 @@ import {
   Clock,
   HeartHandshake,
   CheckCircle2,
-  Hourglass
+  Hourglass,
+  Mic
 } from 'lucide-react';
 import { Routine, VisualScheduleStep } from '../types';
 import { RoutineStickerIcon, BrightLightsSticker } from './icons/JournalStickers';
-import { playChime } from '../utils/audio';
+import { playChime, speakText, playAudioUrl } from '../utils/audio';
 import { t } from '../services/translator';
 
 export interface VisualStepPacerProps {
@@ -56,6 +57,9 @@ export const VisualStepPacer: React.FC<VisualStepPacerProps> = ({
 
   // Fullscreen / Countertop Mode (for bathroom counter / bedside display)
   const [isFullscreen, setIsFullscreen] = useState(false);
+
+  // Step voice playback state
+  const [isSpeakingStep, setIsSpeakingStep] = useState(false);
 
   // Sensory Breathing Break Mode
   const [isBreathingBreak, setIsBreathingBreak] = useState(false);
@@ -119,6 +123,20 @@ export const VisualStepPacer: React.FC<VisualStepPacerProps> = ({
 
   const activeStep: VisualScheduleStep | undefined = routine.steps[stepIndex];
   const isStepDone = Boolean(activeStep?.completed);
+
+  const handleSpeakActiveStep = () => {
+    if (!activeStep) return;
+    playChime('tap');
+    setIsSpeakingStep(true);
+    if (activeStep.audioDataUrl) {
+      void playAudioUrl(activeStep.audioDataUrl, activeStep.title);
+      setTimeout(() => setIsSpeakingStep(false), 3000);
+    } else {
+      const textToSpeak = `${t(activeStep.title)}${activeStep.instruction ? `. ${t(activeStep.instruction)}` : ''}`;
+      speakText(textToSpeak);
+      setTimeout(() => setIsSpeakingStep(false), 3000);
+    }
+  };
 
   // Calculation for progress percentage (0.0 to 1.0)
   const safeTotal = Math.max(1, totalSeconds);
@@ -318,9 +336,34 @@ export const VisualStepPacer: React.FC<VisualStepPacerProps> = ({
             )}
           </div>
 
-          <h2 className="text-xl sm:text-2xl font-black text-white leading-tight">
-            {activeStep?.title ? t(activeStep.title) : ''}
-          </h2>
+          <div className="flex items-center gap-2.5 flex-wrap justify-center md:justify-start">
+            <h2 className="text-xl sm:text-2xl font-black text-white leading-tight">
+              {activeStep?.title ? t(activeStep.title) : ''}
+            </h2>
+            {activeStep && (
+              <button
+                type="button"
+                onClick={handleSpeakActiveStep}
+                className={`w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0 ${
+                  isSpeakingStep
+                    ? 'bg-amber-400 text-amber-950 scale-105 shadow-md ring-2 ring-amber-300'
+                    : activeStep.audioDataUrl
+                    ? 'bg-purple-900/60 hover:bg-purple-800/80 text-purple-200 border border-purple-600/50'
+                    : 'bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700'
+                }`}
+                title={activeStep.audioDataUrl ? `${t('Play recorded voice')} (${activeStep.audioRecordedBy || t('Caregiver')})` : t('Read step aloud')}
+                aria-label={t('Read step aloud')}
+              >
+                <Volume2 className={`w-4 h-4 ${isSpeakingStep ? 'animate-pulse' : ''}`} />
+              </button>
+            )}
+          </div>
+          {activeStep?.audioDataUrl && (
+            <div className="mt-1.5 py-0.5 px-2.5 rounded-full bg-purple-950/70 border border-purple-700/60 text-purple-300 text-[11px] font-bold inline-flex items-center gap-1.5 self-center md:self-start">
+              <Mic className="w-3 h-3 text-purple-400" />
+              <span>{activeStep.audioRecordedBy ? `${activeStep.audioRecordedBy} Voice` : t('Caregiver Voice Attached')}</span>
+            </div>
+          )}
           {activeStep?.instruction && (
             <p className="text-xs sm:text-sm text-stone-300 font-medium mt-1 leading-snug">
               {t(activeStep.instruction)}
