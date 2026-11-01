@@ -8,7 +8,7 @@
 
 import { purgeLegacyApiCaches } from './pwaCacheCleaner';
 
-export const APP_RELEASE_VERSION = 'v12-pwa-cache-security-20261024';
+export const APP_RELEASE_VERSION = 'v1.0.0-20261031';
 const RELEASE_KEY = 'beeyou_release_version';
 
 export async function runReleaseAutoCacheBust(): Promise<void> {
