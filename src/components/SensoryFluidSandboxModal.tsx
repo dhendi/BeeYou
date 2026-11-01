@@ -32,6 +32,7 @@ import {
   DinoRexSticker,
   FrogMascotSticker,
 } from './icons/JournalStickers';
+import { triggerHaptic } from './fidgets/FidgetAudioEngine';
 import { createFluidSimulation, FluidEngineInstance, ColorRGB } from './fidgets/PavelFluidEngine';
 import { KineticSandEngine, SandTool, SandStampShape } from './fidgets/KineticSandEngine';
 
@@ -268,6 +269,7 @@ export const SensoryFluidSandboxModal: React.FC = () => {
 
   // Tactile kinetic sand crunch / squish audio synthesizer
   const playKineticSandCrunch = useCallback((intensity = 0.5) => {
+    triggerHaptic(Math.round(10 + intensity * 14));
     if (!soundEnabled) return;
     try {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
@@ -767,25 +769,25 @@ export const SensoryFluidSandboxModal: React.FC = () => {
     >
       {/* 1. TOP HEADER (Hidden in Zen Mode) */}
       {!isZenMode && (
-        <div className="px-4 py-3 sm:px-6 sm:py-3.5 border-b border-slate-800/80 bg-slate-900/90 backdrop-blur-md flex items-center justify-between z-10 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center p-1 shadow-sm">
+        <div className="px-3 sm:px-6 pt-[max(0.75rem,calc(env(safe-area-inset-top,0px)+0.5rem))] pb-2.5 sm:pb-3.5 border-b border-slate-800/80 bg-slate-900/90 backdrop-blur-md flex items-center justify-between z-10 shrink-0 gap-2">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center p-1 shadow-sm shrink-0">
               {isTurtleTheme ? (
-                <TurtleSpringLagoonPoolSticker className="w-8 h-8 object-contain drop-shadow" />
+                <TurtleSpringLagoonPoolSticker className="w-7 h-7 sm:w-8 sm:h-8 object-contain drop-shadow" />
               ) : (
-                <FidgetBubblesSticker className="w-8 h-8 object-contain drop-shadow" />
+                <FidgetBubblesSticker className="w-7 h-7 sm:w-8 sm:h-8 object-contain drop-shadow" />
               )}
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 id="fluid-sandbox-title" className="text-base sm:text-lg font-black text-white">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 min-w-0">
+                <h2 id="fluid-sandbox-title" className="text-sm sm:text-base md:text-lg font-black text-white truncate">
                   {t('Kinetic Sand & Fluid Stim Sandbox')}
                 </h2>
-                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
+                <span className="hidden sm:inline-flex text-[10px] font-black px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 whitespace-nowrap shrink-0">
                   {t('Sensory Zen')}
                 </span>
               </div>
-              <p className="text-xs text-slate-400 font-medium">
+              <p className="text-[11px] sm:text-xs text-slate-400 font-medium truncate">
                 {isTurtleTheme
                   ? t('Wise Turtle Sanctuary Spring & Lagoon Sandbox')
                   : isDinoTheme
@@ -795,7 +797,7 @@ export const SensoryFluidSandboxModal: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Audio chimes toggle */}
             <button
               type="button"
@@ -814,17 +816,17 @@ export const SensoryFluidSandboxModal: React.FC = () => {
               {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
             </button>
 
-            {/* Help / tips toggle */}
+            {/* Help / tips toggle - hidden on mobile */}
             <button
               type="button"
               onClick={() => setShowHelpDrawer(!showHelpDrawer)}
               aria-label={t('Sensory tips')}
-              className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition-all cursor-pointer"
+              className="hidden sm:flex p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition-all cursor-pointer"
             >
               <HelpCircle className="w-4 h-4" />
             </button>
 
-            {/* Quick Switch to Fidget Toys */}
+            {/* Quick Switch to Fidget Toys - hidden on mobile/small tablets */}
             <button
               type="button"
               onClick={() => {
@@ -833,14 +835,14 @@ export const SensoryFluidSandboxModal: React.FC = () => {
                 playChime('tap');
               }}
               aria-label={t('Digital Fidget Toys')}
-              className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-xs transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-2xs"
+              className="hidden md:flex px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-xs transition-all cursor-pointer items-center gap-1.5 active:scale-95 shadow-2xs"
               title={t('Switch to Digital Fidget Toys')}
             >
               <CircleDot className="w-3.5 h-3.5 text-emerald-400" />
-              <span className="hidden sm:inline">{t('Fidgets')}</span>
+              <span>{t('Fidgets')}</span>
             </button>
 
-            {/* Zen Mode Button */}
+            {/* Zen Mode Button - icon-only on mobile, full text on tablet+ */}
             <button
               type="button"
               onClick={() => {
@@ -849,10 +851,11 @@ export const SensoryFluidSandboxModal: React.FC = () => {
                 if (announce) announce(t('Full-screen Zen Mode active. Tap exit button or press Escape to return.'));
               }}
               aria-label={t('Full-screen Zen Mode')}
-              className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs transition-all cursor-pointer flex items-center gap-1.5 shadow-sm active:scale-95"
+              className="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs transition-all cursor-pointer flex items-center gap-1.5 shadow-sm active:scale-95"
+              title={t('Full-screen Zen Mode')}
             >
-              <Maximize2 className="w-3.5 h-3.5" />
-              <span>{t('Zen Mode')}</span>
+              <Maximize2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+              <span className="hidden sm:inline">{t('Zen Mode')}</span>
             </button>
 
             {/* Close Modal Button */}
@@ -860,9 +863,9 @@ export const SensoryFluidSandboxModal: React.FC = () => {
               type="button"
               onClick={handleClose}
               aria-label={t('Close Sandbox')}
-              className="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center cursor-pointer transition-all active:scale-95"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
             >
-              <X className="w-5 h-5" aria-hidden="true" />
+              <X className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -870,9 +873,9 @@ export const SensoryFluidSandboxModal: React.FC = () => {
 
       {/* 2. MODE SELECTOR & PALETTE TOOLBAR (Hidden in Zen Mode) */}
       {!isZenMode && (
-        <div className="px-4 py-2 bg-slate-900/60 border-b border-slate-800/60 flex flex-wrap items-center justify-between gap-2.5 z-10 text-xs shrink-0">
+        <div className="px-3 sm:px-6 py-2 bg-slate-900/60 border-b border-slate-800/60 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar z-10 text-xs shrink-0">
           {/* Simulation Mode Tabs */}
-          <div className="flex items-center gap-1 p-1 bg-slate-950/80 rounded-2xl border border-slate-800">
+          <div className="flex items-center gap-1 p-1 bg-slate-950/80 rounded-2xl border border-slate-800 shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -993,9 +996,9 @@ export const SensoryFluidSandboxModal: React.FC = () => {
 
       {/* 2B. KINETIC SAND SPECIALIZED TOOLBAR (Active when in Kinetic Sand Mode) */}
       {activeMode === 'sand' && !isZenMode && (
-        <div className="px-4 py-2 bg-slate-950/85 border-b border-slate-800/70 flex flex-wrap items-center justify-between gap-2.5 text-xs z-10 shrink-0 animate-in fade-in">
+        <div className="px-3 sm:px-6 py-1.5 sm:py-2 bg-slate-950/85 border-b border-slate-800/70 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar text-xs z-10 shrink-0 animate-in fade-in">
           {/* Sand Tools */}
-          <div className="flex items-center gap-1 p-1 bg-slate-900 rounded-2xl border border-slate-800">
+          <div className="flex items-center gap-1 p-1 bg-slate-900 rounded-2xl border border-slate-800 shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -1083,7 +1086,7 @@ export const SensoryFluidSandboxModal: React.FC = () => {
           </div>
 
           {/* Color Swatches & Stamp Shapes */}
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2 shrink-0">
             {activeSandTool === 'stamp' ? (
               /* Stamp Shapes Selector */
               <div className="flex items-center gap-1 p-1 bg-slate-900 rounded-2xl border border-slate-800">
@@ -1213,7 +1216,7 @@ export const SensoryFluidSandboxModal: React.FC = () => {
 
         {/* Floating Controls in Zen Mode */}
         {isZenMode && (
-          <div className="absolute top-4 right-4 z-50 flex items-center gap-2 animate-in fade-in">
+          <div className="absolute top-[max(1rem,calc(env(safe-area-inset-top,0px)+0.5rem))] right-4 z-50 flex items-center gap-2 animate-in fade-in">
             <button
               type="button"
               onClick={handleSplatBurst}
@@ -1253,8 +1256,8 @@ export const SensoryFluidSandboxModal: React.FC = () => {
 
         {/* Dynamic touch hint overlay */}
         {!isZenMode && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 pointer-events-none text-center z-20">
-            <span className="px-3 py-1 rounded-full bg-slate-900/70 border border-slate-800 text-slate-400 text-[11px] font-semibold backdrop-blur-xs">
+          <div className="absolute bottom-[max(1.25rem,calc(env(safe-area-inset-bottom,0px)+0.75rem))] left-1/2 -translate-x-1/2 pointer-events-none text-center z-20 w-full max-w-xs sm:max-w-md px-4">
+            <span className="inline-block max-w-full px-3.5 py-1 rounded-full bg-slate-900/85 border border-slate-700/80 text-slate-300 text-[11px] font-semibold backdrop-blur-md whitespace-nowrap overflow-hidden text-ellipsis shadow-md">
               {activeMode === 'sand'
                 ? activeSandTool === 'pour'
                   ? t('Click or drag anywhere to pour silky kinetic sand layers')

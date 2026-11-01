@@ -1206,7 +1206,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                           <MedicationSticker size={24} className="w-6 h-6 object-contain" />
                         </div>
                         <div className="text-[11px] font-black text-stone-900 dark:text-stone-100 leading-tight">{t('Medication')}</div>
-                        <div className={`text-[9px] font-black ${navStyles.badgeBg} px-1.5 py-0.2 rounded-full`}>
+                        <div className={`text-[9px] font-black ${navStyles.badgeBg} px-2 py-0.5 rounded-full whitespace-nowrap shrink-0`}>
                           {medications?.length || 0} {t('active')} &rsaquo;
                         </div>
                       </button>

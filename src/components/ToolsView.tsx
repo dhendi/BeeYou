@@ -336,7 +336,7 @@ export const ToolsView: React.FC = () => {
             >
               <span>{t(cat.label)}</span>
               <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold whitespace-nowrap shrink-0 ${
                   isSelected
                     ? 'bg-lime-200/80 dark:bg-emerald-900/80 text-emerald-950 dark:text-emerald-200'
                     : 'bg-amber-100/80 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200'
