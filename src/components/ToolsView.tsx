@@ -25,6 +25,8 @@ import { getThemeWidgetStyles } from '../utils/themeWidgetHelper';
 import {
   ToolkitCustomizerModal,
   DEFAULT_TOOLKIT_CARDS,
+  ALL_TOOLKIT_CARDS_ENABLED,
+  EMPTY_TOOLKIT_CARDS,
   ToolCardConfig,
   ToolCardId,
 } from './ToolkitCustomizerModal';
@@ -59,25 +61,29 @@ export const ToolsView: React.FC = () => {
 
   const [toolsConfig, setToolsConfig] = useState<ToolCardConfig[]>(() => {
     try {
+      const isCustomized = localStorage.getItem('beeyou_toolkit_customized') === 'true';
+      if (!isCustomized) {
+        return EMPTY_TOOLKIT_CARDS;
+      }
       const saved = localStorage.getItem('beeyou_toolkit_cards_config_v1');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
           const sanitized = parsed.filter((p: any) => p.id !== 'five-point-scale');
           const existingIds = new Set(sanitized.map((p: any) => p.id));
-          const missing = DEFAULT_TOOLKIT_CARDS.filter((d) => !existingIds.has(d.id));
+          const missing = EMPTY_TOOLKIT_CARDS.filter((d) => !existingIds.has(d.id));
           return [...sanitized, ...missing];
         }
       }
     } catch {}
-    // Sensible core defaults enabled out-of-the-box
-    return DEFAULT_TOOLKIT_CARDS;
+    return EMPTY_TOOLKIT_CARDS;
   });
 
   const handleUpdateConfig = (newConfig: ToolCardConfig[]) => {
     setToolsConfig(newConfig);
     try {
       localStorage.setItem('beeyou_toolkit_cards_config_v1', JSON.stringify(newConfig));
+      localStorage.setItem('beeyou_toolkit_customized', 'true');
     } catch {}
 
     const enabledIds = new Set(newConfig.filter((c) => c.enabled).map((c) => c.id));
@@ -92,10 +98,10 @@ export const ToolsView: React.FC = () => {
   };
 
   const handleResetConfig = () => {
-    const emptyConfig = DEFAULT_TOOLKIT_CARDS.map((c) => ({ ...c, enabled: false }));
-    setToolsConfig(emptyConfig);
+    setToolsConfig(EMPTY_TOOLKIT_CARDS);
     try {
-      localStorage.setItem('beeyou_toolkit_cards_config_v1', JSON.stringify(emptyConfig));
+      localStorage.setItem('beeyou_toolkit_cards_config_v1', JSON.stringify(EMPTY_TOOLKIT_CARDS));
+      localStorage.removeItem('beeyou_toolkit_customized');
     } catch {}
   };
 
@@ -387,8 +393,9 @@ export const ToolsView: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                handleUpdateConfig(DEFAULT_TOOLKIT_CARDS);
+                handleUpdateConfig(ALL_TOOLKIT_CARDS_ENABLED);
                 try {
+                  localStorage.setItem('beeyou_toolkit_customized', 'true');
                   localStorage.setItem('beeyou_tools_setup_completed', 'true');
                 } catch {}
                 playChime('star');

@@ -74,7 +74,7 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
   // 4-Step Wizard State: 1 = Size, 2 = Features, 3 = Preview, 4 = Accepted on Home Screen
   const [wizardStep, setWizardStep] = useState<1 | 2 | 3 | 4>(1);
   const [selectedSize, setSelectedSize] = useState<WidgetSize>('medium');
-  const [selectedFeatures, setSelectedFeatures] = useState<WidgetModuleType[]>(['quick-aac', 'routine-pacer']);
+  const [selectedFeatures, setSelectedFeatures] = useState<WidgetModuleType[]>([]);
   const [currentWidget, setCurrentWidget] = useState<WidgetConfig>(() => getActiveWidget('medium'));
   const [activeThemeId, setActiveThemeId] = useState<string>('theme-classic');
   const [showGuideModal, setShowGuideModal] = useState<boolean>(false);
@@ -250,9 +250,7 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
   // Move from Step 1 to Step 2
   const handleStep1Next = () => {
     playChime('tap');
-    if (selectedFeatures.length === 0) {
-      setSelectedFeatures(['quick-aac']);
-    } else if (selectedFeatures.length > maxFeatures) {
+    if (selectedFeatures.length > maxFeatures) {
       setSelectedFeatures(selectedFeatures.slice(0, maxFeatures));
     }
     setWizardStep(2);

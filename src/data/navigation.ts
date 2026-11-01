@@ -20,7 +20,7 @@ export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
     emoji: 'calendar',
     description: 'Step-by-step routine progress, timers, and sticker unlocks',
     category: 'core',
-    enabled: true,
+    enabled: false,
   },
   {
     id: 'quick_aac',
@@ -28,7 +28,7 @@ export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
     emoji: 'message',
     description: 'Instant speech tiles for fast, motor-friendly expression',
     category: 'core',
-    enabled: true,
+    enabled: false,
   },
   {
     id: 'mascot_companion',
@@ -116,7 +116,7 @@ export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
     emoji: 'soundscape',
     description: 'Instant calming background noise: rain, ocean waves, stream & brown noise',
     category: 'sensory',
-    enabled: true,
+    enabled: false,
   },
 ];
 
@@ -143,18 +143,15 @@ export const isWidgetAvailable = (id: DashboardWidgetId, features?: EnabledFeatu
   return !gate || features?.[gate] !== false;
 };
 
-/** Widgets switched on by default for each age group. Everything else stays one tap away in the customizer. */
+/** Widgets switched on by default for each age group. Everything starts empty so users choose what they want. */
 export const AGE_DEFAULT_WIDGETS: Record<'kid' | 'teen' | 'adult', DashboardWidgetId[]> = {
-  // My Day, Communicate, mascot companion, 5-point scale, and visual timer
-  kid: ['routine_schedule', 'quick_aac', 'mascot_companion', 'five_point_scale', 'pie_timer', 'soundscape'],
-  // My Day, Communicate, Mood, Energy, visual timer
-  teen: ['routine_schedule', 'quick_aac', 'mascot_companion', 'mood_journal', 'spoon_budget', 'pie_timer', 'soundscape'],
-  // Schedule, Communicate, Energy, Mood/reflection, Health reminders
-  adult: ['routine_schedule', 'quick_aac', 'spoon_budget', 'mood_journal', 'medication_tracker', 'pie_timer', 'soundscape'],
+  kid: [],
+  teen: [],
+  adult: [],
 };
 
-/** The "Minimal" preset: just the day plan and quick communication. */
-export const MINIMAL_WIDGETS: DashboardWidgetId[] = ['routine_schedule', 'quick_aac'];
+/** The "Minimal" preset: completely blank so user chooses. */
+export const MINIMAL_WIDGETS: DashboardWidgetId[] = [];
 
 /** Plain-language groups for the "Choose what BeeYou helps you with" screen. */
 export interface FeatureGroup {

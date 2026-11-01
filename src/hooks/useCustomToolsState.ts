@@ -51,18 +51,21 @@ export function useCustomToolsState({ userAgeGroup, soundEffects }: UseCustomToo
 
   const [dashboardWidgets, setDashboardWidgetsState] = useState<DashboardWidgetConfig[]>(() => {
     try {
+      const isCustomized = localStorage.getItem('beeyou_dashboard_customized') === 'true';
+      if (!isCustomized) {
+        return getInitialEmptyDashboardWidgets();
+      }
       const saved = localStorage.getItem('beeyou_dashboard_widgets_v3');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
           const existingIds = new Set(parsed.map((p: any) => p.id));
           const missing = DEFAULT_DASHBOARD_WIDGETS.filter((d: DashboardWidgetConfig) => !existingIds.has(d.id));
-          return [...parsed, ...missing.map((m) => ({ ...m, enabled: m.id === 'soundscape' ? true : m.enabled }))];
+          return [...parsed, ...missing.map((m) => ({ ...m, enabled: false }))];
         }
       }
     } catch (e) {}
-    // Core default widgets enabled out-of-the-box (Schedule, Quick AAC, Soundscape)
-    return DEFAULT_DASHBOARD_WIDGETS;
+    return getInitialEmptyDashboardWidgets();
   });
 
   const [showDashboardCustomizer, setShowDashboardCustomizer] = useState<boolean>(false);
@@ -75,9 +78,9 @@ export function useCustomToolsState({ userAgeGroup, soundEffects }: UseCustomToo
 
   useEffect(() => {
     try {
-      const isSetupDone = localStorage.getItem('beeyou_dashboard_setup_completed') === 'true';
-      if (isSetupDone && localStorage.getItem('beeyou_dashboard_customized') !== 'true') {
-        setDashboardWidgetsState(getDefaultDashboardWidgets(userAgeGroup));
+      const isCustomized = localStorage.getItem('beeyou_dashboard_customized') === 'true';
+      if (!isCustomized) {
+        setDashboardWidgetsState(getInitialEmptyDashboardWidgets());
       }
     } catch (e) {}
   }, [userAgeGroup]);

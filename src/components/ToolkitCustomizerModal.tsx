@@ -47,6 +47,19 @@ export interface ToolCardConfig {
 }
 
 export const DEFAULT_TOOLKIT_CARDS: ToolCardConfig[] = [
+  { id: 'widget-studio', enabled: false },
+  { id: 'fidgets', enabled: false },
+  { id: 'calm-paint', enabled: false },
+  { id: 'breathing', enabled: false },
+  { id: 'pie-timer', enabled: false },
+  { id: 'noise-meter', enabled: false },
+  { id: 'fluid-sandbox', enabled: false },
+  { id: 'grounding', enabled: false },
+  { id: 'ambient-sounds', enabled: false },
+  { id: 'decision-wheel', enabled: false },
+];
+
+export const ALL_TOOLKIT_CARDS_ENABLED: ToolCardConfig[] = [
   { id: 'widget-studio', enabled: true },
   { id: 'fidgets', enabled: true },
   { id: 'calm-paint', enabled: true },

@@ -600,6 +600,14 @@ const ChildAppContent: React.FC = () => {
             currentRoutines={routines}
             onSave={(selectedRoutines) => {
               setRoutines(selectedRoutines);
+              try {
+                if (selectedRoutines.length > 0) {
+                  localStorage.setItem('beeyou_routines_customized', 'true');
+                } else {
+                  localStorage.removeItem('beeyou_routines_customized');
+                }
+                localStorage.setItem('beeyou_routines', JSON.stringify(selectedRoutines));
+              } catch {}
               setShowScheduleSetupModal(false);
             }}
           />

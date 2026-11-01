@@ -27,7 +27,6 @@ import {
   DEFAULT_AAC_ITEMS,
   DEFAULT_AAC_FOLDERS,
   DEFAULT_QUICK_PHRASES,
-  DEFAULT_ROUTINES,
   DEFAULT_PLANS_CHANGED,
   DEFAULT_ADVENTURES,
   DEFAULT_SKILLS,
@@ -105,20 +104,6 @@ export function createDefaultProfileSnapshot(
   name: string,
   avatarEmoji = 'bee'
 ): ProfileSnapshot {
-  // Deep clone default routines and guarantee every step is fresh / uncompleted
-  const freshRoutines: Routine[] = JSON.parse(JSON.stringify(DEFAULT_ROUTINES)).map((r: Routine) => ({
-    ...r,
-    firstThen: r.firstThen ? { ...r.firstThen, completedFirst: false, completedThen: false } : undefined,
-    steps: Array.isArray(r.steps)
-      ? r.steps.map((s) => ({
-          ...s,
-          completed: false,
-          completedAt: undefined,
-          elapsedSeconds: 0,
-        }))
-      : [],
-  }));
-
   const freshChildProfile: ChildProfile = {
     ...INITIAL_CHILD_PROFILE,
     name: name.trim(),
@@ -142,7 +127,7 @@ export function createDefaultProfileSnapshot(
     aacFolders: JSON.parse(JSON.stringify(DEFAULT_AAC_FOLDERS)),
     quickPhrases: JSON.parse(JSON.stringify(DEFAULT_QUICK_PHRASES)),
     favoriteSentences: [],
-    routines: freshRoutines,
+    routines: [],
     plansChanged: { ...DEFAULT_PLANS_CHANGED, active: false },
     medications: [],
     medicationLogs: [],

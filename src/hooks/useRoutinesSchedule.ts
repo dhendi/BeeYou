@@ -155,20 +155,36 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
 
   const [routines, setRoutines] = useState<Routine[]>(() => {
     try {
+      const isCustomized = localStorage.getItem('beeyou_routines_customized') === 'true';
+      if (!isCustomized) {
+        return [];
+      }
       const saved = localStorage.getItem('beeyou_routines');
       if (saved) {
         let parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          // PURGE legacy 20-step routine
+          // PURGE legacy prototype / demo routine IDs so stale mock data doesn't keep resurrecting
+          const DEMO_ROUTINE_IDS = new Set([
+            'routine-school-prep',
+            'routine-school-kid',
+            'routine-school-teen',
+            'routine-school-first-half',
+            'routine-school-second-half',
+            'routine-home-evening',
+            'routine-morning',
+            'routine-bedtime',
+            'routine-selfcare-adult',
+            'routine-appointment',
+            'routine-school-full',
+          ]);
           parsed = parsed.filter(
-            (r: Routine) => r.id !== 'routine-school-full' && (r.steps?.length || 0) < 18
+            (r: Routine) => !DEMO_ROUTINE_IDS.has(r.id) && (r.steps?.length || 0) < 18
           );
           if (parsed.length > 0) return parsed;
         }
       }
     } catch {}
-    // Sensible core routines provided out of the box (Morning & Evening)
-    return DEFAULT_ROUTINES;
+    return [];
   });
 
   const [plansChanged, setPlansChanged] = useState<PlansChangedState>(() => {
@@ -354,19 +370,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
       let currentSteps = targetRoutine.steps || [];
 
       if (currentSteps.length === 0) {
-        const def =
-          DEFAULT_ROUTINES.find(
-            (d) =>
-              d.id === targetRoutine.id ||
-              d.title.toLowerCase() === targetRoutine.title.toLowerCase()
-          ) || DEFAULT_ROUTINES[0];
-        currentSteps = def
-          ? def.steps.map((st, i) => ({
-              ...st,
-              id: `step-${targetRoutine.id}-${i}`,
-              completed: false,
-            }))
-          : [];
+        currentSteps = [];
       }
 
       // Step 1: Exact match on s.id
@@ -693,6 +697,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
       const updated = exists ? prev.map((r) => (r.id === newR.id ? newR : r)) : [...prev, newR];
       try {
         localStorage.setItem('beeyou_routines', JSON.stringify(updated));
+        localStorage.setItem('beeyou_routines_customized', 'true');
       } catch {}
       pushFamilyStateUpdate({ routines: updated });
       return updated;
@@ -709,6 +714,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
         : [...prev, routine];
       try {
         localStorage.setItem('beeyou_routines', JSON.stringify(updated));
+        localStorage.setItem('beeyou_routines_customized', 'true');
       } catch {}
       pushFamilyStateUpdate({ routines: updated });
       return updated;
@@ -720,6 +726,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
       const updated = prev.filter((r) => r.id !== id);
       try {
         localStorage.setItem('beeyou_routines', JSON.stringify(updated));
+        localStorage.setItem('beeyou_routines_customized', 'true');
       } catch {}
       pushFamilyStateUpdate({ routines: updated });
       return updated;
@@ -895,6 +902,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
   const resetRoutines = () => {
     try {
       localStorage.removeItem('beeyou_schedule_setup_completed');
+      localStorage.removeItem('beeyou_routines_customized');
       localStorage.setItem('beeyou_routines', JSON.stringify([]));
     } catch {}
     setRoutines([]);
