@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { X } from 'lucide-react';
+import { X, FileText } from 'lucide-react';
 import { playChime } from '../../utils/audio';
 import { t } from '../../services/translator';
 import { getQuickRepliesForAlert } from '../../utils/alertResponses';
@@ -45,7 +45,8 @@ export const CaregiverLiveHubTab: React.FC<CaregiverLiveHubTabProps> = ({
     activeTheme,
     caregiverResponses,
     addCaregiverResponse,
-    deleteCaregiverResponse
+    deleteCaregiverResponse,
+    openPrintSchedule
   } = useApp();
   const [customMsgText, setCustomMsgText] = useState('');
   const [typedAlertReplies, setTypedAlertReplies] = useState<Record<string, string>>({});
@@ -140,6 +141,19 @@ export const CaregiverLiveHubTab: React.FC<CaregiverLiveHubTabProps> = ({
               title={t("Shared Family Email & 1-Click Demo Testing")}
             >
               <span>{t("Family Demo")}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                openPrintSchedule({ mode: 'iep-report', iepFormat: 'brief' });
+                playChime('tap');
+              }}
+              className="px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-2xs cursor-pointer active:scale-95 transition flex items-center gap-1.5"
+              title={t("Open 1-Page Printable IEP & Clinical Progress Brief")}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>{t("1-Page IEP Brief")}</span>
             </button>
 
             <button

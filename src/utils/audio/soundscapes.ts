@@ -85,6 +85,122 @@ export function isSoundscapeActive(id: SoundscapeId): boolean {
 }
 
 const SOUNDSCAPE_VOLUME_STORAGE_KEY = 'beeyou_soundscape_volumes';
+const SOUNDSCAPE_MASTER_VOLUME_STORAGE_KEY = 'beeyou_soundscape_master_volume';
+
+let masterSoundscapeVolume: number = (() => {
+  if (typeof window === 'undefined') return 1.0;
+  try {
+    const raw = localStorage.getItem(SOUNDSCAPE_MASTER_VOLUME_STORAGE_KEY);
+    if (raw !== null) {
+      const val = parseFloat(raw);
+      if (!isNaN(val)) return Math.max(0.0, Math.min(1.0, val));
+    }
+  } catch {}
+  return 1.0;
+})();
+
+let isSoundscapesPaused = false;
+const soundscapePlaybackListeners: Set<(isPaused: boolean, masterVol: number) => void> = new Set();
+
+function notifyPlaybackStateChange(): void {
+  soundscapePlaybackListeners.forEach((l) => {
+    try {
+      l(isSoundscapesPaused, masterSoundscapeVolume);
+    } catch {}
+  });
+}
+
+export function subscribeToSoundscapePlayback(listener: (isPaused: boolean, masterVol: number) => void) {
+  soundscapePlaybackListeners.add(listener);
+  listener(isSoundscapesPaused, masterSoundscapeVolume);
+  return () => {
+    soundscapePlaybackListeners.delete(listener);
+  };
+}
+
+export function getMasterSoundscapeVolume(): number {
+  return masterSoundscapeVolume;
+}
+
+export function setMasterSoundscapeVolume(vol: number): void {
+  const clamped = Math.max(0.0, Math.min(1.0, vol));
+  masterSoundscapeVolume = clamped;
+  try {
+    localStorage.setItem(SOUNDSCAPE_MASTER_VOLUME_STORAGE_KEY, String(clamped));
+  } catch {}
+  applyEffectiveVolumes();
+  notifyPlaybackStateChange();
+}
+
+export function isSoundscapesPausedState(): boolean {
+  return isSoundscapesPaused;
+}
+
+export function pauseSoundscapes(): void {
+  if (isSoundscapesPaused) return;
+  isSoundscapesPaused = true;
+  applyEffectiveVolumes();
+  notifyPlaybackStateChange();
+}
+
+export function resumeSoundscapes(): void {
+  if (!isSoundscapesPaused) return;
+  isSoundscapesPaused = false;
+  const ctx = getAudioContext();
+  if (ctx && ctx.state === 'suspended') {
+    ctx.resume().catch(() => {});
+  }
+  applyEffectiveVolumes();
+  notifyPlaybackStateChange();
+}
+
+export function togglePauseSoundscapes(): boolean {
+  if (isSoundscapesPaused) {
+    resumeSoundscapes();
+    return false;
+  } else {
+    pauseSoundscapes();
+    return true;
+  }
+}
+
+/**
+ * Recalculates and smoothly applies target gain to all active tracks based on track volume,
+ * sound-specific loudness multiplier, master volume slider, and pause state.
+ */
+function applyEffectiveVolumes(): void {
+  const ctx = getAudioContext();
+  const now = ctx ? ctx.currentTime : 0;
+  const factor = isSoundscapesPaused ? 0.0 : masterSoundscapeVolume;
+
+  activeSoundTracks.forEach((track, soundId) => {
+    const mult = getSoundscapeLoudnessMultiplier(soundId);
+    const targetGain = track.volume * mult * factor;
+
+    if (track.gainNode && ctx) {
+      try {
+        track.gainNode.gain.cancelScheduledValues(now);
+        track.gainNode.gain.setValueAtTime(track.gainNode.gain.value, now);
+        track.gainNode.gain.linearRampToValueAtTime(targetGain, now + 0.05);
+      } catch (e) {}
+    }
+
+    if (track.audioElement) {
+      try {
+        if (isSoundscapesPaused) {
+          track.audioElement.pause();
+        } else {
+          if (track.audioElement.paused) {
+            track.audioElement.play().catch(() => {});
+          }
+          track.audioElement.volume = track.gainNode
+            ? 1.0
+            : Math.max(0.01, Math.min(1.0, track.volume * Math.min(mult, 1.0) * masterSoundscapeVolume));
+        }
+      } catch (e) {}
+    }
+  });
+}
 
 export function getSavedSoundscapeVolume(id?: SoundscapeId | null): number {
   if (typeof window === 'undefined') return 0.50;
@@ -125,20 +241,27 @@ export function setSoundscapeVolume(vol: number, soundId?: SoundscapeId | null):
       if (track) {
         track.volume = clamped;
         const mult = getSoundscapeLoudnessMultiplier(soundId);
+        const factor = isSoundscapesPaused ? 0.0 : masterSoundscapeVolume;
+        const targetGain = clamped * mult * factor;
+
         if (track.gainNode) {
           const ctx = getAudioContext();
           if (ctx) {
             const now = ctx.currentTime;
             track.gainNode.gain.cancelScheduledValues(now);
             track.gainNode.gain.setValueAtTime(track.gainNode.gain.value, now);
-            track.gainNode.gain.linearRampToValueAtTime(clamped * mult, now + 0.03);
+            track.gainNode.gain.linearRampToValueAtTime(targetGain, now + 0.03);
           }
         }
         if (track.audioElement) {
           try {
-            track.audioElement.volume = track.gainNode
-              ? 1.0
-              : Math.max(0.01, Math.min(1.0, clamped * Math.min(mult, 1.0)));
+            if (isSoundscapesPaused) {
+              track.audioElement.pause();
+            } else {
+              track.audioElement.volume = track.gainNode
+                ? 1.0
+                : Math.max(0.01, Math.min(1.0, clamped * Math.min(mult, 1.0) * masterSoundscapeVolume));
+            }
           } catch (e) {}
         }
       }
@@ -295,13 +418,19 @@ export function stopSoundscape(id?: SoundscapeId | null): void {
         cleanupTrack(track);
         activeSoundTracks.delete(id);
         notifySoundscapeChange();
-        if (activeSoundTracks.size === 0 && currentSleepTimerState.minutes !== null) {
-          setSoundscapeSleepTimer(null);
+        if (activeSoundTracks.size === 0) {
+          isSoundscapesPaused = false;
+          notifyPlaybackStateChange();
+          if (currentSleepTimerState.minutes !== null) {
+            setSoundscapeSleepTimer(null);
+          }
         }
       }
     } else {
       activeSoundTracks.forEach((track) => cleanupTrack(track));
       activeSoundTracks.clear();
+      isSoundscapesPaused = false;
+      notifyPlaybackStateChange();
       notifySoundscapeChange();
       if (currentSleepTimerState.minutes !== null) {
         setSoundscapeSleepTimer(null);
@@ -518,6 +647,12 @@ export function playSoundscape(id: SoundscapeId, volume?: number, isPremiumUser 
   try {
     const targetVolume = volume !== undefined ? volume : getSavedSoundscapeVolume(id);
 
+    // If was paused, unpause so newly played sound is audible
+    if (isSoundscapesPaused) {
+      isSoundscapesPaused = false;
+      notifyPlaybackStateChange();
+    }
+
     // If already playing, just update volume
     if (activeSoundTracks.has(id)) {
       setSoundscapeVolume(targetVolume, id);
@@ -567,7 +702,7 @@ export function playSoundscape(id: SoundscapeId, volume?: number, isPremiumUser 
 
       const mult = getProceduralLoudnessMultiplier(id);
       const gain = ctx.createGain();
-      gain.gain.value = targetVol * mult;
+      gain.gain.value = targetVol * mult * masterSoundscapeVolume;
       const limiter = getMasterLimiter(ctx);
       gain.connect(limiter);
       track.gainNode = gain;

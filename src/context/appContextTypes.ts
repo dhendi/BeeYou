@@ -475,12 +475,14 @@ export interface AppContextType {
     routineId?: string;
     pageIndex?: number;
     aacCategory?: string;
+    iepFormat?: 'brief' | 'full';
   };
   openPrintSchedule: (config?: Partial<{
     mode: 'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'iep-report';
     routineId?: string;
     pageIndex?: number;
     aacCategory?: string;
+    iepFormat?: 'brief' | 'full';
   }>) => void;
 
   // Backup & Restore

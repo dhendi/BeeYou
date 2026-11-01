@@ -16,7 +16,8 @@ import {
   ShieldCheck,
   ChevronRight,
   Info,
-  X
+  X,
+  FileText
 } from 'lucide-react';
 import { playChime } from '../../utils/audio';
 import { t } from '../../services/translator';
@@ -174,7 +175,7 @@ export const CaregiverAacIepProgressCard: React.FC<CaregiverAacIepProgressCardPr
           </div>
         </div>
 
-        {/* Action Buttons: Export CSV, Print Report, Copy SLP Summary */}
+        {/* Action Buttons: Export CSV, 1-Page Brief, Full Report, Copy SLP Summary */}
         <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
@@ -188,12 +189,28 @@ export const CaregiverAacIepProgressCard: React.FC<CaregiverAacIepProgressCardPr
 
           <button
             type="button"
-            onClick={handleOpenPrintReport}
+            onClick={() => {
+              playChime('tap');
+              openPrintSchedule({ mode: 'iep-report', iepFormat: 'brief' });
+            }}
+            className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs transition active:scale-95"
+            title={t('Open concise 1-page printable clinical brief for IEP meetings and doctors')}
+          >
+            <FileText className="w-3.5 h-3.5" />
+            <span>{t('1-Page IEP Brief')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              playChime('tap');
+              openPrintSchedule({ mode: 'iep-report', iepFormat: 'full' });
+            }}
             className="px-3 py-2 rounded-xl bg-white hover:bg-teal-50 text-teal-900 border border-teal-300 font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs transition active:scale-95"
-            title={t('Open printable Doctor, Therapist, and IEP evaluation document')}
+            title={t('Open comprehensive multi-page clinical review document')}
           >
             <Printer className="w-3.5 h-3.5 text-teal-700" />
-            <span>{t('Print / PDF Report')}</span>
+            <span>{t('Full Report')}</span>
           </button>
 
           <button

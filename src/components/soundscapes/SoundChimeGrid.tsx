@@ -52,7 +52,10 @@ import {
   Trash2,
   Check,
   Search,
-  ChevronDown
+  ChevronDown,
+  Play,
+  Pause,
+  Edit3
 } from 'lucide-react';
 import { 
   playSoundscape, 
@@ -63,7 +66,12 @@ import {
   subscribeToSoundscapeSleepTimer,
   setSoundscapeSleepTimer,
   getSoundscapeSleepTimer,
-  SoundscapeSleepTimerState
+  SoundscapeSleepTimerState,
+  getMasterSoundscapeVolume,
+  setMasterSoundscapeVolume,
+  subscribeToSoundscapePlayback,
+  togglePauseSoundscapes,
+  isSoundscapesPausedState
 } from '../../utils/audio';
 import { SoundscapeId } from '../../types';
 import { t } from '../../services/translator';
@@ -1006,13 +1014,26 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
     return [];
   });
 
-  // Modal state for adding a favorite blend
+  // Modal state for adding / editing a favorite blend
   const [isAddBlendModalOpen, setIsAddBlendModalOpen] = useState(false);
+  const [editingBlendId, setEditingBlendId] = useState<string | null>(null);
   const [newBlendName, setNewBlendName] = useState('');
   const [newBlendIcon, setNewBlendIcon] = useState('star');
   const [newBlendSelectedSounds, setNewBlendSelectedSounds] = useState<SoundscapeId[]>([]);
   const [newBlendVolumes, setNewBlendVolumes] = useState<Record<string, number>>({});
   const [catalogSearch, setCatalogSearch] = useState('');
+
+  // Master Volume and Pause/Resume Mix state
+  const [masterVolume, setMasterVolume] = useState<number>(() => getMasterSoundscapeVolume());
+  const [isMixPaused, setIsMixPaused] = useState<boolean>(() => isSoundscapesPausedState());
+
+  useEffect(() => {
+    const unsub = subscribeToSoundscapePlayback((paused, mVol) => {
+      setIsMixPaused(paused);
+      setMasterVolume(mVol);
+    });
+    return () => unsub();
+  }, []);
 
   // Sleep timer state synced with audio engine & gentle sensory fade-out
   const [sleepTimer, setSleepTimer] = useState<SoundscapeSleepTimerState>(() => getSoundscapeSleepTimer());
@@ -1045,11 +1066,14 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
     });
   };
 
-  // Save custom favorite blend
-  const saveCustomBlend = (newBlend: SoundscapePreset) => {
+  // Save or update custom favorite blend
+  const saveCustomBlend = (blendToSave: SoundscapePreset) => {
     triggerHaptic('success');
     setCustomBlends((prev) => {
-      const next = [newBlend, ...prev.filter((b) => b.id !== newBlend.id)];
+      const exists = prev.some((b) => b.id === blendToSave.id);
+      const next = exists
+        ? prev.map((b) => (b.id === blendToSave.id ? blendToSave : b))
+        : [blendToSave, ...prev];
       try {
         localStorage.setItem('beeyou_favorite_sound_blends', JSON.stringify(next));
       } catch {
@@ -1081,6 +1105,7 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
       }
       return;
     }
+    setEditingBlendId(null);
     if (activeSoundIds.length > 0) {
       setNewBlendSelectedSounds([...activeSoundIds]);
       const vols: Record<string, number> = {};
@@ -1100,13 +1125,30 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
     setIsAddBlendModalOpen(true);
   };
 
+  const handleOpenEditBlendModal = (preset: SoundscapePreset) => {
+    triggerHaptic('light');
+    if (!isPremium) {
+      if (onTriggerUpgrade) {
+        onTriggerUpgrade(t('Editing custom soundscape blends is exclusive to BeeYou Plus!'));
+      }
+      return;
+    }
+    setEditingBlendId(preset.id);
+    setNewBlendName(preset.name);
+    setNewBlendIcon(preset.icon || 'star');
+    setNewBlendSelectedSounds([...preset.soundIds]);
+    setNewBlendVolumes({ ...preset.volumes });
+    setCatalogSearch('');
+    setIsAddBlendModalOpen(true);
+  };
+
   const handleSaveBlend = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedName = newBlendName.trim() || t('My Calming Blend');
     if (newBlendSelectedSounds.length === 0) return;
 
-    const newBlend: SoundscapePreset = {
-      id: `custom-blend-${Date.now()}`,
+    const blendToSave: SoundscapePreset = {
+      id: editingBlendId || `custom-blend-${Date.now()}`,
       name: trimmedName,
       description: `Custom blend of ${newBlendSelectedSounds.length} calming sounds`,
       icon: newBlendIcon,
@@ -1115,9 +1157,10 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
       isCustom: true,
     };
 
-    saveCustomBlend(newBlend);
+    saveCustomBlend(blendToSave);
     setIsAddBlendModalOpen(false);
-    applyPreset(newBlend);
+    setEditingBlendId(null);
+    applyPreset(blendToSave);
   };
 
   // Preload soundscape buffers in background for zero-latency, gapless looping
@@ -1420,6 +1463,34 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
                 )}
               </button>
 
+              {/* Pause / Resume Mix Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('light');
+                  togglePauseSoundscapes();
+                }}
+                aria-label={isMixPaused ? t('Resume Sound Mix') : t('Pause Sound Mix')}
+                className={`px-3 py-1.5 rounded-xl font-black text-xs cursor-pointer shadow-xs transition-all flex items-center gap-1.5 shrink-0 active:scale-95 ${
+                  isMixPaused
+                    ? 'bg-amber-500 hover:bg-amber-600 text-amber-950 ring-2 ring-amber-400/60 animate-pulse'
+                    : 'bg-white/80 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 border border-amber-900/15 dark:border-white/20 text-slate-700 dark:text-slate-200'
+                }`}
+                title={isMixPaused ? t('Resume playback of all active tracks') : t('Temporarily pause all tracks without clearing your mix')}
+              >
+                {isMixPaused ? (
+                  <>
+                    <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                    <span>{t('Resume Mix')}</span>
+                  </>
+                ) : (
+                  <>
+                    <Pause className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                    <span>{t('Pause Mix')}</span>
+                  </>
+                )}
+              </button>
+
               {/* Stop All Button */}
               <button
                 type="button"
@@ -1430,6 +1501,33 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
                 <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                 <span>{t('Stop All')}</span>
               </button>
+            </div>
+          </div>
+
+          {/* Master Mix Volume Control Bar */}
+          <div className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-amber-500/10 dark:bg-white/5 border border-amber-300/40 dark:border-white/10">
+            <div className="flex items-center gap-2 text-xs font-bold text-amber-950 dark:text-amber-200 shrink-0">
+              <Volume2 className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              <span>{t('Master Volume')}</span>
+            </div>
+            <div className="flex items-center gap-2.5 flex-1 max-w-xs sm:max-w-sm">
+              <input
+                type="range"
+                min="0.0"
+                max="1.0"
+                step="0.01"
+                value={masterVolume}
+                onChange={(e) => {
+                  const val = parseFloat(e.target.value);
+                  setMasterVolume(val);
+                  setMasterSoundscapeVolume(val);
+                }}
+                aria-label={t('Master Volume')}
+                className="w-full accent-amber-600 dark:accent-amber-400 cursor-pointer h-2.5 bg-amber-200/80 dark:bg-white/20 rounded-lg touch-pan-x"
+              />
+              <span className="font-mono text-xs font-black text-amber-800 dark:text-amber-300 w-10 text-right shrink-0">
+                {Math.round(masterVolume * 100)}%
+              </span>
             </div>
           </div>
 
@@ -1602,24 +1700,36 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
                   <div className="w-7 h-7 rounded-xl bg-amber-500/10 dark:bg-amber-400/10 flex items-center justify-center">
                     {getPresetIconComponent(preset.icon, preset.id)}
                   </div>
-                  <div className="flex items-center gap-1">
-                    <span className="text-[9px] font-black px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-800 dark:text-amber-300 uppercase tracking-tight flex items-center gap-0.5">
-                      <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-500" />
-                      {t('Favorite')}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        deleteCustomBlend(preset.id);
-                      }}
-                      aria-label={`${t('Delete')} ${preset.name}`}
-                      className="w-5 h-5 rounded-md hover:bg-rose-500 hover:text-white text-slate-400 dark:text-slate-500 flex items-center justify-center transition-colors cursor-pointer"
-                      title={t('Delete custom blend')}
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </button>
-                  </div>
+                    <div className="flex items-center gap-1">
+                      <span className="text-[9px] font-black px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-800 dark:text-amber-300 uppercase tracking-tight flex items-center gap-0.5">
+                        <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-500" />
+                        {t('Favorite')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleOpenEditBlendModal(preset);
+                        }}
+                        aria-label={`${t('Edit')} ${preset.name}`}
+                        className="w-5 h-5 rounded-md hover:bg-amber-500 hover:text-white text-slate-400 dark:text-slate-500 flex items-center justify-center transition-colors cursor-pointer"
+                        title={t('Edit blend')}
+                      >
+                        <Edit3 className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deleteCustomBlend(preset.id);
+                        }}
+                        aria-label={`${t('Delete')} ${preset.name}`}
+                        className="w-5 h-5 rounded-md hover:bg-rose-500 hover:text-white text-slate-400 dark:text-slate-500 flex items-center justify-center transition-colors cursor-pointer"
+                        title={t('Delete custom blend')}
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
                 </div>
                 <div>
                   <div className="text-xs font-black text-slate-800 dark:text-slate-100 truncate">
@@ -1834,10 +1944,10 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
                 </div>
                 <div>
                   <h3 id="add-blend-modal-title" className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                    {t('Add Favorite Blend')}
+                    {editingBlendId ? t('Edit Favorite Blend') : t('Add Favorite Blend')}
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {t('Save a custom sound mix for 1-tap sensory relaxation')}
+                    {editingBlendId ? t('Update your sound mix, icons, and volume balances') : t('Save a custom sound mix for 1-tap sensory relaxation')}
                   </p>
                 </div>
               </div>
@@ -2021,7 +2131,7 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
                 className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed text-amber-950 font-black text-xs flex items-center gap-1.5 shadow-sm active:scale-95 cursor-pointer transition-all"
               >
                 <Star className="w-3.5 h-3.5 fill-current" />
-                <span>{t('Save Favorite Blend')}</span>
+                <span>{editingBlendId ? t('Save Changes') : t('Save Favorite Blend')}</span>
               </button>
             </div>
           </div>

@@ -44,6 +44,7 @@ export function useAppNavigationModals(initialRole?: 'caregiver' | 'child') {
     routineId?: string;
     pageIndex?: number;
     aacCategory?: string;
+    iepFormat?: 'brief' | 'full';
   }>({
     mode: 'checklist',
   });
@@ -53,6 +54,7 @@ export function useAppNavigationModals(initialRole?: 'caregiver' | 'child') {
     routineId?: string;
     pageIndex?: number;
     aacCategory?: string;
+    iepFormat?: 'brief' | 'full';
   }>) => {
     if (config) {
       setPrintScheduleConfig((prev) => ({ ...prev, ...config }));

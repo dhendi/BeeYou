@@ -73,6 +73,7 @@ export const PrintScheduleModal: React.FC = () => {
   // IEP Report Filters & Customization
   const [iepPeriod, setIepPeriod] = useState<'30days' | '90days' | 'all'>('30days');
   const [iepFocus, setIepFocus] = useState<'iep' | 'pediatrician' | 'ot' | 'slp'>('iep');
+  const [iepFormat, setIepFormat] = useState<'brief' | 'full'>(printScheduleConfig.iepFormat || 'brief');
 
   // Selected AAC category to print
   const [selectedAacCategory, setSelectedAacCategory] = useState<string>(
@@ -83,6 +84,9 @@ export const PrintScheduleModal: React.FC = () => {
   useEffect(() => {
     if (printScheduleConfig.mode && (printScheduleConfig.mode as any) !== 'scrapbook') {
       setActiveMode(printScheduleConfig.mode);
+    }
+    if (printScheduleConfig.iepFormat) {
+      setIepFormat(printScheduleConfig.iepFormat);
     }
     if (printScheduleConfig.routineId) {
       setSelectedRoutineId(printScheduleConfig.routineId);
@@ -368,14 +372,39 @@ export const PrintScheduleModal: React.FC = () => {
 
           {/* Contextual Options */}
           <div className="flex items-center gap-2 flex-wrap">
-            {/* IEP Period & Focus Selector */}
+            {/* IEP Period, Focus, and 1-Page Format Selector */}
             {activeMode === 'iep-report' && (
               <>
+                <div className="flex items-center rounded-xl bg-stone-100 p-0.5 border border-stone-300">
+                  <button
+                    type="button"
+                    onClick={() => setIepFormat('brief')}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      iepFormat === 'brief'
+                        ? 'bg-blue-600 text-white shadow-2xs font-black'
+                        : 'text-stone-600 hover:text-stone-900'
+                    }`}
+                  >
+                    {t('1-Page Brief')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIepFormat('full')}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      iepFormat === 'full'
+                        ? 'bg-blue-600 text-white shadow-2xs font-black'
+                        : 'text-stone-600 hover:text-stone-900'
+                    }`}
+                  >
+                    {t('Full Report')}
+                  </button>
+                </div>
+
                 <select
                   aria-label={t('Select clinical evaluation period')}
                   value={iepPeriod}
                   onChange={(e) => setIepPeriod(e.target.value as any)}
-                  className="bg-stone-100 border border-stone-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-stone-800 cursor-pointer focus:ring-2 focus:ring-amber-400 max-w-[200px] truncate"
+                  className="bg-stone-100 border border-stone-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-stone-800 cursor-pointer focus:ring-2 focus:ring-amber-400 max-w-[190px] truncate"
                 >
                   <option value="30days">{t('30-Day Trends (Past Month)')}</option>
                   <option value="90days">{t('90-Day Trends (Quarterly IEP)')}</option>
@@ -386,7 +415,7 @@ export const PrintScheduleModal: React.FC = () => {
                   aria-label={t('Select report focus or recipient')}
                   value={iepFocus}
                   onChange={(e) => setIepFocus(e.target.value as any)}
-                  className="bg-stone-100 border border-stone-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-stone-800 cursor-pointer focus:ring-2 focus:ring-amber-400 max-w-[220px] truncate"
+                  className="bg-stone-100 border border-stone-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-stone-800 cursor-pointer focus:ring-2 focus:ring-amber-400 max-w-[210px] truncate"
                 >
                   <option value="iep">{t('School IEP & Special Ed Team')}</option>
                   <option value="pediatrician">{t('Pediatrician / Clinical Review')}</option>
@@ -1168,6 +1197,279 @@ export const PrintScheduleModal: React.FC = () => {
 
             const aacReportMetrics = computeAacCommunicationMetrics(favoriteSentences || []);
             const aacReportGoals = computeAacIepGoals(aacReportMetrics);
+
+            if (iepFormat === 'brief') {
+              return (
+                <div className="space-y-4 print-one-page text-stone-900">
+                  {/* Clinical 1-Page Header */}
+                  <div className="flex items-start justify-between border-b-2 border-blue-600 pb-2.5 gap-4">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-900 border border-blue-300 text-[9.5px] font-black uppercase tracking-wider">
+                          {t('Clinical Caregiver Brief')}
+                        </span>
+                        <span className="text-xs font-bold text-stone-500">
+                          {t('Confidential Evaluation Summary')} • {iepPeriod === '30days' ? t('30-Day Window') : iepPeriod === '90days' ? t('90-Day Quarterly') : t('All-Time Window')}
+                        </span>
+                      </div>
+                      <h1 className="text-xl sm:text-2xl font-black text-stone-900 mt-1 leading-tight">
+                        {t(focusTitle)}
+                      </h1>
+                    </div>
+                    <div className="text-right text-xs shrink-0">
+                      <div className="font-black text-stone-900 text-sm">{childProfile.name || 'Child'}</div>
+                      <div className="text-stone-500 font-bold">{t('Date')}: {new Date().toLocaleDateString(dateLocale)}</div>
+                      <div className="text-stone-500 font-bold">{t('Logged Days')}: {totalReportDays}</div>
+                    </div>
+                  </div>
+
+                  {/* Executive KPI Scorecards */}
+                  <div className="grid grid-cols-4 gap-2">
+                    <div className="p-2.5 rounded-xl border border-emerald-300 bg-emerald-50/50">
+                      <span className="text-[9px] font-black uppercase tracking-wider text-emerald-800 block">{t('Positive Regulation')}</span>
+                      <div className="text-xl font-black text-emerald-700 leading-tight mt-0.5">{posRatio}%</div>
+                      <span className="text-[9.5px] text-stone-500 font-medium">{greatOrGood} of {totalReportDays} days</span>
+                    </div>
+
+                    <div className="p-2.5 rounded-xl border border-teal-300 bg-teal-50/50">
+                      <span className="text-[9px] font-black uppercase tracking-wider text-teal-800 block">{t('Speech MLU')}</span>
+                      <div className="text-xl font-black text-teal-700 leading-tight mt-0.5">{aacReportMetrics.meanLengthOfUtterance}</div>
+                      <span className="text-[9.5px] text-stone-500 font-medium">{aacReportMetrics.totalUtterancesSpoken} {t('utterances')}</span>
+                    </div>
+
+                    <div className="p-2.5 rounded-xl border border-amber-300 bg-amber-50/50">
+                      <span className="text-[9px] font-black uppercase tracking-wider text-amber-800 block">{t('Routine Mastery')}</span>
+                      <div className="text-xl font-black text-amber-700 leading-tight mt-0.5">
+                        {routines.length > 0 ? Math.round((completedRoutines / routines.length) * 100) : 100}%
+                      </div>
+                      <span className="text-[9.5px] text-stone-500 font-medium">{completedRoutines} of {routines.length || 1} {t('routines')}</span>
+                    </div>
+
+                    <div className="p-2.5 rounded-xl border border-blue-300 bg-blue-50/50">
+                      <span className="text-[9px] font-black uppercase tracking-wider text-blue-800 block">{t('Sleep Restfulness')}</span>
+                      <div className="text-xl font-black text-blue-700 leading-tight mt-0.5">{sleepRatio}%</div>
+                      <span className="text-[9.5px] text-stone-500 font-medium">{wellSleep} of {totalReportDays} nights</span>
+                    </div>
+                  </div>
+
+                  {/* 4-Quadrant Clinical Matrix */}
+                  <div className="grid grid-cols-2 gap-3 text-xs">
+                    {/* Quad 1: AAC & Speech Milestones */}
+                    <div className="rounded-xl border border-stone-300 p-2.5 space-y-2 bg-white">
+                      <div className="flex items-center justify-between border-b border-stone-200 pb-1">
+                        <h3 className="text-[11px] font-black uppercase tracking-wider text-teal-900 flex items-center gap-1.5">
+                          <MessageSquare className="w-3.5 h-3.5 text-teal-700" />
+                          <span>1. {t('AAC & Expressive Communication')}</span>
+                        </h3>
+                        <span className="text-[9px] font-bold text-teal-700 bg-teal-50 px-1.5 py-0.2 rounded border border-teal-200">
+                          {aacReportMetrics.distinctWordsCount} {t('Words')} • {aacReportMetrics.vocabularyDiversityPercent}% {t('TTR')}
+                        </span>
+                      </div>
+
+                      {/* Communicative Intent Distribution */}
+                      <div className="grid grid-cols-5 gap-1 text-[9.5px] text-center">
+                        <div className="p-1 rounded bg-teal-50 border border-teal-200">
+                          <div className="text-stone-500">{t('Req')}</div>
+                          <div className="font-black text-teal-900">{aacReportMetrics.intentBreakdown.requestsPercent}%</div>
+                        </div>
+                        <div className="p-1 rounded bg-blue-50 border border-blue-200">
+                          <div className="text-stone-500">{t('Ques')}</div>
+                          <div className="font-black text-blue-900">{aacReportMetrics.intentBreakdown.questionsPercent}%</div>
+                        </div>
+                        <div className="p-1 rounded bg-purple-50 border border-purple-200">
+                          <div className="text-stone-500">{t('Social')}</div>
+                          <div className="font-black text-purple-900">{aacReportMetrics.intentBreakdown.socialPercent}%</div>
+                        </div>
+                        <div className="p-1 rounded bg-amber-50 border border-amber-200">
+                          <div className="text-stone-500">{t('Desc')}</div>
+                          <div className="font-black text-amber-900">{aacReportMetrics.intentBreakdown.commentsPercent}%</div>
+                        </div>
+                        <div className="p-1 rounded bg-rose-50 border border-rose-200">
+                          <div className="text-stone-500">{t('No')}</div>
+                          <div className="font-black text-rose-900">{aacReportMetrics.intentBreakdown.refusalsPercent}%</div>
+                        </div>
+                      </div>
+
+                      {/* Top Core Functional Expressions */}
+                      <div className="text-[10px]">
+                        <span className="font-black text-stone-700">{t('Top Expressions')}: </span>
+                        <span className="font-medium text-stone-800">
+                          {aacReportMetrics.topPhrases.length > 0 
+                            ? aacReportMetrics.topPhrases.slice(0, 4).map(p => `"${p.text}"`).join(', ')
+                            : t('Building baseline vocabulary')}
+                        </span>
+                      </div>
+
+                      {/* Speech IEP Benchmarks */}
+                      <div className="space-y-1">
+                        <div className="text-[9.5px] font-black uppercase text-stone-500 tracking-wider">
+                          {t('Speech IEP Goal Progression')}:
+                        </div>
+                        {aacReportGoals.slice(0, 3).map((goal) => (
+                          <div key={goal.id} className="flex items-center justify-between text-[10px] p-1 rounded bg-stone-50 border border-stone-200">
+                            <span className="font-bold text-stone-800 truncate pr-1">{t(goal.title)}</span>
+                            <span className={`px-1.5 py-0.2 rounded text-[8.5px] font-black uppercase shrink-0 ${
+                              goal.status === 'mastered' ? 'bg-emerald-100 text-emerald-900 border border-emerald-300' : 'bg-amber-100 text-amber-900 border border-amber-300'
+                            }`}>
+                              {goal.currentValue}/{goal.targetValue} {goal.unit}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Quad 2: Executive Functioning & Routines */}
+                    <div className="rounded-xl border border-stone-300 p-2.5 space-y-2 bg-white">
+                      <div className="flex items-center justify-between border-b border-stone-200 pb-1">
+                        <h3 className="text-[11px] font-black uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5 text-amber-700" />
+                          <span>2. {t('Executive Functioning & Routines')}</span>
+                        </h3>
+                        <span className="text-[9px] font-bold text-amber-800 bg-amber-50 px-1.5 py-0.2 rounded border border-amber-200">
+                          {routines.reduce((acc, r) => acc + (r.steps?.length || 0), 0)} {t('Total Steps')}
+                        </span>
+                      </div>
+
+                      <div className="space-y-1">
+                        {routines.slice(0, 3).map((routine) => {
+                          const total = routine.steps?.length || 1;
+                          const done = routine.steps?.filter(s => s.completed).length || 0;
+                          const pct = Math.round((done / total) * 100);
+                          return (
+                            <div key={routine.id} className="p-1 rounded bg-stone-50 border border-stone-200 flex items-center justify-between text-[10px]">
+                              <span className="font-bold text-stone-800 truncate">{t(routine.title)}</span>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <span className="font-mono font-black text-amber-900">{done}/{total}</span>
+                                <span className="text-[9px] px-1 rounded bg-amber-100 text-amber-950 font-bold">{pct}%</span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Spoon Energy Budget Context */}
+                      <div className="p-1.5 rounded-lg bg-amber-50/70 border border-amber-200 text-[10px] space-y-0.5">
+                        <div className="font-black text-amber-950 flex items-center justify-between">
+                          <span>{t('Neurodivergent Spoon Budget')}:</span>
+                          <span className="font-bold text-amber-800">{t('Gentle Pacing Active')}</span>
+                        </div>
+                        <p className="text-[9.5px] text-stone-600">
+                          {t('Low-energy days filtered non-essential steps to conserve executive stamina and prevent transitions overwhelm.')}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Quad 3: Sensory & Emotional Patterns */}
+                    <div className="rounded-xl border border-stone-300 p-2.5 space-y-2 bg-white">
+                      <div className="flex items-center justify-between border-b border-stone-200 pb-1">
+                        <h3 className="text-[11px] font-black uppercase tracking-wider text-rose-900 flex items-center gap-1.5">
+                          <Activity className="w-3.5 h-3.5 text-rose-700" />
+                          <span>3. {t('Sensory & Emotional Patterns')}</span>
+                        </h3>
+                        <span className="text-[9px] font-bold text-rose-700 bg-rose-50 px-1.5 py-0.2 rounded border border-rose-200">
+                          {Object.keys(challengeMap).length} {t('Triggers')}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-4 gap-1 text-[9px] text-center">
+                        <div className="p-1 rounded bg-emerald-50 border border-emerald-200">
+                          <div className="text-stone-500">{t('Calm')}</div>
+                          <div className="font-black text-emerald-800">{calmDays}d</div>
+                        </div>
+                        <div className="p-1 rounded bg-amber-50 border border-amber-200">
+                          <div className="text-stone-500">{t('High')}</div>
+                          <div className="font-black text-amber-800">{highDays}d</div>
+                        </div>
+                        <div className="p-1 rounded bg-rose-50 border border-rose-200">
+                          <div className="text-stone-500">{t('Overstim')}</div>
+                          <div className="font-black text-rose-800">{overstimDays}d</div>
+                        </div>
+                        <div className="p-1 rounded bg-indigo-50 border border-indigo-200">
+                          <div className="text-stone-500">{t('Low')}</div>
+                          <div className="font-black text-indigo-800">{lowDays}d</div>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1 text-[10px]">
+                        <div className="flex items-start gap-1">
+                          <span className="font-black text-stone-700 shrink-0">{t('Primary Triggers')}:</span>
+                          <span className="text-stone-700 truncate">
+                            {Object.keys(challengeMap).length > 0 
+                              ? Object.keys(challengeMap).slice(0, 3).map(k => k.replace(/_/g, ' ')).join(', ') 
+                              : t('None persistent')}
+                          </span>
+                        </div>
+                        <div className="flex items-start gap-1">
+                          <span className="font-black text-stone-700 shrink-0">{t('Effective Coping')}:</span>
+                          <span className="text-emerald-800 font-semibold truncate">
+                            {Object.keys(winMap).length > 0 
+                              ? Object.keys(winMap).slice(0, 3).map(k => k.replace(/_/g, ' ')).join(', ') 
+                              : t('Visual pacing & ambient soundscapes')}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Quad 4: Accommodations, Medical & Sign-Off */}
+                    <div className="rounded-xl border border-stone-300 p-2.5 space-y-2 bg-white">
+                      <div className="flex items-center justify-between border-b border-stone-200 pb-1">
+                        <h3 className="text-[11px] font-black uppercase tracking-wider text-blue-900 flex items-center gap-1.5">
+                          <Award className="w-3.5 h-3.5 text-blue-700" />
+                          <span>4. {t('IEP Accommodations & Review')}</span>
+                        </h3>
+                        <span className="text-[9px] font-bold text-blue-700 bg-blue-50 px-1.5 py-0.2 rounded border border-blue-200">
+                          {medications.filter(m => m.active).length} {t('Active Meds')}
+                        </span>
+                      </div>
+
+                      <div className="space-y-1 text-[9.5px]">
+                        <div className="flex items-center gap-1.5 p-1 rounded bg-stone-50 border border-stone-200">
+                          <Check className="w-3 h-3 text-blue-600 shrink-0 stroke-[3]" />
+                          <span className="truncate">{t('Visual step schedule pacer with customizable countdowns')}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 p-1 rounded bg-stone-50 border border-stone-200">
+                          <Check className="w-3 h-3 text-blue-600 shrink-0 stroke-[3]" />
+                          <span className="truncate">{t('Sensory quiet space & de-escalation toolkit access')}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 p-1 rounded bg-stone-50 border border-stone-200">
+                          <Check className="w-3 h-3 text-blue-600 shrink-0 stroke-[3]" />
+                          <span className="truncate">{t('Continuous AAC speech device access in all settings')}</span>
+                        </div>
+                      </div>
+
+                      {medications.filter(m => m.active).length > 0 && (
+                        <div className="text-[9px] text-stone-500 pt-0.5 truncate">
+                          <span className="font-bold text-stone-700">{t('Medications')}: </span>
+                          {medications.filter(m => m.active).map(m => m.name).join(', ')}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Signature Section */}
+                  <div className="border-t-2 border-stone-200 pt-2 grid grid-cols-2 gap-6 text-[10px]">
+                    <div>
+                      <div className="text-stone-500 font-semibold mb-3">
+                        {t('Prepared by Caregiver / Educational Team')}:
+                      </div>
+                      <div className="border-b border-stone-400 pb-0.5 flex justify-between text-stone-600">
+                        <span>{t('Caregiver Signature')}</span>
+                        <span>{t('Date')}</span>
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-stone-500 font-semibold mb-3">
+                        {t('Reviewed by SLP / OT / Clinical Evaluator')}:
+                      </div>
+                      <div className="border-b border-stone-400 pb-0.5 flex justify-between text-stone-600">
+                        <span>{t('Clinician Signature')}</span>
+                        <span>{t('Credentials')}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            }
 
             return (
               <div className="space-y-6">
