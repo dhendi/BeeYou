@@ -13,6 +13,13 @@ import {
   Orbit,
   HelpCircle,
   CircleDot,
+  Droplets,
+  Scissors,
+  Wind,
+  Stamp,
+  Eraser,
+  Star,
+  Heart,
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
@@ -26,9 +33,20 @@ import {
   FrogMascotSticker,
 } from './icons/JournalStickers';
 import { createFluidSimulation, FluidEngineInstance, ColorRGB } from './fidgets/PavelFluidEngine';
+import { KineticSandEngine, SandTool, SandStampShape } from './fidgets/KineticSandEngine';
 
 export type SandboxMode = 'fluid' | 'sand' | 'lava' | 'cosmic';
 export type PaletteId = 'aurora' | 'sunset' | 'ocean' | 'honey';
+
+export const KINETIC_SAND_COLORS = [
+  { id: 'pink', name: 'Neon Pink', hex: '#ec4899' },
+  { id: 'cyan', name: 'Electric Cyan', hex: '#06b6d4' },
+  { id: 'amber', name: 'Golden Amber', hex: '#f59e0b' },
+  { id: 'purple', name: 'Royal Purple', hex: '#8b5cf6' },
+  { id: 'emerald', name: 'Emerald Teal', hex: '#10b981' },
+  { id: 'coral', name: 'Coral Rose', hex: '#f43f5e' },
+  { id: 'beach', name: 'Natural Sand', hex: '#fde68a' },
+];
 
 interface PaletteOption {
   id: PaletteId;
@@ -117,10 +135,17 @@ export const SensoryFluidSandboxModal: React.FC = () => {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [showHelpDrawer, setShowHelpDrawer] = useState<boolean>(false);
 
+  // Kinetic Sand State
+  const [activeSandTool, setActiveSandTool] = useState<SandTool>('pour');
+  const [activeSandColor, setActiveSandColor] = useState<string>('#ec4899');
+  const [isRainbowPour, setIsRainbowPour] = useState<boolean>(false);
+  const [activeSandStamp, setActiveSandStamp] = useState<SandStampShape>('star');
+
   // Separate canvas refs: WebGL cannot share the same DOM canvas with 2D context
   const fluidCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const canvas2dRef = useRef<HTMLCanvasElement | null>(null);
   const fluidEngineRef = useRef<FluidEngineInstance | null>(null);
+  const sandEngineRef = useRef<KineticSandEngine | null>(null);
   const animFrameRef = useRef<number | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const lastSoundTimeRef = useRef<number>(0);
@@ -241,6 +266,59 @@ export const SensoryFluidSandboxModal: React.FC = () => {
     } catch (e) {}
   }, [soundEnabled]);
 
+  // Tactile kinetic sand crunch / squish audio synthesizer
+  const playKineticSandCrunch = useCallback((intensity = 0.5) => {
+    if (!soundEnabled) return;
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!audioCtxRef.current) {
+        audioCtxRef.current = new AudioCtx();
+      }
+      const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+
+      const bufferSize = Math.floor(ctx.sampleRate * 0.05);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      let lastOut = 0.0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        lastOut = (lastOut + 0.02 * white) / 1.02;
+        data[i] = lastOut * 3.0;
+      }
+
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 650 + Math.random() * 350;
+      filter.Q.value = 1.4;
+
+      const gain = ctx.createGain();
+      const vol = Math.min(0.04, 0.015 * intensity);
+      gain.gain.setValueAtTime(vol, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.048);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+
+      noise.start();
+    } catch (e) {}
+  }, [soundEnabled]);
+
+  // Synchronize dynamic tool and color choices to running sand engine
+  useEffect(() => {
+    if (sandEngineRef.current) {
+      sandEngineRef.current.activeTool = activeSandTool;
+      sandEngineRef.current.activeColor = activeSandColor;
+      sandEngineRef.current.isRainbowPour = isRainbowPour;
+      sandEngineRef.current.activeStamp = activeSandStamp;
+    }
+  }, [activeSandTool, activeSandColor, isRainbowPour, activeSandStamp]);
+
   // Clean up canvas animations and engines
   const cleanupSimulations = useCallback(() => {
     if (animFrameRef.current) {
@@ -250,6 +328,10 @@ export const SensoryFluidSandboxModal: React.FC = () => {
     if (fluidEngineRef.current) {
       fluidEngineRef.current.destroy();
       fluidEngineRef.current = null;
+    }
+    if (sandEngineRef.current) {
+      sandEngineRef.current.destroy();
+      sandEngineRef.current = null;
     }
   }, []);
 
@@ -300,73 +382,42 @@ export const SensoryFluidSandboxModal: React.FC = () => {
       if (!ctx) return;
 
       if (mode === 'sand') {
-        // Initialize kinetic sand particles
-        sandParticlesRef.current = [];
-        const colors = palette.displayHex;
-
-        // Pre-seed bottom dune layer
-        for (let x = 0; x < width; x += 6) {
-          const duneHeight = 60 + Math.sin(x * 0.015) * 25 + Math.cos(x * 0.04) * 15;
-          for (let y = height - duneHeight; y < height; y += 7) {
-            sandParticlesRef.current.push({
-              x: x + (Math.random() - 0.5) * 4,
-              y: y + (Math.random() - 0.5) * 4,
-              vx: 0,
-              vy: 0,
-              color: colors[Math.floor(Math.random() * colors.length)],
-              size: 3.5 + Math.random() * 2,
-              settled: true,
-            });
-          }
+        let engine = sandEngineRef.current;
+        if (!engine) {
+          engine = new KineticSandEngine(canvas, {
+            onAudioCrunch: (intensity) => playKineticSandCrunch(intensity),
+            onAudioChime: (xR, yR) => playHarmonicChime(xR, yR),
+          });
+          sandEngineRef.current = engine;
+        } else {
+          engine.resize();
         }
 
-        const loop = () => {
-          ctx.fillStyle = '#0f172a';
-          ctx.fillRect(0, 0, width, height);
+        engine.activeTool = activeSandTool;
+        engine.activeColor = activeSandColor;
+        engine.isRainbowPour = isRainbowPour;
+        engine.activeStamp = activeSandStamp;
+        engine.initDefaultDunes(palette.displayHex);
 
-          // Continuous multi-finger pouring while pointers are held
-          if (activePointersRef.current.size > 0) {
+        const loop = () => {
+          // Continuous multi-finger pouring, slicing, raking, or smoothing while pointers are held
+          if (activePointersRef.current.size > 0 && sandEngineRef.current) {
             activePointersRef.current.forEach(({ x, y }) => {
-              for (let k = 0; k < 3; k++) {
-                sandParticlesRef.current.push({
-                  x: x + (Math.random() - 0.5) * 20,
-                  y: y + (Math.random() - 0.5) * 20,
-                  vx: (Math.random() - 0.5) * 2.5,
-                  vy: 1.5 + Math.random() * 3,
-                  color: colors[Math.floor(Math.random() * colors.length)],
-                  size: 3 + Math.random() * 2.5,
-                  settled: false,
-                });
+              const eng = sandEngineRef.current!;
+              if (eng.activeTool === 'pour') {
+                eng.pourAt(x, y);
+              } else if (eng.activeTool === 'slice') {
+                eng.sliceAt(x, y);
+              } else if (eng.activeTool === 'rake') {
+                eng.rakeAt(x, y);
+              } else if (eng.activeTool === 'smooth') {
+                eng.smoothAt(x, y);
               }
             });
           }
 
-          const particles = sandParticlesRef.current;
-          for (let i = 0; i < particles.length; i++) {
-            const p = particles[i];
-            if (!p.settled) {
-              p.vy += 0.35; // gentle gravity
-              p.x += p.vx;
-              p.y += p.vy;
-              p.vx *= 0.95;
-
-              if (p.y >= height - p.size) {
-                p.y = height - p.size;
-                p.settled = true;
-              }
-            }
-
-            ctx.fillStyle = p.color;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-            ctx.fill();
-          }
-
-          // Limit sand particles count for 60fps performance
-          if (particles.length > 2500) {
-            particles.splice(0, particles.length - 2500);
-          }
-
+          sandEngineRef.current?.update();
+          sandEngineRef.current?.render();
           animFrameRef.current = requestAnimationFrame(loop);
         };
         animFrameRef.current = requestAnimationFrame(loop);
@@ -560,6 +611,9 @@ export const SensoryFluidSandboxModal: React.FC = () => {
         canvas2d.width = rect.width;
         canvas2d.height = rect.height;
       }
+      if (sandEngineRef.current) {
+        sandEngineRef.current.resize();
+      }
       const fluidCanvas = fluidCanvasRef.current;
       if (fluidCanvas) {
         const rect = fluidCanvas.getBoundingClientRect();
@@ -575,21 +629,20 @@ export const SensoryFluidSandboxModal: React.FC = () => {
   const handlePointerAction = useCallback((x: number, y: number, width: number, height: number) => {
     playHarmonicChime(x / width, y / height);
 
-    const palette = PALETTES[activePaletteId];
-    const colors = palette.displayHex;
-
     if (activeMode === 'sand') {
-      // Pour kinetic sand particles from touch location
-      for (let i = 0; i < 12; i++) {
-        sandParticlesRef.current.push({
-          x: x + (Math.random() - 0.5) * 26,
-          y: y + (Math.random() - 0.5) * 26,
-          vx: (Math.random() - 0.5) * 3,
-          vy: 1.2 + Math.random() * 3.5,
-          color: colors[Math.floor(Math.random() * colors.length)],
-          size: 3 + Math.random() * 2.5,
-          settled: false,
-        });
+      const engine = sandEngineRef.current;
+      if (engine) {
+        if (engine.activeTool === 'pour') {
+          engine.pourAt(x, y);
+        } else if (engine.activeTool === 'slice') {
+          engine.sliceAt(x, y);
+        } else if (engine.activeTool === 'rake') {
+          engine.rakeAt(x, y);
+        } else if (engine.activeTool === 'stamp') {
+          engine.stampAt(x, y, activeSandStamp);
+        } else if (engine.activeTool === 'smooth') {
+          engine.smoothAt(x, y);
+        }
       }
     } else if (activeMode === 'lava') {
       // Attract/push nearby blobs
@@ -620,7 +673,7 @@ export const SensoryFluidSandboxModal: React.FC = () => {
         }
       }
     }
-  }, [activeMode, activePaletteId, playHarmonicChime]);
+  }, [activeMode, activeSandStamp, playHarmonicChime]);
 
   // 2D Interaction handlers supporting multiple simultaneous touch points
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -662,6 +715,9 @@ export const SensoryFluidSandboxModal: React.FC = () => {
     playChime('clear');
     if (activeMode === 'fluid' && fluidEngineRef.current) {
       fluidEngineRef.current.clear();
+    } else if (activeMode === 'sand' && sandEngineRef.current) {
+      const palette = PALETTES[activePaletteId];
+      sandEngineRef.current.initDefaultDunes(palette.displayHex);
     } else {
       initMode(activeMode, activePaletteId);
     }
@@ -671,23 +727,9 @@ export const SensoryFluidSandboxModal: React.FC = () => {
     playChime('star');
     if (activeMode === 'fluid' && fluidEngineRef.current) {
       fluidEngineRef.current.splatRandom(5);
-    } else if (activeMode === 'sand') {
-      // Shower of sand particles from top
-      const canvas = canvas2dRef.current;
-      if (!canvas) return;
+    } else if (activeMode === 'sand' && sandEngineRef.current) {
       const palette = PALETTES[activePaletteId];
-      const colors = palette.displayHex;
-      for (let i = 0; i < 180; i++) {
-        sandParticlesRef.current.push({
-          x: canvas.width * 0.15 + Math.random() * (canvas.width * 0.7),
-          y: Math.random() * 80,
-          vx: (Math.random() - 0.5) * 6,
-          vy: 2 + Math.random() * 5,
-          color: colors[Math.floor(Math.random() * colors.length)],
-          size: 3 + Math.random() * 3,
-          settled: false,
-        });
-      }
+      sandEngineRef.current.showerBurst(palette.displayHex);
     } else if (activeMode === 'lava') {
       // Give all lava blobs a burst of kinetic energy
       const blobs = lavaBlobsRef.current;
@@ -949,6 +991,168 @@ export const SensoryFluidSandboxModal: React.FC = () => {
         </div>
       )}
 
+      {/* 2B. KINETIC SAND SPECIALIZED TOOLBAR (Active when in Kinetic Sand Mode) */}
+      {activeMode === 'sand' && !isZenMode && (
+        <div className="px-4 py-2 bg-slate-950/85 border-b border-slate-800/70 flex flex-wrap items-center justify-between gap-2.5 text-xs z-10 shrink-0 animate-in fade-in">
+          {/* Sand Tools */}
+          <div className="flex items-center gap-1 p-1 bg-slate-900 rounded-2xl border border-slate-800">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveSandTool('pour');
+                playChime('tap');
+              }}
+              className={`px-2.5 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                activeSandTool === 'pour'
+                  ? 'bg-amber-600 text-white shadow-xs'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+              title={t('Pour Sand (Drizzle colorful streams)')}
+            >
+              <Droplets className="w-3.5 h-3.5" />
+              <span>{t('Pour')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setActiveSandTool('slice');
+                playChime('tap');
+              }}
+              className={`px-2.5 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                activeSandTool === 'slice'
+                  ? 'bg-rose-600 text-white shadow-xs'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+              title={t('Slice & Carve (Cut dunes and expose layers)')}
+            >
+              <Scissors className="w-3.5 h-3.5" />
+              <span>{t('Slice')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setActiveSandTool('rake');
+                playChime('tap');
+              }}
+              className={`px-2.5 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                activeSandTool === 'rake'
+                  ? 'bg-teal-600 text-white shadow-xs'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+              title={t('Zen Rake (Combed wavy sand grooves)')}
+            >
+              <Wind className="w-3.5 h-3.5" />
+              <span>{t('Rake')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setActiveSandTool('stamp');
+                playChime('tap');
+              }}
+              className={`px-2.5 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                activeSandTool === 'stamp'
+                  ? 'bg-purple-600 text-white shadow-xs'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+              title={t('Cookie Mold Stamp')}
+            >
+              <Stamp className="w-3.5 h-3.5" />
+              <span>{t('Stamp')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setActiveSandTool('smooth');
+                playChime('tap');
+              }}
+              className={`px-2.5 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                activeSandTool === 'smooth'
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+              title={t('Smooth / Pat sand')}
+            >
+              <Eraser className="w-3.5 h-3.5" />
+              <span>{t('Smooth')}</span>
+            </button>
+          </div>
+
+          {/* Color Swatches & Stamp Shapes */}
+          <div className="flex items-center gap-2 flex-wrap">
+            {activeSandTool === 'stamp' ? (
+              /* Stamp Shapes Selector */
+              <div className="flex items-center gap-1 p-1 bg-slate-900 rounded-2xl border border-slate-800">
+                {(['star', 'heart', 'turtle', 'flower', 'bee'] as SandStampShape[]).map((shape) => (
+                  <button
+                    key={shape}
+                    type="button"
+                    onClick={() => {
+                      setActiveSandStamp(shape);
+                      playChime('tap');
+                    }}
+                    className={`px-2 py-1 rounded-xl text-[11px] font-bold capitalize transition-all cursor-pointer ${
+                      activeSandStamp === shape
+                        ? 'bg-purple-600 text-white shadow-xs'
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {shape === 'star' && <Star className="w-3 h-3 inline mr-1" />}
+                    {shape === 'heart' && <Heart className="w-3 h-3 inline mr-1" />}
+                    <span>{shape}</span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              /* Sand Colors Palette */
+              <div className="flex items-center gap-1.5 p-1 bg-slate-900 rounded-2xl border border-slate-800">
+                {KINETIC_SAND_COLORS.map((c) => {
+                  const isSelected = !isRainbowPour && activeSandColor === c.hex;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => {
+                        setIsRainbowPour(false);
+                        setActiveSandColor(c.hex);
+                        playChime('tap');
+                      }}
+                      className={`w-6 h-6 rounded-full transition-transform cursor-pointer relative flex items-center justify-center ${
+                        isSelected ? 'scale-115 ring-2 ring-white ring-offset-2 ring-offset-slate-950' : 'hover:scale-105 opacity-85 hover:opacity-100'
+                      }`}
+                      style={{ backgroundColor: c.hex }}
+                      title={`${c.name} (${t('Pour this color')})`}
+                      aria-label={c.name}
+                    />
+                  );
+                })}
+
+                {/* Rainbow Stream Option */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsRainbowPour(!isRainbowPour);
+                    playChime('tap');
+                  }}
+                  className={`px-2 py-1 rounded-xl text-[11px] font-bold cursor-pointer transition-all flex items-center gap-1 ${
+                    isRainbowPour
+                      ? 'bg-gradient-to-r from-rose-500 via-amber-500 to-indigo-500 text-white shadow-xs font-black'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                  title={t('Rainbow Sand (Auto-shifting colors)')}
+                >
+                  <span>Rainbow</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* 3. OPTIONAL HELP & ADVICE DRAWER */}
       {showHelpDrawer && !isZenMode && (
         <div className="p-3.5 sm:p-4 bg-slate-900 border-b border-slate-800 flex items-start gap-3 text-xs animate-in slide-in-from-top-2">
@@ -1052,7 +1256,15 @@ export const SensoryFluidSandboxModal: React.FC = () => {
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 pointer-events-none text-center z-20">
             <span className="px-3 py-1 rounded-full bg-slate-900/70 border border-slate-800 text-slate-400 text-[11px] font-semibold backdrop-blur-xs">
               {activeMode === 'sand'
-                ? t('Click or drag anywhere to pour calming kinetic sand')
+                ? activeSandTool === 'pour'
+                  ? t('Click or drag anywhere to pour silky kinetic sand layers')
+                  : activeSandTool === 'slice'
+                  ? t('Drag through dunes to slice, carve, and expose color layers')
+                  : activeSandTool === 'rake'
+                  ? t('Drag across sand to create serene zen garden combed grooves')
+                  : activeSandTool === 'stamp'
+                  ? t('Tap on dunes to emboss a 3D mold stamp into the sand')
+                  : t('Drag to gently pat, smooth, and level the sand')
                 : activeMode === 'lava'
                 ? t('Touch or drag to stir and attract soothing lava blobs')
                 : activeMode === 'cosmic'
