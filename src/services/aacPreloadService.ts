@@ -196,6 +196,9 @@ export async function preloadVoicePack(
 
     if (!preloadSuccess) {
       console.warn(`[AAC Preload] Preload did not succeed for ${personaId} (${normalizedLang}). Not marking ready.`);
+      try {
+        localStorage.removeItem(getStorageKey(personaId, normalizedLang));
+      } catch {}
       dispatchProgress({
         loaded: 100,
         total: 100,
@@ -234,7 +237,7 @@ export async function preloadVoicePack(
           const existing = await getLocalCacheOnly(streamUrl, cacheKey);
           if (!existing) {
             const buf = await synthesizeWithPiper(formatted, voiceToUse, normalizedLang, {
-              timeoutMs: 10000,
+              timeoutMs: 1500,
               signal: effectiveSignal,
               isCancelled: () => effectiveSignal.aborted,
             });

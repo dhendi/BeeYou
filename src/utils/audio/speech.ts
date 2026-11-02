@@ -298,7 +298,7 @@ export async function speakText(
     if (piperVoiceId) {
       try {
         const piperBuf = await synthesizeWithPiper(formattedText, selectedPersonaId, normalizedLang, {
-          timeoutMs: 15000,
+          timeoutMs: 1500,
           isCancelled: () => speechId !== latestSpeechRequestId,
         });
         if (speechId !== latestSpeechRequestId) return;
@@ -509,13 +509,10 @@ export async function speakText(
     if (played || speechId !== latestSpeechRequestId) return;
   }
 
-  // Check if neural voice model is already stored in OPFS/local storage
-  let isTargetNeuralReady = Boolean(piperVoiceId && isPiperVoiceReadySync(selectedPersonaId, normalizedLang));
-  if (!isTargetNeuralReady && piperVoiceId) {
-    const isAsyncReady = await isPiperVoiceReady(selectedPersonaId, normalizedLang);
-    if (isAsyncReady) {
-      isTargetNeuralReady = true;
-    }
+  // Check if neural voice model is physically verified in OPFS
+  let isTargetNeuralReady = false;
+  if (piperVoiceId) {
+    isTargetNeuralReady = await isPiperVoiceReady(selectedPersonaId, normalizedLang);
   }
 
   // If no neural model is stored locally yet, speak using browser speech without blocking or flooding 63MB
@@ -557,7 +554,7 @@ export async function speakText(
     notifySpeechPreparing(true, formattedText);
     try {
       const piperBuf = await synthesizeWithPiper(formattedText, selectedPersonaId, normalizedLang, {
-        timeoutMs: 2500,
+        timeoutMs: 1500,
         isCancelled: () => speechId !== latestSpeechRequestId,
       });
       notifySpeechPreparing(false, null);

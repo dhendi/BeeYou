@@ -157,6 +157,7 @@ let piperExecutionQueue = Promise.resolve<any>(null);
 
 export function resetPiperExecutionQueue(): void {
   piperExecutionQueue = Promise.resolve<any>(null);
+  activeLoadedVoiceId = null;
   if (cachedPiperModule?.TtsSession?._instance) {
     try {
       cachedPiperModule.TtsSession._instance = null;
@@ -186,7 +187,8 @@ export function runWithPiperLock<T>(
     try {
       return await task();
     } catch (err) {
-      console.warn('[Piper TTS] Task error in runWithPiperLock:', err);
+      console.warn('[Piper TTS] Task error in runWithPiperLock. Resetting lock queue:', err);
+      resetPiperExecutionQueue();
       return null;
     }
   };
@@ -380,7 +382,31 @@ export function resolvePiperVoiceId(personaId?: string, lang: string = 'en'): st
 }
 
 /**
- * Fast synchronous check whether a Piper voice model is already confirmed stored in local cache.
+ * Verifies that the model files actually exist and are valid non-empty files in OPFS.
+ */
+export async function verifyPiperVoiceFiles(voiceId: string): Promise<boolean> {
+  if (typeof navigator === 'undefined' || !navigator.storage?.getDirectory) return false;
+  try {
+    const root = await navigator.storage.getDirectory();
+    const dir = await root.getDirectoryHandle('piper', { create: false });
+    const onnxHandle = await dir.getFileHandle(`${voiceId}.onnx`, { create: false });
+    const file = await onnxHandle.getFile();
+    if (!file || file.size < 1000000) {
+      return false;
+    }
+    const jsonHandle = await dir.getFileHandle(`${voiceId}.onnx.json`, { create: false });
+    const jsonFile = await jsonHandle.getFile();
+    if (!jsonFile || jsonFile.size < 10) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Fast synchronous check whether a Piper voice model is confirmed stored in local cache.
  */
 export function isPiperVoiceReadySync(personaId?: string, lang: string = 'en'): boolean {
   if (typeof window === 'undefined') return false;
@@ -394,38 +420,26 @@ export function isPiperVoiceReadySync(personaId?: string, lang: string = 'en'): 
 }
 
 /**
- * Checks whether a Piper voice model is already stored in OPFS or local cache.
+ * Checks whether a Piper voice model is verified and stored in OPFS.
+ * Never gives false success signals: files must physically exist and be non-empty.
  */
 export async function isPiperVoiceReady(personaId?: string, lang: string = 'en'): Promise<boolean> {
   if (typeof window === 'undefined') return false;
   const voiceId = resolvePiperVoiceId(personaId, lang);
   if (!voiceId) return false;
 
-  // Check localStorage flag for fast synchronous query
-  try {
-    const cachedFlag = localStorage.getItem(`beeyou_piper_ready_${voiceId}`);
-    if (cachedFlag === '1') return true;
-  } catch {}
-
-  const piper = await getPiperModule();
-  if (!piper) return false;
-
-  try {
-    if (typeof navigator !== 'undefined' && (!navigator.storage || typeof navigator.storage.getDirectory !== 'function')) {
-      return false;
-    }
-    const storedVoices = await piper.stored();
-    const isStored = storedVoices.includes(voiceId as any);
-    if (isStored) {
-      try {
-        localStorage.setItem(`beeyou_piper_ready_${voiceId}`, '1');
-      } catch {}
-    }
-    return isStored;
-  } catch (err) {
-    console.warn('[Piper TTS] Error checking stored voices:', err);
+  const isVerified = await verifyPiperVoiceFiles(voiceId);
+  if (!isVerified) {
+    try {
+      localStorage.removeItem(`beeyou_piper_ready_${voiceId}`);
+    } catch {}
     return false;
   }
+
+  try {
+    localStorage.setItem(`beeyou_piper_ready_${voiceId}`, '1');
+  } catch {}
+  return true;
 }
 
 // Multi-subscriber registry for live preload progress updates
@@ -584,6 +598,14 @@ export async function preloadPiperVoice(
           reportedTotal = pInfo.totalBytes;
           broadcastProgress(pInfo);
         });
+
+        // Verify model files actually exist and are non-empty in OPFS
+        const filesVerified = await verifyPiperVoiceFiles(voiceId);
+        if (!filesVerified) {
+          console.warn(`[Piper TTS] File verification failed for downloaded voice: ${voiceId}`);
+          try { localStorage.removeItem(`beeyou_piper_ready_${voiceId}`); } catch {}
+          return false;
+        }
       } else {
         reportedLoaded = 1;
         reportedTotal = 1;
@@ -619,20 +641,25 @@ export async function preloadPiperVoice(
                 voiceId.startsWith('it_') ? 'ciao' :
                 voiceId.startsWith('pt_') ? 'olá' :
                 'ready';
-              await piper.predict({ text: warmUpText, voiceId: voiceId as any });
-              activeLoadedVoiceId = voiceId;
-              warmUpSucceeded = true;
-              console.log(`[Piper TTS] Voice session warmed up successfully in memory: ${voiceId}`);
+              const result = await piper.predict({ text: warmUpText, voiceId: voiceId as any });
+              if (result && (result.size > 0 || (result as any).byteLength > 0)) {
+                activeLoadedVoiceId = voiceId;
+                warmUpSucceeded = true;
+                console.log(`[Piper TTS] Voice session warmed up successfully in memory: ${voiceId}`);
+              } else {
+                console.warn(`[Piper TTS] Warm-up inference returned empty result for ${voiceId}`);
+              }
             } catch (warmErr) {
               console.warn(`[Piper TTS] Model warm-up notice for ${voiceId}:`, warmErr);
             }
           }),
-          new Promise((r) => setTimeout(r, 8000)),
+          new Promise((r) => setTimeout(r, 4000)),
         ]);
       }
 
       if (!warmUpSucceeded) {
         console.warn(`[Piper TTS] Preload warm-up did not succeed for ${voiceId}. Aborting readiness flag.`);
+        resetPiperExecutionQueue();
         try {
           localStorage.removeItem(`beeyou_piper_ready_${voiceId}`);
         } catch {}
@@ -749,7 +776,7 @@ export async function synthesizeWithPiper(
 
     if (isCancelled()) return null;
 
-    const effectiveTimeout = opts.timeoutMs || 3000;
+    const effectiveTimeout = Math.min(opts.timeoutMs || 1500, 1500);
 
     let timedOut = false;
     const timeoutPromise = new Promise<null>((resolve) =>
