@@ -726,8 +726,15 @@ export async function synthesizeWithPiper(
   // Fast return if already superseded before starting
   if (isCancelled()) return null;
 
-  const cleanText = text.trim();
+  let cleanText = text.trim();
   if (!cleanText) return null;
+
+  // Guarantee citation form for single words / monosyllables:
+  // Without terminal punctuation, espeak-ng clips isolated words as unstressed clitics (~0.1s).
+  // Appending terminal punctuation ensures citation form with full duration, stress, and plosive release.
+  if (!/[.!?,;:?？!！。]$/.test(cleanText)) {
+    cleanText = `${cleanText}.`;
+  }
 
   const voiceId = resolvePiperVoiceId(personaId, lang);
   if (!voiceId) return null;

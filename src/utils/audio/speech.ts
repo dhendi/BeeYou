@@ -490,9 +490,17 @@ export async function speakText(
       }
     }
 
-    const voice = (persona === 'system' || !persona)
-      ? (getDefaultVoicePersonaForLanguage(normalizedLang) || 'danny')
-      : persona;
+    // Never use static audio clips for 'system' persona (which must always use native device speech)
+    if (persona === 'system') {
+      return false;
+    }
+
+    // Ryan, Danny, and non-curated voices must ALWAYS synthesize dynamically via Piper to prevent clipped/slurred monosyllables
+    if (persona === 'ryan' || persona === 'danny') {
+      return false;
+    }
+
+    const voice = persona || 'amy';
 
     for (const slug of candidateSlugs) {
       // Strictly maintain voice persona identity: never contaminate a selected persona
@@ -559,21 +567,8 @@ export async function speakText(
   const isSentence = Boolean(options?.sentenceWords && options.sentenceWords.length > 1) || 
     formattedText.trim().split(/\s+/).length > 1;
 
-  // 1c. INSTANT AUDIO FOR SINGLE INDIVIDUAL TILES ONLY:
-  // When an AAC user taps a single tile on the grid (e.g. "Want", "Drink", "Stop"),
-  // play the instant pre-rendered single-word clip (0ms WebAudio latency).
-  // FOR SENTENCES: NEVER use pre-rendered hardcoded sentence files or word-stitching!
-  if (!isSentence) {
-    const targetAudioPersona = (selectedPersonaId === 'system' || !selectedPersonaId)
-      ? (getDefaultVoicePersonaForLanguage(normalizedLang) || 'danny')
-      : selectedPersonaId;
-    const playedPreRendered = await tryPlayPreRendered(targetAudioPersona);
-    if (playedPreRendered || speechId !== latestSpeechRequestId) {
-      return;
-    }
-  }
-
-  // 2. DEFAULT SYSTEM VOICE: ONLY if the selected persona is explicitly 'system'
+  // 1c. DEFAULT SYSTEM VOICE: ONLY if the selected persona is explicitly 'system'
+  // Speaks immediately via native on-device Web Speech API with calibrated pitch & rate.
   if (selectedPersonaId === 'system') {
     let sysReported = false;
     const reportSys = () => {
@@ -592,6 +587,17 @@ export async function speakText(
     }, notifySpeechState);
     if (systemSuccess || speechId !== latestSpeechRequestId) {
       reportSys();
+      return;
+    }
+  }
+
+  // 1d. INSTANT AUDIO FOR SINGLE INDIVIDUAL TILES ONLY:
+  // When an AAC user taps a single tile on the grid (e.g. "Want", "Drink", "Stop"),
+  // play verified high-quality single-word clips (0ms WebAudio latency) for supported voices.
+  // FOR SENTENCES: NEVER use pre-rendered hardcoded sentence files or word-stitching!
+  if (!isSentence) {
+    const playedPreRendered = await tryPlayPreRendered(selectedPersonaId);
+    if (playedPreRendered || speechId !== latestSpeechRequestId) {
       return;
     }
   }
