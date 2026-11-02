@@ -417,11 +417,14 @@ export async function speakText(
       ? (getDefaultVoicePersonaForLanguage(normalizedLang) || 'danny')
       : persona;
 
+    const isFrench = normalizedLang.startsWith('fr') || ['upmc', 'siwis', 'tom', 'gilles'].includes(voice);
     for (const slug of candidateSlugs) {
       const candidateUrls = [
         `/assets/audio/aac/${voice}/${slug}.mp3`,
       ];
-      if (voice !== 'danny') {
+      if (isFrench && voice !== 'upmc') {
+        candidateUrls.push(`/assets/audio/aac/upmc/${slug}.mp3`);
+      } else if (!isFrench && voice !== 'danny') {
         candidateUrls.push(`/assets/audio/aac/danny/${slug}.mp3`);
       }
 
@@ -503,6 +506,7 @@ export async function speakText(
       : persona;
 
     const wordAliases: Record<string, string[]> = {
+      // English
       eye: ['i'],
       i: ['eye'],
       helpme: ['help'],
@@ -529,6 +533,40 @@ export async function speakText(
       sensory: ['quiettime', 'break'],
       clothes: ['want'],
       school: ['gosomewhere'],
+      // French aliases
+      je: ['moi'],
+      moi: ['je'],
+      eau: ['boire', 'deleau', 'bois'],
+      deleau: ['eau', 'boire'],
+      boire: ['eau', 'bois'],
+      bois: ['boire', 'eau'],
+      veux: ['vouloir'],
+      vouloir: ['veux'],
+      manger: ['mange', 'nourriture'],
+      mange: ['manger', 'nourriture'],
+      nourriture: ['manger', 'mange'],
+      aide: ['aider'],
+      aider: ['aide'],
+      arrete: ['arreter', 'stop'],
+      arreter: ['arrete', 'stop'],
+      stop: ['arrete', 'arreter'],
+      fini: ['termine', 'toutestfait'],
+      termine: ['fini', 'toutestfait'],
+      toutestfait: ['fini', 'termine'],
+      pause: ['casser'],
+      casser: ['pause'],
+      encore: ['plus'],
+      plus: ['encore'],
+      silteplait: ['merci'],
+      merci: ['silteplait'],
+      bien: ['bon'],
+      bon: ['bien'],
+      bonjour: ['bonsoir'],
+      bonsoir: ['bonjour'],
+      oui: ['ouimerci'],
+      ouimerci: ['oui'],
+      non: ['nonmerci'],
+      nonmerci: ['non'],
     };
 
     const loadSingleWordBuffer = async (word: string): Promise<AudioBuffer | null> => {
@@ -562,9 +600,12 @@ export async function speakText(
         }
       }
 
+      const isFrench = normalizedLang.startsWith('fr') || ['upmc', 'siwis', 'tom', 'gilles'].includes(voice);
       for (const slug of candidateSlugs) {
         const candidateUrls = [`/assets/audio/aac/${voice}/${slug}.mp3`];
-        if (voice !== 'danny') {
+        if (isFrench && voice !== 'upmc') {
+          candidateUrls.push(`/assets/audio/aac/upmc/${slug}.mp3`);
+        } else if (!isFrench && voice !== 'danny') {
           candidateUrls.push(`/assets/audio/aac/danny/${slug}.mp3`);
         }
 

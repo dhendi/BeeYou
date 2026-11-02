@@ -115,7 +115,7 @@ export function useSpeechEngine({ settings, isPremium, onLanguageChanged }: UseS
       lang: currentActiveLang,
       force: options?.force,
       previewAudio: options?.previewAudio,
-      sentenceWords: (currentActiveLang && currentActiveLang !== 'en') ? undefined : options?.sentenceWords,
+      sentenceWords: options?.sentenceWords,
       gestureTime: options?.gestureTime,
     });
   };

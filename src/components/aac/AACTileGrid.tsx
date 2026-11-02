@@ -8,7 +8,7 @@ import { getWordInflections, WordInflection } from '../../utils/aacInflections';
 import { getMorphedVerbItem, SmartFlowGrammarState } from '../../utils/smartFlowGrammar';
 import { getGrammaticalCategoryLabel } from '../../utils/aacHelpers';
 import { playChime } from '../../utils/audio';
-import { t } from '../../services/translator';
+import { t, subscribeToLanguage, getLanguage } from '../../services/translator';
 import {
   TRAIN_FOLDER_STICKERS,
   SPACE_FOLDER_STICKERS,
@@ -123,6 +123,13 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
   const [dwellProgress, setDwellProgress] = useState<number>(0);
   const [dwellCooldownId, setDwellCooldownId] = useState<string | null>(null);
   const dwellTimerRef = useRef<any>(null);
+  const [, setActiveLang] = useState<string>(() => getLanguage());
+
+  useEffect(() => {
+    return subscribeToLanguage((newLang) => {
+      setActiveLang(newLang);
+    });
+  }, []);
 
   useEffect(() => {
     return () => {

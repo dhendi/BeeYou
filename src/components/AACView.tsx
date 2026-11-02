@@ -121,6 +121,7 @@ export const AACView: React.FC = () => {
     triggerVoicePreload,
     openPrintSchedule,
     setShowAccessibilityModal,
+    currentLanguage,
   } = useApp();
 
   const [activeCategory, setActiveCategory] = useState<AACCategory | 'all' | 'favorite_sentences'>('core');
