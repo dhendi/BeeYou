@@ -24,19 +24,23 @@ export function useMedicationState({
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          const todayStr = getLocalDateKey();
-          return parsed.map((m: MedicationReminder) => {
-            if (m.lastTakenDate !== todayStr) {
-              return { ...m, takenTimesToday: [], lastTakenDate: todayStr };
-            }
-            return m;
-          });
+          const DEMO_MED_IDS = new Set(['med-multivitamin', 'med-inhaler', 'med-melatonin']);
+          const clean = parsed.filter((m: MedicationReminder) => !DEMO_MED_IDS.has(m.id));
+          if (clean.length > 0) {
+            const todayStr = getLocalDateKey();
+            return clean.map((m: MedicationReminder) => {
+              if (m.lastTakenDate !== todayStr) {
+                return { ...m, takenTimesToday: [], lastTakenDate: todayStr };
+              }
+              return m;
+            });
+          }
         }
       }
     } catch (e) {
       console.error('Failed to parse beeyou_medications:', e);
     }
-    return INITIAL_MEDICATIONS;
+    return [];
   });
 
   const [medicationLogs, setMedicationLogs] = useState<MedicationDoseLog[]>(() => {

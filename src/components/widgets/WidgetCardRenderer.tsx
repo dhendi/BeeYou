@@ -660,10 +660,10 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
       }
 
       case 'digital-id': {
-        const contactName = slot.emergencyContactName || `${getChildName()} Miller`;
+        const contactName = slot.emergencyContactName || getChildName() || 'Emergency Contact';
         const medicalNote = slot.medicalNote || 'Autistic • Uses AAC';
         const actionType = slot.emergencyActionType || 'both';
-        const cleanPhone = (slot.emergencyPhone || '555-0199').replace(/[^0-9+]/g, '');
+        const cleanPhone = (slot.emergencyPhone || '').replace(/[^0-9+]/g, '');
         const isSent = slotAlertSent[slotIndex];
 
         return (

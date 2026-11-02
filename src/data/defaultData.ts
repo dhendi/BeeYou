@@ -316,20 +316,7 @@ export const getFavoriteSentenceSticker = (fav: {
   return undefined;
 };
 
-export const DEFAULT_FAVORITE_SENTENCES: FavoriteSentence[] = [
-  { id: 'fav-1', text: 'I want to play lego', speechText: 'I want to play lego', emoji: 'lego', stickerSrc: '/assets/stickers/fav_lego.webp', usageCount: 14, isParentPinned: true, category: 'play' },
-  { id: 'fav-2', text: 'I want to take a bath', speechText: 'I want to take a bath', emoji: 'bath', stickerSrc: '/assets/stickers/fav_bath.webp', usageCount: 11, isParentPinned: true, category: 'daily' },
-  { id: 'fav-3', text: 'I am hungry, can I have a snack?', speechText: 'I am hungry, can I have a snack please', emoji: 'sandwich', stickerSrc: '/assets/stickers/fav_sandwich.webp', usageCount: 10, isParentPinned: true, category: 'requests' },
-  { id: 'fav-4', text: 'I am thirsty, I want water', speechText: 'I am thirsty, I want some water please', emoji: 'water', stickerSrc: '/assets/stickers/fav_water.webp', usageCount: 9, isParentPinned: true, category: 'requests' },
-  { id: 'fav-5', text: 'I need a sensory quiet break', speechText: 'I need a quiet break please', emoji: 'couch', stickerSrc: '/assets/stickers/fav_quiet_break.webp', usageCount: 8, isParentPinned: true, category: 'feelings' },
-  { id: 'fav-6', text: 'Can you help me please?', speechText: 'Can you please help me right now', emoji: 'sos', stickerSrc: '/assets/stickers/fav_help_sos.webp', usageCount: 7, isParentPinned: true, category: 'requests' },
-  { id: 'fav-7', text: 'I want to go outside', speechText: 'I want to go outside and play', emoji: 'tree', stickerSrc: '/assets/stickers/fav_outside.webp', usageCount: 6, isParentPinned: true, category: 'play' },
-  { id: 'fav-8', text: 'I love you', speechText: 'I love you', emoji: 'heart', stickerSrc: '/assets/stickers/fav_love_heart.webp', usageCount: 6, isParentPinned: true, category: 'social' },
-  { id: 'fav-9', text: 'I am tired, I want to rest', speechText: 'I am feeling tired and want to rest', emoji: 'sleep', stickerSrc: '/assets/stickers/fav_rest_tired.webp', usageCount: 5, isParentPinned: true, category: 'feelings' },
-  { id: 'fav-10', text: 'I want to listen to music', speechText: 'I want to listen to calming music', emoji: 'headphones', stickerSrc: '/assets/stickers/fav_music.webp', usageCount: 4, isParentPinned: true, category: 'play' },
-  { id: 'fav-11', text: 'I do not want this, stop please', speechText: 'I do not want this, please stop', emoji: 'stop', stickerSrc: '/assets/stickers/fav_stop.webp', usageCount: 4, isParentPinned: true, category: 'feelings' },
-  { id: 'fav-12', text: 'I am happy!', speechText: 'I am feeling happy and good', emoji: 'happy', stickerSrc: '/assets/stickers/fav_happy.webp', usageCount: 3, isParentPinned: false, category: 'feelings' },
-];
+export const DEFAULT_FAVORITE_SENTENCES: FavoriteSentence[] = [];
 
 export const DEFAULT_ROUTINES: Routine[] = [
   {
@@ -1264,108 +1251,9 @@ export const DEFAULT_SOCIAL_STORIES: SocialStory[] = [
   },
 ];
 
-export const DEFAULT_DAILY_CHECKINS: import('../types').DailyCheckInEntry[] = [
-  {
-    id: 'chk-1',
-    date: new Date(Date.now() - 86400000).toISOString().split('T')[0],
-    timeSlot: 'morning',
-    timestamp: Date.now() - 86400000 - 3600000 * 4,
-    emotion: 'happy',
-    energyLevel: 'just_right',
-    activitiesDone: ['School Prep', 'Breakfast', 'Backpack check'],
-    sensoryState: 'calm',
-    wins: ['Wore tagless shirt without fuss', 'Used AAC greetings at bus'],
-    kidsNotes: 'Felt good getting on bus.',
-    therapyHighlight: 'Smooth morning transition with visual countdown.'
-  },
-  {
-    id: 'chk-2',
-    date: new Date(Date.now() - 86400000).toISOString().split('T')[0],
-    timeSlot: 'afternoon',
-    timestamp: Date.now() - 86400000,
-    emotion: 'tired',
-    energyLevel: 'low',
-    activitiesDone: ['Speech Therapy', 'OT Obstacle Course', 'Snack'],
-    sensoryState: 'sensitive',
-    wins: ['Tried weighted swing', 'Said "break please" when room got loud'],
-    kidsNotes: 'Gym was loud but I put on green headphones.',
-    therapyHighlight: 'Great self-advocacy using AAC break request in clinic.'
-  },
-  {
-    id: 'chk-3',
-    date: new Date(Date.now() - 86400000).toISOString().split('T')[0],
-    timeSlot: 'evening',
-    timestamp: Date.now() - 86400000 + 3600000 * 4,
-    emotion: 'calm',
-    energyLevel: 'just_right',
-    activitiesDone: ['Dinner', 'Bath Time', '2 Storybooks'],
-    sensoryState: 'calm',
-    wins: ['Ate carrots', 'Built LEGO tower with Mom'],
-    kidsNotes: 'Had fun building spaceship.',
-    therapyHighlight: 'Regulated well during evening wind-down.'
-  },
-  {
-    id: 'chk-4',
-    date: new Date().toISOString().split('T')[0],
-    timeSlot: 'morning',
-    timestamp: Date.now() - 3600000 * 3,
-    emotion: 'excited',
-    energyLevel: 'high',
-    activitiesDone: ['Woke up', 'Pancake breakfast', 'Animal flashcards'],
-    sensoryState: 'calm',
-    wins: ['Practiced deep breaths', 'Brushed teeth for 2 full minutes'],
-    kidsNotes: 'Excited for park time today.',
-    therapyHighlight: 'High positive engagement during morning routine.'
-  }
-];
+export const DEFAULT_DAILY_CHECKINS: import('../types').DailyCheckInEntry[] = [];
 
-export const INITIAL_MEDICATIONS: MedicationReminder[] = [
-  {
-    id: 'med-multivitamin',
-    name: 'Morning Multivitamin Gummy',
-    totalQuantity: 42,
-    dosage: 1,
-    unit: 'gummy',
-    frequency: 'daily',
-    times: ['08:00'],
-    instructions: 'Chew 1 gummy thoroughly with breakfast',
-    emoji: 'candy',
-    color: '#f59e0b',
-    refillThreshold: 7,
-    takenTimesToday: [],
-    active: true,
-  },
-  {
-    id: 'med-inhaler',
-    name: 'Asthma Inhaler (Albuterol)',
-    totalQuantity: 54,
-    dosage: 2,
-    unit: 'puffs',
-    frequency: 'as_needed',
-    times: ['08:00', '18:00'],
-    instructions: 'Shake well, inhale 2 deep puffs slowly, and rinse mouth with water',
-    emoji: 'lungs',
-    color: '#0284c7',
-    refillThreshold: 10,
-    takenTimesToday: [],
-    active: true,
-  },
-  {
-    id: 'med-melatonin',
-    name: 'Evening Calming Melatonin Drops',
-    totalQuantity: 25,
-    dosage: 1,
-    unit: 'dropper',
-    frequency: 'daily',
-    times: ['20:00'],
-    instructions: 'Take 30 minutes before sleep with half a cup of water',
-    emoji: 'water',
-    color: '#6366f1',
-    refillThreshold: 5,
-    takenTimesToday: [],
-    active: true,
-  },
-];
+export const INITIAL_MEDICATIONS: MedicationReminder[] = [];
 
 export const INITIAL_MEDICATION_LOGS: MedicationDoseLog[] = [];
 

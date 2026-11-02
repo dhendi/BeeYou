@@ -188,8 +188,8 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
           return {
             slotId: `slot-${idx}`,
             moduleType: feat,
-            emergencyContactName: 'Alex Miller',
-            emergencyPhone: '555-0199',
+            emergencyContactName: '',
+            emergencyPhone: '',
             medicalNote: 'Autistic • Uses AAC Speech',
             emergencyActionType: 'both' as const,
           };

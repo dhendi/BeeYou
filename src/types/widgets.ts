@@ -462,7 +462,7 @@ export const CURATED_PRESETS: CuratedWidgetPreset[] = [
         moduleType: 'digital-id',
         customTitle: 'Digital Safety ID',
         emergencyActionType: 'both',
-        emergencyPhone: '555-0199',
+        emergencyPhone: '',
         medicalNote: 'Autistic • Uses AAC Speech',
       },
     ],

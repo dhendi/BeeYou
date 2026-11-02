@@ -13,30 +13,25 @@ const STORAGE_KEY = 'beeyou_saved_widgets_v2';
 const ACTIVE_WIDGET_KEY_PREFIX = 'beeyou_active_widget_';
 
 export function getInitialWidgets(): WidgetConfig[] {
-  return [
-    { ...DEFAULT_MEDIUM_WIDGET },
-    { ...DEFAULT_SMALL_WIDGET },
-    { ...DEFAULT_LARGE_WIDGET },
-    { ...DEFAULT_TABLET_XL_WIDGET },
-  ];
+  return [];
 }
 
 export function loadSavedWidgets(): WidgetConfig[] {
-  if (typeof window === 'undefined') return getInitialWidgets();
+  if (typeof window === 'undefined') return [];
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
+        const DEMO_WIDGET_IDS = new Set(['preset-small-sos', 'preset-medium-split', 'preset-large-quad', 'preset-xl-command']);
+        const clean = parsed.filter((w: WidgetConfig) => !DEMO_WIDGET_IDS.has(w.id));
+        if (clean.length > 0) return clean;
       }
     }
   } catch (err) {
-    console.warn('Failed to load widgets from storage, using defaults:', err);
+    console.warn('Failed to load widgets from storage:', err);
   }
-  const defaults = getInitialWidgets();
-  saveAllWidgets(defaults);
-  return defaults;
+  return [];
 }
 
 export function saveAllWidgets(widgets: WidgetConfig[]): void {
@@ -79,17 +74,15 @@ export function getActiveWidget(size: WidgetSize = 'medium'): WidgetConfig {
   const matchingSize = all.find((w) => w.size === size);
   if (matchingSize) return matchingSize;
 
-  switch (size) {
-    case 'small':
-      return DEFAULT_SMALL_WIDGET;
-    case 'large':
-      return DEFAULT_LARGE_WIDGET;
-    case 'tablet_xl':
-      return DEFAULT_TABLET_XL_WIDGET;
-    case 'medium':
-    default:
-      return DEFAULT_MEDIUM_WIDGET;
-  }
+  return {
+    id: `widget-${size}-blank`,
+    name: `Custom ${size.toUpperCase()} Widget`,
+    size,
+    themeId: 'theme-classic',
+    slots: [],
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
 }
 
 export function getActiveWidgetId(size: WidgetSize): string | null {

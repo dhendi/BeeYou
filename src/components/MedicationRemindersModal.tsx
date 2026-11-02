@@ -642,7 +642,13 @@ export const MedicationRemindersModal: React.FC = () => {
                 </div>
               </div>
 
-              {medications.map((med, index) => {
+              {medications.length === 0 ? (
+                <div className="text-center py-8 text-slate-400">
+                  <p className="font-semibold text-sm">No medications configured.</p>
+                  <p className="text-xs mt-1">Tap "+ Add Medication" above to add your first reminder.</p>
+                </div>
+              ) : (
+                medications.map((med, index) => {
                 const isLocked = !isPremium && index > 0;
                 const isLow = med.totalQuantity <= med.refillThreshold;
                 return (
@@ -737,7 +743,7 @@ export const MedicationRemindersModal: React.FC = () => {
                     </div>
                   </div>
                 );
-              })}
+              }))}
 
               {/* Custom Restock Dialog */}
               {restockMedId && (

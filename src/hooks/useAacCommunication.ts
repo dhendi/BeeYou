@@ -59,20 +59,27 @@ export function useAacCommunication({
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          const sanitized = sanitizeAndMigrateFavoriteSentences(
-            parsed.map((fav: FavoriteSentence) => ({
-              ...fav,
-              stickerSrc: fav.stickerSrc || getFavoriteSentenceSticker(fav),
-            }))
-          );
-          try {
-            localStorage.setItem('beeyou_favorite_sentences', JSON.stringify(sanitized));
-          } catch {}
-          return sanitized;
+          const DEMO_FAV_IDS = new Set([
+            'fav-1', 'fav-2', 'fav-3', 'fav-4', 'fav-5', 'fav-6',
+            'fav-7', 'fav-8', 'fav-9', 'fav-10', 'fav-11', 'fav-12'
+          ]);
+          const filtered = parsed.filter((fav: any) => !DEMO_FAV_IDS.has(fav.id));
+          if (filtered.length > 0) {
+            const sanitized = sanitizeAndMigrateFavoriteSentences(
+              filtered.map((fav: FavoriteSentence) => ({
+                ...fav,
+                stickerSrc: fav.stickerSrc || getFavoriteSentenceSticker(fav),
+              }))
+            );
+            try {
+              localStorage.setItem('beeyou_favorite_sentences', JSON.stringify(sanitized));
+            } catch {}
+            return sanitized;
+          }
         }
       }
     } catch (e) {}
-    return DEFAULT_FAVORITE_SENTENCES;
+    return [];
   });
 
   useEffect(() => {
