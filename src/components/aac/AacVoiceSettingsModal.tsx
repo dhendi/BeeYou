@@ -177,6 +177,14 @@ export const AacVoiceSettingsModal: React.FC<AacVoiceSettingsModalProps> = ({
                     onClick={() => {
                       playChime('tap');
                       setSelectedPersonaId(persona.id);
+                      updateSettings({
+                        voicePersona: persona.id,
+                        voiceRate: speechRate,
+                        voicePitch: speechPitch,
+                      });
+                      if (triggerVoicePreload) {
+                        triggerVoicePreload(persona.id).catch(() => {});
+                      }
                     }}
                     className={`p-2.5 rounded-2xl border-2 text-left flex flex-col justify-between transition-all cursor-pointer relative ${
                       isSelected

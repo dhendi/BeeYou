@@ -1,7 +1,7 @@
 import { playChime } from './chimes';
 import { Capacitor } from '@capacitor/core';
 import { getAudioContext, enableSilentModePlayback, unlockAudioHardwareNode, isAppleIOS } from './context';
-import { getVoicePersonaById, getDefaultVoicePersonaForLanguage } from '../../data/voicePersonasData';
+import { getVoicePersonaById, getDefaultVoicePersonaForLanguage, TTS_GENERATION_VERSION } from '../../data/voicePersonasData';
 import { getLanguage } from '../../services/translator';
 import {
   synthesizeWithPiper,
@@ -353,50 +353,78 @@ export async function speakText(
       // English pronouns and single words
       eye: ['i'],
       i: ['eye'],
-      helpme: ['help', 'ineedhelp', 'pleasehelpme'],
-      help: ['helpme', 'ineedhelp'],
+      helpme: ['help', 'ineedhelp', 'pleasehelpme', 'pleasehelp', 'helpplease'],
+      help: ['helpme', 'ineedhelp', 'pleasehelpme', 'pleasehelp', 'helpplease'],
       waitplease: ['wait'],
       wait: ['waitplease'],
-      ineedabreak: ['break', 'ineedbreak'],
+      ineedabreak: ['break', 'ineedbreak', 'ineeda break', 'iwantbreak', 'givemeabreak'],
       ineedbreak: ['ineedabreak', 'break'],
       break: ['ineedabreak'],
-      whatsnext: ['whatnext'],
-      whatisnext: ['whatnext'],
-      whatnext: ['whatsnext'],
-      pleasehelpme: ['ineedhelp', 'helpme', 'help'],
-      ineedhelp: ['helpme', 'pleasehelpme', 'help'],
+      whatsnext: ['whatnext', 'whatisnext'],
+      whatisnext: ['whatnext', 'whatsnext'],
+      whatnext: ['whatsnext', 'whatisnext'],
+      pleasehelpme: ['ineedhelp', 'helpme', 'help', 'pleasehelp', 'helpplease'],
+      pleasehelp: ['pleasehelpme', 'helpme', 'help', 'ineedhelp', 'helpplease'],
+      helpplease: ['pleasehelpme', 'helpme', 'help', 'ineedhelp', 'pleasehelp'],
+      ineedhelp: ['helpme', 'pleasehelpme', 'help', 'pleasehelp', 'helpplease'],
       alldone: ['allfinished', 'done', 'finished'],
       allfinished: ['alldone', 'done', 'finished'],
-      done: ['alldone'],
-      finished: ['alldone'],
+      done: ['alldone', 'allfinished'],
+      finished: ['alldone', 'allfinished'],
       dont: ['donot', 'don'],
       donot: ['dont'],
-      comforthug: ['hug'],
+      comforthug: ['hug', 'iwantahug', 'iwantcomforthug'],
       hug: ['comforthug'],
       quiettimeplease: ['quiettime'],
       quiettime: ['quiettimeplease'],
-      readastory: ['story'],
+      readastory: ['story', 'readstory'],
       story: ['readastory'],
       goodmorning: ['morning'],
       goodnight: ['night'],
-      ifeelsleepy: ['tired', 'sleepy'],
+      ifeelsleepy: ['tired', 'sleepy', 'feelsleepy'],
       sleepy: ['ifeelsleepy', 'tired'],
       tired: ['ifeelsleepy'],
+      ifeelhappy: ['happy', 'feelhappy'],
+      happy: ['ifeelhappy'],
+      ifeelsad: ['sad', 'feelsad'],
+      sad: ['ifeelsad'],
+      pleasehelp: ['pleasehelpme', 'helpme', 'ineedhelp', 'help'],
+      pleasehelpme: ['pleasehelp', 'helpme', 'ineedhelp', 'help'],
+      helpme: ['pleasehelpme', 'pleasehelp', 'help'],
+      ineedhelp: ['pleasehelpme', 'pleasehelp', 'helpme', 'help'],
+      ineedabreak: ['break', 'quiettime'],
+      break: ['ineedabreak'],
+      howifeel: ['ifeel', 'feel'],
+      whatnext: ['next', 'what'],
       // English fluid sentence mappings
-      iwantwater: ['iwantadrink', 'iwantdrink', 'drink', 'water'],
-      iwantdrink: ['iwantwater', 'iwantadrink', 'drink'],
-      iwantadrink: ['iwantwater', 'drink', 'water'],
-      iwantfood: ['iwanttoeat', 'food', 'eat'],
-      iwanttoeat: ['iwantfood', 'eat'],
-      iwantdinner: ['iwantfood', 'food', 'eat'],
-      iwantthis: ['want'],
-      iwanttoplay: ['play'],
+      iwantwater: ['iwantadrink', 'iwantdrink', 'iwanttodrink', 'drinkwater', 'water', 'drink'],
+      iwantdrink: ['iwantwater', 'iwantadrink', 'iwanttodrink', 'drink', 'water'],
+      iwantadrink: ['iwantwater', 'iwantdrink', 'iwanttodrink', 'drink', 'water'],
+      iwanttodrink: ['iwantadrink', 'iwantwater', 'iwantdrink', 'drink', 'water'],
+      drinkwater: ['iwantwater', 'iwantadrink', 'water', 'drink'],
+      iwantfood: ['iwanttoeat', 'iwanteat', 'eatfood', 'food', 'eat'],
+      iwanttoeat: ['iwantfood', 'iwanteat', 'eatfood', 'food', 'eat'],
+      iwanteat: ['iwantfood', 'iwanttoeat', 'food', 'eat'],
+      eatfood: ['iwantfood', 'iwanttoeat', 'food', 'eat'],
+      iwantdinner: ['iwantfood', 'iwanttoeat', 'food', 'eat'],
+      iwantthis: ['want', 'this'],
+      iwanttoplay: ['iwantplay', 'play', 'caniplay'],
+      iwantplay: ['iwanttoplay', 'play'],
+      caniplay: ['iwanttoplay', 'play'],
       iwantmore: ['moreplease', 'more'],
       moreplease: ['iwantmore', 'more'],
-      ineedbathroom: ['bathroom'],
+      more: ['moreplease', 'iwantmore'],
+      ineedthebathroom: ['ineedbathroom', 'bathroom'],
+      ineedbathroom: ['ineedthebathroom', 'bathroom'],
+      bathroom: ['ineedthebathroom', 'ineedbathroom'],
       ilikeit: ['likeit', 'like'],
-      idontlikeit: ['dontlikeit', 'dontlike', 'notlike'],
-      pleasestop: ['stop'],
+      idontlikeit: ['idonotlikeit', 'dontlike', 'notlike', 'dontlikeit'],
+      idonotlikeit: ['idontlikeit', 'dontlike', 'notlike', 'dontlikeit'],
+      dontlike: ['idontlikeit', 'idonotlikeit'],
+      pleasestop: ['stopplease', 'stopit', 'stop'],
+      stopplease: ['pleasestop', 'stopit', 'stop'],
+      stopit: ['pleasestop', 'stop'],
+      stop: ['pleasestop', 'stopplease'],
       yesplease: ['yes', 'yesthankyou'],
       nothankyou: ['no'],
       yesthankyou: ['thankyou', 'yes'],
@@ -406,6 +434,12 @@ export async function speakText(
       drink: ['water'],
       food: ['eat'],
       eat: ['food'],
+      gosomewhere: ['gohome', 'gooutside', 'home', 'outside'],
+      gohome: ['gosomewhere', 'home'],
+      gooutside: ['gosomewhere', 'outside'],
+      iwanttogohome: ['gosomewhere', 'gohome', 'home'],
+      iwanttogooutside: ['gosomewhere', 'gooutside', 'outside'],
+      iamready: ['ready'],
       // French aliases
       jeveuxdeleau: ['jeveuxboire', 'deleau', 'boire', 'eau'],
       jeveuxboire: ['jeveuxdeleau', 'boire', 'eau'],
@@ -460,16 +494,13 @@ export async function speakText(
       ? (getDefaultVoicePersonaForLanguage(normalizedLang) || 'danny')
       : persona;
 
-    const isFrench = normalizedLang.startsWith('fr') || ['upmc', 'siwis', 'tom', 'gilles'].includes(voice);
     for (const slug of candidateSlugs) {
+      // Strictly maintain voice persona identity: never contaminate a selected persona
+      // with another voice's audio files (e.g. female Amy must never fall back to male Danny).
       const candidateUrls = [
+        `/assets/audio/aac/${voice}/${slug}.mp3?v=${TTS_GENERATION_VERSION}`,
         `/assets/audio/aac/${voice}/${slug}.mp3`,
       ];
-      if (isFrench && voice !== 'upmc') {
-        candidateUrls.push(`/assets/audio/aac/upmc/${slug}.mp3`);
-      } else if (!isFrench && voice !== 'danny') {
-        candidateUrls.push(`/assets/audio/aac/danny/${slug}.mp3`);
-      }
 
       for (const audioUrl of candidateUrls) {
         if (staticAudioFailedUrls.has(audioUrl)) {
@@ -529,6 +560,37 @@ export async function speakText(
     return;
   }
 
+  // 1d. SEAMLESS ON-DEVICE NEURAL VOCALIZATION:
+  // If an exact whole-sentence pre-rendered clip is not found, dynamically stitch the sentence
+  // using the selected persona's pre-rendered voice clips (Amy, Bryce, Ryan, Danny, UPMC).
+  // Strictly guarantees that the persona's authentic voice, pitch, and timbre are 100% preserved
+  // and NEVER resorts to the robotic default browser voice!
+  if (selectedPersonaId !== 'system') {
+    try {
+      const stitchedWav = await synthesizeOfflineSentence(formattedText, targetAudioPersona, options?.sentenceWords);
+      if (stitchedWav && isAudioPayload(stitchedWav)) {
+        const sentenceKey = formattedText.toLowerCase().replace(/[^\w\s]/gi, '').replace(/\s+/g, '').trim();
+        console.log(`[AAC Speech] Playing stitched neural sentence in ${targetAudioPersona}'s voice (${stitchedWav.byteLength} bytes)`);
+        const played = await playAudioUrl(
+          stitchedWav,
+          formattedText,
+          calibratedRate,
+          speechId,
+          undefined,
+          `stitched_${targetAudioPersona}_${sentenceKey}`,
+          (t) => {
+            recordReport('core_audio', true, 0, 0, 0, t.audioDecodeMs, t.playbackSchedulingMs);
+          }
+        );
+        if (played || speechId !== latestSpeechRequestId) {
+          return;
+        }
+      }
+    } catch (stitchErr) {
+      console.warn('[AAC Speech] Stitched sentence synthesis notice:', stitchErr);
+    }
+  }
+
   // 2. DEFAULT FREE SYSTEM VOICE (Uses device native Web Speech API if supported)
   if (selectedPersonaId === 'system') {
     let sysReported = false;
@@ -573,8 +635,8 @@ export async function speakText(
     isTargetNeuralReady = await isPiperVoiceReady(selectedPersonaId, normalizedLang);
   }
 
-  // If no neural model is stored locally yet, speak using browser speech without blocking or flooding 63MB
-  if (!isTargetNeuralReady) {
+  // If no neural model is stored locally yet, speak using browser speech ONLY if persona is explicitly 'system'
+  if (!isTargetNeuralReady && selectedPersonaId === 'system') {
     let sysReported = false;
     const reportSys = () => {
       if (sysReported) return;
@@ -632,27 +694,27 @@ export async function speakText(
     }
   }
 
-  // 3d. Fallback System Voice:
-  // If Piper neural model is still downloading on first click, speak using the closest calibrated
-  // system voice on the device until background model download finishes.
-  let fallbackSysReported = false;
-  const reportFallbackSys = () => {
-    if (fallbackSysReported) return;
-    fallbackSysReported = true;
-    recordReport('system_speech', false, 0, 0, 0, 0, 0);
-  };
-  const fallbackSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
-    ...options,
-    lang: normalizedLang,
-    voicePersona: selectedPersonaId,
-    pitch: calibratedPitch,
-    rate: calibratedRate,
-    force: options?.force,
-    onAudibleStart: reportFallbackSys,
-  }, notifySpeechState);
-  if (fallbackSuccess || speechId !== latestSpeechRequestId) {
-    reportFallbackSys();
-    return;
+  // 3d. Fallback System Voice: ONLY for 'system' persona
+  if (selectedPersonaId === 'system') {
+    let fallbackSysReported = false;
+    const reportFallbackSys = () => {
+      if (fallbackSysReported) return;
+      fallbackSysReported = true;
+      recordReport('system_speech', false, 0, 0, 0, 0, 0);
+    };
+    const fallbackSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
+      ...options,
+      lang: normalizedLang,
+      voicePersona: selectedPersonaId,
+      pitch: calibratedPitch,
+      rate: calibratedRate,
+      force: options?.force,
+      onAudibleStart: reportFallbackSys,
+    }, notifySpeechState);
+    if (fallbackSuccess || speechId !== latestSpeechRequestId) {
+      reportFallbackSys();
+      return;
+    }
   }
 
   if (speechId === latestSpeechRequestId) {

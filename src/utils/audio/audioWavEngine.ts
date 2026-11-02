@@ -1,3 +1,5 @@
+import { TTS_GENERATION_VERSION } from '../../data/voicePersonasData';
+
 /**
  * Audio container validation, RIFF/WAV sanitization, and offline sentence audio stitching.
  */
@@ -197,11 +199,14 @@ export function extractWavPcm(buffer: ArrayBuffer, trimSilence = true): Uint8Arr
  * in the user's selected neural persona (Puck, Fenrir, Kore) with natural 60ms conversational pauses.
  * Completely eliminates robotic system voice reversion during sentence vocalization on iOS and Android.
  */
+const offlineWordBufferCache = new Map<string, ArrayBuffer>();
+
 export async function synthesizeOfflineSentence(
   sentenceText: string,
   personaId: string,
   explicitWords?: string[]
 ): Promise<ArrayBuffer | null> {
+  const persona = (!personaId || personaId === 'system') ? 'amy' : personaId;
   const rawWords: string[] = (
     explicitWords && explicitWords.length > 0
       ? explicitWords.flatMap((w) => w.replace(/[.,/#!$%^&*;:{}=\-_`~()]/g, '').trim().toLowerCase().split(/\s+/))
@@ -211,60 +216,96 @@ export async function synthesizeOfflineSentence(
   if (rawWords.length === 0) return null;
 
   const pcmBuffers: Uint8Array[] = [];
-  const sampleRate = 24000;
+  const sampleRate = 22050;
   let matchedWordsCount = 0;
+
+  const wordAliases: Record<string, string[]> = {
+    i: ['eye', 'i'],
+    eye: ['eye', 'i'],
+    dont: ['dont', 'donot'],
+    donot: ['donot', 'dont'],
+    want: ['want'],
+    water: ['water', 'drink'],
+    drink: ['drink', 'water'],
+    food: ['food', 'eat'],
+    eat: ['eat', 'food'],
+    help: ['help', 'helpme'],
+    stop: ['stop'],
+    more: ['more'],
+    bathroom: ['bathroom', 'toilet'],
+    toilet: ['bathroom', 'toilet'],
+    please: ['please'],
+    yes: ['yes'],
+    no: ['no'],
+    need: ['need'],
+    like: ['like'],
+    feel: ['feel'],
+    happy: ['happy'],
+    sad: ['sad'],
+  };
+
+  const fetchWordBuf = async (slug: string): Promise<ArrayBuffer | null> => {
+    const cacheKey = `${persona}_${slug}`;
+    if (offlineWordBufferCache.has(cacheKey)) {
+      return offlineWordBufferCache.get(cacheKey)!;
+    }
+    const candidateUrls = [
+      `/assets/audio/aac/${persona}/${slug}.mp3?v=${TTS_GENERATION_VERSION}`,
+      `/assets/audio/aac/${persona}/${slug}.mp3`,
+    ];
+    for (const url of candidateUrls) {
+      try {
+        const res = await fetch(url);
+        const ct = res.headers.get('content-type') || '';
+        if (res.ok && !ct.includes('text/html') && !ct.includes('application/json')) {
+          const ab = await res.arrayBuffer();
+          if (isAudioPayload(ab)) {
+            offlineWordBufferCache.set(cacheKey, ab);
+            return ab;
+          }
+        }
+      } catch {}
+    }
+    return null;
+  };
 
   for (let i = 0; i < rawWords.length; i++) {
     let wordMatched = false;
 
-    // 1. Check for 2-word pre-bundled idioms first (e.g. 'all done', 'thank you')
+    // 1. Check for 2-word pre-bundled idioms first (e.g. 'all done', 'thank you', 'please help')
     if (i < rawWords.length - 1) {
       const pairSlug = (rawWords[i] + rawWords[i + 1]).replace(/[^a-z0-9]/g, '');
-      const pairUrl = `/assets/audio/core/${personaId}_${pairSlug}.wav`;
-      try {
-        const pairRes = await fetch(pairUrl);
-        const ct = pairRes.headers.get('content-type') || '';
-        if (pairRes.ok && !ct.includes('text/html') && !ct.includes('application/json')) {
-          const ab = await pairRes.arrayBuffer();
-          if (isAudioPayload(ab)) {
-            const pcm = extractWavPcm(ab);
-            if (pcm) {
-              pcmBuffers.push(pcm);
-              matchedWordsCount += 2;
-              wordMatched = true;
-              i++; // consume second word of pair
-              continue;
-            }
-          }
+      const pairBuf = await fetchWordBuf(pairSlug);
+      if (pairBuf) {
+        const pcm = extractWavPcm(pairBuf);
+        if (pcm) {
+          pcmBuffers.push(pcm);
+          matchedWordsCount += 2;
+          wordMatched = true;
+          i++; // consume second word of pair
+          continue;
         }
-      } catch {}
+      }
     }
 
-    // 2. Check for single pre-bundled word
-    const singleSlug = rawWords[i].replace(/[^a-z0-9]/g, '');
-    if (singleSlug) {
-      const singleUrl = `/assets/audio/core/${personaId}_${singleSlug}.wav`;
-      try {
-        const singleRes = await fetch(singleUrl);
-        const ct = singleRes.headers.get('content-type') || '';
-        if (singleRes.ok && !ct.includes('text/html') && !ct.includes('application/json')) {
-          const ab = await singleRes.arrayBuffer();
-          if (isAudioPayload(ab)) {
-            const pcm = extractWavPcm(ab);
-            if (pcm) {
-              pcmBuffers.push(pcm);
-              matchedWordsCount += 1;
-              wordMatched = true;
-              continue;
-            }
-          }
+    // 2. Check for single word (with aliases)
+    const baseSlug = rawWords[i].replace(/[^a-z0-9]/g, '');
+    const slugsToTry = wordAliases[baseSlug] || [baseSlug];
+
+    for (const s of slugsToTry) {
+      const singleBuf = await fetchWordBuf(s);
+      if (singleBuf) {
+        const pcm = extractWavPcm(singleBuf);
+        if (pcm) {
+          pcmBuffers.push(pcm);
+          matchedWordsCount += 1;
+          wordMatched = true;
+          break;
         }
-      } catch {}
+      }
     }
 
-    // If this word is not available in pre-bundled offline core recordings,
-    // abort offline stitching immediately to avoid stitching an incomplete sentence
-    // and to prevent wasted 404 network lookups for subsequent words.
+    // If this word is not available, abort to avoid stitching an incomplete sentence
     if (!wordMatched) {
       return null;
     }
@@ -273,8 +314,8 @@ export async function synthesizeOfflineSentence(
   // Must have matched 100% of the words in the sentence
   if (pcmBuffers.length === 0 || matchedWordsCount < rawWords.length) return null;
 
-  // 25ms natural conversational silence gap between words (at 24000Hz 16-bit mono = 1200 bytes)
-  const gapBytes = Math.round(sampleRate * 0.025) * 2;
+  // 35ms natural conversational silence gap between words (at 22050Hz 16-bit mono = ~1544 bytes)
+  const gapBytes = Math.round(sampleRate * 0.035) * 2;
   const gap = new Uint8Array(gapBytes);
 
   let totalPcmLen = 0;

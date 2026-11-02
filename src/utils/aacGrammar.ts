@@ -649,7 +649,9 @@ export function normalizeDualLabel(
  */
 function cleanToken(token: string | AACItem): string {
   if (!token) return '';
-  const raw = typeof token === 'string' ? token : (token.speechText || token.label || '');
+  // When composing multi-word sentences, prioritize the constituent token's concise label (e.g. 'Sad', 'Headphones')
+  // over the full-phrase solitary speechText (e.g. 'I feel sad', 'I need my headphones') to prevent duplicate grammar.
+  const raw = typeof token === 'string' ? token : (token.label || token.speechText || '');
   const metadata = typeof token !== 'string' ? token : undefined;
   const normalized = normalizeDualLabel(raw.trim(), metadata);
   return normalized.toLowerCase();

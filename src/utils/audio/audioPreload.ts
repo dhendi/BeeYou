@@ -1,4 +1,4 @@
-import { getVoicePersonaById, getDefaultVoicePersonaForLanguage } from '../../data/voicePersonasData';
+import { getVoicePersonaById, getDefaultVoicePersonaForLanguage, TTS_GENERATION_VERSION } from '../../data/voicePersonasData';
 import { t } from '../../services/translator';
 import { synthesizeWithPiper, preloadPiperVoice, resolvePiperVoiceId, isPiperVoiceReady } from '../../services/piperTtsService';
 import { formatForNaturalSpeech } from './speechFormatter';
@@ -271,7 +271,7 @@ export async function prewarmCoreAudioVocabulary(persona: string = 'system', lan
   // Option B: Pre-fetch top core AAC audio clips into browser cache with 0ms network latency
   const topSlugs = ['want', 'need', 'help', 'stop', 'more', 'yes', 'no', 'water', 'food', 'bathroom'];
   for (const slug of topSlugs) {
-    const url = `/assets/audio/aac/${voiceToUse}/${slug}.mp3`;
+    const url = `/assets/audio/aac/${voiceToUse}/${slug}.mp3?v=${TTS_GENERATION_VERSION}`;
     fetch(url).catch(() => {});
   }
 }
