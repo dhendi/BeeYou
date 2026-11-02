@@ -253,6 +253,16 @@ export interface AppContextType {
   settings: AppSettings;
   updateSettings: (settings: Partial<AppSettings>) => void;
   triggerVoicePreload: (persona?: string, lang?: string, force?: boolean) => Promise<void>;
+  voiceLoadingState: {
+    isOpen: boolean;
+    persona: string;
+    language: string;
+  };
+  setVoiceLoadingState: React.Dispatch<React.SetStateAction<{
+    isOpen: boolean;
+    persona: string;
+    language: string;
+  }>>;
   currentLanguage: AppLanguage;
 
   // Digital Routine Stickers & Rewards

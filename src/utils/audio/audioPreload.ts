@@ -150,79 +150,9 @@ async function hydrateCachedPhrasesToRam(
  * Yields immediately when the user speaks, and automatically resumes remaining items afterward.
  */
 function scheduleQueueDrain(voiceToUse: string, normalizedLang: string, delayMs = 40): void {
-  if (typeof window === 'undefined') return;
-  if (isWorkerLoopRunning) return;
-  if (resumeTimer) {
-    clearTimeout(resumeTimer);
-    resumeTimer = null;
-  }
-
-  resumeTimer = setTimeout(() => {
-    resumeTimer = null;
-    if (isWorkerLoopRunning || pendingPrewarmQueue.length === 0) return;
-
-    const abortCtrl = new AbortController();
-    currentPrewarmAbort = abortCtrl;
-    isWorkerLoopRunning = true;
-
-    void (async () => {
-      try {
-        // Option B: Only run idle WebAssembly synthesis if the Piper model is ALREADY downloaded.
-        // Never trigger an unrequested 63MB background download over the mobile network.
-        const isReady = await isPiperVoiceReady(voiceToUse, normalizedLang);
-        if (!isReady) {
-          pendingPrewarmQueue = [];
-          return;
-        }
-
-        while (pendingPrewarmQueue.length > 0 && !abortCtrl.signal.aborted) {
-          const formatted = pendingPrewarmQueue[0];
-          const cacheKey = getTtsCacheKey(voiceToUse, normalizedLang, formatted);
-          const streamUrl = getTtsStreamUrl(voiceToUse, normalizedLang, formatted);
-
-          const existing = getMemoryCacheSync(cacheKey) || (await getLocalCacheOnly(streamUrl, cacheKey));
-          if (existing) {
-            pendingPrewarmQueue.shift();
-            continue;
-          }
-
-          if (abortCtrl.signal.aborted) break;
-          currentPrewarmActivePhrase = formatted;
-
-          try {
-            const buf = await synthesizeWithPiper(formatted, voiceToUse, normalizedLang, {
-              timeoutMs: 15000,
-              signal: abortCtrl.signal,
-              isCancelled: () => abortCtrl.signal.aborted,
-            });
-            if (buf && isAudioPayload(buf) && !abortCtrl.signal.aborted) {
-              cachePiperAudio(voiceToUse, normalizedLang, formatted, buf);
-              pendingPrewarmQueue.shift();
-            } else if (!abortCtrl.signal.aborted) {
-              // Remove failed item so queue doesn't stall
-              pendingPrewarmQueue.shift();
-            }
-          } catch {
-            if (!abortCtrl.signal.aborted) {
-              pendingPrewarmQueue.shift();
-            }
-          } finally {
-            if (currentPrewarmActivePhrase === formatted) {
-              currentPrewarmActivePhrase = null;
-            }
-          }
-
-          if (abortCtrl.signal.aborted) break;
-          await new Promise((r) => setTimeout(r, 25));
-        }
-      } finally {
-        isWorkerLoopRunning = false;
-        if (currentPrewarmAbort === abortCtrl) {
-          currentPrewarmAbort = null;
-        }
-      }
-    })();
-  }, delayMs);
+  // Never run heavy background WASM synthesis loops that lock up the single-threaded Piper engine
+  pendingPrewarmQueue = [];
+  return;
 }
 
 /**

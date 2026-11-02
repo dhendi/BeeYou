@@ -272,17 +272,35 @@ export function useAppProfileSettings({
       return;
     }
 
-    // Immediately start preloading the Piper neural model in the background
-    preloadPiperVoice(p, l).catch((err) => {
-      console.warn('[App] Background Piper preload notice:', err);
-    });
+    // Check if Piper neural voice model is already downloaded in OPFS
+    const ready = isVoicePackLoaded(p, l);
+    if (!ready) {
+      setVoiceLoadingState({
+        isOpen: true,
+        persona: p,
+        language: l,
+      });
+    } else {
+      // Warm up session in memory quietly if already stored on disk
+      preloadPiperVoice(p, l).catch(() => {});
+    }
   }, [settings.voicePersona, settings.language, settings.features, enabledFeatures]);
 
-  // Preload Piper neural model in the background on initial mount or when voice changes
+  // When voice persona or language changes, check readiness and open loading screen if model is not yet downloaded
   useEffect(() => {
     const p = settings.voicePersona;
     if (p && p !== 'system') {
-      preloadPiperVoice(p, settings.language || 'en').catch(() => {});
+      const l = settings.language || 'en';
+      const ready = isVoicePackLoaded(p, l);
+      if (!ready) {
+        setVoiceLoadingState({
+          isOpen: true,
+          persona: p,
+          language: l,
+        });
+      } else {
+        preloadPiperVoice(p, l).catch(() => {});
+      }
     }
   }, [settings.voicePersona, settings.language]);
 

@@ -905,6 +905,8 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     settings: profileSettings.settings,
     updateSettings: profileSettings.updateSettings,
     triggerVoicePreload: profileSettings.triggerVoicePreload,
+    voiceLoadingState: profileSettings.voiceLoadingState,
+    setVoiceLoadingState: profileSettings.setVoiceLoadingState,
     currentLanguage: profileSettings.currentLanguage,
 
     // Digital Routine Stickers & Rewards

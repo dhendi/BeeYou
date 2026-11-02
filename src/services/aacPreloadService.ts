@@ -221,35 +221,6 @@ export async function preloadVoicePack(
       totalBytes: modelTotalBytes,
       stage: 'ready',
     });
-
-    // 2. Pre-cache high-frequency sensory board phrases in the background without blocking modal completion
-    (async () => {
-      try {
-        const topPhrases = CORE_HOME_BOARD_PHRASES.slice(0, 9);
-        for (const phrase of topPhrases) {
-          if (effectiveSignal.aborted) break;
-          const translated = normalizedLang !== 'en' ? t(phrase) : phrase;
-          const formatted = formatForNaturalSpeech(translated);
-          if (!formatted) continue;
-
-          const cacheKey = getTtsCacheKey(voiceToUse, normalizedLang, formatted);
-          const streamUrl = getTtsStreamUrl(voiceToUse, normalizedLang, formatted);
-          const existing = await getLocalCacheOnly(streamUrl, cacheKey);
-          if (!existing) {
-            const buf = await synthesizeWithPiper(formatted, voiceToUse, normalizedLang, {
-              timeoutMs: 1500,
-              signal: effectiveSignal,
-              isCancelled: () => effectiveSignal.aborted,
-            });
-            if (buf && isAudioPayload(buf) && !effectiveSignal.aborted) {
-              cachePiperAudio(voiceToUse, normalizedLang, formatted, buf);
-            }
-          }
-        }
-      } catch (err) {
-        console.warn('[AAC Preload] Notice during background vocabulary pre-caching:', err);
-      }
-    })();
   })()
     .finally(() => {
       inFlightPreloadPromises.delete(operationKey);

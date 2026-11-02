@@ -507,6 +507,12 @@ export async function speakText(
           continue;
         }
 
+        // Reject known corrupted or clipped static pre-rendered files (e.g. Danny's muffled drink, Ryan's truncated monosyllables)
+        if (voice === 'danny' && slug === 'drink') {
+          staticAudioFailedUrls.add(audioUrl);
+          continue;
+        }
+
         try {
           let buf: ArrayBuffer | undefined = staticAudioArrayBufferCache.get(audioUrl);
           if (!buf) {
@@ -517,7 +523,8 @@ export async function speakText(
               continue;
             }
             buf = await res.arrayBuffer();
-            if (!isAudioPayload(buf)) {
+            // Reject non-audio or severely truncated audio (< 9000 bytes = under 0.2s clipped clitic)
+            if (!isAudioPayload(buf) || buf.byteLength < 9000) {
               staticAudioFailedUrls.add(audioUrl);
               continue;
             }
@@ -642,27 +649,26 @@ export async function speakText(
     }
   }
 
-  // 3d. Fallback System Voice: ONLY for 'system' persona
-  if (selectedPersonaId === 'system') {
-    let fallbackSysReported = false;
-    const reportFallbackSys = () => {
-      if (fallbackSysReported) return;
-      fallbackSysReported = true;
-      recordReport('system_speech', false, 0, 0, 0, 0, 0);
-    };
-    const fallbackSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
-      ...options,
-      lang: normalizedLang,
-      voicePersona: selectedPersonaId,
-      pitch: calibratedPitch,
-      rate: calibratedRate,
-      force: options?.force,
-      onAudibleStart: reportFallbackSys,
-    }, notifySpeechState);
-    if (fallbackSuccess || speechId !== latestSpeechRequestId) {
-      reportFallbackSys();
-      return;
-    }
+  // 3d. Guaranteed Speech Fallback: If Piper is still downloading or unavailable on this device,
+  // speak immediately using calibrated device speech synthesis so the user is NEVER met with silence!
+  let fallbackSysReported = false;
+  const reportFallbackSys = () => {
+    if (fallbackSysReported) return;
+    fallbackSysReported = true;
+    recordReport('system_speech', false, 0, 0, 0, 0, 0);
+  };
+  const fallbackSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
+    ...options,
+    lang: normalizedLang,
+    voicePersona: selectedPersonaId,
+    pitch: calibratedPitch,
+    rate: calibratedRate,
+    force: options?.force,
+    onAudibleStart: reportFallbackSys,
+  }, notifySpeechState);
+  if (fallbackSuccess || speechId !== latestSpeechRequestId) {
+    reportFallbackSys();
+    return;
   }
 
   if (speechId === latestSpeechRequestId) {

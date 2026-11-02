@@ -28,6 +28,7 @@ import { SensorySafeModeOverlay } from './SensorySafeModeOverlay';
 import { useModalBackHandler } from '../services/modalBackHandler';
 import { useMobileHardwareBack } from '../hooks/useMobileHardwareBack';
 import { ParentalGateModal } from './common/ParentalGateModal';
+import { AacVoiceLoadingScreen } from './common/AacVoiceLoadingScreen';
 
 // Lazy-loaded child views
 const AACView = lazy(() => import('./AACView').then((m) => ({ default: m.AACView })));
@@ -140,6 +141,8 @@ const ChildAppContent: React.FC = () => {
     isSafeModeActive,
     lastSpoonToast,
     dismissSpoonToast,
+    voiceLoadingState,
+    setVoiceLoadingState,
   } = useApp();
 
   // Prefetch high-priority views during idle browser time
@@ -656,6 +659,18 @@ const ChildAppContent: React.FC = () => {
           <FamilyAuthModal
             isOpen={showFamilyAuthModal}
             onClose={() => setShowFamilyAuthModal(false)}
+          />
+        )}
+
+        {/* On-Device Piper Neural Voice Loading Screen */}
+        {voiceLoadingState.isOpen && (
+          <AacVoiceLoadingScreen
+            isOpen={voiceLoadingState.isOpen}
+            persona={voiceLoadingState.persona}
+            language={voiceLoadingState.language}
+            onComplete={() =>
+              setVoiceLoadingState((prev) => ({ ...prev, isOpen: false }))
+            }
           />
         )}
       </Suspense>
