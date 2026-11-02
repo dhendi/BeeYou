@@ -7,6 +7,7 @@ import {
   synthesizeWithPiper,
   resolvePiperVoiceId,
   isPiperVoiceReadySync,
+  isPiperVoiceReady,
   preloadPiperVoice,
   getLastPiperTimings,
 } from '../../services/piperTtsService';
@@ -29,7 +30,6 @@ import {
 } from './audioCache';
 import {
   PERSONA_ACOUSTIC_PROFILES,
-  findClosestReadyNeuralPersona,
 } from './voiceCatalog';
 import {
   isAudioPayload,
@@ -289,39 +289,12 @@ export async function speakText(
       }
     }
 
-    // On iOS Safari, bypass Piper WASM completely during voice preview to eliminate audio delays
-    if (isAppleIOS()) {
-      let previewSysReported = false;
-      const reportPreviewSys = () => {
-        if (previewSysReported) return;
-        previewSysReported = true;
-        recordReport('system_speech', false, 0, 0, 0, 0, 0);
-      };
-      const previewSysSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
-        ...options,
-        lang: normalizedLang,
-        voicePersona: selectedPersonaId,
-        pitch: calibratedPitch,
-        rate: calibratedRate,
-        force: true,
-        onAudibleStart: reportPreviewSys,
-      }, notifySpeechState);
-      if (previewSysSuccess || speechId !== latestSpeechRequestId) {
-        reportPreviewSys();
-        return;
-      }
-      if (speechId === latestSpeechRequestId) {
-        playChime('speak');
-      }
-      return;
-    }
-
     // 1c. On-device Piper neural preview for premium neural personas
     const piperVoiceId = resolvePiperVoiceId(selectedPersonaId, normalizedLang);
     if (piperVoiceId) {
       try {
         const piperBuf = await synthesizeWithPiper(formattedText, selectedPersonaId, normalizedLang, {
-          timeoutMs: 800,
+          timeoutMs: 3500,
           isCancelled: () => speechId !== latestSpeechRequestId,
         });
         if (speechId !== latestSpeechRequestId) return;
@@ -336,26 +309,6 @@ export async function speakText(
       } catch (piperErr) {
         console.warn('[AAC Speech] Preview Piper synthesis notice:', piperErr);
       }
-    }
-
-    // 1d. If selected neural preview is unavailable, try closest ready neural voice or closest system voice
-    const closestPreviewNeural = findClosestReadyNeuralPersona(selectedPersonaId, normalizedLang, isPiperVoiceReadySync);
-    if (closestPreviewNeural && closestPreviewNeural.id !== selectedPersonaId) {
-      try {
-        const fallbackBuf = await synthesizeWithPiper(formattedText, closestPreviewNeural.id, normalizedLang, {
-          timeoutMs: 800,
-          isCancelled: () => speechId !== latestSpeechRequestId,
-        });
-        if (speechId !== latestSpeechRequestId) return;
-        if (fallbackBuf && isAudioPayload(fallbackBuf)) {
-          const previewKey = `preview_piper_${closestPreviewNeural.id}_${normalizedLang}`;
-          const { onnxInferenceMs, phonemizeMs } = getLastPiperTimings();
-          const played = await playAudioUrl(fallbackBuf, formattedText, calibratedRate, speechId, undefined, previewKey, (t) => {
-            recordReport('piper', false, 0, phonemizeMs, onnxInferenceMs, t.audioDecodeMs, t.playbackSchedulingMs);
-          });
-          if (played || speechId !== latestSpeechRequestId) return;
-        }
-      } catch {}
     }
 
     let previewSysReported = false;
@@ -386,32 +339,7 @@ export async function speakText(
 
   cancelBackgroundPrewarming(formattedText);
 
-  // 2. IOS HARDWARE OPTIMIZED PIPELINE:
-  // On iOS Safari / WebKit, route directly and synchronously to Apple AVFoundation system speech.
-  // This executes inside the active transient user gesture (0ms delay) and avoids OPFS/WASM worker stalls.
-  if (isAppleIOS()) {
-    let sysReported = false;
-    const reportSys = () => {
-      if (sysReported) return;
-      sysReported = true;
-      recordReport('system_speech', false, 0, 0, 0, 0, 0);
-    };
-    const iosSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
-      ...options,
-      lang: normalizedLang,
-      voicePersona: selectedPersonaId,
-      pitch: calibratedPitch,
-      rate: calibratedRate,
-      force: options?.force,
-      onAudibleStart: reportSys,
-    }, notifySpeechState);
-    if (iosSuccess || speechId !== latestSpeechRequestId) {
-      reportSys();
-      return;
-    }
-  }
-
-  // 2b. DEFAULT FREE SYSTEM VOICE (Uses device native Web Speech API if supported, falls back to default Piper neural voice)
+  // 2. DEFAULT FREE SYSTEM VOICE (Uses device native Web Speech API if supported, falls back to default Piper neural voice)
   if (selectedPersonaId === 'system') {
     let sysReported = false;
     const reportSys = () => {
@@ -455,13 +383,10 @@ export async function speakText(
 
   // Check if neural voice model is already stored in OPFS/local storage
   const isTargetNeuralReady = Boolean(piperVoiceId && isPiperVoiceReadySync(selectedPersonaId, normalizedLang));
-  const closestReadyNeural = (!isTargetNeuralReady && piperVoiceId)
-    ? findClosestReadyNeuralPersona(selectedPersonaId, normalizedLang, isPiperVoiceReadySync)
-    : null;
 
   // If no neural model is stored locally yet, immediately speak using the high-quality system voice
   // directly inside the user gesture activation window, while silently downloading the neural voice in background!
-  if (!isTargetNeuralReady && !closestReadyNeural) {
+  if (!isTargetNeuralReady) {
     if (piperVoiceId) {
       console.log(`[AAC Speech] Piper model not cached for voice ${selectedPersonaId}, kicking off background preload and speaking with system voice`);
       preloadPiperVoice(selectedPersonaId, normalizedLang).catch(() => {});
@@ -503,7 +428,7 @@ export async function speakText(
     notifySpeechPreparing(true, formattedText);
     try {
       const piperBuf = await synthesizeWithPiper(formattedText, selectedPersonaId, normalizedLang, {
-        timeoutMs: 800,
+        timeoutMs: 3500,
         isCancelled: () => speechId !== latestSpeechRequestId,
       });
       notifySpeechPreparing(false, null);
@@ -523,55 +448,9 @@ export async function speakText(
     }
   }
 
-  // 3d. Closest Ready Neural Voice Replacement:
-  // If the selected neural voice is unavailable or still downloading, replace with the closest
-  // neural voice persona (by gender, age/category, and vocal style) that is already ready on-device.
-  const closestNeural = findClosestReadyNeuralPersona(selectedPersonaId, normalizedLang, isPiperVoiceReadySync);
-  if (closestNeural && closestNeural.id !== selectedPersonaId) {
-    const altId = closestNeural.id;
-    const altCacheKey = getTtsCacheKey(altId, normalizedLang, formattedText);
-    const altStreamUrl = getTtsStreamUrl(altId, normalizedLang, formattedText);
-
-    const altMem = getMemoryCacheSync(altCacheKey);
-    if (altMem && isAudioPayload(altMem.buffer)) {
-      console.log(`[AAC Speech] Selected voice (${selectedPersonaId}) unavailable; playing closest neural match (${altId}) via L1 cache`);
-      const played = await playAudioUrl(altMem.buffer, formattedText, calibratedRate, speechId, undefined, altCacheKey, (t) => {
-        recordReport('local_cache', true, 0, 0, 0, t.audioDecodeMs, t.playbackSchedulingMs);
-      });
-      if (played || speechId !== latestSpeechRequestId) return;
-    }
-
-    const altLocal = await getLocalCacheOnly(altStreamUrl, altCacheKey);
-    if (speechId !== latestSpeechRequestId) return;
-    if (altLocal && isAudioPayload(altLocal.buffer)) {
-      console.log(`[AAC Speech] Selected voice (${selectedPersonaId}) unavailable; playing closest neural match (${altId}) via local cache`);
-      const played = await playAudioUrl(altLocal.buffer, formattedText, calibratedRate, speechId, undefined, altCacheKey, (t) => {
-        recordReport('local_cache', true, 0, 0, 0, t.audioDecodeMs, t.playbackSchedulingMs);
-      });
-      if (played || speechId !== latestSpeechRequestId) return;
-    }
-
-    try {
-      const altPiperBuf = await synthesizeWithPiper(formattedText, altId, normalizedLang, {
-        timeoutMs: 800,
-        isCancelled: () => speechId !== latestSpeechRequestId,
-      });
-      if (speechId !== latestSpeechRequestId) return;
-      if (altPiperBuf && isAudioPayload(altPiperBuf)) {
-        console.log(`[AAC Speech] Selected voice (${selectedPersonaId}) unavailable; playing closest neural match (${altId})`);
-        cachePiperAudio(altId, normalizedLang, formattedText, altPiperBuf);
-        const { onnxInferenceMs, phonemizeMs } = getLastPiperTimings();
-        const played = await playAudioUrl(altPiperBuf, formattedText, calibratedRate, speechId, undefined, altCacheKey, (t) => {
-          recordReport('piper', false, 0, phonemizeMs, onnxInferenceMs, t.audioDecodeMs, t.playbackSchedulingMs);
-        });
-        if (played || speechId !== latestSpeechRequestId) return;
-      }
-    } catch {}
-  }
-
-  // 3e. Closest System Voice Replacement:
-  // If no neural model is ready yet (or for native-only personas like Japanese/Korean),
-  // automatically speak using the closest matching system voice on the device.
+  // 3d. Fallback System Voice:
+  // If Piper neural model is still downloading on first click, speak using the closest calibrated
+  // system voice on the device until background model download finishes.
   let fallbackSysReported = false;
   const reportFallbackSys = () => {
     if (fallbackSysReported) return;
@@ -832,4 +711,6 @@ export async function playAudioUrl(
 
 if (typeof window !== 'undefined') {
   (window as any).__beeyouSpeakText = speakText;
+  (window as any).__beeyouPreloadPiperVoice = preloadPiperVoice;
+  (window as any).__beeyouIsPiperReady = isPiperVoiceReady;
 }

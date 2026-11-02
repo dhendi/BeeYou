@@ -159,6 +159,25 @@ app.use((req, res, next) => {
   next();
 });
 
+// Proxy Piper neural voice models from Hugging Face with open CORS
+app.get('/api/piper-model/*', async (req, res) => {
+  try {
+    const modelPath = req.params[0];
+    const hfUrl = `https://huggingface.co/diffusionstudio/piper-voices/resolve/main/${modelPath}`;
+    const upstream = await fetch(hfUrl);
+    if (!upstream.ok) {
+      return res.status(upstream.status).send('Model fetch error');
+    }
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Content-Type', upstream.headers.get('content-type') || 'application/octet-stream');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    const arrayBuf = await upstream.arrayBuffer();
+    return res.send(Buffer.from(arrayBuf));
+  } catch (err: any) {
+    return res.status(502).send(err?.message || 'Proxy error');
+  }
+});
+
 // Strict HTTP caching security middleware for API endpoints
 // Mandates private, no-store headers on all sensitive family, caregiver, auth, admin, and translate responses.
 // Prevents cross-user leakage, stale token authorization, and shared browser/CDN cache pollution.

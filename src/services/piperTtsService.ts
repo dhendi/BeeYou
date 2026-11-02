@@ -13,6 +13,22 @@
 
 import { VoicePersona, VOICE_PERSONAS, getVoicePersonaById, getDefaultVoicePersonaForLanguage, getClosestVoicePersona } from '../data/voicePersonasData';
 
+// Seamlessly proxy Hugging Face Piper voice model downloads via same-origin backend to bypass CORS blocking
+if (typeof window !== 'undefined' && !(window as any).__beeyou_hf_fetch_patched) {
+  (window as any).__beeyou_hf_fetch_patched = true;
+  const originalFetch = window.fetch;
+  window.fetch = function (input: RequestInfo | URL, init?: RequestInit) {
+    const urlStr = typeof input === 'string' ? input : (input instanceof URL ? input.toString() : (input as Request).url);
+    const hfPrefix = 'https://huggingface.co/diffusionstudio/piper-voices/resolve/main/';
+    if (urlStr.startsWith(hfPrefix)) {
+      const subPath = urlStr.slice(hfPrefix.length);
+      const proxiedUrl = `/api/piper-model/${subPath}`;
+      return originalFetch(proxiedUrl, init);
+    }
+    return originalFetch(input, init);
+  };
+}
+
 export interface PiperProgressInfo {
   percent: number;
   currentPhrase: string;
@@ -207,7 +223,7 @@ async function getPiperModule(): Promise<typeof import('@mintplex-labs/piper-tts
 
       for (const ort of ortInstances) {
         if (ort?.env?.wasm) {
-          ort.env.wasm.wasmPaths = 'https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.14.0/';
+          ort.env.wasm.wasmPaths = 'https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/';
           if (!window.crossOriginIsolated) {
             try {
               Object.defineProperty(ort.env.wasm, 'numThreads', {
@@ -259,7 +275,7 @@ async function getPiperModule(): Promise<typeof import('@mintplex-labs/piper-tts
     // 2. Load Piper TTS web module and redirect WASM and data paths to self-hosted assets
     const mod = await import('@mintplex-labs/piper-tts-web');
     if (mod?.TtsSession?.WASM_LOCATIONS) {
-      mod.TtsSession.WASM_LOCATIONS.onnxWasm = 'https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.14.0/';
+      mod.TtsSession.WASM_LOCATIONS.onnxWasm = 'https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/';
       mod.TtsSession.WASM_LOCATIONS.piperWasm = '/piper/piper_phonemize.wasm';
       mod.TtsSession.WASM_LOCATIONS.piperData = '/piper/piper_phonemize.data';
     }
