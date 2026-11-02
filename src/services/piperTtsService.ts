@@ -155,6 +155,15 @@ export interface PiperLockOptions {
 // Serial execution queue / mutex ensuring only one WebAssembly ONNX operation executes at a time
 let piperExecutionQueue = Promise.resolve<any>(null);
 
+export function resetPiperExecutionQueue(): void {
+  piperExecutionQueue = Promise.resolve<any>(null);
+  if (cachedPiperModule?.TtsSession?._instance) {
+    try {
+      cachedPiperModule.TtsSession._instance = null;
+    } catch {}
+  }
+}
+
 export function runWithPiperLock<T>(
   task: () => Promise<T>,
   options?: PiperLockOptions
@@ -174,7 +183,12 @@ export function runWithPiperLock<T>(
     if (isCancelled()) {
       return null;
     }
-    return task();
+    try {
+      return await task();
+    } catch (err) {
+      console.warn('[Piper TTS] Task error in runWithPiperLock:', err);
+      return null;
+    }
   };
 
   const current = piperExecutionQueue.then(executeIfActive, executeIfActive);
@@ -576,7 +590,8 @@ export async function preloadPiperVoice(
       }
 
       // 2. Warm up / prime the WebAssembly session in memory for this target voice
-      if (activeLoadedVoiceId !== voiceId) {
+      let warmUpSucceeded = activeLoadedVoiceId === voiceId;
+      if (!warmUpSucceeded) {
         broadcastProgress({
           percent: 80,
           currentPhrase: 'Preparing neural speech engine...',
@@ -606,13 +621,22 @@ export async function preloadPiperVoice(
                 'ready';
               await piper.predict({ text: warmUpText, voiceId: voiceId as any });
               activeLoadedVoiceId = voiceId;
+              warmUpSucceeded = true;
               console.log(`[Piper TTS] Voice session warmed up successfully in memory: ${voiceId}`);
             } catch (warmErr) {
               console.warn(`[Piper TTS] Model warm-up notice for ${voiceId}:`, warmErr);
             }
           }),
-          new Promise((r) => setTimeout(r, 12000)),
+          new Promise((r) => setTimeout(r, 8000)),
         ]);
+      }
+
+      if (!warmUpSucceeded) {
+        console.warn(`[Piper TTS] Preload warm-up did not succeed for ${voiceId}. Aborting readiness flag.`);
+        try {
+          localStorage.removeItem(`beeyou_piper_ready_${voiceId}`);
+        } catch {}
+        return false;
       }
 
       try {
@@ -710,8 +734,7 @@ export async function synthesizeWithPiper(
   if (isCancelled()) return null;
 
   if (!isReady) {
-    console.log(`[AAC Speech] Piper model not ready for voice ${voiceId}, triggering background preload`);
-    preloadPiperVoice(personaId, lang).catch(() => {});
+    // Neural model not downloaded locally; fallback to pre-rendered audio or device speech
     return null;
   }
 
@@ -726,12 +749,14 @@ export async function synthesizeWithPiper(
 
     if (isCancelled()) return null;
 
-    const effectiveTimeout = opts.timeoutMs || 15000;
+    const effectiveTimeout = opts.timeoutMs || 3000;
 
     let timedOut = false;
     const timeoutPromise = new Promise<null>((resolve) =>
       setTimeout(() => {
         timedOut = true;
+        console.warn(`[Piper TTS] Synthesis timed out after ${effectiveTimeout}ms for voice ${voiceId}. Resetting lock queue.`);
+        resetPiperExecutionQueue();
         resolve(null);
       }, effectiveTimeout)
     );

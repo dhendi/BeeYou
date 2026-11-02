@@ -16,7 +16,7 @@ import {
 } from '../services/authService';
 import { setLanguage, subscribeToLanguage } from '../services/translator';
 import { isVoicePackLoaded } from '../services/aacPreloadService';
-import { preloadPiperVoice } from '../services/piperTtsService';
+import { prewarmCoreAudioVocabulary } from '../utils/audio/audioPreload';
 import {
   getVoicePersonaById,
   getDefaultVoicePersonaForLanguage,
@@ -315,12 +315,7 @@ export function useAppProfileSettings({
       const p = newSettings.voicePersona || settings.voicePersona || 'system';
       const l = newSettings.language || settings.language || 'en';
       if (willAacBeActive && p !== 'system') {
-        if (!isVoicePackLoaded(p, l) || isActivatingAac || (newSettings.voicePersona && newSettings.voicePersona !== settings.voicePersona)) {
-          triggerVoicePreload(p, l, true);
-        } else {
-          // Warm up target voice in memory eagerly upon selection
-          preloadPiperVoice(p, l).catch(() => {});
-        }
+        prewarmCoreAudioVocabulary(p, l);
       }
     }
     setSettings((prev) => ({ ...prev, ...newSettings }));

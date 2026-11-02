@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "vite build && node -e \"const fs=require('fs'),p=require('path'),dir='dist/assets';if(fs.existsSync(dir)){fs.readdirSync(dir).filter(f=>f.includes('ort-wasm')).forEach(f=>fs.unlinkSync(p.join(dir,f)));}\"",
+    "build": "vite build && node -e \"const fs=require('fs'),p=require('path');function cp(s,d){if(!fs.existsSync(s))return;fs.mkdirSync(d,{recursive:true});for(const e of fs.readdirSync(s,{withFileTypes:true})){const sp=p.join(s,e.name),dp=p.join(d,e.name);if(e.isDirectory())cp(sp,dp);else fs.copyFileSync(sp,dp);}} cp('public/assets/audio/aac','dist/assets/audio/aac'); cp('public/assets/audio/aac','dist/client/assets/audio/aac'); const dir='dist/assets';if(fs.existsSync(dir)){fs.readdirSync(dir).filter(f=>f.includes('ort-wasm')).forEach(f=>fs.unlinkSync(p.join(dir,f)));}\"",
     "start": "NODE_ENV=production tsx server.ts",
     "preview": "npm run build && wrangler dev",
     "clean": "rm -rf dist server.js",

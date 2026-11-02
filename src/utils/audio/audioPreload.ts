@@ -167,8 +167,13 @@ function scheduleQueueDrain(voiceToUse: string, normalizedLang: string, delayMs 
 
     void (async () => {
       try {
-        // Ensure Piper ONNX voice model is initialized (never silently bail out if still loading at boot)
-        await preloadPiperVoice(voiceToUse, normalizedLang).catch(() => {});
+        // Option B: Only run idle WebAssembly synthesis if the Piper model is ALREADY downloaded.
+        // Never trigger an unrequested 63MB background download over the mobile network.
+        const isReady = await isPiperVoiceReady(voiceToUse, normalizedLang);
+        if (!isReady) {
+          pendingPrewarmQueue = [];
+          return;
+        }
 
         while (pendingPrewarmQueue.length > 0 && !abortCtrl.signal.aborted) {
           const formatted = pendingPrewarmQueue[0];
@@ -260,35 +265,14 @@ export async function prewarmCoreAudioVocabulary(persona: string = 'system', lan
   if (typeof window === 'undefined') return;
   const personaObj = getVoicePersonaById(persona);
   const voiceToUse = (personaObj.id === 'system' || !personaObj.id)
-    ? (getDefaultVoicePersonaForLanguage(lang) || 'amy')
+    ? 'danny'
     : personaObj.id;
 
-  const normalizedLang = normalizeLangCode(lang);
-  if (!resolvePiperVoiceId(voiceToUse, normalizedLang)) return;
-
-  const voiceKey = `${voiceToUse}::${normalizedLang}`;
-  if (activePrewarmVoiceKey !== voiceKey) {
-    activePrewarmVoiceKey = voiceKey;
-    pendingPrewarmQueue = [];
-  }
-
-  const localizedCore = CORE_AAC_VOCABULARY.map((phrase) =>
-    normalizedLang !== 'en' ? t(phrase) : phrase
-  );
-
-  // Phase 1: Immediately promote any existing CacheStorage entries into L1 RAM & decoded AudioBuffer (<15ms)
-  const uncached = await hydrateCachedPhrasesToRam(localizedCore, voiceToUse, normalizedLang);
-
-  // Phase 2: Enqueue any uncached core words and drain in background
-  if (uncached.length > 0) {
-    const existingSet = new Set(pendingPrewarmQueue);
-    for (const item of uncached) {
-      if (!existingSet.has(item)) {
-        pendingPrewarmQueue.push(item);
-        existingSet.add(item);
-      }
-    }
-    scheduleQueueDrain(voiceToUse, normalizedLang, 40);
+  // Option B: Pre-fetch top core AAC audio clips into browser cache with 0ms network latency
+  const topSlugs = ['want', 'need', 'help', 'stop', 'more', 'yes', 'no', 'water', 'food', 'bathroom'];
+  for (const slug of topSlugs) {
+    const url = `/assets/audio/aac/${voiceToUse}/${slug}.mp3`;
+    fetch(url).catch(() => {});
   }
 }
 

@@ -425,14 +425,10 @@ export const AACView: React.FC = () => {
     ? (getDefaultVoicePersonaForLanguage(settings?.language || 'en') || 'amy')
     : rawPersona;
 
-  // Pre-warm high-frequency core communication vocabulary for 0ms offline audio playback
+  // Option B: Pre-rendered static AAC audio is ready instantly without downloading 63MB neural models
   useEffect(() => {
     const l = settings?.language || 'en';
-    preloadPiperVoice(effectivePersona, l).catch(() => {});
     void prewarmCoreAudioVocabulary(effectivePersona, l);
-    if (rawPersona !== 'system' && !isVoicePackLoaded(effectivePersona, l)) {
-      triggerVoicePreload(effectivePersona, l);
-    }
   }, [effectivePersona, rawPersona, settings?.language]);
 
 

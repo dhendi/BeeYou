@@ -12,7 +12,7 @@ import {
 } from '../utils/audio';
 import { t, setLanguage, getLanguage, translateDynamic } from '../services/translator';
 import { getVoicePersonaById, getDefaultVoicePersonaForLanguage } from '../data/voicePersonasData';
-import { preloadPiperVoice } from '../services/piperTtsService';
+
 import { applyPronunciationOverrides } from '../utils/pronunciationOverrides';
 
 interface UseSpeechEngineProps {
@@ -68,10 +68,9 @@ export function useSpeechEngine({ settings, isPremium, onLanguageChanged }: UseS
     if (!aacActive) return;
 
     const persona = settings.voicePersona || 'system';
-    // The default system voice uses device built-in speech engine: zero downloads, always ready
     if (persona === 'system') return;
 
-    preloadPiperVoice(persona, settings.language || 'en').catch(() => {});
+    // Option B: Pre-warm lightweight static neural AAC audio without 63MB ONNX download
     prewarmCoreAudioVocabulary(persona, settings.language || 'en');
   }, [settings.voicePersona, settings.language, settings.features?.aacCommunication, settings.features?.aac]);
 

@@ -113,9 +113,6 @@ export const AacVoiceSettingsModal: React.FC<AacVoiceSettingsModalProps> = ({
       speechPitch,
       speechVolume,
     });
-    if (selectedPersonaId !== 'system' && !isVoicePackLoaded(selectedPersonaId, settings?.language || 'en')) {
-      triggerVoicePreload?.(selectedPersonaId, settings?.language || 'en', true);
-    }
     onClose();
   };
 

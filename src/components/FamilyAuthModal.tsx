@@ -468,13 +468,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
           }
         }
         setRegLoading(false);
-
-        if (regNeedsAac) {
-          setPendingAccountContext({ account: updatedAccount, asRole: 'caregiver' });
-          setShowAacLoadingScreen(true);
-        } else {
-          applyAccountToContext(updatedAccount, 'caregiver');
-        }
+        applyAccountToContext(updatedAccount, 'caregiver');
         return;
       }
 
@@ -521,12 +515,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
           }
         }
 
-        if (regNeedsAac) {
-          setPendingAccountContext({ account: res.account, asRole: 'caregiver' });
-          setShowAacLoadingScreen(true);
-        } else {
-          applyAccountToContext(res.account, 'caregiver');
-        }
+        applyAccountToContext(res.account, 'caregiver');
       } else {
         setRegError(res.message || 'Registration failed. Please check fields.');
         try {

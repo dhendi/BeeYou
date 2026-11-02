@@ -40,14 +40,8 @@ function getActiveRole(): 'caregiver' | 'child' {
 
 export default function App() {
   const [role, setRole] = useState<'caregiver' | 'child'>(getActiveRole);
-  // The loading screen ONLY appears when opening the app (first time in the session).
-  // Once opened, it never appears again while navigating through the website.
-  const [isReady, setIsReady] = useState<boolean>(() => {
-    if (isAppOpenedInSession()) {
-      return true;
-    }
-    return isAllAssetsPreloaded();
-  });
+  // Mobile instant startup: open the app immediately without blocking on network assets
+  const [isReady, setIsReady] = useState<boolean>(true);
 
   const handleLoaded = useCallback(() => {
     markAppOpenedInSession();

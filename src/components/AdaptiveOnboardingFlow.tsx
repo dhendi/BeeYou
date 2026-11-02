@@ -334,13 +334,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
 
   const handleComplete = async (withTrial = false) => {
     playChime('star');
-
-    if (featuresState.aacCommunication !== false && featuresState.aac !== false) {
-      setPendingTrialChoice(withTrial);
-      setShowAacLoadingScreen(true);
-    } else {
-      finalizeOnboarding(withTrial);
-    }
+    finalizeOnboarding(withTrial);
   };
 
   const handleDismiss = () => {

@@ -171,9 +171,10 @@ export async function preloadVoicePack(
     // Preload Piper on-device neural voice model
     let modelTotalBytes = 0;
     let modelLoadedBytes = 0;
+    let preloadSuccess = false;
 
     try {
-      await preloadPiperVoice(voiceToUse, normalizedLang, (pInfo) => {
+      preloadSuccess = await preloadPiperVoice(voiceToUse, normalizedLang, (pInfo) => {
         modelTotalBytes = pInfo.totalBytes || modelTotalBytes;
         modelLoadedBytes = pInfo.loadedBytes || modelLoadedBytes;
         dispatchProgress({
@@ -188,9 +189,24 @@ export async function preloadVoicePack(
       });
     } catch (piperErr) {
       console.warn('[AAC Preload] Piper voice model download notice:', piperErr);
+      preloadSuccess = false;
     }
 
     if (effectiveSignal.aborted) return;
+
+    if (!preloadSuccess) {
+      console.warn(`[AAC Preload] Preload did not succeed for ${personaId} (${normalizedLang}). Not marking ready.`);
+      dispatchProgress({
+        loaded: 100,
+        total: 100,
+        percent: 100,
+        currentPhrase: 'Voice ready with instant core audio',
+        loadedBytes: modelLoadedBytes,
+        totalBytes: modelTotalBytes,
+        stage: 'ready',
+      });
+      return;
+    }
 
     markVoicePackLoaded(personaId, normalizedLang);
     dispatchProgress({

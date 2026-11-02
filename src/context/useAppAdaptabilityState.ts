@@ -184,18 +184,12 @@ export function useAppAdaptabilityState({
       features: normalizeFeatures(updates, prev.features),
     }));
 
-    // When activating AAC from a disabled state, display loading screen until voices are prepared (Plus personas only)
+    // When activating AAC from a disabled state, prewarm core audio
     if (!wasAacActive && willAacBeActive) {
       const p = settings.voicePersona || 'system';
       const l = settings.language || 'en';
       if (p !== 'system') {
-        if (!isVoicePackLoaded(p, l)) {
-          triggerVoicePreload(p, l, true);
-        } else {
-          // Voice is already cached: hydrate RAM in background without showing full download modal
-          preloadPiperVoice(p, l).catch(() => {});
-          prewarmCoreAudioVocabulary(p, l);
-        }
+        prewarmCoreAudioVocabulary(p, l);
       }
     }
   };

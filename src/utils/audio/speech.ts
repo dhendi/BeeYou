@@ -339,6 +339,53 @@ export async function speakText(
 
   cancelBackgroundPrewarming(formattedText);
 
+  // Helper for 0ms instant pre-rendered AAC neural audio
+  const tryPlayPreRendered = async (persona: string): Promise<boolean> => {
+    const rawSlug = formattedText.toLowerCase().trim().replace(/[^a-z0-9]/g, '');
+    if (!rawSlug) return false;
+
+    const candidateSlugs = [rawSlug];
+    if (rawSlug === 'helpme') candidateSlugs.push('help');
+    if (rawSlug === 'waitplease') candidateSlugs.push('wait');
+    if (rawSlug === 'ineedabreak') candidateSlugs.push('break');
+    if (rawSlug === 'whatisnext') candidateSlugs.push('whatnext');
+    if (rawSlug === 'pleasehelpme') candidateSlugs.push('help', 'helpme');
+
+    const voice = (persona === 'system' || !persona) ? 'danny' : persona;
+
+    for (const slug of candidateSlugs) {
+      const candidateUrls = [
+        `/assets/audio/aac/${voice}/${slug}.mp3`,
+        `/assets/audio/aac/danny/${slug}.mp3`,
+      ];
+      for (const audioUrl of candidateUrls) {
+        try {
+          const res = await fetch(audioUrl);
+          const ct = res.headers.get('content-type') || '';
+          if (res.ok && !ct.includes('text/html') && !ct.includes('application/json')) {
+            const buf = await res.arrayBuffer();
+            if (isAudioPayload(buf)) {
+              console.log(`[AAC Speech] Playing pre-rendered neural AAC audio: ${audioUrl} (${buf.byteLength} bytes)`);
+              const played = await playAudioUrl(buf, formattedText, calibratedRate, speechId, undefined, `core_aac_${voice}_${slug}`, (t) => {
+                recordReport('core_audio', true, 0, 0, 0, t.audioDecodeMs, t.playbackSchedulingMs);
+              });
+              if (played || speechId !== latestSpeechRequestId) {
+                return true;
+              }
+            }
+          }
+        } catch {}
+      }
+    }
+    return false;
+  };
+
+  // 1c. INSTANT PRE-RENDERED STATIC AAC AUDIO (0ms delay, ~20ms WebAudio playback, zero 63MB download)
+  if (selectedPersonaId !== 'system') {
+    const played = await tryPlayPreRendered(selectedPersonaId);
+    if (played || speechId !== latestSpeechRequestId) return;
+  }
+
   // 2. DEFAULT FREE SYSTEM VOICE (Uses device native Web Speech API if supported, falls back to default Piper neural voice)
   if (selectedPersonaId === 'system') {
     let sysReported = false;
@@ -360,10 +407,12 @@ export async function speakText(
       reportSys();
       return;
     }
-    // If native speech fails or is unavailable on this device (e.g. Android WebView),
-    // seamlessly fall back to the default neural voice for this language
-    console.log(`[AAC Speech] System voice unavailable on device; seamlessly falling back to default neural voice for language "${normalizedLang}"`);
-    selectedPersonaId = getDefaultVoicePersonaForLanguage(normalizedLang) || 'amy';
+    // If native speech fails or is unavailable on this device (e.g. Android WebView or headless),
+    // check pre-rendered neural audio before anything else!
+    console.log(`[AAC Speech] System voice unavailable on device; trying pre-rendered neural audio`);
+    selectedPersonaId = getDefaultVoicePersonaForLanguage(normalizedLang) || 'danny';
+    const playedFallback = await tryPlayPreRendered(selectedPersonaId);
+    if (playedFallback || speechId !== latestSpeechRequestId) return;
   }
 
   // 3. ON-DEVICE NEURAL PERSONAS (Piper on-device neural synthesis)
@@ -390,13 +439,8 @@ export async function speakText(
     }
   }
 
-  // If no neural model is stored locally yet, immediately speak using the high-quality system voice
-  // directly inside the user gesture activation window, while silently downloading the neural voice in background!
+  // If no neural model is stored locally yet, speak using browser speech without blocking or flooding 63MB
   if (!isTargetNeuralReady) {
-    if (piperVoiceId) {
-      console.log(`[AAC Speech] Piper model not cached for voice ${selectedPersonaId}, kicking off background preload and speaking with system voice`);
-      preloadPiperVoice(selectedPersonaId, normalizedLang).catch(() => {});
-    }
     let sysReported = false;
     const reportSys = () => {
       if (sysReported) return;
@@ -434,7 +478,7 @@ export async function speakText(
     notifySpeechPreparing(true, formattedText);
     try {
       const piperBuf = await synthesizeWithPiper(formattedText, selectedPersonaId, normalizedLang, {
-        timeoutMs: 15000,
+        timeoutMs: 2500,
         isCancelled: () => speechId !== latestSpeechRequestId,
       });
       notifySpeechPreparing(false, null);

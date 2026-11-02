@@ -58,10 +58,7 @@ export function markAppOpenedInSession(): void {
 }
 
 export function isAllAssetsPreloaded(): boolean {
-  if (isAppOpenedInSession()) {
-    return true;
-  }
-  return isTier1Completed;
+  return true;
 }
 
 export interface PreloadProgress {
@@ -260,32 +257,9 @@ export function preloadThemeAssetsImmediate(themeIdOrCategory?: string | null): 
  * and deep Icon Library stickers in the background after the main app has opened.
  */
 function startTier2BackgroundPreload(): void {
-  if (typeof window === 'undefined' || isTier2Running) return;
-  isTier2Running = true;
-
-  const runTier2 = async () => {
-    // Tier 2A-0: Any deferred wallpapers & emotions from warm-cache startup
-    const deferredTier1 = assetsData.tier1Assets.filter((u) => !memoryImageCache.has(u));
-    if (deferredTier1.length > 0) {
-      await preloadPool(deferredTier1, 24, false);
-    }
-
-    // Tier 2A: All remaining 9-theme swap stickers (so switching to any theme is 0ms instant)
-    const pendingSwaps = assetsData.tier2PrioritySwaps.filter((u) => !memoryImageCache.has(u));
-    await preloadPool(pendingSwaps, 16, false);
-
-    // Tier 2B: Remaining deep Icon Library picker items
-    const pendingDeep = assetsData.tier2DeepAssets.filter((u) => !memoryImageCache.has(u));
-    await preloadPool(pendingDeep, 12, false);
-
-    try {
-      localStorage.setItem(ASSET_FULL_CACHE_KEY, CURRENT_ASSET_CACHE_VERSION);
-    } catch {}
-  };
-
-  setTimeout(() => {
-    void runTier2();
-  }, 50);
+  // Mobile-first optimization: Do not flood network with 800+ background requests.
+  // Images load naturally on-demand with browser caching when needed.
+  return;
 }
 
 /**
