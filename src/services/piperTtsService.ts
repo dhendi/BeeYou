@@ -34,7 +34,7 @@ export interface PiperProgressInfo {
   currentPhrase: string;
   loadedBytes: number;
   totalBytes: number;
-  stage?: 'download' | 'engine' | 'tiles' | 'ready';
+  stage?: 'download' | 'engine' | 'ready';
 }
 
 // Maps internal persona and language to official Piper Voice IDs
@@ -465,6 +465,14 @@ const piperPreloadListeners = new Map<string, Set<(info: PiperProgressInfo) => v
 const latestPiperProgressMap = new Map<string, PiperProgressInfo>();
 
 /**
+ * In-app static voice models split into <= 25MB chunks for Cloudflare static asset hosting.
+ * Automatically reassembled into full ONNX models in OPFS on first activation.
+ */
+const IN_APP_SPLIT_VOICE_MODELS: Record<string, { parts: number; totalBytes: number }> = {
+  'en_US-amy-medium': { parts: 3, totalBytes: 63201294 },
+};
+
+/**
  * Direct, atomic OPFS downloader for Piper neural voice models.
  * Bypasses upstream unawaited writeBlob race conditions and ensures clean, throttled progress.
  */
@@ -488,6 +496,74 @@ async function downloadVoiceModelToOpfs(
 
   const root = await navigator.storage.getDirectory();
   const dir = await root.getDirectoryHandle('piper', { create: true });
+
+  // 0. If this voice model is bundled directly in app static assets (split into <25MB chunks), load & stitch locally
+  const bundled = IN_APP_SPLIT_VOICE_MODELS[voiceId];
+  if (bundled) {
+    try {
+      console.log(`[Piper TTS] Loading in-app bundled voice model for ${voiceId} (${bundled.parts} chunks)...`);
+
+      // 0a. Fetch bundled .onnx.json config
+      const jsonRes = await fetch(`/models/${voiceId}/${voiceId}.onnx.json`);
+      if (!jsonRes.ok) throw new Error(`HTTP ${jsonRes.status} fetching in-app json: /models/${voiceId}/${voiceId}.onnx.json`);
+      const jsonBlob = await jsonRes.blob();
+      const jsonFile = await dir.getFileHandle(`${voiceId}.onnx.json`, { create: true });
+      const jsonWritable = await jsonFile.createWritable();
+      await jsonWritable.write(jsonBlob);
+      await jsonWritable.close();
+
+      // 0b. Fetch all parts sequentially with clean progress reporting
+      const partBlobs: Blob[] = [];
+      let accumulatedBytes = 0;
+
+      for (let i = 1; i <= bundled.parts; i++) {
+        const partUrl = `/models/${voiceId}/${voiceId}.onnx.part${i}`;
+        const partRes = await fetch(partUrl);
+        if (!partRes.ok) {
+          throw new Error(`Failed to fetch bundled chunk ${partUrl} (HTTP ${partRes.status})`);
+        }
+        const partBlob = await partRes.blob();
+        partBlobs.push(partBlob);
+        accumulatedBytes += partBlob.size;
+
+        const pct = Math.min(75, Math.max(5, Math.round((accumulatedBytes / bundled.totalBytes) * 75)));
+        onProgress?.({
+          percent: pct,
+          currentPhrase: `Loading on-device voice data (${i}/${bundled.parts})...`,
+          loadedBytes: accumulatedBytes,
+          totalBytes: bundled.totalBytes,
+          stage: 'download',
+        });
+      }
+
+      // 0c. Atomically stitch chunks into a single binary model and write to OPFS
+      const fullBlob = new Blob(partBlobs, { type: 'application/octet-stream' });
+      const onnxFile = await dir.getFileHandle(`${voiceId}.onnx`, { create: true });
+      const onnxWritable = await onnxFile.createWritable();
+      await onnxWritable.write(fullBlob);
+      await onnxWritable.close();
+
+      // 0d. Request permanent on-device storage retention
+      if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
+        try {
+          await navigator.storage.persist();
+        } catch {}
+      }
+
+      onProgress?.({
+        percent: 75,
+        currentPhrase: 'Voice model stored on device',
+        loadedBytes: fullBlob.size,
+        totalBytes: fullBlob.size,
+        stage: 'download',
+      });
+
+      console.log(`[Piper TTS] In-app voice ${voiceId} assembled and stored into OPFS (${fullBlob.size} bytes).`);
+      return true;
+    } catch (bundledErr) {
+      console.warn(`[Piper TTS] In-app bundled load failed for ${voiceId}, falling back to remote proxy:`, bundledErr);
+    }
+  }
 
   // 1. Fetch and store the .onnx.json config file
   const jsonUrl = `/api/piper-model/${relativePath}.json`;
@@ -535,7 +611,7 @@ async function downloadVoiceModelToOpfs(
   }
 
   // 3. Atomically write complete binary model to OPFS in a single operation and flush
-  const modelBlob = new Blob(chunks, { type: 'application/octet-stream' });
+  const modelBlob = new Blob(chunks as any, { type: 'application/octet-stream' });
   const onnxFile = await dir.getFileHandle(`${voiceId}.onnx`, { create: true });
   const onnxWritable = await onnxFile.createWritable();
   await onnxWritable.write(modelBlob);
@@ -689,11 +765,11 @@ export async function preloadPiperVoice(
       } catch {}
 
       broadcastProgress({
-        percent: 85,
+        percent: 100,
         currentPhrase: 'Speech engine ready',
         loadedBytes: reportedLoaded || reportedTotal,
         totalBytes: reportedTotal,
-        stage: 'tiles',
+        stage: 'ready',
       });
 
       return true;

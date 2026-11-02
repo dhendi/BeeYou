@@ -1,15 +1,5 @@
-import { getVoicePersonaById, getDefaultVoicePersonaForLanguage, TTS_GENERATION_VERSION } from '../../data/voicePersonasData';
-import { t } from '../../services/translator';
-import { synthesizeWithPiper, preloadPiperVoice, resolvePiperVoiceId, isPiperVoiceReady } from '../../services/piperTtsService';
-import { formatForNaturalSpeech } from './speechFormatter';
-import {
-  getLocalCacheOnly,
-  getMemoryCacheSync,
-  getTtsCacheKey,
-  getTtsStreamUrl,
-  cachePiperAudio,
-} from './audioCache';
-import { isAudioPayload } from './audioWavEngine';
+import { getVoicePersonaById } from '../../data/voicePersonasData';
+import { preloadPiperVoice, resolvePiperVoiceId } from '../../services/piperTtsService';
 
 export const CORE_AAC_VOCABULARY = [
   // 24 Core Board Tiles (in exact motorIndex order so visible Core Board tiles are always hydrated first)
@@ -91,15 +81,8 @@ export const BUNDLED_CORE_SLUGS = new Set<string>(
   CORE_AAC_VOCABULARY.map((phrase) => phrase.toLowerCase().replace(/[^a-z0-9]/g, ''))
 );
 
-let currentPrewarmAbort: AbortController | null = null;
-let currentPrewarmActivePhrase: string | null = null;
-let activePrewarmVoiceKey = '';
-let pendingPrewarmQueue: string[] = [];
-let isWorkerLoopRunning = false;
-let resumeTimer: ReturnType<typeof setTimeout> | null = null;
-
 export function getActivePrewarmingPhrase(): string | null {
-  return currentPrewarmActivePhrase;
+  return null;
 }
 
 function normalizeLangCode(lang: string = 'en'): string {
@@ -110,134 +93,29 @@ function normalizeLangCode(lang: string = 'en'): string {
 }
 
 /**
- * Phase 1: Fast parallel hydration from L2 CacheStorage into L1 RAM (audioMemoryCache)
- * and WebAudio AudioBuffer cache (decodedAudioBufferCache).
- * Completes in ~5-15ms for all already-cached phrases without waiting on Piper ONNX synthesis.
+ * Interactive user speech has immediate priority over any background loading.
  */
-async function hydrateCachedPhrasesToRam(
-  phrases: string[],
-  voiceToUse: string,
-  normalizedLang: string
-): Promise<string[]> {
-  const uncachedFormatted: string[] = [];
-  const seen = new Set<string>();
-
-  await Promise.all(
-    phrases.map(async (rawPhrase) => {
-      const formatted = formatForNaturalSpeech(rawPhrase);
-      if (!formatted) return;
-      const cacheKey = getTtsCacheKey(voiceToUse, normalizedLang, formatted);
-      if (seen.has(cacheKey)) return;
-      seen.add(cacheKey);
-
-      if (getMemoryCacheSync(cacheKey)) {
-        return;
-      }
-
-      const streamUrl = getTtsStreamUrl(voiceToUse, normalizedLang, formatted);
-      const existing = await getLocalCacheOnly(streamUrl, cacheKey);
-      if (!existing) {
-        uncachedFormatted.push(formatted);
-      }
-    })
-  );
-
-  return uncachedFormatted;
+export function cancelBackgroundPrewarming(_phraseToPreserve?: string): void {
+  // Interactive user speech has immediate priority
 }
 
 /**
- * Phase 2: Drains pendingPrewarmQueue using on-device Piper neural TTS during idle cycles.
- * Yields immediately when the user speaks, and automatically resumes remaining items afterward.
- */
-function scheduleQueueDrain(voiceToUse: string, normalizedLang: string, delayMs = 40): void {
-  // Never run heavy background WASM synthesis loops that lock up the single-threaded Piper engine
-  pendingPrewarmQueue = [];
-  return;
-}
-
-/**
- * Aborts active background pre-warming synthesis step so interactive user speech has 100% thread priority,
- * then automatically resumes pre-warming the remaining vocabulary after the user's utterance starts.
- */
-export function cancelBackgroundPrewarming(phraseToPreserve?: string): void {
-  // If the currently in-flight phrase matches what the user is speaking, do not cancel it!
-  // Let it finish and coalesce via synthesizeWithPiper's inFlightPiperPredictions map.
-  if (
-    phraseToPreserve &&
-    currentPrewarmActivePhrase &&
-    currentPrewarmActivePhrase.toLowerCase().trim() === phraseToPreserve.toLowerCase().trim()
-  ) {
-    return;
-  }
-
-  if (currentPrewarmAbort) {
-    try {
-      currentPrewarmAbort.abort();
-    } catch {}
-    currentPrewarmAbort = null;
-    currentPrewarmActivePhrase = null;
-  }
-
-  // Automatically resume draining the remaining pre-warm queue after interactive speech starts
-  if (pendingPrewarmQueue.length > 0 && activePrewarmVoiceKey) {
-    const [voiceToUse, normalizedLang] = activePrewarmVoiceKey.split('::');
-    if (voiceToUse && normalizedLang) {
-      scheduleQueueDrain(voiceToUse, normalizedLang, 650);
-    }
-  }
-}
-
-/**
- * Pre-warms core AAC vocabulary into persistent browser CacheStorage, L1 RAM, and decoded AudioBuffer cache.
- * Automatically runs for the active persona across any language.
+ * Pre-warms the active Piper neural voice model into persistent on-device storage.
  */
 export async function prewarmCoreAudioVocabulary(persona: string = 'system', lang: string = 'en'): Promise<void> {
   if (typeof window === 'undefined') return;
   const personaObj = getVoicePersonaById(persona);
-  const voiceToUse = (personaObj.id === 'system' || !personaObj.id)
-    ? 'danny'
-    : personaObj.id;
+  if (!personaObj || personaObj.category === 'system' || !personaObj.piperVoice) return;
 
-  // Option B: Pre-fetch top core AAC audio clips into browser cache with 0ms network latency
-  const topSlugs = ['want', 'need', 'help', 'stop', 'more', 'yes', 'no', 'water', 'food', 'bathroom'];
-  for (const slug of topSlugs) {
-    const url = `/assets/audio/aac/${voiceToUse}/${slug}.mp3?v=${TTS_GENERATION_VERSION}`;
-    fetch(url).catch(() => {});
-  }
+  const normalizedLang = normalizeLangCode(lang);
+  if (!resolvePiperVoiceId(personaObj.id, normalizedLang)) return;
+
+  preloadPiperVoice(personaObj.id, normalizedLang).catch(() => {});
 }
 
 /**
- * Predictive Custom Word & Visible Board Pre-loader:
- * Immediately hydrates cached phrases into RAM/AudioBuffer and prioritizes uncached phrases
- * at the front of the background Piper synthesis queue without discarding core vocabulary tasks.
+ * Pre-warms visible phrases: no-op since Piper synthesizes dynamically on demand.
  */
-export function prewarmPhrases(phrases: string[], persona: string = 'system', lang: string = 'en'): void {
-  if (typeof window === 'undefined' || !phrases || phrases.length === 0) return;
-  const personaObj = getVoicePersonaById(persona);
-  const voiceToUse = (personaObj.id === 'system' || !personaObj.id)
-    ? (getDefaultVoicePersonaForLanguage(lang) || 'amy')
-    : personaObj.id;
-
-  const normalizedLang = normalizeLangCode(lang);
-  if (!resolvePiperVoiceId(voiceToUse, normalizedLang)) return;
-
-  const voiceKey = `${voiceToUse}::${normalizedLang}`;
-  if (activePrewarmVoiceKey !== voiceKey) {
-    activePrewarmVoiceKey = voiceKey;
-    pendingPrewarmQueue = [];
-  }
-
-  void (async () => {
-    // Phase 1: Immediately promote any existing CacheStorage entries into L1 RAM & decoded AudioBuffer
-    const uncachedPriority = await hydrateCachedPhrasesToRam(phrases, voiceToUse, normalizedLang);
-
-    // Phase 2: Prepend priority phrases (e.g. newly added word "orange" or currently visible board tiles)
-    // to the front of the synthesis queue while preserving remaining core vocabulary items behind them
-    if (uncachedPriority.length > 0) {
-      const prioritySet = new Set(uncachedPriority);
-      const remainingQueue = pendingPrewarmQueue.filter((p) => !prioritySet.has(p));
-      pendingPrewarmQueue = [...uncachedPriority, ...remainingQueue];
-      scheduleQueueDrain(voiceToUse, normalizedLang, 10);
-    }
-  })();
+export function prewarmPhrases(_phrases: string[], _persona: string = 'system', _lang: string = 'en'): void {
+  // Dynamic synthesis handles phrases on-demand with 0ms L1 RAM cache for repeats
 }

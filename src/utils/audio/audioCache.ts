@@ -98,54 +98,10 @@ if (typeof window !== 'undefined' && 'caches' in window) {
   }).catch(() => {});
 }
 
-export const inFlightAudioFetches = new Map<string, Promise<CachedAudioItem | null>>();
-
-/**
- * Resolves the base API URL for TTS requests.
- * Handles native mobile wrappers (Capacitor) where relative URLs fail to resolve to the server.
- */
-export function getApiBaseUrl(): string {
-  if (typeof window === 'undefined') return '';
-
-  try {
-    const custom = localStorage.getItem('beeyou_api_server');
-    if (custom) return custom.replace(/\/+$/, '');
-  } catch {}
-
-  try {
-    const envUrl = (import.meta as any).env?.VITE_API_BASE_URL;
-    if (envUrl) return envUrl.replace(/\/+$/, '');
-  } catch {}
-
-  // Detect Capacitor native mobile environment (iOS or Android)
-  const isCapacitorNative =
-    typeof (window as any).Capacitor !== 'undefined' &&
-    typeof (window as any).Capacitor?.isNativePlatform === 'function' &&
-    Boolean((window as any).Capacitor.isNativePlatform());
-
-  const isNativeProtocol =
-    typeof window.location !== 'undefined' &&
-    (window.location.origin.startsWith('capacitor://') ||
-      window.location.protocol === 'file:' ||
-      Boolean((window as any).androidBridge));
-
-  if (isCapacitorNative || isNativeProtocol) {
-    return '';
-  }
-
-  return '';
-}
-
-/**
- * Builds version-scoped TTS stream URL with normalized text and cache-busting query parameter.
- * Normalizing text ensures CacheStorage lookups never miss due to casing ("All Done" vs "All done")
- * or trailing cadence punctuation ("I want food" vs "I want food.").
- */
 export function getTtsStreamUrl(voiceId: string, lang: string, text: string, rate?: number): string {
-  const base = getApiBaseUrl();
   const normalizedText = text.trim().replace(/[.!?]+$/, '').toLowerCase();
   const rateParam = rate && rate !== 1.0 ? `&rate=${encodeURIComponent(rate.toFixed(2))}` : '';
-  return `${base}/api/tts?lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(normalizedText)}&voice=${encodeURIComponent(voiceId.toLowerCase())}${rateParam}&v=${encodeURIComponent(TTS_GENERATION_VERSION)}`;
+  return `/__tts_cache__/${encodeURIComponent(voiceId.toLowerCase())}/${encodeURIComponent(lang)}/${encodeURIComponent(normalizedText)}${rateParam}`;
 }
 
 /**
@@ -242,98 +198,6 @@ export async function getLocalCacheOnly(streamUrl: string, cacheKey: string): Pr
   }
 
   return null;
-}
-
-/**
- * Multi-tier Audio Cache Loader (L1 In-Memory -> Client Single-Flight -> L2 Browser CacheStorage -> L3 Server Disk Stream)
- * Deduplicates in-flight requests so simultaneous clicks or prefetch jobs share a single HTTP fetch.
- */
-export async function getOrFetchAudioItem(streamUrl: string, cacheKey: string): Promise<CachedAudioItem | null> {
-  // 1. Level 1 & 2: Local Cache (RAM & CacheStorage)
-  const local = await getLocalCacheOnly(streamUrl, cacheKey);
-  if (local) return local;
-
-  // In native Capacitor environment without a configured remote API server, do not attempt network fetch
-  const isCapacitorNative =
-    typeof (window as any).Capacitor !== 'undefined' &&
-    typeof (window as any).Capacitor?.isNativePlatform === 'function' &&
-    Boolean((window as any).Capacitor.isNativePlatform());
-
-  if (isCapacitorNative && !getApiBaseUrl()) {
-    return null;
-  }
-
-  // 1b. Client Single-Flight In-Flight Deduplication:
-  // If an audio fetch for this cacheKey is already in flight, share the existing promise
-  if (inFlightAudioFetches.has(cacheKey)) {
-    return inFlightAudioFetches.get(cacheKey)!;
-  }
-
-  const fetchPromise = (async (): Promise<CachedAudioItem | null> => {
-    // 3. Level 3: Edge Server Stream (backed by Server-Side Disk Cache in .data/tts_cache)
-    try {
-      const fullUrl = typeof window !== 'undefined' ? new URL(streamUrl, window.location.origin).href : streamUrl;
-      const response = await fetch(streamUrl, {
-        signal: AbortSignal.timeout(2200),
-      });
-      if (response.ok) {
-        const contentType = response.headers.get('content-type') || '';
-        if (!contentType.includes('audio') && !contentType.includes('octet-stream')) {
-          console.warn('[Audio Stream] Invalid content type:', contentType);
-          return null;
-        }
-
-        const buffer = await response.arrayBuffer();
-        if (buffer && buffer.byteLength > 44) {
-          if (typeof window !== 'undefined' && 'caches' in window) {
-            const responseToCache = new Response(buffer.slice(0), {
-              headers: {
-                'content-type': contentType || 'audio/wav',
-                'cache-control': 'public, max-age=31536000, immutable',
-              },
-            });
-            getOpenedTtsCache()
-              .then((cache) => cache?.put(fullUrl, responseToCache))
-              .catch((err) => console.warn('[CacheStorage] Write warning:', err));
-          }
-
-          const blob = new Blob([buffer], { type: contentType || 'audio/wav' });
-          const blobUrl = URL.createObjectURL(blob);
-
-          // LRU Eviction guard for Level 1 memory cache (max 400 entries)
-          if (audioMemoryCache.size >= 400) {
-            const oldestKey = audioMemoryCache.keys().next().value;
-            if (oldestKey) {
-              const oldEntry = audioMemoryCache.get(oldestKey);
-              if (oldEntry?.blobUrl) URL.revokeObjectURL(oldEntry.blobUrl);
-              audioMemoryCache.delete(oldestKey);
-            }
-          }
-
-          const entry: CachedAudioItem = { blobUrl, buffer };
-          audioMemoryCache.set(cacheKey, entry);
-          warmDecodedAudioBuffer(cacheKey, buffer);
-          return entry;
-        }
-      }
-    } catch (err) {
-      console.warn('[Audio Stream] Fetch error:', err);
-    }
-
-    return null;
-  })();
-
-  inFlightAudioFetches.set(cacheKey, fetchPromise);
-  try {
-    return await fetchPromise;
-  } finally {
-    inFlightAudioFetches.delete(cacheKey);
-  }
-}
-
-export async function getOrFetchAudioBlobUrl(streamUrl: string, cacheKey: string): Promise<string | null> {
-  const item = await getOrFetchAudioItem(streamUrl, cacheKey);
-  return item ? item.blobUrl : null;
 }
 
 export function cachePiperAudio(

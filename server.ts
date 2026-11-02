@@ -4770,22 +4770,10 @@ app.get(['/delete-account', '/delete-account.html'], (_req, res) => {
 });
 
 async function startServer() {
-  // Explicitly serve bundled offline audio assets with strict 404 guard (prevents SPA HTML fallback from being decoded as audio)
-  app.use('/assets/audio', express.static(path.resolve(__dirname, 'public/assets/audio')));
+  // Guard against obsolete static audio requests returning SPA HTML fallback
   app.get('/assets/audio/*', (_req, res) => {
     res.status(404).type('text/plain').send('Audio asset not found');
   });
-
-  // Self-hosted ONNX Runtime WebAssembly assets for Piper neural speech
-  app.use('/onnx', express.static(path.resolve(__dirname, 'public/onnx'), {
-    setHeaders: (res, filePath) => {
-      if (filePath.endsWith('.mjs')) {
-        res.setHeader('Content-Type', 'application/javascript');
-      } else if (filePath.endsWith('.wasm')) {
-        res.setHeader('Content-Type', 'application/wasm');
-      }
-    }
-  }));
 
   // Self-hosted Piper phonemize assets for Piper neural speech
   app.use('/piper', express.static(path.resolve(__dirname, 'public/piper'), {
@@ -4797,6 +4785,9 @@ async function startServer() {
       }
     }
   }));
+
+  // Self-hosted bundled Piper voice models (chunked for Cloudflare 25MB file limits)
+  app.use('/models', express.static(path.resolve(__dirname, 'public/models')));
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({

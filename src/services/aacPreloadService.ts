@@ -1,59 +1,5 @@
-import { getVoicePersonaById, getDefaultVoicePersonaForLanguage, TTS_GENERATION_VERSION } from '../data/voicePersonasData';
-import { preloadPiperVoice, isPiperVoiceReady, isPiperVoiceReadySync, synthesizeWithPiper } from './piperTtsService';
-import { cachePiperAudio, getLocalCacheOnly, getTtsCacheKey, getTtsStreamUrl } from '../utils/audio/audioCache';
-import { formatForNaturalSpeech } from '../utils/audio/speechFormatter';
-import { isAudioPayload } from '../utils/audio/audioWavEngine';
-import { t } from './translator';
-
-export const CORE_HOME_BOARD_PHRASES = [
-  'I want food',
-  'I want a drink',
-  'I want to play',
-  'Go somewhere',
-  'How I feel',
-  'I need a break',
-  'I want this',
-  'I need help',
-  'Please stop',
-];
-
-export const CORE_AAC_GRID_PHRASES = [
-  'I',
-  'You',
-  'We',
-  'My',
-  'Want',
-  'Need',
-  'Like',
-  'Go',
-  'See',
-  'Feel',
-  'Eat',
-  'Drink',
-  'Play',
-  'Help',
-  'Stop',
-  'Wait',
-  'More',
-  'All done',
-  "Don't",
-  'Yes',
-  'No',
-  'Break',
-  'Please',
-  'What Next?',
-  'Water',
-  'Thank you',
-  'Happy',
-  'Sad',
-  'Tired',
-  'Bathroom',
-];
-
-export const CORE_PRELOAD_PHRASES = [
-  ...CORE_HOME_BOARD_PHRASES,
-  ...CORE_AAC_GRID_PHRASES,
-];
+import { getVoicePersonaById, TTS_GENERATION_VERSION } from '../data/voicePersonasData';
+import { preloadPiperVoice, isPiperVoiceReadySync } from './piperTtsService';
 
 export interface PreloadProgress {
   loaded: number;
@@ -62,7 +8,7 @@ export interface PreloadProgress {
   currentPhrase: string;
   loadedBytes?: number;
   totalBytes?: number;
-  stage?: 'download' | 'engine' | 'tiles' | 'ready';
+  stage?: 'download' | 'engine' | 'ready';
 }
 
 export type PreloadProgressCallback = (progress: PreloadProgress) => void;
@@ -199,15 +145,6 @@ export async function preloadVoicePack(
       try {
         localStorage.removeItem(getStorageKey(personaId, normalizedLang));
       } catch {}
-      dispatchProgress({
-        loaded: 100,
-        total: 100,
-        percent: 100,
-        currentPhrase: 'Voice ready with instant core audio',
-        loadedBytes: modelLoadedBytes,
-        totalBytes: modelTotalBytes,
-        stage: 'ready',
-      });
       return;
     }
 

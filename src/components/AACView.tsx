@@ -426,7 +426,7 @@ export const AACView: React.FC = () => {
     ? (getDefaultVoicePersonaForLanguage(settings?.language || 'en') || 'amy')
     : rawPersona;
 
-  // Option B: Pre-rendered static AAC audio is ready instantly without downloading 63MB neural models
+  // Preload Piper neural voice model in background for on-device synthesis
   useEffect(() => {
     const l = settings?.language || 'en';
     void prewarmCoreAudioVocabulary(effectivePersona, l);
