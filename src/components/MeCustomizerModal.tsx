@@ -39,7 +39,7 @@ export interface MeCardConfig {
   enabled: boolean;
 }
 
-export const DEFAULT_ME_CARDS: MeCardConfig[] = [
+export const ALL_ME_CARDS_ENABLED: MeCardConfig[] = [
   { id: 'about-me', enabled: true },
   { id: 'communication-passport', enabled: true },
   { id: 'feelings', enabled: true },
@@ -48,6 +48,17 @@ export const DEFAULT_ME_CARDS: MeCardConfig[] = [
   { id: 'cycle-tracker', enabled: true },
   { id: 'mood-journal', enabled: true },
   { id: 'spoon-budget', enabled: true },
+];
+
+export const DEFAULT_ME_CARDS: MeCardConfig[] = [
+  { id: 'about-me', enabled: false },
+  { id: 'communication-passport', enabled: false },
+  { id: 'feelings', enabled: false },
+  { id: 'medications', enabled: false },
+  { id: 'evening-reflection', enabled: false },
+  { id: 'cycle-tracker', enabled: false },
+  { id: 'mood-journal', enabled: false },
+  { id: 'spoon-budget', enabled: false },
 ];
 
 export const EMPTY_ME_CARDS: MeCardConfig[] = [
@@ -81,6 +92,7 @@ export const MeCustomizerModal: React.FC<MeCustomizerModalProps> = ({
 
   const handleClose = () => {
     try {
+      localStorage.setItem('beeyou_me_customized', 'true');
       localStorage.setItem('beeyou_me_setup_completed', 'true');
     } catch {}
     onClose();
@@ -186,6 +198,7 @@ export const MeCustomizerModal: React.FC<MeCustomizerModalProps> = ({
 
   const handleSave = () => {
     try {
+      localStorage.setItem('beeyou_me_customized', 'true');
       localStorage.setItem('beeyou_me_setup_completed', 'true');
     } catch {}
     onClose();
@@ -290,6 +303,7 @@ export const MeCustomizerModal: React.FC<MeCustomizerModalProps> = ({
             return (
               <div
                 key={card.id}
+                data-card-id={card.id}
                 onClick={() => handleToggle(card.id)}
                 className={`p-3 sm:p-3.5 rounded-2xl border-2 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer select-none ${
                   card.enabled

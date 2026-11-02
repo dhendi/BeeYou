@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
 import { getThemeWidgetStyles } from '../utils/themeWidgetHelper';
+import { EnabledFeatures } from '../types';
 import {
   ThermometerSticker,
   MedicationSticker,
@@ -19,7 +20,8 @@ import {
 } from './icons/JournalStickers';
 import {
   MeCustomizerModal,
-  DEFAULT_ME_CARDS,
+  ALL_ME_CARDS_ENABLED,
+  EMPTY_ME_CARDS,
   MeCardConfig,
   MeCardId,
 } from './MeCustomizerModal';
@@ -59,24 +61,37 @@ export const MeView: React.FC = () => {
   const [showCustomizer, setShowCustomizer] = useState<boolean>(false);
   const [cardsConfig, setCardsConfig] = useState<MeCardConfig[]>(() => {
     try {
+      const isCustomized = localStorage.getItem('beeyou_me_customized') === 'true';
+      if (!isCustomized) {
+        return EMPTY_ME_CARDS;
+      }
       const saved = localStorage.getItem('beeyou_me_cards_config_v1');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
+          // If the saved config is the legacy prototype default (8 cards enabled), purge to clean blank slate
+          const enabledCount = parsed.filter((p: any) => p.enabled).length;
+          if (enabledCount >= 8) {
+            localStorage.removeItem('beeyou_me_customized');
+            localStorage.setItem('beeyou_me_cards_config_v1', JSON.stringify(EMPTY_ME_CARDS));
+            return EMPTY_ME_CARDS;
+          }
           const existingIds = new Set(parsed.map((p: any) => p.id));
-          const missing = DEFAULT_ME_CARDS.filter((d) => !existingIds.has(d.id));
+          const missing = EMPTY_ME_CARDS.filter((d) => !existingIds.has(d.id));
           return [...parsed, ...missing];
         }
       }
     } catch {}
-    // Sensible core defaults enabled out-of-the-box
-    return DEFAULT_ME_CARDS;
+    // Pristine blank slate: all cards disabled by default
+    return EMPTY_ME_CARDS;
   });
 
   const handleUpdateConfig = (newConfig: MeCardConfig[]) => {
     setCardsConfig(newConfig);
     try {
       localStorage.setItem('beeyou_me_cards_config_v1', JSON.stringify(newConfig));
+      localStorage.setItem('beeyou_me_customized', 'true');
+      localStorage.setItem('beeyou_me_setup_completed', 'true');
     } catch {}
 
     const enabledIds = new Set(newConfig.filter((c) => c.enabled).map((c) => c.id));
@@ -91,10 +106,12 @@ export const MeView: React.FC = () => {
   };
 
   const handleResetConfig = () => {
-    const emptyConfig = DEFAULT_ME_CARDS.map((c) => ({ ...c, enabled: false }));
+    const emptyConfig = EMPTY_ME_CARDS;
     setCardsConfig(emptyConfig);
     try {
       localStorage.setItem('beeyou_me_cards_config_v1', JSON.stringify(emptyConfig));
+      localStorage.removeItem('beeyou_me_customized');
+      localStorage.removeItem('beeyou_me_setup_completed');
     } catch {}
   };
 
@@ -322,8 +339,9 @@ export const MeView: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                handleUpdateConfig(DEFAULT_ME_CARDS);
+                handleUpdateConfig(ALL_ME_CARDS_ENABLED);
                 try {
+                  localStorage.setItem('beeyou_me_customized', 'true');
                   localStorage.setItem('beeyou_me_setup_completed', 'true');
                 } catch {}
                 playChime('star');
