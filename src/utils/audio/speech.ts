@@ -252,7 +252,7 @@ export async function speakText(
         sysReported = true;
         recordReport('system_speech', false, 0, 0, 0, 0, 0);
       };
-      const systemSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
+      await speakWithBrowserSpeechSynthesis(formattedText, {
         ...options,
         lang: normalizedLang,
         voicePersona: 'system',
@@ -261,12 +261,8 @@ export async function speakText(
         force: true,
         onAudibleStart: reportSys,
       }, notifySpeechState);
-      if (systemSuccess || speechId !== latestSpeechRequestId) {
-        reportSys();
-        return;
-      }
-      // If native Web Speech is unavailable or fails on this device, seamlessly fall back to default neural voice
-      selectedPersonaId = getDefaultVoicePersonaForLanguage(normalizedLang) || 'amy';
+      reportSys();
+      return;
     }
 
     // 1b. Fast instant preview for neural personas using pre-rendered local audio
@@ -451,6 +447,7 @@ export async function speakText(
 
   // 1c. DEFAULT SYSTEM VOICE: ONLY if the selected persona is explicitly 'system'
   // Speaks immediately via native on-device Web Speech API with calibrated pitch & rate.
+  // Never fall through to Piper or Danny!
   if (selectedPersonaId === 'system') {
     let sysReported = false;
     const reportSys = () => {
@@ -458,7 +455,7 @@ export async function speakText(
       sysReported = true;
       recordReport('system_speech', false, 0, 0, 0, 0, 0);
     };
-    const systemSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
+    await speakWithBrowserSpeechSynthesis(formattedText, {
       ...options,
       lang: normalizedLang,
       voicePersona: 'system',
@@ -467,10 +464,8 @@ export async function speakText(
       force: options?.force,
       onAudibleStart: reportSys,
     }, notifySpeechState);
-    if (systemSuccess || speechId !== latestSpeechRequestId) {
-      reportSys();
-      return;
-    }
+    reportSys();
+    return;
   }
 
   // 1d. INSTANT AUDIO FOR SINGLE INDIVIDUAL TILES ONLY:

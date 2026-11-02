@@ -324,10 +324,9 @@ export function resolvePiperVoiceId(personaId?: string, lang: string = 'en'): st
     return '';
   }
 
-  // The default system voice seamlessly uses the default Piper neural voice for the active language
+  // The default system voice uses native device speech synthesis: NEVER return a Piper voice ID
   if (normPersona === 'system') {
-    const defaultVoice = getDefaultVoicePersonaForLanguage(normLang);
-    return PIPER_VOICE_MAP[defaultVoice] || PIPER_VOICE_MAP.amy;
+    return '';
   }
 
   // If specific persona is in PIPER_VOICE_MAP directly
