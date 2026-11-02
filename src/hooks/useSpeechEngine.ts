@@ -88,13 +88,12 @@ export function useSpeechEngine({ settings, isPremium, onLanguageChanged }: UseS
       pitch?: number;
     }
   ) => {
-    const defaultVoice = getDefaultVoicePersonaForLanguage(currentActiveLang) || 'danny';
+    const baseLang = options?.lang || ((settings.language && settings.language !== 'en') ? settings.language : (getLanguage() || settings.language || 'en'));
+    const defaultVoice = getDefaultVoicePersonaForLanguage(baseLang) || 'danny';
     const personaToUse = options?.voicePersona || (settings.voicePersona && settings.voicePersona !== 'system' ? settings.voicePersona : defaultVoice);
     const personaObj = getVoicePersonaById(personaToUse);
     const personaLang = (personaObj.language && personaObj.language !== 'all') ? personaObj.language : undefined;
-    const currentActiveLang = options?.lang || (options?.previewAudio && personaLang
-      ? personaLang
-      : ((settings.language && settings.language !== 'en') ? settings.language : (getLanguage() || settings.language || 'en')));
+    const currentActiveLang = (options?.previewAudio && personaLang) ? personaLang : baseLang;
 
     let spoken = text;
     if (!options?.previewAudio) {

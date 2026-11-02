@@ -59,6 +59,7 @@ export * from './browserSpeech';
 
 let activeAudioElement: HTMLAudioElement | null = null;
 let activeSourceNode: AudioBufferSourceNode | null = null;
+let activeSentenceSourceNodes: AudioBufferSourceNode[] = [];
 const speechListeners: Set<(isSpeaking: boolean, text: string | null) => void> = new Set();
 const preparingListeners: Set<(isPreparing: boolean, text: string | null) => void> = new Set();
 
@@ -108,6 +109,15 @@ function notifySpeechPreparing(isPreparing: boolean, text: string | null): void 
  * utterance terminates any prior sound without cancelling itself.
  */
 function stopAudioHardware(): void {
+  if (activeSentenceSourceNodes.length > 0) {
+    activeSentenceSourceNodes.forEach((node) => {
+      try {
+        node.stop();
+        node.disconnect();
+      } catch (e) {}
+    });
+    activeSentenceSourceNodes = [];
+  }
   if (activeSourceNode) {
     try {
       activeSourceNode.stop();
@@ -350,6 +360,8 @@ export async function speakText(
 
     const candidateSlugs = [rawSlug];
     const aliases: Record<string, string[]> = {
+      eye: ['i'],
+      i: ['eye'],
       helpme: ['help'],
       help: ['helpme'],
       waitplease: ['wait'],
@@ -469,6 +481,187 @@ export async function speakText(
   const playedPreRendered = await tryPlayPreRendered(targetAudioPersona);
   if (playedPreRendered || speechId !== latestSpeechRequestId) {
     return;
+  }
+
+  // Helper for sequential sentence word vocalization in the selected persona (< 30ms WebAudio scheduling)
+  const tryPlaySentenceWords = async (persona: string): Promise<boolean> => {
+    // Collect words from options.sentenceWords or by parsing formattedText
+    const rawWords = (options?.sentenceWords && options.sentenceWords.length > 0)
+      ? options.sentenceWords
+      : formattedText
+          .replace(/[.,/#!$%^&*;:{}=\-_`~()?]/g, ' ')
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean);
+
+    if (rawWords.length <= 1) {
+      return false;
+    }
+
+    const voice = (persona === 'system' || !persona)
+      ? (getDefaultVoicePersonaForLanguage(normalizedLang) || 'danny')
+      : persona;
+
+    const wordAliases: Record<string, string[]> = {
+      eye: ['i'],
+      i: ['eye'],
+      helpme: ['help'],
+      help: ['helpme'],
+      waitplease: ['wait'],
+      wait: ['waitplease'],
+      break: ['ineedabreak'],
+      alldone: ['done', 'finished', 'allfinished'],
+      done: ['alldone'],
+      dont: ['donot', 'don'],
+      donot: ['dont'],
+      don: ['dont', 'donot'],
+      story: ['readastory'],
+      morning: ['goodmorning'],
+      night: ['goodnight'],
+      water: ['drink'],
+      food: ['eat'],
+      drink: ['water', 'drinks'],
+      drinks: ['drink', 'water'],
+      eat: ['food', 'eating'],
+      places: ['gosomewhere'],
+      people: ['we', 'they'],
+      feelings: ['feel'],
+      sensory: ['quiettime', 'break'],
+      clothes: ['want'],
+      school: ['gosomewhere'],
+    };
+
+    const loadSingleWordBuffer = async (word: string): Promise<AudioBuffer | null> => {
+      const rawSlug = word.toLowerCase().trim().replace(/[^a-z0-9]/g, '');
+      if (!rawSlug) return null;
+
+      const candidateSlugs = [rawSlug];
+      // Inflection fallbacks (e.g. wants -> want, going -> go, looked -> look)
+      if (rawSlug.endsWith('s') && rawSlug.length > 3) {
+        const singular = rawSlug.slice(0, -1);
+        if (!candidateSlugs.includes(singular)) candidateSlugs.push(singular);
+      }
+      if (rawSlug.endsWith('es') && rawSlug.length > 4) {
+        const base = rawSlug.slice(0, -2);
+        if (!candidateSlugs.includes(base)) candidateSlugs.push(base);
+      }
+      if (rawSlug.endsWith('ing') && rawSlug.length > 5) {
+        const base = rawSlug.slice(0, -3);
+        if (!candidateSlugs.includes(base)) candidateSlugs.push(base);
+      }
+      if (rawSlug.endsWith('ed') && rawSlug.length > 4) {
+        const base1 = rawSlug.slice(0, -1);
+        const base2 = rawSlug.slice(0, -2);
+        if (!candidateSlugs.includes(base1)) candidateSlugs.push(base1);
+        if (!candidateSlugs.includes(base2)) candidateSlugs.push(base2);
+      }
+
+      if (wordAliases[rawSlug]) {
+        for (const al of wordAliases[rawSlug]) {
+          if (!candidateSlugs.includes(al)) candidateSlugs.push(al);
+        }
+      }
+
+      for (const slug of candidateSlugs) {
+        const candidateUrls = [`/assets/audio/aac/${voice}/${slug}.mp3`];
+        if (voice !== 'danny') {
+          candidateUrls.push(`/assets/audio/aac/danny/${slug}.mp3`);
+        }
+
+        for (const audioUrl of candidateUrls) {
+          if (staticAudioFailedUrls.has(audioUrl)) continue;
+          try {
+            let buf = staticAudioArrayBufferCache.get(audioUrl);
+            if (!buf) {
+              const res = await fetch(audioUrl);
+              const ct = res.headers.get('content-type') || '';
+              if (!res.ok || ct.includes('text/html') || ct.includes('application/json')) {
+                staticAudioFailedUrls.add(audioUrl);
+                continue;
+              }
+              buf = await res.arrayBuffer();
+              if (!isAudioPayload(buf)) {
+                staticAudioFailedUrls.add(audioUrl);
+                continue;
+              }
+              if (staticAudioArrayBufferCache.size >= 250) {
+                const oldest = staticAudioArrayBufferCache.keys().next().value;
+                if (oldest) staticAudioArrayBufferCache.delete(oldest);
+              }
+              staticAudioArrayBufferCache.set(audioUrl, buf);
+            }
+
+            const ctx = getAudioContext();
+            if (ctx && buf) {
+              return await ctx.decodeAudioData(buf.slice(0));
+            }
+          } catch {}
+        }
+      }
+      return null;
+    };
+
+    // Load buffers for all words in the sentence
+    const wordBuffers: AudioBuffer[] = [];
+    for (const w of rawWords) {
+      if (speechId !== latestSpeechRequestId) return false;
+      const b = await loadSingleWordBuffer(w);
+      if (b) {
+        wordBuffers.push(b);
+      }
+    }
+
+    if (wordBuffers.length === 0 || wordBuffers.length < Math.ceil(rawWords.length * 0.5) || speechId !== latestSpeechRequestId) {
+      return false;
+    }
+
+    const ctx = getAudioContext();
+    if (!ctx) return false;
+    if (ctx.state === 'suspended') {
+      await ctx.resume().catch(() => {});
+    }
+
+    notifySpeechState(true, formattedText);
+    const sources: AudioBufferSourceNode[] = [];
+    let scheduledTime = ctx.currentTime + 0.02;
+    const interWordPauseSec = 0.06;
+
+    for (let i = 0; i < wordBuffers.length; i++) {
+      const buffer = wordBuffers[i];
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      if (calibratedRate !== 1.0) {
+        source.playbackRate.value = calibratedRate;
+      }
+      source.connect(ctx.destination);
+      source.start(scheduledTime);
+      sources.push(source);
+
+      scheduledTime += (buffer.duration / calibratedRate) + interWordPauseSec;
+    }
+
+    activeSentenceSourceNodes = sources;
+
+    const lastSource = sources[sources.length - 1];
+    lastSource.onended = () => {
+      if (speechId === latestSpeechRequestId) {
+        notifySpeechState(false, null);
+      }
+    };
+
+    recordReport('core_audio', true, 0, 0, 0, 0, 0);
+    return true;
+  };
+
+  // 1d. SENTENCE PLAYBACK VIA PRE-RENDERED NEURAL PERSONA WORDS
+  // When speaking sentences (from AAC sentence bar or multi-word utterances), play the individual
+  // words sequentially using the selected persona's neural audio files so it never resorts to the
+  // default browser voice!
+  if (selectedPersonaId !== 'system') {
+    const playedSentence = await tryPlaySentenceWords(targetAudioPersona);
+    if (playedSentence || speechId !== latestSpeechRequestId) {
+      return;
+    }
   }
 
   // 2. DEFAULT FREE SYSTEM VOICE (Uses device native Web Speech API if supported)

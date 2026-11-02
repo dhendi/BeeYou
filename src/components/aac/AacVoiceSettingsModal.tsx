@@ -54,14 +54,12 @@ export const AacVoiceSettingsModal: React.FC<AacVoiceSettingsModalProps> = ({
     () => settings?.voicePersona || 'system'
   );
   const [speechRate, setSpeechRate] = useState<number>(
-    () => (typeof settings?.speechRate === 'number' ? settings.speechRate : 1.0)
+    () => (typeof settings?.voiceRate === 'number' ? settings.voiceRate : 1.0)
   );
   const [speechPitch, setSpeechPitch] = useState<number>(
-    () => (typeof settings?.speechPitch === 'number' ? settings.speechPitch : 1.0)
+    () => (typeof settings?.voicePitch === 'number' ? settings.voicePitch : 1.0)
   );
-  const [speechVolume, setSpeechVolume] = useState<number>(
-    () => (typeof settings?.speechVolume === 'number' ? settings.speechVolume : 1.0)
-  );
+  const [speechVolume, setSpeechVolume] = useState<number>(1.0);
   const [isTestingAudio, setIsTestingAudio] = useState<boolean>(false);
 
   useModalBackHandler(isOpen, onClose);
@@ -106,12 +104,11 @@ export const AacVoiceSettingsModal: React.FC<AacVoiceSettingsModalProps> = ({
   };
 
   const handleSave = () => {
-    playChime('success');
+    playChime('complete');
     updateSettings({
       voicePersona: selectedPersonaId,
-      speechRate,
-      speechPitch,
-      speechVolume,
+      voiceRate: speechRate,
+      voicePitch: speechPitch,
     });
     onClose();
   };

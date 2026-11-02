@@ -1099,7 +1099,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
               )}
             </div>
             <h3 className="text-base sm:text-lg font-black text-slate-900 mt-1">
-              {t('Default Free Voice (System Native Speech)')}
+              {t('Default Native Voice (System Speech)')}
             </h3>
             <p className="text-xs text-stone-600 font-medium">
               {t('Uses your phone, tablet, or computer\'s built-in speech engine with 0ms delay, full offline reliability, and zero credit usage.')}
@@ -1113,7 +1113,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
               onClick={() => handleAudition(systemVoiceObj)}
               className="px-3.5 py-2 rounded-xl bg-white hover:bg-stone-50 text-slate-800 border border-stone-200 text-xs font-bold transition-all cursor-pointer shadow-2xs disabled:opacity-50"
             >
-              <span>{playingVoiceId === 'system' ? t('Speaking...') : t('Audition Free Voice')}</span>
+              <span>{playingVoiceId === 'system' ? t('Speaking...') : t('Audition Native Voice')}</span>
             </button>
 
             <button
@@ -1125,7 +1125,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
                   : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-300'
               }`}
             >
-              {(settings.voicePersona || 'system') === 'system' ? t('Selected (Default Free)') : t('Use Free Voice')}
+              {(settings.voicePersona || 'system') === 'system' ? t('Selected (Default Native)') : t('Use Native Voice')}
             </button>
           </div>
         </div>
@@ -1217,9 +1217,9 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
           {/* Category Filter Pills */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
             {[
-              { key: 'featured', label: activeLanguage === 'en' ? 'Curated (4 Voices + Free)' : `Voices (${languagePersonas.length})` },
+              { key: 'featured', label: activeLanguage === 'en' ? 'Curated (4 Voices + Native)' : `Voices (${languagePersonas.length})` },
               { key: 'all', label: `All (${languagePersonas.length})` },
-              { key: 'free', label: 'Free (Native)' },
+              { key: 'free', label: 'Native' },
               { key: 'kids', label: 'Kids' },
               { key: 'teens', label: 'Teens' },
               { key: 'caring', label: 'Caring' },
@@ -1272,7 +1272,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
                         </h4>
                         {persona.category === 'system' && (
                           <span className="px-1.5 py-0.2 rounded-full bg-emerald-100 border border-emerald-300 text-[10px] font-black text-emerald-950 shrink-0">
-                            {t('Free Voice')}
+                            {t('Native Voice')}
                           </span>
                         )}
                         {(persona.id === 'amy' || persona.tagline.includes('Recommended')) && (

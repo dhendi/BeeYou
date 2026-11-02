@@ -190,11 +190,11 @@ export const AccessibilityPreferencesModal: React.FC = () => {
   const availableCategories = useMemo(() => {
     const categories: { key: string; label: string }[] = [];
     if (activeLanguage === 'en') {
-      categories.push({ key: 'featured', label: 'Curated (4 Voices + Free)' });
+      categories.push({ key: 'featured', label: 'Curated (4 Voices + Native)' });
     }
     categories.push({ key: 'all', label: `All Voices (${languageVoices.length})` });
     if (languageVoices.some((p) => p.category === 'system')) {
-      categories.push({ key: 'free', label: 'Free (Native)' });
+      categories.push({ key: 'free', label: 'Native' });
     }
     if (languageVoices.some((p) => p.category === 'kids')) {
       categories.push({ key: 'kids', label: 'Kids & Children' });
@@ -1685,7 +1685,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                               </h5>
                               {(persona.category === 'system' || !persona.piperVoice) && (
                                 <span className="px-1.5 py-0.5 rounded-md bg-emerald-100 border border-emerald-300 text-emerald-950 text-[9px] font-black">
-                                  {t("Native Free")}
+                                  {t("Native")}
                                 </span>
                               )}
                               {persona.piperVoice && (
@@ -1774,7 +1774,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                                         <span className="truncate block font-bold">{v.name}</span>
                                         {isDefaultVoice && (
                                           <span className="px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-950 text-[9px] font-black shrink-0">
-                                            {t("Free Default")}
+                                            {t("Native Default")}
                                           </span>
                                         )}
                                       </div>

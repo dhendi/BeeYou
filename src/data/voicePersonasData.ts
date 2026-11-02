@@ -21,22 +21,22 @@ export interface VoicePersona {
 export const TTS_GENERATION_VERSION = 'v11';
 
 export const VOICE_PERSONAS: VoicePersona[] = [
-  // --- Group 0: Default Free System Voice (On-Device Built-In) ---
+  // --- Group 0: Default System Voice (On-Device Built-In) ---
   {
     id: 'system',
-    name: 'Default Free Voice (System Native)',
-    label: 'Default Free Voice (System Native)',
+    name: 'Default Native Voice (System Speech)',
+    label: 'Default Native Voice (System Speech)',
     language: 'all',
     piperVoice: '',
     geminiVoice: '',
     style: 'standard',
     category: 'system',
-    categoryLabel: 'Default Free Voice',
+    categoryLabel: 'Native Voice',
     gender: 'system',
     emoji: '',
     tagline: 'Default • On-Device',
     description: 'Uses your phone or computer built-in speech engine. Fast on-device fallback.',
-    previewText: 'This is the default free voice built into your device.',
+    previewText: 'This is the default voice built into your device.',
   },
 
   // --- Group 1: English - Kids & Youth (Warm, Friendly AAC) ---
