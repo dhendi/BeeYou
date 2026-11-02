@@ -437,9 +437,6 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
                       <span className="text-[11px] font-black uppercase text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">
                         {userAgeGroup === 'adult' ? t('Adult • 18+') : userAgeGroup === 'teen' ? t('Teen • 12–17') : t('Child • 3–11')}
                       </span>
-                      <span className="text-[11px] font-black uppercase text-indigo-800 bg-indigo-100 px-2.5 py-0.5 rounded-full">
-                        Nonbinary Hero
-                      </span>
                     </div>
                     <p className="text-xs text-slate-600 font-semibold mt-1">
                       {t('Uses this AAC app to communicate • Please give me extra time to reply')}

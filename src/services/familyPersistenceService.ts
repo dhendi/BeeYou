@@ -367,7 +367,7 @@ export async function fetchFamilyStateWithEtag(
       backupEmail: raw.backupEmail,
       caregiverName: raw.caregiverName || 'Caregiver',
       caregiverRole: raw.caregiverRole || 'Parent',
-      childProfile: raw.childProfile || { name: 'Child', ageGroup: 'kid', interests: [], pronouns: 'they/them' },
+      childProfile: raw.childProfile || { name: 'Child', ageGroup: 'kid', interests: [], pronouns: '' },
       childState: raw.childState || {
         lastActiveTime: new Date().toISOString(),
         currentActivity: 'Using BeeYou',
@@ -473,7 +473,7 @@ export async function syncFamilyStateToRtdb(
       if (state.backupEmail) merged.backupEmail = state.backupEmail;
       merged.caregiverName = state.caregiverName || 'Caregiver';
       merged.caregiverRole = state.caregiverRole || 'Parent';
-      merged.childProfile = state.childProfile || { name: 'Child', ageGroup: 'kid', interests: [], pronouns: 'they/them' };
+      merged.childProfile = state.childProfile || { name: 'Child', ageGroup: 'kid', interests: [], pronouns: '' };
       merged.childState = state.childState || {
         lastActiveTime: new Date().toISOString(),
         currentActivity: 'Using BeeYou',
@@ -772,7 +772,7 @@ function firestoreDocumentToAccount(doc: any): ServerFamilyAccount | null {
   if (!doc || !doc.fields) return null;
   const f = doc.fields;
 
-  let childProfile: any = { name: 'Child', ageGroup: 'kid', interests: [], pronouns: 'they/them' };
+  let childProfile: any = { name: 'Child', ageGroup: 'kid', interests: [], pronouns: '' };
   try {
     if (f.childProfileJson?.stringValue) {
       childProfile = JSON.parse(f.childProfileJson.stringValue);

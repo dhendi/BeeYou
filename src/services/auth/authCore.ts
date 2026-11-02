@@ -224,8 +224,8 @@ export async function loginWithSharedEmail(
   const resolvedChildProfile = serverAccount?.childProfile || (existingMatches ? existing.childProfile : {
     name: 'Child',
     ageGroup: 'kid',
-    interests: ['Visual Schedules'],
-    pronouns: 'they/them',
+    interests: [],
+    pronouns: '',
     pin: '1234',
   });
   const resolvedCaregiverName = serverAccount?.caregiverName || (existingMatches ? existing.caregiverName : 'Caregiver');
@@ -309,8 +309,8 @@ export async function processGoogleUser(user: FirebaseUser): Promise<{ success: 
   const resolvedChildProfile = serverAccount?.childProfile || {
     name: 'Child',
     ageGroup: 'kid',
-    interests: ['Visual Schedules'],
-    pronouns: 'they/them',
+    interests: [],
+    pronouns: '',
     pin: '',
   };
 
