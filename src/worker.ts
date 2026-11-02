@@ -50,6 +50,14 @@ export default {
       }
     }
 
+    // Guard against obsolete pre-rendered audio requests returning SPA HTML fallback
+    if (url.pathname.startsWith('/assets/audio/')) {
+      return new Response('Audio asset not found', {
+        status: 404,
+        headers: { 'Content-Type': 'text/plain' },
+      });
+    }
+
     // Delegate all other routes to Cloudflare's static assets engine
     return env.ASSETS.fetch(request);
   },
