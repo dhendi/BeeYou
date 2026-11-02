@@ -88,7 +88,8 @@ export function useSpeechEngine({ settings, isPremium, onLanguageChanged }: UseS
       pitch?: number;
     }
   ) => {
-    const personaToUse = options?.voicePersona || settings.voicePersona || 'system';
+    const defaultVoice = getDefaultVoicePersonaForLanguage(currentActiveLang) || 'danny';
+    const personaToUse = options?.voicePersona || (settings.voicePersona && settings.voicePersona !== 'system' ? settings.voicePersona : defaultVoice);
     const personaObj = getVoicePersonaById(personaToUse);
     const personaLang = (personaObj.language && personaObj.language !== 'all') ? personaObj.language : undefined;
     const currentActiveLang = options?.lang || (options?.previewAudio && personaLang

@@ -778,7 +778,7 @@ export const DEFAULT_VOICE_PERSONA_ID = 'system';
  * Dedicated default voice personas mapped by language code.
  */
 export const DEFAULT_LANGUAGE_VOICES: Record<string, string> = {
-  en: 'amy',
+  en: 'danny',
   zh: 'huayan',
   es: 'claude',
   fr: 'upmc',

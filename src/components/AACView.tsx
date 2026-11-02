@@ -422,7 +422,7 @@ export const AACView: React.FC = () => {
 
   const rawPersona = settings?.voicePersona || 'system';
   const effectivePersona = rawPersona === 'system'
-    ? (getDefaultVoicePersonaForLanguage(settings?.language || 'en') || 'amy')
+    ? (getDefaultVoicePersonaForLanguage(settings?.language || 'en') || 'danny')
     : rawPersona;
 
   // Option B: Pre-rendered static AAC audio is ready instantly without downloading 63MB neural models
