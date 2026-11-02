@@ -28,12 +28,24 @@ export const AppLoadingScreen: React.FC<AppLoadingScreenProps> = ({ onLoaded }) 
 
     let isMounted = true;
 
+    // Safety fallback: Never trap the user on loading screen for more than 3.5 seconds
+    const fallbackTimer = setTimeout(() => {
+      if (!isMounted || hasFinishedRef.current) return;
+      hasFinishedRef.current = true;
+      markAppOpenedInSession();
+      setIsFadingOut(true);
+      setTimeout(() => {
+        if (isMounted) onLoadedRef.current();
+      }, 200);
+    }, 3500);
+
     preloadAllAppAssets((p) => {
       if (!isMounted || hasFinishedRef.current) return;
       setProgress(p);
 
       // Gate: ONLY finish when 100% of all Tier 1 startup assets are preloaded
       if (p.percent >= 100 && p.loaded >= p.total) {
+        clearTimeout(fallbackTimer);
         hasFinishedRef.current = true;
         markAppOpenedInSession();
         const holdMs = warmCache ? 40 : 120;
@@ -53,6 +65,7 @@ export const AppLoadingScreen: React.FC<AppLoadingScreenProps> = ({ onLoaded }) 
 
     return () => {
       isMounted = false;
+      clearTimeout(fallbackTimer);
     };
   }, [warmCache]);
 

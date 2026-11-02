@@ -19,17 +19,9 @@ export default {
       });
     }
 
-    // Proxy Piper voice models directly from Hugging Face with edge caching and without CORS restriction
+    // Proxy Piper voice models directly from Hugging Face without CORS restriction
     if (url.pathname.startsWith('/api/piper-model/')) {
-      const cache = (caches as any).default;
-      const cacheKey = new Request(url.toString(), request);
-
       try {
-        let cachedResponse = await cache?.match(cacheKey);
-        if (cachedResponse) {
-          return cachedResponse;
-        }
-
         const modelPath = url.pathname.replace('/api/piper-model/', '');
         const hfUrl = `https://huggingface.co/diffusionstudio/piper-voices/resolve/main/${modelPath}`;
 
@@ -48,19 +40,11 @@ export default {
         responseHeaders.set('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Accept-Ranges, Content-Type');
         responseHeaders.set('Cache-Control', 'public, max-age=31536000, immutable');
 
-        const response = new Response(upstream.body, {
+        return new Response(upstream.body, {
           status: upstream.status,
           statusText: upstream.statusText,
           headers: responseHeaders,
         });
-
-        if (upstream.status === 200 && cache) {
-          try {
-            await cache.put(cacheKey, response.clone());
-          } catch {}
-        }
-
-        return response;
       } catch (err: any) {
         return new Response(`Piper proxy error: ${err?.message || String(err)}`, { status: 502 });
       }

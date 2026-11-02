@@ -218,7 +218,7 @@ export async function preloadVoicePack(
           const existing = await getLocalCacheOnly(streamUrl, cacheKey);
           if (!existing) {
             const buf = await synthesizeWithPiper(formatted, voiceToUse, normalizedLang, {
-              timeoutMs: 3000,
+              timeoutMs: 10000,
               signal: effectiveSignal,
               isCancelled: () => effectiveSignal.aborted,
             });

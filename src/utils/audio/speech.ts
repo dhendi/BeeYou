@@ -294,7 +294,7 @@ export async function speakText(
     if (piperVoiceId) {
       try {
         const piperBuf = await synthesizeWithPiper(formattedText, selectedPersonaId, normalizedLang, {
-          timeoutMs: 3500,
+          timeoutMs: 15000,
           isCancelled: () => speechId !== latestSpeechRequestId,
         });
         if (speechId !== latestSpeechRequestId) return;
@@ -382,7 +382,13 @@ export async function speakText(
   }
 
   // Check if neural voice model is already stored in OPFS/local storage
-  const isTargetNeuralReady = Boolean(piperVoiceId && isPiperVoiceReadySync(selectedPersonaId, normalizedLang));
+  let isTargetNeuralReady = Boolean(piperVoiceId && isPiperVoiceReadySync(selectedPersonaId, normalizedLang));
+  if (!isTargetNeuralReady && piperVoiceId) {
+    const isAsyncReady = await isPiperVoiceReady(selectedPersonaId, normalizedLang);
+    if (isAsyncReady) {
+      isTargetNeuralReady = true;
+    }
+  }
 
   // If no neural model is stored locally yet, immediately speak using the high-quality system voice
   // directly inside the user gesture activation window, while silently downloading the neural voice in background!
@@ -428,7 +434,7 @@ export async function speakText(
     notifySpeechPreparing(true, formattedText);
     try {
       const piperBuf = await synthesizeWithPiper(formattedText, selectedPersonaId, normalizedLang, {
-        timeoutMs: 3500,
+        timeoutMs: 15000,
         isCancelled: () => speechId !== latestSpeechRequestId,
       });
       notifySpeechPreparing(false, null);

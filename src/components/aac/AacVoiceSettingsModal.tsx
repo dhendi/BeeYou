@@ -21,6 +21,7 @@ import { useModalBackHandler } from '../../services/modalBackHandler';
 import { playChime } from '../../utils/audio';
 import { VOICE_PERSONAS, VoicePersona } from '../../data/voicePersonasData';
 import { useApp } from '../../context/AppContext';
+import { isVoicePackLoaded } from '../../services/aacPreloadService';
 
 export interface AacVoiceSettingsModalProps {
   isOpen: boolean;
@@ -47,10 +48,10 @@ export const AacVoiceSettingsModal: React.FC<AacVoiceSettingsModalProps> = ({
   isSmartFlowAutoReturn = true,
   onToggleAutoReturn,
 }) => {
-  const { settings, updateSettings, speak, isSpeaking, stopSpeaking } = useApp();
+  const { settings, updateSettings, speak, isSpeaking, stopSpeaking, triggerVoicePreload } = useApp();
 
   const [selectedPersonaId, setSelectedPersonaId] = useState<string>(
-    () => settings?.voicePersona || 'amy'
+    () => settings?.voicePersona || 'system'
   );
   const [speechRate, setSpeechRate] = useState<number>(
     () => (typeof settings?.speechRate === 'number' ? settings.speechRate : 1.0)
@@ -95,6 +96,7 @@ export const AacVoiceSettingsModal: React.FC<AacVoiceSettingsModalProps> = ({
         voicePersona: selectedPersonaId,
         rate: speechRate,
         pitch: speechPitch,
+        previewAudio: true,
       });
     } catch (err) {
       console.warn('Voice preview playback error:', err);
@@ -111,6 +113,9 @@ export const AacVoiceSettingsModal: React.FC<AacVoiceSettingsModalProps> = ({
       speechPitch,
       speechVolume,
     });
+    if (selectedPersonaId !== 'system' && !isVoicePackLoaded(selectedPersonaId, settings?.language || 'en')) {
+      triggerVoicePreload?.(selectedPersonaId, settings?.language || 'en', true);
+    }
     onClose();
   };
 
