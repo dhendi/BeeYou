@@ -16,6 +16,7 @@ import {
 } from '../services/authService';
 import { setLanguage, subscribeToLanguage } from '../services/translator';
 import { isVoicePackLoaded } from '../services/aacPreloadService';
+import { preloadPiperVoice } from '../services/piperTtsService';
 import { prewarmCoreAudioVocabulary } from '../utils/audio/audioPreload';
 import {
   getVoicePersonaById,
@@ -266,17 +267,24 @@ export function useAppProfileSettings({
       settings.features?.aacCommunication !== false &&
       settings.features?.aac !== false;
 
-    // CRITICAL: If AAC is not enabled, skip voice preloading entirely unless explicitly forced
+    // If AAC is not enabled, skip voice preloading entirely unless explicitly forced
     if (!aacActive && !force) {
       return;
     }
 
-    setVoiceLoadingState({
-      isOpen: true,
-      persona: p,
-      language: l,
+    // Immediately start preloading the Piper neural model in the background
+    preloadPiperVoice(p, l).catch((err) => {
+      console.warn('[App] Background Piper preload notice:', err);
     });
   }, [settings.voicePersona, settings.language, settings.features, enabledFeatures]);
+
+  // Preload Piper neural model in the background on initial mount or when voice changes
+  useEffect(() => {
+    const p = settings.voicePersona;
+    if (p && p !== 'system') {
+      preloadPiperVoice(p, settings.language || 'en').catch(() => {});
+    }
+  }, [settings.voicePersona, settings.language]);
 
   const updateSettings = (newSettings: Partial<AppSettings>) => {
     if (newSettings.pin) {

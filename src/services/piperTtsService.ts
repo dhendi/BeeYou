@@ -653,7 +653,7 @@ export async function preloadPiperVoice(
               console.warn(`[Piper TTS] Model warm-up notice for ${voiceId}:`, warmErr);
             }
           }),
-          new Promise((r) => setTimeout(r, 4000)),
+          new Promise((r) => setTimeout(r, 20000)),
         ]);
       }
 
@@ -755,14 +755,17 @@ export async function synthesizeWithPiper(
     return existing;
   }
 
-  // 3. Fast-guard: If voice model is not yet in OPFS, do NOT stall user gesture with a 60MB on-the-fly download.
-  // Kick off silent background download and return null so instant speech fallback sounds immediately.
+  // 3. Ensure voice model is ready in OPFS. If not yet downloaded, download and prime it now.
   const isReady = await isPiperVoiceReady(personaId, lang);
   if (isCancelled()) return null;
 
   if (!isReady) {
-    // Neural model not downloaded locally; fallback to pre-rendered audio or device speech
-    return null;
+    console.log(`[Piper TTS] Voice model for ${voiceId} not in OPFS yet. Preloading now...`);
+    const preloaded = await preloadPiperVoice(personaId, lang);
+    if (!preloaded || isCancelled()) {
+      console.warn(`[Piper TTS] Could not preload voice model for ${voiceId}`);
+      return null;
+    }
   }
 
   const predictionPromise = (async () => {
@@ -776,7 +779,7 @@ export async function synthesizeWithPiper(
 
     if (isCancelled()) return null;
 
-    const effectiveTimeout = Math.min(opts.timeoutMs || 1500, 1500);
+    const effectiveTimeout = opts.timeoutMs || 25000;
 
     let timedOut = false;
     const timeoutPromise = new Promise<null>((resolve) =>

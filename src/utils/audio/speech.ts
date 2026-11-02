@@ -549,49 +549,24 @@ export async function speakText(
     return false;
   };
 
-  // 1c. INSTANT PRE-RENDERED STATIC AAC AUDIO (< 20ms WebAudio playback, zero 63MB download)
-  // Whenever any tile is tapped, check local static audio directory first (/assets/audio/aac/${persona}/${slug}.mp3).
-  // Plays immediately through high-speed WebAudio without downloading the 63MB model or initializing WebAssembly.
-  const targetAudioPersona = (selectedPersonaId === 'system' || !selectedPersonaId)
-    ? (getDefaultVoicePersonaForLanguage(normalizedLang) || 'danny')
-    : selectedPersonaId;
-  const playedPreRendered = await tryPlayPreRendered(targetAudioPersona);
-  if (playedPreRendered || speechId !== latestSpeechRequestId) {
-    return;
-  }
+  const isSentence = Boolean(options?.sentenceWords && options.sentenceWords.length > 1) || 
+    formattedText.trim().split(/\s+/).length > 1;
 
-  // 1d. SEAMLESS ON-DEVICE NEURAL VOCALIZATION:
-  // If an exact whole-sentence pre-rendered clip is not found, dynamically stitch the sentence
-  // using the selected persona's pre-rendered voice clips (Amy, Bryce, Ryan, Danny, UPMC).
-  // Strictly guarantees that the persona's authentic voice, pitch, and timbre are 100% preserved
-  // and NEVER resorts to the robotic default browser voice!
-  if (selectedPersonaId !== 'system') {
-    try {
-      const stitchedWav = await synthesizeOfflineSentence(formattedText, targetAudioPersona, options?.sentenceWords);
-      if (stitchedWav && isAudioPayload(stitchedWav)) {
-        const sentenceKey = formattedText.toLowerCase().replace(/[^\w\s]/gi, '').replace(/\s+/g, '').trim();
-        console.log(`[AAC Speech] Playing stitched neural sentence in ${targetAudioPersona}'s voice (${stitchedWav.byteLength} bytes)`);
-        const played = await playAudioUrl(
-          stitchedWav,
-          formattedText,
-          calibratedRate,
-          speechId,
-          undefined,
-          `stitched_${targetAudioPersona}_${sentenceKey}`,
-          (t) => {
-            recordReport('core_audio', true, 0, 0, 0, t.audioDecodeMs, t.playbackSchedulingMs);
-          }
-        );
-        if (played || speechId !== latestSpeechRequestId) {
-          return;
-        }
-      }
-    } catch (stitchErr) {
-      console.warn('[AAC Speech] Stitched sentence synthesis notice:', stitchErr);
+  // 1c. INSTANT AUDIO FOR SINGLE INDIVIDUAL TILES ONLY:
+  // When an AAC user taps a single tile on the grid (e.g. "Want", "Drink", "Stop"),
+  // play the instant pre-rendered single-word clip (0ms WebAudio latency).
+  // FOR SENTENCES: NEVER use pre-rendered hardcoded sentence files or word-stitching!
+  if (!isSentence) {
+    const targetAudioPersona = (selectedPersonaId === 'system' || !selectedPersonaId)
+      ? (getDefaultVoicePersonaForLanguage(normalizedLang) || 'danny')
+      : selectedPersonaId;
+    const playedPreRendered = await tryPlayPreRendered(targetAudioPersona);
+    if (playedPreRendered || speechId !== latestSpeechRequestId) {
+      return;
     }
   }
 
-  // 2. DEFAULT FREE SYSTEM VOICE (Uses device native Web Speech API if supported)
+  // 2. DEFAULT SYSTEM VOICE: ONLY if the selected persona is explicitly 'system'
   if (selectedPersonaId === 'system') {
     let sysReported = false;
     const reportSys = () => {
@@ -614,12 +589,12 @@ export async function speakText(
     }
   }
 
-  // 3. ON-DEVICE NEURAL PERSONAS (Piper on-device neural synthesis)
+  // 3. ON-DEVICE PIPER NEURAL SPEECH ENGINE (The real neural engine for all sentences & un-cached words)
   const piperVoiceId = resolvePiperVoiceId(selectedPersonaId, normalizedLang);
   const cacheKey = getTtsCacheKey(selectedPersonaId, normalizedLang, formattedText);
   const streamUrl = getTtsStreamUrl(selectedPersonaId, normalizedLang, formattedText);
 
-  // 3a. Instant Synchronous L1 RAM Cache Lookup (0ms playback without async microtask hop)
+  // 3a. Instant L1 RAM Cache Lookup (0ms playback for repeated sentences/words)
   const memCached = getMemoryCacheSync(cacheKey);
   if (memCached && isAudioPayload(memCached.buffer)) {
     console.log(`[AAC Speech] Playing via L1 memory cache (${selectedPersonaId})`);
@@ -629,36 +604,7 @@ export async function speakText(
     if (played || speechId !== latestSpeechRequestId) return;
   }
 
-  // Check if neural voice model is physically verified in OPFS
-  let isTargetNeuralReady = false;
-  if (piperVoiceId) {
-    isTargetNeuralReady = await isPiperVoiceReady(selectedPersonaId, normalizedLang);
-  }
-
-  // If no neural model is stored locally yet, speak using browser speech ONLY if persona is explicitly 'system'
-  if (!isTargetNeuralReady && selectedPersonaId === 'system') {
-    let sysReported = false;
-    const reportSys = () => {
-      if (sysReported) return;
-      sysReported = true;
-      recordReport('system_speech', false, 0, 0, 0, 0, 0);
-    };
-    const fallbackSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
-      ...options,
-      lang: normalizedLang,
-      voicePersona: selectedPersonaId,
-      pitch: calibratedPitch,
-      rate: calibratedRate,
-      force: options?.force,
-      onAudibleStart: reportSys,
-    }, notifySpeechState);
-    if (fallbackSuccess || speechId !== latestSpeechRequestId) {
-      reportSys();
-      return;
-    }
-  }
-
-  // 3b. Local CacheStorage Lookup (L2 Disk -> promotes to L1 RAM & decodedAudioBufferCache)
+  // 3b. Local CacheStorage Lookup
   const localCached = await getLocalCacheOnly(streamUrl, cacheKey);
   if (speechId !== latestSpeechRequestId) return;
   if (localCached && isAudioPayload(localCached.buffer)) {
@@ -669,18 +615,20 @@ export async function speakText(
     if (played || speechId !== latestSpeechRequestId) return;
   }
 
-  // 3c. Piper On-Device Neural Synthesis for Selected Voice
-  if (piperVoiceId && isTargetNeuralReady) {
+  // 3c. Dynamic Piper Neural Synthesis
+  // Synthesizes ANY sentence text directly on-device with authentic persona voice and natural prosody!
+  if (piperVoiceId) {
     notifySpeechPreparing(true, formattedText);
     try {
+      console.log(`[AAC Speech] Synthesizing dynamic neural sentence with Piper: "${formattedText}" (${selectedPersonaId})`);
       const piperBuf = await synthesizeWithPiper(formattedText, selectedPersonaId, normalizedLang, {
-        timeoutMs: 1500,
+        timeoutMs: 25000,
         isCancelled: () => speechId !== latestSpeechRequestId,
       });
       notifySpeechPreparing(false, null);
       if (speechId !== latestSpeechRequestId) return;
       if (piperBuf && isAudioPayload(piperBuf)) {
-        console.log(`[AAC Speech] Playing via Piper neural engine (${selectedPersonaId})`);
+        console.log(`[AAC Speech] Piper sentence ready (${piperBuf.byteLength} bytes). Playing...`);
         cachePiperAudio(selectedPersonaId, normalizedLang, formattedText, piperBuf);
         const { onnxInferenceMs, phonemizeMs } = getLastPiperTimings();
         const played = await playAudioUrl(piperBuf, formattedText, calibratedRate, speechId, undefined, cacheKey, (t) => {
@@ -690,7 +638,7 @@ export async function speakText(
       }
     } catch (piperErr) {
       notifySpeechPreparing(false, null);
-      console.warn('[AAC Speech] Piper synthesis error:', piperErr);
+      console.error('[AAC Speech] Piper synthesis error:', piperErr);
     }
   }
 
