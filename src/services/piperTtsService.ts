@@ -19,9 +19,9 @@ if (typeof window !== 'undefined' && !(window as any).__beeyou_hf_fetch_patched)
   const originalFetch = window.fetch;
   window.fetch = function (input: RequestInfo | URL, init?: RequestInit) {
     const urlStr = typeof input === 'string' ? input : (input instanceof URL ? input.toString() : (input as Request).url);
-    const hfPrefix = 'https://huggingface.co/diffusionstudio/piper-voices/resolve/main/';
+    const hfPrefix = 'https://huggingface.co/diffusionstudio/piper-voices/resolve/main';
     if (urlStr.startsWith(hfPrefix)) {
-      const subPath = urlStr.slice(hfPrefix.length);
+      const subPath = urlStr.slice(hfPrefix.length).replace(/^\//, '');
       const proxiedUrl = `/api/piper-model/${subPath}`;
       return originalFetch(proxiedUrl, init);
     }
@@ -211,6 +211,7 @@ async function getPiperModule(): Promise<typeof import('@mintplex-labs/piper-tts
   piperInitAttempted = true;
   try {
     // 1. Configure ONNX runtime WASM paths and single-threading BEFORE anything initializes
+    const ONNX_WASM_CDN = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/';
     try {
       const [ortMain, ortWasm] = await Promise.all([
         import('onnxruntime-web').catch(() => null),
@@ -223,7 +224,7 @@ async function getPiperModule(): Promise<typeof import('@mintplex-labs/piper-tts
 
       for (const ort of ortInstances) {
         if (ort?.env?.wasm) {
-          ort.env.wasm.wasmPaths = 'https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/';
+          ort.env.wasm.wasmPaths = ONNX_WASM_CDN;
           if (!window.crossOriginIsolated) {
             try {
               Object.defineProperty(ort.env.wasm, 'numThreads', {
@@ -275,7 +276,7 @@ async function getPiperModule(): Promise<typeof import('@mintplex-labs/piper-tts
     // 2. Load Piper TTS web module and redirect WASM and data paths to self-hosted assets
     const mod = await import('@mintplex-labs/piper-tts-web');
     if (mod?.TtsSession?.WASM_LOCATIONS) {
-      mod.TtsSession.WASM_LOCATIONS.onnxWasm = 'https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/';
+      mod.TtsSession.WASM_LOCATIONS.onnxWasm = ONNX_WASM_CDN;
       mod.TtsSession.WASM_LOCATIONS.piperWasm = '/piper/piper_phonemize.wasm';
       mod.TtsSession.WASM_LOCATIONS.piperData = '/piper/piper_phonemize.data';
     }
@@ -413,35 +414,101 @@ export async function isPiperVoiceReady(personaId?: string, lang: string = 'en')
   }
 }
 
+// Multi-subscriber registry for live preload progress updates
+const piperPreloadListeners = new Map<string, Set<(info: PiperProgressInfo) => void>>();
+const latestPiperProgressMap = new Map<string, PiperProgressInfo>();
+
 /**
- * Helper to ensure OPFS file handle has finished writing and flushing to disk before reading.
- * Works around upstream piper-tts-web omitting `await` before writeBlob().
+ * Direct, atomic OPFS downloader for Piper neural voice models.
+ * Bypasses upstream unawaited writeBlob race conditions and ensures clean, throttled progress.
  */
-async function waitForOpfsFileReady(filename: string, minBytes: number = 1000000, maxWaitMs: number = 1200): Promise<boolean> {
-  if (typeof navigator === 'undefined' || !navigator.storage?.getDirectory) return true;
-  const start = performance.now();
-  while (performance.now() - start < maxWaitMs) {
-    try {
-      const root = await navigator.storage.getDirectory();
-      const dir = await root.getDirectoryHandle('piper');
-      const fileHandle = await dir.getFileHandle(filename);
-      if (typeof (fileHandle as any).createWritable !== 'function') {
-        // WebKit / iOS Safari main thread lacks createWritable - do not stall
-        return true;
-      }
-      const file = await fileHandle.getFile();
-      if (file.size >= minBytes) {
-        return true;
-      }
-    } catch {}
-    await new Promise((r) => setTimeout(r, 100));
+async function downloadVoiceModelToOpfs(
+  voiceId: string,
+  onProgress?: (info: PiperProgressInfo) => void
+): Promise<boolean> {
+  if (typeof navigator === 'undefined' || !navigator.storage?.getDirectory) {
+    return false;
   }
-  return false;
+
+  const piper = await getPiperModule();
+  if (!piper) return false;
+
+  const pathMap = (piper as any).PATH_MAP || {};
+  const relativePath = pathMap[voiceId];
+  if (!relativePath) {
+    console.warn(`[Piper TTS] No path mapping found for voiceId: ${voiceId}`);
+    return false;
+  }
+
+  const root = await navigator.storage.getDirectory();
+  const dir = await root.getDirectoryHandle('piper', { create: true });
+
+  // 1. Fetch and store the .onnx.json config file
+  const jsonUrl = `/api/piper-model/${relativePath}.json`;
+  const jsonRes = await fetch(jsonUrl);
+  if (!jsonRes.ok) throw new Error(`HTTP ${jsonRes.status} fetching voice json: ${jsonUrl}`);
+  const jsonBlob = await jsonRes.blob();
+  const jsonFile = await dir.getFileHandle(`${voiceId}.onnx.json`, { create: true });
+  const jsonWritable = await jsonFile.createWritable();
+  await jsonWritable.write(jsonBlob);
+  await jsonWritable.close();
+
+  // 2. Fetch the .onnx model with streaming progress
+  const onnxUrl = `/api/piper-model/${relativePath}`;
+  const onnxRes = await fetch(onnxUrl);
+  if (!onnxRes.ok) throw new Error(`HTTP ${onnxRes.status} fetching voice onnx: ${onnxUrl}`);
+
+  const contentLength = +(onnxRes.headers.get('Content-Length') || 0);
+  const reader = onnxRes.body?.getReader();
+  if (!reader) throw new Error('Readable stream not supported for ONNX model');
+
+  const chunks: Uint8Array[] = [];
+  let loadedBytes = 0;
+  let lastReportTime = 0;
+  let lastReportedPct = -1;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    loadedBytes += value.length;
+
+    const now = performance.now();
+    const pct = contentLength > 0 ? Math.min(75, Math.max(5, Math.round((loadedBytes / contentLength) * 75))) : 35;
+    if (pct !== lastReportedPct && (now - lastReportTime > 80 || pct >= 75)) {
+      lastReportTime = now;
+      lastReportedPct = pct;
+      onProgress?.({
+        percent: pct,
+        currentPhrase: 'Downloading voice model...',
+        loadedBytes,
+        totalBytes: contentLength,
+        stage: 'download',
+      });
+    }
+  }
+
+  // 3. Atomically write complete binary model to OPFS in a single operation and flush
+  const modelBlob = new Blob(chunks, { type: 'application/octet-stream' });
+  const onnxFile = await dir.getFileHandle(`${voiceId}.onnx`, { create: true });
+  const onnxWritable = await onnxFile.createWritable();
+  await onnxWritable.write(modelBlob);
+  await onnxWritable.close();
+
+  onProgress?.({
+    percent: 75,
+    currentPhrase: 'Voice model downloaded',
+    loadedBytes,
+    totalBytes: contentLength || loadedBytes,
+    stage: 'download',
+  });
+
+  return true;
 }
 
 /**
  * Downloads and preloads a Piper voice model for local offline use.
- * Coalesces concurrent calls to prevent OPFS file lock contention.
+ * Coalesces concurrent calls and broadcasts live progress to all active listeners.
  */
 export async function preloadPiperVoice(
   personaId?: string,
@@ -451,10 +518,33 @@ export async function preloadPiperVoice(
   const voiceId = resolvePiperVoiceId(personaId, lang);
   if (!voiceId) return false;
 
-  // Single-flight deduplication: if preload is already active for this voice, join it
+  // 1. Register listener in multi-subscriber registry
+  if (!piperPreloadListeners.has(voiceId)) {
+    piperPreloadListeners.set(voiceId, new Set());
+  }
+  if (onProgress) {
+    piperPreloadListeners.get(voiceId)!.add(onProgress);
+    // If progress was already recorded for this voice, immediately notify new listener
+    const latest = latestPiperProgressMap.get(voiceId);
+    if (latest) {
+      try { onProgress(latest); } catch {}
+    }
+  }
+
+  // 2. Coalesce concurrent downloads
   if (inFlightPiperPreloads.has(voiceId)) {
     return inFlightPiperPreloads.get(voiceId)!;
   }
+
+  const broadcastProgress = (info: PiperProgressInfo) => {
+    latestPiperProgressMap.set(voiceId, info);
+    const listeners = piperPreloadListeners.get(voiceId);
+    if (listeners) {
+      listeners.forEach((fn) => {
+        try { fn(info); } catch {}
+      });
+    }
+  };
 
   const preloadPromise = (async () => {
     const piper = await getPiperModule();
@@ -467,7 +557,7 @@ export async function preloadPiperVoice(
       let reportedTotal = 0;
 
       if (!alreadyStored) {
-        onProgress?.({
+        broadcastProgress({
           percent: 5,
           currentPhrase: 'Downloading voice model...',
           loadedBytes: 0,
@@ -475,22 +565,11 @@ export async function preloadPiperVoice(
           stage: 'download',
         });
 
-        await piper.download(voiceId as any, (p) => {
-          reportedLoaded = p.loaded;
-          reportedTotal = p.total;
-          const percent = p.total > 0 ? Math.min(75, Math.round((p.loaded / p.total) * 75)) : 50;
-          onProgress?.({
-            percent,
-            currentPhrase: 'Downloading voice model...',
-            loadedBytes: p.loaded,
-            totalBytes: p.total,
-            stage: 'download',
-          });
+        await downloadVoiceModelToOpfs(voiceId, (pInfo) => {
+          reportedLoaded = pInfo.loadedBytes;
+          reportedTotal = pInfo.totalBytes;
+          broadcastProgress(pInfo);
         });
-
-        // Ensure OPFS write stream is completely closed and flushed before session initialization
-        await waitForOpfsFileReady(`${voiceId}.onnx`, 1000000);
-        await waitForOpfsFileReady(`${voiceId}.onnx.json`, 100);
       } else {
         reportedLoaded = 1;
         reportedTotal = 1;
@@ -498,7 +577,7 @@ export async function preloadPiperVoice(
 
       // 2. Warm up / prime the WebAssembly session in memory for this target voice
       if (activeLoadedVoiceId !== voiceId) {
-        onProgress?.({
+        broadcastProgress({
           percent: 80,
           currentPhrase: 'Preparing neural speech engine...',
           loadedBytes: reportedLoaded || reportedTotal,
@@ -532,7 +611,7 @@ export async function preloadPiperVoice(
               console.warn(`[Piper TTS] Model warm-up notice for ${voiceId}:`, warmErr);
             }
           }),
-          new Promise((r) => setTimeout(r, 20000)),
+          new Promise((r) => setTimeout(r, 12000)),
         ]);
       }
 
@@ -540,7 +619,7 @@ export async function preloadPiperVoice(
         localStorage.setItem(`beeyou_piper_ready_${voiceId}`, '1');
       } catch {}
 
-      onProgress?.({
+      broadcastProgress({
         percent: 85,
         currentPhrase: 'Speech engine ready',
         loadedBytes: reportedLoaded || reportedTotal,
@@ -555,6 +634,7 @@ export async function preloadPiperVoice(
     }
   })().finally(() => {
     inFlightPiperPreloads.delete(voiceId);
+    piperPreloadListeners.delete(voiceId);
   });
 
   inFlightPiperPreloads.set(voiceId, preloadPromise);

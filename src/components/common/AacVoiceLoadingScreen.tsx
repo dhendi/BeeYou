@@ -352,7 +352,7 @@ export const AacVoiceLoadingScreen: React.FC<AacVoiceLoadingScreenProps> = ({
           onCompleteRef.current?.();
         }
       }, 300);
-    }, 30000);
+    }, 90000);
 
     // Trigger background download of neural voice model
     preloadVoicePack(
@@ -362,6 +362,9 @@ export const AacVoiceLoadingScreen: React.FC<AacVoiceLoadingScreenProps> = ({
         if (!isSubscribed) return;
         highestLoadedRef.current = Math.max(highestLoadedRef.current, p.loaded);
         highestPercentRef.current = Math.max(highestPercentRef.current, p.percent);
+        if (p.percent >= 100 || p.stage === 'ready') {
+          setIsFinished(true);
+        }
         setProgress({
           loaded: p.loaded,
           total: p.total,

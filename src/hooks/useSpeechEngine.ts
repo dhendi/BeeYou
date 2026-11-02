@@ -68,9 +68,11 @@ export function useSpeechEngine({ settings, isPremium, onLanguageChanged }: UseS
     if (!aacActive) return;
 
     const persona = settings.voicePersona || 'system';
-    const effectivePersona = persona === 'system' ? (getDefaultVoicePersonaForLanguage(settings.language || 'en') || 'amy') : persona;
-    preloadPiperVoice(effectivePersona, settings.language || 'en').catch(() => {});
-    prewarmCoreAudioVocabulary(effectivePersona, settings.language || 'en');
+    // The default system voice uses device built-in speech engine: zero downloads, always ready
+    if (persona === 'system') return;
+
+    preloadPiperVoice(persona, settings.language || 'en').catch(() => {});
+    prewarmCoreAudioVocabulary(persona, settings.language || 'en');
   }, [settings.voicePersona, settings.language, settings.features?.aacCommunication, settings.features?.aac]);
 
   const speak = async (

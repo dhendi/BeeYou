@@ -192,46 +192,6 @@ export async function preloadVoicePack(
 
     if (effectiveSignal.aborted) return;
 
-    // 2. Pre-cache the Core Home Sensory Board phrases and Core AAC Vocabulary directly into RAM & CacheStorage
-    try {
-      const totalPhrases = CORE_PRELOAD_PHRASES.length;
-      for (let i = 0; i < totalPhrases; i++) {
-        if (effectiveSignal.aborted) break;
-        const phrase = CORE_PRELOAD_PHRASES[i];
-        const translated = normalizedLang !== 'en' ? t(phrase) : phrase;
-        const formatted = formatForNaturalSpeech(translated);
-        if (!formatted) continue;
-
-        const cacheKey = getTtsCacheKey(voiceToUse, normalizedLang, formatted);
-        const streamUrl = getTtsStreamUrl(voiceToUse, normalizedLang, formatted);
-        const existing = await getLocalCacheOnly(streamUrl, cacheKey);
-        if (!existing) {
-          dispatchProgress({
-            loaded: 85 + Math.round(((i + 1) / totalPhrases) * 14),
-            total: 100,
-            percent: 85 + Math.round(((i + 1) / totalPhrases) * 14),
-            currentPhrase: `Pre-caching: "${translated}"`,
-            loadedBytes: modelLoadedBytes,
-            totalBytes: modelTotalBytes,
-            stage: 'tiles',
-          });
-
-          const buf = await synthesizeWithPiper(formatted, voiceToUse, normalizedLang, {
-            timeoutMs: 15000,
-            signal: effectiveSignal,
-            isCancelled: () => effectiveSignal.aborted,
-          });
-          if (buf && isAudioPayload(buf) && !effectiveSignal.aborted) {
-            cachePiperAudio(voiceToUse, normalizedLang, formatted, buf);
-          }
-        }
-      }
-    } catch (err) {
-      console.warn('[AAC Preload] Notice during core vocabulary pre-caching:', err);
-    }
-
-    if (effectiveSignal.aborted) return;
-
     markVoicePackLoaded(personaId, normalizedLang);
     dispatchProgress({
       loaded: 100,
@@ -242,6 +202,35 @@ export async function preloadVoicePack(
       totalBytes: modelTotalBytes,
       stage: 'ready',
     });
+
+    // 2. Pre-cache high-frequency sensory board phrases in the background without blocking modal completion
+    (async () => {
+      try {
+        const topPhrases = CORE_HOME_BOARD_PHRASES.slice(0, 9);
+        for (const phrase of topPhrases) {
+          if (effectiveSignal.aborted) break;
+          const translated = normalizedLang !== 'en' ? t(phrase) : phrase;
+          const formatted = formatForNaturalSpeech(translated);
+          if (!formatted) continue;
+
+          const cacheKey = getTtsCacheKey(voiceToUse, normalizedLang, formatted);
+          const streamUrl = getTtsStreamUrl(voiceToUse, normalizedLang, formatted);
+          const existing = await getLocalCacheOnly(streamUrl, cacheKey);
+          if (!existing) {
+            const buf = await synthesizeWithPiper(formatted, voiceToUse, normalizedLang, {
+              timeoutMs: 3000,
+              signal: effectiveSignal,
+              isCancelled: () => effectiveSignal.aborted,
+            });
+            if (buf && isAudioPayload(buf) && !effectiveSignal.aborted) {
+              cachePiperAudio(voiceToUse, normalizedLang, formatted, buf);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('[AAC Preload] Notice during background vocabulary pre-caching:', err);
+      }
+    })();
   })()
     .finally(() => {
       inFlightPreloadPromises.delete(operationKey);
