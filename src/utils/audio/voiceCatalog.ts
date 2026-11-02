@@ -186,12 +186,12 @@ export function getAvailableVoices(): SpeechSynthesisVoice[] {
  */
 export const PERSONA_SYSTEM_VOICE_PREFERENCES: Record<string, { preferred: string[]; avoid?: string[] }> = {
   // Piper Neural Personas
-  amy: { preferred: ['samantha', 'ava', 'zoe', 'jenny', 'allison'], avoid: ['daniel', 'david', 'male'] },
-  danny: { preferred: ['junior', 'oliver', 'kid', 'child', 'daniel', 'evan'], avoid: ['female', 'samantha', 'karen'] },
-  bryce: { preferred: ['oliver', 'evan', 'ryan', 'daniel', 'guy'], avoid: ['female', 'samantha', 'karen'] },
-  ryan: { preferred: ['ryan', 'guy', 'daniel', 'david', 'alex'], avoid: ['female', 'samantha', 'karen'] },
-  kristin: { preferred: ['karen', 'ava', 'samantha', 'jenny', 'aria'], avoid: ['daniel', 'david', 'male'] },
-  lessac: { preferred: ['serena', 'victoria', 'moira', 'allison', 'aria'], avoid: ['daniel', 'david', 'male'] },
+  amy: { preferred: ['samantha', 'ava', 'zoe', 'jenny', 'allison', 'zira', 'female'], avoid: ['daniel', 'david', 'male'] },
+  danny: { preferred: ['junior', 'oliver', 'kid', 'child', 'daniel', 'evan', 'david', 'male'], avoid: ['female', 'samantha', 'karen', 'zira'] },
+  bryce: { preferred: ['oliver', 'evan', 'ryan', 'daniel', 'guy', 'david'], avoid: ['female', 'samantha', 'karen', 'zira'] },
+  ryan: { preferred: ['ryan', 'guy', 'daniel', 'david', 'alex', 'male'], avoid: ['female', 'samantha', 'karen', 'zira'] },
+  kristin: { preferred: ['karen', 'ava', 'samantha', 'jenny', 'aria', 'zira', 'female'], avoid: ['daniel', 'david', 'male'] },
+  lessac: { preferred: ['serena', 'victoria', 'moira', 'allison', 'aria', 'zira'], avoid: ['daniel', 'david', 'male'] },
   joe: { preferred: ['david', 'daniel', 'alex', 'mark', 'bruce'], avoid: ['female', 'samantha'] },
   claude: { preferred: ['jorge', 'diego', 'carlos', 'miguel', 'enrique', 'pablo', 'raul', 'george', 'bruce', 'daniel', 'alex', 'david', 'google', 'male'], avoid: ['female', 'samantha', 'monica', 'paulina'] },
   davefx: { preferred: ['bruce', 'david', 'daniel', 'alex', 'guy'], avoid: ['female', 'samantha'] },
