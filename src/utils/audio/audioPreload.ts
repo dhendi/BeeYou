@@ -1,6 +1,6 @@
 import { getVoicePersonaById, getDefaultVoicePersonaForLanguage } from '../../data/voicePersonasData';
 import { t } from '../../services/translator';
-import { synthesizeWithPiper, preloadPiperVoice, resolvePiperVoiceId } from '../../services/piperTtsService';
+import { synthesizeWithPiper, preloadPiperVoice, resolvePiperVoiceId, isPiperVoiceReady } from '../../services/piperTtsService';
 import { formatForNaturalSpeech } from './speechFormatter';
 import {
   getLocalCacheOnly,

@@ -227,7 +227,7 @@ async function getPiperModule(): Promise<typeof import('@mintplex-labs/piper-tts
   piperInitAttempted = true;
   try {
     // 1. Configure ONNX runtime WASM paths and single-threading BEFORE anything initializes
-    const ONNX_WASM_CDN = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/';
+    const ONNX_WASM_CDN = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.27.0/dist/';
     try {
       const [ortMain, ortWasm] = await Promise.all([
         import('onnxruntime-web').catch(() => null),
