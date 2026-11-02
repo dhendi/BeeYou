@@ -62,6 +62,10 @@ let activeSourceNode: AudioBufferSourceNode | null = null;
 const speechListeners: Set<(isSpeaking: boolean, text: string | null) => void> = new Set();
 const preparingListeners: Set<(isPreparing: boolean, text: string | null) => void> = new Set();
 
+// High-speed static AAC audio cache (< 20ms playback for core board communication)
+const staticAudioArrayBufferCache = new Map<string, ArrayBuffer>();
+const staticAudioFailedUrls = new Set<string>();
+
 let latestSpeechRequestId = 0;
 
 export function subscribeToSpeechState(listener: (isSpeaking: boolean, text: string | null) => void): () => void {
@@ -339,40 +343,116 @@ export async function speakText(
 
   cancelBackgroundPrewarming(formattedText);
 
-  // Helper for 0ms instant pre-rendered AAC neural audio
+  // Helper for instant pre-rendered AAC neural audio (< 20ms WebAudio playback, zero 63MB download)
   const tryPlayPreRendered = async (persona: string): Promise<boolean> => {
     const rawSlug = formattedText.toLowerCase().trim().replace(/[^a-z0-9]/g, '');
     if (!rawSlug) return false;
 
     const candidateSlugs = [rawSlug];
-    if (rawSlug === 'helpme') candidateSlugs.push('help');
-    if (rawSlug === 'waitplease') candidateSlugs.push('wait');
-    if (rawSlug === 'ineedabreak') candidateSlugs.push('break');
-    if (rawSlug === 'whatisnext') candidateSlugs.push('whatnext');
-    if (rawSlug === 'pleasehelpme') candidateSlugs.push('help', 'helpme');
+    const aliases: Record<string, string[]> = {
+      helpme: ['help'],
+      help: ['helpme'],
+      waitplease: ['wait'],
+      wait: ['waitplease'],
+      ineedabreak: ['break'],
+      break: ['ineedabreak'],
+      whatsnext: ['whatnext'],
+      whatisnext: ['whatnext'],
+      whatnext: ['whatsnext'],
+      pleasehelpme: ['help', 'helpme'],
+      ineedhelp: ['help', 'helpme'],
+      alldone: ['allfinished', 'done', 'finished'],
+      allfinished: ['alldone'],
+      done: ['alldone'],
+      finished: ['alldone'],
+      dont: ['donot'],
+      donot: ['dont'],
+      comforthug: ['hug'],
+      hug: ['comforthug'],
+      quiettimeplease: ['quiettime'],
+      quiettime: ['quiettimeplease'],
+      readastory: ['story'],
+      story: ['readastory'],
+      goodmorning: ['morning'],
+      goodnight: ['night'],
+      ifeelsleepy: ['tired', 'sleepy'],
+      sleepy: ['ifeelsleepy', 'tired'],
+      tired: ['ifeelsleepy'],
+      iwantadrink: ['drink', 'water'],
+      iwantfood: ['food', 'eat'],
+      iwantdinner: ['food', 'eat'],
+      iwantthis: ['want'],
+      iwanttoplay: ['play'],
+      pleasestop: ['stop'],
+      yesthankyou: ['thankyou', 'yes'],
+      thankyou: ['yesthankyou', 'thanks'],
+      thanks: ['thankyou'],
+      water: ['drink'],
+      drink: ['water'],
+      food: ['eat'],
+      eat: ['food'],
+    };
 
-    const voice = (persona === 'system' || !persona) ? 'danny' : persona;
+    if (aliases[rawSlug]) {
+      for (const alias of aliases[rawSlug]) {
+        if (!candidateSlugs.includes(alias)) {
+          candidateSlugs.push(alias);
+        }
+      }
+    }
+
+    const voice = (persona === 'system' || !persona)
+      ? (getDefaultVoicePersonaForLanguage(normalizedLang) || 'danny')
+      : persona;
 
     for (const slug of candidateSlugs) {
       const candidateUrls = [
         `/assets/audio/aac/${voice}/${slug}.mp3`,
-        `/assets/audio/aac/danny/${slug}.mp3`,
       ];
+      if (voice !== 'danny') {
+        candidateUrls.push(`/assets/audio/aac/danny/${slug}.mp3`);
+      }
+
       for (const audioUrl of candidateUrls) {
+        if (staticAudioFailedUrls.has(audioUrl)) {
+          continue;
+        }
+
         try {
-          const res = await fetch(audioUrl);
-          const ct = res.headers.get('content-type') || '';
-          if (res.ok && !ct.includes('text/html') && !ct.includes('application/json')) {
-            const buf = await res.arrayBuffer();
-            if (isAudioPayload(buf)) {
-              console.log(`[AAC Speech] Playing pre-rendered neural AAC audio: ${audioUrl} (${buf.byteLength} bytes)`);
-              const played = await playAudioUrl(buf, formattedText, calibratedRate, speechId, undefined, `core_aac_${voice}_${slug}`, (t) => {
-                recordReport('core_audio', true, 0, 0, 0, t.audioDecodeMs, t.playbackSchedulingMs);
-              });
-              if (played || speechId !== latestSpeechRequestId) {
-                return true;
-              }
+          let buf: ArrayBuffer | undefined = staticAudioArrayBufferCache.get(audioUrl);
+          if (!buf) {
+            const res = await fetch(audioUrl);
+            const ct = res.headers.get('content-type') || '';
+            if (!res.ok || ct.includes('text/html') || ct.includes('application/json')) {
+              staticAudioFailedUrls.add(audioUrl);
+              continue;
             }
+            buf = await res.arrayBuffer();
+            if (!isAudioPayload(buf)) {
+              staticAudioFailedUrls.add(audioUrl);
+              continue;
+            }
+            if (staticAudioArrayBufferCache.size >= 150) {
+              const oldestKey = staticAudioArrayBufferCache.keys().next().value;
+              if (oldestKey) staticAudioArrayBufferCache.delete(oldestKey);
+            }
+            staticAudioArrayBufferCache.set(audioUrl, buf);
+          }
+
+          console.log(`[AAC Speech] Playing pre-rendered neural AAC audio: ${audioUrl} (${buf.byteLength} bytes)`);
+          const played = await playAudioUrl(
+            buf,
+            formattedText,
+            calibratedRate,
+            speechId,
+            undefined,
+            `core_aac_${voice}_${slug}`,
+            (t) => {
+              recordReport('core_audio', true, 0, 0, 0, t.audioDecodeMs, t.playbackSchedulingMs);
+            }
+          );
+          if (played || speechId !== latestSpeechRequestId) {
+            return true;
           }
         } catch {}
       }
@@ -380,13 +460,18 @@ export async function speakText(
     return false;
   };
 
-  // 1c. INSTANT PRE-RENDERED STATIC AAC AUDIO (0ms delay, ~20ms WebAudio playback, zero 63MB download)
-  if (selectedPersonaId !== 'system') {
-    const played = await tryPlayPreRendered(selectedPersonaId);
-    if (played || speechId !== latestSpeechRequestId) return;
+  // 1c. INSTANT PRE-RENDERED STATIC AAC AUDIO (< 20ms WebAudio playback, zero 63MB download)
+  // Whenever any tile is tapped, check local static audio directory first (/assets/audio/aac/${persona}/${slug}.mp3).
+  // Plays immediately through high-speed WebAudio without downloading the 63MB model or initializing WebAssembly.
+  const targetAudioPersona = (selectedPersonaId === 'system' || !selectedPersonaId)
+    ? (getDefaultVoicePersonaForLanguage(normalizedLang) || 'danny')
+    : selectedPersonaId;
+  const playedPreRendered = await tryPlayPreRendered(targetAudioPersona);
+  if (playedPreRendered || speechId !== latestSpeechRequestId) {
+    return;
   }
 
-  // 2. DEFAULT FREE SYSTEM VOICE (Uses device native Web Speech API if supported, falls back to default Piper neural voice)
+  // 2. DEFAULT FREE SYSTEM VOICE (Uses device native Web Speech API if supported)
   if (selectedPersonaId === 'system') {
     let sysReported = false;
     const reportSys = () => {
@@ -407,12 +492,6 @@ export async function speakText(
       reportSys();
       return;
     }
-    // If native speech fails or is unavailable on this device (e.g. Android WebView or headless),
-    // check pre-rendered neural audio before anything else!
-    console.log(`[AAC Speech] System voice unavailable on device; trying pre-rendered neural audio`);
-    selectedPersonaId = getDefaultVoicePersonaForLanguage(normalizedLang) || 'danny';
-    const playedFallback = await tryPlayPreRendered(selectedPersonaId);
-    if (playedFallback || speechId !== latestSpeechRequestId) return;
   }
 
   // 3. ON-DEVICE NEURAL PERSONAS (Piper on-device neural synthesis)
