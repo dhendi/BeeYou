@@ -207,6 +207,15 @@ export async function speakText(
   const calibratedPitch = Math.max(0.5, Math.min(1.85, userBasePitch * profile.pitch));
   const calibratedRate = Math.max(0.55, Math.min(1.6, userBaseRate * profile.rate));
 
+  // Single-word AAC pacing calibration:
+  // Calibrate pacing for monosyllabic pronouns and words ("I", "My", "Me", "Want", "Drink", "Go")
+  // so the vowels & diphthongs articulate clearly with natural resonance without rushing past.
+  const cleanWord = formattedText.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const isSingleWord = !formattedText.trim().includes(' ');
+  const isShortWord = isSingleWord && (cleanWord.length <= 4 || ['water', 'drink', 'please', 'hello', 'thank'].includes(cleanWord));
+  const singleWordPacingMultiplier = isShortWord ? 0.86 : (isSingleWord ? 0.92 : 1.0);
+  const effectiveCalibratedRate = Math.max(0.55, Math.min(1.6, calibratedRate * singleWordPacingMultiplier));
+
   const tVoiceResolved = performance.now();
   const voiceResolutionMs = Math.round(tVoiceResolved - tHandlerStart);
 
@@ -257,7 +266,7 @@ export async function speakText(
         lang: normalizedLang,
         voicePersona: 'system',
         pitch: calibratedPitch,
-        rate: calibratedRate,
+        rate: effectiveCalibratedRate,
         force: true,
         onAudibleStart: reportSys,
       }, notifySpeechState);
@@ -373,11 +382,6 @@ export async function speakText(
       return false;
     }
 
-    // Ryan, Danny, and non-curated voices must ALWAYS synthesize dynamically via Piper to prevent clipped/slurred monosyllables
-    if (persona === 'ryan' || persona === 'danny') {
-      return false;
-    }
-
     const voice = persona || 'amy';
 
     for (const slug of candidateSlugs) {
@@ -425,7 +429,7 @@ export async function speakText(
           const played = await playAudioUrl(
             buf,
             formattedText,
-            calibratedRate,
+            effectiveCalibratedRate,
             speechId,
             undefined,
             `core_aac_${voice}_${slug}`,
@@ -508,27 +512,36 @@ export async function speakText(
   // 3c. Dynamic Piper Neural Synthesis
   // Synthesizes ANY sentence text directly on-device with authentic persona voice and natural prosody!
   if (piperVoiceId) {
-    notifySpeechPreparing(true, formattedText);
-    try {
-      console.log(`[AAC Speech] Synthesizing dynamic neural sentence with Piper: "${formattedText}" (${selectedPersonaId})`);
-      const piperBuf = await synthesizeWithPiper(formattedText, selectedPersonaId, normalizedLang, {
-        timeoutMs: 25000,
-        isCancelled: () => speechId !== latestSpeechRequestId,
-      });
-      notifySpeechPreparing(false, null);
-      if (speechId !== latestSpeechRequestId) return;
-      if (piperBuf && isAudioPayload(piperBuf)) {
-        console.log(`[AAC Speech] Piper sentence ready (${piperBuf.byteLength} bytes). Playing...`);
-        cachePiperAudio(selectedPersonaId, normalizedLang, formattedText, piperBuf);
-        const { onnxInferenceMs, phonemizeMs } = getLastPiperTimings();
-        const played = await playAudioUrl(piperBuf, formattedText, calibratedRate, speechId, undefined, cacheKey, (t) => {
-          recordReport('piper', false, 0, phonemizeMs, onnxInferenceMs, t.audioDecodeMs, t.playbackSchedulingMs);
-        });
-        if (played || speechId !== latestSpeechRequestId) return;
+    const isModelReady = isPiperVoiceReadySync(selectedPersonaId, normalizedLang);
+    // If the model is not ready in OPFS, kick off preload in background,
+    // and for single isolated words, avoid blocking the user for seconds by immediately falling back to device speech
+    if (!isModelReady && isSingleWord) {
+      preloadPiperVoice(selectedPersonaId, normalizedLang).catch(() => {});
+    } else {
+      if (!isModelReady) {
+        notifySpeechPreparing(true, formattedText);
       }
-    } catch (piperErr) {
-      notifySpeechPreparing(false, null);
-      console.error('[AAC Speech] Piper synthesis error:', piperErr);
+      try {
+        console.log(`[AAC Speech] Synthesizing dynamic neural sentence with Piper: "${formattedText}" (${selectedPersonaId})`);
+        const piperBuf = await synthesizeWithPiper(formattedText, selectedPersonaId, normalizedLang, {
+          timeoutMs: isModelReady ? 5000 : 7000,
+          isCancelled: () => speechId !== latestSpeechRequestId,
+        });
+        notifySpeechPreparing(false, null);
+        if (speechId !== latestSpeechRequestId) return;
+        if (piperBuf && isAudioPayload(piperBuf)) {
+          console.log(`[AAC Speech] Piper sentence ready (${piperBuf.byteLength} bytes). Playing...`);
+          cachePiperAudio(selectedPersonaId, normalizedLang, formattedText, piperBuf);
+          const { onnxInferenceMs, phonemizeMs } = getLastPiperTimings();
+          const played = await playAudioUrl(piperBuf, formattedText, effectiveCalibratedRate, speechId, undefined, cacheKey, (t) => {
+            recordReport('piper', false, 0, phonemizeMs, onnxInferenceMs, t.audioDecodeMs, t.playbackSchedulingMs);
+          });
+          if (played || speechId !== latestSpeechRequestId) return;
+        }
+      } catch (piperErr) {
+        notifySpeechPreparing(false, null);
+        console.error('[AAC Speech] Piper synthesis error:', piperErr);
+      }
     }
   }
 
@@ -545,7 +558,7 @@ export async function speakText(
     lang: normalizedLang,
     voicePersona: selectedPersonaId,
     pitch: calibratedPitch,
-    rate: calibratedRate,
+    rate: effectiveCalibratedRate,
     force: options?.force,
     onAudibleStart: reportFallbackSys,
   }, notifySpeechState);

@@ -124,7 +124,15 @@ export function speakWithBrowserSpeechSynthesis(
 
       // Natural Human Cadence Calibration
       utterance.pitch = Math.max(0.5, Math.min(1.85, options?.pitch ?? 1.0));
-      utterance.rate = Math.max(0.55, Math.min(1.4, options?.rate ?? 0.96));
+
+      const cleanWord = textToSpeak.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const isSingleWord = !textToSpeak.trim().includes(' ');
+      const isShortWord = isSingleWord && (cleanWord.length <= 4 || ['water', 'drink', 'please', 'hello', 'thank'].includes(cleanWord));
+      // Calibrated measured pacing for isolated single AAC words (e.g. "I", "My", "Me", "Want", "Drink")
+      // so vowels & diphthongs articulate clearly with natural resonance without rushing past
+      const pacingMultiplier = isShortWord ? 0.84 : (isSingleWord ? 0.90 : 1.0);
+      const baseRate = options?.rate ?? 0.96;
+      utterance.rate = Math.max(0.55, Math.min(1.4, baseRate * pacingMultiplier));
 
       const langMap: Record<string, string> = {
         en: 'en-US',

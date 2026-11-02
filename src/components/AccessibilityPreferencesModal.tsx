@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { 
   X, 
   Eye, 
+  Mic,
   Volume2, 
   Sliders, 
   SlidersHorizontal,
@@ -84,9 +85,8 @@ export const AccessibilityPreferencesModal: React.FC = () => {
     setVisualTimerAlertSound,
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<'visuals' | 'audio' | 'features'>('visuals');
+  const [activeTab, setActiveTab] = useState<'visuals' | 'voice' | 'audio' | 'features'>('visuals');
   const [hapticIntensity, setHapticIntensityState] = useState<HapticIntensity>(getHapticIntensity);
-  const [voiceCategoryFilter, setVoiceCategoryFilter] = useState<string>('all');
   const [freqStats, setFreqStats] = useState(() => getSmartFlowFrequencyStats());
   const [activeGridStage, setActiveGridStage] = useState<number>(() => {
     try {
@@ -186,30 +186,6 @@ export const AccessibilityPreferencesModal: React.FC = () => {
   const languageVoices = useMemo(() => {
     return getVoicePersonasForLanguage(activeLanguage);
   }, [activeLanguage]);
-
-  const availableCategories = useMemo(() => {
-    const categories: { key: string; label: string }[] = [];
-    if (activeLanguage === 'en') {
-      categories.push({ key: 'featured', label: 'Curated (4 Voices + Native)' });
-    }
-    categories.push({ key: 'all', label: `All Voices (${languageVoices.length})` });
-    if (languageVoices.some((p) => p.category === 'system')) {
-      categories.push({ key: 'free', label: 'Native' });
-    }
-    if (languageVoices.some((p) => p.category === 'kids')) {
-      categories.push({ key: 'kids', label: 'Kids & Children' });
-    }
-    if (languageVoices.some((p) => p.category === 'teens')) {
-      categories.push({ key: 'teens', label: 'Teens & Youth' });
-    }
-    if (languageVoices.some((p) => p.category === 'caring_women' || p.category === 'caring_men')) {
-      categories.push({ key: 'caring', label: 'Caring & Warm' });
-    }
-    if (languageVoices.some((p) => p.category === 'pro_women' || p.category === 'pro_men')) {
-      categories.push({ key: 'pro', label: 'Professional' });
-    }
-    return categories;
-  }, [activeLanguage, languageVoices]);
 
   useEffect(() => {
     return () => {
@@ -352,6 +328,24 @@ export const AccessibilityPreferencesModal: React.FC = () => {
 
             <button
               type="button"
+              data-tab="voice"
+              onClick={() => {
+                setActiveTab('voice');
+                playChime('tap');
+              }}
+              className={`flex-1 min-w-0 py-2 sm:py-2.5 px-2 sm:px-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer text-center leading-tight ${
+                activeTab === 'voice'
+                  ? 'bg-[#FCF9F2] text-[#2D241E] shadow-[0_2px_8px_rgba(0,0,0,0.06),inset_0_1px_0_rgba(255,255,255,0.9)] border border-[#E0D8CB]'
+                  : 'text-[#7A6C60] hover:text-[#2D241E]'
+              }`}
+            >
+              <Mic className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#D97706] shrink-0" />
+              <span className="hidden sm:inline whitespace-nowrap">{t("Voice")}</span>
+              <span className="sm:hidden whitespace-nowrap">{t("Voice")}</span>
+            </button>
+
+            <button
+              type="button"
               data-tab="audio"
               onClick={() => {
                 setActiveTab('audio');
@@ -364,7 +358,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
               }`}
             >
               <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#5B8E7D] shrink-0" />
-              <span className="hidden sm:inline whitespace-nowrap">{t("Sound & Voice")}</span>
+              <span className="hidden sm:inline whitespace-nowrap">{t("Sound & Audio")}</span>
               <span className="sm:hidden whitespace-nowrap">{t("Sound")}</span>
             </button>
 
@@ -1562,49 +1556,11 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                   </div>
                 )}
               </div>
+            </div>
+          )}
 
-              {/* Spoken Announcements */}
-              <div className="p-4 sm:p-5 rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-center justify-between gap-4">
-                <div>
-                  <h4 className="font-black text-[#2D241E] text-sm sm:text-base">
-                    {t('Spoken Announcements ("Say What\'s Happening")')}
-                  </h4>
-                  <p className="text-xs text-[#7A6C60] font-semibold mt-0.5">
-                    {t("Speak aloud routine steps and timer updates. Turn off for a silent, quiet visual space.")}
-                  </p>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                  <input
-                    type="checkbox"
-                    checked={settings.spokenAnnouncements ?? false}
-                    onChange={(e) => updateSettings({ spokenAnnouncements: e.target.checked })}
-                    className="sr-only peer"
-                  />
-                  <div className="w-12 h-7 bg-[#E0D8CB] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all after:shadow-xs peer-checked:bg-[#5B8E7D]"></div>
-                </label>
-              </div>
-
-              {/* Auto-Speak Tapped AAC Words */}
-              <div className="p-4 sm:p-5 rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-center justify-between gap-4">
-                <div>
-                  <h4 className="font-black text-[#2D241E] text-sm sm:text-base">
-                    {t("Auto-Speak Tapped AAC Words")}
-                  </h4>
-                  <p className="text-xs text-[#7A6C60] font-semibold mt-0.5">
-                    {t("Instantly speak each vocabulary word aloud when tapped on the AAC sensory board.")}
-                  </p>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                  <input
-                    type="checkbox"
-                    checked={settings.autoSpeakSentence}
-                    onChange={(e) => updateSettings({ autoSpeakSentence: e.target.checked })}
-                    className="sr-only peer"
-                  />
-                  <div className="w-12 h-7 bg-[#E0D8CB] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all after:shadow-xs peer-checked:bg-[#5B8E7D]"></div>
-                </label>
-              </div>
-
+          {activeTab === 'voice' && (
+            <div className="space-y-4 animate-in fade-in duration-150">
               {/* Voice Studio: Dedicated Neural Personas & System Voice */}
               <div className="p-4 sm:p-5 rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1613,7 +1569,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                       {t("Voice Studio")} ({languageVoices.length} {t("Personas")})
                     </h4>
                     <p className="text-xs text-[#7A6C60] font-semibold mt-0.5">
-                      {t("Natural on-device neural voices dedicated to your selected language. Downloaded only on demand.")}
+                      {t("Authentic, natural AAC speech voices. Choose your preferred on-device device voice or warm neural voice.")}
                     </p>
                   </div>
 
@@ -1624,42 +1580,9 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Category Filter Pills (Silicone Tray Style) */}
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-                  {availableCategories.map((filter) => {
-                    const isActive = voiceCategoryFilter === filter.key;
-                    return (
-                      <button
-                        key={filter.key}
-                        type="button"
-                        onClick={() => {
-                          setVoiceCategoryFilter(filter.key);
-                          playChime('tap');
-                        }}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer whitespace-nowrap shrink-0 border ${
-                          isActive
-                            ? 'bg-[#E28743] border-[#C87332] text-white shadow-xs'
-                            : 'bg-[#EFE9DF] border-[#E0D8CB] text-[#6B5E52] hover:bg-[#E5DFD4]'
-                        }`}
-                      >
-                        {t(filter.label)}
-                      </button>
-                    );
-                  })}
-                </div>
-
                 {/* Voice Persona Cards List */}
                 <div className="max-h-72 overflow-y-auto pr-1 space-y-2.5 rounded-2xl">
-                  {languageVoices.filter((p) => {
-                    if (voiceCategoryFilter === 'featured') return ['system', 'amy', 'ryan', 'lessac', 'danny'].includes(p.id);
-                    if (voiceCategoryFilter === 'all') return true;
-                    if (voiceCategoryFilter === 'free') return p.category === 'system';
-                    if (voiceCategoryFilter === 'kids') return p.category === 'kids';
-                    if (voiceCategoryFilter === 'teens') return p.category === 'teens';
-                    if (voiceCategoryFilter === 'caring') return p.category === 'caring_women' || p.category === 'caring_men';
-                    if (voiceCategoryFilter === 'pro') return p.category === 'pro_women' || p.category === 'pro_men';
-                    return true;
-                  }).map((persona) => {
+                  {languageVoices.map((persona) => {
                     const effectiveVoicePersona = settings.voicePersona || 'system';
                     const isSelected = effectiveVoicePersona.toLowerCase() === persona.id.toLowerCase();
 
@@ -1808,6 +1731,48 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                     );
                   })}
                 </div>
+              </div>
+
+              {/* Auto-Speak Tapped AAC Words */}
+              <div className="p-4 sm:p-5 rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-center justify-between gap-4">
+                <div>
+                  <h4 className="font-black text-[#2D241E] text-sm sm:text-base">
+                    {t("Auto-Speak Tapped AAC Words")}
+                  </h4>
+                  <p className="text-xs text-[#7A6C60] font-semibold mt-0.5">
+                    {t("Instantly speak each vocabulary word aloud when tapped on the AAC sensory board.")}
+                  </p>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={settings.autoSpeakSentence}
+                    onChange={(e) => updateSettings({ autoSpeakSentence: e.target.checked })}
+                    className="sr-only peer"
+                  />
+                  <div className="w-12 h-7 bg-[#E0D8CB] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all after:shadow-xs peer-checked:bg-[#5B8E7D]"></div>
+                </label>
+              </div>
+
+              {/* Spoken Announcements */}
+              <div className="p-4 sm:p-5 rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-center justify-between gap-4">
+                <div>
+                  <h4 className="font-black text-[#2D241E] text-sm sm:text-base">
+                    {t('Spoken Announcements ("Say What\'s Happening")')}
+                  </h4>
+                  <p className="text-xs text-[#7A6C60] font-semibold mt-0.5">
+                    {t("Speak aloud routine steps and timer updates. Turn off for a silent, quiet visual space.")}
+                  </p>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={settings.spokenAnnouncements ?? false}
+                    onChange={(e) => updateSettings({ spokenAnnouncements: e.target.checked })}
+                    className="sr-only peer"
+                  />
+                  <div className="w-12 h-7 bg-[#E0D8CB] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all after:shadow-xs peer-checked:bg-[#5B8E7D]"></div>
+                </label>
               </div>
 
               {/* Smart Voice Profile: Speed, Pitch & Acoustics */}

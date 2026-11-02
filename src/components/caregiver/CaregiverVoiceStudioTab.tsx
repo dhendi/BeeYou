@@ -224,7 +224,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
   };
 
 
-  const FEATURED_VOICE_IDS = ['system', 'amy', 'ryan', 'lessac', 'danny'];
+  const FEATURED_VOICE_IDS = ['system', 'amy', 'ryan', 'lessac'];
 
   useEffect(() => {
     // Eagerly pre-warm audio previews for featured personas for instantaneous audition

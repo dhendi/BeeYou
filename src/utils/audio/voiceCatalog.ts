@@ -325,13 +325,16 @@ export const PERSONA_ACOUSTIC_PROFILES: Record<string, { pitch: number; rate: nu
   system: { pitch: 1.0, rate: 1.0 },
 
   // Piper On-Device Neural Personas - Distinct Characteristic Acoustic Profiles
-  amy: { pitch: 1.06, rate: 0.98 },      // Warm & caring maternal narrator
-  danny: { pitch: 1.28, rate: 1.06 },    // Energetic & cheerful 8yo boy child
-  bryce: { pitch: 1.18, rate: 0.94 },    // Gentle, soft, patient boy child
-  ryan: { pitch: 1.02, rate: 1.02 },     // Clear & relatable teenage boy
-  kristin: { pitch: 1.22, rate: 1.02 },  // Bright, cheerful young girl
+  amy: { pitch: 1.04, rate: 0.96 },      // Warm child voice, unhurried natural cadence
+  ryan: { pitch: 1.00, rate: 0.98 },     // Clear & relatable teenage boy
   lessac: { pitch: 0.96, rate: 0.95 },   // Articulate, measured narrator
-  joe: { pitch: 0.82, rate: 0.92 },      // Deep, grounded, calm adult male
+  // Fallbacks for legacy/pruned personas
+  danny: { pitch: 1.04, rate: 0.96 },
+  bryce: { pitch: 1.04, rate: 0.96 },
+  kristin: { pitch: 1.00, rate: 0.98 },
+  cori: { pitch: 1.00, rate: 0.98 },
+  joe: { pitch: 0.96, rate: 0.95 },
+  alan: { pitch: 0.96, rate: 0.95 },
   claude: { pitch: 0.92, rate: 0.98 },   // Warm, friendly conversational male
   davefx: { pitch: 0.85, rate: 0.94 },   // Relaxed, deep baritone male
   upmc: { pitch: 1.12, rate: 0.94 },     // Gentle, soothing caregiver

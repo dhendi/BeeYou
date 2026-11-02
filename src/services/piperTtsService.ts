@@ -43,12 +43,13 @@ export const PIPER_VOICE_MAP: Record<string, string> = {
   amy: 'en_US-amy-medium',
   ryan: 'en_US-ryan-medium',
   lessac: 'en_US-lessac-medium',
-  danny: 'en_US-danny-low',
-  bryce: 'en_US-bryce-medium',
-  kristin: 'en_US-kristin-medium',
-  joe: 'en_US-joe-medium',
-  cori: 'en_GB-cori-medium',
-  alan: 'en_GB-alan-medium',
+  // Backward compatibility mappings
+  danny: 'en_US-amy-medium',
+  bryce: 'en_US-amy-medium',
+  kristin: 'en_US-ryan-medium',
+  cori: 'en_US-ryan-medium',
+  joe: 'en_US-lessac-medium',
+  alan: 'en_US-lessac-medium',
 
   // Chinese (Mandarin)
   huayan: 'zh_CN-huayan-medium',
@@ -146,6 +147,9 @@ let activeLoadedVoiceId: string | null = null;
 
 // Tracks in-flight preload promises to coalesce concurrent model downloads/warm-ups
 const inFlightPiperPreloads = new Map<string, Promise<boolean>>();
+
+// Tracks current text being synthesized for accurate neural duration scaling
+let currentSynthesizingText = '';
 
 export interface PiperLockOptions {
   isCancelled?: () => boolean;
@@ -255,12 +259,26 @@ async function getPiperModule(): Promise<typeof import('@mintplex-labs/piper-tts
           }
         }
 
-        // Intercept InferenceSession to accurately profile raw neural inference duration
+        // Intercept InferenceSession to accurately profile raw neural inference duration & scale phoneme duration
         if (ort?.InferenceSession && !(ort.InferenceSession as any).__timed) {
           (ort.InferenceSession as any).__timed = true;
+          const adjustScales = (feeds: any) => {
+            if (feeds?.scales?.data && feeds.scales.data.length >= 2 && currentSynthesizingText) {
+              const isSingleWord = !currentSynthesizingText.trim().includes(' ');
+              const cleanWord = currentSynthesizingText.toLowerCase().replace(/[^a-z0-9]/g, '');
+              const isShortWord = isSingleWord && (cleanWord.length <= 4 || ['water', 'drink', 'please', 'hello', 'thank'].includes(cleanWord));
+              if (isShortWord) {
+                feeds.scales.data[1] = Math.max(1.18, feeds.scales.data[1] * 1.18);
+              } else if (isSingleWord) {
+                feeds.scales.data[1] = Math.max(1.08, feeds.scales.data[1] * 1.08);
+              }
+            }
+          };
+
           if (ort.InferenceSession.prototype?.run) {
             const origProtoRun = ort.InferenceSession.prototype.run;
             ort.InferenceSession.prototype.run = async function (this: any, ...args: any[]) {
+              adjustScales(args[0]);
               const t0 = performance.now();
               const res = await origProtoRun.apply(this, args);
               lastOnnxInferenceMs = Math.round(performance.now() - t0);
@@ -274,6 +292,7 @@ async function getPiperModule(): Promise<typeof import('@mintplex-labs/piper-tts
               if (session && typeof session.run === 'function') {
                 const origRun = session.run.bind(session);
                 session.run = async function (...runArgs: any[]) {
+                  adjustScales(runArgs[0]);
                   const t0 = performance.now();
                   const res = await origRun(...runArgs);
                   lastOnnxInferenceMs = Math.round(performance.now() - t0);
@@ -808,6 +827,7 @@ export async function synthesizeWithPiper(
       }
 
       try {
+        currentSynthesizingText = cleanText;
         const tStart = performance.now();
         lastOnnxInferenceMs = 0;
         const wavBlob = await piper.predict({
