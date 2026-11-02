@@ -121,33 +121,8 @@ const THEME_WALLPAPER_MAP: Record<ThemeCategoryKey | 'classic', string> = {
  *   other 8 themes' cached wallpapers & emotions warm up immediately in Tier 2A.
  */
 export function getTier1Assets(): string[] {
-  const activeCat = detectActiveThemeCategory();
-  const warm = isWarmCacheVisit();
-  const activeEmotionFolder = activeCat ?? 'classic';
-  const activeWallpaper = THEME_WALLPAPER_MAP[activeEmotionFolder];
-
-  const set = new Set<string>();
-
-  for (const url of assetsData.tier1Assets) {
-    if (warm) {
-      // On warm cache visits, defer inactive themes' wallpapers to Tier 2A
-      if (
-        url.startsWith('/assets/wallpapers/') &&
-        url !== activeWallpaper &&
-        url !== THEME_WALLPAPER_MAP.classic
-      ) {
-        continue;
-      }
-    }
-    set.add(url);
-  }
-
-  if (activeCat && assetsData.themeSwapAssets[activeCat]) {
-    for (const url of assetsData.themeSwapAssets[activeCat]) {
-      set.add(url);
-    }
-  }
-  return Array.from(set);
+  // Mobile startup: return empty list to eliminate 955-request image flood
+  return [];
 }
 
 /**
@@ -263,56 +238,20 @@ function startTier2BackgroundPreload(): void {
 }
 
 /**
- * Tier 1: Preload all critical startup assets, wallpapers, mascots, emotions,
- * and active theme stickers before dismissing the loading screen.
+ * Tier 1: Instant completion without image flood.
+ * Images load on-demand with standard browser and service worker caching.
  */
 export async function preloadAllAppAssets(
   onProgress?: (progress: PreloadProgress) => void
 ): Promise<void> {
   if (typeof window === 'undefined') return;
 
-  const warm = isWarmCacheVisit();
-  const tier1Urls = getTier1Assets();
-  const total = tier1Urls.length;
-
-  if (isTier1Completed || isAppOpenedInSession()) {
-    onProgress?.({
-      percent: 100,
-      loaded: total,
-      total,
-    });
-    startTier2BackgroundPreload();
-    return;
-  }
-
-  let loaded = 0;
-
-  const notify = () => {
-    const percent = Math.min(100, Math.round((loaded / total) * 100));
-    onProgress?.({
-      percent,
-      loaded,
-      total,
-    });
-  };
-
-  notify();
-
-  // Warm cache visits pull directly from local HTTP/SW disk cache with 64 concurrent workers;
-  // Cold network visits use 32 concurrent workers with full bitmap decode.
-  const concurrency = warm ? 64 : 32;
-  await preloadPool(tier1Urls, concurrency, true, () => {
-    loaded++;
-    notify();
-  });
-
   isTier1Completed = true;
   markAppOpenedInSession();
-  try {
-    localStorage.setItem(ASSET_CACHE_VERSION_KEY, CURRENT_ASSET_CACHE_VERSION);
-  } catch {}
-  notify();
 
-  // Immediately kick off silent Tier 2 background preloading for remaining themes & icon picker
-  startTier2BackgroundPreload();
+  onProgress?.({
+    percent: 100,
+    loaded: 0,
+    total: 0,
+  });
 }

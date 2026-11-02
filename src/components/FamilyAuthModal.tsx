@@ -28,7 +28,6 @@ import {
 } from '../services/caregiverSync';
 import { BeeMascot } from './BeeYouLogo';
 import { LegalModal } from './LegalModals';
-import { AacVoiceLoadingScreen } from './common/AacVoiceLoadingScreen';
 
 // Subcomponents
 import { AuthDemoCard } from './auth/AuthDemoCard';
@@ -100,8 +99,6 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
   const [regLanguage, setRegLanguage] = useState<AppLanguage>(() => settings?.language || 'en');
   const [regPin, setRegPin] = useState('');
   const [regNeedsAac, setRegNeedsAac] = useState<boolean>(true);
-  const [showAacLoadingScreen, setShowAacLoadingScreen] = useState<boolean>(false);
-  const [pendingAccountContext, setPendingAccountContext] = useState<{ account: FamilyAccount; asRole: 'child' | 'caregiver' } | null>(null);
   const [pendingGoogleAccount, setPendingGoogleAccount] = useState<FamilyAccount | null>(null);
   const [regParentalConsent, setRegParentalConsent] = useState(false);
   const [regLoading, setRegLoading] = useState(false);
@@ -930,21 +927,6 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
           isOpen={Boolean(legalModalTab)}
           onClose={() => setLegalModalTab(null)}
           initialTab={legalModalTab}
-        />
-      )}
-
-      {showAacLoadingScreen && (
-        <AacVoiceLoadingScreen
-          isOpen={showAacLoadingScreen}
-          onComplete={() => {
-            setShowAacLoadingScreen(false);
-            if (pendingAccountContext) {
-              applyAccountToContext(pendingAccountContext.account, pendingAccountContext.asRole);
-              setPendingAccountContext(null);
-            }
-          }}
-          persona={settings?.voicePersona || 'amy'}
-          language={regLanguage || settings?.language || 'en'}
         />
       )}
     </div>

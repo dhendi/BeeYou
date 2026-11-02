@@ -117,79 +117,9 @@ export function preloadThemeStickers(themeId?: string) {
 }
 
 /**
- * Preloads all core app stickers when the app initializes.
- * Pre-warms the active theme and critical dashboard icons immediately,
- * and schedules the remaining icon library during idle cycles.
+ * Mobile-first optimization: Do not flood network with hundreds of image requests on idle.
+ * Images load on demand with standard browser caching.
  */
 export function preloadAllStickersOnIdle() {
-  if (typeof window === 'undefined') return;
-
-  // 1. Critical common dashboard stickers needed on first paint
-  const immediateCommonUrls = [
-    // Mascots & Greetings
-    '/assets/stickers/bee_mascot.webp',
-    '/assets/stickers/turtle_mascot.webp',
-    '/assets/stickers/frog_mascot.webp',
-    '/assets/stickers/train_mascot.webp',
-    '/assets/stickers/dino_rex.webp',
-    '/assets/stickers/turtle_welcome_sign.webp',
-
-    // Dashboard Tools & Badges
-    '/assets/stickers/about_id.webp',
-    '/assets/stickers/fidget_bubbles.webp',
-    '/assets/stickers/timer_clock.webp',
-    '/assets/stickers/feelings_thermometer.webp',
-    '/assets/stickers/spoons_energy.webp',
-    '/assets/stickers/decision_wheel.webp',
-    '/assets/stickers/medications_health.webp',
-    '/assets/stickers/passport_book.webp',
-    '/assets/stickers/story_plans_change.webp',
-    '/assets/stickers/turtle_arched_bridge.webp',
-    '/assets/stickers/dino_footprint_loop.webp',
-    '/assets/stickers/turtle_sprouting_seedling.webp',
-    '/assets/stickers/turtle_lily_pads.webp',
-
-    // Core High-Frequency Routines & Steps
-    '/assets/stickers/alarm_clock.webp',
-    '/assets/stickers/routine_toilet_restroom.webp',
-    '/assets/stickers/toothbrush.webp',
-    '/assets/stickers/soap_wash_hands.webp',
-    '/assets/stickers/clothes_dressed.webp',
-    '/assets/stickers/pancakes_breakfast.webp',
-    '/assets/stickers/backpack_school.webp',
-    '/assets/stickers/sneaker_shoes.webp',
-    '/assets/stickers/apple_snack.webp',
-    '/assets/stickers/folder_schoolwork.webp',
-    '/assets/stickers/pencil_write.webp',
-    '/assets/stickers/teddy_bear.webp',
-    '/assets/stickers/shower_wash.webp',
-    '/assets/stickers/school_bus.webp',
-    '/assets/stickers/bedtime_sleep.webp',
-    '/assets/stickers/breathing_cloud.webp',
-    '/assets/stickers/drink_water.webp',
-    '/assets/stickers/drink_cup.webp',
-    '/assets/stickers/fav_quiet_break.webp',
-    '/assets/stickers/help_sos.webp',
-    '/assets/stickers/task_done.webp',
-    '/assets/stickers/adventure_dentist.webp',
-    '/assets/stickers/turtle_mineral_polishing_basin.webp',
-    '/assets/stickers/dino_trex_tooth_care.webp',
-  ];
-
-  // Immediately warm up the critical common stickers
-  preloadStickerUrls(immediateCommonUrls, true);
-
-  // Check which theme is currently active and immediately pre-warm its collection
-  try {
-    const savedThemeId = localStorage.getItem('beeyou_active_theme_id');
-    if (savedThemeId === 'theme-turtle' || savedThemeId === 'turtle') {
-      preloadTurtleThemeStickers();
-    } else if (savedThemeId === 'theme-dino' || savedThemeId === 'dinosaur') {
-      preloadDinoThemeStickers();
-    }
-  } catch (e) {}
-
-  // Background idle pre-warming for remaining theme collections so subsequent switches are instant
-  preloadTurtleThemeStickers();
-  preloadDinoThemeStickers();
+  return;
 }

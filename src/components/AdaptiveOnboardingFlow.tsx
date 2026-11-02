@@ -47,7 +47,6 @@ import {
   FidgetBubblesSticker,
   ConnectHeartSticker,
 } from './icons/JournalStickers';
-import { AacVoiceLoadingScreen } from './common/AacVoiceLoadingScreen';
 import { getProfileSnapshot, saveProfileSnapshot } from '../context/profileSnapshotManager';
 import { PROFILE_MASCOTS, getProfileMascotIcon } from '../data/mascotOptions';
 
@@ -219,9 +218,6 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
       if (userPersona) setSelectedPersona(userPersona);
     }
   }, [isOpen, linkedDeviceCode, userPersona]);
-
-  const [showAacLoadingScreen, setShowAacLoadingScreen] = useState<boolean>(false);
-  const [pendingTrialChoice, setPendingTrialChoice] = useState<boolean>(false);
 
   // Adjust defaults when persona changes in Step 1
   const handlePersonaSelect = (persona: UserPersona) => {
@@ -960,18 +956,6 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
           )}
         </div>
       </div>
-
-      {showAacLoadingScreen && (
-        <AacVoiceLoadingScreen
-          isOpen={showAacLoadingScreen}
-          onComplete={() => {
-            setShowAacLoadingScreen(false);
-            finalizeOnboarding(pendingTrialChoice);
-          }}
-          persona={pendingTrialChoice ? (settings?.voicePersona || 'amy') : 'system'}
-          language={settings?.language || 'en'}
-        />
-      )}
     </div>
   );
 };

@@ -26,7 +26,6 @@ import { playChime } from '../utils/audio';
 import { setHapticsEnabled } from '../services/haptics';
 import { indexOfflineData } from '../utils/offlineStorage';
 import { syncChildStatusToCaregiver } from '../services/caregiverSync';
-import { AacVoiceLoadingScreen } from '../components/common/AacVoiceLoadingScreen';
 
 // Domain Hooks
 import { useSpeechEngine } from '../hooks/useSpeechEngine';
@@ -1141,19 +1140,9 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     resetToDefaults: handleResetToDefaults,
   };
 
-  const handleVoiceLoadingComplete = useCallback(() => {
-    profileSettings.setVoiceLoadingState((prev) => ({ ...prev, isOpen: false }));
-  }, [profileSettings.setVoiceLoadingState]);
-
   return (
     <AppContext.Provider value={contextValue}>
       {children}
-      <AacVoiceLoadingScreen
-        isOpen={profileSettings.voiceLoadingState.isOpen}
-        persona={profileSettings.voiceLoadingState.persona}
-        language={profileSettings.voiceLoadingState.language}
-        onComplete={handleVoiceLoadingComplete}
-      />
     </AppContext.Provider>
   );
 };

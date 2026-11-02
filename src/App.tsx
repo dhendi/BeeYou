@@ -4,7 +4,6 @@
  */
 
 import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react';
-import { AppLoadingScreen } from './components/AppLoadingScreen';
 import { isAllAssetsPreloaded, isAppOpenedInSession, markAppOpenedInSession } from './utils/appAssetPreloader';
 import { subscribeToLanguage } from './services/translator';
 
@@ -84,19 +83,14 @@ export default function App() {
   }, [isReady]);
 
   return (
-    <>
-      {!isReady && (
-        <AppLoadingScreen onLoaded={handleLoaded} />
-      )}
-      <div className={!isReady ? 'invisible' : 'visible animate-fade-in'}>
-        <Suspense fallback={<div className="fixed inset-0 bg-[#FAF7EE] dark:bg-slate-900" />}>
-          {role === 'caregiver' ? (
-            <CaregiverApp key="caregiver-root-app" />
-          ) : (
-            <ChildApp key="child-root-app" />
-          )}
-        </Suspense>
-      </div>
-    </>
+    <div className="visible animate-fade-in">
+      <Suspense fallback={<div className="fixed inset-0 bg-[#FAF7EE] dark:bg-slate-900" />}>
+        {role === 'caregiver' ? (
+          <CaregiverApp key="caregiver-root-app" />
+        ) : (
+          <ChildApp key="child-root-app" />
+        )}
+      </Suspense>
+    </div>
   );
 }
