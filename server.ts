@@ -4507,6 +4507,20 @@ export const serverSubscriptions = new Map<string, any>();
   } catch (err) {
     console.warn('[Subscription Store] Could not load persisted subscriptions:', err);
   }
+
+  // Always seed BEE-DEMO / demo@beeyou.app with Forever-Premium lifetime entitlement
+  const demoServerSub: any = {
+    tier: 'premium',
+    status: 'active',
+    billingCycle: 'yearly',
+    expiresAt: '2099-12-31T23:59:59.999Z',
+    autoRenew: true,
+    isDemoLifetime: true,
+    storeProvider: 'none',
+  };
+  demoServerSub.entitlementSignature = computeServerSubscriptionSignature(demoServerSub);
+  serverSubscriptions.set('BEE-DEMO', demoServerSub);
+  serverSubscriptions.set('demo@beeyou.app', demoServerSub);
 })();
 
 async function saveServerSubscriptions(): Promise<void> {

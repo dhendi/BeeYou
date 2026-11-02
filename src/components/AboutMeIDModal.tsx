@@ -38,41 +38,45 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
   const [showNewProfileInput, setShowNewProfileInput] = useState(false);
   const [newProfileLabel, setNewProfileLabel] = useState('');
 
-  // Fallback About Me data if profile doesn't have it yet
+  // Clean About Me data starting completely blank for users
   const defaultAboutMe: AboutMeCardData = {
-    conditions: [
-      userAgeGroup === 'adult' ? 'Autistic / Neurodivergent' : 'Autism Spectrum',
-      'AAC Speech Communicator',
-      'Sensory Processing Sensitivity',
-    ],
-    communicationTips: [
-      'I communicate using this digital AAC app. Please give me 10-15 seconds to reply.',
-      'I understand spoken words clearly. Please speak directly to me in a calm voice.',
-      'If I am overwhelmed or non-verbal, please do not crowd or touch me without asking.',
-      'Ask clear yes/no questions if I am experiencing sensory overload.',
-    ],
-    sensorySensitivities: [
-      'Sudden loud noises (sirens, hand dryers, loud clapping, blenders)',
-      'Bright fluorescent lights & sudden flashing flashes',
-      'Unexpected physical touch or crowded tight spaces',
-      'Scratchy shirt tags and rough textures',
-    ],
-    comfortsAndLikes: [
-      userAgeGroup === 'adult' ? 'Calm quiet workspaces & ambient music' : 'Dinosaurs & Trains',
-      'Noise-canceling headphones',
-      userAgeGroup === 'adult' ? 'Weighted lap pad & deep breathing' : 'Weighted blue dinosaur comfort toy',
-      'Gentle pressure or quiet dim break room',
-      'Taking a break outdoors or walking to regulate',
-    ],
+    conditions: [],
+    communicationTips: [],
+    sensorySensitivities: [],
+    comfortsAndLikes: [],
     allergiesOrMedical: [],
     bloodType: '',
     emergencyContacts: [],
     speechSummary: childProfile.name
       ? `Hello! My name is ${childProfile.name}. I communicate using this tablet. Thank you for your patience.`
-      : 'Hello! I communicate using this tablet. Thank you for your patience.',
+      : '',
   };
 
-  const aboutMe = childProfile.aboutMe || defaultAboutMe;
+  // Sanitize any legacy mock prototype strings that may have been saved previously
+  const rawAboutMe = childProfile.aboutMe || defaultAboutMe;
+  const DEMO_COMFORTS = new Set(['Dinosaurs & Trains', 'Weighted blue dinosaur comfort toy', 'Calm quiet workspaces & ambient music', 'Weighted lap pad & deep breathing']);
+  const DEMO_SENSITIVITIES = new Set(['Sudden loud noises (sirens, hand dryers, loud clapping, blenders)', 'Bright fluorescent lights & sudden flashing flashes', 'Unexpected physical touch or crowded tight spaces', 'Scratchy shirt tags and rough textures']);
+  const DEMO_CONDITIONS = new Set(['Autistic / Neurodivergent', 'Autism Spectrum', 'AAC Speech Communicator', 'Sensory Processing Sensitivity']);
+  const DEMO_TIPS = new Set([
+    'I communicate using this digital AAC app. Please give me 10-15 seconds to reply.',
+    'I understand spoken words clearly. Please speak directly to me in a calm voice.',
+    'If I am overwhelmed or non-verbal, please do not crowd or touch me without asking.',
+    'Ask clear yes/no questions if I am experiencing sensory overload.',
+  ]);
+
+  const sanitizedAboutMe: AboutMeCardData = {
+    ...rawAboutMe,
+    conditions: (rawAboutMe.conditions || []).filter((c) => !DEMO_CONDITIONS.has(c)),
+    communicationTips: (rawAboutMe.communicationTips || []).filter((t) => !DEMO_TIPS.has(t)),
+    sensorySensitivities: (rawAboutMe.sensorySensitivities || []).filter((s) => !DEMO_SENSITIVITIES.has(s)),
+    comfortsAndLikes: (rawAboutMe.comfortsAndLikes || []).filter((c) => !DEMO_COMFORTS.has(c)),
+    allergiesOrMedical: rawAboutMe.allergiesOrMedical || [],
+    emergencyContacts: rawAboutMe.emergencyContacts || [],
+    bloodType: rawAboutMe.bloodType || '',
+    speechSummary: rawAboutMe.speechSummary || '',
+  };
+
+  const aboutMe = sanitizedAboutMe;
 
   // Local Form State for Edit Mode
   const [formData, setFormData] = useState<AboutMeCardData>(aboutMe);
@@ -445,7 +449,7 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
 
                 <div className="text-right sm:border-l sm:border-slate-200 sm:pl-4 shrink-0">
                   <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">{t('Blood Type')}</span>
-                  <span className="text-base font-black text-slate-800">{aboutMe.bloodType || 'O+'}</span>
+                  <span className="text-base font-black text-slate-800">{aboutMe.bloodType || t('Not Specified')}</span>
                 </div>
               </div>
 
@@ -454,16 +458,20 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
                 <div className="font-black text-sm text-indigo-900">
                   <span>{t('Who I Am & What I Have (Conditions & Diagnoses)')}</span>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {aboutMe.conditions.map((c, idx) => (
-                    <span
-                      key={idx}
-                      className="px-3 py-1.5 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-950 font-black text-xs flex items-center justify-center shadow-2xs"
-                    >
-                      <span>{c}</span>
-                    </span>
-                  ))}
-                </div>
+                {aboutMe.conditions.length === 0 ? (
+                  <p className="text-xs text-indigo-700/80 italic">{t('No conditions listed yet. Tap "Edit Info" above to add.')}</p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {aboutMe.conditions.map((c, idx) => (
+                      <span
+                        key={idx}
+                        className="px-3 py-1.5 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-950 font-black text-xs flex items-center justify-center shadow-2xs"
+                      >
+                        <span>{c}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* SECTION: HOW TO COMMUNICATE WITH ME */}
@@ -471,16 +479,20 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
                 <div className="font-black text-sm text-sky-900">
                   <span>{t('How To Best Communicate With Me')}</span>
                 </div>
-                <div className="space-y-1.5">
-                  {aboutMe.communicationTips.map((tip, idx) => (
-                    <div
-                      key={idx}
-                      className="p-2.5 rounded-2xl bg-sky-50/70 border border-sky-200 text-xs font-bold text-sky-950"
-                    >
-                      <span>{tip}</span>
-                    </div>
-                  ))}
-                </div>
+                {aboutMe.communicationTips.length === 0 ? (
+                  <p className="text-xs text-sky-700/80 italic">{t('No communication tips added yet. Tap "Edit Info" above to add.')}</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {aboutMe.communicationTips.map((tip, idx) => (
+                      <div
+                        key={idx}
+                        className="p-2.5 rounded-2xl bg-sky-50/70 border border-sky-200 text-xs font-bold text-sky-950"
+                      >
+                        <span>{tip}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* SECTION: SENSORY SENSITIVITIES & TRIGGERS */}
@@ -493,16 +505,20 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
                     {t('Please Be Mindful')}
                   </span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {aboutMe.sensorySensitivities.map((s, idx) => (
-                    <div
-                      key={idx}
-                      className="p-2.5 rounded-2xl bg-rose-50/70 border border-rose-200 text-xs font-bold text-rose-950"
-                    >
-                      <span>{s}</span>
-                    </div>
-                  ))}
-                </div>
+                {aboutMe.sensorySensitivities.length === 0 ? (
+                  <p className="text-xs text-rose-700/80 italic">{t('No sensory triggers listed. Tap "Edit Info" above to add.')}</p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {aboutMe.sensorySensitivities.map((s, idx) => (
+                      <div
+                        key={idx}
+                        className="p-2.5 rounded-2xl bg-rose-50/70 border border-rose-200 text-xs font-bold text-rose-950"
+                      >
+                        <span>{s}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* SECTION: WHAT HELPS ME & WHAT I LIKE */}
@@ -510,16 +526,20 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
                 <div className="font-black text-sm text-emerald-900">
                   <span>{t('What Helps Me & What I Like (Comforts & Strategies)')}</span>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {aboutMe.comfortsAndLikes.map((item, idx) => (
-                    <span
-                      key={idx}
-                      className="px-3 py-1.5 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-950 font-bold text-xs flex items-center justify-center shadow-2xs"
-                    >
-                      <span>{item}</span>
-                    </span>
-                  ))}
-                </div>
+                {aboutMe.comfortsAndLikes.length === 0 ? (
+                  <p className="text-xs text-emerald-700/80 italic">{t('No comforting tools or favorites listed yet. Tap "Edit Info" above to add.')}</p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {aboutMe.comfortsAndLikes.map((item, idx) => (
+                      <span
+                        key={idx}
+                        className="px-3 py-1.5 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-950 font-bold text-xs flex items-center justify-center shadow-2xs"
+                      >
+                        <span>{item}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* SECTION: ALLERGIES & MEDICAL ALERTS */}

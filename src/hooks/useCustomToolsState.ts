@@ -59,6 +59,12 @@ export function useCustomToolsState({ userAgeGroup, soundEffects }: UseCustomToo
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
+          const enabledList = parsed.filter((p: any) => p.enabled);
+          // If only the legacy default soundscape was enabled, purge to completely empty
+          if (enabledList.length === 1 && enabledList[0].id === 'soundscape') {
+            localStorage.removeItem('beeyou_dashboard_customized');
+            return getInitialEmptyDashboardWidgets();
+          }
           const existingIds = new Set(parsed.map((p: any) => p.id));
           const missing = DEFAULT_DASHBOARD_WIDGETS.filter((d: DashboardWidgetConfig) => !existingIds.has(d.id));
           return [...parsed, ...missing.map((m) => ({ ...m, enabled: false }))];
@@ -223,15 +229,19 @@ export function useCustomToolsState({ userAgeGroup, soundEffects }: UseCustomToo
   };
 
   // Calm Strategies & Breathing Pacer
+  const DEMO_CALM_IDS = new Set(['cs-1', 'cs-2', 'cs-3', 'cs-4', 'cs-5', 'cs-6', 'cs-7', 'cs-8', 'cs-9']);
   const [calmStrategies, setCalmStrategies] = useState<CalmCopingStrategy[]>(() => {
     try {
       const saved = localStorage.getItem('beeyou_calm_strategies');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const userOnly = parsed.filter((c: any) => !DEMO_CALM_IDS.has(c.id));
+          if (userOnly.length > 0) return userOnly;
+        }
       }
     } catch (e) {}
-    return DEFAULT_CALM_STRATEGIES;
+    return [];
   });
 
   const [breathingConfig, setBreathingConfig] = useState<BreathingPacerConfig>(() => {

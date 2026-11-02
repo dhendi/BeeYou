@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
-import { X, BellOff } from 'lucide-react';
+import { X, BellOff, Heart } from 'lucide-react';
 import { 
   playChime, 
   stopSoundscape, 
@@ -492,60 +492,83 @@ export const CopingToolkitModal: React.FC = () => {
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
-                {calmStrategies.map((strat) => (
-                  <div
-                    key={strat.id}
-                    className="p-3 sm:p-3.5 rounded-2xl bg-white hover:bg-amber-50/50 border-2 border-amber-200/80 hover:border-amber-300 transition-all flex flex-col justify-between gap-2.5 shadow-2xs group"
+              {calmStrategies.length === 0 ? (
+                <div className="p-8 rounded-3xl bg-amber-50/60 border-2 border-dashed border-amber-300 text-center space-y-3 w-full">
+                  <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-100 flex items-center justify-center text-amber-600">
+                    <Heart className="w-7 h-7 stroke-[2]" />
+                  </div>
+                  <div className="max-w-md mx-auto space-y-1">
+                    <h4 className="text-sm sm:text-base font-black text-slate-800">
+                      {t('No Calming Strategies Added Yet')}
+                    </h4>
+                    <p className="text-xs text-slate-600 font-medium leading-relaxed">
+                      {t('Add personal comforts, breathing habits, or favorite soothing activities to regulate your nervous system.')}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowEditCalmModal(true)}
+                    className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs transition cursor-pointer shadow-2xs active:scale-95"
                   >
-                    <div className="flex items-start gap-2.5">
-                      <div className="w-10 h-10 sm:w-11 sm:h-11 p-1 rounded-2xl bg-[#FFF2D4] border border-[#FED676] shadow-2xs group-hover:scale-105 transition shrink-0 flex items-center justify-center">
-                        <RoutineStickerIcon emoji={strat.emoji} title={strat.title} className="w-7 h-7 sm:w-8 sm:h-8 object-contain" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <p className="text-xs sm:text-sm font-black text-slate-800 leading-snug">{t(strat.title)}</p>
-                          {strat.durationMin && (
-                            <span className="text-[10px] font-black text-amber-950 bg-amber-100/90 border border-amber-300/80 px-2 py-0.5 rounded-md shrink-0">
-                              {strat.durationMin}m
-                            </span>
-                          )}
+                    + {t('Add Calming Strategy')}
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
+                  {calmStrategies.map((strat) => (
+                    <div
+                      key={strat.id}
+                      className="p-3 sm:p-3.5 rounded-2xl bg-white hover:bg-amber-50/50 border-2 border-amber-200/80 hover:border-amber-300 transition-all flex flex-col justify-between gap-2.5 shadow-2xs group"
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <div className="w-10 h-10 sm:w-11 sm:h-11 p-1 rounded-2xl bg-[#FFF2D4] border border-[#FED676] shadow-2xs group-hover:scale-105 transition shrink-0 flex items-center justify-center">
+                          <RoutineStickerIcon emoji={strat.emoji} title={strat.title} className="w-7 h-7 sm:w-8 sm:h-8 object-contain" />
                         </div>
-                        <p className="text-[11px] text-slate-600 mt-0.5 leading-snug font-medium">
-                          {t(strat.instruction)}
-                        </p>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <p className="text-xs sm:text-sm font-black text-slate-800 leading-snug">{t(strat.title)}</p>
+                            {strat.durationMin && (
+                              <span className="text-[10px] font-black text-amber-950 bg-amber-100/90 border border-amber-300/80 px-2 py-0.5 rounded-md shrink-0">
+                                {strat.durationMin}m
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-slate-600 mt-0.5 leading-snug font-medium">
+                            {t(strat.instruction)}
+                          </p>
+                        </div>
                       </div>
-                    </div>
 
-                    <div className="flex items-center justify-end gap-2 pt-1.5 border-t border-amber-100">
-                      <button
-                        type="button"
-                        data-compact="true"
-                        onClick={() => {
-                          speak(strat.instruction ? t(strat.instruction) : t(strat.title));
-                          playChime('tap');
-                        }}
-                        className="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-950 text-xs font-bold flex items-center justify-center cursor-pointer active:scale-95"
-                      >
-                        <span>{t('Read')}</span>
-                      </button>
-                      {strat.durationMin && (
+                      <div className="flex items-center justify-end gap-2 pt-1.5 border-t border-amber-100">
                         <button
                           type="button"
                           data-compact="true"
                           onClick={() => {
-                            startBreakTimer(strat.durationMin || 3);
-                            selectTab('timer');
+                            speak(strat.instruction ? t(strat.instruction) : t(strat.title));
+                            playChime('tap');
                           }}
-                          className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 text-white text-xs font-black flex items-center justify-center cursor-pointer shadow-xs active:scale-95"
+                          className="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-950 text-xs font-bold flex items-center justify-center cursor-pointer active:scale-95"
                         >
-                          <span>{t('Start')} {strat.durationMin}m {t('Timer')}</span>
+                          <span>{t('Read')}</span>
                         </button>
-                      )}
+                        {strat.durationMin && (
+                          <button
+                            type="button"
+                            data-compact="true"
+                            onClick={() => {
+                              startBreakTimer(strat.durationMin || 3);
+                              selectTab('timer');
+                            }}
+                            className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 text-white text-xs font-black flex items-center justify-center cursor-pointer shadow-xs active:scale-95"
+                          >
+                            <span>{t('Start')} {strat.durationMin}m {t('Timer')}</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

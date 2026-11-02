@@ -69,6 +69,13 @@ export const ToolsView: React.FC = () => {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
+          // If the saved config is the legacy prototype default (8+ cards enabled), purge to clean blank slate
+          const enabledCount = parsed.filter((p: any) => p.enabled).length;
+          if (enabledCount >= 8) {
+            localStorage.removeItem('beeyou_toolkit_customized');
+            localStorage.setItem('beeyou_toolkit_cards_config_v1', JSON.stringify(EMPTY_TOOLKIT_CARDS));
+            return EMPTY_TOOLKIT_CARDS;
+          }
           const sanitized = parsed.filter((p: any) => p.id !== 'five-point-scale');
           const existingIds = new Set(sanitized.map((p: any) => p.id));
           const missing = EMPTY_TOOLKIT_CARDS.filter((d) => !existingIds.has(d.id));

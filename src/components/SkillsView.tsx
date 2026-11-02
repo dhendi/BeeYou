@@ -267,7 +267,22 @@ export const SkillsView: React.FC = () => {
       </div>
 
       {/* Step-by-Step Missions */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+      {skills.length === 0 ? (
+        <div className="bg-[#FFFDF7] dark:bg-slate-900 border-2 border-dashed border-amber-300 dark:border-amber-900/60 rounded-3xl p-8 text-center space-y-3 shadow-xs">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-100 dark:bg-amber-950/60 flex items-center justify-center text-amber-600">
+            <Trophy className="w-8 h-8 stroke-[2]" />
+          </div>
+          <div className="max-w-md mx-auto space-y-1">
+            <h3 className="text-base sm:text-lg font-black text-slate-800 dark:text-slate-100">
+              {t('No Skills Added Yet')}
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
+              {t('Your life skills library is ready for you. Add everyday routines you want to master step-by-step!')}
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {skills.map((skill) => {
             const completedCount = skill.steps.filter((s) => s.completed).length;
             const totalCount = skill.steps.length;
@@ -335,6 +350,7 @@ export const SkillsView: React.FC = () => {
             );
           })}
         </div>
+      )}
     </div>
   );
 };

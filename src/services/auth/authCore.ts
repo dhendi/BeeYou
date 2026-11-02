@@ -35,6 +35,10 @@ import {
   getClientAuthToken,
   setActiveDeviceView,
 } from './authTokens';
+import {
+  getForeverPremiumDemoSubscription,
+  saveSecureSubscription,
+} from '../subscriptionService';
 
 /**
  * Synchronize user's family membership to Realtime Database
@@ -132,6 +136,16 @@ export async function loginWithSharedEmail(
   if (cleanEmail === 'demo@beeyou.app') {
     const demo = { ...DEMO_FAMILY_ACCOUNT, lastSyncedAt: new Date().toISOString() };
     saveStoredFamilyAccount(demo);
+
+    // Apply signed lifetime Forever-Premium entitlement to storage
+    const demoSub = getForeverPremiumDemoSubscription();
+    try {
+      localStorage.setItem('beeyou_subscription', JSON.stringify(demoSub));
+      saveSecureSubscription(demoSub).catch(() => {});
+      window.dispatchEvent(new Event('beeyou_subscription_updated'));
+      window.dispatchEvent(new Event('beeyou_family_account_changed'));
+    } catch {}
+
     try {
       const cred = await signInWithEmailAndPassword(auth, 'demo@beeyou.app', 'beeyou2026');
       await syncUserFamilyMembership(cred.user.uid, 'BEE-DEMO', true);
@@ -148,7 +162,7 @@ export async function loginWithSharedEmail(
     return {
       success: true,
       account: demo,
-      message: 'Logged into Reviewer Demo Sandbox. All demo data is strictly isolated from real accounts.',
+      message: 'Logged into Demo Account with Forever Premium unlocked! All features are ready for legitimate testing.',
     };
   }
 
@@ -592,6 +606,15 @@ export async function launchDemoMode(asRole: 'child' | 'caregiver'): Promise<{
   const demo = { ...DEMO_FAMILY_ACCOUNT, lastSyncedAt: new Date().toISOString() };
   saveStoredFamilyAccount(demo);
   setActiveDeviceView(asRole);
+
+  // Apply signed lifetime Forever-Premium entitlement to storage
+  const demoSub = getForeverPremiumDemoSubscription();
+  try {
+    localStorage.setItem('beeyou_subscription', JSON.stringify(demoSub));
+    saveSecureSubscription(demoSub).catch(() => {});
+    window.dispatchEvent(new Event('beeyou_subscription_updated'));
+    window.dispatchEvent(new Event('beeyou_family_account_changed'));
+  } catch {}
 
   try {
     const cred = await signInWithEmailAndPassword(auth, 'demo@beeyou.app', 'beeyou2026');

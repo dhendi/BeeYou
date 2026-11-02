@@ -34,67 +34,65 @@ export function useGamificationState({
   triggerUpgrade,
   speak,
 }: UseGamificationStateProps) {
+  const DEMO_ADVENTURE_IDS = new Set(['adv-dentist', 'adv-haircut', 'adv-airport', 'adv-grocery', 'adv-restaurant', 'adv-doctor', 'adv-museum']);
+  const DEMO_SKILL_IDS = new Set(['skill-teeth', 'skill-hands', 'skill-shoes', 'skill-backpack', 'skill-jacket', 'skill-lunch']);
+  const DEMO_HABIT_IDS = new Set(['habit-water', 'habit-shoes', 'habit-jacket', 'habit-backpack', 'habit-hamper', 'habit-breath', 'habit-kindness', 'habit-snack']);
+  const DEMO_STORY_IDS = new Set(['story-plans-change', 'story-taking-turns']);
+
   const [adventures, setAdventures] = useState<LifeAdventure[]>(() => {
     try {
       const saved = localStorage.getItem('beeyou_adventures');
       if (saved) {
         const parsed: LifeAdventure[] = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed.map((adv) => {
-            const def = DEFAULT_ADVENTURES.find((d) => d.id === adv.id);
-            if (!def) return adv;
-            const updatedSteps = (adv.steps || []).map((step, idx) => {
-              const defStep = def.steps.find((s) => s.order === step.order) || def.steps[idx];
-              if (defStep) {
-                return {
-                  ...step,
-                  title: defStep.title,
-                  description: defStep.description,
-                  emoji: defStep.emoji && defStep.emoji.startsWith('/') ? defStep.emoji : step.emoji,
-                };
-              }
-              return step;
-            });
-            return {
-              ...adv,
-              stickerSrc: def.stickerSrc || adv.stickerSrc,
-              steps: updatedSteps,
-            };
-          });
+          const userOnly = parsed.filter((adv) => !DEMO_ADVENTURE_IDS.has(adv.id));
+          if (userOnly.length > 0) return userOnly;
         }
       }
     } catch (e) {}
-    return DEFAULT_ADVENTURES;
+    return [];
   });
-  const [skills, setSkills] = useState<LifeSkill[]>(DEFAULT_SKILLS);
-  const [habits, setHabits] = useState<DailyHabit[]>(DEFAULT_DAILY_HABITS);
+
+  const [skills, setSkills] = useState<LifeSkill[]>(() => {
+    try {
+      const saved = localStorage.getItem('beeyou_skills');
+      if (saved) {
+        const parsed: LifeSkill[] = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const userOnly = parsed.filter((sk) => !DEMO_SKILL_IDS.has(sk.id));
+          if (userOnly.length > 0) return userOnly;
+        }
+      }
+    } catch (e) {}
+    return [];
+  });
+
+  const [habits, setHabits] = useState<DailyHabit[]>(() => {
+    try {
+      const saved = localStorage.getItem('beeyou_daily_habits');
+      if (saved) {
+        const parsed: DailyHabit[] = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const userOnly = parsed.filter((hb) => !DEMO_HABIT_IDS.has(hb.id));
+          if (userOnly.length > 0) return userOnly;
+        }
+      }
+    } catch (e) {}
+    return [];
+  });
+
   const [socialStories, setSocialStories] = useState<SocialStory[]>(() => {
     try {
       const saved = localStorage.getItem('beeyou_social_stories');
       if (saved) {
         const parsed: SocialStory[] = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          const customStories = parsed.filter((s) => s.isCustom);
-          const defaultMap = new Map(DEFAULT_SOCIAL_STORIES.map((d) => [d.id, d]));
-          const savedDefaults = parsed
-            .filter((s) => !s.isCustom)
-            .map((s) => {
-              const def = defaultMap.get(s.id);
-              if (!def) return s;
-              return {
-                ...def,
-                ...s,
-                pages: def.pages,
-                stickerSrc: def.stickerSrc || s.stickerSrc,
-              };
-            });
-          const existingIds = new Set(savedDefaults.map((s) => s.id));
-          const missingDefaults = DEFAULT_SOCIAL_STORIES.filter((d) => !existingIds.has(d.id));
-          return [...savedDefaults, ...missingDefaults, ...customStories];
+          const customStories = parsed.filter((s) => s.isCustom && !DEMO_STORY_IDS.has(s.id));
+          if (customStories.length > 0) return customStories;
         }
       }
     } catch (e) {}
-    return DEFAULT_SOCIAL_STORIES;
+    return [];
   });
   const [emotionHistory, setEmotionHistory] = useState<EmotionRecord[]>([]);
   const [currentMood, setCurrentMood] = useState<EmotionType | null>('happy');

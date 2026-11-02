@@ -28,10 +28,6 @@ import {
   DEFAULT_AAC_FOLDERS,
   DEFAULT_QUICK_PHRASES,
   DEFAULT_PLANS_CHANGED,
-  DEFAULT_ADVENTURES,
-  DEFAULT_SKILLS,
-  DEFAULT_DAILY_HABITS,
-  DEFAULT_SOCIAL_STORIES,
   INITIAL_CYCLE_SETTINGS,
 } from '../data/defaultData';
 
@@ -141,10 +137,10 @@ export function createDefaultProfileSnapshot(
     enabledFeatures: getDefaultFeaturesForAge('kid'),
     activeThemeId: 'classic',
     earnedStickers: [],
-    adventures: JSON.parse(JSON.stringify(DEFAULT_ADVENTURES)),
-    skills: JSON.parse(JSON.stringify(DEFAULT_SKILLS)),
-    habits: JSON.parse(JSON.stringify(DEFAULT_DAILY_HABITS)),
-    socialStories: JSON.parse(JSON.stringify(DEFAULT_SOCIAL_STORIES)),
+    adventures: [],
+    skills: [],
+    habits: [],
+    socialStories: [],
     onboardingCompleted: false,
   };
 }

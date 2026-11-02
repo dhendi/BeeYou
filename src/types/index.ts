@@ -1005,6 +1005,7 @@ export interface SubscriptionInfo {
   lastVerifiedAt?: string;
   gracePeriodEndDate?: string;
   cancellationReason?: string;
+  isDemoLifetime?: boolean;
 }
 
 export type SoundscapeId = 

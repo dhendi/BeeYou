@@ -5,6 +5,7 @@ import {
   saveSecureSubscription,
   signSubscriptionEntitlement,
   getDefaultBasicSubscription,
+  getForeverPremiumDemoSubscription,
   executePurchase,
   restoreStorePurchases,
   validateSubscriptionLifecycle,
@@ -15,16 +16,24 @@ import {
   BEE_PRODUCT_MONTHLY,
   BEE_PRODUCT_ANNUAL,
 } from '../services/subscriptionService';
+import { getStoredFamilyAccount } from '../services/authService';
 
 export function useSubscriptionState() {
   const [subscription, setSubscription] = useState<SubscriptionInfo>(() => {
     // Synchronous initial check with signature validation
     if (typeof localStorage !== 'undefined') {
       try {
+        const storedAccount = getStoredFamilyAccount();
+        if (storedAccount?.email === 'demo@beeyou.app' || storedAccount?.familyCode === 'BEE-DEMO') {
+          return getForeverPremiumDemoSubscription();
+        }
         const saved = localStorage.getItem('beeyou_subscription');
         if (saved) {
           const parsed = JSON.parse(saved);
           if (parsed && typeof parsed === 'object') {
+            if (parsed.isDemoLifetime || parsed.expiresAt === '2099-12-31T23:59:59.999Z') {
+              return getForeverPremiumDemoSubscription();
+            }
             // Anti-tamper verification on initial synchronous load
             if (parsed.tier === 'premium' || parsed.status === 'active' || parsed.status === 'trial') {
               if (verifyEntitlementSignature(parsed as SubscriptionInfo)) {
@@ -71,10 +80,28 @@ export function useSubscriptionState() {
       }
     };
 
+    // Re-check when subscription or family account is updated
+    const handleSubscriptionRefresh = () => {
+      const storedAccount = getStoredFamilyAccount();
+      if (storedAccount?.email === 'demo@beeyou.app' || storedAccount?.familyCode === 'BEE-DEMO') {
+        if (isMounted) setSubscription(getForeverPremiumDemoSubscription());
+        return;
+      }
+      loadSecureSubscription().then((verified) => {
+        if (isMounted) {
+          setSubscription(verified);
+        }
+      });
+    };
+
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('beeyou_subscription_updated', handleSubscriptionRefresh);
+    window.addEventListener('beeyou_family_account_changed', handleSubscriptionRefresh);
     return () => {
       isMounted = false;
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('beeyou_subscription_updated', handleSubscriptionRefresh);
+      window.removeEventListener('beeyou_family_account_changed', handleSubscriptionRefresh);
     };
   }, []);
 
@@ -83,6 +110,17 @@ export function useSubscriptionState() {
     const signed = signSubscriptionEntitlement(newSub);
     setSubscription(signed);
     await saveSecureSubscription(signed);
+  }, []);
+
+  const activateForeverDemo = useCallback(async () => {
+    const demoSub = getForeverPremiumDemoSubscription();
+    setSubscription(demoSub);
+    try {
+      localStorage.setItem('beeyou_subscription', JSON.stringify(demoSub));
+      await saveSecureSubscription(demoSub);
+      window.dispatchEvent(new Event('beeyou_subscription_updated'));
+    } catch {}
+    setShowPaywallModal(false);
   }, []);
 
   // Entitlement verification helper:
@@ -226,5 +264,6 @@ export function useSubscriptionState() {
     setBillingCycle,
     setSubscriptionTier,
     getTrialDaysRemaining,
+    activateForeverDemo,
   };
 }

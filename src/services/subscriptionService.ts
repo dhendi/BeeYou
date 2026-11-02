@@ -130,10 +130,40 @@ export function getDefaultBasicSubscription(): SubscriptionInfo {
 }
 
 /**
+ * Lifetime Forever-Premium Entitlement for the Demo Account (demo@beeyou.app).
+ * Grants unrestricted permanent BeeYou Plus capabilities for legitimate testing.
+ */
+export function getForeverPremiumDemoSubscription(): SubscriptionInfo {
+  return signSubscriptionEntitlement({
+    tier: 'premium',
+    status: 'active',
+    billingCycle: 'yearly',
+    expiresAt: '2099-12-31T23:59:59.999Z',
+    purchasedAt: '2026-01-01T00:00:00.000Z',
+    monthlyPrice: 0,
+    yearlyPrice: 0,
+    trialDays: 0,
+    autoRenew: true,
+    storeProvider: 'none',
+    isDemoLifetime: true,
+  });
+}
+
+/**
  * Validates whether a subscription object grants active Premium tier privileges.
  */
 export function isPremiumSubscription(subscription?: SubscriptionInfo | null): boolean {
   if (!subscription) return false;
+  if (subscription.isDemoLifetime || subscription.expiresAt === '2099-12-31T23:59:59.999Z') {
+    return true;
+  }
+  try {
+    const stored = getStoredFamilyAccount();
+    if (stored?.email === 'demo@beeyou.app' || stored?.familyCode === 'BEE-DEMO') {
+      return true;
+    }
+  } catch {}
+
   if (subscription.tier === 'basic' || subscription.status === 'basic') return false;
   if (
     subscription.status === 'expired' ||
@@ -158,6 +188,16 @@ export function isPremiumSubscription(subscription?: SubscriptionInfo | null): b
  * Automatically downgrades expired or revoked subscriptions to Basic tier.
  */
 export function validateSubscriptionLifecycle(sub: SubscriptionInfo): SubscriptionInfo {
+  if (sub.isDemoLifetime || sub.expiresAt === '2099-12-31T23:59:59.999Z') {
+    return sub;
+  }
+  try {
+    const stored = getStoredFamilyAccount();
+    if (stored?.email === 'demo@beeyou.app' || stored?.familyCode === 'BEE-DEMO') {
+      return getForeverPremiumDemoSubscription();
+    }
+  } catch {}
+
   const now = Date.now();
 
   // 1. Trial Expiration
