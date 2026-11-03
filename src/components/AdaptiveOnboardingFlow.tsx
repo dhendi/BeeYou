@@ -259,11 +259,11 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
     if (!isPremium) {
       if (withTrial) {
         startFreeTrial(selectedCycle);
-        // Start with on-device native speech out of the box
-        updateSettings({ voicePersona: 'system' });
+        // Start with default Piper neural voice (Amy)
+        updateSettings({ voicePersona: 'amy' });
       } else {
         setSubscriptionTier('basic');
-        updateSettings({ voicePersona: 'system' });
+        updateSettings({ voicePersona: 'amy' });
       }
     }
 

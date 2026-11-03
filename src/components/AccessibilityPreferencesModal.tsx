@@ -66,6 +66,7 @@ import { triggerHaptic, setHapticsEnabled, getHapticIntensity, setHapticIntensit
 import { EnabledFeatures } from '../types';
 import { FEATURE_GROUPS } from '../data/navigation';
 import { VOICE_PERSONAS, VoicePersona, getVoicePersonaById, getVoicePersonasForLanguage } from '../data/voicePersonasData';
+import { isPiperVoiceReadySync } from '../services/piperTtsService';
 import { t } from '../services/translator';
 import { getSmartFlowFrequencyStats, clearSmartFlowFrequencyData } from '../utils/smartFlowFrequency';
 
@@ -80,6 +81,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
     isPremium,
     triggerUpgrade,
     speak,
+    setVoiceLoadingState,
     offlineVoices,
     visualTimerAlertSound,
     setVisualTimerAlertSound,
@@ -1576,15 +1578,16 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                   {/* Active Voice Pill */}
                   <div className="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-[#FDF4E7] border border-[#E2A44E] text-[#4A2F0F] text-xs font-black flex items-center gap-1.5 shrink-0 shadow-2xs">
                     <span>{t("Active:")}</span>
-                    <span className="truncate max-w-[130px]">{t(getVoicePersonaById(settings.voicePersona || 'system').name)}</span>
+                    <span className="truncate max-w-[130px]">{t(getVoicePersonaById(settings.voicePersona || 'amy').name)}</span>
                   </div>
                 </div>
 
                 {/* Voice Persona Cards List */}
                 <div className="max-h-72 overflow-y-auto pr-1 space-y-2.5 rounded-2xl">
                   {languageVoices.map((persona) => {
-                    const effectiveVoicePersona = settings.voicePersona || 'system';
+                    const effectiveVoicePersona = settings.voicePersona || 'amy';
                     const isSelected = effectiveVoicePersona.toLowerCase() === persona.id.toLowerCase();
+                    const targetLang = persona.language && persona.language !== 'all' ? persona.language : activeLanguage;
 
                     return (
                       <div
@@ -1593,6 +1596,13 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                           stopSpeaking();
                           updateSettings({ voicePersona: persona.id });
                           playChime('tap');
+                          if (persona.piperVoice && !isPiperVoiceReadySync(persona.id, targetLang)) {
+                            setVoiceLoadingState({
+                              isOpen: true,
+                              persona: persona.id,
+                              language: targetLang,
+                            });
+                          }
                         }}
                         className={`p-3 sm:p-3.5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col gap-2.5 ${
                           isSelected
@@ -1637,11 +1647,18 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                               onClick={(e) => {
                                 e.stopPropagation();
                                 playChime('tap');
-                                const personaLang = persona.language && persona.language !== 'all' ? persona.language : activeLanguage;
+                                if (persona.piperVoice && !isPiperVoiceReadySync(persona.id, targetLang)) {
+                                  setVoiceLoadingState({
+                                    isOpen: true,
+                                    persona: persona.id,
+                                    language: targetLang,
+                                  });
+                                  return;
+                                }
                                 if (persona.category === 'system') {
-                                  speak(t(persona.previewText), { voicePersona: 'system', lang: personaLang, previewAudio: true, force: true });
+                                  speak(t(persona.previewText), { voicePersona: 'system', lang: targetLang, previewAudio: true, force: true });
                                 } else {
-                                  speak(persona.previewText, { voicePersona: persona.id, lang: personaLang, previewAudio: true, force: true });
+                                  speak(persona.previewText, { voicePersona: persona.id, lang: targetLang, previewAudio: true, force: true });
                                 }
                               }}
                               className="px-3 py-1.5 rounded-xl bg-[#EFE9DF] hover:bg-[#E2A44E] hover:text-white text-[#4A2F0F] text-xs font-black transition-all cursor-pointer border border-[#E0D8CB] active:scale-95 shadow-2xs"
@@ -1803,7 +1820,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => {
-                        const activePersona = settings.voicePersona || 'system';
+                        const activePersona = settings.voicePersona || 'amy';
                         const pObj = getVoicePersonaById(activePersona);
                         const targetLang = pObj.language && pObj.language !== 'all' ? pObj.language : activeLanguage;
                         speak(t('Hello! This is your BeeYou communication voice.'), {
@@ -1940,7 +1957,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                         onClick={() => {
                           if (newPhonetic.trim()) {
                             speak(newPhonetic.trim(), {
-                              voicePersona: settings.voicePersona || 'system',
+                              voicePersona: settings.voicePersona || 'amy',
                               lang: activeLanguage,
                               previewAudio: true,
                               force: true,
@@ -2007,7 +2024,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                             type="button"
                             onClick={() => {
                               speak(item.phoneticReplacement, {
-                                voicePersona: settings.voicePersona || 'system',
+                                voicePersona: settings.voicePersona || 'amy',
                                 lang: activeLanguage,
                                 previewAudio: true,
                                 force: true,

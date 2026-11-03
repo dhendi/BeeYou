@@ -44,7 +44,7 @@ import { registerScrollCancel } from '../utils/touchScrollGuard';
 import { getDefaultVoicePersonaForLanguage } from '../data/voicePersonasData';
 import { prewarmPhrases, prewarmCoreAudioVocabulary } from '../utils/audio/speech';
 import { isVoicePackLoaded } from '../services/aacPreloadService';
-import { preloadPiperVoice } from '../services/piperTtsService';
+import { preloadPiperVoice, isPiperVoiceReadySync } from '../services/piperTtsService';
 export { getGrammaticalCategoryLabel };
 
 
@@ -121,6 +121,7 @@ export const AACView: React.FC = () => {
     isPremium,
     triggerUpgrade,
     triggerVoicePreload,
+    setVoiceLoadingState,
     openPrintSchedule,
     setShowAccessibilityModal,
     currentLanguage,
@@ -130,6 +131,22 @@ export const AACView: React.FC = () => {
   } = useApp();
 
   const isAdult = isAdultUser(userPersona, userAgeGroup, userRole);
+
+  // Ensure active Piper neural voice is pre-downloaded and primed into OPFS
+  // Prevents the 12-second freeze on the very first word click by surfacing the loading screen upfront
+  useEffect(() => {
+    const activePersona = settings?.voicePersona || 'amy';
+    if (activePersona !== 'system') {
+      const activeLang = settings?.language || 'en';
+      if (!isPiperVoiceReadySync(activePersona, activeLang)) {
+        setVoiceLoadingState({
+          isOpen: true,
+          persona: activePersona,
+          language: activeLang,
+        });
+      }
+    }
+  }, [settings?.voicePersona, settings?.language, setVoiceLoadingState]);
 
   const [activeCategory, setActiveCategory] = useState<AACCategory | 'all' | 'favorite_sentences'>('core');
   const [searchQuery, setSearchQuery] = useState('');

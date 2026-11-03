@@ -287,6 +287,13 @@ export async function speakText(
       } catch (piperErr) {
         console.warn('[AAC Speech] Preview Piper synthesis notice:', piperErr);
       }
+
+      // If neural persona was requested for preview/audition, NEVER fall back to robotic on-device system speech
+      if (selectedPersonaId !== 'system') {
+        console.warn(`[AAC Speech] Preview for neural persona "${selectedPersonaId}" did not produce audio. Skipping robotic system fallback.`);
+        notifySpeechState(false, null);
+        return;
+      }
     }
 
     let previewSysReported = false;

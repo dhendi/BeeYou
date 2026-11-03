@@ -187,7 +187,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
         if (setSubscriptionTier) {
           if ((account.subscriptionTier as string) === 'free' || (account.subscriptionTier as string) === 'basic') {
             setSubscriptionTier('basic');
-            updateSettings({ voicePersona: 'system' });
+            updateSettings({ voicePersona: 'amy' });
           } else {
             setSubscriptionTier('premium');
           }
@@ -221,7 +221,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
         if (setSubscriptionTier) {
           if ((account.subscriptionTier as string) === 'free' || (account.subscriptionTier as string) === 'basic') {
             setSubscriptionTier('basic');
-            updateSettings({ voicePersona: 'system' });
+            updateSettings({ voicePersona: 'amy' });
           } else {
             setSubscriptionTier('premium');
           }

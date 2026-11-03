@@ -97,6 +97,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
     enabledFeatures,
     updateEnabledFeatures,
     triggerVoicePreload,
+    setVoiceLoadingState,
     offlineVoices,
     aacItems,
     aacFolders,
@@ -238,7 +239,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
   const activeLanguage = settings.language || 'en';
   const languagePersonas = getVoicePersonasForLanguage(activeLanguage);
 
-  const activePersona = getVoicePersonaById(settings.voicePersona);
+  const activePersona = getVoicePersonaById(settings.voicePersona || 'amy');
   const systemVoiceObj = VOICE_PERSONAS.find((p) => p.id === 'system') || VOICE_PERSONAS[0];
   const effectiveActivePersona = activePersona;
 
@@ -250,32 +251,32 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
       return;
     }
     stopSpeaking();
-    setPlayingVoiceId(persona.id);
 
-    // Track live download progress if model is not yet in OPFS
-    let unsubscribeProgress: (() => void) | null = null;
-    if (persona.piperVoice && !isPiperVoiceReadySync(persona.id, settings.language || 'en')) {
-      setDownloadingVoiceStatus({ voiceId: persona.id, pct: 5 });
-      unsubscribeProgress = subscribeToPiperVoiceProgress(persona.id, settings.language || 'en', (info) => {
-        if (info.stage === 'ready' || info.percent >= 100) {
-          setDownloadingVoiceStatus(null);
-        } else {
-          setDownloadingVoiceStatus({ voiceId: persona.id, pct: info.percent });
-        }
+    const targetLang = persona.language && persona.language !== 'all' ? persona.language : (settings.language || 'en');
+
+    // If neural voice is not yet on-device, show the voice loading screen so the user sees download progress
+    if (persona.piperVoice && !isPiperVoiceReadySync(persona.id, targetLang)) {
+      setVoiceLoadingState({
+        isOpen: true,
+        persona: persona.id,
+        language: targetLang,
       });
+      return;
     }
+
+    setPlayingVoiceId(persona.id);
 
     try {
       const textToPreview = persona.category === 'system' ? t(persona.previewText) : persona.previewText;
       await speak(textToPreview, {
         voicePersona: persona.id,
+        lang: targetLang,
         previewAudio: true,
         force: true,
       });
     } catch {
       onShowNotification(t('Audio preview unavailable.'));
     } finally {
-      unsubscribeProgress?.();
       setPlayingVoiceId(null);
       setDownloadingVoiceStatus(null);
     }
@@ -287,6 +288,15 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
     if (settings.soundEffects) playChime('star');
     triggerHaptic('light', true);
     onShowNotification(`Voice persona updated to ${persona.name}`);
+
+    const targetLang = persona.language && persona.language !== 'all' ? persona.language : (settings.language || 'en');
+    if (persona.piperVoice && !isPiperVoiceReadySync(persona.id, targetLang)) {
+      setVoiceLoadingState({
+        isOpen: true,
+        persona: persona.id,
+        language: targetLang,
+      });
+    }
   };
 
   const filteredPersonas = languagePersonas.filter((p) => {
@@ -320,7 +330,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
       localStorage.setItem('beeyou_aac_enabled', String(next));
     } catch {}
     if (next) {
-      const p = settings.voicePersona || 'system';
+      const p = settings.voicePersona || 'amy';
       const l = settings.language || 'en';
       if (!isVoicePackLoaded(p, l)) {
         triggerVoicePreload(p, l, true);
@@ -1102,7 +1112,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
 
       {/* Featured Free Default Voice Card */}
       <div className={`rounded-3xl border-2 p-5 shadow-xs transition-all ${
-        (settings.voicePersona || 'system') === 'system'
+        settings.voicePersona === 'system'
           ? 'bg-emerald-50/90 border-emerald-400 shadow-xs'
           : 'bg-white border-emerald-300 hover:border-emerald-400'
       }`}>
@@ -1140,12 +1150,12 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
               type="button"
               onClick={() => handleSelectVoice(systemVoiceObj)}
               className={`px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer shadow-2xs ${
-                (settings.voicePersona || 'system') === 'system'
+                settings.voicePersona === 'system'
                   ? 'bg-emerald-600 text-white border border-emerald-700'
                   : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-300'
               }`}
             >
-              {(settings.voicePersona || 'system') === 'system' ? t('Selected (Default Native)') : t('Use Native Voice')}
+              {settings.voicePersona === 'system' ? t('Selected (Default Native)') : t('Use Native Voice')}
             </button>
           </div>
         </div>
@@ -1270,7 +1280,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
         {/* Personas Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
           {filteredPersonas.map((persona) => {
-            const effectiveVoicePersona = settings.voicePersona || 'system';
+            const effectiveVoicePersona = settings.voicePersona || 'amy';
             const isSelected = effectiveVoicePersona === persona.id;
             const isPlaying = playingVoiceId === persona.id;
             const isDownloading = downloadingVoiceStatus?.voiceId === persona.id;

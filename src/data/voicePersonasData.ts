@@ -691,10 +691,14 @@ const LEGACY_PERSONA_ALIASES: Record<string, string> = {
 };
 
 export function getVoicePersonaById(id?: string | null): VoicePersona {
-  if (!id) return VOICE_PERSONAS[0]; // Default to Free System Voice
+  const defaultAmy = VOICE_PERSONAS.find((p) => p.id === 'amy') || VOICE_PERSONAS[0];
+  if (!id) return defaultAmy;
   const clean = id.trim().toLowerCase();
-  if (clean === 'default' || clean === 'free' || clean === 'system') {
+  if (clean === 'system') {
     return VOICE_PERSONAS[0];
+  }
+  if (clean === 'default' || clean === 'free') {
+    return defaultAmy;
   }
 
   // Check alias map first

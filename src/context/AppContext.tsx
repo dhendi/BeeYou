@@ -643,7 +643,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
         id: newId,
         name: cleanName,
         avatarEmoji,
-        voicePersona: 'system',
+        voicePersona: 'amy',
         profileData: newSnap.childProfile,
       };
       profileSettings.setSavedProfiles((prev) => [...prev, newEntry]);

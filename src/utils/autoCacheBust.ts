@@ -8,7 +8,7 @@
 
 import { purgeLegacyApiCaches } from './pwaCacheCleaner';
 
-export const APP_RELEASE_VERSION = 'v1.0.1-20261103';
+export const APP_RELEASE_VERSION = 'v1.0.2-20261103';
 const RELEASE_KEY = 'beeyou_release_version';
 
 export async function runReleaseAutoCacheBust(): Promise<void> {
@@ -32,7 +32,7 @@ export async function runReleaseAutoCacheBust(): Promise<void> {
     // 1. Mark the new release version immediately so we never enter a reload loop
     localStorage.setItem(RELEASE_KEY, APP_RELEASE_VERSION);
 
-    // 2. Migrate legacy Gemini persona IDs to modern Piper personas in stored app settings
+    // 2. Migrate legacy Gemini persona IDs and system fallbacks to official Piper Amy
     try {
       const STORAGE_KEY = 'beeyou_app_state_v1';
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -61,17 +61,18 @@ export async function runReleaseAutoCacheBust(): Promise<void> {
             sadaltager: 'lessac',
             sadachbia: 'danny',
             achernar: 'bryce',
+            system: 'amy',
           };
-          if (legacyMap[old]) {
-            parsed.settings.voicePersona = legacyMap[old];
+          if (legacyMap[old] || old === 'system') {
+            parsed.settings.voicePersona = legacyMap[old] || 'amy';
             localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
           }
         }
       }
 
-      // Also migrate standalone voice persona key if present
+      // Also migrate standalone voice persona key if present or system
       const directVoice = localStorage.getItem('beeyou_voice_persona');
-      if (directVoice && ['puck', 'fenrir', 'kore', 'leda', 'zephyr', 'achird', 'iapetus'].includes(directVoice.toLowerCase())) {
+      if (directVoice && (directVoice.toLowerCase() === 'system' || ['puck', 'fenrir', 'kore', 'leda', 'zephyr', 'achird', 'iapetus'].includes(directVoice.toLowerCase()))) {
         localStorage.setItem('beeyou_voice_persona', 'amy');
       }
     } catch (e) {

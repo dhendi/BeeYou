@@ -16,7 +16,7 @@ import {
 } from '../services/authService';
 import { setLanguage, subscribeToLanguage } from '../services/translator';
 import { isVoicePackLoaded } from '../services/aacPreloadService';
-import { preloadPiperVoice } from '../services/piperTtsService';
+import { preloadPiperVoice, isPiperVoiceReady } from '../services/piperTtsService';
 import { prewarmCoreAudioVocabulary } from '../utils/audio/audioPreload';
 import {
   getVoicePersonaById,
@@ -288,7 +288,7 @@ export function useAppProfileSettings({
 
   // When voice persona or language changes, check readiness and open loading screen if model is not yet downloaded
   useEffect(() => {
-    const p = settings.voicePersona;
+    const p = settings.voicePersona || 'amy';
     if (p && p !== 'system') {
       const l = settings.language || 'en';
       const ready = isVoicePackLoaded(p, l);
@@ -299,7 +299,17 @@ export function useAppProfileSettings({
           language: l,
         });
       } else {
-        preloadPiperVoice(p, l).catch(() => {});
+        isPiperVoiceReady(p, l).then((verified) => {
+          if (!verified) {
+            setVoiceLoadingState({
+              isOpen: true,
+              persona: p,
+              language: l,
+            });
+          } else {
+            preloadPiperVoice(p, l).catch(() => {});
+          }
+        }).catch(() => {});
       }
     }
   }, [settings.voicePersona, settings.language]);

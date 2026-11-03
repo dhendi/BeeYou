@@ -661,19 +661,19 @@ const ChildAppContent: React.FC = () => {
             onClose={() => setShowFamilyAuthModal(false)}
           />
         )}
-
-        {/* On-Device Piper Neural Voice Loading Screen */}
-        {voiceLoadingState.isOpen && (
-          <AacVoiceLoadingScreen
-            isOpen={voiceLoadingState.isOpen}
-            persona={voiceLoadingState.persona}
-            language={voiceLoadingState.language}
-            onComplete={() =>
-              setVoiceLoadingState((prev) => ({ ...prev, isOpen: false }))
-            }
-          />
-        )}
       </Suspense>
+
+      {/* On-Device Piper Neural Voice Loading Screen (Universal across Caregiver Hub & Child AAC) */}
+      {voiceLoadingState.isOpen && (
+        <AacVoiceLoadingScreen
+          isOpen={voiceLoadingState.isOpen}
+          persona={voiceLoadingState.persona}
+          language={voiceLoadingState.language}
+          onComplete={() =>
+            setVoiceLoadingState((prev) => ({ ...prev, isOpen: false }))
+          }
+        />
+      )}
     </div>
   );
 };
