@@ -14,7 +14,7 @@ import { ThemeWallpaperArt } from './ThemeWallpaperArt';
 
 const ParentDashboard = lazy(() => import('./ParentDashboard').then(m => ({ default: m.ParentDashboard })));
 const ConnectCaregiverModal = lazy(() => import('./ConnectCaregiverModal').then(m => ({ default: m.ConnectCaregiverModal })));
-const AdaptiveOnboardingFlow = lazy(() => import('./AdaptiveOnboardingFlow').then(m => ({ default: m.AdaptiveOnboardingFlow })));
+import { AdaptiveOnboardingFlow } from './AdaptiveOnboardingFlow';
 const FamilyAuthModal = lazy(() => import('./FamilyAuthModal').then(m => ({ default: m.FamilyAuthModal })));
 const PaywallModal = lazy(() => import('./PaywallModal').then(m => ({ default: m.PaywallModal })));
 const PrintScheduleModal = lazy(() => import('./PrintScheduleModal').then(m => ({ default: m.PrintScheduleModal })));
@@ -68,6 +68,18 @@ const CaregiverAppContent: React.FC = () => {
     }
   }, []);
 
+  if (showOnboardingModal) {
+    return (
+      <div className="fixed inset-0 bg-[#FAF7EE] dark:bg-slate-950 overflow-hidden z-[9000]">
+        <AdaptiveOnboardingFlow
+          isOpen={true}
+          onClose={() => setShowOnboardingModal(false)}
+          canDismiss={true}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className={`min-h-screen w-full ${activeTheme?.palette?.appBg || 'bg-[#FEF9F1]'} text-slate-900 font-sans selection:bg-amber-400 selection:text-slate-950 transition-colors duration-300 relative`}>
       <ThemeWallpaperArt
@@ -88,13 +100,6 @@ const CaregiverAppContent: React.FC = () => {
           onClose={() => setShowCaregiverModal(false)} 
           initialTab="enter_code"
         />
-        {showOnboardingModal && (
-          <AdaptiveOnboardingFlow
-            isOpen={showOnboardingModal}
-            onClose={() => setShowOnboardingModal(false)}
-            canDismiss={true}
-          />
-        )}
         <FamilyAuthModal
           isOpen={showFamilyAuthModal}
           onClose={() => setShowFamilyAuthModal(false)}

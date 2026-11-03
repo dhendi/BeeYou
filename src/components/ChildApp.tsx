@@ -43,7 +43,7 @@ const FeelingsView = lazy(() => import('./FeelingsView').then((m) => ({ default:
 const OnboardingModal = lazy(() => import('./onboarding/OnboardingModal').then(m => ({ default: m.OnboardingModal })));
 const CaregiverHelpHub = lazy(() => import('./caregiver/CaregiverHelpHub').then(m => ({ default: m.CaregiverHelpHub })));
 const AACExperiencePromptModal = lazy(() => import('./onboarding/AACExperiencePromptModal').then(m => ({ default: m.AACExperiencePromptModal })));
-const AdaptiveOnboardingFlow = lazy(() => import('./AdaptiveOnboardingFlow').then(m => ({ default: m.AdaptiveOnboardingFlow })));
+import { AdaptiveOnboardingFlow } from './AdaptiveOnboardingFlow';
 const CopingToolkitModal = lazy(() => import('./CopingToolkitModal').then(m => ({ default: m.CopingToolkitModal })));
 const PlansChangedModal = lazy(() => import('./PlansChangedModal').then(m => ({ default: m.PlansChangedModal })));
 const MorningBriefModal = lazy(() => import('./MorningBriefModal').then(m => ({ default: m.MorningBriefModal })));
@@ -318,6 +318,28 @@ const ChildAppContent: React.FC = () => {
     );
   }
 
+  // When onboarding is active (e.g. first-time launch before completion),
+  // render ONLY the full-screen onboarding flow so users never see a glimpse of the dashboard.
+  if (showOnboardingModal) {
+    return (
+      <div className="fixed inset-0 bg-[#FAF7EE] dark:bg-slate-950 overflow-hidden z-[9000]">
+        <AdaptiveOnboardingFlow
+          isOpen={true}
+          onClose={() => setShowOnboardingModal(false)}
+          canDismiss={true}
+        />
+        {showFamilyAuthModal && (
+          <Suspense fallback={null}>
+            <FamilyAuthModal
+              isOpen={showFamilyAuthModal}
+              onClose={() => setShowFamilyAuthModal(false)}
+            />
+          </Suspense>
+        )}
+      </div>
+    );
+  }
+
   const a11yClasses = [
     settings.highContrast ? 'beeyou-high-contrast' : '',
     settings.textSize === 'large' ? 'beeyou-text-large' : settings.textSize === 'extra_large' ? 'beeyou-text-xl' : '',
@@ -518,14 +540,6 @@ const ChildAppContent: React.FC = () => {
           />
         )}
 
-        {/* 4-Step Adaptive Setup Onboarding Flow */}
-        {showOnboardingModal && (
-          <AdaptiveOnboardingFlow
-            isOpen={showOnboardingModal}
-            onClose={() => setShowOnboardingModal(false)}
-            canDismiss={true}
-          />
-        )}
 
         {/* About Me & Emergency ID Card Modal */}
         {showAboutMeModal && (

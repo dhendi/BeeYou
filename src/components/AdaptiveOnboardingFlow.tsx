@@ -360,6 +360,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
 
   const handleDismiss = () => {
     try {
+      localStorage.setItem('beeyou_onboarding_completed', 'true');
       sessionStorage.removeItem(ONBOARDING_STEP_KEY);
       sessionStorage.removeItem(ONBOARDING_NAME_KEY);
       sessionStorage.removeItem(ONBOARDING_PERSONA_KEY);
