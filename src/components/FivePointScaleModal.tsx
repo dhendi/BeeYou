@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { X } from 'lucide-react';
+import { X, Check } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
 
@@ -48,6 +48,57 @@ export const FivePointScaleModal: React.FC = () => {
     if (isRacingTheme) return `/assets/stickers/racing_scale_level_${level}.webp`;
     if (isFairytaleTheme) return `/assets/stickers/fairytale_scale_level_${level}.webp`;
     return `/assets/stickers/scale_level_${level}.webp`;
+  };
+
+  const getShortLevelLabel = (level: number, label: string) => {
+    if (level === 1) return t('Calm');
+    if (level === 2) return t('Okay');
+    if (level === 3) return t('Uneasy');
+    if (level === 4) return t('Upset');
+    if (level === 5) return t('Overwhelmed');
+    const firstWord = label.split('/')[0].split('&')[0].trim();
+    return firstWord || label;
+  };
+
+  const getLevelStyles = (level: number) => {
+    switch (level) {
+      case 1:
+        return {
+          barBg: 'bg-green-400 dark:bg-green-500',
+          textColor: 'text-green-950 dark:text-green-950',
+          selectedCard: 'border-green-500 bg-green-50/70 dark:bg-green-950/40 ring-2 ring-green-400/40 shadow-sm',
+          indicatorBg: 'bg-green-500',
+        };
+      case 2:
+        return {
+          barBg: 'bg-lime-400 dark:bg-lime-500',
+          textColor: 'text-lime-950 dark:text-lime-950',
+          selectedCard: 'border-lime-500 bg-lime-50/70 dark:bg-lime-950/40 ring-2 ring-lime-400/40 shadow-sm',
+          indicatorBg: 'bg-lime-500',
+        };
+      case 3:
+        return {
+          barBg: 'bg-amber-400 dark:bg-amber-500',
+          textColor: 'text-amber-950 dark:text-amber-950',
+          selectedCard: 'border-amber-500 bg-amber-50/70 dark:bg-amber-950/40 ring-2 ring-amber-400/40 shadow-sm',
+          indicatorBg: 'bg-amber-500',
+        };
+      case 4:
+        return {
+          barBg: 'bg-orange-500 dark:bg-orange-600',
+          textColor: 'text-white dark:text-white',
+          selectedCard: 'border-orange-500 bg-orange-50/70 dark:bg-orange-950/40 ring-2 ring-orange-400/40 shadow-sm',
+          indicatorBg: 'bg-orange-500',
+        };
+      case 5:
+      default:
+        return {
+          barBg: 'bg-rose-600 dark:bg-rose-700',
+          textColor: 'text-white dark:text-white',
+          selectedCard: 'border-rose-500 bg-rose-50/70 dark:bg-rose-950/40 ring-2 ring-rose-400/40 shadow-sm',
+          indicatorBg: 'bg-rose-600',
+        };
+    }
   };
 
   return (
@@ -123,27 +174,35 @@ export const FivePointScaleModal: React.FC = () => {
         {/* Content Body */}
         <div className="p-5 sm:p-6 overflow-y-auto flex-1 min-h-0 space-y-3">
         {/* Thermometer bar */}
-        <div className="flex justify-between gap-1.5 mb-2" role="group" aria-label="5-Point scale level selector">
+        <div className="grid grid-cols-5 gap-1.5 sm:gap-2 mb-3" role="group" aria-label="5-Point scale level selector">
           {fivePointSettings.levels.map((l) => {
+            const isSelected = selectedLevel === l.level;
+            const style = getLevelStyles(l.level);
+            const shortLabel = getShortLevelLabel(l.level, l.label);
+
             return (
               <button
                 key={l.level}
                 type="button"
                 aria-label={`Level ${l.level}: ${l.label}`}
-                aria-pressed={selectedLevel === l.level}
+                aria-pressed={isSelected}
                 onClick={() => handleSelect(l.level)}
-                className={`flex-1 min-w-[48px] min-h-[56px] py-1.5 px-0.5 rounded-2xl flex flex-col items-center justify-center transition-all cursor-pointer border-2 font-black focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none ${l.color} ${
-                  selectedLevel === l.level ? 'border-white shadow-lg scale-105 ring-4 ring-slate-400/40' : 'border-transparent opacity-90 hover:opacity-100'
+                className={`w-full py-2 px-1 rounded-2xl flex flex-col items-center justify-center text-center transition-all cursor-pointer border-2 font-black overflow-hidden focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none ${style.barBg} ${
+                  isSelected
+                    ? 'border-white shadow-md scale-105 ring-4 ring-slate-400/50'
+                    : 'border-transparent opacity-90 hover:opacity-100 hover:scale-[1.02]'
                 }`}
               >
                 <img
                   src={getScaleSticker(l.level)}
                   alt=""
-                  className="w-7 h-7 object-contain mb-1 drop-shadow-2xs shrink-0 select-none"
+                  className="w-7 h-7 sm:w-8 sm:h-8 object-contain mb-1 drop-shadow-2xs shrink-0 select-none"
                 />
-                <span className={`text-[10px] font-black ${l.textColor} tracking-tight text-center leading-tight whitespace-nowrap`}>
-                  <span className="hidden sm:inline">L{l.level} {l.label}</span>
-                  <span className="sm:hidden">Level {l.level}</span>
+                <span className={`text-[10px] sm:text-[11px] font-black ${style.textColor} tracking-tight leading-none text-center block truncate w-full px-0.5`}>
+                  L{l.level}
+                </span>
+                <span className={`text-[9px] sm:text-[10px] font-bold ${style.textColor} tracking-tight text-center truncate w-full px-0.5 leading-tight mt-0.5 block opacity-95`}>
+                  {shortLabel}
                 </span>
               </button>
             );
@@ -152,17 +211,20 @@ export const FivePointScaleModal: React.FC = () => {
 
         {/* Level cards (full) */}
         {fivePointSettings.levels.map((l) => {
+          const isSelected = selectedLevel === l.level;
+          const style = getLevelStyles(l.level);
+
           return (
             <button
               key={l.level}
               type="button"
               aria-label={`Level ${l.level}: ${l.label}. ${l.bodyFeelings}`}
-              aria-pressed={selectedLevel === l.level}
+              aria-pressed={isSelected}
               onClick={() => handleSelect(l.level)}
               className={`w-full min-h-[48px] text-left rounded-3xl p-4 border-2 transition-all cursor-pointer focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none ${
-                selectedLevel === l.level
-                  ? `${l.color} border-transparent shadow-md`
-                  : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                isSelected
+                  ? style.selectedCard
+                  : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
               }`}
             >
               <div className="flex items-start gap-3.5">
@@ -172,13 +234,41 @@ export const FivePointScaleModal: React.FC = () => {
                   className="w-12 h-12 object-contain drop-shadow-2xs shrink-0 select-none mt-0.5"
                 />
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${l.color} ${l.textColor} whitespace-nowrap shrink-0`}>
-                      Level {l.level}: {l.label}
-                    </span>
-                    <span className="font-black text-sm text-slate-800 dark:text-white truncate">{l.label}</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 flex-wrap min-w-0">
+                      <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${style.barBg} ${style.textColor} whitespace-nowrap shrink-0 shadow-2xs`}>
+                        Level {l.level}
+                      </span>
+                      <span className="font-black text-sm sm:text-base text-slate-800 dark:text-white truncate">
+                        {l.label}
+                      </span>
+                    </div>
+                    {isSelected && (
+                      <span className={`w-5 h-5 rounded-full ${style.indicatorBg} text-white flex items-center justify-center shrink-0 shadow-xs`}>
+                        <Check className="w-3.5 h-3.5 stroke-3" />
+                      </span>
+                    )}
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 font-medium mt-1 leading-snug">{l.bodyFeelings}</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 font-medium mt-1 leading-snug">
+                    {l.bodyFeelings}
+                  </p>
+
+                  {/* Recommended Coping Strategies */}
+                  {l.actions && l.actions.length > 0 && isSelected && (
+                    <div className="mt-2.5 pt-2.5 border-t border-slate-200/80 dark:border-slate-700/80 flex items-center gap-1.5 flex-wrap">
+                      <span className="text-[10px] font-black uppercase text-slate-500 dark:text-slate-400">
+                        {t('Try')}:
+                      </span>
+                      {l.actions.map((act, aIdx) => (
+                        <span
+                          key={aIdx}
+                          className="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-200 shadow-2xs"
+                        >
+                          {act.label}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             </button>
