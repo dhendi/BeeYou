@@ -1597,10 +1597,14 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                           updateSettings({ voicePersona: persona.id });
                           playChime('tap');
                           if (persona.piperVoice && !isPiperVoiceReadySync(persona.id, targetLang)) {
+                            const introText = persona.category === 'system' ? t(persona.previewText) : persona.previewText;
                             setVoiceLoadingState({
                               isOpen: true,
                               persona: persona.id,
                               language: targetLang,
+                              onReady: () => {
+                                speak(introText, { voicePersona: persona.id, lang: targetLang, previewAudio: true, force: true });
+                              },
                             });
                           }
                         }}
@@ -1647,19 +1651,19 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                               onClick={(e) => {
                                 e.stopPropagation();
                                 playChime('tap');
+                                const sampleText = persona.category === 'system' ? t(persona.previewText) : persona.previewText;
                                 if (persona.piperVoice && !isPiperVoiceReadySync(persona.id, targetLang)) {
                                   setVoiceLoadingState({
                                     isOpen: true,
                                     persona: persona.id,
                                     language: targetLang,
+                                    onReady: () => {
+                                      speak(sampleText, { voicePersona: persona.id, lang: targetLang, previewAudio: true, force: true });
+                                    },
                                   });
                                   return;
                                 }
-                                if (persona.category === 'system') {
-                                  speak(t(persona.previewText), { voicePersona: 'system', lang: targetLang, previewAudio: true, force: true });
-                                } else {
-                                  speak(persona.previewText, { voicePersona: persona.id, lang: targetLang, previewAudio: true, force: true });
-                                }
+                                speak(sampleText, { voicePersona: persona.id, lang: targetLang, previewAudio: true, force: true });
                               }}
                               className="px-3 py-1.5 rounded-xl bg-[#EFE9DF] hover:bg-[#E2A44E] hover:text-white text-[#4A2F0F] text-xs font-black transition-all cursor-pointer border border-[#E0D8CB] active:scale-95 shadow-2xs"
                               title={`${t("Audition")} ${t(persona.name)}`}

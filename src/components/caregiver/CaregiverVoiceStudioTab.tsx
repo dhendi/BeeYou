@@ -256,10 +256,22 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
 
     // If neural voice is not yet on-device, show the voice loading screen so the user sees download progress
     if (persona.piperVoice && !isPiperVoiceReadySync(persona.id, targetLang)) {
+      const textToPreview = persona.category === 'system' ? t(persona.previewText) : persona.previewText;
       setVoiceLoadingState({
         isOpen: true,
         persona: persona.id,
         language: targetLang,
+        onReady: () => {
+          setPlayingVoiceId(persona.id);
+          speak(textToPreview, {
+            voicePersona: persona.id,
+            lang: targetLang,
+            previewAudio: true,
+            force: true,
+          }).finally(() => {
+            setPlayingVoiceId(null);
+          });
+        },
       });
       return;
     }
@@ -291,10 +303,19 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
 
     const targetLang = persona.language && persona.language !== 'all' ? persona.language : (settings.language || 'en');
     if (persona.piperVoice && !isPiperVoiceReadySync(persona.id, targetLang)) {
+      const introText = persona.category === 'system' ? t(persona.previewText) : persona.previewText;
       setVoiceLoadingState({
         isOpen: true,
         persona: persona.id,
         language: targetLang,
+        onReady: () => {
+          speak(introText, {
+            voicePersona: persona.id,
+            lang: targetLang,
+            previewAudio: true,
+            force: true,
+          });
+        },
       });
     }
   };

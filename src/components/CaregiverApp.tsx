@@ -113,9 +113,13 @@ const CaregiverAppContent: React.FC = () => {
             isOpen={voiceLoadingState.isOpen}
             persona={voiceLoadingState.persona}
             language={voiceLoadingState.language}
-            onComplete={() =>
-              setVoiceLoadingState((prev) => ({ ...prev, isOpen: false }))
-            }
+            onComplete={() => {
+              const cb = voiceLoadingState.onReady;
+              setVoiceLoadingState((prev) => ({ ...prev, isOpen: false, onReady: undefined }));
+              if (cb) {
+                try { cb(); } catch {}
+              }
+            }}
           />
         )}
       </Suspense>

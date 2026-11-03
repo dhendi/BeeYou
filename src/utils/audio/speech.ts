@@ -287,13 +287,6 @@ export async function speakText(
       } catch (piperErr) {
         console.warn('[AAC Speech] Preview Piper synthesis notice:', piperErr);
       }
-
-      // If neural persona was requested for preview/audition, NEVER fall back to robotic on-device system speech
-      if (selectedPersonaId !== 'system') {
-        console.warn(`[AAC Speech] Preview for neural persona "${selectedPersonaId}" did not produce audio. Skipping robotic system fallback.`);
-        notifySpeechState(false, null);
-        return;
-      }
     }
 
     let previewSysReported = false;
@@ -387,15 +380,6 @@ export async function speakText(
       notifySpeechPreparing(false, null);
       console.error('[AAC Speech] Piper synthesis error:', piperErr);
     }
-  }
-
-  // 3. Fallback ONLY if Piper is unavailable for this language/platform (or user explicitly selected system)
-  if (selectedPersonaId !== 'system' && piperVoiceId) {
-    // A neural persona was explicitly requested. If synthesis returned null (e.g. cancelled by newer tap
-    // or transient worker busy), NEVER fall back to the monotone robotic system speech engine.
-    console.warn(`[AAC Speech] Neural speech for "${formattedText}" (${selectedPersonaId}) completed without audio payload. Skipping robotic system fallback.`);
-    notifySpeechState(false, null);
-    return;
   }
 
   let fallbackSysReported = false;

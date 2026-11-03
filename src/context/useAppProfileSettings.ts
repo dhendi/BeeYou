@@ -246,6 +246,7 @@ export function useAppProfileSettings({
     isOpen: boolean;
     persona: string;
     language: string;
+    onReady?: () => void;
   }>({
     isOpen: false,
     persona: 'system',
@@ -286,31 +287,12 @@ export function useAppProfileSettings({
     }
   }, [settings.voicePersona, settings.language, settings.features, enabledFeatures]);
 
-  // When voice persona or language changes, check readiness and open loading screen if model is not yet downloaded
+  // When voice persona or language changes, silently warm up / verify in background without hijacking UI
   useEffect(() => {
-    const p = settings.voicePersona || 'amy';
+    const p = settings.voicePersona;
     if (p && p !== 'system') {
       const l = settings.language || 'en';
-      const ready = isVoicePackLoaded(p, l);
-      if (!ready) {
-        setVoiceLoadingState({
-          isOpen: true,
-          persona: p,
-          language: l,
-        });
-      } else {
-        isPiperVoiceReady(p, l).then((verified) => {
-          if (!verified) {
-            setVoiceLoadingState({
-              isOpen: true,
-              persona: p,
-              language: l,
-            });
-          } else {
-            preloadPiperVoice(p, l).catch(() => {});
-          }
-        }).catch(() => {});
-      }
+      preloadPiperVoice(p, l).catch(() => {});
     }
   }, [settings.voicePersona, settings.language]);
 

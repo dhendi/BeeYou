@@ -257,11 +257,13 @@ export interface AppContextType {
     isOpen: boolean;
     persona: string;
     language: string;
+    onReady?: () => void;
   };
   setVoiceLoadingState: React.Dispatch<React.SetStateAction<{
     isOpen: boolean;
     persona: string;
     language: string;
+    onReady?: () => void;
   }>>;
   currentLanguage: AppLanguage;
 

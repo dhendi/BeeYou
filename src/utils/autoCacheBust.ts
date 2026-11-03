@@ -8,7 +8,7 @@
 
 import { purgeLegacyApiCaches } from './pwaCacheCleaner';
 
-export const APP_RELEASE_VERSION = 'v1.0.2-20261103';
+export const APP_RELEASE_VERSION = 'v1.0.3-20261103';
 const RELEASE_KEY = 'beeyou_release_version';
 
 export async function runReleaseAutoCacheBust(): Promise<void> {
@@ -61,18 +61,17 @@ export async function runReleaseAutoCacheBust(): Promise<void> {
             sadaltager: 'lessac',
             sadachbia: 'danny',
             achernar: 'bryce',
-            system: 'amy',
           };
-          if (legacyMap[old] || old === 'system') {
-            parsed.settings.voicePersona = legacyMap[old] || 'amy';
+          if (legacyMap[old]) {
+            parsed.settings.voicePersona = legacyMap[old];
             localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
           }
         }
       }
 
-      // Also migrate standalone voice persona key if present or system
+      // Also migrate standalone voice persona key if present
       const directVoice = localStorage.getItem('beeyou_voice_persona');
-      if (directVoice && (directVoice.toLowerCase() === 'system' || ['puck', 'fenrir', 'kore', 'leda', 'zephyr', 'achird', 'iapetus'].includes(directVoice.toLowerCase()))) {
+      if (directVoice && ['puck', 'fenrir', 'kore', 'leda', 'zephyr', 'achird', 'iapetus'].includes(directVoice.toLowerCase())) {
         localStorage.setItem('beeyou_voice_persona', 'amy');
       }
     } catch (e) {
