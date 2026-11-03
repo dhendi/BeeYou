@@ -103,9 +103,9 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
   }
 
   return (
-    <div className="relative z-10 shrink-0">
+    <div className={`relative shrink-0 ${showIntentMenu ? 'z-50' : 'z-20'}`}>
       {/* Sleek, 1-Row Unified Predictive Ribbon (Mobile, Tablet & Desktop) */}
-      <div className="flex items-center gap-1.5 py-1 px-1.5 bg-gradient-to-r from-indigo-50/95 via-purple-50/90 to-amber-50/90 dark:from-slate-800 dark:via-indigo-950 dark:to-slate-800 border-2 border-indigo-200/90 dark:border-indigo-800/80 rounded-2xl shadow-2xs overflow-hidden">
+      <div className="flex items-center gap-1.5 py-1 px-1.5 bg-gradient-to-r from-indigo-50/95 via-purple-50/90 to-amber-50/90 dark:from-slate-800 dark:via-indigo-950 dark:to-slate-800 border-2 border-indigo-200/90 dark:border-indigo-800/80 rounded-2xl shadow-2xs">
         
         {/* Left Indicator */}
         <div className="flex items-center gap-1 text-[11px] font-black uppercase text-indigo-950 dark:text-indigo-200 shrink-0 pl-1 select-none">
@@ -163,10 +163,19 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
                 <ChevronDown className="w-3 h-3 text-indigo-400" />
               </button>
 
+              {/* Invisible Click-Outside Backdrop */}
+              {showIntentMenu && (
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setShowIntentMenu(false)}
+                  aria-hidden="true"
+                />
+              )}
+
               {/* Intent Dropdown Menu */}
               {showIntentMenu && (
                 <div 
-                  className="absolute right-0 top-full mt-1.5 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border-2 border-indigo-200 dark:border-indigo-800 p-1.5 min-w-[130px] z-50 flex flex-col gap-1 animate-in fade-in zoom-in-95"
+                  className="absolute right-0 top-full mt-2 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border-2 border-indigo-300 dark:border-indigo-700 p-1.5 min-w-[140px] z-50 flex flex-col gap-1 animate-in fade-in zoom-in-95"
                   onClick={() => setShowIntentMenu(false)}
                 >
                   {INTENT_OPTIONS.map((intent) => {
