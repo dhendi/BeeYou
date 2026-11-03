@@ -36,9 +36,9 @@
     color: #1E293B;
   }
 
-  button, [role="button"], a, input, select, textarea, label {
-    -webkit-hyphens: auto;
-    hyphens: auto;
+  *, button, [role="button"], a, input, select, textarea, label, span, p, h1, h2, h3, h4, h5, h6 {
+    -webkit-hyphens: none !important;
+    hyphens: none !important;
   }
 
   h1, h2, h3, h4, h5, h6 {

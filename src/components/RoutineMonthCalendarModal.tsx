@@ -362,7 +362,7 @@ export const RoutineMonthCalendarModal: React.FC<RoutineMonthCalendarModalProps>
                 {/* Status Indicator: Today or Task Count */}
                 <div className="w-full flex items-center justify-center min-h-[14px]">
                   {isToday ? (
-                    <span className={`px-1 rounded-full ${activeTheme?.palette?.primaryBg || 'bg-amber-500'} text-white font-black text-[7px] tracking-tight uppercase`}>
+                    <span className={`px-1.5 py-0.5 rounded-full ${activeTheme?.palette?.primaryBg || 'bg-amber-500'} text-white font-black text-[7.5px] tracking-tight whitespace-nowrap leading-none select-none`}>
                       {t('Today')}
                     </span>
                   ) : cell.taskCount > 0 ? (

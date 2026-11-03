@@ -172,7 +172,7 @@ export const RoutineCalendarStrip: React.FC<RoutineCalendarStripProps> = ({
                 onSelectDate(new Date());
                 playChime('tap');
               }}
-              className={`px-2 py-0.5 rounded-full ${activeTheme?.palette?.badgeBg || 'bg-amber-100'} ${activeTheme?.palette?.textAccent || 'text-amber-900'} text-[10px] font-black hover:opacity-80 transition-all cursor-pointer`}
+              className={`px-2 py-0.5 rounded-full ${activeTheme?.palette?.badgeBg || 'bg-amber-100'} ${activeTheme?.palette?.textAccent || 'text-amber-900'} text-[10px] font-black hover:opacity-80 transition-all cursor-pointer whitespace-nowrap`}
             >
               {t('Today')}
             </button>
@@ -346,10 +346,10 @@ export const RoutineCalendarStrip: React.FC<RoutineCalendarStripProps> = ({
               </span>
 
               {/* Status indicator: Clean Today badge */}
-              <div className="flex items-center justify-center min-h-[14px]">
+              <div className="flex items-center justify-center min-h-[14px] w-full">
                 {isToday ? (
-                  <span className="px-1.5 py-0.2 rounded-full bg-[#DCF3B5] text-lime-950 border border-lime-400/80 font-black text-[7px] uppercase tracking-tight">
-                    TODAY
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#DCF3B5] text-lime-950 border border-lime-400/80 font-black text-[7.5px] whitespace-nowrap select-none leading-none">
+                    {t('Today')}
                   </span>
                 ) : (
                   <span className="opacity-0 text-[10px] leading-none">•</span>
