@@ -432,22 +432,22 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
                   {
                     id: 'medium',
                     label: 'Medium 4×2',
-                    desc: 'Dual split banner',
-                    capacity: '1 or 2 Features',
+                    desc: 'Dual split or wide banner',
+                    capacity: '1 or 2 Features (Fills 100%)',
                     badge: 'Most Popular',
                   },
                   {
                     id: 'large',
                     label: 'Large 4×4',
-                    desc: '4-quadrant command hub',
-                    capacity: 'Up to 4 Features',
+                    desc: 'Dynamic command hub',
+                    capacity: '1 to 4 Features (Fills 100%)',
                     badge: 'Complete Hub',
                   },
                   ...(isTablet ? [{
                     id: 'tablet_xl',
                     label: 'Tablet XL',
                     desc: 'Wide command bar',
-                    capacity: 'Up to 4 Features',
+                    capacity: '1 to 4 Features (Fills 100%)',
                     badge: 'Tablet Optimized',
                   }] : []),
                 ].map((s) => {
@@ -526,6 +526,20 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
                 </div>
                 <span className="px-2.5 py-1 rounded-full text-xs font-black bg-amber-500/20 text-amber-900 dark:text-amber-200 border border-amber-400/40">
                   {selectedFeatures.length} / {maxFeatures} Selected
+                </span>
+              </div>
+
+              {/* Dynamic Expansion Tip */}
+              <div className="px-3.5 py-2.5 rounded-2xl bg-amber-500/10 dark:bg-amber-950/30 border border-amber-400/40 flex items-center gap-2.5 text-xs text-amber-900 dark:text-amber-200 font-bold">
+                <Check className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 stroke-3" />
+                <span>
+                  {selectedFeatures.length === 1
+                    ? `1 feature chosen: It dynamically expands to fill 100% of your ${selectedSize === 'medium' ? '4×2 banner' : selectedSize === 'large' ? '4×4 hub' : 'widget'} with rich content!`
+                    : selectedFeatures.length === 2 && selectedSize === 'large'
+                    ? '2 features chosen: They dynamically fill your 4×4 widget as two full-width stacked banners!'
+                    : selectedFeatures.length === 3 && selectedSize === 'large'
+                    ? '3 features chosen: Top slot spans the full width and bottom 2 fill equal quadrants with zero empty space!'
+                    : `Features automatically adapt to fill the entire widget with zero blank space.`}
                 </span>
               </div>
 
