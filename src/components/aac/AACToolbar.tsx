@@ -249,7 +249,10 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
             title="Quick-Chat: Instant expressions that will not clear your sentence"
           >
             <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5 text-[#51488C] shrink-0" />
-            <span className="truncate">{t('Quick Chat')}</span>
+            <span className="truncate">
+              <span className="hidden sm:inline">{t('Quick Chat')}</span>
+              <span className="sm:hidden">{t('Quick')}</span>
+            </span>
             {!isPremium && (
               <span className="px-1 py-0.5 rounded bg-amber-100/90 border border-amber-400 text-amber-950 text-[9px] font-black hidden lg:flex items-center gap-0.5 shrink-0">
                 <Crown className="w-2.5 h-2.5 fill-amber-500 text-amber-600" />
@@ -286,7 +289,10 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
                   className="w-4 h-4 sm:w-5 sm:h-5 object-contain pointer-events-none drop-shadow-2xs select-none shrink-0"
                   loading="eager"
                 />
-                <span className="truncate">{t('Core Board')}</span>
+                <span className="truncate">
+                  <span className="hidden sm:inline">{t('Core Board')}</span>
+                  <span className="sm:hidden">{t('Core')}</span>
+                </span>
               </button>
             );
           })()}
@@ -321,7 +327,10 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
                   className="w-4 h-4 sm:w-5 sm:h-5 object-contain pointer-events-none drop-shadow-2xs select-none shrink-0"
                   loading="eager"
                 />
-                <span className="truncate">{t('Favorites')}</span>
+                <span className="truncate">
+                  <span className="hidden sm:inline">{t('Favorites')}</span>
+                  <span className="sm:hidden">{t('Favs')}</span>
+                </span>
               </button>
             );
           })()}

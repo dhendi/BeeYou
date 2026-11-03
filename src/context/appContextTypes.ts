@@ -123,6 +123,7 @@ export interface AppContextType {
 
   // AAC & Voice
   aacItems: AACItem[];
+  setAacItems: React.Dispatch<React.SetStateAction<AACItem[]>>;
   aacFolders: AACFolder[];
   setAacFolders: React.Dispatch<React.SetStateAction<AACFolder[]>>;
   addAacFolder: (folderData: Omit<AACFolder, 'id'> & { id?: string }) => AACFolder;

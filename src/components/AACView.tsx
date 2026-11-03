@@ -79,6 +79,7 @@ import { playChime, playAudioUrl } from '../utils/audio';
 export const AACView: React.FC = () => {
   const {
     aacItems,
+    setAacItems,
     sentence,
     setSentence,
     addToSentence,
@@ -1022,6 +1023,29 @@ export const AACView: React.FC = () => {
     return undefined;
   }, [scanning.focusedId, visibleScanningFolders, displayedItems]);
 
+  const handleReorderItems = React.useCallback((reorderedList: AACItem[]) => {
+    const motorMap = new Map<string, number>();
+    reorderedList.forEach((item, index) => {
+      motorMap.set(item.id, index);
+    });
+
+    setAacItems((prev) =>
+      prev.map((item) => {
+        if (motorMap.has(item.id)) {
+          return {
+            ...item,
+            motorIndex: motorMap.get(item.id)!,
+          };
+        }
+        return item;
+      })
+    );
+  }, [setAacItems]);
+
+  const handleReorderFolders = React.useCallback((reorderedFolders: AACFolder[]) => {
+    setAacFolders(reorderedFolders);
+  }, [setAacFolders]);
+
   return (
     <div className="flex flex-col flex-1 h-full min-h-0 relative w-full px-1.5 sm:px-3 py-1">
       {/* TOP CONTROLS & HEADER */}
@@ -1264,7 +1288,7 @@ export const AACView: React.FC = () => {
       <div
         onScroll={handleLongPressEnd}
         onTouchMove={handleLongPressEnd}
-        className="flex-1 overflow-y-auto min-h-0 pr-0.5 pb-36 sm:pb-28 pb-[calc(env(safe-area-inset-bottom,0px)+8.5rem)] scrollbar-thin mt-1"
+        className="flex-1 overflow-y-auto min-h-0 pr-0.5 pb-48 sm:pb-40 pb-[calc(env(safe-area-inset-bottom,0px)+11rem)] scrollbar-thin mt-1"
       >
         
         {/* Active Scene Banner */}
@@ -1312,7 +1336,7 @@ export const AACView: React.FC = () => {
                 {activeCategory === 'core' ? 'Core Board Edit Mode' : `Editing ${aacFolders.find(f => f.category === activeCategory)?.label || activeCategory} Board`}
               </div>
               <div className="text-[11px] text-indigo-700 font-medium">
-                Tap the pencil on any tile to edit, or the red trash icon to remove.
+                Drag & drop any tile to move it to a new spot • Tap pencil to edit • Red trash to remove
               </div>
             </div>
           </div>
@@ -1488,6 +1512,8 @@ export const AACView: React.FC = () => {
             dwellDurationMs={dwellDurationMs}
             dwellRestPauseMs={dwellRestPauseMs}
             onQuickRecordVoice={(item) => setQuickRecordTarget(item)}
+            onReorderItems={handleReorderItems}
+            onReorderFolders={handleReorderFolders}
           />
         </>
         )}

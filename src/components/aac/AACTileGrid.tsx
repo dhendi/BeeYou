@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Folder, Lightbulb, Heart, Edit3, Mic, Trash2 } from 'lucide-react';
+import { Folder, Lightbulb, Heart, Edit3, Mic, Trash2, Move } from 'lucide-react';
 import { AACCategory, AACItem, AACFolder } from '../../types';
 import { GridStage, AACButtonSize, DwellMode } from '../../types/aac';
 import { AccessibleTile } from '../common/AccessibleTile';
@@ -74,6 +74,8 @@ export interface AACTileGridProps {
   dwellDurationMs?: number;
   dwellRestPauseMs?: number;
   onQuickRecordVoice?: (item: AACItem) => void;
+  onReorderItems?: (newOrder: AACItem[]) => void;
+  onReorderFolders?: (newOrder: AACFolder[]) => void;
 }
 
 export const AACTileGrid: React.FC<AACTileGridProps> = ({
@@ -118,12 +120,177 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
   dwellDurationMs = 1000,
   dwellRestPauseMs = 400,
   onQuickRecordVoice,
+  onReorderItems,
+  onReorderFolders,
 }) => {
   const [activeDwellId, setActiveDwellId] = useState<string | null>(null);
   const [dwellProgress, setDwellProgress] = useState<number>(0);
   const [dwellCooldownId, setDwellCooldownId] = useState<string | null>(null);
   const dwellTimerRef = useRef<any>(null);
   const [, setActiveLang] = useState<string>(() => getLanguage());
+
+  // Drag-and-drop tile and folder state for Edit Mode
+  const [draggedTileId, setDraggedTileId] = useState<string | null>(null);
+  const [dragOverTileId, setDragOverTileId] = useState<string | null>(null);
+  const [draggedFolderId, setDraggedFolderId] = useState<string | null>(null);
+  const [dragOverFolderId, setDragOverFolderId] = useState<string | null>(null);
+
+  const touchDragRef = useRef<{
+    id: string;
+    type: 'item' | 'folder';
+    startX: number;
+    startY: number;
+    currentTargetId: string | null;
+  } | null>(null);
+
+  const executeTileReorder = (fromId: string, toId: string) => {
+    if (fromId === toId || !onReorderItems) return;
+    const fromIdx = displayedItems.findIndex((i) => i.id === fromId);
+    const toIdx = displayedItems.findIndex((i) => i.id === toId);
+    if (fromIdx === -1 || toIdx === -1) return;
+
+    const reordered = [...displayedItems];
+    const [moved] = reordered.splice(fromIdx, 1);
+    reordered.splice(toIdx, 0, moved);
+    onReorderItems(reordered);
+    playChime('complete');
+  };
+
+  const executeFolderReorder = (fromId: string, toId: string) => {
+    if (fromId === toId || !onReorderFolders) return;
+    const currentFolders = folders || FOLDER_TILES;
+    const fromIdx = currentFolders.findIndex((f) => f.id === fromId);
+    const toIdx = currentFolders.findIndex((f) => f.id === toId);
+    if (fromIdx === -1 || toIdx === -1) return;
+
+    const reordered = [...currentFolders];
+    const [moved] = reordered.splice(fromIdx, 1);
+    reordered.splice(toIdx, 0, moved);
+    onReorderFolders(reordered);
+    playChime('complete');
+  };
+
+  const handleTileDragStart = (e: React.DragEvent, id: string) => {
+    if (!isEditMode) return;
+    e.dataTransfer.setData('text/plain', id);
+    e.dataTransfer.effectAllowed = 'move';
+    setDraggedTileId(id);
+  };
+
+  const handleTileDragOver = (e: React.DragEvent, id: string) => {
+    if (!isEditMode) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (draggedTileId && draggedTileId !== id) {
+      setDragOverTileId(id);
+    }
+  };
+
+  const handleTileDragLeave = () => {
+    setDragOverTileId(null);
+  };
+
+  const handleTileDrop = (e: React.DragEvent, targetId: string) => {
+    if (!isEditMode) return;
+    e.preventDefault();
+    const sourceId = e.dataTransfer.getData('text/plain') || draggedTileId;
+    if (sourceId && sourceId !== targetId) {
+      executeTileReorder(sourceId, targetId);
+    }
+    setDraggedTileId(null);
+    setDragOverTileId(null);
+  };
+
+  const handleFolderDragStart = (e: React.DragEvent, id: string) => {
+    if (!isEditMode) return;
+    e.dataTransfer.setData('text/plain', id);
+    e.dataTransfer.effectAllowed = 'move';
+    setDraggedFolderId(id);
+  };
+
+  const handleFolderDragOver = (e: React.DragEvent, id: string) => {
+    if (!isEditMode) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (draggedFolderId && draggedFolderId !== id) {
+      setDragOverFolderId(id);
+    }
+  };
+
+  const handleFolderDragLeave = () => {
+    setDragOverFolderId(null);
+  };
+
+  const handleFolderDrop = (e: React.DragEvent, targetId: string) => {
+    if (!isEditMode) return;
+    e.preventDefault();
+    const sourceId = e.dataTransfer.getData('text/plain') || draggedFolderId;
+    if (sourceId && sourceId !== targetId) {
+      executeFolderReorder(sourceId, targetId);
+    }
+    setDraggedFolderId(null);
+    setDragOverFolderId(null);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedTileId(null);
+    setDragOverTileId(null);
+    setDraggedFolderId(null);
+    setDragOverFolderId(null);
+  };
+
+  const handleTouchStart = (e: React.TouchEvent, id: string, type: 'item' | 'folder') => {
+    if (!isEditMode) return;
+    const touch = e.touches[0];
+    touchDragRef.current = {
+      id,
+      type,
+      startX: touch.clientX,
+      startY: touch.clientY,
+      currentTargetId: null,
+    };
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!isEditMode || !touchDragRef.current) return;
+    const touch = e.touches[0];
+    const el = document.elementFromPoint(touch.clientX, touch.clientY);
+    const targetTile = el?.closest('[data-tile-id]') as HTMLElement | null;
+    const targetFolder = el?.closest('[data-folder-id]') as HTMLElement | null;
+
+    if (touchDragRef.current.type === 'item') {
+      const targetId = targetTile?.dataset.tileId || null;
+      if (targetId && targetId !== touchDragRef.current.id) {
+        setDraggedTileId(touchDragRef.current.id);
+        setDragOverTileId(targetId);
+        touchDragRef.current.currentTargetId = targetId;
+      }
+    } else {
+      const targetId = targetFolder?.dataset.folderId || null;
+      if (targetId && targetId !== touchDragRef.current.id) {
+        setDraggedFolderId(touchDragRef.current.id);
+        setDragOverFolderId(targetId);
+        touchDragRef.current.currentTargetId = targetId;
+      }
+    }
+  };
+
+  const handleTouchEnd = () => {
+    if (!isEditMode || !touchDragRef.current) return;
+    const { id, type, currentTargetId } = touchDragRef.current;
+    if (currentTargetId && currentTargetId !== id) {
+      if (type === 'item') {
+        executeTileReorder(id, currentTargetId);
+      } else {
+        executeFolderReorder(id, currentTargetId);
+      }
+    }
+    setDraggedTileId(null);
+    setDragOverTileId(null);
+    setDraggedFolderId(null);
+    setDragOverFolderId(null);
+    touchDragRef.current = null;
+  };
 
   useEffect(() => {
     return subscribeToLanguage((newLang) => {
@@ -258,7 +425,32 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
         const isScannedFolder = Boolean(scannedTargetId && folder.id === scannedTargetId);
 
         return (
-          <div key={folder.id} className={`relative group aspect-square ${isDimmedByGuideFolder ? 'opacity-25 filter grayscale-[30%] pointer-events-none' : isGuidedFolder || isScannedFolder ? 'z-30' : ''}`}>
+          <div
+            key={folder.id}
+            data-folder-id={folder.id}
+            draggable={isEditMode}
+            onDragStart={(e) => handleFolderDragStart(e, folder.id)}
+            onDragOver={(e) => handleFolderDragOver(e, folder.id)}
+            onDragLeave={handleFolderDragLeave}
+            onDrop={(e) => handleFolderDrop(e, folder.id)}
+            onDragEnd={handleDragEnd}
+            onTouchStart={(e) => handleTouchStart(e, folder.id, 'folder')}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+            className={`relative group aspect-square select-none ${
+              isDimmedByGuideFolder
+                ? 'opacity-25 filter grayscale-[30%] pointer-events-none'
+                : isGuidedFolder || isScannedFolder
+                ? 'z-30'
+                : ''
+            } ${
+              isEditMode ? 'cursor-grab active:cursor-grabbing' : ''
+            } ${
+              draggedFolderId === folder.id ? 'opacity-40 scale-95 ring-2 ring-indigo-500 rounded-2xl' : ''
+            } ${
+              dragOverFolderId === folder.id ? 'scale-105 ring-4 ring-indigo-500 shadow-xl rounded-2xl bg-indigo-50/50 animate-pulse' : ''
+            }`}
+          >
             <button
               type="button"
               onPointerEnter={() => handleStartDwell(folder.id, () => {
@@ -341,11 +533,21 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                   e.stopPropagation();
                   onDeleteFolder(folder.id);
                 }}
-                className="absolute top-1 right-1 z-30 p-1.5 rounded-full bg-rose-600 text-white hover:scale-110 transition-transform cursor-pointer shadow-xs"
+                className="absolute top-1 right-1 z-30 p-1.5 rounded-full bg-rose-600 text-white hover:scale-110 active:scale-95 transition-transform cursor-pointer shadow-xs"
                 title="Remove folder"
               >
                 <Trash2 className="w-3 h-3" />
               </button>
+            )}
+
+            {/* Move Folder Indicator Badge (Bottom right in edit mode) */}
+            {isEditMode && (
+              <div
+                className="absolute bottom-1 right-1 z-30 p-1 rounded-md bg-stone-100/90 hover:bg-stone-200 border border-stone-300 text-stone-600 shadow-2xs pointer-events-none flex items-center justify-center"
+                title="Drag to move folder"
+              >
+                <Move className="w-2.5 h-2.5" />
+              </div>
             )}
 
             {/* Folder Top-Right Corner Tab / Badge */}
@@ -486,7 +688,14 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
         return (
           <div
             key={item.id}
-            className={`relative group aspect-square ${
+            data-tile-id={item.id}
+            draggable={isEditMode}
+            onDragStart={(e) => handleTileDragStart(e, item.id)}
+            onDragOver={(e) => handleTileDragOver(e, item.id)}
+            onDragLeave={handleTileDragLeave}
+            onDrop={(e) => handleTileDrop(e, item.id)}
+            onDragEnd={handleDragEnd}
+            className={`relative group aspect-square select-none ${
               isMasked
                 ? 'opacity-40 grayscale ring-2 ring-[#99C2A2] rounded-2xl'
                 : isDimmedByGuideItem
@@ -498,14 +707,50 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                 : isPredictedNextWord
                 ? 'z-20'
                 : 'transition-all duration-300'
+            } ${
+              isEditMode ? 'cursor-grab active:cursor-grabbing' : ''
+            } ${
+              draggedTileId === item.id ? 'opacity-40 scale-95 ring-2 ring-indigo-500 rounded-2xl' : ''
+            } ${
+              dragOverTileId === item.id ? 'scale-105 ring-4 ring-indigo-500 shadow-xl rounded-2xl bg-indigo-50/50 animate-pulse' : ''
             }`}
-            onMouseDown={() => onLongPressStart(rawItem)}
-            onMouseUp={onLongPressEnd}
-            onMouseLeave={onLongPressEnd}
-            onTouchStart={() => onLongPressStart(rawItem)}
-            onTouchMove={onLongPressEnd}
-            onTouchEnd={onLongPressEnd}
-            onTouchCancel={onLongPressEnd}
+            onMouseDown={() => {
+              if (!isEditMode) onLongPressStart(rawItem);
+            }}
+            onMouseUp={() => {
+              if (!isEditMode) onLongPressEnd();
+            }}
+            onMouseLeave={() => {
+              if (!isEditMode) onLongPressEnd();
+            }}
+            onTouchStart={(e) => {
+              if (isEditMode) {
+                handleTouchStart(e, item.id, 'item');
+              } else {
+                onLongPressStart(rawItem);
+              }
+            }}
+            onTouchMove={(e) => {
+              if (isEditMode) {
+                handleTouchMove(e);
+              } else {
+                onLongPressEnd();
+              }
+            }}
+            onTouchEnd={() => {
+              if (isEditMode) {
+                handleTouchEnd();
+              } else {
+                onLongPressEnd();
+              }
+            }}
+            onTouchCancel={() => {
+              if (isEditMode) {
+                handleTouchEnd();
+              } else {
+                onLongPressEnd();
+              }
+            }}
           >
             <AccessibleTile
               variant="aac"
@@ -703,14 +948,14 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                   e.stopPropagation();
                   onEditItem(item);
                 }}
-                className="absolute top-1 left-1 z-30 p-1.5 rounded-full bg-indigo-600 text-white hover:scale-110 transition-transform cursor-pointer shadow-xs"
+                className="absolute top-1 left-1 z-30 p-1.5 rounded-full bg-indigo-600 text-white hover:scale-110 active:scale-95 transition-transform cursor-pointer shadow-xs"
                 title="Edit word details"
               >
                 <Edit3 className="w-3 h-3" />
               </button>
             )}
 
-            {/* Quick Record Voice Button (Mic - beside Edit in Edit Mode) */}
+            {/* Quick Record Voice Button (Mic - bottom left, eliminating collision with top-left Edit button!) */}
             {isEditMode && onQuickRecordVoice && (
               <button
                 type="button"
@@ -718,7 +963,7 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                   e.stopPropagation();
                   onQuickRecordVoice(item);
                 }}
-                className="absolute top-1 left-7 sm:left-8 z-30 p-1.5 rounded-full bg-purple-600 text-white hover:scale-110 transition-transform cursor-pointer shadow-xs"
+                className="absolute bottom-1 left-1 z-30 p-1.5 rounded-full bg-purple-600 text-white hover:scale-110 active:scale-95 transition-transform cursor-pointer shadow-xs"
                 title="Record authentic voice for this word"
               >
                 <Mic className="w-3 h-3" />
@@ -733,15 +978,25 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                   e.stopPropagation();
                   onDeleteTile(item.id);
                 }}
-                className="absolute top-1 right-1 z-30 p-1.5 rounded-full bg-rose-600 text-white hover:scale-110 transition-transform cursor-pointer shadow-xs"
+                className="absolute top-1 right-1 z-30 p-1.5 rounded-full bg-rose-600 text-white hover:scale-110 active:scale-95 transition-transform cursor-pointer shadow-xs"
                 title="Remove word from board"
               >
                 <Trash2 className="w-3 h-3" />
               </button>
             )}
 
-            {/* Recorded Voice Badge */}
-            {item.audioDataUrl && (
+            {/* Move Tile Indicator Badge (Bottom right in edit mode) */}
+            {isEditMode && (
+              <div
+                className="absolute bottom-1 right-1 z-30 p-1 rounded-md bg-stone-100/90 hover:bg-stone-200 border border-stone-300 text-stone-600 shadow-2xs pointer-events-none flex items-center justify-center"
+                title="Drag to move tile"
+              >
+                <Move className="w-2.5 h-2.5" />
+              </div>
+            )}
+
+            {/* Recorded Voice Badge (When not in edit mode) */}
+            {item.audioDataUrl && !isEditMode && (
               <div
                 className={`absolute ${gridStage >= 4 ? 'bottom-0.5 right-0.5 px-1 py-0.2 text-[7px]' : 'bottom-1 right-1 px-1.5 py-0.5 text-[8px]'} z-20 rounded-full bg-purple-600/90 text-white font-black flex items-center gap-0.5 shadow-2xs pointer-events-none`}
                 title={`Recorded voice: ${item.audioRecordedBy || 'Voice'}`}

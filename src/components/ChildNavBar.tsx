@@ -129,7 +129,7 @@ export const ChildNavBar: React.FC<ChildNavBarProps> = ({ previewTheme }) => {
   return (
     <nav 
       style={{ boxShadow: navStyles.dockShadow }}
-      className={`fixed bottom-[max(1.75rem,calc(env(safe-area-inset-bottom,0px)+0.75rem))] sm:bottom-[calc(env(safe-area-inset-bottom,0px)+1rem)] md:bottom-5 left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 w-auto max-w-md sm:max-w-2xl sm:min-w-[540px] md:min-w-[640px] mx-auto rounded-full ${navStyles.dockBg} backdrop-blur-xl border-2 ${navStyles.dockBorder} px-3 sm:px-6 py-1.5 sm:py-2 select-none transition-all duration-300 z-30`}
+      className={`fixed bottom-[max(1.75rem,calc(env(safe-area-inset-bottom,0px)+0.75rem))] sm:bottom-[calc(env(safe-area-inset-bottom,0px)+1rem)] md:bottom-5 left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 w-auto max-w-md sm:max-w-2xl sm:min-w-[540px] md:min-w-[640px] mx-auto rounded-full ${navStyles.dockBg} backdrop-blur-xl border-2 ${navStyles.dockBorder} px-3 sm:px-6 py-1.5 sm:py-2 select-none transition-all duration-300 z-50`}
     >
       <div className="flex items-center justify-around gap-1 sm:gap-4 md:gap-6 w-full">
         {navItems.map((item) => {

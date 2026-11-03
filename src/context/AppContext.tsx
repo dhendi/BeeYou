@@ -786,6 +786,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
 
     // AAC & Voice
     aacItems: aacComm.aacItems,
+    setAacItems: aacComm.setAacItems,
     aacFolders: aacComm.aacFolders,
     setAacFolders: aacComm.setAacFolders,
     addAacFolder: aacComm.addAacFolder,
