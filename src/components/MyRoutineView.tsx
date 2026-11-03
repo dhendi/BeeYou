@@ -14,7 +14,8 @@ import {
   CalendarDays,
   Printer,
   Crown,
-  SlidersHorizontal
+  SlidersHorizontal,
+  HelpCircle
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { MyDayView } from './MyDayView';
@@ -27,6 +28,7 @@ import { Routine, RoutineTemplate } from '../types';
 import { getCurrentTimeRoutine } from '../utils/routineTimeHelper';
 import { t } from '../services/translator';
 import { TurtleArchedBridgeSticker, DinoRexSticker, BeeMascotSticker, FrogMascotSticker } from './icons/JournalStickers';
+import { TabWidgetGuideModal } from './common/TabWidgetGuideModal';
 
 export const MyRoutineView: React.FC = () => {
   const {
@@ -89,6 +91,20 @@ export const MyRoutineView: React.FC = () => {
 
   // Toast feedback state
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const [showTabGuide, setShowTabGuide] = useState<boolean>(() => {
+    try {
+      if (typeof window === 'undefined') return false;
+      const globalSeen = localStorage.getItem('beeyou_guide_seen_schedule');
+      if (globalSeen === 'true') return false;
+      const profileId = localStorage.getItem('beeyou_active_profile_id') || 'default';
+      const profileSeen = localStorage.getItem(`beeyou_guide_seen_schedule_${profileId}`);
+      if (profileSeen === 'true') return false;
+      if (localStorage.getItem('beeyou_onboarding_completed') !== 'true') return false;
+      return true;
+    } catch {}
+    return false;
+  });
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -242,6 +258,20 @@ export const MyRoutineView: React.FC = () => {
             <SlidersHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
             <span className="hidden sm:inline">{t('Customize Schedule')}</span>
             <span className="sm:hidden">{t('Setup')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowTabGuide(true);
+              playChime('tap');
+            }}
+            className="p-2 sm:px-2.5 rounded-2xl bg-[#FAF7EE] hover:bg-amber-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-[#4A2F0F] dark:text-amber-200 font-bold text-xs flex items-center gap-1 shadow-2xs cursor-pointer active:scale-95 transition-all border border-[#E2A44E]/60 dark:border-slate-700 min-h-[38px]"
+            title={t('Schedule Guide')}
+            aria-label={t('Schedule Guide')}
+          >
+            <HelpCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#4A2F0F] dark:text-amber-300 stroke-[2.2]" />
+            <span className="hidden sm:inline">{t('Guide')}</span>
           </button>
         </div>
 
@@ -487,6 +517,14 @@ export const MyRoutineView: React.FC = () => {
           />
         </Suspense>
       )}
+
+      {/* Guide on how to add/customize schedules & routines */}
+      <TabWidgetGuideModal
+        isOpen={showTabGuide}
+        onClose={() => setShowTabGuide(false)}
+        tabType="schedule"
+        onOpenCustomizer={() => setShowScheduleSetupModal(true)}
+      />
     </div>
   );
 };

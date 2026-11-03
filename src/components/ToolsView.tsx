@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { SlidersHorizontal, Wrench } from 'lucide-react';
+import { SlidersHorizontal, Wrench, HelpCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { t } from '../services/translator';
 import {
@@ -31,6 +31,7 @@ import {
   ToolCardId,
 } from './ToolkitCustomizerModal';
 import { CaregiverLockShield } from './CaregiverLockShield';
+import { TabWidgetGuideModal } from './common/TabWidgetGuideModal';
 
 type ToolCategory = 'all' | 'calm' | 'play' | 'focus' | 'sos';
 
@@ -58,6 +59,19 @@ export const ToolsView: React.FC = () => {
 
   const [selectedCategory, setSelectedCategory] = useState<ToolCategory>('all');
   const [showCustomizer, setShowCustomizer] = useState<boolean>(false);
+  const [showTabGuide, setShowTabGuide] = useState<boolean>(() => {
+    try {
+      if (typeof window === 'undefined') return false;
+      const globalSeen = localStorage.getItem('beeyou_guide_seen_tools');
+      if (globalSeen === 'true') return false;
+      const profileId = localStorage.getItem('beeyou_active_profile_id') || 'default';
+      const profileSeen = localStorage.getItem(`beeyou_guide_seen_tools_${profileId}`);
+      if (profileSeen === 'true') return false;
+      if (localStorage.getItem('beeyou_onboarding_completed') !== 'true') return false;
+      return true;
+    } catch {}
+    return false;
+  });
 
   const [toolsConfig, setToolsConfig] = useState<ToolCardConfig[]>(() => {
     try {
@@ -329,6 +343,20 @@ export const ToolsView: React.FC = () => {
               <span>{t('Customize')}</span>
             </button>
           </CaregiverLockShield>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowTabGuide(true);
+              playChime('tap');
+            }}
+            className="p-1.5 sm:px-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-amber-900 dark:text-amber-200 font-bold text-xs flex items-center gap-1 shadow-2xs cursor-pointer active:scale-95 transition-all border border-amber-300/80 dark:border-slate-700 min-h-[34px] sm:min-h-[38px]"
+            title={t('Tools Guide')}
+            aria-label={t('Tools Guide')}
+          >
+            <HelpCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-800 dark:text-amber-300 stroke-[2.2]" />
+            <span className="hidden sm:inline">{t('Guide')}</span>
+          </button>
         </div>
 
         <div className="w-16 h-16 opacity-20 pointer-events-none absolute right-2 -bottom-1">
@@ -501,6 +529,14 @@ export const ToolsView: React.FC = () => {
         cardsConfig={toolsConfig}
         onChange={handleUpdateConfig}
         onReset={handleResetConfig}
+      />
+
+      {/* Guide on how to add/customize sensory tools */}
+      <TabWidgetGuideModal
+        isOpen={showTabGuide}
+        onClose={() => setShowTabGuide(false)}
+        tabType="tools"
+        onOpenCustomizer={() => setShowCustomizer(true)}
       />
     </div>
   );

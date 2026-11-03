@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { SlidersHorizontal, Heart } from 'lucide-react';
+import { SlidersHorizontal, Heart, HelpCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
@@ -26,6 +26,7 @@ import {
   MeCardId,
 } from './MeCustomizerModal';
 import { CaregiverLockShield } from './CaregiverLockShield';
+import { TabWidgetGuideModal } from './common/TabWidgetGuideModal';
 
 export const MeView: React.FC = () => {
   const {
@@ -59,6 +60,19 @@ export const MeView: React.FC = () => {
   const nextMed = medications.find((m) => m.active);
 
   const [showCustomizer, setShowCustomizer] = useState<boolean>(false);
+  const [showTabGuide, setShowTabGuide] = useState<boolean>(() => {
+    try {
+      if (typeof window === 'undefined') return false;
+      const globalSeen = localStorage.getItem('beeyou_guide_seen_me');
+      if (globalSeen === 'true') return false;
+      const profileId = localStorage.getItem('beeyou_active_profile_id') || 'default';
+      const profileSeen = localStorage.getItem(`beeyou_guide_seen_me_${profileId}`);
+      if (profileSeen === 'true') return false;
+      if (localStorage.getItem('beeyou_onboarding_completed') !== 'true') return false;
+      return true;
+    } catch {}
+    return false;
+  });
   const [cardsConfig, setCardsConfig] = useState<MeCardConfig[]>(() => {
     try {
       const isCustomized = localStorage.getItem('beeyou_me_customized') === 'true';
@@ -306,6 +320,20 @@ export const MeView: React.FC = () => {
               <span>{t('Customize')}</span>
             </button>
           </CaregiverLockShield>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowTabGuide(true);
+              playChime('tap');
+            }}
+            className="p-1.5 sm:px-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-amber-900 dark:text-amber-200 font-bold text-xs flex items-center gap-1 shadow-2xs cursor-pointer active:scale-95 transition-all border border-amber-300/80 dark:border-slate-700 min-h-[34px] sm:min-h-[38px]"
+            title={t('Me Guide')}
+            aria-label={t('Me Guide')}
+          >
+            <HelpCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-800 dark:text-amber-300 stroke-[2.2]" />
+            <span className="hidden sm:inline">{t('Guide')}</span>
+          </button>
         </div>
 
         <div className="w-16 h-16 opacity-20 pointer-events-none absolute right-2 -bottom-1">
@@ -410,6 +438,14 @@ export const MeView: React.FC = () => {
         cardsConfig={cardsConfig}
         onChange={handleUpdateConfig}
         onReset={handleResetConfig}
+      />
+
+      {/* Guide on how to add/customize wellbeing cards */}
+      <TabWidgetGuideModal
+        isOpen={showTabGuide}
+        onClose={() => setShowTabGuide(false)}
+        tabType="me"
+        onOpenCustomizer={() => setShowCustomizer(true)}
       />
     </div>
   );

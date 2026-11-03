@@ -85,6 +85,7 @@ import { getThemeIcon } from '../data/themesData';
 import { AppTheme } from '../types';
 import { SoundscapeWidget } from './soundscapes/SoundscapeWidget';
 import { FirstThenBoard } from './FirstThenBoard';
+import { TabWidgetGuideModal } from './common/TabWidgetGuideModal';
 
 const IconLibraryModal = React.lazy(() => import('./common/IconLibraryModal').then((m) => ({ default: m.IconLibraryModal })));
 
@@ -94,6 +95,19 @@ export interface ChildHomeViewProps {
 
 export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) => {
   const [showMascotIconPicker, setShowMascotIconPicker] = useState(false);
+  const [showTabGuide, setShowTabGuide] = useState<boolean>(() => {
+    try {
+      if (typeof window === 'undefined') return false;
+      const globalSeen = localStorage.getItem('beeyou_guide_seen_home');
+      if (globalSeen === 'true') return false;
+      const profileId = localStorage.getItem('beeyou_active_profile_id') || 'default';
+      const profileSeen = localStorage.getItem(`beeyou_guide_seen_home_${profileId}`);
+      if (profileSeen === 'true') return false;
+      if (localStorage.getItem('beeyou_onboarding_completed') !== 'true') return false;
+      return true;
+    } catch {}
+    return false;
+  });
   const {
     settings,
     childProfile,
@@ -1409,6 +1423,21 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
             </button>
           </CaregiverLockShield>
 
+          {/* Guide on how to add/customize widgets */}
+          <button
+            type="button"
+            aria-label={t('Guide on how to add and customize widgets')}
+            onClick={() => {
+              setShowTabGuide(true);
+              playChime('tap');
+            }}
+            className={`px-3 py-2.5 min-h-[44px] rounded-xl ${themeStyles.headerButton} shadow-xs active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none font-bold text-xs`}
+            title={t('Widget Guide')}
+          >
+            <HelpCircle className="w-4 h-4 text-amber-700 dark:text-amber-300 stroke-[2.2]" aria-hidden="true" />
+            <span className="hidden sm:inline">{t('Guide')}</span>
+          </button>
+
           {/* Morning Brief (if enabled) */}
           {enabledFeatures?.morningBrief !== false && (
             <button
@@ -1654,6 +1683,14 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
           />
         </React.Suspense>
       )}
+
+      {/* Guide on how to add/customize home widgets */}
+      <TabWidgetGuideModal
+        isOpen={showTabGuide}
+        onClose={() => setShowTabGuide(false)}
+        tabType="home"
+        onOpenCustomizer={() => setShowDashboardCustomizer(true)}
+      />
     </div>
   );
 };
