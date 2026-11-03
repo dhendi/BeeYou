@@ -17,7 +17,6 @@ import {
   getLocalCacheOnly,
   setLastSpeechLatencyReport,
   logLatencyBreakdown,
-  cachePiperAudio,
 } from './audioCache';
 import {
   PERSONA_ACOUSTIC_PROFILES,
@@ -193,10 +192,8 @@ export async function speakText(
   const calibratedPitch = Math.max(0.5, Math.min(1.85, userBasePitch * profile.pitch));
   const calibratedRate = Math.max(0.55, Math.min(1.6, userBaseRate * profile.rate));
 
-  // Maintain identical natural pacing and neural pitch between single words and sentences:
+  // Maintain identical natural pacing and pitch between single words and sentences:
   // Using uniform calibrated rate ensures Web Audio does not drop pitch or alter formant resonance on words.
-  // For on-device Piper neural speech, native playback rate is 1.0 (authentic neural prosody & pitch).
-  // Scaled strictly by user-configured accessibility speed slider, NEVER detuned by fallback acoustic profiles.
   const neuralPlaybackRate = Math.max(0.65, Math.min(1.6, userBaseRate));
   const effectiveCalibratedRate = calibratedRate;
 
@@ -206,7 +203,6 @@ export async function speakText(
   const recordReport = (
     engine: SpeechLatencyReport['engine'],
     isCached: boolean,
-    piperInitMs: number,
     phonemizeMs: number,
     onnxInferenceMs: number,
     audioDecodeMs: number,
@@ -223,7 +219,6 @@ export async function speakText(
       isCached,
       tapToHandlerMs,
       voiceResolutionMs,
-      piperInitMs,
       phonemizeMs,
       onnxInferenceMs,
       audioDecodeMs,
@@ -242,7 +237,7 @@ export async function speakText(
   const reportSys = () => {
     if (sysReported) return;
     sysReported = true;
-    recordReport('system_speech', false, 0, 0, 0, 0, 0);
+    recordReport('system_speech', false, 0, 0, 0, 0);
   };
 
   const success = await speakWithBrowserSpeechSynthesis(

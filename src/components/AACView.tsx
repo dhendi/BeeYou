@@ -137,6 +137,17 @@ export const AACView: React.FC = () => {
   const [showWordEditor, setShowWordEditor] = useState(false);
   const [editingItem, setEditingItem] = useState<AACItem | null>(null);
   const [isEditMode, setIsEditMode] = useState(false);
+
+  useEffect(() => {
+    try {
+      window.dispatchEvent(new CustomEvent('beeyou_aac_edit_mode_change', { detail: { isEditMode } }));
+    } catch {}
+    return () => {
+      try {
+        window.dispatchEvent(new CustomEvent('beeyou_aac_edit_mode_change', { detail: { isEditMode: false } }));
+      } catch {}
+    };
+  }, [isEditMode]);
   const [showFolderEditor, setShowFolderEditor] = useState(false);
   const [editingFolder, setEditingFolder] = useState<AACFolder | null>(null);
   const [itemToDelete, setItemToDelete] = useState<{ id: string; label: string; isFolder?: boolean } | null>(null);
@@ -430,7 +441,7 @@ export const AACView: React.FC = () => {
 
   const rawPersona = settings?.voicePersona || 'system';
   const effectivePersona = rawPersona === 'system'
-    ? (getDefaultVoicePersonaForLanguage(settings?.language || 'en') || 'amy')
+    ? (getDefaultVoicePersonaForLanguage(settings?.language || 'en') || 'system')
     : rawPersona;
 
   // Proloquo2Go Features State
@@ -793,12 +804,24 @@ export const AACView: React.FC = () => {
           if (gridStage === 4) {
             // Stage 4: Pro 60 (53 core items + 7 folders = 60 total locations)
             const userCustoms = filteredItems.filter((i) => i.isCustom);
-            return [...PRO_60_CORE_ITEMS, ...userCustoms];
+            const proMap = new Map(filteredItems.map((i) => [i.id, i.motorIndex]));
+            const items = [...PRO_60_CORE_ITEMS, ...userCustoms];
+            return items.sort((a, b) => {
+              const aIdx = proMap.get(a.id) ?? a.motorIndex ?? 0;
+              const bIdx = proMap.get(b.id) ?? b.motorIndex ?? 0;
+              return aIdx - bIdx;
+            });
           }
           if (gridStage === 5) {
             // Stage 5: Pro 84 (75 core items + 9 folders = 84 total locations)
             const userCustoms = filteredItems.filter((i) => i.isCustom);
-            return [...PRO_84_CORE_ITEMS, ...userCustoms];
+            const proMap = new Map(filteredItems.map((i) => [i.id, i.motorIndex]));
+            const items = [...PRO_84_CORE_ITEMS, ...userCustoms];
+            return items.sort((a, b) => {
+              const aIdx = proMap.get(a.id) ?? a.motorIndex ?? 0;
+              const bIdx = proMap.get(b.id) ?? b.motorIndex ?? 0;
+              return aIdx - bIdx;
+            });
           }
         }
         return filteredItems;
@@ -1599,6 +1622,7 @@ export const AACView: React.FC = () => {
           });
         }}
         onOpenBackupSync={() => setShowBackupModal(true)}
+        onOpenVoiceSettings={() => setShowVoiceSettingsModal(true)}
         onOpenGuide={() => setIsCoachMarksActive(true)}
         isKioskLocked={isAdult ? false : isKioskLocked}
         onToggleKioskLock={() => (isAdult ? setIsKioskLocked(false) : setIsKioskModalOpen(true))}
@@ -1957,6 +1981,28 @@ export const AACView: React.FC = () => {
           } catch {}
         }}
       />
+
+      {/* Floating Bottom Done Editing Action Bar (replaces ChildNavBar during Edit Mode) */}
+      {isEditMode && (
+        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-indigo-950/95 text-white px-5 py-2.5 rounded-full shadow-2xl border-2 border-indigo-400 backdrop-blur-md animate-in slide-in-from-bottom-3 select-none">
+          <div className="flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="text-xs font-black text-indigo-100">{t('Edit Mode Active')}</span>
+          </div>
+          <span className="text-indigo-400 text-xs hidden sm:inline">•</span>
+          <span className="text-[11px] text-indigo-200 font-medium hidden sm:inline">{t('Drag tiles to reorder')}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setIsEditMode(false);
+              playChime('complete');
+            }}
+            className="px-4 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs cursor-pointer shadow-xs active:scale-95 transition"
+          >
+            {t('Done Editing')}
+          </button>
+        </div>
+      )}
     </div>
   );
 };

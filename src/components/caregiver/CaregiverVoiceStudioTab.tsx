@@ -226,7 +226,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
   };
 
 
-  const FEATURED_VOICE_IDS = ['system', 'amy', 'ryan', 'lessac'];
+  const FEATURED_VOICE_IDS = ['system', 'child_friendly', 'youth_cadence', 'calm_soothing', 'clear_narrator'];
 
   useEffect(() => {
     return () => {
@@ -237,7 +237,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
   const activeLanguage = settings.language || 'en';
   const languagePersonas = getVoicePersonasForLanguage(activeLanguage);
 
-  const activePersona = getVoicePersonaById(settings.voicePersona || 'amy');
+  const activePersona = getVoicePersonaById(settings.voicePersona || 'system');
   const systemVoiceObj = VOICE_PERSONAS.find((p) => p.id === 'system') || VOICE_PERSONAS[0];
   const effectiveActivePersona = activePersona;
 
@@ -331,7 +331,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
               </span>
             </div>
             <p className="text-xs sm:text-sm text-slate-600 font-medium max-w-2xl">
-              {t('Personalize your child or dependent\'s speech persona with soft childlike, teenage, maternal caring, and calm professional neural voices. All audio is instantly cached for zero lag and zero extra API cost.')}
+              {t("Personalize your child's communication speech using high-clarity on-device system voices and calibrated tone profiles. 100% offline with zero lag.")}
             </p>
           </div>
 
@@ -1203,24 +1203,22 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
         )}
       </div>
 
-      {/* 20 Neural Voices Grid Section */}
+      {/* Native Voices Grid Section */}
       <div className="rounded-3xl bg-white border-2 border-stone-200/90 p-5 sm:p-6 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="text-base sm:text-lg font-black text-slate-900">
-              {t('All Voices & Neural Personas')}
+              {t('Native Speech Personas & Tone Calibrations')}
             </h3>
             <p className="text-xs text-stone-500 font-medium">
-              {t('Select your preferred voice persona and cadence. All voices play instantly with zero delay.')}
+              {t('Select your preferred voice persona, speed, and pitch. All voices use genuine on-device speech with instant zero-lag playback.')}
             </p>
           </div>
 
           {/* Category Filter Pills */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
             {[
-              { key: 'featured', label: activeLanguage === 'en' ? 'Curated (4 Voices + Native)' : `Voices (${languagePersonas.length})` },
-              { key: 'all', label: `All (${languagePersonas.length})` },
-              { key: 'free', label: 'Native' },
+              { key: 'all', label: `All Profiles (${languagePersonas.length})` },
               { key: 'kids', label: 'Kids' },
               { key: 'teens', label: 'Teens' },
               { key: 'caring', label: 'Caring' },
@@ -1251,10 +1249,9 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
         {/* Personas Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
           {filteredPersonas.map((persona) => {
-            const effectiveVoicePersona = settings.voicePersona || 'amy';
+            const effectiveVoicePersona = settings.voicePersona || 'system';
             const isSelected = effectiveVoicePersona === persona.id;
             const isPlaying = playingVoiceId === persona.id;
-            const isDownloading = downloadingVoiceStatus?.voiceId === persona.id;
 
             return (
               <div
@@ -1272,19 +1269,12 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
                         <h4 className="font-black text-sm text-slate-900 truncate">
                           {t(persona.name)}
                         </h4>
-                        {persona.category === 'system' && (
-                          <span className="px-1.5 py-0.2 rounded-full bg-emerald-100 border border-emerald-300 text-[10px] font-black text-emerald-950 shrink-0">
-                            {t('Native Voice')}
-                          </span>
-                        )}
-                        {(persona.id === 'amy' || persona.tagline.includes('Recommended')) && (
+                        <span className="px-1.5 py-0.2 rounded-full bg-emerald-100 border border-emerald-300 text-[10px] font-black text-emerald-950 shrink-0">
+                          {t('Native Voice')}
+                        </span>
+                        {persona.id === 'system' && (
                           <span className="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-[10px] font-black text-amber-900 shrink-0">
-                            {t('Recommended')}
-                          </span>
-                        )}
-                        {persona.piperVoice && (
-                          <span className="px-1.5 py-0.2 rounded-full bg-blue-50 border border-blue-200 text-[10px] font-bold text-blue-900 shrink-0">
-                            {t('On-Device')}
+                            {t('Default')}
                           </span>
                         )}
                       </div>
@@ -1308,18 +1298,11 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
                 <div className="flex items-center gap-2 pt-2 border-t border-stone-200/60">
                   <button
                     type="button"
-                    disabled={isPlaying || isDownloading}
+                    disabled={isPlaying}
                     onClick={() => handleAudition(persona)}
                     className="flex-1 py-1.5 px-2.5 rounded-xl bg-white hover:bg-stone-50 text-slate-800 border border-stone-200 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs disabled:opacity-50"
                   >
-                    {isDownloading ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-600" />
-                        <span>{t('Downloading...')} {downloadingVoiceStatus.pct}%</span>
-                      </>
-                    ) : (
-                      <span>{isPlaying ? t('Playing...') : t('Audition')}</span>
-                    )}
+                    <span>{isPlaying ? t('Playing...') : t('Audition')}</span>
                   </button>
 
                   <button

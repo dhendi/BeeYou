@@ -249,6 +249,11 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
       startY: touch.clientY,
       currentTargetId: null,
     };
+    if (type === 'item') {
+      setDraggedTileId(id);
+    } else {
+      setDraggedFolderId(id);
+    }
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
@@ -448,7 +453,7 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                 ? 'opacity-35 hover:opacity-85 saturate-[0.75] transition-all duration-300'
                 : 'transition-all duration-300'
             } ${
-              isEditMode ? 'cursor-grab active:cursor-grabbing' : ''
+              isEditMode ? 'cursor-grab active:cursor-grabbing touch-none ring-2 ring-indigo-400/50 rounded-2xl' : ''
             } ${
               draggedFolderId === folder.id ? 'opacity-40 scale-95 ring-2 ring-indigo-500 rounded-2xl' : ''
             } ${
@@ -482,7 +487,7 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
               }}
               className={`w-full h-full flex flex-col items-center ${buttonSizeStyles.folderPadding} ${
                 gridStage >= 4 ? 'rounded-xl border-2' : 'rounded-2xl border-2'
-              } shadow-[0_4px_10px_rgba(0,0,0,0.05),inset_0_1.5px_0.5px_rgba(255,255,255,0.9)] transition-all active:scale-92 cursor-pointer relative overflow-hidden touch-manipulation ${
+              } ${isEditMode ? 'pointer-events-none' : ''} shadow-[0_4px_10px_rgba(0,0,0,0.05),inset_0_1.5px_0.5px_rgba(255,255,255,0.9)] transition-all active:scale-92 cursor-pointer relative overflow-hidden touch-manipulation ${
                 isScannedFolder
                   ? 'ring-4 ring-amber-500 ring-offset-2 ring-offset-white shadow-2xl scale-[1.08] z-30 animate-pulse'
                   : isGuidedFolder
@@ -712,7 +717,7 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                 ? 'z-20'
                 : 'transition-all duration-300'
             } ${
-              isEditMode ? 'cursor-grab active:cursor-grabbing' : ''
+              isEditMode ? 'cursor-grab active:cursor-grabbing touch-none ring-2 ring-indigo-400/50 rounded-2xl' : ''
             } ${
               draggedTileId === item.id ? 'opacity-40 scale-95 ring-2 ring-indigo-500 rounded-2xl' : ''
             } ${
@@ -792,6 +797,8 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                     : 'ring-3 ring-indigo-600 ring-offset-2 ring-offset-white shadow-xl scale-[1.04] font-black z-20'
                   : 'shadow-[0_4px_10px_rgba(0,0,0,0.04),inset_0_1.5px_0.5px_rgba(255,255,255,0.9)]'
               } transition-all active:scale-92 cursor-pointer relative overflow-hidden ${
+                isEditMode ? 'pointer-events-none' : ''
+              } ${
                 hasThemedArt ? 'border-opacity-60' : ''
               } ${getColorStyles(item.colorType)}`}
             >

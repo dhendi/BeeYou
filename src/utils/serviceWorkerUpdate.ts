@@ -78,7 +78,7 @@ export function initServiceWorkerUpdates(options?: SwUpdateOptions): SwUpdateCon
     if (refreshing) return false;
 
     // First install: the page was loaded directly from the network.
-    // Do NOT reload, as that aborts background Piper model downloads and restarts the app.
+    // Do NOT reload, as that aborts active audio playback and restarts the app.
     if (!hadInitialController) {
       return false;
     }

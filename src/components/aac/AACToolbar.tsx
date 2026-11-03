@@ -213,11 +213,11 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
         </div>
       )}
 
-      {/* 2. Unified, NON-SCROLLING 4-Option Navigation Bar */}
-      <div className="py-1 shrink-0 select-none w-full min-w-0">
+      {/* 2. Unified, STRICTLY NON-SCROLLING 4-Option Navigation Bar */}
+      <div className="py-1 shrink-0 select-none w-full min-w-0 overflow-hidden">
         <div
           data-tour="aac-categories"
-          className={`grid grid-cols-4 gap-1.5 sm:gap-2 w-full p-1 sm:p-1.5 rounded-2xl sm:rounded-3xl border-2 shadow-xs ${
+          className={`grid grid-cols-4 gap-1 sm:gap-2 w-full max-w-full p-1 sm:p-1.5 rounded-2xl sm:rounded-3xl border-2 shadow-xs overflow-hidden ${
             isFrogTheme
               ? 'bg-lime-100/70 border-lime-300/80'
               : isDinoTheme
@@ -245,20 +245,14 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
               onOpenQuickChat();
               playChime('tap');
             }}
-            className="w-full px-2 sm:px-3 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[42px] sm:min-h-[48px] border-2 border-[#B8B4DC] bg-[#D7D4F0] hover:bg-[#CBC8E8] text-[#2C2954] flex items-center justify-center gap-1 sm:gap-2 transition-all cursor-pointer shadow-2xs active:scale-95 touch-manipulation min-w-0"
+            className="w-full min-w-0 max-w-full px-1 sm:px-2.5 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[42px] sm:min-h-[48px] border-2 border-[#B8B4DC] bg-[#D7D4F0] hover:bg-[#CBC8E8] text-[#2C2954] flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95 touch-manipulation overflow-hidden"
             title="Quick-Chat: Instant expressions that will not clear your sentence"
           >
-            <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5 text-[#51488C] shrink-0" />
+            <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 text-[#51488C] shrink-0" />
             <span className="truncate">
-              <span className="hidden sm:inline">{t('Quick Chat')}</span>
-              <span className="sm:hidden">{t('Quick')}</span>
+              <span className="hidden md:inline">{t('Quick Chat')}</span>
+              <span className="md:hidden">{t('Quick')}</span>
             </span>
-            {!isPremium && (
-              <span className="px-1 py-0.5 rounded bg-amber-100/90 border border-amber-400 text-amber-950 text-[9px] font-black hidden lg:flex items-center gap-0.5 shrink-0">
-                <Crown className="w-2.5 h-2.5 fill-amber-500 text-amber-600" />
-                <span>{t('Plus')}</span>
-              </span>
-            )}
           </button>
 
           {/* Option 2: Core Board */}
@@ -276,7 +270,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
                   onSelectCategory('core');
                   playChime('tap');
                 }}
-                className={`w-full px-2 sm:px-3 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm min-h-[42px] sm:min-h-[48px] flex items-center justify-center gap-1 sm:gap-2 transition-all cursor-pointer select-none active:scale-95 touch-manipulation min-w-0 ${getActiveTabStyle(
+                className={`w-full min-w-0 max-w-full px-1 sm:px-2.5 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm min-h-[42px] sm:min-h-[48px] flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer select-none active:scale-95 touch-manipulation overflow-hidden ${getActiveTabStyle(
                   'core',
                   isCoreActive
                 )}`}
@@ -286,12 +280,12 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
                   src={coreIconSrc}
                   alt=""
                   aria-hidden="true"
-                  className="w-4 h-4 sm:w-5 sm:h-5 object-contain pointer-events-none drop-shadow-2xs select-none shrink-0"
+                  className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 object-contain pointer-events-none drop-shadow-2xs select-none shrink-0"
                   loading="eager"
                 />
                 <span className="truncate">
-                  <span className="hidden sm:inline">{t('Core Board')}</span>
-                  <span className="sm:hidden">{t('Core')}</span>
+                  <span className="hidden md:inline">{t('Core Board')}</span>
+                  <span className="md:hidden">{t('Core')}</span>
                 </span>
               </button>
             );
@@ -314,7 +308,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
                   onSelectCategory('favorite_sentences');
                   playChime('tap');
                 }}
-                className={`w-full px-2 sm:px-3 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm min-h-[42px] sm:min-h-[48px] flex items-center justify-center gap-1 sm:gap-2 transition-all cursor-pointer select-none active:scale-95 touch-manipulation min-w-0 ${getActiveTabStyle(
+                className={`w-full min-w-0 max-w-full px-1 sm:px-2.5 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm min-h-[42px] sm:min-h-[48px] flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer select-none active:scale-95 touch-manipulation overflow-hidden ${getActiveTabStyle(
                   'favorites',
                   isFavActive
                 )}`}
@@ -324,12 +318,12 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
                   src={favIconSrc}
                   alt=""
                   aria-hidden="true"
-                  className="w-4 h-4 sm:w-5 sm:h-5 object-contain pointer-events-none drop-shadow-2xs select-none shrink-0"
+                  className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 object-contain pointer-events-none drop-shadow-2xs select-none shrink-0"
                   loading="eager"
                 />
                 <span className="truncate">
-                  <span className="hidden sm:inline">{t('Favorites')}</span>
-                  <span className="sm:hidden">{t('Favs')}</span>
+                  <span className="hidden md:inline">{t('Favorites')}</span>
+                  <span className="md:hidden">{t('Favs')}</span>
                 </span>
               </button>
             );
@@ -342,7 +336,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
               onOpenTools();
               playChime('tap');
             }}
-            className={`w-full px-2 sm:px-3 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[42px] sm:min-h-[48px] border-2 transition-all cursor-pointer shadow-2xs active:scale-95 flex items-center justify-center gap-1 sm:gap-2 touch-manipulation min-w-0 ${
+            className={`w-full min-w-0 max-w-full px-1 sm:px-2.5 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[42px] sm:min-h-[48px] border-2 transition-all cursor-pointer shadow-2xs active:scale-95 flex items-center justify-center gap-1 sm:gap-1.5 touch-manipulation overflow-hidden ${
               isKioskLocked
                 ? 'bg-amber-100 border-amber-400 text-amber-950'
                 : isMaskingMode || instantSpeakMode
@@ -352,10 +346,10 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
             title="Caregiver & Clinical Tools (Edit, Masking, Matrix Stage, Backup)"
             aria-label="Caregiver and SLP Tools"
           >
-            <Wrench className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600 shrink-0" />
+            <Wrench className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 text-indigo-600 shrink-0" />
             <span className="truncate">{t('Tools')}</span>
             {isKioskLocked && (
-              <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+              <Lock className="w-3 h-3 text-amber-600 shrink-0" />
             )}
             {(isMaskingMode || instantSpeakMode) && !isKioskLocked && (
               <span className="w-2 h-2 rounded-full bg-emerald-600 shrink-0 animate-pulse" />

@@ -1577,14 +1577,14 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                   {/* Active Voice Pill */}
                   <div className="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-[#FDF4E7] border border-[#E2A44E] text-[#4A2F0F] text-xs font-black flex items-center gap-1.5 shrink-0 shadow-2xs">
                     <span>{t("Active:")}</span>
-                    <span className="truncate max-w-[130px]">{t(getVoicePersonaById(settings.voicePersona || 'amy').name)}</span>
+                    <span className="truncate max-w-[130px]">{t(getVoicePersonaById(settings.voicePersona || 'system').name)}</span>
                   </div>
                 </div>
 
                 {/* Voice Persona Cards List */}
                 <div className="max-h-72 overflow-y-auto pr-1 space-y-2.5 rounded-2xl">
                   {languageVoices.map((persona) => {
-                    const effectiveVoicePersona = settings.voicePersona || 'amy';
+                    const effectiveVoicePersona = settings.voicePersona || 'system';
                     const isSelected = effectiveVoicePersona.toLowerCase() === persona.id.toLowerCase();
                     const targetLang = persona.language && persona.language !== 'all' ? persona.language : activeLanguage;
 
@@ -1608,16 +1608,9 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                               <h5 className="font-black text-[#2D241E] text-xs sm:text-sm">
                                 {t(persona.label)}
                               </h5>
-                              {(persona.category === 'system' || !persona.piperVoice) && (
-                                <span className="px-1.5 py-0.5 rounded-md bg-emerald-100 border border-emerald-300 text-emerald-950 text-[9px] font-black">
-                                  {t("Native")}
-                                </span>
-                              )}
-                              {persona.piperVoice && (
-                                <span className="px-1.5 py-0.5 rounded-md bg-blue-100 border border-blue-200 text-blue-950 text-[9px] font-black">
-                                  {t("On-Device")}
-                                </span>
-                              )}
+                              <span className="px-1.5 py-0.5 rounded-md bg-emerald-100 border border-emerald-300 text-emerald-950 text-[9px] font-black">
+                                {t("Native Speech")}
+                              </span>
                               <span className="px-1.5 py-0.5 rounded-md bg-[#EFE9DF] text-[#7A6C60] text-[9px] font-bold">
                                 {t(persona.categoryLabel)}
                               </span>
@@ -1801,7 +1794,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => {
-                        const activePersona = settings.voicePersona || 'amy';
+                        const activePersona = settings.voicePersona || 'system';
                         const pObj = getVoicePersonaById(activePersona);
                         const targetLang = pObj.language && pObj.language !== 'all' ? pObj.language : activeLanguage;
                         speak(t('Hello! This is your BeeYou communication voice.'), {
@@ -1938,7 +1931,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                         onClick={() => {
                           if (newPhonetic.trim()) {
                             speak(newPhonetic.trim(), {
-                              voicePersona: settings.voicePersona || 'amy',
+                              voicePersona: settings.voicePersona || 'system',
                               lang: activeLanguage,
                               previewAudio: true,
                               force: true,
@@ -2005,7 +1998,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                             type="button"
                             onClick={() => {
                               speak(item.phoneticReplacement, {
-                                voicePersona: settings.voicePersona || 'amy',
+                                voicePersona: settings.voicePersona || 'system',
                                 lang: activeLanguage,
                                 previewAudio: true,
                                 force: true,
@@ -2132,7 +2125,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                                       localStorage.setItem('beeyou_aac_enabled', String(isChecked));
                                     } catch {}
                                     if (isChecked) {
-                                      prewarmCoreAudioVocabulary(settings?.voicePersona || 'amy', settings?.language || 'en');
+                                      prewarmCoreAudioVocabulary(settings?.voicePersona || 'system', settings?.language || 'en');
                                     }
                                   } else {
                                     updateEnabledFeatures({ [f.key]: isChecked });

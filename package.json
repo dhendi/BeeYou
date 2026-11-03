@@ -31,7 +31,6 @@
     "@capacitor/ios": "^8.5.3",
     "@capacitor/preferences": "^8.0.1",
     "@capgo/native-purchases": "^8.9.6",
-    "@mintplex-labs/piper-tts-web": "^1.0.5",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
     "firebase": "^12.19.0",

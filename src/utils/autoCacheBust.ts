@@ -32,47 +32,23 @@ export async function runReleaseAutoCacheBust(): Promise<void> {
     // 1. Mark the new release version immediately so we never enter a reload loop
     localStorage.setItem(RELEASE_KEY, APP_RELEASE_VERSION);
 
-    // 2. Migrate legacy Gemini persona IDs and system fallbacks to official Piper Amy
+    // 2. Migrate any legacy voice persona IDs to official native system voice
     try {
       const STORAGE_KEY = 'beeyou_app_state_v1';
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed?.settings?.voicePersona) {
+        if (parsed?.settings?.voicePersona && parsed.settings.voicePersona !== 'system') {
           const old = parsed.settings.voicePersona.toLowerCase();
-          const legacyMap: Record<string, string> = {
-            puck: 'amy',
-            leda: 'amy',
-            fenrir: 'ryan',
-            aoede: 'amy',
-            callirrhoe: 'kristin',
-            autonoe: 'amy',
-            kore: 'amy',
-            zephyr: 'amy',
-            sulafat: 'amy',
-            vindemiatrix: 'amy',
-            erinome: 'lessac',
-            despina: 'kristin',
-            algieba: 'lessac',
-            achird: 'ryan',
-            umbriel: 'joe',
-            zubenelgenubi: 'ryan',
-            iapetus: 'lessac',
-            sadaltager: 'lessac',
-            sadachbia: 'danny',
-            achernar: 'bryce',
-          };
-          if (legacyMap[old]) {
-            parsed.settings.voicePersona = legacyMap[old];
+          if (old !== 'child_friendly' && old !== 'youth_cadence' && old !== 'calm_soothing' && old !== 'clear_narrator') {
+            parsed.settings.voicePersona = 'system';
             localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
           }
         }
       }
-
-      // Also migrate standalone voice persona key if present
-      const directVoice = localStorage.getItem('beeyou_voice_persona');
-      if (directVoice && ['puck', 'fenrir', 'kore', 'leda', 'zephyr', 'achird', 'iapetus'].includes(directVoice.toLowerCase())) {
-        localStorage.setItem('beeyou_voice_persona', 'amy');
+      const standalone = localStorage.getItem('beeyou_voice_persona');
+      if (standalone && !['system', 'child_friendly', 'youth_cadence', 'calm_soothing', 'clear_narrator'].includes(standalone)) {
+        localStorage.setItem('beeyou_voice_persona', 'system');
       }
     } catch (e) {
       console.warn('Storage migration notice:', e);

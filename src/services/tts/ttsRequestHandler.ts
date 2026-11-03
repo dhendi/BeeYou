@@ -144,7 +144,7 @@ export async function handleTtsRequest(req: Request, res: ExpressResponse): Prom
     if (voiceKey !== 'system') {
       res.status(503).json({
         error: 'VoiceStreamUnavailable',
-        message: 'Voice stream unavailable. Falling back to on-device Piper or system speech.',
+        message: 'Voice stream unavailable. Falling back to native system speech.',
       });
       return;
     }

@@ -10,11 +10,10 @@ export interface CachedAudioItem {
 export interface SpeechLatencyReport {
   text: string;
   voicePersona: string;
-  engine: 'piper' | 'core_audio' | 'local_cache' | 'system_speech' | 'offline_stitching' | 'custom_recording' | 'server_stream';
+  engine: 'core_audio' | 'local_cache' | 'system_speech' | 'offline_stitching' | 'custom_recording' | 'server_stream';
   isCached: boolean;
   tapToHandlerMs: number;
   voiceResolutionMs: number;
-  piperInitMs: number;
   phonemizeMs: number;
   onnxInferenceMs: number;
   audioDecodeMs: number;
@@ -76,12 +75,11 @@ export function logLatencyBreakdown(r: SpeechLatencyReport): void {
   console.log(`[AAC Latency Breakdown] "${r.text}" (${r.voicePersona}, engine: ${r.engine}, cached: ${r.isCached}):`);
   console.log(`  Stage 1 (tapToHandler):        ${r.tapToHandlerMs}ms`);
   console.log(`  Stage 2 (voiceResolution):     ${r.voiceResolutionMs}ms`);
-  console.log(`  Stage 3 (piperInit):           ${r.piperInitMs}ms`);
-  console.log(`  Stage 4 (phonemize):           ${r.phonemizeMs}ms`);
-  console.log(`  Stage 5 (onnxInference):       ${r.onnxInferenceMs}ms`);
-  console.log(`  Stage 6 (audioDecode):         ${r.audioDecodeMs}ms`);
-  console.log(`  Stage 7 (playbackScheduling):  ${r.playbackSchedulingMs}ms`);
-  console.log(`  Stage 8 (totalToAudible):      ${r.totalToAudibleMs}ms`);
+  console.log(`  Stage 3 (phonemize):           ${r.phonemizeMs}ms`);
+  console.log(`  Stage 4 (onnxInference):       ${r.onnxInferenceMs}ms`);
+  console.log(`  Stage 5 (audioDecode):         ${r.audioDecodeMs}ms`);
+  console.log(`  Stage 6 (playbackScheduling):  ${r.playbackSchedulingMs}ms`);
+  console.log(`  Stage 7 (totalToAudible):      ${r.totalToAudibleMs}ms`);
 }
 
 export const TTS_CACHE_NAME = `beeyou-tts-${TTS_GENERATION_VERSION}`;
@@ -200,15 +198,15 @@ export async function getLocalCacheOnly(streamUrl: string, cacheKey: string): Pr
   return null;
 }
 
-export function cachePiperAudio(
+export function cacheAudioBuffer(
   personaId: string,
   lang: string,
   formattedText: string,
-  piperBuf: ArrayBuffer
+  buffer: ArrayBuffer
 ): void {
   const cacheKey = getTtsCacheKey(personaId, lang, formattedText);
   const streamUrl = getTtsStreamUrl(personaId, lang, formattedText);
-  const blob = new Blob([piperBuf], { type: 'audio/wav' });
+  const blob = new Blob([buffer], { type: 'audio/wav' });
   const blobUrl = URL.createObjectURL(blob);
   if (audioMemoryCache.size >= 400) {
     const oldestKey = audioMemoryCache.keys().next().value;
@@ -218,8 +216,8 @@ export function cachePiperAudio(
       audioMemoryCache.delete(oldestKey);
     }
   }
-  audioMemoryCache.set(cacheKey, { blobUrl, buffer: piperBuf });
-  warmDecodedAudioBuffer(cacheKey, piperBuf);
+  audioMemoryCache.set(cacheKey, { blobUrl, buffer });
+  warmDecodedAudioBuffer(cacheKey, buffer);
   if (typeof window !== 'undefined' && 'caches' in window) {
     const fullUrl = new URL(streamUrl, window.location.origin).href;
     const canonicalKeyUrl = new URL(`/__tts_cache__/${encodeURIComponent(cacheKey)}`, window.location.origin).href;
@@ -230,9 +228,11 @@ export function cachePiperAudio(
     getOpenedTtsCache()
       .then((c) => {
         if (!c) return;
-        c.put(fullUrl, new Response(piperBuf.slice(0), { headers })).catch(() => {});
-        c.put(canonicalKeyUrl, new Response(piperBuf.slice(0), { headers })).catch(() => {});
+        c.put(fullUrl, new Response(buffer.slice(0), { headers })).catch(() => {});
+        c.put(canonicalKeyUrl, new Response(buffer.slice(0), { headers })).catch(() => {});
       })
       .catch(() => {});
   }
 }
+
+export const cachePiperAudio = cacheAudioBuffer;

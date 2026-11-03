@@ -13,6 +13,7 @@ import {
   Lightbulb,
   Printer,
   FolderArchive,
+  Volume2,
   HelpCircle,
   Lock,
   Unlock,
@@ -42,6 +43,7 @@ export interface CaregiverToolsModalProps {
   onToggleSpotlight?: () => void;
   onPrintBoard?: () => void;
   onOpenBackupSync?: () => void;
+  onOpenVoiceSettings?: () => void;
   onOpenGuide: () => void;
   isKioskLocked?: boolean;
   onToggleKioskLock?: () => void;
@@ -69,6 +71,7 @@ export const CaregiverToolsModal: React.FC<CaregiverToolsModalProps> = ({
   onToggleSpotlight,
   onPrintBoard,
   onOpenBackupSync,
+  onOpenVoiceSettings,
   onOpenGuide,
   isKioskLocked,
   onToggleKioskLock,
@@ -354,6 +357,21 @@ export const CaregiverToolsModal: React.FC<CaregiverToolsModalProps> = ({
                 >
                   <Printer className="w-4 h-4 text-amber-600" />
                   <span>{t('Print Board / PECS')}</span>
+                </button>
+              )}
+
+              {onOpenVoiceSettings && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenVoiceSettings();
+                    playChime('tap');
+                  }}
+                  className="p-2.5 rounded-xl border border-stone-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-stone-900 dark:text-white font-bold text-xs flex items-center gap-2 shadow-2xs hover:bg-stone-50 active:scale-95 cursor-pointer touch-manipulation"
+                >
+                  <Volume2 className="w-4 h-4 text-purple-600" />
+                  <span>{t('Voice Settings')}</span>
                 </button>
               )}
 

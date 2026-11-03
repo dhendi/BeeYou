@@ -29,6 +29,16 @@ export const ChildNavBar: React.FC<ChildNavBarProps> = ({ previewTheme }) => {
     activeTheme,
   } = useApp();
 
+  const [isAacEditMode, setIsAacEditMode] = React.useState(false);
+
+  React.useEffect(() => {
+    const handler = (e: any) => {
+      setIsAacEditMode(Boolean(e.detail?.isEditMode));
+    };
+    window.addEventListener('beeyou_aac_edit_mode_change', handler);
+    return () => window.removeEventListener('beeyou_aac_edit_mode_change', handler);
+  }, []);
+
   const effectiveTheme = previewTheme || activeTheme;
   const navStyles = getThemeFloatingNavStyles(effectiveTheme);
 
@@ -125,6 +135,11 @@ export const ChildNavBar: React.FC<ChildNavBarProps> = ({ previewTheme }) => {
     if (itemId === 'me' && (childView === 'feelings')) return true;
     return false;
   };
+
+  // Hide floating child navigation during AAC Edit Mode to prevent overlapping tiles
+  if (isAacEditMode && childView === 'aac') {
+    return null;
+  }
 
   return (
     <nav 

@@ -171,7 +171,7 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
               : isSpaceTheme
               ? 'bg-purple-100/50 border-purple-300/60'
               : 'bg-[#EFE9DF] border-[#E0D8CB]'
-          } border-2 rounded-2xl p-2 flex items-center gap-1.5 overflow-x-auto overflow-y-hidden scrollbar-none shadow-[inset_0_2px_5px_rgba(0,0,0,0.07)] transition-colors text-left focus-visible:ring-4 focus-visible:outline-none ${
+          } border-2 rounded-2xl p-2 flex items-center gap-1.5 overflow-x-auto overflow-y-hidden scrollbar-none no-scrollbar [&::-webkit-scrollbar]:hidden shadow-[inset_0_2px_5px_rgba(0,0,0,0.07)] transition-colors text-left focus-visible:ring-4 focus-visible:outline-none ${
             sentence.length > 0
               ? isFrogTheme
                 ? 'cursor-pointer hover:bg-lime-100/70'
@@ -182,6 +182,7 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
                 : 'cursor-pointer hover:bg-[#EAE3D7]'
               : ''
           }`}
+          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
           title={sentence.length > 0 ? "Tap message window to speak sentence aloud" : undefined}
         >
           {sentence.length === 0 ? (

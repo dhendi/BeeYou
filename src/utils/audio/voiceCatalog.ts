@@ -185,7 +185,7 @@ export function getAvailableVoices(): SpeechSynthesisVoice[] {
  * authentic voice characteristics on iOS, Android, and Desktop on-device speech.
  */
 export const PERSONA_SYSTEM_VOICE_PREFERENCES: Record<string, { preferred: string[]; avoid?: string[] }> = {
-  // Piper Neural Personas
+  // Calibrated Native Personas
   amy: { preferred: ['samantha', 'ava', 'zoe', 'jenny', 'allison', 'zira', 'female'], avoid: ['daniel', 'david', 'male'] },
   danny: { preferred: ['junior', 'oliver', 'kid', 'child', 'daniel', 'evan', 'david', 'male'], avoid: ['female', 'samantha', 'karen', 'zira'] },
   bryce: { preferred: ['oliver', 'evan', 'ryan', 'daniel', 'guy', 'david'], avoid: ['female', 'samantha', 'karen', 'zira'] },
@@ -345,7 +345,7 @@ export function getOfflineCapableVoices(langPrefix = 'en'): SpeechSynthesisVoice
 export const PERSONA_ACOUSTIC_PROFILES: Record<string, { pitch: number; rate: number }> = {
   system: { pitch: 1.0, rate: 1.0 },
 
-  // Piper On-Device Neural Personas - Distinct Characteristic Acoustic Profiles
+  // Calibrated Acoustic Profiles
   amy: { pitch: 1.04, rate: 0.96 },      // Warm child voice, unhurried natural cadence
   ryan: { pitch: 1.00, rate: 0.98 },     // Clear & relatable teenage boy
   lessac: { pitch: 0.96, rate: 0.95 },   // Articulate, measured narrator
@@ -499,19 +499,12 @@ export function findClosestSystemVoice(
 }
 
 /**
- * If the user's selected neural voice persona is not yet downloaded or unavailable for the
- * active language, finds the closest neural voice persona that IS already ready on the device.
+ * Fallback persona resolver: system native voice is always ready.
  */
 export function findClosestReadyNeuralPersona(
-  targetPersonaId: string,
-  langPrefix = 'en',
-  isReadyFn: (personaId: string, lang: string) => boolean
+  _targetPersonaId: string,
+  _langPrefix = 'en',
+  _isReadyFn?: (personaId: string, lang: string) => boolean
 ): VoicePersona | null {
-  const closest = getClosestVoicePersona(targetPersonaId, langPrefix, (candidate) => {
-    return Boolean(candidate.piperVoice && isReadyFn(candidate.id, langPrefix));
-  });
-  if (closest && closest.id !== 'system' && closest.piperVoice && isReadyFn(closest.id, langPrefix)) {
-    return closest;
-  }
   return null;
 }

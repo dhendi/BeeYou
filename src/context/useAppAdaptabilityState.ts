@@ -9,7 +9,6 @@ import {
 } from '../types';
 import { normalizePersona, personaToAgeGroup } from '../utils/personaHelpers';
 import { isVoicePackLoaded } from '../services/aacPreloadService';
-import { preloadPiperVoice } from '../services/piperTtsService';
 import { prewarmCoreAudioVocabulary } from '../utils/audio/audioPreload';
 
 export interface UseAppAdaptabilityStateParams {

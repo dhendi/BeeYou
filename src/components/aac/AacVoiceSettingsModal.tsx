@@ -66,10 +66,8 @@ export const AacVoiceSettingsModal: React.FC<AacVoiceSettingsModalProps> = ({
 
   if (!isOpen) return null;
 
-  // Filter primary voices for AAC
-  const aacPersonas = VOICE_PERSONAS.filter((p) =>
-    ['system', 'amy', 'danny', 'bryce', 'ryan', 'kristin', 'cori', 'lessac'].includes(p.id)
-  );
+  // Primary calibrated native system voices for AAC
+  const aacPersonas = VOICE_PERSONAS;
 
   const handleTestVoice = async () => {
     if (isSpeaking || isTestingAudio) {
@@ -81,12 +79,8 @@ export const AacVoiceSettingsModal: React.FC<AacVoiceSettingsModalProps> = ({
     setIsTestingAudio(true);
     playChime('tap');
 
-    const testPhrase =
-      selectedPersonaId === 'bryce'
-        ? 'Time for a calm, quiet break and a deep breath.'
-        : selectedPersonaId === 'danny'
-        ? 'Hi there! I want to talk and explore our schedule.'
-        : 'Hello! I am ready to communicate with my voice.';
+    const persona = VOICE_PERSONAS.find((p) => p.id === selectedPersonaId) || VOICE_PERSONAS[0];
+    const testPhrase = persona.previewText || 'Hello! I am ready to communicate with BeeYou.';
 
     try {
       await speak(testPhrase, {
@@ -115,7 +109,7 @@ export const AacVoiceSettingsModal: React.FC<AacVoiceSettingsModalProps> = ({
 
   const handleResetDefaults = () => {
     playChime('tap');
-    setSelectedPersonaId('amy');
+    setSelectedPersonaId('system');
     setSpeechRate(1.0);
     setSpeechPitch(1.0);
     setSpeechVolume(1.0);
@@ -160,14 +154,14 @@ export const AacVoiceSettingsModal: React.FC<AacVoiceSettingsModalProps> = ({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <label className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                {t('1. Select Child / AAC Neural Voice')}
+                {t('1. Select Voice Persona & Style')}
               </label>
               <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
-                100% Instant System Voice
+                100% Native On-Device Voice
               </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
               {aacPersonas.map((persona) => {
                 const isSelected = selectedPersonaId === persona.id;
                 return (

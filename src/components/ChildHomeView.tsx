@@ -263,7 +263,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     // Silently pre-warm the 9 core tactile homepage phrases on idle priority so clicks are 0ms instant
     const rawPersona = settings?.voicePersona || 'system';
     const personaToUse = rawPersona === 'system'
-      ? (getDefaultVoicePersonaForLanguage(settings?.language || 'en') || 'amy')
+      ? (getDefaultVoicePersonaForLanguage(settings?.language || 'en') || 'system')
       : rawPersona;
     const lang = settings?.language || 'en';
     const phrases = TACTILE_AAC_TILES.map((tile) => t(tile.speechText || tile.label));
