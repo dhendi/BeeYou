@@ -49,9 +49,9 @@ async function runAacSpeechAndPiperTests() {
     assert.strictEqual(voiceId, 'en_US-ryan-medium');
   });
 
-  runTest('Piper Voice Resolution: Danny persona maps to en_US-danny-low', () => {
+  runTest('Piper Voice Resolution: Danny pruned persona maps safely to Amy', () => {
     const voiceId = resolvePiperVoiceId('danny', 'en');
-    assert.strictEqual(voiceId, 'en_US-danny-low');
+    assert.strictEqual(voiceId, 'en_US-amy-medium');
   });
 
   runTest('Piper Voice Resolution: Spanish persona maps to Claude high', () => {

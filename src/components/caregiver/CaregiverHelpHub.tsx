@@ -107,7 +107,7 @@ const TOPICS: TopicDetail[] = [
     badge: 'Sensory Pacing',
     summary: 'Temporarily hide advanced words to reduce cognitive load while preserving motor memory positions.',
     steps: [
-      'Unlock the board with your Caregiver PIN (default: 1234).',
+      'Open board settings from the toolbar.',
       'Tap the "Mask / Dim Tiles" tool in the board settings menu.',
       'Tap any buttons you wish to dim or hide for this session.',
       'Crucially, other buttons will NOT shift or reorganize, keeping muscle memory protected!',

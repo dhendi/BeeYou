@@ -710,9 +710,6 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                     <DinoRexSticker size={28} className="w-7 h-7 shrink-0 object-contain drop-shadow-2xs" />
                   )}
                 </div>
-                <p className={`text-xs ${themeStyles.headerSubtext} font-semibold mt-1 leading-snug`}>
-                  {currentTheme?.greetingMessage ? t(currentTheme.greetingMessage) : t("Let's have a calm, wonderful day!")}
-                </p>
               </div>
             </div>
 

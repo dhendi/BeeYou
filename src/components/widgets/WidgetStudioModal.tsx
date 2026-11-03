@@ -345,11 +345,7 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
                 <h2 id="widget-studio-title" className="text-base font-black text-slate-900 dark:text-white truncate">
                   Widget Studio Builder
                 </h2>
-                {isAdult ? (
-                  <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-900 border border-emerald-300">
-                    <Shield className="w-2.5 h-2.5" /> PIN: OFF (Adult)
-                  </span>
-                ) : (
+                {!isAdult && (
                   <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-300">
                     <Lock className="w-2.5 h-2.5" /> PIN Protected
                   </span>

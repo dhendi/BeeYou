@@ -346,13 +346,12 @@ export const AacVoiceLoadingScreen: React.FC<AacVoiceLoadingScreenProps> = ({
       if (!isSubscribed) return;
       console.warn('[Voice Loading Screen] Safety threshold reached, dismissing modal.');
       setIsFinished(true);
-      try { playChime('complete'); } catch {}
       setTimeout(() => {
         if (isSubscribed) {
           onCompleteRef.current?.();
         }
       }, 300);
-    }, 90000);
+    }, 30000);
 
     // Trigger background download of neural voice model
     preloadVoicePack(
@@ -376,13 +375,15 @@ export const AacVoiceLoadingScreen: React.FC<AacVoiceLoadingScreenProps> = ({
         });
       }
     )
-      .then(() => {
+      .then((success) => {
         if (!isSubscribed) return;
         clearTimeout(maxSafetyTimer);
         setIsFinished(true);
-        try {
-          playChime('complete');
-        } catch {}
+        if (success) {
+          try {
+            playChime('complete');
+          } catch {}
+        }
         setTimeout(() => {
           if (isSubscribed) {
             onCompleteRef.current?.();

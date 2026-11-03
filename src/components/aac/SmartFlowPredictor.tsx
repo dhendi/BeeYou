@@ -1,5 +1,5 @@
-import React from 'react';
-import { Compass, ChevronDown, ChevronUp, ArrowRightCircle, Lightbulb, Eye, MessageSquare, HelpCircle, Ban, Zap } from 'lucide-react';
+import React, { useState } from 'react';
+import { Compass, Lightbulb, MessageSquare, HelpCircle, Ban, Zap, ChevronDown, ChevronUp } from 'lucide-react';
 import { AACItem } from '../../types';
 import { resolveAacImageUrl, getMulberrySymbolUrl } from '../../services/symbolService';
 import { t } from '../../services/translator';
@@ -20,6 +20,13 @@ export interface SmartFlowPredictorProps {
   onPlayChime?: () => void;
 }
 
+const INTENT_OPTIONS: { id: SmartFlowIntentMode; label: string; icon: any; title: string }[] = [
+  { id: 'talk', label: 'Say', icon: MessageSquare, title: 'Statements & core starters' },
+  { id: 'ask', label: 'Ask', icon: HelpCircle, title: 'Questions: Can I have, Where is' },
+  { id: 'refuse', label: 'Refuse', icon: Ban, title: "Negations: Don't want, Not now" },
+  { id: 'action', label: 'Action', icon: Zap, title: 'Compound actions: Want to, Going to' },
+];
+
 export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
   predictions,
   onSelectPrediction,
@@ -33,136 +40,140 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
   onChangeIntent,
   onPlayChime,
 }) => {
-  if (!predictions || predictions.length === 0) return null;
+  const [showIntentMenu, setShowIntentMenu] = useState(false);
+
+  if (!predictions || predictions.length === 0 || !isVisible) return null;
+
+  const currentIntentConfig = INTENT_OPTIONS.find((o) => o.id === activeIntent) || INTENT_OPTIONS[0];
+  const CurrentIntentIcon = currentIntentConfig.icon;
 
   return (
-    <div className="bg-gradient-to-r from-indigo-50/95 via-purple-50/95 to-amber-50/95 border-2 border-indigo-200/90 rounded-2xl p-2.5 shadow-sm transition-all animate-in fade-in slide-in-from-top-1">
-      {/* Header bar */}
-      <div className="flex items-center justify-between px-1 mb-2 select-none">
-        <div className="flex items-center gap-2">
+    <div className="relative z-10 shrink-0">
+      {/* Sleek, 1-Row Unified Predictive Ribbon (Mobile, Tablet & Desktop) */}
+      <div className="flex items-center gap-1.5 overflow-x-auto py-1 px-1.5 bg-gradient-to-r from-indigo-50/95 via-purple-50/90 to-amber-50/90 dark:from-slate-800 dark:via-indigo-950 dark:to-slate-800 border-2 border-indigo-200/90 dark:border-indigo-800/80 rounded-2xl shadow-2xs scrollbar-none">
+        
+        {/* Left Indicator */}
+        <div className="flex items-center gap-1 text-[11px] font-black uppercase text-indigo-950 dark:text-indigo-200 shrink-0 pl-1 select-none">
           <div className="w-5 h-5 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-2xs">
             <Compass className="w-3.5 h-3.5" aria-hidden="true" />
           </div>
-          <span className="text-[11px] font-black uppercase tracking-wider text-indigo-950 flex items-center gap-1.5">
-            <span>{t('SmartFlow Next Words')}</span>
-            <span className="text-[10px] font-bold text-indigo-600 bg-indigo-100/80 px-1.5 py-0.5 rounded-full lowercase">
-              {isSentenceEmpty ? t('starters') : t('predicted')}
-            </span>
-          </span>
+          <span className="hidden xs:inline">{isSentenceEmpty ? t('Starters') : t('Predict')}:</span>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          {/* Spotlight Mode Toggle Button */}
-          {isVisible && (
+        {/* Predictive Word Chips Track */}
+        <div className="flex items-center gap-1.5 flex-1 min-w-0 overflow-x-auto scrollbar-none py-0.5">
+          {predictions.slice(0, 10).map((item, idx) => (
             <button
+              key={`pred-${item.id}-${idx}`}
               type="button"
-              onClick={onToggleSpotlight}
-              className={`px-2.5 py-1 rounded-xl font-black text-[10px] flex items-center gap-1 transition cursor-pointer border shadow-2xs active:scale-95 ${
-                isSpotlightEnabled
-                  ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-amber-200/50'
-                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-              }`}
-              title={
-                isSpotlightEnabled
-                  ? t('Spotlight is ON: Non-predicted tiles are dimmed to make next words pop')
-                  : t('Spotlight is OFF: All tiles remain at normal brightness')
-              }
-              aria-label={t('Toggle Spotlight Focus')}
+              onClick={() => {
+                onSelectPrediction(item);
+                onPlayChime?.();
+              }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 text-xs font-black shrink-0 shadow-2xs active:scale-95 transition-all cursor-pointer touch-manipulation hover:scale-102 ${getColorStyles(
+                item.colorType
+              )}`}
+              title={`${t(item.label)} (${item.colorType})`}
             >
-              <Lightbulb className={`w-3 h-3 ${isSpotlightEnabled ? 'fill-amber-950' : 'text-slate-400'}`} />
-              <span>{isSpotlightEnabled ? t('Spotlight ON') : t('Spotlight OFF')}</span>
+              <img
+                src={resolveAacImageUrl(item)}
+                alt=""
+                className="w-4 h-4 object-contain shrink-0 pointer-events-none"
+                onError={(e) => {
+                  (e.currentTarget as HTMLImageElement).src = getMulberrySymbolUrl('want_,_to');
+                }}
+              />
+              <span className="truncate max-w-[90px] font-black">{t(item.label)}</span>
             </button>
+          ))}
+        </div>
+
+        {/* Right Action Tools: Intent Selector & Spotlight */}
+        <div className="flex items-center gap-1 shrink-0 pr-0.5">
+          
+          {/* Intent Mode Toggle Chip */}
+          {onChangeIntent && (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowIntentMenu((prev) => !prev);
+                  onPlayChime?.();
+                }}
+                className="px-2 py-1 rounded-xl text-[10px] font-black flex items-center gap-1 border border-indigo-300 dark:border-indigo-700 bg-white/90 dark:bg-slate-800 text-indigo-950 dark:text-indigo-200 shadow-2xs cursor-pointer active:scale-95 hover:bg-white"
+                title={`${t('Intent')}: ${currentIntentConfig.title}`}
+              >
+                <CurrentIntentIcon className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
+                <span className="hidden sm:inline">{t(currentIntentConfig.label)}</span>
+                <ChevronDown className="w-3 h-3 text-indigo-400" />
+              </button>
+
+              {/* Intent Dropdown Menu */}
+              {showIntentMenu && (
+                <div 
+                  className="absolute right-0 top-full mt-1.5 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border-2 border-indigo-200 dark:border-indigo-800 p-1.5 min-w-[130px] z-50 flex flex-col gap-1 animate-in fade-in zoom-in-95"
+                  onClick={() => setShowIntentMenu(false)}
+                >
+                  {INTENT_OPTIONS.map((intent) => {
+                    const IntentIcon = intent.icon;
+                    const isSelected = activeIntent === intent.id;
+                    return (
+                      <button
+                        key={intent.id}
+                        type="button"
+                        onClick={() => {
+                          onChangeIntent(intent.id);
+                          setShowIntentMenu(false);
+                          onPlayChime?.();
+                        }}
+                        className={`px-2.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-2 cursor-pointer transition-colors text-left ${
+                          isSelected
+                            ? 'bg-indigo-600 text-white'
+                            : 'text-indigo-950 dark:text-indigo-100 hover:bg-indigo-50 dark:hover:bg-slate-700'
+                        }`}
+                      >
+                        <IntentIcon className="w-3.5 h-3.5 shrink-0" />
+                        <span>{t(intent.label)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           )}
 
-          {/* Collapse/Expand Ribbon */}
+          {/* Spotlight Mode Toggle */}
+          <button
+            type="button"
+            onClick={() => {
+              onToggleSpotlight();
+              onPlayChime?.();
+            }}
+            className={`p-1.5 rounded-xl border text-[10px] font-black flex items-center gap-1 transition cursor-pointer shadow-2xs active:scale-95 ${
+              isSpotlightEnabled
+                ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-amber-200/50'
+                : 'bg-white/90 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-white'
+            }`}
+            title={isSpotlightEnabled ? t('Spotlight is ON: Non-predicted tiles dimmed') : t('Spotlight is OFF')}
+            aria-label={t('Toggle Spotlight Focus')}
+          >
+            <Lightbulb className={`w-3.5 h-3.5 ${isSpotlightEnabled ? 'fill-amber-950 text-amber-950' : 'text-slate-400'}`} />
+            <span className="hidden md:inline">{isSpotlightEnabled ? t('Spotlight ON') : t('Spotlight')}</span>
+          </button>
+
+          {/* Collapse Ribbon */}
           <button
             type="button"
             onClick={onToggleVisible}
-            className="text-indigo-600 hover:text-indigo-800 p-1 rounded-lg hover:bg-white/60 transition cursor-pointer flex items-center gap-1 text-[11px] font-bold"
-            title={isVisible ? t('Collapse predictions') : t('Expand predictions')}
-            aria-label={isVisible ? t('Collapse predictions') : t('Expand predictions')}
+            className="p-1 rounded-lg text-indigo-500 hover:text-indigo-800 dark:hover:text-indigo-300 hover:bg-white/60 dark:hover:bg-slate-700 transition cursor-pointer"
+            title={t('Minimize predictions')}
+            aria-label={t('Minimize predictions')}
           >
-            <span className="text-[10px] hidden sm:inline">{isVisible ? t('Hide') : t('Show')}</span>
-            {isVisible ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            <ChevronUp className="w-3.5 h-3.5" />
           </button>
         </div>
+
       </div>
-
-      {/* Communicative Intent Filter Bar (Phase 4: Modifiers, Negations & Question Inverters) */}
-      {isVisible && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 scrollbar-none px-0.5 mb-1.5">
-          {[
-            { id: 'talk' as const, label: 'Say', icon: MessageSquare, title: 'Statements & core starters' },
-            { id: 'ask' as const, label: 'Ask', icon: HelpCircle, title: 'Questions: Can I have, Where is, What is' },
-            { id: 'refuse' as const, label: 'Refuse', icon: Ban, title: "Negations & refusal: Don't want, Can't, Not now" },
-            { id: 'action' as const, label: 'Action', icon: Zap, title: 'Compound actions: Want to, Going to, Need to' },
-          ].map((intent) => {
-            const isActive = (activeIntent || 'talk') === intent.id;
-            const IntentIcon = intent.icon;
-            return (
-              <button
-                key={intent.id}
-                type="button"
-                onClick={() => {
-                  onChangeIntent?.(intent.id);
-                  onPlayChime?.();
-                }}
-                className={`px-2.5 py-1 rounded-xl text-[10px] font-black flex items-center gap-1.5 transition-all shrink-0 cursor-pointer border ${
-                  isActive
-                    ? 'bg-indigo-600 text-white border-indigo-700 shadow-2xs scale-102'
-                    : 'bg-white/80 hover:bg-white text-indigo-950 border-indigo-200/80 shadow-2xs'
-                }`}
-                title={intent.title}
-              >
-                <IntentIcon className="w-3.5 h-3.5 shrink-0" />
-                <span>{t(intent.label)}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Predictions Horizontal Scroll Track */}
-      {isVisible && (
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin scroll-smooth pt-0.5">
-          {predictions.map((item, idx) => {
-            const imageUrl = resolveAacImageUrl(item);
-            return (
-              <button
-                key={`${item.id}-${idx}`}
-                type="button"
-                onClick={() => onSelectPrediction(item)}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 shadow-xs active:scale-95 transition-all shrink-0 cursor-pointer touch-manipulation group hover:shadow-md hover:scale-105 ${getColorStyles(
-                  item.colorType
-                )}`}
-                title={`${t(item.label)} (${item.colorType})`}
-              >
-                <div className="w-7 h-7 rounded-lg bg-white/90 p-0.5 flex items-center justify-center shrink-0 shadow-2xs border border-black/5 overflow-hidden">
-                  <img
-                    src={imageUrl}
-                    alt=""
-                    aria-hidden="true"
-                    className="w-full h-full object-contain pointer-events-none group-hover:scale-110 transition-transform"
-                    loading="lazy"
-                    onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).src = getMulberrySymbolUrl('want_,_to');
-                    }}
-                  />
-                </div>
-                <div className="flex flex-col items-start leading-tight">
-                  <span className="font-black text-xs tracking-tight text-slate-900 line-clamp-1">
-                    {t(item.label)}
-                  </span>
-                  <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider scale-90 -ml-1">
-                    {item.colorType}
-                  </span>
-                </div>
-                <ArrowRightCircle className="w-3.5 h-3.5 text-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity ml-0.5 shrink-0 hidden sm:block" />
-              </button>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 };

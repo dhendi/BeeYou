@@ -1,0 +1,387 @@
+import React from 'react';
+import {
+  Wrench,
+  X,
+  Plus,
+  FolderPlus,
+  Globe,
+  Compass,
+  Edit3,
+  Eye,
+  EyeOff,
+  Zap,
+  Printer,
+  FolderArchive,
+  HelpCircle,
+  Lock,
+  Unlock,
+} from 'lucide-react';
+import { AACButtonSize, GridStage } from '../../types';
+import { playAudioChime } from '../../utils/audio';
+import { t } from '../../services/translator';
+
+export interface CaregiverToolsModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onAddWord: () => void;
+  onAddFolder?: () => void;
+  onOpenSymbols: () => void;
+  onOpenWordFinder?: () => void;
+  isEditMode: boolean;
+  onToggleEditMode: () => void;
+  gridStage: GridStage;
+  onChangeGridStage: (stage: GridStage) => void;
+  buttonSize: AACButtonSize;
+  onChangeButtonSize: (size: AACButtonSize) => void;
+  isMaskingMode: boolean;
+  onToggleMaskingMode: () => void;
+  instantSpeakMode: boolean;
+  onToggleInstantSpeakMode: () => void;
+  onPrintBoard?: () => void;
+  onOpenBackupSync?: () => void;
+  onOpenGuide: () => void;
+  isKioskLocked?: boolean;
+  onToggleKioskLock?: () => void;
+  playChime: typeof playAudioChime;
+}
+
+export const CaregiverToolsModal: React.FC<CaregiverToolsModalProps> = ({
+  isOpen,
+  onClose,
+  onAddWord,
+  onAddFolder,
+  onOpenSymbols,
+  onOpenWordFinder,
+  isEditMode,
+  onToggleEditMode,
+  gridStage,
+  onChangeGridStage,
+  buttonSize,
+  onChangeButtonSize,
+  isMaskingMode,
+  onToggleMaskingMode,
+  instantSpeakMode,
+  onToggleInstantSpeakMode,
+  onPrintBoard,
+  onOpenBackupSync,
+  onOpenGuide,
+  isKioskLocked,
+  onToggleKioskLock,
+  playChime,
+}) => {
+  if (!isOpen) return null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('Caregiver & Clinical Tools')}
+      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-slate-950/75 backdrop-blur-xs animate-in fade-in select-none"
+      onClick={onClose}
+    >
+      <div
+        className="bg-[#FFFDF7] dark:bg-slate-900 rounded-3xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl border-2 sm:border-4 border-indigo-200 dark:border-indigo-900/60 overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Modal Header */}
+        <div className="bg-gradient-to-r from-slate-800 via-indigo-900 to-slate-900 p-4 text-white flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2.5">
+            <span className="p-2 bg-white/20 rounded-xl flex items-center justify-center shadow-2xs">
+              <Wrench className="w-5 h-5" />
+            </span>
+            <div>
+              <h3 className="font-black text-base">{t('Caregiver & Clinical Tools')}</h3>
+              <p className="text-xs text-indigo-100 font-medium">
+                {t('Vocabulary management, matrix pacing, and display controls')}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white transition cursor-pointer active:scale-95"
+            aria-label={t('Close')}
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Modal Body */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+          
+          {/* SECTION A: VOCABULARY & CONTENT CREATION */}
+          <div className="bg-amber-50/70 dark:bg-amber-950/20 border-2 border-amber-200 dark:border-amber-900/50 rounded-2xl p-3.5 space-y-2.5">
+            <h4 className="text-xs font-black text-amber-950 dark:text-amber-100 uppercase tracking-wider">
+              {t('Vocabulary & Custom Words')}
+            </h4>
+            
+            <div className="grid grid-cols-2 gap-2">
+              {!isKioskLocked && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onAddWord();
+                    playChime('tap');
+                  }}
+                  className="p-2.5 rounded-xl border border-amber-300 bg-white dark:bg-slate-800 text-amber-950 dark:text-amber-100 font-black text-xs flex items-center gap-2 shadow-2xs hover:bg-amber-100 active:scale-95 cursor-pointer touch-manipulation"
+                >
+                  <Plus className="w-4 h-4 text-amber-700" />
+                  <span>{t('Add Word')}</span>
+                </button>
+              )}
+
+              {!isKioskLocked && onAddFolder && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onAddFolder();
+                    playChime('tap');
+                  }}
+                  className="p-2.5 rounded-xl border border-purple-300 bg-white dark:bg-slate-800 text-purple-950 dark:text-purple-100 font-black text-xs flex items-center gap-2 shadow-2xs hover:bg-purple-100 active:scale-95 cursor-pointer touch-manipulation"
+                >
+                  <FolderPlus className="w-4 h-4 text-purple-700" />
+                  <span>{t('Add Folder')}</span>
+                </button>
+              )}
+
+              {!isKioskLocked && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenSymbols();
+                    playChime('tap');
+                  }}
+                  className="p-2.5 rounded-xl border border-indigo-300 bg-white dark:bg-slate-800 text-indigo-950 dark:text-indigo-100 font-black text-xs flex items-center gap-2 shadow-2xs hover:bg-indigo-100 active:scale-95 cursor-pointer touch-manipulation"
+                >
+                  <Globe className="w-4 h-4 text-indigo-600" />
+                  <span>{t('Mulberry Symbols')}</span>
+                </button>
+              )}
+
+              {onOpenWordFinder && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenWordFinder();
+                    playChime('tap');
+                  }}
+                  className="p-2.5 rounded-xl border border-amber-300 bg-white dark:bg-slate-800 text-amber-950 dark:text-amber-100 font-black text-xs flex items-center gap-2 shadow-2xs hover:bg-amber-100 active:scale-95 cursor-pointer touch-manipulation"
+                >
+                  <Compass className="w-4 h-4 text-amber-700" />
+                  <span>{t('Word Finder')}</span>
+                </button>
+              )}
+
+              {!isKioskLocked && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onToggleEditMode();
+                    playChime('tap');
+                  }}
+                  className={`p-2.5 rounded-xl border font-black text-xs flex items-center gap-2 shadow-2xs active:scale-95 cursor-pointer touch-manipulation col-span-2 ${
+                    isEditMode
+                      ? 'bg-indigo-600 text-white border-indigo-700'
+                      : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-300 hover:bg-stone-50'
+                  }`}
+                >
+                  <Edit3 className="w-4 h-4" />
+                  <span>{isEditMode ? t('Exit Edit Mode') : t('Customize & Rearrange Tiles (Edit Mode)')}</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* SECTION B: CLINICAL MOTOR PLANNING & DISPLAY */}
+          <div className="bg-indigo-50/70 dark:bg-indigo-950/20 border-2 border-indigo-200 dark:border-indigo-900/50 rounded-2xl p-3.5 space-y-3">
+            <h4 className="text-xs font-black text-indigo-950 dark:text-indigo-100 uppercase tracking-wider">
+              {t('Clinical Matrix Stage & Touch Target Size')}
+            </h4>
+
+            {/* Core Vocabulary Matrix Stage Selection */}
+            <div>
+              <label className="text-[11px] font-black text-slate-600 dark:text-slate-300 block mb-1.5">
+                {t('Vocabulary Matrix Complexity')}:
+              </label>
+              <div className="grid grid-cols-5 gap-1.5">
+                {[
+                  { stage: 1 as GridStage, label: '4 Tiles', desc: 'Stage 1' },
+                  { stage: 2 as GridStage, label: '12 Tiles', desc: 'Stage 2' },
+                  { stage: 3 as GridStage, label: 'Standard', desc: 'Core 30' },
+                  { stage: 4 as GridStage, label: 'Pro 60', desc: 'Matrix' },
+                  { stage: 5 as GridStage, label: 'Pro 84', desc: 'Full' },
+                ].map((s) => (
+                  <button
+                    key={s.stage}
+                    type="button"
+                    onClick={() => {
+                      onChangeGridStage(s.stage);
+                      playChime('tap');
+                    }}
+                    className={`p-2 rounded-xl text-xs font-black text-center transition-all cursor-pointer touch-manipulation border ${
+                      gridStage === s.stage
+                        ? 'bg-indigo-600 text-white border-indigo-700 shadow-xs ring-2 ring-indigo-400'
+                        : 'bg-white dark:bg-slate-800 hover:bg-stone-50 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700'
+                    }`}
+                  >
+                    <div>{s.label}</div>
+                    <div className="text-[9px] opacity-75 font-normal">{s.desc}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Touch Target Button Size */}
+            <div>
+              <label className="text-[11px] font-black text-slate-600 dark:text-slate-300 block mb-1.5">
+                {t('Tile Touch Target Size')}:
+              </label>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { size: 'small' as AACButtonSize, label: 'Small', desc: 'High density' },
+                  { size: 'medium' as AACButtonSize, label: 'Medium', desc: 'Standard balance' },
+                  { size: 'large' as AACButtonSize, label: 'Large', desc: 'Oversized target' },
+                ].map((s) => (
+                  <button
+                    key={s.size}
+                    type="button"
+                    onClick={() => {
+                      onChangeButtonSize(s.size);
+                      playChime('tap');
+                    }}
+                    className={`p-2 rounded-xl text-xs font-black text-center transition-all cursor-pointer touch-manipulation border ${
+                      buttonSize === s.size
+                        ? 'bg-amber-500 text-white border-amber-600 shadow-xs ring-2 ring-amber-400'
+                        : 'bg-white dark:bg-slate-800 hover:bg-stone-50 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700'
+                    }`}
+                  >
+                    <div>{s.label}</div>
+                    <div className="text-[9px] opacity-80 font-normal">{s.desc}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Masking & Instant Speak Toggles */}
+            <div className="grid grid-cols-2 gap-2 pt-1 border-t border-indigo-200 dark:border-indigo-800">
+              <button
+                type="button"
+                onClick={() => {
+                  onToggleMaskingMode();
+                  playChime('tap');
+                }}
+                className={`p-2.5 rounded-xl border text-xs font-black flex items-center justify-between cursor-pointer active:scale-95 transition-all ${
+                  isMaskingMode
+                    ? 'bg-emerald-600 text-white border-emerald-700'
+                    : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-300 hover:bg-stone-50'
+                }`}
+              >
+                <div className="flex items-center gap-1.5">
+                  {isMaskingMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  <span>{t('Vocabulary Masking')}</span>
+                </div>
+                <span className="text-[10px] uppercase font-bold">{isMaskingMode ? 'ON' : 'OFF'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  onToggleInstantSpeakMode();
+                  playChime('tap');
+                }}
+                className={`p-2.5 rounded-xl border text-xs font-black flex items-center justify-between cursor-pointer active:scale-95 transition-all ${
+                  instantSpeakMode
+                    ? 'bg-amber-500 text-amber-950 border-amber-600'
+                    : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-300 hover:bg-stone-50'
+                }`}
+              >
+                <div className="flex items-center gap-1.5">
+                  <Zap className="w-4 h-4 text-amber-600" />
+                  <span>{t('Instant Speak')}</span>
+                </div>
+                <span className="text-[10px] uppercase font-bold">{instantSpeakMode ? 'ON' : 'OFF'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* SECTION C: CAREGIVER & CLINICAL UTILITIES */}
+          <div className="bg-stone-100/80 dark:bg-slate-800/80 border-2 border-stone-200 dark:border-slate-700 rounded-2xl p-3.5 space-y-2.5">
+            <h4 className="text-xs font-black text-stone-700 dark:text-stone-300 uppercase tracking-wider">
+              {t('Caregiver Utilities & Safety')}
+            </h4>
+
+            <div className="grid grid-cols-2 gap-2">
+              {onPrintBoard && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onPrintBoard();
+                    playChime('tap');
+                  }}
+                  className="p-2.5 rounded-xl border border-stone-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-stone-900 dark:text-white font-bold text-xs flex items-center gap-2 shadow-2xs hover:bg-stone-50 active:scale-95 cursor-pointer touch-manipulation"
+                >
+                  <Printer className="w-4 h-4 text-amber-600" />
+                  <span>{t('Print Board / PECS')}</span>
+                </button>
+              )}
+
+              {onOpenBackupSync && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenBackupSync();
+                    playChime('tap');
+                  }}
+                  className="p-2.5 rounded-xl border border-stone-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-stone-900 dark:text-white font-bold text-xs flex items-center gap-2 shadow-2xs hover:bg-stone-50 active:scale-95 cursor-pointer touch-manipulation"
+                >
+                  <FolderArchive className="w-4 h-4 text-indigo-600" />
+                  <span>{t('Backup & Sync')}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenGuide();
+                  playChime('tap');
+                }}
+                className="p-2.5 rounded-xl border border-stone-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-stone-900 dark:text-white font-bold text-xs flex items-center gap-2 shadow-2xs hover:bg-stone-50 active:scale-95 cursor-pointer touch-manipulation"
+              >
+                <HelpCircle className="w-4 h-4 text-amber-600" />
+                <span>{t('AAC Guide')}</span>
+              </button>
+
+              {onToggleKioskLock && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onToggleKioskLock();
+                    playChime('tap');
+                  }}
+                  className={`p-2.5 rounded-xl border text-xs font-black flex items-center gap-2 shadow-2xs cursor-pointer active:scale-95 touch-manipulation ${
+                    isKioskLocked
+                      ? 'bg-amber-600 text-white border-amber-700'
+                      : 'bg-white dark:bg-slate-700 text-stone-900 dark:text-white border-stone-300 dark:border-slate-600'
+                  }`}
+                >
+                  {isKioskLocked ? <Lock className="w-4 h-4 text-white" /> : <Unlock className="w-4 h-4" />}
+                  <span>{isKioskLocked ? t('Unlock Kiosk') : t('Lock Kiosk')}</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  );
+};

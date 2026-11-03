@@ -14,9 +14,20 @@ import {
   auth
 } from '../services/authService';
 import { signInWithEmailAndPassword } from 'firebase/auth';
+import { isAdultUser } from '../utils/personaHelpers';
 
 export const PinModal: React.FC = () => {
-  const { showPinModal, setShowPinModal, setIsParentMode, settings, setShowFamilyAuthModal } = useApp();
+  const { 
+    showPinModal, 
+    setShowPinModal, 
+    setIsParentMode, 
+    settings, 
+    setShowFamilyAuthModal,
+    userPersona,
+    userAgeGroup,
+    userRole,
+  } = useApp();
+  const isAdult = isAdultUser(userPersona, userAgeGroup, userRole);
   const [pinInput, setPinInput] = useState('');
   const [error, setError] = useState(false);
   const [failedAttempts, setFailedAttempts] = useState(0);
@@ -51,6 +62,21 @@ export const PinModal: React.FC = () => {
     }
   }, [showPinModal]);
 
+  // Adults: Automatically bypass any PIN challenge and enter caregiver view directly
+  useEffect(() => {
+    if (showPinModal && isAdult) {
+      setIsParentMode(true);
+      setShowPinModal(false);
+      try {
+        sessionStorage.setItem('beeyou_active_device_view', 'caregiver');
+        localStorage.setItem('beeyou_active_device_view', 'caregiver');
+      } catch {}
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('beeyou_role_change', { detail: { role: 'caregiver' } }));
+      }
+    }
+  }, [showPinModal, isAdult, setIsParentMode, setShowPinModal]);
+
   // Cooldown countdown timer
   useEffect(() => {
     if (cooldownSeconds <= 0) return;
@@ -60,7 +86,7 @@ export const PinModal: React.FC = () => {
     return () => clearInterval(timer);
   }, [cooldownSeconds]);
 
-  if (!showPinModal) return null;
+  if (!showPinModal || isAdult) return null;
 
   const handleCloseModal = () => {
     setShowPinModal(false);

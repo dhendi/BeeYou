@@ -318,38 +318,38 @@ export const AuthRegisterStep2: React.FC<AuthRegisterStep2Props> = ({
         </div>
       </div>
 
-      {/* PIN Field - Decoupled in Phase 2 */}
-      <div>
-        <div className="flex items-center justify-between mb-1">
-          <label htmlFor="reg-pin-numeric" className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">
-            {isAdult ? 'Account Security PIN (4 digits) — Optional:' : 'Caregiver PIN (to protect settings):'}
-          </label>
-          <span className="text-[11px] font-bold text-slate-400">
-            {regPin.length}/4 digits
-          </span>
+      {/* PIN Field - Active only for minor child accounts */}
+      {!isAdult && (
+        <div>
+          <div className="flex items-center justify-between mb-1">
+            <label htmlFor="reg-pin-numeric" className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">
+              Caregiver PIN (to protect settings):
+            </label>
+            <span className="text-[11px] font-bold text-slate-400">
+              {regPin.length}/4 digits
+            </span>
+          </div>
+          <input
+            id="reg-pin-numeric"
+            name="caregiver_pin_numeric"
+            type="password"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            maxLength={4}
+            autoComplete="off"
+            data-1p-ignore="true"
+            data-lpignore="true"
+            data-form-type="other"
+            value={regPin}
+            onChange={(e) => setRegPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+            placeholder="Choose 4-digit PIN (default: 1234)"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold text-sm tracking-widest font-mono text-slate-900 dark:text-white"
+          />
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-1">
+            Used to unlock Caregiver Hub, routines setup, and exit guided access. Default is 1234.
+          </p>
         </div>
-        <input
-          id="reg-pin-numeric"
-          name="caregiver_pin_numeric"
-          type="password"
-          inputMode="numeric"
-          pattern="[0-9]*"
-          maxLength={4}
-          autoComplete="off"
-          data-1p-ignore="true"
-          data-lpignore="true"
-          data-form-type="other"
-          value={regPin}
-          onChange={(e) => setRegPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-          placeholder={isAdult ? 'Choose 4-digit PIN (or leave blank)' : 'Choose 4-digit PIN (default: 1234)'}
-          className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold text-sm tracking-widest font-mono text-slate-900 dark:text-white"
-        />
-        <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-1">
-          {isAdult
-            ? 'Adult self-advocates can leave this blank, or set a PIN to protect sensitive settings.'
-            : 'Used to unlock Caregiver Hub, routines setup, and exit guided access. Default is 1234.'}
-        </p>
-      </div>
+      )}
 
       {/* Verified Consent & Safety Compliance Checkbox */}
       <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 space-y-2">

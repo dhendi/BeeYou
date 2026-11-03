@@ -8,6 +8,7 @@ import { t } from '../services/translator';
 import { AppTheme } from '../types';
 import { BeeMascotSticker } from './icons/JournalStickers';
 import { getThemeIcon } from '../data/themesData';
+import { isAdultUser } from '../utils/personaHelpers';
 
 export interface ChildHeaderProps {
   previewTheme?: AppTheme;
@@ -26,12 +27,15 @@ export const ChildHeader: React.FC<ChildHeaderProps> = ({ previewTheme }) => {
     setShowPlansChangedModal,
     setShowAccessibilityModal,
     activeTheme,
+    userPersona,
     userAgeGroup,
+    userRole,
     isPremium,
     triggerUpgrade,
   } = useApp();
 
   const effectiveTheme = previewTheme || activeTheme;
+  const isAdult = isAdultUser(userPersona, userAgeGroup, userRole);
 
   return (
     <header className="px-2 sm:px-4 pt-[calc(env(safe-area-inset-top,0px)+0.375rem)] pb-1 sticky top-0 z-30 select-none">
@@ -154,7 +158,7 @@ export const ChildHeader: React.FC<ChildHeaderProps> = ({ previewTheme }) => {
             data-compact="true"
             onClick={() => {
               playChime('tap');
-              if (userAgeGroup === 'adult' && !settings?.pin) {
+              if (isAdult) {
                 setActiveDeviceView('caregiver');
                 try {
                   sessionStorage.setItem('beeyou_active_device_view', 'caregiver');
@@ -168,12 +172,12 @@ export const ChildHeader: React.FC<ChildHeaderProps> = ({ previewTheme }) => {
               }
             }}
             className="bg-[#E5933A] hover:bg-[#D98229] active:scale-95 text-white font-black text-xs sm:text-sm px-2.5 sm:px-3.5 py-1 sm:py-2 rounded-full flex items-center gap-1 sm:gap-1.5 shadow-xs transition-all cursor-pointer shrink-0 border border-amber-500/80"
-            title={userAgeGroup === 'adult' ? t('Caregiver Hub & Settings') : t('Caregiver Hub (Protected by PIN)')}
+            title={isAdult ? t('Caregiver Hub & Settings') : t('Caregiver Hub (Protected by PIN)')}
             aria-label={t('Caregiver Hub')}
           >
             <Crown className="w-3.5 h-3.5 stroke-[2.5] shrink-0" />
             <span>{t('Hub')}</span>
-            <Lock className="w-3 h-3 text-amber-200/90 hidden sm:inline ml-0.5 shrink-0" />
+            {!isAdult && <Lock className="w-3 h-3 text-amber-200/90 hidden sm:inline ml-0.5 shrink-0" />}
           </button>
         </div>
       </div>

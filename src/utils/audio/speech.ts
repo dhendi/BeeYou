@@ -202,14 +202,12 @@ export async function speakText(
   const calibratedPitch = Math.max(0.5, Math.min(1.85, userBasePitch * profile.pitch));
   const calibratedRate = Math.max(0.55, Math.min(1.6, userBaseRate * profile.rate));
 
-  // Single-word AAC pacing calibration:
-  // Calibrate pacing for monosyllabic pronouns and words ("I", "My", "Me", "Want", "Drink", "Go")
-  // so the vowels & diphthongs articulate clearly with natural resonance without rushing past.
-  const cleanWord = formattedText.toLowerCase().replace(/[^a-z0-9]/g, '');
-  const isSingleWord = !formattedText.trim().includes(' ');
-  const isShortWord = isSingleWord && (cleanWord.length <= 4 || ['water', 'drink', 'please', 'hello', 'thank'].includes(cleanWord));
-  const singleWordPacingMultiplier = isShortWord ? 0.86 : (isSingleWord ? 0.92 : 1.0);
-  const effectiveCalibratedRate = Math.max(0.55, Math.min(1.6, calibratedRate * singleWordPacingMultiplier));
+  // Maintain identical natural pacing and neural pitch between single words and sentences:
+  // Using uniform calibrated rate ensures Web Audio does not drop pitch or alter formant resonance on words.
+  // For on-device Piper neural speech, native playback rate is 1.0 (authentic neural prosody & pitch).
+  // Scaled strictly by user-configured accessibility speed slider, NEVER detuned by fallback acoustic profiles.
+  const neuralPlaybackRate = Math.max(0.65, Math.min(1.6, userBaseRate));
+  const effectiveCalibratedRate = calibratedRate;
 
   const tVoiceResolved = performance.now();
   const voiceResolutionMs = Math.round(tVoiceResolved - tHandlerStart);
@@ -281,7 +279,7 @@ export async function speakText(
         if (piperBuf && isAudioPayload(piperBuf)) {
           const previewKey = `preview_piper_${selectedPersonaId}_${normalizedLang}`;
           const { onnxInferenceMs, phonemizeMs } = getLastPiperTimings();
-          const played = await playAudioUrl(piperBuf, formattedText, calibratedRate, speechId, undefined, previewKey, (t) => {
+          const played = await playAudioUrl(piperBuf, formattedText, neuralPlaybackRate, speechId, undefined, previewKey, (t) => {
             recordReport('piper', false, 0, phonemizeMs, onnxInferenceMs, t.audioDecodeMs, t.playbackSchedulingMs);
           });
           if (played || speechId !== latestSpeechRequestId) return;
@@ -349,7 +347,7 @@ export async function speakText(
   const memCached = getMemoryCacheSync(cacheKey);
   if (memCached && isAudioPayload(memCached.buffer)) {
     console.log(`[AAC Speech] Playing via L1 memory cache (${selectedPersonaId})`);
-    const played = await playAudioUrl(memCached.buffer, formattedText, effectiveCalibratedRate, speechId, undefined, cacheKey, (t) => {
+    const played = await playAudioUrl(memCached.buffer, formattedText, neuralPlaybackRate, speechId, undefined, cacheKey, (t) => {
       recordReport('local_cache', true, 0, 0, 0, t.audioDecodeMs, t.playbackSchedulingMs);
     });
     if (played || speechId !== latestSpeechRequestId) return;
@@ -373,7 +371,7 @@ export async function speakText(
         console.log(`[AAC Speech] Piper speech ready (${piperBuf.byteLength} bytes). Playing...`);
         cachePiperAudio(selectedPersonaId, normalizedLang, formattedText, piperBuf);
         const { onnxInferenceMs, phonemizeMs } = getLastPiperTimings();
-        const played = await playAudioUrl(piperBuf, formattedText, effectiveCalibratedRate, speechId, undefined, cacheKey, (t) => {
+        const played = await playAudioUrl(piperBuf, formattedText, neuralPlaybackRate, speechId, undefined, cacheKey, (t) => {
           recordReport('piper', false, 0, phonemizeMs, onnxInferenceMs, t.audioDecodeMs, t.playbackSchedulingMs);
         });
         if (played || speechId !== latestSpeechRequestId) return;
@@ -384,7 +382,15 @@ export async function speakText(
     }
   }
 
-  // 3. Fallback ONLY if Piper is unavailable for this language/platform
+  // 3. Fallback ONLY if Piper is unavailable for this language/platform (or user explicitly selected system)
+  if (selectedPersonaId !== 'system' && piperVoiceId) {
+    // A neural persona was explicitly requested. If synthesis returned null (e.g. cancelled by newer tap
+    // or transient worker busy), NEVER fall back to the monotone robotic system speech engine.
+    console.warn(`[AAC Speech] Neural speech for "${formattedText}" (${selectedPersonaId}) completed without audio payload. Skipping robotic system fallback.`);
+    notifySpeechState(false, null);
+    return;
+  }
+
   let fallbackSysReported = false;
   const reportFallbackSys = () => {
     if (fallbackSysReported) return;

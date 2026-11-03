@@ -6,6 +6,7 @@ import { playChime } from '../../utils/audio';
 import { useApp } from '../../context/AppContext';
 import { verifyPin, saveSecureCaregiverPin } from '../../services/authService';
 import { t } from '../../services/translator';
+import { isAdultUser } from '../../utils/personaHelpers';
 
 export interface ParentalGateModalProps {
   isOpen: boolean;
@@ -26,7 +27,8 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
   actionType = 'external_link',
   reason,
 }) => {
-  const { settings } = useApp();
+  const { settings, userPersona, userAgeGroup, userRole } = useApp();
+  const isAdult = isAdultUser(userPersona, userAgeGroup, userRole);
   const [mode, setMode] = useState<'math' | 'pin'>('math');
   const [num1, setNum1] = useState(7);
   const [num2, setNum2] = useState(8);
@@ -34,9 +36,17 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
   const [pinAnswer, setPinAnswer] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  // Adult users: Automatically bypass any parental gate challenge
+  useEffect(() => {
+    if (isOpen && isAdult) {
+      onSuccess();
+      onClose();
+    }
+  }, [isOpen, isAdult, onSuccess, onClose]);
+
   // Generate a random adult challenge whenever modal opens
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !isAdult) {
       const a = Math.floor(Math.random() * 6) + 6; // 6 to 11
       const b = Math.floor(Math.random() * 6) + 5; // 5 to 10
       setNum1(a);
@@ -46,13 +56,13 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
       setErrorMsg(null);
       setMode('math');
     }
-  }, [isOpen]);
+  }, [isOpen, isAdult]);
 
-  useModalBackHandler(isOpen, () => {
+  useModalBackHandler(isOpen && !isAdult, () => {
     onClose();
   });
 
-  if (!isOpen) return null;
+  if (!isOpen || isAdult) return null;
 
   const handleMathSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();

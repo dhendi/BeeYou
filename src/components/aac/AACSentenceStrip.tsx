@@ -300,7 +300,7 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
               <button
                 type="button"
                 onClick={handleCopySentence}
-                className={`p-2.5 rounded-2xl touch-manipulation ${
+                className={`hidden sm:block p-2.5 rounded-2xl touch-manipulation ${
                   hasCopied
                     ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
                     : isFrogTheme

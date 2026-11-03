@@ -20,7 +20,8 @@ import {
   SlidersHorizontal,
   ChevronDown,
   LayoutGrid,
-  Table
+  Table,
+  Loader2
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { AACItem, Routine, VisualScheduleStep } from '../../types';
@@ -30,6 +31,7 @@ import { RoutineStickerIcon } from '../icons/JournalStickers';
 // Clean minimalist accessible voice studio without redundant decorative icons
 import { playChime, playAudioUrl, prewarmCoreAudioVocabulary, stopSpeaking } from '../../utils/audio';
 import { isVoicePackLoaded } from '../../services/aacPreloadService';
+import { subscribeToPiperVoiceProgress, isPiperVoiceReadySync } from '../../services/piperTtsService';
 import { triggerHaptic, setHapticsEnabled } from '../../services/haptics';
 import { VOICE_PERSONAS, VoicePersona, getVoicePersonaById, getVoicePersonasForLanguage } from '../../data/voicePersonasData';
 import { t } from '../../services/translator';
@@ -108,6 +110,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
   const [voiceCategoryFilter, setVoiceCategoryFilter] = useState<'featured' | 'all' | 'free' | 'kids' | 'teens' | 'caring' | 'pro'>('featured');
   const [showAllCatalog, setShowAllCatalog] = useState(false);
   const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
+  const [downloadingVoiceStatus, setDownloadingVoiceStatus] = useState<{ voiceId: string; pct: number } | null>(null);
   const [showCustomTileModal, setShowCustomTileModal] = useState(false);
   const [editingCustomItem, setEditingCustomItem] = useState<AACItem | null>(null);
   const recordedVoiceTiles = (aacItems || []).filter((item) => Boolean(item.audioDataUrl));
@@ -243,10 +246,25 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
     if (playingVoiceId === persona.id) {
       stopSpeaking();
       setPlayingVoiceId(null);
+      setDownloadingVoiceStatus(null);
       return;
     }
     stopSpeaking();
     setPlayingVoiceId(persona.id);
+
+    // Track live download progress if model is not yet in OPFS
+    let unsubscribeProgress: (() => void) | null = null;
+    if (persona.piperVoice && !isPiperVoiceReadySync(persona.id, settings.language || 'en')) {
+      setDownloadingVoiceStatus({ voiceId: persona.id, pct: 5 });
+      unsubscribeProgress = subscribeToPiperVoiceProgress(persona.id, settings.language || 'en', (info) => {
+        if (info.stage === 'ready' || info.percent >= 100) {
+          setDownloadingVoiceStatus(null);
+        } else {
+          setDownloadingVoiceStatus({ voiceId: persona.id, pct: info.percent });
+        }
+      });
+    }
+
     try {
       const textToPreview = persona.category === 'system' ? t(persona.previewText) : persona.previewText;
       await speak(textToPreview, {
@@ -257,7 +275,9 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
     } catch {
       onShowNotification(t('Audio preview unavailable.'));
     } finally {
+      unsubscribeProgress?.();
       setPlayingVoiceId(null);
+      setDownloadingVoiceStatus(null);
     }
   };
 
@@ -428,9 +448,16 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
             type="button"
             disabled={playingVoiceId === effectiveActivePersona.id}
             onClick={() => handleAudition(effectiveActivePersona)}
-            className="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-black text-xs sm:text-sm shadow-xs transition-all cursor-pointer disabled:opacity-50"
+            className="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-black text-xs sm:text-sm shadow-xs transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
           >
-            <span>{playingVoiceId === effectiveActivePersona.id ? t('Speaking...') : t('Audition Sample')}</span>
+            {downloadingVoiceStatus?.voiceId === effectiveActivePersona.id ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
+                <span>{t('Downloading...')} {downloadingVoiceStatus.pct}%</span>
+              </>
+            ) : (
+              <span>{playingVoiceId === effectiveActivePersona.id ? t('Speaking...') : t('Audition Sample')}</span>
+            )}
           </button>
         </div>
       </div>
@@ -1246,6 +1273,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
             const effectiveVoicePersona = settings.voicePersona || 'system';
             const isSelected = effectiveVoicePersona === persona.id;
             const isPlaying = playingVoiceId === persona.id;
+            const isDownloading = downloadingVoiceStatus?.voiceId === persona.id;
 
             return (
               <div
@@ -1299,11 +1327,18 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
                 <div className="flex items-center gap-2 pt-2 border-t border-stone-200/60">
                   <button
                     type="button"
-                    disabled={isPlaying}
+                    disabled={isPlaying || isDownloading}
                     onClick={() => handleAudition(persona)}
-                    className="flex-1 py-1.5 px-2.5 rounded-xl bg-white hover:bg-stone-50 text-slate-800 border border-stone-200 text-xs font-bold transition-all flex items-center justify-center cursor-pointer shadow-2xs disabled:opacity-50"
+                    className="flex-1 py-1.5 px-2.5 rounded-xl bg-white hover:bg-stone-50 text-slate-800 border border-stone-200 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs disabled:opacity-50"
                   >
-                    <span>{isPlaying ? t('Playing...') : t('Audition')}</span>
+                    {isDownloading ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-600" />
+                        <span>{t('Downloading...')} {downloadingVoiceStatus.pct}%</span>
+                      </>
+                    ) : (
+                      <span>{isPlaying ? t('Playing...') : t('Audition')}</span>
+                    )}
                   </button>
 
                   <button

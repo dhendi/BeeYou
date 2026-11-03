@@ -1,7 +1,7 @@
 {
   "appId": "com.beeyou.app",
   "appName": "BeeYou",
-  "webDir": "dist",
+  "webDir": "dist/client",
   "server": {
     "url": "http://localhost:3000",
     "cleartext": true

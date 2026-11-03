@@ -494,7 +494,7 @@ export async function registerSharedFamilyAccount(params: {
     }
   }
 
-  const hashedPin = await hashPin(params.pin || '1234');
+  const hashedPin = isAdult ? '' : await hashPin(params.pin || '1234');
   const resolvedFamilyCode = serverAccount?.familyCode || deterministicCode;
   const resolvedChildProfile = serverAccount?.childProfile || {
     name: effectiveChildName,

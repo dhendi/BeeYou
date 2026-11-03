@@ -10,6 +10,7 @@ import { QrBoardTransferModal } from '../QrBoardTransferModal';
 import { CaregiverLivePortal } from '../CaregiverLivePortal';
 import { LegalModal } from '../LegalModals';
 import { CreatePinModal } from '../CreatePinModal';
+import { isAdultUser } from '../../utils/personaHelpers';
 import { hashPin, verifyPin } from '../../utils/security';
 import { runFullSecurityAudit, SecurityAuditReport, SecurityControlResult } from '../../services/securityAuditService';
 
@@ -30,7 +31,12 @@ export const CaregiverDeviceLinkTab: React.FC<CaregiverDeviceLinkTabProps> = ({
     triggerUpgrade,
     exportProfileBackup,
     importProfileBackup,
+    userPersona,
+    userAgeGroup,
+    userRole,
   } = useApp();
+
+  const isAdult = isAdultUser(userPersona, userAgeGroup, userRole);
 
   const [confirmWipe, setConfirmWipe] = useState(false);
   const [isWiping, setIsWiping] = useState(false);
@@ -115,6 +121,7 @@ export const CaregiverDeviceLinkTab: React.FC<CaregiverDeviceLinkTabProps> = ({
       const report = await runFullSecurityAudit({
         pairingCode: getPairingCode(),
         pin: settings?.pin,
+        isAdult,
       });
 
       setAuditResult(report);
@@ -411,50 +418,52 @@ export const CaregiverDeviceLinkTab: React.FC<CaregiverDeviceLinkTabProps> = ({
         <CaregiverLivePortal initialCode={getPairingCode()} />
       </div>
 
-      {/* Caregiver PIN & Protection Settings Card */}
-      <div className="p-6 rounded-3xl bg-white border-2 border-slate-200 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="space-y-1.5 flex-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-700">
-              <KeyRound className="w-5 h-5 stroke-[2.2]" />
+      {/* Caregiver PIN & Protection Settings Card (Disabled for independent adult accounts) */}
+      {!isAdult && (
+        <div className="p-6 rounded-3xl bg-white border-2 border-slate-200 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="space-y-1.5 flex-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-700">
+                <KeyRound className="w-5 h-5 stroke-[2.2]" />
+              </div>
+              <h3 className="text-base font-black text-slate-900">
+                {t("Caregiver PIN Protection")}
+              </h3>
+              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black flex items-center gap-1.5 ${
+                isDefaultPin
+                  ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                  : 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+              }`}>
+                {isDefaultPin ? (
+                  <>
+                    <AlertTriangle className="w-3 h-3 text-amber-700" />
+                    <span>{t("Default PIN (1234) in Use")}</span>
+                  </>
+                ) : (
+                  <>
+                    <ShieldCheck className="w-3 h-3 text-emerald-700" />
+                    <span>{t("Custom Secure PIN Active")}</span>
+                  </>
+                )}
+              </span>
             </div>
-            <h3 className="text-base font-black text-slate-900">
-              {t("Caregiver PIN Protection")}
-            </h3>
-            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black flex items-center gap-1.5 ${
-              isDefaultPin
-                ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                : 'bg-emerald-100 text-emerald-900 border border-emerald-300'
-            }`}>
-              {isDefaultPin ? (
-                <>
-                  <AlertTriangle className="w-3 h-3 text-amber-700" />
-                  <span>{t("Default PIN (1234) in Use")}</span>
-                </>
-              ) : (
-                <>
-                  <ShieldCheck className="w-3 h-3 text-emerald-700" />
-                  <span>{t("Custom Secure PIN Active")}</span>
-                </>
-              )}
-            </span>
+            <p className="text-xs text-slate-600 font-medium leading-relaxed">
+              {isDefaultPin
+                ? t("Your device is currently using the default PIN (1234). Create a personal 4-digit PIN to prevent dependents from accidentally modifying routines, medications, or settings.")
+                : t("Your custom 4-digit PIN secures Caregiver Hub, routines setup, medication reminders, and theme customizers using salted PBKDF2 device encryption.")}
+            </p>
           </div>
-          <p className="text-xs text-slate-600 font-medium leading-relaxed">
-            {isDefaultPin
-              ? t("Your device is currently using the default PIN (1234). Create a personal 4-digit PIN to prevent dependents from accidentally modifying routines, medications, or settings.")
-              : t("Your custom 4-digit PIN secures Caregiver Hub, routines setup, medication reminders, and theme customizers using salted PBKDF2 device encryption.")}
-          </p>
-        </div>
 
-        <button
-          type="button"
-          onClick={() => setShowCreatePinModal(true)}
-          className="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shadow-sm transition active:scale-95 cursor-pointer flex items-center gap-2 shrink-0"
-        >
-          <KeyRound className="w-4 h-4" />
-          <span>{isDefaultPin ? t("Create Custom PIN") : t("Change PIN")}</span>
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={() => setShowCreatePinModal(true)}
+            className="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shadow-sm transition active:scale-95 cursor-pointer flex items-center gap-2 shrink-0"
+          >
+            <KeyRound className="w-4 h-4" />
+            <span>{isDefaultPin ? t("Create Custom PIN") : t("Change PIN")}</span>
+          </button>
+        </div>
+      )}
 
       {/* Security & Privacy Audit */}
       <div className="p-6 rounded-3xl bg-white border-2 border-slate-200 shadow-xs space-y-4">
@@ -488,7 +497,7 @@ export const CaregiverDeviceLinkTab: React.FC<CaregiverDeviceLinkTabProps> = ({
             t('TLS 1.3 / HTTPS & WSS'),
             t('Requires secure context and encrypted REST/WebSocket connections.')
           )}
-          {renderAuditCard(
+          {!isAdult && renderAuditCard(
             'pin',
             t('Caregiver PIN Protection'),
             t('Salt-Hashed SHA-256'),
@@ -902,7 +911,7 @@ export const CaregiverDeviceLinkTab: React.FC<CaregiverDeviceLinkTabProps> = ({
         onShowNotification={onShowNotification}
       />
 
-      {showCreatePinModal && (
+      {!isAdult && showCreatePinModal && (
         <CreatePinModal
           isOpen={showCreatePinModal}
           onClose={() => setShowCreatePinModal(false)}

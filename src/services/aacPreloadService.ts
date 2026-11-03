@@ -14,7 +14,7 @@ export interface PreloadProgress {
 export type PreloadProgressCallback = (progress: PreloadProgress) => void;
 
 const activePreloadAbortControllers = new Map<string, AbortController>();
-const inFlightPreloadPromises = new Map<string, Promise<void>>();
+const inFlightPreloadPromises = new Map<string, Promise<boolean>>();
 const progressListenersMap = new Map<string, Set<PreloadProgressCallback>>();
 
 function getStorageKey(personaId: string, lang: string): string {
@@ -65,12 +65,12 @@ export async function preloadVoicePack(
   lang: string = 'en',
   onProgress?: PreloadProgressCallback,
   signal?: AbortSignal
-): Promise<void> {
-  if (typeof window === 'undefined') return;
+): Promise<boolean> {
+  if (typeof window === 'undefined') return true;
 
   // The default system voice uses device built-in speech engine: NEVER download Piper models or voice packs
   if (personaId === 'system') {
-    return;
+    return true;
   }
 
   const normalizedLang =
@@ -80,7 +80,7 @@ export async function preloadVoicePack(
 
   const personaObj = getVoicePersonaById(personaId);
   if (!personaObj.piperVoice) {
-    return;
+    return true;
   }
   const voiceToUse = personaObj.id;
 
@@ -138,14 +138,14 @@ export async function preloadVoicePack(
       preloadSuccess = false;
     }
 
-    if (effectiveSignal.aborted) return;
+    if (effectiveSignal.aborted) return false;
 
     if (!preloadSuccess) {
       console.warn(`[AAC Preload] Preload did not succeed for ${personaId} (${normalizedLang}). Not marking ready.`);
       try {
         localStorage.removeItem(getStorageKey(personaId, normalizedLang));
       } catch {}
-      return;
+      return false;
     }
 
     markVoicePackLoaded(personaId, normalizedLang);
@@ -158,6 +158,7 @@ export async function preloadVoicePack(
       totalBytes: modelTotalBytes,
       stage: 'ready',
     });
+    return true;
   })()
     .finally(() => {
       inFlightPreloadPromises.delete(operationKey);

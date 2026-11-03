@@ -110,7 +110,16 @@ export async function verifyTransportEncryption(): Promise<SecurityControlResult
  * 2. Verify Caregiver PIN Protection (Salted SHA-256 Hash Storage)
  * Reads persistent storage directly without modifying it.
  */
-export async function verifyPinProtection(providedPin?: string): Promise<SecurityControlResult> {
+export async function verifyPinProtection(providedPin?: string, isAdult?: boolean): Promise<SecurityControlResult> {
+  if (isAdult) {
+    return {
+      id: 'pin',
+      name: 'Account Protection',
+      status: 'verified',
+      headline: 'Adult Mode: Direct Access',
+      detail: 'Adult account active with unhindered direct access. 4-digit PIN barrier is disabled by design.',
+    };
+  }
   try {
     let storedPin: string | undefined = undefined;
     let isFromSecureStorage = false;
@@ -434,10 +443,11 @@ export async function verifyCloudAccessControls(): Promise<SecurityControlResult
 export async function runFullSecurityAudit(params?: {
   pairingCode?: string;
   pin?: string;
+  isAdult?: boolean;
 }): Promise<SecurityAuditReport> {
   const [tls, pin, entropy, csp, cloud] = await Promise.all([
     verifyTransportEncryption(),
-    verifyPinProtection(params?.pin),
+    verifyPinProtection(params?.pin, params?.isAdult),
     verifyPairingEntropy(params?.pairingCode),
     verifyContentSecurityPolicy(),
     verifyCloudAccessControls(),

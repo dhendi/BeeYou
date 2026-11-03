@@ -13,7 +13,27 @@
 
 import { VoicePersona, VOICE_PERSONAS, getVoicePersonaById, getDefaultVoicePersonaForLanguage, getClosestVoicePersona } from '../data/voicePersonasData';
 
-// Seamlessly proxy Hugging Face Piper voice model downloads via same-origin backend to bypass CORS blocking
+/**
+ * Remote Piper voice model proxy base URL.
+ * In native Capacitor / Android WebView, window.location.origin is 'https://localhost',
+ * so relative URLs like '/api/piper-model/...' are intercepted as local assets and return 404.
+ * We route remote model downloads to our Cloudflare Worker backend.
+ */
+export function getPiperRemoteBase(): string {
+  if (typeof window !== 'undefined') {
+    const isLocal =
+      window.location.protocol === 'capacitor:' ||
+      window.location.origin.includes('localhost') ||
+      window.location.origin.includes('127.0.0.1') ||
+      Boolean((window as any).Capacitor?.isNativePlatform?.());
+    if (isLocal) {
+      return 'https://beeyou.dhendpanda.workers.dev';
+    }
+  }
+  return '';
+}
+
+// Seamlessly proxy Hugging Face Piper voice model downloads via backend to bypass CORS blocking
 if (typeof window !== 'undefined' && !(window as any).__beeyou_hf_fetch_patched) {
   (window as any).__beeyou_hf_fetch_patched = true;
   const originalFetch = window.fetch;
@@ -22,7 +42,8 @@ if (typeof window !== 'undefined' && !(window as any).__beeyou_hf_fetch_patched)
     const hfPrefix = 'https://huggingface.co/diffusionstudio/piper-voices/resolve/main';
     if (urlStr.startsWith(hfPrefix)) {
       const subPath = urlStr.slice(hfPrefix.length).replace(/^\//, '');
-      const proxiedUrl = `/api/piper-model/${subPath}`;
+      const remoteBase = getPiperRemoteBase();
+      const proxiedUrl = `${remoteBase}/api/piper-model/${subPath}`;
       return originalFetch(proxiedUrl, init);
     }
     return originalFetch(input, init);
@@ -39,76 +60,103 @@ export interface PiperProgressInfo {
 
 // Maps internal persona and language to official Piper Voice IDs
 export const PIPER_VOICE_MAP: Record<string, string> = {
-  // English Personas
+  // English Personas (4 Females & 4 Males)
   amy: 'en_US-amy-medium',
-  ryan: 'en_US-ryan-medium',
   lessac: 'en_US-lessac-medium',
-  // Backward compatibility mappings
-  danny: 'en_US-amy-medium',
-  bryce: 'en_US-amy-medium',
-  kristin: 'en_US-ryan-medium',
-  cori: 'en_US-ryan-medium',
-  joe: 'en_US-lessac-medium',
-  alan: 'en_US-lessac-medium',
+  cori: 'en_GB-cori-medium',
+  kristin: 'en_US-kristin-medium',
+  bryce: 'en_US-bryce-medium',
+  alan: 'en_GB-alan-medium',
+  john: 'en_US-john-medium',
+  kusal: 'en_US-kusal-medium',
+
+  // Backward compatibility mappings for legacy / replaced personas
+  ryan: 'en_US-bryce-medium',
+  danny: 'en_US-john-medium',
+  joe: 'en_US-bryce-medium',
+  norman: 'en_US-john-medium',
+  mike: 'en_US-bryce-medium',
+  sam: 'en_US-kusal-medium',
 
   // Chinese (Mandarin)
   huayan: 'zh_CN-huayan-medium',
-  huayan_lite: 'zh_CN-huayan-x_low',
   xiaobei: 'zh_CN-huayan-medium',
+  // Backward compatibility mappings
+  huayan_lite: 'zh_CN-huayan-medium',
+  huayan_compact: 'zh_CN-huayan-medium',
   xiaobei_playful: 'zh_CN-huayan-medium',
   zh_default: 'zh_CN-huayan-medium',
 
   // Spanish
   claude: 'es_MX-claude-high',
   davefx: 'es_ES-davefx-medium',
-  ald: 'es_MX-ald-medium',
   sharvard: 'es_ES-sharvard-medium',
-  carlfm: 'es_ES-carlfm-x_low',
+  // Backward compatibility mappings
+  ald: 'es_MX-claude-high',
+  carlfm: 'es_ES-davefx-medium',
+  daniela: 'es_ES-sharvard-medium',
+  mls_9972: 'es_ES-davefx-medium',
+  mls_10246: 'es_ES-davefx-medium',
   es_default: 'es_MX-claude-high',
 
   // French
-  upmc: 'fr_FR-upmc-medium',
   siwis: 'fr_FR-siwis-medium',
   tom: 'fr_FR-tom-medium',
-  gilles: 'fr_FR-gilles-low',
-  fr_default: 'fr_FR-upmc-medium',
+  // Backward compatibility mappings
+  upmc: 'fr_FR-siwis-medium',
+  gilles: 'fr_FR-tom-medium',
+  fr_default: 'fr_FR-siwis-medium',
 
   // German
-  thorsten: 'de_DE-thorsten-medium',
+  thorsten: 'de_DE-thorsten-high',
   thorsten_high: 'de_DE-thorsten-high',
-  karlsson: 'de_DE-karlsson-low',
-  kerstin: 'de_DE-kerstin-low',
-  ramona: 'de_DE-ramona-low',
-  de_default: 'de_DE-thorsten-medium',
+  karlsson: 'de_DE-thorsten-high',
+  kerstin: 'de_DE-thorsten-high',
+  ramona: 'de_DE-thorsten-high',
+  eva_k: 'de_DE-thorsten-high',
+  pavoque: 'de_DE-thorsten-high',
+  de_default: 'de_DE-thorsten-high',
 
   // Italian
+  serena: 'it_IT-serena-high',
+  ugo: 'it_IT-ugo-medium',
   paola: 'it_IT-paola-medium',
-  riccardo: 'it_IT-riccardo-x_low',
-  it_default: 'it_IT-paola-medium',
+  // Backward compatibility mappings
+  riccardo: 'it_IT-ugo-medium',
+  aurora: 'it_IT-serena-high',
+  it_default: 'it_IT-serena-high',
 
   // Portuguese
   faber: 'pt_BR-faber-medium',
-  edresson: 'pt_BR-edresson-low',
-  tugao: 'pt_PT-tugão-medium',
+  dii: 'pt_BR-dii-medium',
+  tugao: 'pt_PT-tugao-medium',
+  // Backward compatibility mappings
+  edresson: 'pt_BR-faber-medium',
   pt_default: 'pt_BR-faber-medium',
 
   // Russian
   irina: 'ru_RU-irina-medium',
   denis: 'ru_RU-denis-medium',
-  dmitri: 'ru_RU-dmitri-medium',
-  ruslan: 'ru_RU-ruslan-medium',
+  // Backward compatibility mappings
+  dmitri: 'ru_RU-denis-medium',
+  ruslan: 'ru_RU-denis-medium',
   ru_default: 'ru_RU-irina-medium',
 
   // Vietnamese
-  vais: 'vi_VN-vais1000-medium',
-  vivos: 'vi_VN-vivos-x_low',
-  h25hours: 'vi_VN-25hours_single-low',
-  vi_default: 'vi_VN-vais1000-medium',
+  mai: 'vi_VN-giong_nu_pho_thong-medium',
+  minh: 'vi_VN-thanh_nien_tu_tin-medium',
+  // Backward compatibility mappings
+  vais: 'vi_VN-giong_nu_pho_thong-medium',
+  vivos: 'vi_VN-giong_nu_pho_thong-medium',
+  h25hours: 'vi_VN-thanh_nien_tu_tin-medium',
+  vi_default: 'vi_VN-giong_nu_pho_thong-medium',
 
   // Greek
-  rapunzelina: 'el_GR-rapunzelina-low',
-  rapunzelina_calm: 'el_GR-rapunzelina-low',
-  el_default: 'el_GR-rapunzelina-low',
+  joy: 'el_GR-joy-medium',
+  // Backward compatibility mappings
+  rapunzelina: 'el_GR-joy-medium',
+  rapunzelina_calm: 'el_GR-joy-medium',
+  el_default: 'el_GR-joy-medium',
 
   // Legacy persona alias mappings so existing user settings work smoothly
   puck: 'en_US-amy-medium',
@@ -150,6 +198,7 @@ const inFlightPiperPreloads = new Map<string, Promise<boolean>>();
 
 // Tracks current text being synthesized for accurate neural duration scaling
 let currentSynthesizingText = '';
+let currentSynthesizingVoiceId = '';
 
 export interface PiperLockOptions {
   isCancelled?: () => boolean;
@@ -160,6 +209,10 @@ export interface PiperLockOptions {
 let piperExecutionQueue = Promise.resolve<any>(null);
 
 export function resetPiperExecutionQueue(): void {
+  piperExecutionQueue = Promise.resolve<any>(null);
+}
+
+export function resetPiperInstance(): void {
   piperExecutionQueue = Promise.resolve<any>(null);
   activeLoadedVoiceId = null;
   if (cachedPiperModule?.TtsSession?._instance) {
@@ -259,26 +312,22 @@ async function getPiperModule(): Promise<typeof import('@mintplex-labs/piper-tts
           }
         }
 
-        // Intercept InferenceSession to accurately profile raw neural inference duration & scale phoneme duration
+        // Intercept InferenceSession to accurately profile raw neural inference duration
         if (ort?.InferenceSession && !(ort.InferenceSession as any).__timed) {
           (ort.InferenceSession as any).__timed = true;
-          const adjustScales = (feeds: any) => {
-            if (feeds?.scales?.data && feeds.scales.data.length >= 2 && currentSynthesizingText) {
-              const isSingleWord = !currentSynthesizingText.trim().includes(' ');
-              const cleanWord = currentSynthesizingText.toLowerCase().replace(/[^a-z0-9]/g, '');
-              const isShortWord = isSingleWord && (cleanWord.length <= 4 || ['water', 'drink', 'please', 'hello', 'thank'].includes(cleanWord));
-              if (isShortWord) {
-                feeds.scales.data[1] = Math.max(1.18, feeds.scales.data[1] * 1.18);
-              } else if (isSingleWord) {
-                feeds.scales.data[1] = Math.max(1.08, feeds.scales.data[1] * 1.08);
-              }
-            }
-          };
-
           if (ort.InferenceSession.prototype?.run) {
             const origProtoRun = ort.InferenceSession.prototype.run;
             ort.InferenceSession.prototype.run = async function (this: any, ...args: any[]) {
-              adjustScales(args[0]);
+              // Ensure multi-speaker Sharvard selects speaker 1 (Female) instead of defaulting to speaker 0 (Male)
+              if (currentSynthesizingVoiceId === 'es_ES-sharvard-medium' && args[0]?.sid?.data) {
+                try {
+                  if (typeof args[0].sid.data[0] === 'bigint') {
+                    args[0].sid.data[0] = 1n;
+                  } else {
+                    args[0].sid.data[0] = 1;
+                  }
+                } catch {}
+              }
               const t0 = performance.now();
               const res = await origProtoRun.apply(this, args);
               lastOnnxInferenceMs = Math.round(performance.now() - t0);
@@ -292,7 +341,15 @@ async function getPiperModule(): Promise<typeof import('@mintplex-labs/piper-tts
               if (session && typeof session.run === 'function') {
                 const origRun = session.run.bind(session);
                 session.run = async function (...runArgs: any[]) {
-                  adjustScales(runArgs[0]);
+                  if (currentSynthesizingVoiceId === 'es_ES-sharvard-medium' && runArgs[0]?.sid?.data) {
+                    try {
+                      if (typeof runArgs[0].sid.data[0] === 'bigint') {
+                        runArgs[0].sid.data[0] = 1n;
+                      } else {
+                        runArgs[0].sid.data[0] = 1;
+                      }
+                    } catch {}
+                  }
                   const t0 = performance.now();
                   const res = await origRun(...runArgs);
                   lastOnnxInferenceMs = Math.round(performance.now() - t0);
@@ -314,6 +371,14 @@ async function getPiperModule(): Promise<typeof import('@mintplex-labs/piper-tts
       mod.TtsSession.WASM_LOCATIONS.onnxWasm = ONNX_WASM_CDN;
       mod.TtsSession.WASM_LOCATIONS.piperWasm = '/piper/piper_phonemize.wasm';
       mod.TtsSession.WASM_LOCATIONS.piperData = '/piper/piper_phonemize.data';
+    }
+
+    // Register high-definition and community voice paths not present in default PATH_MAP
+    if ((mod as any)?.PATH_MAP) {
+      (mod as any).PATH_MAP['it_IT-serena-high'] = 'it/it_IT/serena/high/it_IT-serena-high.onnx';
+      (mod as any).PATH_MAP['it_IT-ugo-medium'] = 'it/it_IT/ugo/medium/it_IT-ugo-medium.onnx';
+      (mod as any).PATH_MAP['pt_BR-dii-medium'] = 'pt/pt_BR/dii/medium/pt_BR-dii-medium.onnx';
+      (mod as any).PATH_MAP['pt_PT-tugao-medium'] = 'pt/pt_PT/tugao/medium/pt_PT-tugao-medium.onnx';
     }
 
     cachedPiperModule = mod;
@@ -382,13 +447,13 @@ export function resolvePiperVoiceId(personaId?: string, lang: string = 'en'): st
   // Language based fallback
   if (normLang.startsWith('zh')) return PIPER_VOICE_MAP.huayan;
   if (normLang.startsWith('es')) return PIPER_VOICE_MAP.claude;
-  if (normLang.startsWith('fr')) return PIPER_VOICE_MAP.upmc;
+  if (normLang.startsWith('fr')) return PIPER_VOICE_MAP.siwis;
   if (normLang.startsWith('de')) return PIPER_VOICE_MAP.thorsten;
-  if (normLang.startsWith('it')) return PIPER_VOICE_MAP.paola;
+  if (normLang.startsWith('it')) return PIPER_VOICE_MAP.serena;
   if (normLang.startsWith('pt')) return PIPER_VOICE_MAP.faber;
   if (normLang.startsWith('ru')) return PIPER_VOICE_MAP.irina;
-  if (normLang.startsWith('vi')) return PIPER_VOICE_MAP.vais;
-  if (normLang.startsWith('el')) return PIPER_VOICE_MAP.rapunzelina;
+  if (normLang.startsWith('vi')) return PIPER_VOICE_MAP.mai;
+  if (normLang.startsWith('el')) return PIPER_VOICE_MAP.joy;
 
   // English fallback for English or unspecified requests
   if (normLang.startsWith('en')) {
@@ -465,6 +530,31 @@ const piperPreloadListeners = new Map<string, Set<(info: PiperProgressInfo) => v
 const latestPiperProgressMap = new Map<string, PiperProgressInfo>();
 
 /**
+ * Subscribes to live preload/download progress for a given persona.
+ * Returns an unsubscribe cleanup function.
+ */
+export function subscribeToPiperVoiceProgress(
+  personaId: string,
+  lang: string = 'en',
+  callback: (info: PiperProgressInfo) => void
+): () => void {
+  const voiceId = resolvePiperVoiceId(personaId, lang);
+  if (!voiceId) return () => {};
+  if (!piperPreloadListeners.has(voiceId)) {
+    piperPreloadListeners.set(voiceId, new Set());
+  }
+  const set = piperPreloadListeners.get(voiceId)!;
+  set.add(callback);
+  const latest = latestPiperProgressMap.get(voiceId);
+  if (latest) {
+    try { callback(latest); } catch {}
+  }
+  return () => {
+    set.delete(callback);
+  };
+}
+
+/**
  * In-app static voice models split into <= 25MB chunks for Cloudflare static asset hosting.
  * Automatically reassembled into full ONNX models in OPFS on first activation.
  */
@@ -488,7 +578,16 @@ async function downloadVoiceModelToOpfs(
   if (!piper) return false;
 
   const pathMap = (piper as any).PATH_MAP || {};
-  const relativePath = pathMap[voiceId];
+  const relativePath = pathMap[voiceId] || (
+    voiceId === 'it_IT-serena-high' ? 'it/it_IT/serena/high/it_IT-serena-high.onnx' :
+    voiceId === 'it_IT-ugo-medium' ? 'it/it_IT/ugo/medium/it_IT-ugo-medium.onnx' :
+    voiceId === 'pt_BR-dii-medium' ? 'pt/pt_BR/dii/medium/pt_BR-dii-medium.onnx' :
+    voiceId === 'pt_PT-tugao-medium' ? 'pt/pt_PT/tugao/medium/pt_PT-tugao-medium.onnx' :
+    voiceId === 'vi_VN-giong_nu_pho_thong-medium' ? 'vi/vi_VN/giong_nu_pho_thong/medium/vi_VN-giong_nu_pho_thong-medium.onnx' :
+    voiceId === 'vi_VN-thanh_nien_tu_tin-medium' ? 'vi/vi_VN/thanh_nien_tu_tin/medium/vi_VN-thanh_nien_tu_tin-medium.onnx' :
+    voiceId === 'el_GR-joy-medium' ? 'el/el_GR/joy/medium/el_GR-joy-medium.onnx' :
+    undefined
+  );
   if (!relativePath) {
     console.warn(`[Piper TTS] No path mapping found for voiceId: ${voiceId}`);
     return false;
@@ -565,18 +664,33 @@ async function downloadVoiceModelToOpfs(
     }
   }
 
+  const remoteBase = getPiperRemoteBase();
+
   // 1. Fetch and store the .onnx.json config file
-  const jsonUrl = `/api/piper-model/${relativePath}.json`;
+  const jsonUrl = `${remoteBase}/api/piper-model/${relativePath}.json`;
   const jsonRes = await fetch(jsonUrl);
   if (!jsonRes.ok) throw new Error(`HTTP ${jsonRes.status} fetching voice json: ${jsonUrl}`);
-  const jsonBlob = await jsonRes.blob();
+  let jsonBlob: Blob;
+  if (voiceId === 'fr_FR-tom-medium') {
+    try {
+      const cfg = await jsonRes.json();
+      if (!cfg.inference) cfg.inference = {};
+      // Calibrate Tom's speaking rate (length_scale: 0.78 gives natural conversational French pacing)
+      cfg.inference.length_scale = 0.78;
+      jsonBlob = new Blob([JSON.stringify(cfg, null, 2)], { type: 'application/json' });
+    } catch {
+      jsonBlob = await jsonRes.blob();
+    }
+  } else {
+    jsonBlob = await jsonRes.blob();
+  }
   const jsonFile = await dir.getFileHandle(`${voiceId}.onnx.json`, { create: true });
   const jsonWritable = await jsonFile.createWritable();
   await jsonWritable.write(jsonBlob);
   await jsonWritable.close();
 
   // 2. Fetch the .onnx model with streaming progress
-  const onnxUrl = `/api/piper-model/${relativePath}`;
+  const onnxUrl = `${remoteBase}/api/piper-model/${relativePath}`;
   const onnxRes = await fetch(onnxUrl);
   if (!onnxRes.ok) throw new Error(`HTTP ${onnxRes.status} fetching voice onnx: ${onnxUrl}`);
 
@@ -716,6 +830,7 @@ export async function preloadPiperVoice(
           stage: 'engine',
         });
 
+        let warmUpTimer: any = null;
         await Promise.race([
           runWithPiperLock(async () => {
             // Clear singleton session lock if different voice was previously active
@@ -747,8 +862,10 @@ export async function preloadPiperVoice(
               console.warn(`[Piper TTS] Model warm-up notice for ${voiceId}:`, warmErr);
             }
           }),
-          new Promise((r) => setTimeout(r, 20000)),
-        ]);
+          new Promise((r) => { warmUpTimer = setTimeout(r, 20000); }),
+        ]).finally(() => {
+          if (warmUpTimer) clearTimeout(warmUpTimer);
+        });
       }
 
       if (!warmUpSucceeded) {
@@ -823,10 +940,12 @@ export async function synthesizeWithPiper(
   let cleanText = text.trim();
   if (!cleanText) return null;
 
-  // Guarantee citation form for single words / monosyllables:
-  // Without terminal punctuation, espeak-ng clips isolated words as unstressed clitics (~0.1s).
-  // Appending terminal punctuation ensures citation form with full duration, stress, and plosive release.
-  if (!/[.!?,;:?？!！。]$/.test(cleanText)) {
+  // For multi-word sentences, guarantee sentence-final terminal cadence if unpunctuated.
+  // For isolated single words / monosyllables, DO NOT append terminal punctuation (e.g. '.').
+  // Appending '.' to a single word forces Piper's VITS duration/pitch predictor into a compressed
+  // downward glottal drop (~120ms grunt). Leaving isolated words unpunctuated preserves bright,
+  // open citation vowels (~500ms) with natural plosive release.
+  if (cleanText.includes(' ') && !/[.!?,;:?？!！。]$/.test(cleanText)) {
     cleanText = `${cleanText}.`;
   }
 
@@ -883,14 +1002,15 @@ export async function synthesizeWithPiper(
     const effectiveTimeout = opts.timeoutMs || 25000;
 
     let timedOut = false;
-    const timeoutPromise = new Promise<null>((resolve) =>
-      setTimeout(() => {
+    let timeoutTimer: any = null;
+    const timeoutPromise = new Promise<null>((resolve) => {
+      timeoutTimer = setTimeout(() => {
         timedOut = true;
         console.warn(`[Piper TTS] Synthesis timed out after ${effectiveTimeout}ms for voice ${voiceId}. Resetting lock queue.`);
         resetPiperExecutionQueue();
         resolve(null);
-      }, effectiveTimeout)
-    );
+      }, effectiveTimeout);
+    });
 
     const isSynthesisCancelled = () => Boolean(isCancelled() || timedOut);
 
@@ -904,6 +1024,7 @@ export async function synthesizeWithPiper(
 
       try {
         currentSynthesizingText = cleanText;
+        currentSynthesizingVoiceId = voiceId;
         const tStart = performance.now();
         lastOnnxInferenceMs = 0;
         const wavBlob = await piper.predict({
@@ -941,10 +1062,7 @@ export async function synthesizeWithPiper(
         const errMsg = String(err?.message || err);
         // Only clear session if fatal runtime corruption occurred
         if (errMsg.includes('Session is already closed') || errMsg.includes('memory access out of bounds')) {
-          if ((piper as any).TtsSession?._instance) {
-            (piper as any).TtsSession._instance = null;
-          }
-          activeLoadedVoiceId = null;
+          resetPiperInstance();
         }
         return null;
       }
@@ -959,7 +1077,16 @@ export async function synthesizeWithPiper(
       );
     }
 
-    const result = await Promise.race(racers);
+    let result: ArrayBuffer | null = null;
+    try {
+      result = await Promise.race(racers);
+    } finally {
+      if (timeoutTimer) {
+        clearTimeout(timeoutTimer);
+        timeoutTimer = null;
+      }
+    }
+
     if (!result && !isCancelled() && timedOut) {
       console.warn(`[AAC Speech] Piper synthesis timed out or lock busy after ${effectiveTimeout}ms for voice ${voiceId}`);
     }

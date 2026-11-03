@@ -1,6 +1,30 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Trash2, Printer, FileText, Crown, TrendingUp, Activity, ShieldCheck, HeartPulse, MessageSquare, Copy, BarChart3, BookOpen } from 'lucide-react';
+import { 
+  Trash2, 
+  Printer, 
+  FileText, 
+  Crown, 
+  TrendingUp, 
+  Activity, 
+  ShieldCheck, 
+  HeartPulse, 
+  MessageSquare, 
+  Copy, 
+  BarChart3, 
+  BookOpen,
+  Calendar,
+  Clock,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  SlidersHorizontal,
+  Sun,
+  Moon,
+  AlertCircle,
+  PlusCircle,
+  Check
+} from 'lucide-react';
 import { t } from '../../services/translator';
 import { playChime } from '../../utils/audio';
 import { getAlertHistory } from '../../services/caregiverSync';
@@ -9,11 +33,14 @@ import { computeAacCommunicationMetrics } from '../../utils/aacAnalytics';
 import { CaregiverAacIepProgressCard } from './CaregiverAacIepProgressCard';
 import { CaregiverAnalyticsHeatmap } from './CaregiverAnalyticsHeatmap';
 import { getCaregiverMoodCheckins, CaregiverMoodCheckin } from '../../services/caregiverDailyLog';
+import { isAdultUser } from '../../utils/personaHelpers';
 
 interface CaregiverDaySummaryTabProps {
   onShowNotification?: (msg: string) => void;
   onStartTour?: () => void;
 }
+
+type SummarySubTab = 'today' | 'history' | 'trends';
 
 export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
   onShowNotification,
@@ -37,7 +64,44 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
     openPrintSchedule,
     favoriteSentences,
     adventures,
+    userPersona,
+    userAgeGroup,
+    userRole,
   } = useApp();
+
+  const isAdult = isAdultUser(userPersona, userAgeGroup, userRole);
+  const displayName = isAdult ? (childProfile.name || t('You')) : (childProfile.name || t('Child'));
+
+  // Sub-tab navigation: 'today' | 'history' | 'trends'
+  const [activeSubTab, setActiveSubTab] = useState<SummarySubTab>('today');
+
+  // Density mode: Less Info (Compact) vs Detailed
+  const [isCompactMode, setIsCompactMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('beeyou_day_summary_compact') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleCompactMode = () => {
+    setIsCompactMode((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('beeyou_day_summary_compact', String(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  // Expanded card tracking for compact history view
+  const [expandedEntryIds, setExpandedEntryIds] = useState<Record<string, boolean>>({});
+  const toggleEntryExpanded = (id: string) => {
+    setExpandedEntryIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  // Raw therapist report disclosure toggle
+  const [showReportPreview, setShowReportPreview] = useState(false);
 
   const habitsCompletedToday = habits.filter((h) => h.completedToday).length;
   const totalHabits = habits.length;
@@ -60,10 +124,16 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
     return computeAacCommunicationMetrics(favoriteSentences);
   }, [favoriteSentences]);
 
-  // Compute 7-day limit vs 30/90 days for BeeYou Plus
+  // Compute sorted recollections
   const sortedRecollections = useMemo(() => {
     return [...dailyRecollections].sort((a, b) => b.timestamp - a.timestamp);
   }, [dailyRecollections]);
+
+  // Today's entry if logged
+  const todayEntry = useMemo(() => {
+    const todayStr = new Date().toDateString();
+    return sortedRecollections.find((e) => new Date(e.date).toDateString() === todayStr) || null;
+  }, [sortedRecollections]);
 
   const displayedRecollections = useMemo(() => {
     if (filterPeriod === 'today') {
@@ -87,7 +157,7 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
   const generateTherapistSummary = () => {
     const alertsHistory = getAlertHistory();
     const cycle = getCyclePhaseInfo ? getCyclePhaseInfo() : null;
-    const childName = childProfile.name || 'Child';
+    const subjectName = childProfile.name || (isAdult ? 'Adult' : 'Child');
     const entriesToSummarize = displayedRecollections;
     const totalDays = entriesToSummarize.length;
 
@@ -102,7 +172,7 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
     // Routine & Habit Completion Rate
     const routineStats = routines.length > 0
       ? `${completedRoutinesCount}/${routines.length} routines completed today (${Math.round((completedRoutinesCount / routines.length) * 100)}%)`
-      : 'Routines logged on child device';
+      : 'Routines logged on device';
 
     // Top challenges & triggers
     const challengeCounts: Record<string, number> = {};
@@ -129,7 +199,7 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
     const lines: string[] = [
       `==================================================`,
       `BEEYOU CLINICAL, DOCTOR & IEP PROGRESS REPORT`,
-      `Child: ${childName} | Date Generated: ${new Date().toLocaleDateString()}`,
+      `Subject: ${subjectName} | Date Generated: ${new Date().toLocaleDateString()}`,
       `Evaluation Window: ${periodLabel} | Days Recorded: ${totalDays}`,
       `Positive Regulation Days: ${positiveRatio}% (${greatOrGoodCount}/${totalDays || 1})`,
       `Difficult / Sensory Challenge Days: ${difficultCount}/${totalDays || 1}`,
@@ -165,7 +235,7 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
       });
     }
 
-    // Real-Time Widget Mood Check-ins (from child's home screen)
+    // Real-Time Widget Mood Check-ins
     const widgetLogs = getCaregiverMoodCheckins();
     lines.push(`\n4b. REAL-TIME WIDGET MOOD CHECK-INS (DAILY FILE LOGS):`);
     if (widgetLogs.length === 0) {
@@ -230,7 +300,7 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
     }
 
     lines.push(`\n==================================================`);
-    lines.push(`Report generated via BeeYou Caregiver Hub.`);
+    lines.push(`Report generated via BeeYou.`);
 
     return lines.join('\n');
   };
@@ -247,72 +317,78 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
       }
       setTimeout(() => setCopiedReport(false), 3500);
     } catch {
-      // Fallback
       setCopiedReport(true);
       setTimeout(() => setCopiedReport(false), 3000);
     }
   };
 
+  const getRatingBadgeStyle = (rating: string) => {
+    switch (rating) {
+      case 'great':
+        return 'bg-emerald-100 text-emerald-900 border-emerald-300';
+      case 'good':
+        return 'bg-blue-100 text-blue-900 border-blue-300';
+      case 'okay':
+        return 'bg-stone-100 text-stone-800 border-stone-300';
+      case 'difficult':
+        return 'bg-amber-100 text-amber-900 border-amber-300';
+      case 'very_hard':
+        return 'bg-rose-100 text-rose-900 border-rose-300';
+      default:
+        return 'bg-stone-100 text-stone-800 border-stone-300';
+    }
+  };
+
   return (
-    <div className="space-y-6 animate-in fade-in pb-10">
-      {/* Header */}
-      <div className="border-b border-stone-200 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-5 animate-in fade-in pb-10">
+      {/* 1. CLEAN HEADER WITH FOCUSED TITLE & QUICK ACTIONS */}
+      <div className="border-b border-stone-200 dark:border-slate-800 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-              <span>{t('Day-to-Day Summary & Mood Hub')}</span>
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+              {isAdult ? t('Daily Summary & Reflections') : t('Day-to-Day Summary')}
             </h2>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-100 text-amber-900 border border-amber-300">
-              {isPremium ? t('Unlimited History') : t('Past 7 Days')}
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-amber-100 text-amber-900 border border-amber-300">
+              {isPremium ? t('Unlimited') : t('7-Day Window')}
             </span>
           </div>
-          <p className="text-xs text-slate-500 font-medium mt-1">
-            {t('Daily schedule progress, emotional reflections, and 1-tap therapist clinical report.')}
+          <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+            {isAdult 
+              ? t('Your daily routines, mood reflections, and executive wellness summaries.')
+              : t('Daily routines, emotional reflections, and clinical milestone reports.')}
           </p>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto">
+          {/* Quick Log Reflection Button */}
           <button
             type="button"
             onClick={() => {
               playChime('tap');
               setShowRecollectionModal(true);
             }}
-            className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs flex items-center justify-center cursor-pointer shadow-sm transition active:scale-95"
+            className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs flex items-center gap-1.5 cursor-pointer shadow-xs transition active:scale-95"
           >
-            <span>{t('Log Daily Reflection')}</span>
+            <PlusCircle className="w-3.5 h-3.5" />
+            <span>{isAdult ? t('Log Daily Reflection') : t('Log Reflection')}</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              playChime('tap');
-              if (!isPremium) {
-                triggerUpgrade(t('BeeYou Basic includes Today and 7-day summaries. Upgrade to BeeYou Plus to print or export clinical Doctor, Therapist & IEP Progress Reports with 30-day and 90-day trend analytics!'));
-                return;
-              }
-              openPrintSchedule({ mode: 'iep-report' });
-            }}
-            className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs flex items-center gap-1.5 justify-center cursor-pointer shadow-sm transition active:scale-95"
-            title={t('Print Doctor / IEP Report')}
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span>{t('Print Doctor / IEP Report')}</span>
-            {!isPremium && <Crown className="w-3 h-3 text-amber-950 ml-0.5" />}
-          </button>
-
+          {/* Quick Copy Report */}
           <button
             type="button"
             onClick={handleCopyTherapistSummary}
-            className={`px-4 py-2 rounded-xl font-black text-xs flex items-center justify-center cursor-pointer shadow-sm transition active:scale-95 ${
+            className={`px-3.5 py-2 rounded-xl font-black text-xs flex items-center gap-1.5 cursor-pointer shadow-xs transition active:scale-95 ${
               copiedReport 
                 ? 'bg-emerald-600 text-white' 
-                : 'bg-stone-800 hover:bg-stone-900 text-white'
+                : 'bg-stone-800 hover:bg-stone-900 text-white dark:bg-slate-700 dark:hover:bg-slate-600'
             }`}
+            title={t('Copy clinical text report to clipboard')}
           >
-            <span>{copiedReport ? t('Copied Report!') : t('Copy Therapist Summary')}</span>
+            {copiedReport ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+            <span>{copiedReport ? t('Copied Report!') : t('Copy Report')}</span>
           </button>
 
+          {/* Guide / Tour button */}
           {onStartTour && (
             <button
               type="button"
@@ -320,7 +396,8 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
                 playChime('tap');
                 onStartTour();
               }}
-              className="px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-slate-700 font-bold text-xs flex items-center justify-center cursor-pointer shadow-2xs border border-stone-200"
+              className="px-2.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs flex items-center justify-center cursor-pointer border border-stone-200 dark:border-slate-700"
+              title={t('Guide walkthrough')}
             >
               <span>{t('Guide')}</span>
             </button>
@@ -328,204 +405,562 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
         </div>
       </div>
 
-      {/* TODAY'S LIVE SNAPSHOT CARD */}
-      <section className="bg-gradient-to-r from-amber-500/10 via-orange-500/5 to-amber-500/10 rounded-3xl p-5 border-2 border-amber-200/90 shadow-xs">
-        <div className="flex items-center justify-between mb-3">
-          <div className="font-black text-sm text-amber-950 uppercase tracking-wider">
-            <span>{t("Today's Snapshot for")} {childProfile.name || 'Child'}</span>
-          </div>
-          <span className="text-xs font-bold text-slate-500">
-            {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-3 bg-white/90 rounded-2xl border border-amber-200 shadow-2xs">
-            <span className="text-[11px] font-bold text-slate-500 uppercase">{t('Habits Done')}</span>
-            <div className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">
-              {habitsCompletedToday} / {totalHabits || 4}
-            </div>
-          </div>
-
-          <div className="p-3 bg-white/90 rounded-2xl border border-amber-200 shadow-2xs">
-            <span className="text-[11px] font-bold text-slate-500 uppercase">{t('Routines Finished')}</span>
-            <div className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">
-              {completedRoutinesCount} / {routines.length || 1}
-            </div>
-          </div>
-
-          <div className="p-3 bg-white/90 rounded-2xl border border-amber-200 shadow-2xs">
-            <span className="text-[11px] font-bold text-slate-500 uppercase">{t('Stars Earned')}</span>
-            <div className="text-xl sm:text-2xl font-black text-amber-600 mt-0.5">
-              {stars}
-            </div>
-          </div>
-
-          <div className="p-3 bg-white/90 rounded-2xl border border-amber-200 shadow-2xs">
-            <span className="text-[11px] font-bold text-slate-500 uppercase">{t('Current Mood')}</span>
-            <div className="text-lg sm:text-xl font-black text-slate-900 mt-0.5 capitalize truncate">
-              {currentMood || t('Calm')}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* AAC VISUAL GROWTH & IEP GOAL TRACKER */}
-      <CaregiverAacIepProgressCard onShowNotification={onShowNotification} />
-
-      {/* MULTI-DAY STREAK & SENSORY REGULATION HEATMAP */}
-      <CaregiverAnalyticsHeatmap
-        onShowNotification={onShowNotification}
-        selectedWindow={filterPeriod === '30days' ? 30 : filterPeriod === '90days' ? 90 : 7}
-        onWindowChange={(w) => {
-          setFilterPeriod(w === 30 ? '30days' : w === 90 ? '90days' : '7days');
-        }}
-      />
-
-      {/* FILTER & HISTORY CONTROL */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">{t('Viewing')}:</span>
-          <div className="inline-flex rounded-xl bg-stone-100 p-1 border border-stone-200 text-xs font-bold">
-            <button
-              type="button"
-              onClick={() => {
-                setFilterPeriod('today');
-                playChime('tap');
-              }}
-              className={`px-3 py-1 rounded-lg transition ${
-                filterPeriod === 'today' ? 'bg-white text-slate-900 shadow-2xs font-black' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {t('Today')}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setFilterPeriod('7days');
-                playChime('tap');
-              }}
-              className={`px-3 py-1 rounded-lg transition ${
-                filterPeriod === '7days' ? 'bg-white text-slate-900 shadow-2xs font-black' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {t('Past 7 Days')}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (!isPremium) {
-                  triggerUpgrade(t('BeeYou Basic includes Today and 7-day summaries. Upgrade to BeeYou Plus to unlock 30-day and 90-day trend analytics and clinical IEP report exports!'));
-                  return;
-                }
-                setFilterPeriod('30days');
-                playChime('tap');
-              }}
-              className={`px-3 py-1 rounded-lg transition flex items-center gap-1 ${
-                filterPeriod === '30days' ? 'bg-white text-slate-900 shadow-2xs font-black' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <span>{t('Past 30 Days')}</span>
-              {!isPremium && <Crown className="w-3 h-3 text-amber-500" />}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (!isPremium) {
-                  triggerUpgrade(t('BeeYou Basic includes Today and 7-day summaries. Upgrade to BeeYou Plus to unlock 30-day and 90-day trend analytics and clinical IEP report exports!'));
-                  return;
-                }
-                setFilterPeriod('90days');
-                playChime('tap');
-              }}
-              className={`px-3 py-1 rounded-lg transition flex items-center gap-1 ${
-                filterPeriod === '90days' ? 'bg-white text-slate-900 shadow-2xs font-black' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <span>{t('Past 90 Days')}</span>
-              {!isPremium && <Crown className="w-3 h-3 text-amber-500" />}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (!isPremium) {
-                  triggerUpgrade(t('BeeYou Basic includes Today and 7-day summaries. Upgrade to BeeYou Plus to unlock unlimited history archives and clinical IEP report exports!'));
-                  return;
-                }
-                setFilterPeriod('all');
-                playChime('tap');
-              }}
-              className={`px-3 py-1 rounded-lg transition flex items-center gap-1 ${
-                filterPeriod === 'all' ? 'bg-white text-slate-900 shadow-2xs font-black' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <span>{t('All History')}</span>
-              {!isPremium && <Crown className="w-3 h-3 text-amber-500" />}
-            </button>
-          </div>
-
-          {displayedRecollections.length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                if (window.confirm(t('Are you sure you want to remove all reflection entries? This will delete all saved data.'))) {
-                  clearAllDailyRecollections();
-                  if (onShowNotification) onShowNotification(t('Reflection history removed.'));
-                }
-              }}
-              className="px-3 py-1 text-xs font-bold text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition border border-rose-200 cursor-pointer"
-            >
-              {t('Remove All')}
-            </button>
-          )}
-        </div>
-
-        {!isPremium && (
+      {/* 2. THREE CLEAR SEGMENTED SUB-TABS + LESS INFO TOGGLE */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        {/* Segmented View Switcher */}
+        <div className="flex items-center gap-1 p-1 bg-stone-100 dark:bg-slate-800 rounded-2xl border border-stone-200/90 dark:border-slate-700">
           <button
             type="button"
-            onClick={() => triggerUpgrade(t('BeeYou Basic includes Today and 7-day summaries. Upgrade to BeeYou Plus to unlock 30-day and 90-day trend analytics and clinical IEP report exports!'))}
-            className="text-xs font-bold text-amber-700 hover:text-amber-800 self-start sm:self-auto cursor-pointer"
+            onClick={() => {
+              setActiveSubTab('today');
+              playChime('tap');
+            }}
+            className={`flex-1 sm:flex-initial px-3.5 py-1.5 rounded-xl text-xs font-black transition flex items-center justify-center gap-1.5 cursor-pointer ${
+              activeSubTab === 'today'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
           >
-            <span>{t('Regular plan: Past 7 days only. Tap for 30/90-day trends.')}</span>
+            <Clock className="w-3.5 h-3.5 text-amber-500" />
+            <span>{t("Today's Overview")}</span>
           </button>
-        )}
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveSubTab('history');
+              playChime('tap');
+            }}
+            className={`flex-1 sm:flex-initial px-3.5 py-1.5 rounded-xl text-xs font-black transition flex items-center justify-center gap-1.5 cursor-pointer ${
+              activeSubTab === 'history'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <Calendar className="w-3.5 h-3.5 text-blue-500" />
+            <span>{t('Daily History')}</span>
+            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-stone-200 dark:bg-slate-700 font-bold ml-0.5">
+              {sortedRecollections.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveSubTab('trends');
+              playChime('tap');
+            }}
+            className={`flex-1 sm:flex-initial px-3.5 py-1.5 rounded-xl text-xs font-black transition flex items-center justify-center gap-1.5 cursor-pointer ${
+              activeSubTab === 'trends'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <TrendingUp className="w-3.5 h-3.5 text-indigo-500" />
+            <span>{t('Trends & Reports')}</span>
+          </button>
+        </div>
+
+        {/* Less Info (Compact) Toggle */}
+        <button
+          type="button"
+          onClick={() => {
+            toggleCompactMode();
+            playChime('tap');
+          }}
+          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer border self-end sm:self-auto ${
+            isCompactMode
+              ? 'bg-amber-100 text-amber-900 border-amber-300 font-black dark:bg-amber-950/80 dark:text-amber-200'
+              : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-stone-200 dark:border-slate-700 hover:bg-stone-50'
+          }`}
+          title={isCompactMode ? t('Switch to Detailed view') : t('Switch to Less Info (Compact) view')}
+        >
+          <SlidersHorizontal className="w-3.5 h-3.5" />
+          <span>{isCompactMode ? t('Less Info (Active)') : t('Less Info')}</span>
+        </button>
       </div>
 
-      {/* 30-Day & 90-Day Clinical & IEP Progress Trends Section */}
-      {isPremium ? (
-        <section className="bg-linear-to-r from-blue-500/10 via-indigo-500/5 to-blue-500/10 rounded-3xl p-5 border-2 border-blue-200/90 shadow-xs space-y-4">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-2xs">
-                <TrendingUp className="w-4 h-4" />
+      {/* ============================================================ */}
+      {/* SUB-TAB 1: TODAY'S OVERVIEW                                  */}
+      {/* ============================================================ */}
+      {activeSubTab === 'today' && (
+        <div className="space-y-4 animate-in fade-in">
+          {/* Key Stat Cards (Glanceable 4-card grid) */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="p-3.5 bg-white dark:bg-slate-800 rounded-2xl border-2 border-stone-200/90 dark:border-slate-700 shadow-2xs">
+              <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
+                <span className="text-[11px] font-black uppercase tracking-wider">{t('Routines')}</span>
+                <CheckCircle2 className="w-4 h-4 text-emerald-500" />
               </div>
-              <div>
-                <h3 className="text-sm font-black text-slate-900">
-                  {t('Clinical, Doctor & IEP Progress Trends')} ({filterPeriod === '30days' ? t('30 Days') : filterPeriod === '90days' ? t('90 Days') : filterPeriod === 'all' ? t('All History') : t('7 Days')})
-                </h3>
-                <p className="text-xs text-slate-500 font-medium">
-                  {t('Multi-week behavioral regulation, sensory triggers, and visual schedule milestone patterns.')}
-                </p>
+              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1">
+                {completedRoutinesCount} <span className="text-xs text-slate-400 font-bold">/ {routines.length || 1}</span>
               </div>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                {routines.length > 0 ? `${Math.round((completedRoutinesCount / routines.length) * 100)}% complete` : t('All routines ready')}
+              </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="p-3.5 bg-white dark:bg-slate-800 rounded-2xl border-2 border-stone-200/90 dark:border-slate-700 shadow-2xs">
+              <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
+                <span className="text-[11px] font-black uppercase tracking-wider">{t('Habits')}</span>
+                <Activity className="w-4 h-4 text-blue-500" />
+              </div>
+              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1">
+                {habitsCompletedToday} <span className="text-xs text-slate-400 font-bold">/ {totalHabits || 4}</span>
+              </div>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                {totalHabits > 0 ? `${Math.round((habitsCompletedToday / totalHabits) * 100)}% adherence` : t('Daily habits')}
+              </p>
+            </div>
+
+            <div className="p-3.5 bg-white dark:bg-slate-800 rounded-2xl border-2 border-stone-200/90 dark:border-slate-700 shadow-2xs">
+              <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
+                <span className="text-[11px] font-black uppercase tracking-wider">{t('Mood')}</span>
+                <Sun className="w-4 h-4 text-amber-500" />
+              </div>
+              <div className="text-lg sm:text-xl font-black text-slate-900 dark:text-white mt-1 capitalize truncate">
+                {currentMood || t('Calm')}
+              </div>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                {t('Current emotional state')}
+              </p>
+            </div>
+
+            <div className="p-3.5 bg-white dark:bg-slate-800 rounded-2xl border-2 border-stone-200/90 dark:border-slate-700 shadow-2xs">
+              <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
+                <span className="text-[11px] font-black uppercase tracking-wider">{t('Energy & Sleep')}</span>
+                <Moon className="w-4 h-4 text-indigo-500" />
+              </div>
+              <div className="text-base sm:text-lg font-black text-slate-900 dark:text-white mt-1 capitalize truncate">
+                {todayEntry?.energyLevel ? t(todayEntry.energyLevel) : t('Calm')}
+              </div>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium mt-0.5 truncate">
+                {todayEntry?.sleepQuality === 'slept_well' ? t('Slept well') : todayEntry?.sleepQuality === 'restless' ? t('Restless sleep') : t('Sleep logged nightly')}
+              </p>
+            </div>
+          </div>
+
+          {/* Today's Reflection Card */}
+          {todayEntry ? (
+            <div className="bg-white dark:bg-slate-800 rounded-3xl p-5 border-2 border-amber-200/90 dark:border-amber-900/40 shadow-xs space-y-3">
+              <div className="flex items-center justify-between gap-2 border-b border-stone-100 dark:border-slate-700/80 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 flex items-center justify-center font-black text-amber-800 dark:text-amber-200 text-xs">
+                    {t('Today')}
+                  </div>
+                  <div>
+                    <h3 className="font-black text-sm text-slate-900 dark:text-white">
+                      {t("Today's Reflection Entry")}
+                    </h3>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                      {new Date(todayEntry.date).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className={`px-3 py-1 rounded-full text-xs font-black border capitalize ${getRatingBadgeStyle(todayEntry.overallDay)}`}>
+                    {todayEntry.overallDay.replace('_', ' ')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playChime('tap');
+                      setShowRecollectionModal(true);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-slate-700 dark:hover:bg-slate-600 text-amber-800 dark:text-amber-200 text-xs font-bold transition cursor-pointer"
+                  >
+                    {t('Edit')}
+                  </button>
+                </div>
+              </div>
+
+              {/* Wins & Challenges */}
+              {!isCompactMode && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                  {todayEntry.bestWin && (
+                    <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/80 text-emerald-950 dark:text-emerald-200">
+                      <span className="font-black uppercase tracking-wider text-[10px] text-emerald-700 dark:text-emerald-400 block mb-0.5">
+                        {t('Highlight & Win')}:
+                      </span>
+                      <span>{todayEntry.bestWin.replace(/_/g, ' ')}</span>
+                    </div>
+                  )}
+
+                  {todayEntry.mainChallenge && todayEntry.mainChallenge !== 'none' && (
+                    <div className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/80 text-amber-950 dark:text-amber-200">
+                      <span className="font-black uppercase tracking-wider text-[10px] text-amber-700 dark:text-amber-400 block mb-0.5">
+                        {t('Sensory / Transition Challenge')}:
+                      </span>
+                      <span>{todayEntry.mainChallenge.replace(/_/g, ' ')}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Personal Notes */}
+              {Boolean(todayEntry.additionalNotes || todayEntry.notes) && (
+                <div className="p-3.5 rounded-xl bg-stone-50 dark:bg-slate-900 border border-stone-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 font-medium leading-relaxed">
+                  <span className="font-bold text-slate-900 dark:text-white block mb-1 text-[11px] uppercase tracking-wider">
+                    {isAdult ? t('Personal Reflection Notes') : t('Reflection Notes')}:
+                  </span>
+                  "{todayEntry.additionalNotes || todayEntry.notes}"
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="bg-gradient-to-r from-amber-500/10 via-orange-500/5 to-amber-500/10 rounded-3xl p-6 border-2 border-amber-200/90 dark:border-amber-800/60 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <h3 className="font-black text-sm text-amber-950 dark:text-amber-100 flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-amber-600" />
+                  <span>{t('No reflection logged yet for today')}</span>
+                </h3>
+                <p className="text-xs text-amber-900/80 dark:text-amber-300/80 font-medium max-w-lg">
+                  {isAdult
+                    ? t('Take 30 seconds this evening to record your energy level, wins, and sensory challenges.')
+                    : t("Take 30 seconds to record today's energy level, favorite moments, and sensory challenges.")}
+                </p>
+              </div>
+
               <button
                 type="button"
                 onClick={() => {
                   playChime('tap');
+                  setShowRecollectionModal(true);
+                }}
+                className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs flex items-center gap-1.5 cursor-pointer shadow-xs transition active:scale-95 shrink-0"
+              >
+                <PlusCircle className="w-4 h-4" />
+                <span>{t('Log Today’s Reflection')}</span>
+              </button>
+            </div>
+          )}
+
+          {/* Real-Time Home Screen Widget Mood Check-ins (Collapsed when in compact mode) */}
+          {widgetMoodCheckins.length > 0 && !isCompactMode && (
+            <div className="bg-stone-50/90 dark:bg-slate-800/80 rounded-2xl p-4 border border-stone-200 dark:border-slate-700 shadow-2xs space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                  <h4 className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                    {t('Live Widget Quick Mood Check-ins')}
+                  </h4>
+                </div>
+                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                  {widgetMoodCheckins.length} {t('today')}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-2 pt-0.5">
+                {widgetMoodCheckins.slice(0, 6).map((log) => (
+                  <div
+                    key={log.id}
+                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300 shadow-2xs flex items-center gap-1.5"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
+                    <span>{log.formattedText}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Quick Print / Copy Exporter Strip */}
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-stone-200 dark:border-slate-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+            <div>
+              <span className="font-black text-slate-900 dark:text-white block">
+                {t('Need to share today’s progress?')}
+              </span>
+              <p className="text-slate-500 dark:text-slate-400 font-medium">
+                {t('Generate clean clinical summaries for therapists, teachers, or physicians.')}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCopyTherapistSummary}
+                className="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 font-bold transition flex items-center gap-1.5 cursor-pointer"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>{copiedReport ? t('Copied!') : t('Copy Report')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playChime('tap');
+                  if (!isPremium) {
+                    triggerUpgrade(t('Upgrade to BeeYou Plus to print doctor & IEP clinical progress reports!'));
+                    return;
+                  }
                   openPrintSchedule({ mode: 'iep-report' });
                 }}
-                className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition"
+                className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition flex items-center gap-1.5 cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>{t('Print Summary')}</span>
+                {!isPremium && <Crown className="w-3 h-3 text-amber-300 ml-0.5" />}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* SUB-TAB 2: DAILY HISTORY TIMELINE                            */}
+      {/* ============================================================ */}
+      {activeSubTab === 'history' && (
+        <div className="space-y-4 animate-in fade-in">
+          {/* History Period Filter Bar */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-800 p-3.5 rounded-2xl border border-stone-200 dark:border-slate-700">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider mr-1">
+                {t('Window')}:
+              </span>
+              <div className="inline-flex rounded-xl bg-stone-100 dark:bg-slate-900 p-0.5 border border-stone-200 dark:border-slate-700 text-xs font-bold">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilterPeriod('7days');
+                    playChime('tap');
+                  }}
+                  className={`px-3 py-1 rounded-lg transition ${
+                    filterPeriod === '7days' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-2xs font-black' : 'text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  {t('7 Days')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!isPremium) {
+                      triggerUpgrade(t('BeeYou Basic includes 7-day summaries. Upgrade to BeeYou Plus for 30-day and 90-day logs!'));
+                      return;
+                    }
+                    setFilterPeriod('30days');
+                    playChime('tap');
+                  }}
+                  className={`px-3 py-1 rounded-lg transition flex items-center gap-1 ${
+                    filterPeriod === '30days' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-2xs font-black' : 'text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  <span>{t('30 Days')}</span>
+                  {!isPremium && <Crown className="w-2.5 h-2.5 text-amber-500" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!isPremium) {
+                      triggerUpgrade(t('BeeYou Basic includes 7-day summaries. Upgrade to BeeYou Plus for 30-day and 90-day logs!'));
+                      return;
+                    }
+                    setFilterPeriod('90days');
+                    playChime('tap');
+                  }}
+                  className={`px-3 py-1 rounded-lg transition flex items-center gap-1 ${
+                    filterPeriod === '90days' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-2xs font-black' : 'text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  <span>{t('90 Days')}</span>
+                  {!isPremium && <Crown className="w-2.5 h-2.5 text-amber-500" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!isPremium) {
+                      triggerUpgrade(t('Upgrade to BeeYou Plus to unlock all-time history archives!'));
+                      return;
+                    }
+                    setFilterPeriod('all');
+                    playChime('tap');
+                  }}
+                  className={`px-3 py-1 rounded-lg transition flex items-center gap-1 ${
+                    filterPeriod === 'all' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-2xs font-black' : 'text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  <span>{t('All Time')}</span>
+                  {!isPremium && <Crown className="w-2.5 h-2.5 text-amber-500" />}
+                </button>
+              </div>
+            </div>
+
+            {displayedRecollections.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.confirm(t('Are you sure you want to remove all reflection entries? This will delete all saved data.'))) {
+                    clearAllDailyRecollections();
+                    if (onShowNotification) onShowNotification(t('Reflection history removed.'));
+                  }
+                }}
+                className="px-2.5 py-1 text-xs font-bold text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition border border-rose-200 dark:border-rose-900 cursor-pointer self-start sm:self-auto"
+              >
+                {t('Clear All')}
+              </button>
+            )}
+          </div>
+
+          {/* Entry Cards List */}
+          {displayedRecollections.length === 0 ? (
+            <div className="bg-white dark:bg-slate-800 rounded-3xl p-8 text-center border-2 border-stone-200/80 dark:border-slate-700 shadow-xs">
+              <Calendar className="w-8 h-8 text-slate-400 mx-auto mb-2" />
+              <p className="text-sm font-bold text-slate-700 dark:text-slate-200">{t('No daily reflections recorded in this window.')}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
+                {t('Reflections recorded each evening will appear in this timeline automatically.')}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {displayedRecollections.map((entry) => {
+                const entryDate = new Date(entry.date);
+                const isToday = new Date().toDateString() === entryDate.toDateString();
+                const isExpanded = Boolean(expandedEntryIds[entry.id]);
+
+                return (
+                  <div
+                    key={entry.id}
+                    className="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-stone-200 dark:border-slate-700 shadow-2xs hover:border-amber-300 dark:hover:border-amber-600 transition space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 flex items-center justify-center font-black text-amber-800 dark:text-amber-200 text-xs shrink-0">
+                          {entryDate.toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' })}
+                        </div>
+                        <div>
+                          <span className="font-black text-xs sm:text-sm text-slate-900 dark:text-white">
+                            {isToday ? t('Today') : entryDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
+                          </span>
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400 ml-2">
+                            {t('Energy')}: {entry.energyLevel || 'Calm'} • {t('Sleep')}: {entry.sleepQuality === 'slept_well' ? t('Slept well') : t('Restless')}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black border capitalize ${getRatingBadgeStyle(entry.overallDay)}`}>
+                          {entry.overallDay.replace('_', ' ')}
+                        </span>
+
+                        {isCompactMode && (
+                          <button
+                            type="button"
+                            onClick={() => toggleEntryExpanded(entry.id)}
+                            className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+                            aria-label={isExpanded ? t('Collapse entry') : t('Expand entry')}
+                          >
+                            {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            deleteDailyRecollection(entry.id);
+                            if (onShowNotification) onShowNotification(t('Entry deleted'));
+                          }}
+                          title={t('Delete reflection')}
+                          className="p-1 text-stone-400 hover:text-rose-600 rounded-lg transition cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Detailed Content: Shown always in standard mode, or when expanded in compact mode */}
+                    {(!isCompactMode || isExpanded) && (
+                      <div className="space-y-2 pt-1 border-t border-stone-100 dark:border-slate-700/60 text-xs">
+                        {/* Wins & Challenges */}
+                        {(entry.bestWin || (entry.mainChallenge && entry.mainChallenge !== 'none')) && (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                            {entry.bestWin && (
+                              <div className="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/80 text-emerald-950 dark:text-emerald-200">
+                                <span className="font-black uppercase tracking-wider text-[10px] text-emerald-700 dark:text-emerald-400 block">
+                                  {t('Win / Highlight')}:
+                                </span>
+                                <span>{entry.bestWin.replace(/_/g, ' ')}</span>
+                              </div>
+                            )}
+
+                            {entry.mainChallenge && entry.mainChallenge !== 'none' && (
+                              <div className="p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/80 text-amber-950 dark:text-amber-200">
+                                <span className="font-black uppercase tracking-wider text-[10px] text-amber-700 dark:text-amber-400 block">
+                                  {t('Sensory Challenge')}:
+                                </span>
+                                <span>{entry.mainChallenge.replace(/_/g, ' ')}</span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Notes */}
+                        {Boolean(entry.additionalNotes || entry.notes) && (
+                          <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-slate-900 border border-stone-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-medium">
+                            <span className="font-bold text-slate-900 dark:text-white block text-[10px] uppercase tracking-wider mb-0.5">
+                              {t('Notes')}:
+                            </span>
+                            "{entry.additionalNotes || entry.notes}"
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* SUB-TAB 3: TRENDS, CLINICAL & IEP REPORTS                    */}
+      {/* ============================================================ */}
+      {activeSubTab === 'trends' && (
+        <div className="space-y-5 animate-in fade-in">
+          {/* Clinical Banner & Exporter */}
+          <div className="bg-gradient-to-r from-blue-500/10 via-indigo-500/5 to-blue-500/10 rounded-3xl p-5 border-2 border-blue-200/90 dark:border-blue-900/60 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <TrendingUp className="w-5 h-5 text-blue-600" />
+                <h3 className="text-base font-black text-slate-900 dark:text-white">
+                  {t('Clinical, Doctor & IEP Progress Trends')}
+                </h3>
+              </div>
+              <p className="text-xs text-slate-600 dark:text-slate-300 font-medium max-w-xl">
+                {t('Long-term regulation patterns, sensory triggers, and visual schedule milestones prepared for medical and educational consultations.')}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleCopyTherapistSummary}
+                className="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-stone-50 dark:hover:bg-slate-700 text-slate-800 dark:text-white border border-stone-300 dark:border-slate-600 font-black text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95 transition"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>{copiedReport ? t('Copied!') : t('Copy Text Report')}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  playChime('tap');
+                  if (!isPremium) {
+                    triggerUpgrade(t('Upgrade to BeeYou Plus to print clinical Doctor & IEP progress reports!'));
+                    return;
+                  }
+                  openPrintSchedule({ mode: 'iep-report' });
+                }}
+                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>{t('Print IEP Report')}</span>
+                {!isPremium && <Crown className="w-3 h-3 text-amber-300 ml-0.5" />}
               </button>
             </div>
           </div>
 
+          {/* 4 Clinical Stat Badges */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-3 bg-white/95 rounded-2xl border border-blue-200 shadow-2xs">
+            <div className="p-3.5 bg-white dark:bg-slate-800 rounded-2xl border border-blue-200 dark:border-slate-700 shadow-2xs">
               <span className="text-[11px] font-bold text-slate-500 uppercase">{t('Positive Regulation')}</span>
               <div className="text-xl sm:text-2xl font-black text-emerald-600 mt-0.5">
                 {displayedRecollections.length > 0
@@ -535,205 +970,83 @@ export const CaregiverDaySummaryTab: React.FC<CaregiverDaySummaryTabProps> = ({
               <span className="text-[10px] text-slate-400 font-semibold">{t('Calm & Regulated Days')}</span>
             </div>
 
-            <div className="p-3 bg-white/95 rounded-2xl border border-blue-200 shadow-2xs">
+            <div className="p-3.5 bg-white dark:bg-slate-800 rounded-2xl border border-blue-200 dark:border-slate-700 shadow-2xs">
               <span className="text-[11px] font-bold text-slate-500 uppercase">{t('Restful Sleep')}</span>
               <div className="text-xl sm:text-2xl font-black text-indigo-600 mt-0.5">
                 {displayedRecollections.length > 0
                   ? Math.round((displayedRecollections.filter(e => e.sleepQuality === 'slept_well').length / displayedRecollections.length) * 100)
                   : 100}%
               </div>
-              <span className="text-[10px] text-slate-400 font-semibold">{t('Consistent Sleep Stability')}</span>
+              <span className="text-[10px] text-slate-400 font-semibold">{t('Sleep Stability')}</span>
             </div>
 
-            <div className="p-3 bg-white/95 rounded-2xl border border-blue-200 shadow-2xs">
+            <div className="p-3.5 bg-white dark:bg-slate-800 rounded-2xl border border-blue-200 dark:border-slate-700 shadow-2xs">
               <span className="text-[11px] font-bold text-slate-500 uppercase">{t('Routine Adherence')}</span>
-              <div className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">
+              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1">
                 {routines.length > 0 ? Math.round((completedRoutinesCount / routines.length) * 100) : 100}%
               </div>
-              <span className="text-[10px] text-slate-400 font-semibold">{t('Visual Schedules Finished')}</span>
+              <span className="text-[10px] text-slate-400 font-semibold">{t('Schedules Finished')}</span>
             </div>
 
-            <div className="p-3 bg-white/95 rounded-2xl border border-blue-200 shadow-2xs">
+            <div className="p-3.5 bg-white dark:bg-slate-800 rounded-2xl border border-blue-200 dark:border-slate-700 shadow-2xs">
               <span className="text-[11px] font-bold text-slate-500 uppercase">{t('Prescriptions')}</span>
               <div className="text-xl sm:text-2xl font-black text-rose-600 mt-0.5">
                 {medications.filter(m => m.active).length} {t('Active')}
               </div>
-              <span className="text-[10px] text-slate-400 font-semibold">{t('Medication Logs Tracked')}</span>
+              <span className="text-[10px] text-slate-400 font-semibold">{t('Medications Tracked')}</span>
             </div>
-          </div>
-        </section>
-      ) : (
-        <div className="bg-linear-to-r from-amber-500/10 via-amber-400/5 to-amber-500/10 rounded-3xl p-5 border-2 border-amber-300 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-black text-amber-950 flex items-center gap-1.5">
-                <TrendingUp className="w-4 h-4 text-amber-600" />
-                {t('Doctor, Therapist & IEP Progress Trends (30-Day & 90-Day)')}
-              </span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-200 text-amber-900 border border-amber-300">
-                Plus
-              </span>
-            </div>
-            <p className="text-xs text-amber-900 font-medium max-w-xl">
-              {t('Free plan includes Today and 7-day logs. Upgrade to BeeYou Plus to unlock 30-day and 90-day clinical trend analytics and 1-tap printable progress reports for your pediatrician and IEP team.')}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => triggerUpgrade(t('Upgrade to BeeYou Plus to unlock 30-day and 90-day trend analytics and printable Doctor/IEP reports!'))}
-            className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition shrink-0"
-          >
-            <Crown className="w-3.5 h-3.5" />
-            <span>{t('Unlock Trends with Plus')}</span>
-          </button>
-        </div>
-      )}
-
-      {/* REAL-TIME WIDGET MOOD CHECK-IN STREAM */}
-      {widgetMoodCheckins.length > 0 && (
-        <div className="bg-amber-50/70 dark:bg-slate-800/80 rounded-3xl p-4 sm:p-5 border-2 border-amber-300 dark:border-amber-700/60 shadow-xs space-y-2.5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-              <h3 className="text-xs sm:text-sm font-black text-amber-950 dark:text-amber-200 uppercase tracking-wider">
-                {t('Live Home Screen Widget Mood Logs')}
-              </h3>
-            </div>
-            <span className="text-[10px] font-bold text-amber-800 dark:text-amber-400">
-              {widgetMoodCheckins.length} {t('Entries Today')}
-            </span>
           </div>
 
-          <div className="flex flex-wrap gap-2 pt-1">
-            {widgetMoodCheckins.slice(0, 8).map((log) => (
-              <div
-                key={log.id}
-                className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800/80 shadow-2xs flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
-                <span>{log.formattedText}</span>
+          {/* AAC VISUAL GROWTH & IEP GOAL TRACKER (Cleanly placed in Trends) */}
+          <CaregiverAacIepProgressCard onShowNotification={onShowNotification} />
+
+          {/* MULTI-DAY STREAK & SENSORY REGULATION HEATMAP (Cleanly placed in Trends) */}
+          <CaregiverAnalyticsHeatmap
+            onShowNotification={onShowNotification}
+            selectedWindow={filterPeriod === '30days' ? 30 : filterPeriod === '90days' ? 90 : 7}
+            onWindowChange={(w) => {
+              setFilterPeriod(w === 30 ? '30days' : w === 90 ? '90days' : '7days');
+            }}
+          />
+
+          {/* Collapsible Raw Therapist Report Text Preview */}
+          <div className="bg-stone-50 dark:bg-slate-800/60 rounded-2xl p-4 border border-stone-200 dark:border-slate-700">
+            <button
+              type="button"
+              onClick={() => setShowReportPreview((prev) => !prev)}
+              className="w-full flex items-center justify-between text-left cursor-pointer"
+            >
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-slate-600 dark:text-slate-400" />
+                <span className="font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  {t('Formatted Clinical Text Report Preview')}
+                </span>
               </div>
-            ))}
+              <div className="flex items-center gap-1 text-xs font-bold text-slate-500">
+                <span>{showReportPreview ? t('Hide Text') : t('View Text')}</span>
+                {showReportPreview ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+              </div>
+            </button>
+
+            {showReportPreview && (
+              <div className="pt-3 mt-3 border-t border-stone-200 dark:border-slate-700 space-y-2">
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={handleCopyTherapistSummary}
+                    className="text-xs font-black text-amber-700 dark:text-amber-400 hover:underline cursor-pointer"
+                  >
+                    {t('Copy Entire Report')}
+                  </button>
+                </div>
+                <pre className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700 text-[11px] font-mono text-slate-800 dark:text-slate-200 overflow-x-auto whitespace-pre-wrap leading-relaxed max-h-60 overflow-y-auto">
+                  {generateTherapistSummary()}
+                </pre>
+              </div>
+            )}
           </div>
         </div>
       )}
-
-      {/* TIMELINE LIST OF DAY-TO-DAY ENTRIES */}
-      <section className="space-y-3.5">
-        {displayedRecollections.length === 0 ? (
-          <div className="bg-white rounded-3xl p-8 text-center border-2 border-stone-200/80 shadow-xs">
-            <p className="text-sm font-bold text-slate-700">{t('No daily reflections recorded yet.')}</p>
-            <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-              {t('Evening reflections, mood check-ins, and sensory wins recorded on the tablet will appear here automatically.')}
-            </p>
-          </div>
-        ) : (
-          displayedRecollections.map((entry) => {
-            const entryDate = new Date(entry.date);
-            const isToday = new Date().toDateString() === entryDate.toDateString();
-
-            const ratingClass = 
-              entry.overallDay === 'great' ? 'bg-emerald-100 text-emerald-900 border-emerald-300' :
-              entry.overallDay === 'good' ? 'bg-blue-100 text-blue-900 border-blue-300' :
-              entry.overallDay === 'okay' ? 'bg-stone-100 text-stone-800 border-stone-300' :
-              entry.overallDay === 'difficult' ? 'bg-amber-100 text-amber-900 border-amber-300' :
-              'bg-rose-100 text-rose-900 border-rose-300';
-
-            return (
-              <div
-                key={entry.id}
-                className="bg-white rounded-3xl p-5 border-2 border-stone-200/80 shadow-xs hover:border-amber-300 transition-all space-y-3"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-100 pb-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center font-black text-amber-800 text-xs">
-                      {entryDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                    </div>
-                    <div>
-                      <span className="font-black text-sm text-slate-900">
-                        {isToday ? t('Today') : entryDate.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
-                      </span>
-                      <p className="text-[11px] text-slate-500 font-medium">
-                        {t('Energy')}: {entry.energyLevel || 'Calm'} • {t('Sleep')}: {entry.sleepQuality === 'slept_well' ? t('Slept well') : t('Restless')}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 self-start sm:self-auto">
-                    <span className={`px-3 py-1 rounded-full text-xs font-black border capitalize ${ratingClass}`}>
-                      {entry.overallDay.replace('_', ' ')}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        deleteDailyRecollection(entry.id);
-                        if (onShowNotification) onShowNotification(t('Entry deleted'));
-                      }}
-                      title={t('Delete reflection')}
-                      className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Wins & Challenges */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-                  {entry.bestWin && (
-                    <div className="p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-200 text-emerald-950">
-                      <span className="font-black uppercase tracking-wider text-[10px] text-emerald-700 block mb-0.5">
-                        {t('Highlights & Win')}:
-                      </span>
-                      <span>{entry.bestWin.replace(/_/g, ' ')}</span>
-                    </div>
-                  )}
-
-                  {entry.mainChallenge && entry.mainChallenge !== 'none' && (
-                    <div className="p-2.5 rounded-xl bg-amber-50/60 border border-amber-200 text-amber-950">
-                      <span className="font-black uppercase tracking-wider text-[10px] text-amber-700 block mb-0.5">
-                        {t('Sensory / Transition Challenge')}:
-                      </span>
-                      <span>{entry.mainChallenge.replace(/_/g, ' ')}</span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Personal Notes / Reflection */}
-                {Boolean(entry.additionalNotes || entry.notes) && (
-                  <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 text-xs text-slate-700 font-medium leading-relaxed">
-                    <span className="font-bold text-slate-900 block mb-1 text-[11px] uppercase tracking-wider">
-                      {t('Caregiver / Child Reflection')}:
-                    </span>
-                    "{entry.additionalNotes || entry.notes}"
-                  </div>
-                )}
-              </div>
-            );
-          })
-        )}
-      </section>
-
-      {/* QUICK PREVIEW OF THERAPIST SUMMARY */}
-      <section className="bg-stone-50 rounded-3xl p-5 border-2 border-stone-200/90 shadow-2xs space-y-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <h4 className="font-black text-xs uppercase tracking-wider text-slate-700">
-              {t('Preview: Formatted Therapist Clinical Report')}
-            </h4>
-          </div>
-          <button
-            type="button"
-            onClick={handleCopyTherapistSummary}
-            className="text-xs font-black text-amber-700 hover:text-amber-800 cursor-pointer"
-          >
-            <span>{t('Copy Entire Report')}</span>
-          </button>
-        </div>
-
-        <pre className="p-4 rounded-2xl bg-white border border-stone-200 text-[11px] font-mono text-slate-800 overflow-x-auto whitespace-pre-wrap leading-relaxed max-h-60 overflow-y-auto">
-          {generateTherapistSummary()}
-        </pre>
-      </section>
     </div>
   );
 };

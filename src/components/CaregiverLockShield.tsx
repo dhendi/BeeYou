@@ -6,6 +6,7 @@ import { playChime } from '../utils/audio';
 import { verifyPin } from '../utils/security';
 import { saveSecureCaregiverPin } from '../services/authService';
 import { CreatePinModal } from './CreatePinModal';
+import { isAdultUser } from '../utils/personaHelpers';
 
 interface CaregiverLockShieldProps {
   children: React.ReactNode;
@@ -51,7 +52,7 @@ export const CaregiverLockShield: React.FC<CaregiverLockShieldProps> = ({
 
   // The lock and PIN for customizing is only for kids and teens.
   // If the user is an adult, there is no need to lock it.
-  const isAdult = userPersona === 'adult' || userAgeGroup === 'adult' || userRole === 'independent_adult' || userRole === 'caregiver';
+  const isAdult = isAdultUser(userPersona, userAgeGroup, userRole);
 
   const triggerSuccess = () => {
     playChime('complete');
@@ -104,7 +105,7 @@ export const CaregiverLockShield: React.FC<CaregiverLockShieldProps> = ({
   if (isAdult) {
     return (
       <div
-        className={`relative inline-flex items-center justify-center ${className}`}
+        className={className || 'relative inline-flex items-center justify-center'}
         onClick={() => {
           if (onUnlocked) {
             onUnlocked();

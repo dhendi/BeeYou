@@ -19,6 +19,23 @@ export function personaToAgeGroup(persona: UserPersona): 'kid' | 'teen' | 'adult
 }
 
 /**
+ * Evaluates whether the current user context represents an adult user (persona, age group, or role).
+ * When true, all 4-digit PIN locks, caregiver shields, parental gates, and PIN setup prompts are completely bypassed/disabled.
+ */
+export function isAdultUser(
+  persona?: string | null,
+  ageGroup?: string | null,
+  role?: string | null
+): boolean {
+  return (
+    persona === 'adult' ||
+    ageGroup === 'adult' ||
+    role === 'independent_adult' ||
+    role === 'caregiver'
+  );
+}
+
+/**
  * Dynamic copy helper adapting labels to user persona.
  */
 export function getPersonaLabel(
@@ -68,6 +85,7 @@ export function getPersonaLabel(
       return 'Let’s set up a warm, safe communication home for your child.';
 
     case 'adminLockTitle':
+      if (persona === 'adult') return 'Settings & Hub';
       return persona === 'child' ? 'Caregiver Pin Lock' : 'Settings Protection Lock';
 
     default:

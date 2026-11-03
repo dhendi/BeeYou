@@ -7,6 +7,7 @@ import { t } from '../services/translator';
 import { useModalBackHandler } from '../services/modalBackHandler';
 import { updateCaregiverPin } from '../services/authService';
 import { verifyPin } from '../utils/security';
+import { isAdultUser } from '../utils/personaHelpers';
 
 interface CreatePinModalProps {
   isOpen: boolean;
@@ -23,7 +24,8 @@ export const CreatePinModal: React.FC<CreatePinModalProps> = ({
   onSuccess,
   requireCurrentPin = false,
 }) => {
-  const { settings, updateSettings, isParentMode } = useApp();
+  const { settings, updateSettings, isParentMode, userPersona, userAgeGroup, userRole } = useApp();
+  const isAdult = isAdultUser(userPersona, userAgeGroup, userRole);
 
   // If already in Caregiver mode (isParentMode), we don't need to ask for current PIN
   const initialStep: Step = requireCurrentPin && !isParentMode ? 'verify_current' : 'enter_new';
@@ -40,6 +42,10 @@ export const CreatePinModal: React.FC<CreatePinModalProps> = ({
   const confirmPinRef = useRef('');
 
   useEffect(() => {
+    if (isOpen && isAdult) {
+      onClose();
+      return;
+    }
     if (isOpen) {
       const startStep: Step = requireCurrentPin && !isParentMode ? 'verify_current' : 'enter_new';
       setStep(startStep);
@@ -52,13 +58,13 @@ export const CreatePinModal: React.FC<CreatePinModalProps> = ({
       newPinRef.current = '';
       confirmPinRef.current = '';
     }
-  }, [isOpen, requireCurrentPin, isParentMode]);
+  }, [isOpen, isAdult, onClose, requireCurrentPin, isParentMode]);
 
-  useModalBackHandler(isOpen, onClose);
+  useModalBackHandler(isOpen && !isAdult, onClose);
 
   // Keyboard navigation & digit input
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || isAdult) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) return;
@@ -80,7 +86,7 @@ export const CreatePinModal: React.FC<CreatePinModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, step]);
 
-  if (!isOpen || typeof document === 'undefined') return null;
+  if (!isOpen || isAdult || typeof document === 'undefined') return null;
 
   const handleDigit = async (digit: string) => {
     if (isSubmitting || step === 'success') return;

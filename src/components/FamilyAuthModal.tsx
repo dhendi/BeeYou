@@ -260,7 +260,10 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
         }
       }
       if (typeof window !== 'undefined' && localStorage.getItem('beeyou_pending_pin_reset') === 'true') {
-        setShowPinModal(true);
+        const isAdultAcc = account?.childProfile?.ageGroup === 'adult';
+        if (!isAdultAcc) {
+          setShowPinModal(true);
+        }
       }
     } catch (err) {
       console.error('Failed to apply account context:', err);
@@ -438,8 +441,8 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
         localStorage.setItem('beeyou_aac_enabled', String(regNeedsAac));
       } catch {}
 
-      // Optional PIN for Adults; default 1234 for minor child guardian protection
-      const chosenPin = regPin.trim() || (isAdult ? '' : '1234');
+      // No PIN for Adults; default 1234 for minor child guardian protection
+      const chosenPin = isAdult ? '' : (regPin.trim() || '1234');
       const effectiveCaregiverName = isAdult ? (regChildName.trim() || 'Self') : regCaregiverName.trim();
       const effectiveCaregiverRole = isAdult ? 'Self' : (regCaregiverRole.trim() || 'Parent / Caregiver');
 

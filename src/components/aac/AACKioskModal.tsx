@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Lock, Unlock, ShieldAlert, Check, X, Delete, HelpCircle } from 'lucide-react';
 import { t } from '../../services/translator';
 import { playChime } from '../../utils/audio';
+import { useApp } from '../../context/AppContext';
+import { isAdultUser } from '../../utils/personaHelpers';
 
 interface AACKioskModalProps {
   isOpen: boolean;
@@ -22,6 +24,8 @@ export const AACKioskModal: React.FC<AACKioskModalProps> = ({
   currentPin = '1234',
   onUpdatePin,
 }) => {
+  const { userPersona, userAgeGroup, userRole } = useApp();
+  const isAdult = isAdultUser(userPersona, userAgeGroup, userRole);
   const [enteredPin, setEnteredPin] = useState<string>('');
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
   const [isChangingPin, setIsChangingPin] = useState<boolean>(false);
@@ -34,8 +38,18 @@ export const AACKioskModal: React.FC<AACKioskModalProps> = ({
   const [mathAnswer, setMathAnswer] = useState<string>('');
   const [mathError, setMathError] = useState<boolean>(false);
 
+  // Adult users: Automatically bypass AAC kiosk locks and PIN requirements
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && isAdult) {
+      if (isCurrentlyLocked) {
+        onUnlockSuccess();
+      }
+      onClose();
+    }
+  }, [isOpen, isAdult, isCurrentlyLocked, onUnlockSuccess, onClose]);
+
+  useEffect(() => {
+    if (isOpen && !isAdult) {
       setEnteredPin('');
       setErrorNotice(null);
       setShowMathRecovery(false);
@@ -45,9 +59,9 @@ export const AACKioskModal: React.FC<AACKioskModalProps> = ({
       setMathAnswer('');
       setMathError(false);
     }
-  }, [isOpen]);
+  }, [isOpen, isAdult]);
 
-  if (!isOpen) return null;
+  if (!isOpen || isAdult) return null;
 
   const handleDigit = (digit: string) => {
     if (enteredPin.length >= 4) return;
