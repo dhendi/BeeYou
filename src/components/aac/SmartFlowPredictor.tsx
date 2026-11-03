@@ -50,7 +50,7 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
   return (
     <div className="relative z-10 shrink-0">
       {/* Sleek, 1-Row Unified Predictive Ribbon (Mobile, Tablet & Desktop) */}
-      <div className="flex items-center gap-1.5 overflow-x-auto py-1 px-1.5 bg-gradient-to-r from-indigo-50/95 via-purple-50/90 to-amber-50/90 dark:from-slate-800 dark:via-indigo-950 dark:to-slate-800 border-2 border-indigo-200/90 dark:border-indigo-800/80 rounded-2xl shadow-2xs scrollbar-none">
+      <div className="flex items-center gap-1.5 py-1 px-1.5 bg-gradient-to-r from-indigo-50/95 via-purple-50/90 to-amber-50/90 dark:from-slate-800 dark:via-indigo-950 dark:to-slate-800 border-2 border-indigo-200/90 dark:border-indigo-800/80 rounded-2xl shadow-2xs overflow-hidden">
         
         {/* Left Indicator */}
         <div className="flex items-center gap-1 text-[11px] font-black uppercase text-indigo-950 dark:text-indigo-200 shrink-0 pl-1 select-none">

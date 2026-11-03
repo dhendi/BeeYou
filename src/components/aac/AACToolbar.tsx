@@ -213,13 +213,11 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
         </div>
       )}
 
-      {/* 2. Unified, Single-Row Category Navigation Bar with Pinned Tools Button */}
-      <div className="flex items-center gap-1.5 sm:gap-2 py-1 shrink-0 select-none w-full min-w-0">
-        
-        {/* Category Navigation Pills with Quick Chat at the Front */}
+      {/* 2. Unified, NON-SCROLLING 4-Option Navigation Bar */}
+      <div className="py-1 shrink-0 select-none w-full min-w-0">
         <div
           data-tour="aac-categories"
-          className={`flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none flex-1 min-w-0 ${
+          className={`grid grid-cols-4 gap-1.5 sm:gap-2 w-full p-1 sm:p-1.5 rounded-2xl sm:rounded-3xl border-2 shadow-xs ${
             isFrogTheme
               ? 'bg-lime-100/70 border-lime-300/80'
               : isDinoTheme
@@ -237,9 +235,9 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
               : isSpaceTheme
               ? 'bg-purple-100/70 border-purple-300/80'
               : 'bg-[#EFE9DF] border-[#E0D8CB]'
-          } p-1.5 sm:p-2 rounded-2xl sm:rounded-3xl border-2 shadow-xs`}
+          }`}
         >
-          {/* Quick-Chat Expressions Drawer Button */}
+          {/* Option 1: Quick Chat */}
           <button
             data-tour="aac-quickchat"
             type="button"
@@ -247,98 +245,114 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
               onOpenQuickChat();
               playChime('tap');
             }}
-            className="px-3.5 sm:px-4 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[40px] sm:min-h-[48px] border-2 border-[#B8B4DC] bg-[#D7D4F0] hover:bg-[#CBC8E8] text-[#2C2954] flex items-center gap-2 transition-all cursor-pointer shadow-2xs active:scale-95 shrink-0 touch-manipulation"
+            className="w-full px-2 sm:px-3 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[42px] sm:min-h-[48px] border-2 border-[#B8B4DC] bg-[#D7D4F0] hover:bg-[#CBC8E8] text-[#2C2954] flex items-center justify-center gap-1 sm:gap-2 transition-all cursor-pointer shadow-2xs active:scale-95 touch-manipulation min-w-0"
             title="Quick-Chat: Instant expressions that will not clear your sentence"
           >
             <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5 text-[#51488C] shrink-0" />
-            <span className="whitespace-nowrap">{t('Quick Chat')}</span>
+            <span className="truncate">{t('Quick Chat')}</span>
             {!isPremium && (
-              <span className="px-1.5 py-0.5 rounded-md bg-amber-100/90 border border-amber-400 text-amber-950 text-[9px] font-black flex items-center gap-0.5 shrink-0">
+              <span className="px-1 py-0.5 rounded bg-amber-100/90 border border-amber-400 text-amber-950 text-[9px] font-black hidden lg:flex items-center gap-0.5 shrink-0">
                 <Crown className="w-2.5 h-2.5 fill-amber-500 text-amber-600" />
                 <span>{t('Plus')}</span>
               </span>
             )}
           </button>
 
-          {categories
-            .filter((cat) => gridStage >= 3 || ['core', 'favorite_sentences', 'favorites'].includes(cat.id))
-            .map((cat) => {
-              const iconSrc = getCategoryIconSrc(cat);
-              const isActive = !activeSceneData && activeCategory === cat.id;
-              const activeStyle = getActiveTabStyle(cat.id, isActive);
+          {/* Option 2: Core Board */}
+          {(() => {
+            const isCoreActive = !activeSceneData && (activeCategory === 'core' || !activeCategory);
+            const coreIconSrc = getCategoryIconSrc({
+              id: 'core',
+              label: t('Core Board'),
+              iconSrc: '/assets/stickers/aac_core.webp',
+            });
+            return (
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectCategory('core');
+                  playChime('tap');
+                }}
+                className={`w-full px-2 sm:px-3 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm min-h-[42px] sm:min-h-[48px] flex items-center justify-center gap-1 sm:gap-2 transition-all cursor-pointer select-none active:scale-95 touch-manipulation min-w-0 ${getActiveTabStyle(
+                  'core',
+                  isCoreActive
+                )}`}
+                title="Core Communication Board"
+              >
+                <img
+                  src={coreIconSrc}
+                  alt=""
+                  aria-hidden="true"
+                  className="w-4 h-4 sm:w-5 sm:h-5 object-contain pointer-events-none drop-shadow-2xs select-none shrink-0"
+                  loading="eager"
+                />
+                <span className="truncate">{t('Core Board')}</span>
+              </button>
+            );
+          })()}
 
-              return (
-                <button
-                  key={cat.id}
-                  onClick={() => {
-                    onSelectCategory(cat.id);
-                    playChime('tap');
-                  }}
-                  className={`px-3 sm:px-4 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm min-h-[40px] sm:min-h-[48px] flex items-center gap-1.5 sm:gap-2 transition-all cursor-pointer select-none active:scale-95 shrink-0 touch-manipulation ${activeStyle}`}
-                >
-                  <img
-                    src={iconSrc}
-                    alt=""
-                    aria-hidden="true"
-                    className="w-5 h-5 sm:w-6 sm:h-6 object-contain pointer-events-none drop-shadow-2xs select-none shrink-0"
-                    loading="eager"
-                  />
-                  <span className="whitespace-nowrap tracking-tight">{cat.label}</span>
-                </button>
-              );
-            })}
-        </div>
+          {/* Option 3: Favorites */}
+          {(() => {
+            const isFavActive =
+              !activeSceneData &&
+              (activeCategory === 'favorite_sentences' || activeCategory === 'favorites');
+            const favIconSrc = getCategoryIconSrc({
+              id: 'favorite_sentences',
+              label: t('Favorites'),
+              iconSrc: '/assets/stickers/aac_sentences.webp',
+            });
+            return (
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectCategory('favorite_sentences');
+                  playChime('tap');
+                }}
+                className={`w-full px-2 sm:px-3 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm min-h-[42px] sm:min-h-[48px] flex items-center justify-center gap-1 sm:gap-2 transition-all cursor-pointer select-none active:scale-95 touch-manipulation min-w-0 ${getActiveTabStyle(
+                  'favorites',
+                  isFavActive
+                )}`}
+                title="Favorite Sentences & Frequent Phrases"
+              >
+                <img
+                  src={favIconSrc}
+                  alt=""
+                  aria-hidden="true"
+                  className="w-4 h-4 sm:w-5 sm:h-5 object-contain pointer-events-none drop-shadow-2xs select-none shrink-0"
+                  loading="eager"
+                />
+                <span className="truncate">{t('Favorites')}</span>
+              </button>
+            );
+          })()}
 
-        {/* Right Side: Quick Status Indicators & Caregiver/SLP Tools Launcher */}
-        <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-          {/* Active Clinical Mode Badges */}
-          {isMaskingMode && (
-            <button
-              type="button"
-              onClick={onToggleMaskingMode}
-              className="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-black flex items-center gap-1 shadow-2xs cursor-pointer active:scale-95 animate-pulse"
-              title="Masking Mode is ON. Tap to disable."
-            >
-              <EyeOff className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Masking</span>
-            </button>
-          )}
-
-          {instantSpeakMode && (
-            <button
-              type="button"
-              onClick={onToggleInstantSpeakMode}
-              className="px-2.5 py-1.5 rounded-xl bg-amber-500 text-amber-950 text-xs font-black flex items-center gap-1 shadow-2xs cursor-pointer active:scale-95"
-              title="Instant Speak is ON. Tap to disable."
-            >
-              <Zap className="w-3.5 h-3.5 text-amber-950" />
-              <span className="hidden sm:inline">Instant</span>
-            </button>
-          )}
-
-          {/* Unified Caregiver & Clinical Tools Button */}
+          {/* Option 4: Tools */}
           <button
             type="button"
             onClick={() => {
               onOpenTools();
               playChime('tap');
             }}
-            className={`px-3 sm:px-4 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[40px] sm:min-h-[48px] border-2 transition-all cursor-pointer shadow-2xs active:scale-95 flex items-center gap-2 touch-manipulation ${
+            className={`w-full px-2 sm:px-3 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[42px] sm:min-h-[48px] border-2 transition-all cursor-pointer shadow-2xs active:scale-95 flex items-center justify-center gap-1 sm:gap-2 touch-manipulation min-w-0 ${
               isKioskLocked
                 ? 'bg-amber-100 border-amber-400 text-amber-950'
+                : isMaskingMode || instantSpeakMode
+                ? 'bg-amber-500 text-slate-950 border-amber-600'
                 : 'bg-white hover:bg-stone-50 border-stone-300 text-stone-800'
             }`}
             title="Caregiver & Clinical Tools (Edit, Masking, Matrix Stage, Backup)"
             aria-label="Caregiver and SLP Tools"
           >
             <Wrench className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600 shrink-0" />
-            <span className="whitespace-nowrap">{t('Tools')}</span>
+            <span className="truncate">{t('Tools')}</span>
             {isKioskLocked && (
               <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
             )}
+            {(isMaskingMode || instantSpeakMode) && !isKioskLocked && (
+              <span className="w-2 h-2 rounded-full bg-emerald-600 shrink-0 animate-pulse" />
+            )}
           </button>
         </div>
-
       </div>
 
       {/* 3. Masking Mode Helper Banner (when actively masking) */}
