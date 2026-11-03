@@ -342,7 +342,7 @@ export const AacVoiceLoadingScreen: React.FC<AacVoiceLoadingScreenProps> = ({
     let isSubscribed = true;
 
     // Safety fail-safe threshold: Dismiss gracefully if network connection drops
-    const maxSafetyTimer = setTimeout(() => {
+    let safetyTimer = setTimeout(() => {
       if (!isSubscribed) return;
       console.warn('[Voice Loading Screen] Safety threshold reached, dismissing modal.');
       setIsFinished(true);
@@ -351,7 +351,7 @@ export const AacVoiceLoadingScreen: React.FC<AacVoiceLoadingScreenProps> = ({
           onCompleteRef.current?.();
         }
       }, 300);
-    }, 30000);
+    }, 90000);
 
     // Trigger background download of neural voice model
     preloadVoicePack(
@@ -359,6 +359,19 @@ export const AacVoiceLoadingScreen: React.FC<AacVoiceLoadingScreenProps> = ({
       language,
       (p) => {
         if (!isSubscribed) return;
+        // Keep safety timer fresh while active bytes are downloading
+        clearTimeout(safetyTimer);
+        safetyTimer = setTimeout(() => {
+          if (!isSubscribed) return;
+          console.warn('[Voice Loading Screen] Safety threshold reached, dismissing modal.');
+          setIsFinished(true);
+          setTimeout(() => {
+            if (isSubscribed) {
+              onCompleteRef.current?.();
+            }
+          }, 300);
+        }, 90000);
+
         highestLoadedRef.current = Math.max(highestLoadedRef.current, p.loaded);
         highestPercentRef.current = Math.max(highestPercentRef.current, p.percent);
         if (p.percent >= 100 || p.stage === 'ready') {
@@ -377,7 +390,7 @@ export const AacVoiceLoadingScreen: React.FC<AacVoiceLoadingScreenProps> = ({
     )
       .then((success) => {
         if (!isSubscribed) return;
-        clearTimeout(maxSafetyTimer);
+        clearTimeout(safetyTimer);
         setIsFinished(true);
         if (success) {
           try {
@@ -392,7 +405,7 @@ export const AacVoiceLoadingScreen: React.FC<AacVoiceLoadingScreenProps> = ({
       })
       .catch((err) => {
         if (!isSubscribed) return;
-        clearTimeout(maxSafetyTimer);
+        clearTimeout(safetyTimer);
         console.warn('[Voice Preload Notice]:', err);
         setIsFinished(true);
         onCompleteRef.current?.();
@@ -400,7 +413,7 @@ export const AacVoiceLoadingScreen: React.FC<AacVoiceLoadingScreenProps> = ({
 
     return () => {
       isSubscribed = false;
-      clearTimeout(maxSafetyTimer);
+      clearTimeout(safetyTimer);
     };
   }, [isOpen, persona, language]);
 

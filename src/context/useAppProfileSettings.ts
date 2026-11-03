@@ -287,12 +287,20 @@ export function useAppProfileSettings({
     }
   }, [settings.voicePersona, settings.language, settings.features, enabledFeatures]);
 
-  // When voice persona or language changes, silently warm up / verify in background without hijacking UI
+  // When voice persona or language changes, open loading screen if neural model is not yet in OPFS
   useEffect(() => {
-    const p = settings.voicePersona;
+    const p = settings.voicePersona || 'amy';
     if (p && p !== 'system') {
       const l = settings.language || 'en';
-      preloadPiperVoice(p, l).catch(() => {});
+      if (!isPiperVoiceReadySync(p, l)) {
+        setVoiceLoadingState({
+          isOpen: true,
+          persona: p,
+          language: l,
+        });
+      } else {
+        preloadPiperVoice(p, l).catch(() => {});
+      }
     }
   }, [settings.voicePersona, settings.language]);
 

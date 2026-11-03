@@ -132,14 +132,20 @@ export const AACView: React.FC = () => {
 
   const isAdult = isAdultUser(userPersona, userAgeGroup, userRole);
 
-  // Silently warm up active Piper neural voice in background without blocking UI
+  // If active Piper voice model is downloading, surface loading screen to prevent tapping unready tiles
   useEffect(() => {
-    const activePersona = settings?.voicePersona;
-    if (activePersona && activePersona !== 'system') {
+    const activePersona = settings?.voicePersona || 'amy';
+    if (activePersona !== 'system') {
       const activeLang = settings?.language || 'en';
-      preloadPiperVoice(activePersona, activeLang).catch(() => {});
+      if (!isPiperVoiceReadySync(activePersona, activeLang)) {
+        setVoiceLoadingState({
+          isOpen: true,
+          persona: activePersona,
+          language: activeLang,
+        });
+      }
     }
-  }, [settings?.voicePersona, settings?.language]);
+  }, [settings?.voicePersona, settings?.language, setVoiceLoadingState]);
 
   const [activeCategory, setActiveCategory] = useState<AACCategory | 'all' | 'favorite_sentences'>('core');
   const [searchQuery, setSearchQuery] = useState('');
