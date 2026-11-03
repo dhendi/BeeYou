@@ -30,8 +30,6 @@ import { AACQuickRecordModal } from '../aac/AACQuickRecordModal';
 import { RoutineStickerIcon } from '../icons/JournalStickers';
 // Clean minimalist accessible voice studio without redundant decorative icons
 import { playChime, playAudioUrl, prewarmCoreAudioVocabulary, stopSpeaking } from '../../utils/audio';
-import { isVoicePackLoaded } from '../../services/aacPreloadService';
-import { subscribeToPiperVoiceProgress, isPiperVoiceReadySync } from '../../services/piperTtsService';
 import { triggerHaptic, setHapticsEnabled } from '../../services/haptics';
 import { VOICE_PERSONAS, VoicePersona, getVoicePersonaById, getVoicePersonasForLanguage } from '../../data/voicePersonasData';
 import { t } from '../../services/translator';
@@ -253,29 +251,6 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
     stopSpeaking();
 
     const targetLang = persona.language && persona.language !== 'all' ? persona.language : (settings.language || 'en');
-
-    // If neural voice is not yet on-device, show the voice loading screen so the user sees download progress
-    if (persona.piperVoice && !isPiperVoiceReadySync(persona.id, targetLang)) {
-      const textToPreview = persona.category === 'system' ? t(persona.previewText) : persona.previewText;
-      setVoiceLoadingState({
-        isOpen: true,
-        persona: persona.id,
-        language: targetLang,
-        onReady: () => {
-          setPlayingVoiceId(persona.id);
-          speak(textToPreview, {
-            voicePersona: persona.id,
-            lang: targetLang,
-            previewAudio: true,
-            force: true,
-          }).finally(() => {
-            setPlayingVoiceId(null);
-          });
-        },
-      });
-      return;
-    }
-
     setPlayingVoiceId(persona.id);
 
     try {
@@ -300,24 +275,6 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
     if (settings.soundEffects) playChime('star');
     triggerHaptic('light', true);
     onShowNotification(`Voice persona updated to ${persona.name}`);
-
-    const targetLang = persona.language && persona.language !== 'all' ? persona.language : (settings.language || 'en');
-    if (persona.piperVoice && !isPiperVoiceReadySync(persona.id, targetLang)) {
-      const introText = persona.category === 'system' ? t(persona.previewText) : persona.previewText;
-      setVoiceLoadingState({
-        isOpen: true,
-        persona: persona.id,
-        language: targetLang,
-        onReady: () => {
-          speak(introText, {
-            voicePersona: persona.id,
-            lang: targetLang,
-            previewAudio: true,
-            force: true,
-          });
-        },
-      });
-    }
   };
 
   const filteredPersonas = languagePersonas.filter((p) => {
@@ -351,14 +308,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
       localStorage.setItem('beeyou_aac_enabled', String(next));
     } catch {}
     if (next) {
-      const p = settings.voicePersona || 'amy';
-      const l = settings.language || 'en';
-      if (!isVoicePackLoaded(p, l)) {
-        triggerVoicePreload(p, l, true);
-      } else {
-        prewarmCoreAudioVocabulary(p, l);
-      }
-      onShowNotification('AAC communication enabled! Speech voices pre-warmed for instant playback.');
+      onShowNotification('AAC communication enabled! Instant system voice ready.');
     } else {
       onShowNotification('AAC communication turned off. Interface simplified for child device.');
     }
@@ -441,10 +391,10 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
       <div className="rounded-3xl bg-emerald-50/70 border-2 border-emerald-200/90 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="min-w-0">
           <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-950 text-[10px] font-black uppercase tracking-wider">
-            {t('On-Device Neural Speech Engine')}
+            {t('Instant Native Speech Engine')}
           </span>
           <h4 className="text-sm sm:text-base font-black text-slate-900 mt-1">
-            {t('Piper TTS On-Device Neural Voices')}
+            {t('Instant On-Device System Voices')}
           </h4>
           <p className="text-xs text-slate-600 font-medium max-w-xl leading-relaxed mt-0.5">
             {t('Runs 100% locally on your device with natural human cadence, seamless sentence prosody, 0ms latency, and zero cloud API fees.')}
@@ -1261,7 +1211,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
               {t('All Voices & Neural Personas')}
             </h3>
             <p className="text-xs text-stone-500 font-medium">
-              {t('Choose between the built-in system voice or Piper on-device neural voices for natural, fluid sentences.')}
+              {t('Select your preferred voice persona and cadence. All voices play instantly with zero delay.')}
             </p>
           </div>
 

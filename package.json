@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "vite build && node -e \"const fs=require('fs'),p=require('path'); ['dist/assets','dist/client/assets'].forEach(dir=>{if(fs.existsSync(dir)){fs.readdirSync(dir).filter(f=>f.includes('ort-wasm')).forEach(f=>fs.unlinkSync(p.join(dir,f)));}});\"",
+    "build": "vite build",
     "start": "NODE_ENV=production tsx server.ts",
     "preview": "npm run build && wrangler dev",
     "clean": "rm -rf dist server.js",

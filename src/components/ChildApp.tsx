@@ -28,7 +28,6 @@ import { SensorySafeModeOverlay } from './SensorySafeModeOverlay';
 import { useModalBackHandler } from '../services/modalBackHandler';
 import { useMobileHardwareBack } from '../hooks/useMobileHardwareBack';
 import { ParentalGateModal } from './common/ParentalGateModal';
-import { AacVoiceLoadingScreen } from './common/AacVoiceLoadingScreen';
 
 // Lazy-loaded child views
 const AACView = lazy(() => import('./AACView').then((m) => ({ default: m.AACView })));
@@ -662,22 +661,6 @@ const ChildAppContent: React.FC = () => {
           />
         )}
       </Suspense>
-
-      {/* On-Device Piper Neural Voice Loading Screen (Universal across Caregiver Hub & Child AAC) */}
-      {voiceLoadingState.isOpen && (
-        <AacVoiceLoadingScreen
-          isOpen={voiceLoadingState.isOpen}
-          persona={voiceLoadingState.persona}
-          language={voiceLoadingState.language}
-          onComplete={() => {
-            const cb = voiceLoadingState.onReady;
-            setVoiceLoadingState((prev) => ({ ...prev, isOpen: false, onReady: undefined }));
-            if (cb) {
-              try { cb(); } catch {}
-            }
-          }}
-        />
-      )}
     </div>
   );
 };

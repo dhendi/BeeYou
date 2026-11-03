@@ -66,7 +66,6 @@ import { triggerHaptic, setHapticsEnabled, getHapticIntensity, setHapticIntensit
 import { EnabledFeatures } from '../types';
 import { FEATURE_GROUPS } from '../data/navigation';
 import { VOICE_PERSONAS, VoicePersona, getVoicePersonaById, getVoicePersonasForLanguage } from '../data/voicePersonasData';
-import { isPiperVoiceReadySync } from '../services/piperTtsService';
 import { t } from '../services/translator';
 import { getSmartFlowFrequencyStats, clearSmartFlowFrequencyData } from '../utils/smartFlowFrequency';
 
@@ -1596,17 +1595,6 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                           stopSpeaking();
                           updateSettings({ voicePersona: persona.id });
                           playChime('tap');
-                          if (persona.piperVoice && !isPiperVoiceReadySync(persona.id, targetLang)) {
-                            const introText = persona.category === 'system' ? t(persona.previewText) : persona.previewText;
-                            setVoiceLoadingState({
-                              isOpen: true,
-                              persona: persona.id,
-                              language: targetLang,
-                              onReady: () => {
-                                speak(introText, { voicePersona: persona.id, lang: targetLang, previewAudio: true, force: true });
-                              },
-                            });
-                          }
                         }}
                         className={`p-3 sm:p-3.5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col gap-2.5 ${
                           isSelected
@@ -1652,17 +1640,6 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                                 e.stopPropagation();
                                 playChime('tap');
                                 const sampleText = persona.category === 'system' ? t(persona.previewText) : persona.previewText;
-                                if (persona.piperVoice && !isPiperVoiceReadySync(persona.id, targetLang)) {
-                                  setVoiceLoadingState({
-                                    isOpen: true,
-                                    persona: persona.id,
-                                    language: targetLang,
-                                    onReady: () => {
-                                      speak(sampleText, { voicePersona: persona.id, lang: targetLang, previewAudio: true, force: true });
-                                    },
-                                  });
-                                  return;
-                                }
                                 speak(sampleText, { voicePersona: persona.id, lang: targetLang, previewAudio: true, force: true });
                               }}
                               className="px-3 py-1.5 rounded-xl bg-[#EFE9DF] hover:bg-[#E2A44E] hover:text-white text-[#4A2F0F] text-xs font-black transition-all cursor-pointer border border-[#E0D8CB] active:scale-95 shadow-2xs"

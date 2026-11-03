@@ -43,8 +43,6 @@ import { getGrammaticalCategoryLabel } from '../utils/aacHelpers';
 import { registerScrollCancel } from '../utils/touchScrollGuard';
 import { getDefaultVoicePersonaForLanguage } from '../data/voicePersonasData';
 import { prewarmPhrases, prewarmCoreAudioVocabulary } from '../utils/audio/speech';
-import { isVoicePackLoaded } from '../services/aacPreloadService';
-import { preloadPiperVoice, isPiperVoiceReadySync } from '../services/piperTtsService';
 export { getGrammaticalCategoryLabel };
 
 
@@ -131,21 +129,6 @@ export const AACView: React.FC = () => {
   } = useApp();
 
   const isAdult = isAdultUser(userPersona, userAgeGroup, userRole);
-
-  // If active Piper voice model is downloading, surface loading screen to prevent tapping unready tiles
-  useEffect(() => {
-    const activePersona = settings?.voicePersona || 'amy';
-    if (activePersona !== 'system') {
-      const activeLang = settings?.language || 'en';
-      if (!isPiperVoiceReadySync(activePersona, activeLang)) {
-        setVoiceLoadingState({
-          isOpen: true,
-          persona: activePersona,
-          language: activeLang,
-        });
-      }
-    }
-  }, [settings?.voicePersona, settings?.language, setVoiceLoadingState]);
 
   const [activeCategory, setActiveCategory] = useState<AACCategory | 'all' | 'favorite_sentences'>('core');
   const [searchQuery, setSearchQuery] = useState('');
@@ -448,13 +431,6 @@ export const AACView: React.FC = () => {
   const effectivePersona = rawPersona === 'system'
     ? (getDefaultVoicePersonaForLanguage(settings?.language || 'en') || 'amy')
     : rawPersona;
-
-  // Preload Piper neural voice model in background for on-device synthesis
-  useEffect(() => {
-    const l = settings?.language || 'en';
-    void prewarmCoreAudioVocabulary(effectivePersona, l);
-  }, [effectivePersona, rawPersona, settings?.language]);
-
 
   // Proloquo2Go Features State
   const [showQuickChatDrawer, setShowQuickChatDrawer] = useState(false);

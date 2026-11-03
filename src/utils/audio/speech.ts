@@ -3,15 +3,6 @@ import { Capacitor } from '@capacitor/core';
 import { getAudioContext, enableSilentModePlayback, unlockAudioHardwareNode, isAppleIOS } from './context';
 import { getVoicePersonaById, getDefaultVoicePersonaForLanguage, TTS_GENERATION_VERSION } from '../../data/voicePersonasData';
 import { getLanguage } from '../../services/translator';
-import {
-  synthesizeWithPiper,
-  resolvePiperVoiceId,
-  isPiperVoiceReadySync,
-  isPiperVoiceReady,
-  preloadPiperVoice,
-  getLastPiperTimings,
-} from '../../services/piperTtsService';
-
 // Audio submodules
 import { formatForNaturalSpeech } from './speechFormatter';
 import { applyPronunciationOverrides } from '../pronunciationOverrides';
@@ -244,161 +235,32 @@ export async function speakText(
     logLatencyBreakdown(report);
   };
 
-  // 1. Audition / Voice Studio Preview Vocalization
-  if (options?.previewAudio) {
-    // 1a. Priority for System Persona: Instant Synchronous Native SpeechSynthesis
-    if (selectedPersonaId === 'system') {
-      let sysReported = false;
-      const reportSys = () => {
-        if (sysReported) return;
-        sysReported = true;
-        recordReport('system_speech', false, 0, 0, 0, 0, 0);
-      };
-      await speakWithBrowserSpeechSynthesis(formattedText, {
-        ...options,
-        lang: normalizedLang,
-        voicePersona: 'system',
-        pitch: calibratedPitch,
-        rate: effectiveCalibratedRate,
-        force: true,
-        onAudibleStart: reportSys,
-      }, notifySpeechState);
-      reportSys();
-      return;
-    }
+  cancelBackgroundPrewarming(formattedText);
 
-    // 1b. On-device Piper neural preview for neural personas
-    const piperVoiceId = resolvePiperVoiceId(selectedPersonaId, normalizedLang);
-    if (piperVoiceId) {
-      try {
-        const piperBuf = await synthesizeWithPiper(formattedText, selectedPersonaId, normalizedLang, {
-          timeoutMs: 25000,
-          isCancelled: () => speechId !== latestSpeechRequestId,
-        });
-        if (speechId !== latestSpeechRequestId) return;
-        if (piperBuf && isAudioPayload(piperBuf)) {
-          const previewKey = `preview_piper_${selectedPersonaId}_${normalizedLang}`;
-          const { onnxInferenceMs, phonemizeMs } = getLastPiperTimings();
-          const played = await playAudioUrl(piperBuf, formattedText, neuralPlaybackRate, speechId, undefined, previewKey, (t) => {
-            recordReport('piper', false, 0, phonemizeMs, onnxInferenceMs, t.audioDecodeMs, t.playbackSchedulingMs);
-          });
-          if (played || speechId !== latestSpeechRequestId) return;
-        }
-      } catch (piperErr) {
-        console.warn('[AAC Speech] Preview Piper synthesis notice:', piperErr);
-      }
-    }
+  // 100% On-Device Instant Native Speech Synthesis
+  let sysReported = false;
+  const reportSys = () => {
+    if (sysReported) return;
+    sysReported = true;
+    recordReport('system_speech', false, 0, 0, 0, 0, 0);
+  };
 
-    let previewSysReported = false;
-    const reportPreviewSys = () => {
-      if (previewSysReported) return;
-      previewSysReported = true;
-      recordReport('system_speech', false, 0, 0, 0, 0, 0);
-    };
-    const previewSysSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
+  const success = await speakWithBrowserSpeechSynthesis(
+    formattedText,
+    {
       ...options,
       lang: normalizedLang,
       voicePersona: selectedPersonaId,
       pitch: calibratedPitch,
-      rate: calibratedRate,
-      force: true,
-      onAudibleStart: reportPreviewSys,
-    }, notifySpeechState);
-    if (previewSysSuccess || speechId !== latestSpeechRequestId) {
-      reportPreviewSys();
-      return;
-    }
-
-    if (speechId === latestSpeechRequestId) {
-      playChime('speak');
-    }
-    return;
-  }
-
-  cancelBackgroundPrewarming(formattedText);
-
-  // 1c. DEFAULT SYSTEM VOICE: ONLY if the selected persona is explicitly 'system'
-  // Speaks immediately via native on-device Web Speech API with calibrated pitch & rate.
-  if (selectedPersonaId === 'system') {
-    let sysReported = false;
-    const reportSys = () => {
-      if (sysReported) return;
-      sysReported = true;
-      recordReport('system_speech', false, 0, 0, 0, 0, 0);
-    };
-    await speakWithBrowserSpeechSynthesis(formattedText, {
-      ...options,
-      lang: normalizedLang,
-      voicePersona: 'system',
-      pitch: calibratedPitch,
-      rate: calibratedRate,
-      force: options?.force,
+      rate: effectiveCalibratedRate,
+      force: options?.force ?? options?.previewAudio,
       onAudibleStart: reportSys,
-    }, notifySpeechState);
+    },
+    notifySpeechState
+  );
+
+  if (success || speechId !== latestSpeechRequestId) {
     reportSys();
-    return;
-  }
-
-  // 2. ON-DEVICE PIPER NEURAL SPEECH ENGINE (Universal for all single words, custom tiles, and full sentences)
-  const piperVoiceId = resolvePiperVoiceId(selectedPersonaId, normalizedLang);
-  const cacheKey = getTtsCacheKey(selectedPersonaId, normalizedLang, formattedText);
-
-  // 2a. Instant L1 RAM Cache Lookup (0ms playback for repeated words/sentences)
-  const memCached = getMemoryCacheSync(cacheKey);
-  if (memCached && isAudioPayload(memCached.buffer)) {
-    console.log(`[AAC Speech] Playing via L1 memory cache (${selectedPersonaId})`);
-    const played = await playAudioUrl(memCached.buffer, formattedText, neuralPlaybackRate, speechId, undefined, cacheKey, (t) => {
-      recordReport('local_cache', true, 0, 0, 0, t.audioDecodeMs, t.playbackSchedulingMs);
-    });
-    if (played || speechId !== latestSpeechRequestId) return;
-  }
-
-  // 2b. Dynamic Piper Neural Synthesis
-  if (piperVoiceId) {
-    const isModelReady = isPiperVoiceReadySync(selectedPersonaId, normalizedLang);
-    if (!isModelReady) {
-      notifySpeechPreparing(true, formattedText);
-    }
-    try {
-      console.log(`[AAC Speech] Synthesizing dynamic neural speech with Piper: "${formattedText}" (${selectedPersonaId})`);
-      const piperBuf = await synthesizeWithPiper(formattedText, selectedPersonaId, normalizedLang, {
-        timeoutMs: 25000,
-        isCancelled: () => speechId !== latestSpeechRequestId,
-      });
-      notifySpeechPreparing(false, null);
-      if (speechId !== latestSpeechRequestId) return;
-      if (piperBuf && isAudioPayload(piperBuf)) {
-        console.log(`[AAC Speech] Piper speech ready (${piperBuf.byteLength} bytes). Playing...`);
-        cachePiperAudio(selectedPersonaId, normalizedLang, formattedText, piperBuf);
-        const { onnxInferenceMs, phonemizeMs } = getLastPiperTimings();
-        const played = await playAudioUrl(piperBuf, formattedText, neuralPlaybackRate, speechId, undefined, cacheKey, (t) => {
-          recordReport('piper', false, 0, phonemizeMs, onnxInferenceMs, t.audioDecodeMs, t.playbackSchedulingMs);
-        });
-        if (played || speechId !== latestSpeechRequestId) return;
-      }
-    } catch (piperErr) {
-      notifySpeechPreparing(false, null);
-      console.error('[AAC Speech] Piper synthesis error:', piperErr);
-    }
-  }
-
-  let fallbackSysReported = false;
-  const reportFallbackSys = () => {
-    if (fallbackSysReported) return;
-    fallbackSysReported = true;
-    recordReport('system_speech', false, 0, 0, 0, 0, 0);
-  };
-  const fallbackSuccess = await speakWithBrowserSpeechSynthesis(formattedText, {
-    ...options,
-    lang: normalizedLang,
-    voicePersona: selectedPersonaId,
-    pitch: calibratedPitch,
-    rate: effectiveCalibratedRate,
-    force: options?.force,
-    onAudibleStart: reportFallbackSys,
-  }, notifySpeechState);
-  if (fallbackSuccess || speechId !== latestSpeechRequestId) {
-    reportFallbackSys();
     return;
   }
 
@@ -642,6 +504,4 @@ export async function playAudioUrl(
 
 if (typeof window !== 'undefined') {
   (window as any).__beeyouSpeakText = speakText;
-  (window as any).__beeyouPreloadPiperVoice = preloadPiperVoice;
-  (window as any).__beeyouIsPiperReady = isPiperVoiceReady;
 }

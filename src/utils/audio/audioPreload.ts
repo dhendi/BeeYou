@@ -1,5 +1,4 @@
 import { getVoicePersonaById } from '../../data/voicePersonasData';
-import { preloadPiperVoice, resolvePiperVoiceId } from '../../services/piperTtsService';
 
 export const CORE_AAC_VOCABULARY = [
   // 24 Core Board Tiles (in exact motorIndex order so visible Core Board tiles are always hydrated first)
@@ -100,17 +99,10 @@ export function cancelBackgroundPrewarming(_phraseToPreserve?: string): void {
 }
 
 /**
- * Pre-warms the active Piper neural voice model into persistent on-device storage.
+ * System speech requires no neural prewarming: instant 0ms playback on-device.
  */
-export async function prewarmCoreAudioVocabulary(persona: string = 'system', lang: string = 'en'): Promise<void> {
-  if (typeof window === 'undefined') return;
-  const personaObj = getVoicePersonaById(persona);
-  if (!personaObj || personaObj.category === 'system' || !personaObj.piperVoice) return;
-
-  const normalizedLang = normalizeLangCode(lang);
-  if (!resolvePiperVoiceId(personaObj.id, normalizedLang)) return;
-
-  preloadPiperVoice(personaObj.id, normalizedLang).catch(() => {});
+export async function prewarmCoreAudioVocabulary(_persona: string = 'system', _lang: string = 'en'): Promise<void> {
+  // Native system speech is always ready instantly
 }
 
 /**

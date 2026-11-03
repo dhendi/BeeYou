@@ -15,9 +15,6 @@ import {
   saveSecureCaregiverPin,
 } from '../services/authService';
 import { setLanguage, subscribeToLanguage } from '../services/translator';
-import { isVoicePackLoaded } from '../services/aacPreloadService';
-import { preloadPiperVoice, isPiperVoiceReady, isPiperVoiceReadySync } from '../services/piperTtsService';
-import { prewarmCoreAudioVocabulary } from '../utils/audio/audioPreload';
 import {
   getVoicePersonaById,
   getDefaultVoicePersonaForLanguage,
@@ -253,56 +250,9 @@ export function useAppProfileSettings({
     language: 'en',
   });
 
-  const triggerVoicePreload = useCallback(async (persona?: string, lang?: string, force = false) => {
-    const p = persona || settings.voicePersona || 'system';
-    const l = lang || settings.language || 'en';
-
-    // The default system voice uses native built-in speech engine: NEVER open loading modal or download
-    if (p === 'system') {
-      return;
-    }
-
-    const aacActive =
-      enabledFeatures?.aacCommunication !== false &&
-      enabledFeatures?.aac !== false &&
-      settings.features?.aacCommunication !== false &&
-      settings.features?.aac !== false;
-
-    // If AAC is not enabled, skip voice preloading entirely unless explicitly forced
-    if (!aacActive && !force) {
-      return;
-    }
-
-    // Check if Piper neural voice model is already downloaded in OPFS
-    const ready = isVoicePackLoaded(p, l);
-    if (!ready) {
-      setVoiceLoadingState({
-        isOpen: true,
-        persona: p,
-        language: l,
-      });
-    } else {
-      // Warm up session in memory quietly if already stored on disk
-      preloadPiperVoice(p, l).catch(() => {});
-    }
-  }, [settings.voicePersona, settings.language, settings.features, enabledFeatures]);
-
-  // When voice persona or language changes, open loading screen if neural model is not yet in OPFS
-  useEffect(() => {
-    const p = settings.voicePersona || 'amy';
-    if (p && p !== 'system') {
-      const l = settings.language || 'en';
-      if (!isPiperVoiceReadySync(p, l)) {
-        setVoiceLoadingState({
-          isOpen: true,
-          persona: p,
-          language: l,
-        });
-      } else {
-        preloadPiperVoice(p, l).catch(() => {});
-      }
-    }
-  }, [settings.voicePersona, settings.language]);
+  const triggerVoicePreload = useCallback(async (_persona?: string, _lang?: string, _force = false) => {
+    // Piper neural loading has been removed: system speech is zero-download and instant
+  }, []);
 
   const updateSettings = (newSettings: Partial<AppSettings>) => {
     if (newSettings.pin) {
@@ -337,13 +287,6 @@ export function useAppProfileSettings({
 
     const isActivatingAac = !wasAacActive && willAacBeActive;
 
-    if (newSettings.voicePersona || newSettings.language || isActivatingAac) {
-      const p = newSettings.voicePersona || settings.voicePersona || 'system';
-      const l = newSettings.language || settings.language || 'en';
-      if (willAacBeActive && p !== 'system') {
-        prewarmCoreAudioVocabulary(p, l);
-      }
-    }
     setSettings((prev) => ({ ...prev, ...newSettings }));
   };
 

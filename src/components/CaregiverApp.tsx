@@ -11,7 +11,6 @@ import { setActiveDeviceView } from '../services/authService';
 import { useModalBackHandler } from '../services/modalBackHandler';
 import { useMobileHardwareBack } from '../hooks/useMobileHardwareBack';
 import { ThemeWallpaperArt } from './ThemeWallpaperArt';
-import { AacVoiceLoadingScreen } from './common/AacVoiceLoadingScreen';
 
 const ParentDashboard = lazy(() => import('./ParentDashboard').then(m => ({ default: m.ParentDashboard })));
 const ConnectCaregiverModal = lazy(() => import('./ConnectCaregiverModal').then(m => ({ default: m.ConnectCaregiverModal })));
@@ -108,20 +107,6 @@ const CaregiverAppContent: React.FC = () => {
           />
         )}
         {showPrintScheduleModal && <PrintScheduleModal />}
-        {voiceLoadingState.isOpen && (
-          <AacVoiceLoadingScreen
-            isOpen={voiceLoadingState.isOpen}
-            persona={voiceLoadingState.persona}
-            language={voiceLoadingState.language}
-            onComplete={() => {
-              const cb = voiceLoadingState.onReady;
-              setVoiceLoadingState((prev) => ({ ...prev, isOpen: false, onReady: undefined }));
-              if (cb) {
-                try { cb(); } catch {}
-              }
-            }}
-          />
-        )}
       </Suspense>
       </div>
     </div>

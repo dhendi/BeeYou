@@ -201,6 +201,20 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
     emergencyAlertSOS: enabledFeatures?.emergencyAlertSOS === true,
   }));
 
+  const [needsAac, setNeedsAac] = useState<boolean>(() => {
+    return enabledFeatures?.aacCommunication !== false && enabledFeatures?.aac !== false;
+  });
+
+  const handleToggleNeedsAac = (needed: boolean) => {
+    playChime('tap');
+    setNeedsAac(needed);
+    setFeaturesState((prev) => ({
+      ...prev,
+      aacCommunication: needed,
+      aac: needed,
+    }));
+  };
+
   // Step 4 Theme Selection State
   const [selectedThemeId, setSelectedThemeId] = useState<string>(() => {
     const tokens = getPersonaTokens(userPersona || 'child');
@@ -259,13 +273,19 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
     if (!isPremium) {
       if (withTrial) {
         startFreeTrial(selectedCycle);
-        // Start with default Piper neural voice (Amy)
-        updateSettings({ voicePersona: 'amy' });
       } else {
         setSubscriptionTier('basic');
-        updateSettings({ voicePersona: 'amy' });
       }
     }
+
+    updateSettings({
+      voicePersona: 'system',
+      features: {
+        ...settings?.features,
+        aacCommunication: needsAac,
+        aac: needsAac,
+      },
+    });
 
     const finalName = name.trim() || childProfile.name || 'Primary Profile';
     const mappedAge = personaToAgeGroup(selectedPersona);
@@ -281,9 +301,14 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
     });
 
     // 2. Commit modular features
-    updateEnabledFeatures(featuresState);
+    const finalFeatures: EnabledFeatures = {
+      ...featuresState,
+      aacCommunication: needsAac,
+      aac: needsAac,
+    };
+    updateEnabledFeatures(finalFeatures);
     try {
-      localStorage.setItem('beeyou_aac_enabled', String(featuresState.aacCommunication !== false && featuresState.aac !== false));
+      localStorage.setItem('beeyou_aac_enabled', String(needsAac));
     } catch {}
 
     // 3. Set active theme (Basic only gets default theme)
@@ -633,6 +658,71 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                       </button>
                     );
                   })}
+                </div>
+              </div>
+
+              {/* AAC Communication Choice Card */}
+              <div className="p-4 sm:p-5 rounded-3xl bg-amber-50/70 dark:bg-slate-800/70 border-2 border-amber-300 dark:border-slate-700 shadow-xs space-y-3">
+                <div>
+                  <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                    <QuickPhrasesSticker className="w-5 h-5 shrink-0" />
+                    <span>{t('Do you need an AAC Communication Talker?')}</span>
+                  </h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 font-medium mt-0.5 leading-relaxed">
+                    {t('Picture boards and tap-to-talk speech buttons for non-verbal or minimally verbal communication.')}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {/* YES OPTION */}
+                  <button
+                    type="button"
+                    onClick={() => handleToggleNeedsAac(true)}
+                    className={`p-3.5 rounded-2xl border-2 text-left flex items-start gap-3 transition-all cursor-pointer relative ${
+                      needsAac
+                        ? 'border-amber-500 bg-white dark:bg-amber-950/40 ring-2 ring-amber-400/40 shadow-xs'
+                        : 'border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-800/40 hover:border-amber-300'
+                    }`}
+                  >
+                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                      needsAac ? 'bg-amber-500 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-500'
+                    }`}>
+                      <Check className="w-4 h-4 stroke-3" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-black text-xs sm:text-sm text-slate-900 dark:text-white">
+                        {t('Yes, include AAC')}
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-tight mt-0.5">
+                        {t('Picture boards, speech buttons, and instant voice output.')}
+                      </div>
+                    </div>
+                  </button>
+
+                  {/* NO OPTION */}
+                  <button
+                    type="button"
+                    onClick={() => handleToggleNeedsAac(false)}
+                    className={`p-3.5 rounded-2xl border-2 text-left flex items-start gap-3 transition-all cursor-pointer relative ${
+                      !needsAac
+                        ? 'border-amber-500 bg-white dark:bg-amber-950/40 ring-2 ring-amber-400/40 shadow-xs'
+                        : 'border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-800/40 hover:border-amber-300'
+                    }`}
+                  >
+                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                      !needsAac ? 'bg-amber-500 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-500'
+                    }`}>
+                      <Check className="w-4 h-4 stroke-3" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-black text-xs sm:text-sm text-slate-900 dark:text-white">
+                        {t('No, I speak without AAC')}
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-tight mt-0.5">
+                        {t('Removes AAC talker. Visual schedules & sensory tools only.')}
+                      </div>
+                    </div>
+                  </button>
                 </div>
               </div>
             </div>
