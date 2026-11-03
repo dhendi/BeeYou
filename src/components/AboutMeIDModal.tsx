@@ -494,13 +494,15 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
 
               {/* SECTION: SENSORY SENSITIVITIES & TRIGGERS */}
               <div className="bg-white rounded-3xl border-2 border-rose-200 p-4 sm:p-5 shadow-xs space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <div className="font-black text-sm text-rose-900">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="font-black text-sm text-rose-900 text-center sm:text-left">
                     <span>{t('What I Am Sensitive To (Sensory Triggers)')}</span>
                   </div>
-                  <span className="text-[10px] font-black uppercase bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full">
-                    {t('Please Be Mindful')}
-                  </span>
+                  <div className="flex items-center justify-center sm:justify-end shrink-0">
+                    <span className="inline-flex items-center justify-center text-center leading-none text-[10px] font-black uppercase bg-rose-100 text-rose-800 px-3 py-1.5 rounded-full whitespace-nowrap shadow-2xs">
+                      {t('Please Be Mindful')}
+                    </span>
+                  </div>
                 </div>
                 {aboutMe.sensorySensitivities.length === 0 ? (
                   <p className="text-xs text-rose-700/80 italic">{t('No sensory triggers listed. Tap "Edit Info" above to add.')}</p>
