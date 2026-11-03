@@ -16,7 +16,7 @@ import {
 } from '../services/authService';
 import { setLanguage, subscribeToLanguage } from '../services/translator';
 import { isVoicePackLoaded } from '../services/aacPreloadService';
-import { preloadPiperVoice, isPiperVoiceReady } from '../services/piperTtsService';
+import { preloadPiperVoice, isPiperVoiceReady, isPiperVoiceReadySync } from '../services/piperTtsService';
 import { prewarmCoreAudioVocabulary } from '../utils/audio/audioPreload';
 import {
   getVoicePersonaById,
