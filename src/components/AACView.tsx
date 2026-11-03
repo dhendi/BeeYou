@@ -1499,7 +1499,7 @@ export const AACView: React.FC = () => {
             }}
             getColorStyles={getColorStyles}
             smartFlowPredictedLabels={smartFlowPredictedLabelSet}
-            isSmartFlowHighlightEnabled={isSmartFlowVisible}
+            isSmartFlowHighlightEnabled={true}
             isSmartFlowSpotlightEnabled={isSmartFlowSpotlight}
             grammarTargetForm={smartFlowGrammarContext.state}
             isSmartFlowConjugationEnabled={isSmartFlowConjugation}
@@ -1586,6 +1586,8 @@ export const AACView: React.FC = () => {
         onToggleMaskingMode={() => setIsMaskingMode(!isMaskingMode)}
         instantSpeakMode={instantSpeakMode}
         onToggleInstantSpeakMode={() => setInstantSpeakMode(!instantSpeakMode)}
+        isSpotlightEnabled={isSmartFlowSpotlight}
+        onToggleSpotlight={handleToggleSmartFlowSpotlight}
         onPrintBoard={() => {
           if (!isPremium) {
             triggerUpgrade('Printing physical AAC communication books & PECS boards is a BeeYou Plus feature! Start your 15-day free trial.');

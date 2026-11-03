@@ -42,10 +42,65 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
 }) => {
   const [showIntentMenu, setShowIntentMenu] = useState(false);
 
-  if (!predictions || predictions.length === 0 || !isVisible) return null;
+  if (!predictions || predictions.length === 0) return null;
 
   const currentIntentConfig = INTENT_OPTIONS.find((o) => o.id === activeIntent) || INTENT_OPTIONS[0];
   const CurrentIntentIcon = currentIntentConfig.icon;
+
+  // When minimized by clicking ^, do NOT disappear! Render a sleek, compact collapsed bar with an expand button.
+  if (!isVisible) {
+    return (
+      <div className="relative z-10 shrink-0">
+        <div className="flex items-center justify-between py-1 px-2.5 bg-gradient-to-r from-indigo-50/90 via-purple-50/80 to-amber-50/80 dark:from-slate-800 dark:via-indigo-950 dark:to-slate-800 border-2 border-dashed border-indigo-200/90 dark:border-indigo-800/80 rounded-2xl shadow-2xs">
+          <div className="flex items-center gap-1.5 text-xs font-black text-indigo-950 dark:text-indigo-200 select-none">
+            <div className="w-5 h-5 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-2xs">
+              <Compass className="w-3.5 h-3.5" aria-hidden="true" />
+            </div>
+            <span>{t('Word Predictions')}</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-bold">
+              {predictions.length}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {/* Spotlight Mode Toggle accessible directly in collapsed state */}
+            <button
+              type="button"
+              onClick={() => {
+                onToggleSpotlight();
+                onPlayChime?.();
+              }}
+              className={`px-2 py-1 rounded-xl border text-[10px] font-black flex items-center gap-1 transition cursor-pointer shadow-2xs active:scale-95 ${
+                isSpotlightEnabled
+                  ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-amber-200/50'
+                  : 'bg-white/90 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-white'
+              }`}
+              title={isSpotlightEnabled ? t('Spotlight is ON: Non-predicted tiles dimmed') : t('Spotlight is OFF: All tiles active')}
+              aria-label={t('Toggle Spotlight Focus')}
+            >
+              <Lightbulb className={`w-3.5 h-3.5 ${isSpotlightEnabled ? 'fill-amber-950 text-amber-950' : 'text-slate-400'}`} />
+              <span>{isSpotlightEnabled ? t('Spotlight ON') : t('Spotlight')}</span>
+            </button>
+
+            {/* Expand Ribbon Button */}
+            <button
+              type="button"
+              onClick={() => {
+                onToggleVisible();
+                onPlayChime?.();
+              }}
+              className="px-2.5 py-1 rounded-xl text-xs font-black text-indigo-700 hover:text-indigo-950 hover:bg-indigo-100/80 border border-indigo-200 transition flex items-center gap-1 cursor-pointer active:scale-95 shadow-2xs bg-white/90"
+              title={t('Expand word predictions')}
+              aria-label={t('Expand word predictions')}
+            >
+              <span>{t('Show')}</span>
+              <ChevronDown className="w-3.5 h-3.5 text-indigo-600" />
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative z-10 shrink-0">
@@ -149,24 +204,27 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
               onToggleSpotlight();
               onPlayChime?.();
             }}
-            className={`p-1.5 rounded-xl border text-[10px] font-black flex items-center gap-1 transition cursor-pointer shadow-2xs active:scale-95 ${
+            className={`px-2 py-1 rounded-xl border text-[10px] font-black flex items-center gap-1 transition cursor-pointer shadow-2xs active:scale-95 ${
               isSpotlightEnabled
                 ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-amber-200/50'
                 : 'bg-white/90 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-white'
             }`}
-            title={isSpotlightEnabled ? t('Spotlight is ON: Non-predicted tiles dimmed') : t('Spotlight is OFF')}
+            title={isSpotlightEnabled ? t('Spotlight is ON: Non-predicted tiles dimmed') : t('Spotlight is OFF: All tiles active')}
             aria-label={t('Toggle Spotlight Focus')}
           >
             <Lightbulb className={`w-3.5 h-3.5 ${isSpotlightEnabled ? 'fill-amber-950 text-amber-950' : 'text-slate-400'}`} />
-            <span className="hidden md:inline">{isSpotlightEnabled ? t('Spotlight ON') : t('Spotlight')}</span>
+            <span>{isSpotlightEnabled ? t('Spotlight ON') : t('Spotlight')}</span>
           </button>
 
-          {/* Collapse Ribbon */}
+          {/* Collapse Ribbon Button */}
           <button
             type="button"
-            onClick={onToggleVisible}
+            onClick={() => {
+              onToggleVisible();
+              onPlayChime?.();
+            }}
             className="p-1 rounded-lg text-indigo-500 hover:text-indigo-800 dark:hover:text-indigo-300 hover:bg-white/60 dark:hover:bg-slate-700 transition cursor-pointer"
-            title={t('Minimize predictions')}
+            title={t('Minimize predictions (tap to collapse)')}
             aria-label={t('Minimize predictions')}
           >
             <ChevronUp className="w-3.5 h-3.5" />

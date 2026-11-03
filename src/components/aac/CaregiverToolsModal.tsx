@@ -10,6 +10,7 @@ import {
   Eye,
   EyeOff,
   Zap,
+  Lightbulb,
   Printer,
   FolderArchive,
   HelpCircle,
@@ -37,6 +38,8 @@ export interface CaregiverToolsModalProps {
   onToggleMaskingMode: () => void;
   instantSpeakMode: boolean;
   onToggleInstantSpeakMode: () => void;
+  isSpotlightEnabled?: boolean;
+  onToggleSpotlight?: () => void;
   onPrintBoard?: () => void;
   onOpenBackupSync?: () => void;
   onOpenGuide: () => void;
@@ -62,6 +65,8 @@ export const CaregiverToolsModal: React.FC<CaregiverToolsModalProps> = ({
   onToggleMaskingMode,
   instantSpeakMode,
   onToggleInstantSpeakMode,
+  isSpotlightEnabled,
+  onToggleSpotlight,
   onPrintBoard,
   onOpenBackupSync,
   onOpenGuide,
@@ -267,8 +272,8 @@ export const CaregiverToolsModal: React.FC<CaregiverToolsModalProps> = ({
               </div>
             </div>
 
-            {/* Masking & Instant Speak Toggles */}
-            <div className="grid grid-cols-2 gap-2 pt-1 border-t border-indigo-200 dark:border-indigo-800">
+            {/* Masking, Instant Speak & Spotlight Toggles */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-indigo-200 dark:border-indigo-800">
               <button
                 type="button"
                 onClick={() => {
@@ -283,7 +288,7 @@ export const CaregiverToolsModal: React.FC<CaregiverToolsModalProps> = ({
               >
                 <div className="flex items-center gap-1.5">
                   {isMaskingMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  <span>{t('Vocabulary Masking')}</span>
+                  <span>{t('Masking')}</span>
                 </div>
                 <span className="text-[10px] uppercase font-bold">{isMaskingMode ? 'ON' : 'OFF'}</span>
               </button>
@@ -306,6 +311,27 @@ export const CaregiverToolsModal: React.FC<CaregiverToolsModalProps> = ({
                 </div>
                 <span className="text-[10px] uppercase font-bold">{instantSpeakMode ? 'ON' : 'OFF'}</span>
               </button>
+
+              {onToggleSpotlight && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onToggleSpotlight();
+                    playChime('tap');
+                  }}
+                  className={`p-2.5 rounded-xl border text-xs font-black flex items-center justify-between cursor-pointer active:scale-95 transition-all ${
+                    isSpotlightEnabled
+                      ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-amber-200/50'
+                      : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-300 hover:bg-stone-50'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5">
+                    <Lightbulb className={`w-4 h-4 ${isSpotlightEnabled ? 'fill-amber-950 text-amber-950' : 'text-amber-600'}`} />
+                    <span>{t('Spotlight Focus')}</span>
+                  </div>
+                  <span className="text-[10px] uppercase font-bold">{isSpotlightEnabled ? 'ON' : 'OFF'}</span>
+                </button>
+              )}
             </div>
           </div>
 

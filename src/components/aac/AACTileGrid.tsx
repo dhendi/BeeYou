@@ -361,6 +361,7 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
   const isOceanTheme = themeCategory === 'ocean' || themeId === 'theme-ocean';
   const isTrainTheme = themeCategory === 'train' || themeId === 'theme-trains';
   const isSpaceTheme = themeCategory === 'space' || themeId === 'theme-space';
+  const hasPredictionsActive = Boolean(smartFlowPredictedLabels && smartFlowPredictedLabels.size > 0);
 
   return (
     <main
@@ -423,6 +424,7 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
         const isGuidedFolder = Boolean(guidedTargetId && (folder.id === guidedTargetId || folder.category === guidedTargetId));
         const isDimmedByGuideFolder = Boolean(guidedTargetId && !isGuidedFolder);
         const isScannedFolder = Boolean(scannedTargetId && folder.id === scannedTargetId);
+        const isDimmedBySpotlightFolder = !isEditMode && !isMaskingMode && isSmartFlowHighlightEnabled && isSmartFlowSpotlightEnabled && hasPredictionsActive;
 
         return (
           <div
@@ -442,7 +444,9 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                 ? 'opacity-25 filter grayscale-[30%] pointer-events-none'
                 : isGuidedFolder || isScannedFolder
                 ? 'z-30'
-                : ''
+                : isDimmedBySpotlightFolder
+                ? 'opacity-35 hover:opacity-85 saturate-[0.75] transition-all duration-300'
+                : 'transition-all duration-300'
             } ${
               isEditMode ? 'cursor-grab active:cursor-grabbing' : ''
             } ${
@@ -783,7 +787,9 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                   : isGuidedItem
                   ? 'ring-4 ring-emerald-500 ring-offset-2 ring-offset-white shadow-2xl scale-[1.06] font-black animate-pulse'
                   : isPredictedNextWord
-                  ? 'ring-3 ring-indigo-600 ring-offset-2 ring-offset-white shadow-xl scale-[1.04] font-black'
+                  ? isSmartFlowSpotlightEnabled
+                    ? 'ring-4 ring-amber-400 ring-offset-2 ring-offset-white shadow-[0_0_18px_rgba(251,191,36,0.6)] scale-[1.05] font-black z-20'
+                    : 'ring-3 ring-indigo-600 ring-offset-2 ring-offset-white shadow-xl scale-[1.04] font-black z-20'
                   : 'shadow-[0_4px_10px_rgba(0,0,0,0.04),inset_0_1.5px_0.5px_rgba(255,255,255,0.9)]'
               } transition-all active:scale-92 cursor-pointer relative overflow-hidden ${
                 hasThemedArt ? 'border-opacity-60' : ''
@@ -819,7 +825,11 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
               {/* SmartFlow Prediction Next-Word Beacon Badge */}
               {isPredictedNextWord && !isGuidedItem && (
                 <span
-                  className={`absolute ${gridStage >= 4 ? 'top-0.5 left-0.5 px-1 py-0.2 text-[7px]' : 'top-1 left-1 px-1.5 py-0.5 text-[8px]'} rounded-md bg-indigo-600 text-white font-black uppercase tracking-wider shadow-sm z-30 pointer-events-none animate-pulse`}
+                  className={`absolute ${gridStage >= 4 ? 'top-0.5 left-0.5 px-1 py-0.2 text-[7px]' : 'top-1 left-1 px-1.5 py-0.5 text-[8px]'} rounded-md ${
+                    isSmartFlowSpotlightEnabled
+                      ? 'bg-amber-500 text-amber-950 font-black shadow-amber-300/60 ring-1 ring-amber-300 animate-bounce'
+                      : 'bg-indigo-600 text-white shadow-sm animate-pulse'
+                  } uppercase tracking-wider shadow-sm z-30 pointer-events-none`}
                   title="SmartFlow Next Word"
                 >
                   NEXT
