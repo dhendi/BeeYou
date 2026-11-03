@@ -187,7 +187,7 @@ export const FivePointScaleModal: React.FC = () => {
                 aria-label={`Level ${l.level}: ${l.label}`}
                 aria-pressed={isSelected}
                 onClick={() => handleSelect(l.level)}
-                className={`w-full py-2 px-1 rounded-2xl flex flex-col items-center justify-center text-center transition-all cursor-pointer border-2 font-black overflow-hidden focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none ${style.barBg} ${
+                className={`w-full min-w-0 py-2 px-1 rounded-2xl flex flex-col items-center justify-center text-center transition-all cursor-pointer border-2 font-black overflow-hidden focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none ${style.barBg} ${
                   isSelected
                     ? 'border-white shadow-md scale-105 ring-4 ring-slate-400/50'
                     : 'border-transparent opacity-90 hover:opacity-100 hover:scale-[1.02]'

@@ -32,6 +32,8 @@ export const DashboardCustomizerModal: React.FC = () => {
     setDashboardWidgets,
     enabledFeatures,
     updateEnabledFeatures,
+    routines,
+    addRoutine,
   } = useApp();
 
   const [activeCategory, setActiveCategory] = useState<'all' | 'core' | 'sensory' | 'wellness' | 'support'>('all');
@@ -47,6 +49,65 @@ export const DashboardCustomizerModal: React.FC = () => {
         updateEnabledFeatures({ [gate]: true });
       }
     }
+
+    // If enabling Visual Schedule & Routine and user has no routines yet,
+    // automatically seed a starter morning routine so the dashboard is immediately ready!
+    if (id === 'routine_schedule') {
+      const widget = dashboardWidgets.find((w) => w.id === id);
+      const willBeEnabled = widget ? !widget.enabled : true;
+      if (willBeEnabled && (!routines || routines.length === 0) && addRoutine) {
+        addRoutine({
+          title: 'Morning Routine',
+          category: 'morning',
+          emoji: '🌅',
+          time: '7:00 AM – 8:30 AM',
+          assignedDays: [0, 1, 2, 3, 4, 5, 6],
+          firstThen: {
+            first: 'Brush Teeth',
+            firstEmoji: 'toothbrush',
+            then: 'Play Time',
+            thenEmoji: 'bubbles',
+            completedFirst: false,
+            completedThen: false,
+          },
+          steps: [
+            {
+              id: `step-${Date.now()}-1`,
+              title: 'Brush Teeth',
+              instruction: 'Brush teeth for 2 minutes with gentle circles.',
+              durationMin: 2,
+              completed: false,
+              emoji: 'toothbrush',
+            },
+            {
+              id: `step-${Date.now()}-2`,
+              title: 'Wash Face & Hands',
+              instruction: 'Warm water and soft towel.',
+              durationMin: 2,
+              completed: false,
+              emoji: 'wash_hands',
+            },
+            {
+              id: `step-${Date.now()}-3`,
+              title: 'Get Dressed',
+              instruction: 'Put on comfortable clothes and socks.',
+              durationMin: 5,
+              completed: false,
+              emoji: 'sneakers',
+            },
+            {
+              id: `step-${Date.now()}-4`,
+              title: 'Eat Breakfast',
+              instruction: 'Fuel up with your favorite morning food.',
+              durationMin: 15,
+              completed: false,
+              emoji: 'toast',
+            },
+          ],
+        });
+      }
+    }
+
     playChime('tap');
   };
 
@@ -69,6 +130,57 @@ export const DashboardCustomizerModal: React.FC = () => {
         if (gate) featureUpdates[gate] = true;
       });
       updateEnabledFeatures(featureUpdates);
+    }
+    if ((!routines || routines.length === 0) && addRoutine) {
+      addRoutine({
+        title: 'Morning Routine',
+        category: 'morning',
+        emoji: '🌅',
+        time: '7:00 AM – 8:30 AM',
+        assignedDays: [0, 1, 2, 3, 4, 5, 6],
+        firstThen: {
+          first: 'Brush Teeth',
+          firstEmoji: 'toothbrush',
+          then: 'Play Time',
+          thenEmoji: 'bubbles',
+          completedFirst: false,
+          completedThen: false,
+        },
+        steps: [
+          {
+            id: `step-${Date.now()}-1`,
+            title: 'Brush Teeth',
+            instruction: 'Brush teeth for 2 minutes with gentle circles.',
+            durationMin: 2,
+            completed: false,
+            emoji: 'toothbrush',
+          },
+          {
+            id: `step-${Date.now()}-2`,
+            title: 'Wash Face & Hands',
+            instruction: 'Warm water and soft towel.',
+            durationMin: 2,
+            completed: false,
+            emoji: 'wash_hands',
+          },
+          {
+            id: `step-${Date.now()}-3`,
+            title: 'Get Dressed',
+            instruction: 'Put on comfortable clothes and socks.',
+            durationMin: 5,
+            completed: false,
+            emoji: 'sneakers',
+          },
+          {
+            id: `step-${Date.now()}-4`,
+            title: 'Eat Breakfast',
+            instruction: 'Fuel up with your favorite morning food.',
+            durationMin: 15,
+            completed: false,
+            emoji: 'toast',
+          },
+        ],
+      });
     }
     playChime('star');
   };

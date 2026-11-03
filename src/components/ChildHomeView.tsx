@@ -32,6 +32,7 @@ import {
   Bell,
   Utensils,
   LayoutGrid,
+  Plus,
 } from 'lucide-react';
 import { 
   playChime,
@@ -65,6 +66,7 @@ import {
   FavHelpSosSticker,
   PlansChangeStorySticker,
   RoutineStickerIcon,
+  ScheduleCalendarSticker,
   OutdoorSunSticker,
   TurtleLilyPadsSticker,
   TurtleWelcomeSignSticker,
@@ -142,6 +144,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     toggleRoutineTimerPlayPause,
     advanceRoutineTimerStep,
     resetRoutine,
+    addRoutine,
   } = useApp();
 
   const currentTheme = previewTheme || activeTheme;
@@ -423,8 +426,116 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     (currentRoutine?.steps.length || 0) > 0 &&
     currentRoutine!.steps.every((s) => s.completed);
 
+  const handleCreateStarterRoutine = () => {
+    playChime('celebration');
+    if (addRoutine) {
+      addRoutine({
+        title: 'Morning Routine',
+        category: 'morning',
+        emoji: '🌅',
+        time: '7:00 AM – 8:30 AM',
+        assignedDays: [0, 1, 2, 3, 4, 5, 6],
+        firstThen: {
+          first: 'Brush Teeth',
+          firstEmoji: 'toothbrush',
+          then: 'Play Time',
+          thenEmoji: 'bubbles',
+          completedFirst: false,
+          completedThen: false,
+        },
+        steps: [
+          {
+            id: `step-${Date.now()}-1`,
+            title: 'Brush Teeth',
+            instruction: 'Brush teeth for 2 minutes with gentle circles.',
+            durationMin: 2,
+            completed: false,
+            emoji: 'toothbrush',
+          },
+          {
+            id: `step-${Date.now()}-2`,
+            title: 'Wash Face & Hands',
+            instruction: 'Warm water and soft towel.',
+            durationMin: 2,
+            completed: false,
+            emoji: 'wash_hands',
+          },
+          {
+            id: `step-${Date.now()}-3`,
+            title: 'Get Dressed',
+            instruction: 'Put on comfortable clothes and socks.',
+            durationMin: 5,
+            completed: false,
+            emoji: 'sneakers',
+          },
+          {
+            id: `step-${Date.now()}-4`,
+            title: 'Eat Breakfast',
+            instruction: 'Fuel up with your favorite morning food.',
+            durationMin: 15,
+            completed: false,
+            emoji: 'toast',
+          },
+        ],
+      });
+    }
+  };
+
   const renderRoutineScheduleCard = (isDesktopWidget = false) => {
-    if (!currentRoutine) return null;
+    if (!currentRoutine) {
+      return (
+        <div className={`space-y-2 ${isDesktopWidget ? 'w-full' : ''}`}>
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-6 h-6 rounded-lg bg-amber-100 dark:bg-amber-950/60 flex items-center justify-center text-amber-800 dark:text-amber-400 shrink-0">
+                <Calendar className="w-3.5 h-3.5" />
+              </div>
+              <h2 className="text-sm font-black text-stone-900 dark:text-stone-100 leading-none truncate">
+                {t("Visual Schedule & Routine")}
+              </h2>
+            </div>
+          </div>
+
+          <div className={`bg-white dark:bg-slate-900 border-2 ${navStyles.cardBorder} rounded-3xl p-4 sm:p-6 shadow-xs text-center flex flex-col items-center justify-center gap-3 transition-colors duration-300`}>
+            <div className="w-14 h-14 rounded-2xl bg-amber-100/70 dark:bg-amber-950/60 border border-amber-200/90 dark:border-amber-800/60 flex items-center justify-center p-2.5">
+              <ScheduleCalendarSticker size={40} className="w-10 h-10 object-contain drop-shadow-xs" />
+            </div>
+
+            <div className="max-w-md">
+              <h3 className="text-base font-black text-stone-900 dark:text-white">
+                {t("Ready for Your Routine")}
+              </h3>
+              <p className="text-xs text-stone-500 dark:text-stone-400 font-medium mt-1 leading-relaxed">
+                {t("Step-by-step routine progress, timers, and sticker unlocks. Start with a quick morning starter or create your own.")}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap justify-center mt-1">
+              <button
+                type="button"
+                onClick={handleCreateStarterRoutine}
+                className="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-xs active:scale-95 transition cursor-pointer"
+              >
+                <Plus className="w-4 h-4 stroke-3" />
+                <span>{t("Add Starter Routine")}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setChildView('my-routine');
+                  playChime('tap');
+                }}
+                className="px-4 py-2.5 rounded-2xl bg-stone-100 dark:bg-slate-800 hover:bg-stone-200 dark:hover:bg-slate-700 text-stone-800 dark:text-stone-200 font-black text-xs sm:text-sm flex items-center gap-1.5 border border-stone-200 dark:border-slate-700 active:scale-95 transition cursor-pointer"
+              >
+                <span>{t("Open Schedule Studio")}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
 
     return (
       <div className={`space-y-2 ${isDesktopWidget ? 'w-full' : ''}`}>
@@ -767,14 +878,14 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
         ) : null;
 
       case 'routine_schedule':
-        return currentRoutine ? (
+        return (
           <div 
             key={widget.id} 
-            className={isFullWidth ? 'md:col-span-2' : ''}
+            className={isFullWidth ? 'col-span-1 md:col-span-2' : 'col-span-1'}
           >
             {renderRoutineScheduleCard(true)}
           </div>
-        ) : null;
+        );
 
       case 'pie_timer':
         return (
