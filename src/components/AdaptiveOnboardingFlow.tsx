@@ -734,7 +734,11 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
               <div className="text-center space-y-1.5">
                 <div className="flex items-center justify-center gap-2">
                   <div className="w-12 h-12 rounded-2xl bg-amber-400/30 flex items-center justify-center p-2">
-                    <RoutineStickerIcon emoji={selectedEmoji || 'star'} className="w-8 h-8 object-contain" />
+                    <img
+                      src={getProfileMascotIcon(selectedEmoji)}
+                      alt=""
+                      className="w-8 h-8 object-contain drop-shadow-2xs select-none pointer-events-none"
+                    />
                   </div>
                   <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
                     {name ? `${name} ${t('is Ready!')}` : t('Profile Ready!')}
@@ -750,14 +754,17 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                   {t('Choose a Sensory Theme')}
                 </label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-64 sm:max-h-72 overflow-y-auto p-0.5 pr-1">
                   {[
-                    { id: 'theme-turtle', name: 'Wise Turtle', emoji: 'turtle', bg: 'bg-emerald-500/20 border-emerald-400' },
-                    { id: 'theme-dino', name: 'Dino Kingdom', emoji: 'dino', bg: 'bg-amber-500/20 border-amber-400' },
-                    { id: 'theme-classic', name: 'Honey Bee', emoji: 'bee', bg: 'bg-yellow-500/20 border-yellow-400' },
-                    { id: 'theme-space', name: 'Space Explorer', emoji: 'space', bg: 'bg-indigo-500/20 border-indigo-400' },
-                    { id: 'theme-fairy', name: 'Magic Garden', emoji: 'fairy', bg: 'bg-pink-500/20 border-pink-400' },
-                    { id: 'theme-sensory-calm', name: 'Calm Sage', emoji: 'sensory-calm', bg: 'bg-teal-500/20 border-teal-400' },
+                    { id: 'theme-classic', name: 'Honey Bee', icon: '/assets/stickers/bee_mascot.webp', bg: 'bg-yellow-500/20 border-yellow-400' },
+                    { id: 'theme-turtle', name: 'Wise Turtle', icon: '/assets/stickers/turtle_mascot.webp', bg: 'bg-emerald-500/20 border-emerald-400' },
+                    { id: 'theme-dino', name: 'Dino Kingdom', icon: '/assets/stickers/dino_rex.webp', bg: 'bg-amber-500/20 border-amber-400' },
+                    { id: 'theme-space', name: 'Space Explorer', icon: '/assets/stickers/space_mascot.webp', bg: 'bg-indigo-500/20 border-indigo-400' },
+                    { id: 'theme-frog', name: 'Ribbit Pond', icon: '/assets/stickers/frog_mascot.webp', bg: 'bg-lime-500/20 border-lime-400' },
+                    { id: 'theme-fantasy', name: 'Magic Fairytale', icon: '/assets/stickers/fairytale_mascot.webp', bg: 'bg-pink-500/20 border-pink-400' },
+                    { id: 'theme-ocean', name: 'Ocean Splash', icon: '/assets/stickers/ocean_mascot.webp', bg: 'bg-cyan-500/20 border-cyan-400' },
+                    { id: 'theme-trains', name: 'Steam Express', icon: '/assets/stickers/train_mascot.webp', bg: 'bg-blue-500/20 border-blue-400' },
+                    { id: 'theme-racing', name: 'Turbo Speedway', icon: '/assets/stickers/racing_mascot.webp', bg: 'bg-zinc-500/20 border-zinc-400' },
                   ].map((thm) => (
                     <button
                       key={thm.id}
@@ -766,16 +773,21 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                         playChime('tap');
                         setSelectedThemeId(thm.id);
                       }}
-                      className={`p-3 rounded-2xl border-2 flex items-center gap-2.5 text-left transition cursor-pointer ${
+                      className={`p-2.5 sm:p-3 rounded-2xl border-2 flex items-center gap-2.5 text-left transition cursor-pointer ${
                         selectedThemeId === thm.id
                           ? `${thm.bg} ring-2 ring-amber-500 scale-[1.02] shadow-xs`
                           : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 hover:border-slate-300'
                       }`}
                     >
-                      <RoutineStickerIcon emoji={thm.emoji} className="w-8 h-8 object-contain shrink-0" />
+                      <img
+                        src={thm.icon}
+                        alt={thm.name}
+                        className="w-8 h-8 object-contain shrink-0 drop-shadow-2xs select-none pointer-events-none"
+                        loading="eager"
+                      />
                       <div className="min-w-0">
                         <span className="text-xs font-black text-slate-900 dark:text-white block truncate">
-                          {thm.name}
+                          {t(thm.name)}
                         </span>
                         <span className="text-[10px] text-slate-500 font-bold block">
                           {selectedThemeId === thm.id ? t('Selected') : t('Tap to pick')}

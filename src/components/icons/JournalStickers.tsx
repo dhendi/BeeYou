@@ -3171,6 +3171,18 @@ export const RoutineStickerIcon: React.FC<{
     );
   }
 
+  // Named mascot and theme ID string mappings (prevents fallback to star)
+  const lowerEmoji = normEmoji.toLowerCase();
+  if (lowerEmoji === 'bee' || lowerEmoji === 'honey_bee' || lowerEmoji === 'theme-classic') return <BeeMascotSticker className={className} size={size} />;
+  if (lowerEmoji === 'dino' || lowerEmoji === 'dinosaur' || lowerEmoji === 'rex' || lowerEmoji === 'theme-dino') return <DinoRexSticker className={className} size={size} />;
+  if (lowerEmoji === 'turtle' || lowerEmoji === 'shelly' || lowerEmoji === 'theme-turtle') return <TurtleMascotSticker className={className} size={size} />;
+  if (lowerEmoji === 'frog' || lowerEmoji === 'hoppy' || lowerEmoji === 'theme-frog') return <FrogMascotSticker className={className} size={size} />;
+  if (lowerEmoji === 'space' || lowerEmoji === 'orion' || lowerEmoji === 'astro' || lowerEmoji === 'theme-space') return <SpaceMascotSticker className={className} size={size} />;
+  if (lowerEmoji === 'train' || lowerEmoji === 'conductor' || lowerEmoji === 'leo' || lowerEmoji === 'theme-trains') return <TrainMascotSticker className={className} size={size} />;
+  if (lowerEmoji === 'ocean' || lowerEmoji === 'dolphin' || lowerEmoji === 'diver' || lowerEmoji === 'theme-ocean') return <OceanMascotSticker className={className} size={size} />;
+  if (lowerEmoji === 'racing' || lowerEmoji === 'racecar' || lowerEmoji === 'turbo' || lowerEmoji === 'theme-racing') return <RacingMascotSticker className={className} size={size} />;
+  if (lowerEmoji === 'fairy' || lowerEmoji === 'fantasy' || lowerEmoji === 'unicorn' || lowerEmoji === 'theme-fantasy') return <FairytaleMascotSticker className={className} size={size} />;
+
   // 📅 Visual Schedule & Routine / Calendar
   if (normEmoji === '📅' || normTitle.includes('visual schedule') || normTitle.includes('schedule & routine') || normTitle.includes('calendar')) return <ScheduleCalendarSticker className={className} size={size} />;
   // 🚀 Cosmic Explorer / Orion the Astro-Pup Themed Mascot & Stickers
