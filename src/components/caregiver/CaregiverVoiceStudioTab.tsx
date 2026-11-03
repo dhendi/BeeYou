@@ -29,7 +29,7 @@ import { AACWordEditorModal } from '../AACWordEditorModal';
 import { AACQuickRecordModal } from '../aac/AACQuickRecordModal';
 import { RoutineStickerIcon } from '../icons/JournalStickers';
 // Clean minimalist accessible voice studio without redundant decorative icons
-import { playChime, playAudioUrl, prewarmCoreAudioVocabulary, stopSpeaking } from '../../utils/audio';
+import { playChime, playAudioUrl, prewarmCoreAudioVocabulary, stopSpeaking, isHighQualityVoice } from '../../utils/audio';
 import { triggerHaptic, setHapticsEnabled } from '../../services/haptics';
 import { VOICE_PERSONAS, VoicePersona, getVoicePersonaById, getVoicePersonasForLanguage } from '../../data/voicePersonasData';
 import { t } from '../../services/translator';
@@ -1132,75 +1132,86 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
         </div>
 
         {/* On-Device Installed Voices Sub-Selector */}
-        {offlineVoices && offlineVoices.length > 0 && (
-          <div className="mt-4 pt-4 border-t border-emerald-200/80 space-y-2">
-            <div className="flex items-center justify-between flex-wrap gap-1">
-              <span className="text-xs font-black text-slate-800">
-                {t('Choose Installed Device Voice')}:
-              </span>
-              <span className="text-[11px] font-semibold text-emerald-800">
-                {`${offlineVoices.length} ${t('voices available on device')}`}
-              </span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-56 overflow-y-auto pr-1">
-              {offlineVoices.map((v, index) => {
-                const isDefaultVoice = index === 0;
-                const isVoiceSelected =
-                  settings.selectedVoiceURI === v.voiceURI ||
-                  settings.selectedVoiceURI === v.name ||
-                  (!settings.selectedVoiceURI && isDefaultVoice);
+        {(() => {
+          const highQualityOfflineVoices = (offlineVoices || []).filter(isHighQualityVoice);
+          if (highQualityOfflineVoices.length === 0) {
+            return (
+              <div className="mt-4 pt-4 border-t border-emerald-200/80">
+                <div className="p-3 rounded-xl bg-amber-50/90 border border-amber-200 text-amber-950 text-xs">
+                  <span className="font-bold">{t('High-Clarity Natural Speech Active:')}</span>{' '}
+                  {t("Low-quality robotic voices have been filtered out for sensory comfort. BeeYou uses your device's highest-quality natural speech synthesis.")}
+                </div>
+              </div>
+            );
+          }
+          return (
+            <div className="mt-4 pt-4 border-t border-emerald-200/80 space-y-2">
+              <div className="flex items-center justify-between flex-wrap gap-1">
+                <span className="text-xs font-black text-slate-800">
+                  {t('Choose Installed High-Quality Voice')}:
+                </span>
+                <span className="text-[11px] font-semibold text-emerald-800">
+                  {`${highQualityOfflineVoices.length} ${t('natural voices available on device')}`}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-56 overflow-y-auto pr-1">
+                {highQualityOfflineVoices.map((v, index) => {
+                  const isDefaultVoice = index === 0;
+                  const isVoiceSelected =
+                    settings.selectedVoiceURI === v.voiceURI ||
+                    settings.selectedVoiceURI === v.name ||
+                    (!settings.selectedVoiceURI && isDefaultVoice);
 
-                return (
-                  <div
-                    key={v.voiceURI}
-                    onClick={() => {
-                      updateSettings({ voicePersona: 'system', selectedVoiceURI: v.voiceURI });
-                      triggerHaptic('light', true);
-                      onShowNotification(`Selected on-device voice: ${v.name}`);
-                    }}
-                    className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all flex items-center justify-between gap-2 ${
-                      isVoiceSelected
-                        ? 'bg-emerald-100/90 border-emerald-500 font-bold text-emerald-950 shadow-2xs'
-                        : 'bg-white hover:bg-stone-50 border-stone-200 text-slate-700'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-xs font-bold truncate">{v.name}</span>
-                        {isDefaultVoice && (
+                  return (
+                    <div
+                      key={v.voiceURI}
+                      onClick={() => {
+                        updateSettings({ voicePersona: 'system', selectedVoiceURI: v.voiceURI });
+                        triggerHaptic('light', true);
+                        onShowNotification(`Selected high-clarity voice: ${v.name}`);
+                      }}
+                      className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all flex items-center justify-between gap-2 ${
+                        isVoiceSelected
+                          ? 'bg-emerald-100/90 border-emerald-500 font-bold text-emerald-950 shadow-2xs'
+                          : 'bg-white hover:bg-stone-50 border-stone-200 text-slate-700'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-xs font-bold truncate">{v.name}</span>
                           <span className="px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-950 text-[9px] font-black shrink-0">
-                            {t('Free Default')}
+                            {t('Natural Flow')}
                           </span>
+                        </div>
+                        <div className="text-[10px] text-stone-500 truncate">{v.lang}</div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            speak('Hello! This is a natural high-clarity voice.', {
+                              voiceURI: v.voiceURI,
+                              voicePersona: 'system',
+                              previewAudio: true,
+                              force: true,
+                            });
+                          }}
+                          className="px-2 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-[10px] font-bold cursor-pointer"
+                        >
+                          {t('Test')}
+                        </button>
+                        {isVoiceSelected && (
+                          <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[3]" />
                         )}
                       </div>
-                      <div className="text-[10px] text-stone-500 truncate">{v.lang}</div>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          speak('Hello! This is an on-device system voice.', {
-                            voiceURI: v.voiceURI,
-                            voicePersona: 'system',
-                            previewAudio: true,
-                            force: true,
-                          });
-                        }}
-                        className="px-2 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-[10px] font-bold cursor-pointer"
-                      >
-                        {t('Test')}
-                      </button>
-                      {isVoiceSelected && (
-                        <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[3]" />
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </div>
 
       {/* Native Voices Grid Section */}
@@ -1321,7 +1332,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
             );
           })}
 
-          {!showAllCatalog && (voiceCategoryFilter === 'featured' || voiceCategoryFilter === 'all') && (
+          {!showAllCatalog && languagePersonas.length > FEATURED_VOICE_IDS.length && (voiceCategoryFilter === 'featured' || voiceCategoryFilter === 'all') && (
             <div className="col-span-full pt-2">
               <button
                 type="button"

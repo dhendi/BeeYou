@@ -25,9 +25,9 @@ export function notifyVoiceUpdates(voices: SpeechSynthesisVoice[]): void {
 }
 
 /**
- * Known notoriously robotic/mechanical voices to heavily penalize
+ * Known notoriously robotic/mechanical voices to strictly reject and remove
  */
-const ROBOTIC_VOICE_NAMES = [
+export const ROBOTIC_VOICE_NAMES = [
   'espeak',
   'espeak-ng',
   'albert',
@@ -46,7 +46,97 @@ const ROBOTIC_VOICE_NAMES = [
   'fred',
   'junior',
   'ralph',
+  'jester',
+  'organ',
+  'wobble',
+  'david',
+  'zira',
+  'hazel',
+  'mark',
+  'desktop',
+  'compact',
+  'sam',
+  'klatt',
 ];
+
+/**
+ * Keywords identifying premium natural/neural voices.
+ */
+export const HIGH_QUALITY_VOICE_KEYWORDS = [
+  'natural',
+  'neural',
+  'online (natural)',
+  'enhanced',
+  'premium',
+  'siri',
+  'wavenet',
+  'neural2',
+  'jenny',
+  'aria',
+  'guy',
+  'ana',
+  'sonia',
+  'ryan',
+  'libby',
+  'natasha',
+  'william',
+  'christopher',
+  'eric',
+  'michelle',
+  'samantha',
+  'ava',
+  'zoe',
+  'evan',
+  'oliver',
+  'allison',
+  'tom',
+  'serena',
+  'daniel',
+  'karen',
+  'kate',
+  'lee',
+  'victoria',
+  'moira',
+  'fiona',
+  'tessa',
+  'kyoko',
+  'haruka',
+  'yuna',
+  'minjun',
+  'xiaoxiao',
+  'hortense',
+  'julie',
+  'monica',
+  'paulina',
+  'helena',
+  'laura',
+  'alice',
+  'federica',
+  'luciana',
+  'joana',
+  'irina',
+  'thorsten',
+  'stefan',
+];
+
+/**
+ * Determines whether an on-device voice qualifies as high quality and non-robotic.
+ */
+export function isHighQualityVoice(voice: SpeechSynthesisVoice): boolean {
+  if (!voice || !voice.name) return false;
+  const name = voice.name.toLowerCase();
+  const uri = (voice.voiceURI || '').toLowerCase();
+
+  // 1. Strict elimination: Any robotic identifier is completely disqualified
+  for (const robotic of ROBOTIC_VOICE_NAMES) {
+    if (name.includes(robotic) || uri.includes(robotic)) {
+      return false;
+    }
+  }
+
+  // 2. High-quality requirement: Has a positive naturalness score of at least 50
+  return rateVoiceNaturalness(voice) >= 50;
+}
 
 /**
  * Scores a system voice based on fluidity and human naturalness.
@@ -58,7 +148,7 @@ export function rateVoiceNaturalness(voice: SpeechSynthesisVoice): number {
   const uri = voice.voiceURI.toLowerCase();
   let score = 0;
 
-  // 1. Direct penalty for known robotic synths
+  // 1. Direct severe penalty for known robotic synths & legacy desktop voices
   for (const roboticName of ROBOTIC_VOICE_NAMES) {
     if (name.includes(roboticName) || uri.includes(roboticName)) {
       return -500;
@@ -116,9 +206,9 @@ export function rateVoiceNaturalness(voice: SpeechSynthesisVoice): number {
     score += 40;
   }
 
-  // Penalize desktop/compact legacy tags
-  if (name.includes('desktop')) score -= 50;
-  if (name.includes('compact')) score -= 30;
+  // Severe penalty for legacy desktop/compact tags
+  if (name.includes('desktop')) score -= 500;
+  if (name.includes('compact')) score -= 400;
 
   // Boost if on-device localService for 100% offline zero-latency guarantee
   if (voice.localService) {
@@ -185,70 +275,92 @@ export function getAvailableVoices(): SpeechSynthesisVoice[] {
  * authentic voice characteristics on iOS, Android, and Desktop on-device speech.
  */
 export const PERSONA_SYSTEM_VOICE_PREFERENCES: Record<string, { preferred: string[]; avoid?: string[] }> = {
-  // Calibrated Native Personas
-  amy: { preferred: ['samantha', 'ava', 'zoe', 'jenny', 'allison', 'zira', 'female'], avoid: ['daniel', 'david', 'male'] },
-  danny: { preferred: ['junior', 'oliver', 'kid', 'child', 'daniel', 'evan', 'david', 'male'], avoid: ['female', 'samantha', 'karen', 'zira'] },
-  bryce: { preferred: ['oliver', 'evan', 'ryan', 'daniel', 'guy', 'david'], avoid: ['female', 'samantha', 'karen', 'zira'] },
-  ryan: { preferred: ['ryan', 'guy', 'daniel', 'david', 'alex', 'male'], avoid: ['female', 'samantha', 'karen', 'zira'] },
-  kristin: { preferred: ['karen', 'ava', 'samantha', 'jenny', 'aria', 'zira', 'female'], avoid: ['daniel', 'david', 'male'] },
-  cori: { preferred: ['libby', 'sonia', 'serena', 'amy', 'female', 'en-gb'], avoid: ['daniel', 'david', 'male'] },
-  lessac: { preferred: ['serena', 'victoria', 'moira', 'allison', 'aria', 'zira'], avoid: ['daniel', 'david', 'male'] },
-  joe: { preferred: ['david', 'daniel', 'alex', 'mark', 'bruce'], avoid: ['female', 'samantha'] },
-  alan: { preferred: ['george', 'ryan', 'oliver', 'male', 'en-gb'], avoid: ['female', 'samantha'] },
-  john: { preferred: ['daniel', 'guy', 'david', 'male', 'en-us'], avoid: ['female', 'samantha'] },
-  kusal: { preferred: ['alex', 'ryan', 'david', 'male', 'en-us'], avoid: ['female', 'samantha'] },
-  claude: { preferred: ['jorge', 'diego', 'carlos', 'miguel', 'enrique', 'pablo', 'raul', 'george', 'bruce', 'daniel', 'alex', 'david', 'google', 'male'], avoid: ['female', 'samantha', 'monica', 'paulina'] },
-  davefx: { preferred: ['bruce', 'david', 'daniel', 'alex', 'guy'], avoid: ['female', 'samantha'] },
-  sharvard: { preferred: ['monica', 'paulina', 'helena', 'laura', 'sabina', 'dalia', 'female', 'spanish', 'es-es', 'es-mx'], avoid: ['jorge', 'diego', 'carlos', 'pablo', 'raul', 'male'] },
-  siwis: { preferred: ['hortense', 'julie', 'celine', 'amelie', 'female', 'french'], avoid: ['thomas', 'paul', 'nicolas', 'male'] },
-  tom: { preferred: ['thomas', 'paul', 'nicolas', 'claude', 'male', 'french'], avoid: ['hortense', 'julie', 'celine', 'amelie', 'female'] },
-  upmc: { preferred: ['moira', 'victoria', 'allison', 'karen', 'serena'], avoid: ['daniel', 'david', 'male'] },
-  ja_haruto: { preferred: ['otoya', 'ichiro', 'hattori', 'keita', 'daichi', 'naoki', 'takumi', 'google', 'male', 'ja-jp', 'japan'], avoid: ['kyoko', 'haruka', 'ayumi', 'sayaka', 'nanami', 'mayu', 'tomoka', 'female'] },
-  ja_sakura: { preferred: ['kyoko', 'haruka', 'ayumi', 'nanami', 'sayaka', 'mayu', 'tomoka', 'google', 'female', 'ja-jp', 'japan'], avoid: ['otoya', 'ichiro', 'hattori', 'keita', 'daichi', 'naoki', 'takumi', 'male'] },
-  ko_minjun: { preferred: ['minjun', 'injoon', 'gookmin', 'bongjin', 'google', 'male', 'ko-kr'], avoid: ['yuna', 'female'] },
-  ko_seoyeon: { preferred: ['yuna', 'sora', 'sunhi', 'heami', 'eunsu', 'google', 'female', 'ko-kr'], avoid: ['male'] },
-  thorsten: { preferred: ['thorsten', 'stefan', 'yannick', 'hans', 'markus', 'martin', 'google', 'male'], avoid: ['female', 'anna', 'katja', 'marlene', 'hedda'] },
-  serena: { preferred: ['serena', 'alice', 'federica', 'elsa', 'cosimo', 'google', 'female', 'it-it', 'italian'], avoid: ['luca', 'male'] },
-  ugo: { preferred: ['luca', 'cosimo', 'google', 'male', 'it-it', 'italian'], avoid: ['alice', 'federica', 'elsa', 'female'] },
-  paola: { preferred: ['alice', 'federica', 'elsa', 'serena', 'google', 'female', 'it-it', 'italian'], avoid: ['luca', 'cosimo', 'male'] },
-  riccardo: { preferred: ['luca', 'cosimo', 'google', 'male', 'it-it', 'italian'], avoid: ['alice', 'federica', 'elsa', 'female'] },
-  faber: { preferred: ['felipe', 'daniel', 'lucas', 'google', 'male', 'pt-br', 'portuguese'], avoid: ['luciana', 'maria', 'female'] },
-  dii: { preferred: ['luciana', 'maria', 'raquel', 'yara', 'google', 'female', 'pt-br', 'portuguese'], avoid: ['felipe', 'daniel', 'male'] },
-  tugao: { preferred: ['joana', 'helia', 'duarte', 'google', 'pt-pt', 'portugal', 'portuguese'], avoid: ['pt-br'] },
-  edresson: { preferred: ['felipe', 'daniel', 'lucas', 'google', 'male', 'pt-br', 'portuguese'], avoid: ['female'] },
-  joy: { preferred: ['chara', 'athina', 'stephania', 'eleni', 'melina', 'google', 'female', 'el-gr', 'greek'], avoid: ['male', 'stefanos', 'nikos', 'nestoras'] },
-  rapunzelina: { preferred: ['athina', 'stephania', 'eleni', 'melina', 'google', 'female', 'el-gr', 'greek'], avoid: ['male', 'stefanos', 'nikos', 'nestoras'] },
-  rapunzelina_calm: { preferred: ['rapunzelina', 'athina', 'stephania', 'eleni', 'melina', 'google', 'female', 'el-gr', 'greek'], avoid: ['male', 'stefanos', 'nikos', 'nestoras'] },
-  irina: { preferred: ['irina', 'milena', 'svetlana', 'katya', 'tatyana', 'elena', 'olga', 'google', 'female', 'ru-ru', 'russian'], avoid: ['yuri', 'dmitry', 'aleksandr', 'male'] },
-  denis: { preferred: ['yuri', 'dmitry', 'aleksandr', 'google', 'male', 'ru-ru', 'russian'], avoid: ['milena', 'svetlana', 'katya', 'female'] },
-  dmitri: { preferred: ['dmitry', 'yuri', 'aleksandr', 'google', 'male', 'ru-ru', 'russian'], avoid: ['female'] },
-  ruslan: { preferred: ['yuri', 'dmitry', 'aleksandr', 'google', 'male', 'ru-ru', 'russian'], avoid: ['female'] },
-  huayan: { preferred: ['xiaoxiao', 'xiaoyi', 'huihui', 'yaoyao', 'google', 'female', 'chinese', 'mandarin', 'zh-cn'], avoid: ['male', 'yunxi', 'yunyang', 'kangkang'] },
-  mai: { preferred: ['mai', 'linh', 'an', 'hoaimy', 'google', 'female', 'vietnamese', 'vi-vn'], avoid: ['nam', 'male'] },
-  minh: { preferred: ['nam', 'minh', 'google', 'male', 'vietnamese', 'vi-vn'], avoid: ['female', 'mai', 'linh', 'an'] },
-  vais: { preferred: ['mai', 'linh', 'an', 'hoaimy', 'google', 'female', 'vietnamese', 'vi-vn'], avoid: ['male'] },
+  // 5 Active Calibrated Native Personas (Top Priority)
+  system: {
+    preferred: ['natural', 'neural', 'siri', 'enhanced', 'premium', 'google', 'jenny', 'aria', 'guy', 'samantha', 'ava'],
+    avoid: ['desktop', 'compact', 'espeak', 'david', 'zira', 'mark', 'hazel', 'albert', 'fred', 'ralph']
+  },
+  child_friendly: {
+    preferred: ['ana', 'child', 'kid', 'jenny', 'ava', 'zoe', 'samantha', 'natural', 'enhanced', 'google'],
+    avoid: ['desktop', 'compact', 'espeak', 'david', 'zira', 'mark', 'hazel', 'albert', 'fred', 'ralph', 'male']
+  },
+  youth_cadence: {
+    preferred: ['jenny', 'aria', 'zoe', 'ava', 'ryan', 'samantha', 'natural', 'enhanced', 'siri'],
+    avoid: ['desktop', 'compact', 'espeak', 'david', 'zira', 'mark', 'hazel', 'albert', 'fred', 'ralph']
+  },
+  calm_soothing: {
+    preferred: ['serena', 'ava', 'samantha', 'allison', 'aria', 'jenny', 'moira', 'natural', 'enhanced'],
+    avoid: ['desktop', 'compact', 'espeak', 'david', 'zira', 'mark', 'hazel', 'albert', 'fred', 'ralph']
+  },
+  clear_narrator: {
+    preferred: ['guy', 'christopher', 'eric', 'serena', 'victoria', 'aria', 'natural', 'enhanced', 'siri'],
+    avoid: ['desktop', 'compact', 'espeak', 'david', 'zira', 'mark', 'hazel', 'albert', 'fred', 'ralph']
+  },
+
+  // Legacy Persona Mappings
+  amy: { preferred: ['samantha', 'ava', 'zoe', 'jenny', 'allison', 'natural'], avoid: ['daniel', 'david', 'male', 'desktop', 'zira'] },
+  danny: { preferred: ['ana', 'child', 'kid', 'oliver', 'natural', 'evan'], avoid: ['female', 'samantha', 'karen', 'desktop', 'david', 'zira'] },
+  bryce: { preferred: ['oliver', 'evan', 'ryan', 'natural', 'guy'], avoid: ['female', 'samantha', 'karen', 'desktop', 'david', 'zira'] },
+  ryan: { preferred: ['ryan', 'guy', 'daniel', 'natural', 'alex'], avoid: ['female', 'samantha', 'karen', 'desktop', 'david', 'zira'] },
+  kristin: { preferred: ['karen', 'ava', 'samantha', 'jenny', 'aria', 'natural'], avoid: ['daniel', 'david', 'male', 'desktop'] },
+  cori: { preferred: ['libby', 'sonia', 'serena', 'amy', 'female', 'en-gb', 'natural'], avoid: ['daniel', 'david', 'male', 'desktop'] },
+  lessac: { preferred: ['serena', 'victoria', 'moira', 'allison', 'aria', 'natural'], avoid: ['daniel', 'david', 'male', 'desktop'] },
+  joe: { preferred: ['guy', 'daniel', 'alex', 'natural'], avoid: ['female', 'samantha', 'desktop'] },
+  alan: { preferred: ['george', 'ryan', 'oliver', 'natural', 'en-gb'], avoid: ['female', 'samantha', 'desktop'] },
+  john: { preferred: ['daniel', 'guy', 'natural', 'en-us'], avoid: ['female', 'samantha', 'desktop'] },
+  kusal: { preferred: ['alex', 'ryan', 'natural', 'en-us'], avoid: ['female', 'samantha', 'desktop'] },
+  claude: { preferred: ['jorge', 'diego', 'carlos', 'miguel', 'enrique', 'pablo', 'raul', 'george', 'daniel', 'alex', 'google', 'male', 'natural'], avoid: ['female', 'samantha', 'monica', 'paulina', 'desktop'] },
+  davefx: { preferred: ['guy', 'daniel', 'alex', 'natural'], avoid: ['female', 'samantha', 'desktop'] },
+  sharvard: { preferred: ['monica', 'paulina', 'helena', 'laura', 'sabina', 'dalia', 'female', 'spanish', 'es-es', 'es-mx', 'natural'], avoid: ['jorge', 'diego', 'carlos', 'pablo', 'raul', 'male', 'desktop'] },
+  siwis: { preferred: ['hortense', 'julie', 'celine', 'amelie', 'female', 'french', 'natural'], avoid: ['thomas', 'paul', 'nicolas', 'male', 'desktop'] },
+  tom: { preferred: ['thomas', 'paul', 'nicolas', 'claude', 'male', 'french', 'natural'], avoid: ['hortense', 'julie', 'celine', 'amelie', 'female', 'desktop'] },
+  upmc: { preferred: ['moira', 'victoria', 'allison', 'karen', 'serena', 'natural'], avoid: ['daniel', 'david', 'male', 'desktop'] },
+  ja_haruto: { preferred: ['otoya', 'ichiro', 'hattori', 'keita', 'daichi', 'naoki', 'takumi', 'google', 'male', 'ja-jp', 'japan', 'natural'], avoid: ['kyoko', 'haruka', 'ayumi', 'sayaka', 'nanami', 'mayu', 'tomoka', 'female', 'desktop'] },
+  ja_sakura: { preferred: ['kyoko', 'haruka', 'ayumi', 'nanami', 'sayaka', 'mayu', 'tomoka', 'google', 'female', 'ja-jp', 'japan', 'natural'], avoid: ['otoya', 'ichiro', 'hattori', 'keita', 'daichi', 'naoki', 'takumi', 'male', 'desktop'] },
+  ko_minjun: { preferred: ['minjun', 'injoon', 'gookmin', 'bongjin', 'google', 'male', 'ko-kr', 'natural'], avoid: ['yuna', 'female', 'desktop'] },
+  ko_seoyeon: { preferred: ['yuna', 'sora', 'sunhi', 'heami', 'eunsu', 'google', 'female', 'ko-kr', 'natural'], avoid: ['male', 'desktop'] },
+  thorsten: { preferred: ['thorsten', 'stefan', 'yannick', 'hans', 'markus', 'martin', 'google', 'male', 'natural'], avoid: ['female', 'anna', 'katja', 'marlene', 'hedda', 'desktop'] },
+  serena: { preferred: ['serena', 'alice', 'federica', 'elsa', 'cosimo', 'google', 'female', 'it-it', 'italian', 'natural'], avoid: ['luca', 'male', 'desktop'] },
+  ugo: { preferred: ['luca', 'cosimo', 'google', 'male', 'it-it', 'italian', 'natural'], avoid: ['alice', 'federica', 'elsa', 'female', 'desktop'] },
+  paola: { preferred: ['alice', 'federica', 'elsa', 'serena', 'google', 'female', 'it-it', 'italian', 'natural'], avoid: ['luca', 'cosimo', 'male', 'desktop'] },
+  riccardo: { preferred: ['luca', 'cosimo', 'google', 'male', 'it-it', 'italian', 'natural'], avoid: ['alice', 'federica', 'elsa', 'female', 'desktop'] },
+  faber: { preferred: ['felipe', 'daniel', 'lucas', 'google', 'male', 'pt-br', 'portuguese', 'natural'], avoid: ['luciana', 'maria', 'female', 'desktop'] },
+  dii: { preferred: ['luciana', 'maria', 'raquel', 'yara', 'google', 'female', 'pt-br', 'portuguese', 'natural'], avoid: ['felipe', 'daniel', 'male', 'desktop'] },
+  tugao: { preferred: ['joana', 'helia', 'duarte', 'google', 'pt-pt', 'portugal', 'portuguese', 'natural'], avoid: ['pt-br', 'desktop'] },
+  edresson: { preferred: ['felipe', 'daniel', 'lucas', 'google', 'male', 'pt-br', 'portuguese', 'natural'], avoid: ['female', 'desktop'] },
+  joy: { preferred: ['chara', 'athina', 'stephania', 'eleni', 'melina', 'google', 'female', 'el-gr', 'greek', 'natural'], avoid: ['male', 'stefanos', 'nikos', 'nestoras', 'desktop'] },
+  rapunzelina: { preferred: ['athina', 'stephania', 'eleni', 'melina', 'google', 'female', 'el-gr', 'greek', 'natural'], avoid: ['male', 'stefanos', 'nikos', 'nestoras', 'desktop'] },
+  rapunzelina_calm: { preferred: ['rapunzelina', 'athina', 'stephania', 'eleni', 'melina', 'google', 'female', 'el-gr', 'greek', 'natural'], avoid: ['male', 'stefanos', 'nikos', 'nestoras', 'desktop'] },
+  irina: { preferred: ['irina', 'milena', 'svetlana', 'katya', 'tatyana', 'elena', 'olga', 'google', 'female', 'ru-ru', 'russian', 'natural'], avoid: ['yuri', 'dmitry', 'aleksandr', 'male', 'desktop'] },
+  denis: { preferred: ['yuri', 'dmitry', 'aleksandr', 'google', 'male', 'ru-ru', 'russian', 'natural'], avoid: ['milena', 'svetlana', 'katya', 'female', 'desktop'] },
+  dmitri: { preferred: ['dmitry', 'yuri', 'aleksandr', 'google', 'male', 'ru-ru', 'russian', 'natural'], avoid: ['female', 'desktop'] },
+  ruslan: { preferred: ['yuri', 'dmitry', 'aleksandr', 'google', 'male', 'ru-ru', 'russian', 'natural'], avoid: ['female', 'desktop'] },
+  huayan: { preferred: ['xiaoxiao', 'xiaoyi', 'huihui', 'yaoyao', 'google', 'female', 'chinese', 'mandarin', 'zh-cn', 'natural'], avoid: ['male', 'yunxi', 'yunyang', 'kangkang', 'desktop'] },
+  mai: { preferred: ['mai', 'linh', 'an', 'hoaimy', 'google', 'female', 'vietnamese', 'vi-vn', 'natural'], avoid: ['nam', 'male', 'desktop'] },
+  minh: { preferred: ['nam', 'minh', 'google', 'male', 'vietnamese', 'vi-vn', 'natural'], avoid: ['female', 'mai', 'linh', 'an', 'desktop'] },
+  vais: { preferred: ['mai', 'linh', 'an', 'hoaimy', 'google', 'female', 'vietnamese', 'vi-vn', 'natural'], avoid: ['male', 'desktop'] },
 
   // Legacy persona mappings for backward compatibility
-  fenrir: { preferred: ['daniel', 'david', 'guy', 'ryan', 'oliver', 'george', 'mark', 'alex'], avoid: ['samantha', 'karen', 'moira', 'zira', 'female'] },
-  zephyr: { preferred: ['daniel', 'oliver', 'ryan', 'david', 'guy', 'alex'], avoid: ['samantha', 'karen', 'moira', 'zira', 'female'] },
-  achird: { preferred: ['daniel', 'george', 'david', 'mark', 'alex'], avoid: ['samantha', 'karen', 'moira', 'zira', 'female'] },
-  iapetus: { preferred: ['daniel', 'david', 'bruce', 'alex'], avoid: ['samantha', 'karen', 'moira', 'female'] },
-  algenib: { preferred: ['daniel', 'guy', 'david', 'alex'], avoid: ['samantha', 'karen', 'moira', 'female'] },
-  rasalas: { preferred: ['daniel', 'ryan', 'david', 'alex'], avoid: ['samantha', 'karen', 'moira', 'female'] },
-  achernar: { preferred: ['daniel', 'oliver', 'ryan', 'alex'], avoid: ['samantha', 'karen', 'moira', 'female'] },
-  leda: { preferred: ['karen', 'ava', 'zoe', 'jenny', 'allison'], avoid: ['daniel', 'david', 'male'] },
-  puck: { preferred: ['samantha', 'ava', 'zoe', 'jenny'], avoid: ['daniel', 'david', 'male'] },
-  aoede: { preferred: ['moira', 'victoria', 'serena', 'fiona'], avoid: ['daniel', 'david', 'samantha', 'male'] },
-  callirrhoe: { preferred: ['moira', 'serena', 'victoria'], avoid: ['daniel', 'david', 'samantha', 'male'] },
-  autonoe: { preferred: ['tessa', 'fiona', 'hazel'], avoid: ['daniel', 'david', 'samantha', 'male'] },
-  sulafat: { preferred: ['tessa', 'karen', 'fiona'], avoid: ['daniel', 'david', 'samantha', 'male'] },
-  kore: { preferred: ['samantha', 'allison', 'susan', 'aria'], avoid: ['daniel', 'david', 'male'] },
-  vindemiatrix: { preferred: ['samantha', 'susan', 'allison'], avoid: ['daniel', 'david', 'male'] },
-  polaris: { preferred: ['samantha', 'allison', 'aria'], avoid: ['daniel', 'david', 'male'] },
-  erinome: { preferred: ['karen', 'zira', 'jenny', 'aria'], avoid: ['daniel', 'david', 'male'] },
-  despina: { preferred: ['karen', 'zira', 'jenny', 'aria'], avoid: ['daniel', 'david', 'male'] },
-  sadachbia: { preferred: ['karen', 'ava', 'zoe'], avoid: ['daniel', 'david', 'male'] },
-  alchiba: { preferred: ['karen', 'ava', 'zoe'], avoid: ['daniel', 'david', 'male'] },
+  fenrir: { preferred: ['guy', 'ryan', 'oliver', 'george', 'alex', 'natural'], avoid: ['samantha', 'karen', 'moira', 'desktop'] },
+  zephyr: { preferred: ['oliver', 'ryan', 'guy', 'alex', 'natural'], avoid: ['samantha', 'karen', 'moira', 'desktop'] },
+  achird: { preferred: ['george', 'alex', 'natural'], avoid: ['samantha', 'karen', 'moira', 'desktop'] },
+  iapetus: { preferred: ['alex', 'natural'], avoid: ['samantha', 'karen', 'moira', 'desktop'] },
+  algenib: { preferred: ['guy', 'alex', 'natural'], avoid: ['samantha', 'karen', 'moira', 'desktop'] },
+  rasalas: { preferred: ['ryan', 'alex', 'natural'], avoid: ['samantha', 'karen', 'moira', 'desktop'] },
+  achernar: { preferred: ['oliver', 'ryan', 'alex', 'natural'], avoid: ['samantha', 'karen', 'moira', 'desktop'] },
+  leda: { preferred: ['karen', 'ava', 'zoe', 'jenny', 'allison', 'natural'], avoid: ['male', 'desktop'] },
+  puck: { preferred: ['samantha', 'ava', 'zoe', 'jenny', 'natural'], avoid: ['male', 'desktop'] },
+  aoede: { preferred: ['moira', 'victoria', 'serena', 'fiona', 'natural'], avoid: ['samantha', 'male', 'desktop'] },
+  callirrhoe: { preferred: ['moira', 'serena', 'victoria', 'natural'], avoid: ['samantha', 'male', 'desktop'] },
+  autonoe: { preferred: ['tessa', 'fiona', 'hazel', 'natural'], avoid: ['samantha', 'male', 'desktop'] },
+  sulafat: { preferred: ['tessa', 'karen', 'fiona', 'natural'], avoid: ['samantha', 'male', 'desktop'] },
+  kore: { preferred: ['samantha', 'allison', 'susan', 'aria', 'natural'], avoid: ['male', 'desktop'] },
+  vindemiatrix: { preferred: ['samantha', 'susan', 'allison', 'natural'], avoid: ['male', 'desktop'] },
+  polaris: { preferred: ['samantha', 'allison', 'aria', 'natural'], avoid: ['male', 'desktop'] },
+  erinome: { preferred: ['karen', 'jenny', 'aria', 'natural'], avoid: ['male', 'desktop'] },
+  despina: { preferred: ['karen', 'jenny', 'aria', 'natural'], avoid: ['male', 'desktop'] },
+  sadachbia: { preferred: ['karen', 'ava', 'zoe', 'natural'], avoid: ['male', 'desktop'] },
+  alchiba: { preferred: ['karen', 'ava', 'zoe', 'natural'], avoid: ['male', 'desktop'] },
 };
 
 /**
@@ -277,22 +389,25 @@ export function getBestSystemVoice(langPrefix = 'en', persona?: string): SpeechS
 
   const personaObj = getVoicePersonaById(persona);
   const personaId = (personaObj.id || '').toLowerCase();
-  if (personaId === 'system') {
-    const defaultVoice = candidates.find((v) => (v as any).default === true);
-    if (defaultVoice) return defaultVoice;
-    const localVoice = candidates.find((v) => (v as any).localService === true);
-    if (localVoice) return localVoice;
-    return candidates[0] || null;
-  }
-  const pref = PERSONA_SYSTEM_VOICE_PREFERENCES[personaId];
+  const pref = PERSONA_SYSTEM_VOICE_PREFERENCES[personaId] || PERSONA_SYSTEM_VOICE_PREFERENCES.system;
 
   const isPreferFemale = personaObj.gender === 'female';
   const isPreferMale = personaObj.gender === 'male';
   const isChild = personaObj.gender === 'child';
 
-  const femaleKeywords = ['female', 'zira', 'jenny', 'aria', 'samantha', 'ava', 'zoe', 'allison', 'karen', 'serena', 'victoria', 'moira', 'fiona', 'tessa', 'ana', 'hazel', 'susan', 'cathy', 'agnes', 'anna', 'katja', 'marlene', 'hedda', 'athina', 'stephania', 'eleni', 'melina', 'rapunzelina', 'chara', 'joy', 'monica', 'paulina', 'lucia', 'paloma', 'irina', 'milena', 'tatyana', 'olga', 'svetlana', 'an', 'linh', 'mai', 'hoaimy', 'xiaoxiao', 'xiaoyi', 'huihui', 'yaoyao', 'tingting', 'hanhan', 'kyoko', 'haruka', 'ayumi', 'nanami', 'sayaka', 'mayu', 'tomoka', 'yuna', 'sora', 'sunhi', 'heami', 'eunsu'];
-  const maleKeywords = ['male', 'david', 'puck', 'guy', 'ryan', 'daniel', 'oliver', 'evan', 'tom', 'alex', 'george', 'mark', 'christopher', 'fred', 'bruce', 'ralph', 'stefan', 'yannick', 'hans', 'markus', 'thorsten', 'martin', 'nikos', 'nestoras', 'stefanos', 'jorge', 'diego', 'carlos', 'miguel', 'enrique', 'pablo', 'raul', 'yuri', 'aleksandr', 'dmitry', 'mikhail', 'nam', 'yunxi', 'yunyang', 'kangkang', 'zhiwei', 'otoya', 'ichiro', 'hattori', 'keita', 'daichi', 'naoki', 'takumi', 'minjun', 'injoon', 'gookmin', 'bongjin'];
-  const childKeywords = ['child', 'junior', 'kid', 'youth', 'puck', 'ava', 'zoe'];
+  const femaleKeywords = [
+    'female', 'jenny', 'aria', 'samantha', 'ava', 'zoe', 'allison', 'karen', 'serena',
+    'victoria', 'moira', 'fiona', 'tessa', 'ana', 'susan', 'kate', 'lee', 'sonia',
+    'libby', 'natasha', 'michelle', 'kyoko', 'haruka', 'yuna', 'xiaoxiao', 'hortense',
+    'julie', 'monica', 'paulina', 'helena', 'laura', 'alice', 'federica', 'luciana',
+    'joana', 'irina', 'chara'
+  ];
+  const maleKeywords = [
+    'male', 'guy', 'ryan', 'daniel', 'oliver', 'evan', 'tom', 'alex', 'george',
+    'christopher', 'eric', 'william', 'thorsten', 'stefan', 'hans', 'minjun',
+    'nam', 'minh', 'diego', 'carlos', 'miguel', 'luca', 'cosimo'
+  ];
+  const childKeywords = ['ana', 'child', 'kid', 'youth', 'ava', 'zoe', 'oliver'];
 
   const scoreVoice = (v: SpeechSynthesisVoice): number => {
     let score = rateVoiceNaturalness(v);
@@ -323,6 +438,12 @@ export function getBestSystemVoice(langPrefix = 'en', persona?: string): SpeechS
         if (femaleKeywords.some((k) => n.includes(k))) score += 200;
       }
     }
+
+    // Reward non-robotic default voice only if scores are otherwise high
+    if ((v as any).default === true && score > 0) {
+      score += 20;
+    }
+
     return score;
   };
 
@@ -332,6 +453,7 @@ export function getBestSystemVoice(langPrefix = 'en', persona?: string): SpeechS
 
 /**
  * Returns available voices ordered by naturalness and fluidity.
+ * Strictly filters out robotic, mechanical, and low-quality voices so only good ones appear!
  */
 export function getOfflineCapableVoices(langPrefix = 'en'): SpeechSynthesisVoice[] {
   const all = getAvailableVoices();
@@ -339,16 +461,31 @@ export function getOfflineCapableVoices(langPrefix = 'en'): SpeechSynthesisVoice
     return !langPrefix || v.lang.toLowerCase().startsWith(langPrefix.toLowerCase());
   });
 
-  return filtered.sort((a, b) => rateVoiceNaturalness(b) - rateVoiceNaturalness(a));
+  // 1. Primary Filter: Strictly high-quality, non-robotic voices
+  const highQuality = filtered.filter(isHighQualityVoice);
+  if (highQuality.length > 0) {
+    return highQuality.sort((a, b) => rateVoiceNaturalness(b) - rateVoiceNaturalness(a));
+  }
+
+  // 2. Secondary Filter: If no explicitly marked neural voices, keep only non-negative scoring voices
+  const nonRobotic = filtered.filter((v) => rateVoiceNaturalness(v) >= 0);
+  if (nonRobotic.length > 0) {
+    return nonRobotic.sort((a, b) => rateVoiceNaturalness(b) - rateVoiceNaturalness(a));
+  }
+
+  // 3. Absolute Fallback: Return at most 1 single default voice, NEVER a list of bad-sounding voices
+  const fallback = filtered.find((v) => (v as any).default) || filtered[0];
+  return fallback ? [fallback] : [];
 }
 
 export const PERSONA_ACOUSTIC_PROFILES: Record<string, { pitch: number; rate: number }> = {
   system: { pitch: 1.0, rate: 1.0 },
 
-  // Calibrated Acoustic Profiles
-  amy: { pitch: 1.04, rate: 0.96 },      // Warm child voice, unhurried natural cadence
-  ryan: { pitch: 1.00, rate: 0.98 },     // Clear & relatable teenage boy
-  lessac: { pitch: 0.96, rate: 0.95 },   // Articulate, measured narrator
+  // 5 Active Calibrated Acoustic Profiles
+  child_friendly: { pitch: 1.08, rate: 0.94 }, // Gentle, natural child cadence with warm intonation
+  youth_cadence: { pitch: 1.04, rate: 1.02 },  // Lively teen pacing
+  calm_soothing: { pitch: 0.96, rate: 0.88 },  // Low-arousal sensory regulation pacing
+  clear_narrator: { pitch: 1.00, rate: 0.92 }, // Crisp, measured articulate articulation
   // Fallbacks for legacy/pruned personas
   danny: { pitch: 1.04, rate: 0.96 },
   bryce: { pitch: 1.04, rate: 0.96 },
