@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { AACCategory, AACItem, FavoriteSentence, AACFolder } from '../types';
-import { Folder, FolderPlus, Plus, Edit3, Trash2, Check, Compass, Lock, Unlock, Mic, History, Volume2, Sun, Moon, Star, CornerDownRight } from 'lucide-react';
+import { Folder, FolderPlus, Plus, Edit3, Trash2, Check, Compass, Lock, Unlock, Mic, History, Volume2, Sun, Moon, Star, CornerDownRight, CornerUpLeft } from 'lucide-react';
 import { AACFolderEditorModal } from './AACFolderEditorModal';
 import { AAC_SCENES } from '../data/aacScenesData';
 import {
@@ -1074,8 +1074,8 @@ export const AACView: React.FC = () => {
       {/* TOP CONTROLS & HEADER */}
       <div className="space-y-1.5 shrink-0 z-20">
         
-        {/* 1. SITUATIONAL SCENE PHRASES (If Active) */}
-        {activeSceneData && (
+        {/* 1. SITUATIONAL SCENE PHRASES (If Active and NOT in Edit Mode) */}
+        {!isEditMode && activeSceneData && (
           <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-2 flex flex-col gap-1">
             <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-900">
               <span className="px-1.5 py-0.5 rounded bg-indigo-200/60 text-indigo-900 font-extrabold text-[10px] uppercase tracking-wide">Scene</span>
@@ -1095,63 +1095,67 @@ export const AACView: React.FC = () => {
           </div>
         )}
 
-        {/* 2. SENTENCE BUILDER STRIP (Message Window) */}
-        <AACSentenceStrip
-          sentence={sentence}
-          isSentenceBarCollapsed={isSentenceBarCollapsed}
-          setIsSentenceBarCollapsed={setIsSentenceBarCollapsed}
-          instantSpeakMode={instantSpeakMode}
-          isSpeaking={isSpeaking}
-          isPreparingSpeech={isPreparingSpeech}
-          onSpeak={() => {
-            const fullText = autocorrectAacGrammar(sentence, settings?.language || 'en');
-            if (fullText.trim()) {
-              recordRecentPhrase(fullText, sentence);
-            }
-            speakSentence(performance.now());
-          }}
-          onStopSpeaking={stopSpeaking}
-          onRemoveLast={removeLastFromSentence}
-          onRemoveAtIndex={(idx) => removeSentenceItemAtIndex(idx)}
-          onSpeakWord={(item) => {
-            if (item.audioDataUrl) {
-              void playAudioUrl(item.audioDataUrl, item.speechText || item.label);
-            } else {
-              void speak(item.speechText || item.label);
-            }
-          }}
-          onClear={clearSentence}
-          onSaveQuickPhrase={saveSentenceAsQuickPhrase}
-          onOpenKeyboard={() => {
-            setShowAacKeyboardModal(true);
-            playChime('tap');
-          }}
-          getColorStyles={getColorStyles}
-          themeCategory={activeTheme?.category}
-          themeId={activeTheme?.id}
-          language={settings.language}
-        />
+        {/* 2. SENTENCE BUILDER STRIP (Message Window) - Hidden in Edit Mode */}
+        {!isEditMode && (
+          <AACSentenceStrip
+            sentence={sentence}
+            isSentenceBarCollapsed={isSentenceBarCollapsed}
+            setIsSentenceBarCollapsed={setIsSentenceBarCollapsed}
+            instantSpeakMode={instantSpeakMode}
+            isSpeaking={isSpeaking}
+            isPreparingSpeech={isPreparingSpeech}
+            onSpeak={() => {
+              const fullText = autocorrectAacGrammar(sentence, settings?.language || 'en');
+              if (fullText.trim()) {
+                recordRecentPhrase(fullText, sentence);
+              }
+              speakSentence(performance.now());
+            }}
+            onStopSpeaking={stopSpeaking}
+            onRemoveLast={removeLastFromSentence}
+            onRemoveAtIndex={(idx) => removeSentenceItemAtIndex(idx)}
+            onSpeakWord={(item) => {
+              if (item.audioDataUrl) {
+                void playAudioUrl(item.audioDataUrl, item.speechText || item.label);
+              } else {
+                void speak(item.speechText || item.label);
+              }
+            }}
+            onClear={clearSentence}
+            onSaveQuickPhrase={saveSentenceAsQuickPhrase}
+            onOpenKeyboard={() => {
+              setShowAacKeyboardModal(true);
+              playChime('tap');
+            }}
+            getColorStyles={getColorStyles}
+            themeCategory={activeTheme?.category}
+            themeId={activeTheme?.id}
+            language={settings.language}
+          />
+        )}
 
-        {/* 2.5 SMARTFLOW PREDICTIVE NEXT-WORD RIBBON */}
-        <SmartFlowPredictor
-          predictions={smartFlowPredictions}
-          onSelectPrediction={handleSelectSmartFlowPrediction}
-          getColorStyles={getColorStyles}
-          isVisible={isSmartFlowVisible}
-          onToggleVisible={handleToggleSmartFlowVisible}
-          isSpotlightEnabled={isSmartFlowSpotlight}
-          onToggleSpotlight={handleToggleSmartFlowSpotlight}
-          isSentenceEmpty={sentence.length === 0}
-          activeIntent={smartFlowIntent}
-          onChangeIntent={setSmartFlowIntent}
-          onPlayChime={() => {
-            if (settings?.soundEffects) playChime('tap');
-          }}
-          themeCategory={activeTheme?.category}
-        />
+        {/* 2.5 SMARTFLOW PREDICTIVE NEXT-WORD RIBBON & SPOTLIGHT - Hidden in Edit Mode */}
+        {!isEditMode && (
+          <SmartFlowPredictor
+            predictions={smartFlowPredictions}
+            onSelectPrediction={handleSelectSmartFlowPrediction}
+            getColorStyles={getColorStyles}
+            isVisible={isSmartFlowVisible}
+            onToggleVisible={handleToggleSmartFlowVisible}
+            isSpotlightEnabled={isSmartFlowSpotlight}
+            onToggleSpotlight={handleToggleSmartFlowSpotlight}
+            isSentenceEmpty={sentence.length === 0}
+            activeIntent={smartFlowIntent}
+            onChangeIntent={setSmartFlowIntent}
+            onPlayChime={() => {
+              if (settings?.soundEffects) playChime('tap');
+            }}
+            themeCategory={activeTheme?.category}
+          />
+        )}
 
-        {/* 3. CONTEXTUAL AAC STRIP (Plans changed / Dentist visit) */}
-        {plansChanged.active ? (
+        {/* 3. CONTEXTUAL AAC STRIP (Plans changed / Dentist visit) - Hidden in Edit Mode */}
+        {!isEditMode && plansChanged.active ? (
           <div className="bg-[#FFF4E5] border-2 border-[#F0CA86] rounded-2xl p-2.5 flex flex-col gap-1.5 shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
             <div className="flex items-center gap-1.5 text-xs font-bold text-[#7A4B13]">
               <AlertTriangle className="w-4 h-4 text-[#D97706]" />
@@ -1177,8 +1181,8 @@ export const AACView: React.FC = () => {
           </div>
         ) : null}
 
-        {/* Word Finder Active Guided Walkthrough Banner */}
-        {guidedState && (
+        {/* Word Finder Active Guided Walkthrough Banner - Hidden in Edit Mode */}
+        {!isEditMode && guidedState && (
           <div className="bg-amber-100/95 border-2 border-amber-400 rounded-2xl p-2.5 sm:p-3 flex items-center justify-between shadow-xs animate-in fade-in slide-in-from-top-2 text-amber-950">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-xl bg-amber-200 border border-amber-400 flex items-center justify-center text-amber-900 shrink-0 shadow-2xs">
@@ -1349,21 +1353,34 @@ export const AACView: React.FC = () => {
         {/* FAVORITE SENTENCES VIEW */}
       {/* Edit Mode Active Banner */}
       {isEditMode && (
-        <div className="bg-indigo-50 border-2 border-indigo-300 rounded-3xl p-3 sm:p-4 mb-3 flex flex-wrap items-center justify-between gap-3 shadow-xs animate-in fade-in">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+        <div className="bg-indigo-50 border-2 border-indigo-300 rounded-2xl p-2.5 sm:p-3 mb-2 flex flex-wrap items-center justify-between gap-2.5 shadow-xs animate-in fade-in">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
               <Edit3 className="w-4 h-4" />
             </div>
             <div>
-              <div className="text-xs sm:text-sm font-black text-indigo-950">
-                {activeCategory === 'core' ? 'Core Board Edit Mode' : `Editing ${aacFolders.find(f => f.category === activeCategory)?.label || activeCategory} Board`}
+              <div className="text-xs sm:text-sm font-black text-indigo-950 flex items-center gap-1.5 flex-wrap">
+                <span>{activeCategory === 'core' ? t('Core Board Edit Mode') : `${t('Editing')} ${aacFolders.find(f => f.category === activeCategory)?.label || activeCategory}`}</span>
+                {activeCategory !== 'core' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveCategory('core');
+                      playChime('tap');
+                    }}
+                    className="px-2 py-0.5 rounded-lg bg-white hover:bg-stone-50 text-indigo-900 border border-indigo-200 text-[10px] font-black flex items-center gap-1 cursor-pointer shadow-2xs active:scale-95"
+                  >
+                    <CornerUpLeft className="w-3 h-3 text-indigo-600" />
+                    <span>{t('Back to Core')}</span>
+                  </button>
+                )}
               </div>
-              <div className="text-[11px] text-indigo-700 font-medium">
-                Drag & drop any tile to move it to a new spot • Tap pencil to edit • Red trash to remove
+              <div className="text-[10px] sm:text-[11px] text-indigo-700 font-semibold">
+                {t('Drag & drop tiles to reorder • Tap pencil to edit • Red trash to remove')}
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 flex-wrap">
             <button
               type="button"
               onClick={() => {
@@ -1374,7 +1391,7 @@ export const AACView: React.FC = () => {
                 setEditingItem(null);
                 setShowWordEditor(true);
               }}
-              className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-xs flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95"
+              className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-xs flex items-center gap-1 shadow-2xs cursor-pointer active:scale-95"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{t('Add Word')}</span>
@@ -1389,7 +1406,7 @@ export const AACView: React.FC = () => {
                 setEditingFolder(null);
                 setShowFolderEditor(true);
               }}
-              className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-black text-xs flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95"
+              className="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-black text-xs flex items-center gap-1 shadow-2xs cursor-pointer active:scale-95"
             >
               <FolderPlus className="w-3.5 h-3.5" />
               <span>{t('Add Folder')}</span>
@@ -1397,10 +1414,10 @@ export const AACView: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsEditMode(false)}
-              className="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-black text-xs flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95"
+              className="px-3.5 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-black text-xs flex items-center gap-1 shadow-2xs cursor-pointer active:scale-95"
             >
               <Check className="w-3.5 h-3.5" />
-              <span>Done</span>
+              <span>{t('Done')}</span>
             </button>
           </div>
         </div>
