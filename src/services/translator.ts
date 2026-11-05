@@ -164,16 +164,23 @@ export function t(text: string, targetLang?: string): string {
     return t(normalizedDual, effectiveLang);
   }
 
-  // Multi-word compound translation fallback for AAC phrases
-  if (trimmed.includes(' ')) {
+  // Multi-word compound translation fallback ONLY for short AAC symbol sequences (e.g. "I want water")
+  // Strictly prevent partial or token-by-token word replacement on sentences, punctuation, numbers, or UI text
+  if (
+    trimmed.includes(' ') &&
+    !/[.,!?:;"'()&$%+0-9\-_/\\<>{}[\]~`]/.test(trimmed)
+  ) {
     const words = trimmed.split(/\s+/);
-    const translatedWords = words.map(w => {
-      const wLower = w.toLowerCase();
-      return lowerDict[wLower] || dict[w] || w;
-    });
-    const hasTranslation = translatedWords.some((tw, idx) => tw.toLowerCase() !== words[idx].toLowerCase());
-    if (hasTranslation) {
-      return translatedWords.join(' ');
+    if (words.length >= 2 && words.length <= 4 && words.every(w => /^[a-zA-Z]+$/.test(w))) {
+      // Require ALL words to have an explicit multi-letter dictionary match so UI prose is never partially translated
+      const allTranslated = words.every(w => {
+        const wLower = w.toLowerCase();
+        return w.length > 1 && (lowerDict[wLower] || dict[w]);
+      });
+      if (allTranslated) {
+        const translatedWords = words.map(w => lowerDict[w.toLowerCase()] || dict[w] || w);
+        return translatedWords.join(' ');
+      }
     }
   }
 

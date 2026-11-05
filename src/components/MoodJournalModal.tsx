@@ -237,24 +237,24 @@ export const MoodJournalModal: React.FC = () => {
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-black uppercase tracking-wider bg-white/25 px-2 py-0.5 rounded-full text-white">
                   {isFrogTheme
-                    ? 'Ribbit Pond Reflection'
+                    ? t('Ribbit Pond Reflection')
                     : isTurtleTheme
-                    ? 'Turtle Sanctuary Reflection'
+                    ? t('Turtle Sanctuary Reflection')
                     : isDinoTheme
-                      ? 'Dino Kingdom Reflection'
+                      ? t('Dino Kingdom Reflection')
                       : userAgeGroup === 'adult'
-                        ? 'Personal Journal'
-                        : 'Teen Reflection'}
+                        ? t('Personal Journal')
+                        : t('Teen Reflection')}
                 </span>
               </div>
               <h2 className="text-base sm:text-xl font-black tracking-tight leading-tight truncate mt-0.5">
                 {isFrogTheme
-                  ? 'Ribbit Pond Reflection Journal'
+                  ? t('Ribbit Pond Reflection Journal')
                   : isTurtleTheme
-                  ? 'Wise Turtle Sanctuary Journal'
+                  ? t('Wise Turtle Sanctuary Journal')
                   : isDinoTheme
-                    ? 'Dino Kingdom Reflection Journal'
-                    : 'Mood & Emotional Journal'}
+                    ? t('Dino Kingdom Reflection Journal')
+                    : t('Mood & Emotional Journal')}
               </h2>
             </div>
           </div>
@@ -351,15 +351,15 @@ export const MoodJournalModal: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <label className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                    <span>1. Primary Emotional State</span>
+                    <span>{t("1. Primary Emotional State")}</span>
                     <span className={isFrogTheme ? 'text-lime-600' : isTurtleTheme ? 'text-emerald-600' : 'text-purple-600'}>*</span>
                   </label>
                   <span className="text-xs font-bold text-slate-500 inline-flex items-center gap-1.5">
-                    Selected:{' '}
+                    {t('Selected')}:{' '}
                     <span className="font-black text-slate-800">
                       {selectedMood === 'other'
                         ? customMood.trim() || t('Other')
-                        : (moodOptions.find((m) => m.id === selectedMood)?.label || 'Peaceful')}
+                        : t(moodOptions.find((m) => m.id === selectedMood)?.label || 'Peaceful')}
                     </span>
                     {(isTurtleTheme || isDinoTheme || isFrogTheme) && MOOD_TO_EMOTION_MAP[selectedMood] ? (
                       <ThemedEmotionFace emotionId={MOOD_TO_EMOTION_MAP[selectedMood] as any} theme={activeTheme} className="w-5 h-5 inline-block" />
@@ -468,7 +468,7 @@ export const MoodJournalModal: React.FC = () => {
                 {/* Intensity */}
                 <div>
                   <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="font-bold text-slate-700">Mood Intensity</span>
+                    <span className="font-bold text-slate-700">{t("Mood Intensity")}</span>
                     <span className="font-black text-indigo-700">{intensity}/10</span>
                   </div>
                   <input
@@ -480,18 +480,18 @@ export const MoodJournalModal: React.FC = () => {
                     className="w-full accent-indigo-600 cursor-pointer"
                   />
                   <div className="flex justify-between text-[10px] text-slate-400 mt-0.5">
-                    <span>Mild</span>
-                    <span>Moderate</span>
-                    <span>Intense</span>
+                    <span>{t("Mild")}</span>
+                    <span>{t("Moderate")}</span>
+                    <span>{t("Intense")}</span>
                   </div>
                 </div>
 
                 {/* Energy Level */}
                 <div>
                   <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="font-bold text-slate-700">Internal Energy</span>
+                    <span className="font-bold text-slate-700">{t("Internal Energy")}</span>
                     <span className="font-black text-amber-700">
-                      {['Drained', 'Low', 'Steady', 'High', 'Overcharged'][energyLevel - 1]}
+                      {t(['Drained', 'Low', 'Steady', 'High', 'Overcharged'][energyLevel - 1])}
                     </span>
                   </div>
                   <input
@@ -503,16 +503,16 @@ export const MoodJournalModal: React.FC = () => {
                     className="w-full accent-amber-500 cursor-pointer"
                   />
                   <div className="flex justify-between text-[10px] text-slate-400 mt-0.5">
-                    <span>Drained</span>
-                    <span>Balanced</span>
-                    <span>High</span>
+                    <span>{t("Drained")}</span>
+                    <span>{t("Balanced")}</span>
+                    <span>{t("High")}</span>
                   </div>
                 </div>
 
                 {/* Sensory Distress */}
                 <div>
                   <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="font-bold text-slate-700">Sensory Load</span>
+                    <span className="font-bold text-slate-700">{t("Sensory Load")}</span>
                     <span className="font-black text-rose-700">{sensoryDistress}%</span>
                   </div>
                   <input
@@ -525,9 +525,9 @@ export const MoodJournalModal: React.FC = () => {
                     className="w-full accent-rose-600 cursor-pointer"
                   />
                   <div className="flex justify-between text-[10px] text-slate-400 mt-0.5">
-                    <span>Calm</span>
-                    <span>Sensitive</span>
-                    <span>Overload</span>
+                    <span>{t("Calm")}</span>
+                    <span>{t("Sensitive")}</span>
+                    <span>{t("Overload")}</span>
                   </div>
                 </div>
               </div>
@@ -535,7 +535,7 @@ export const MoodJournalModal: React.FC = () => {
               {/* 3. Triggers & Influences */}
               <div>
                 <label className="text-xs font-black text-slate-800 uppercase tracking-wider block mb-2">
-                  2. Triggers & Influences (Tap all that apply)
+                  {t("2. Triggers & Influences (Tap all that apply)")}
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                   {triggerOptions.map((trig) => {
@@ -554,7 +554,7 @@ export const MoodJournalModal: React.FC = () => {
                         <div className="w-4 h-4 shrink-0 flex items-center justify-center">
                           <RoutineStickerIcon emoji={trig.emoji} className="w-4 h-4 object-contain" />
                         </div>
-                        <span>{trig.label}</span>
+                        <span>{t(trig.label)}</span>
                       </button>
                     );
                   })}
@@ -564,7 +564,7 @@ export const MoodJournalModal: React.FC = () => {
               {/* 4. Coping Strategies Used */}
               <div>
                 <label className="text-xs font-black text-slate-800 uppercase tracking-wider block mb-2">
-                  3. Self-Care & Coping Tools (What helped regulate your system?)
+                  {t("3. Self-Care & Coping Tools (What helped regulate your system?)")}
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                   {copingOptions.map((cop) => {
@@ -583,7 +583,7 @@ export const MoodJournalModal: React.FC = () => {
                         <div className="w-4 h-4 shrink-0 flex items-center justify-center">
                           <RoutineStickerIcon emoji={cop.emoji} className="w-4 h-4 object-contain" />
                         </div>
-                        <span>{cop.label}</span>
+                        <span>{t(cop.label)}</span>
                       </button>
                     );
                   })}
@@ -594,7 +594,7 @@ export const MoodJournalModal: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="text-xs font-black text-slate-800 uppercase tracking-wider">
-                    4. Freeform Thoughts & Reflection
+                    {t("4. Freeform Thoughts & Reflection")}
                   </label>
                   <div className="flex items-center gap-2">
                     <button
@@ -606,7 +606,7 @@ export const MoodJournalModal: React.FC = () => {
                       }
                       className="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer"
                     >
-                      + Prompt Starter
+                      + {t("Prompt Starter")}
                     </button>
                   </div>
                 </div>
@@ -615,7 +615,7 @@ export const MoodJournalModal: React.FC = () => {
                   rows={4}
                   value={journalText}
                   onChange={(e) => setJournalText(e.target.value)}
-                  placeholder="Write freely... How did your day feel? Did anything trigger sensory overwhelm or masking fatigue? What does your nervous system need right now?"
+                  placeholder={t("Write freely... How did your day feel? Did anything trigger sensory overwhelm or masking fatigue? What does your nervous system need right now?")}
                   className="w-full p-3.5 rounded-2xl bg-white border border-slate-300 font-medium text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed"
                 />
               </div>
@@ -623,13 +623,13 @@ export const MoodJournalModal: React.FC = () => {
               {/* 6. Positive Anchor / Gratitude */}
               <div>
                 <label className="text-xs font-black text-slate-800 uppercase tracking-wider block mb-1">
-                  5. Positive Anchor / Win of the Day (Optional)
+                  {t("5. Positive Anchor / Win of the Day (Optional)")}
                 </label>
                 <input
                   type="text"
                   value={gratitudeOrWin}
                   onChange={(e) => setGratitudeOrWin(e.target.value)}
-                  placeholder="e.g. Took a sensory break before melting down, enjoyed my favorite song"
+                  placeholder={t("e.g. Took a sensory break before melting down, enjoyed my favorite song")}
                   className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-300 font-medium text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
@@ -645,7 +645,7 @@ export const MoodJournalModal: React.FC = () => {
                   />
                   <span className="text-xs font-bold text-slate-600 flex items-center gap-1">
                     <Lock className="w-3.5 h-3.5 text-slate-400" />
-                    <span>Private Entry</span>
+                    <span>{t("Private Entry")}</span>
                   </span>
                 </label>
 
@@ -662,7 +662,7 @@ export const MoodJournalModal: React.FC = () => {
                   }`}
                 >
                   <Star className={`w-4 h-4 ${isFrogTheme ? 'fill-lime-200' : isDinoTheme ? 'fill-green-200' : isTurtleTheme ? 'fill-emerald-200' : 'fill-indigo-200'}`} />
-                  <span>Save Journal Entry</span>
+                  <span>{t("Save Journal Entry")}</span>
                 </button>
               </div>
             </form>
@@ -675,13 +675,13 @@ export const MoodJournalModal: React.FC = () => {
               <div className="flex items-center justify-between gap-2 overflow-x-auto pb-1">
                 <div className="flex items-center gap-1.5 text-xs">
                   <Filter className="w-3.5 h-3.5 text-slate-400" />
-                  <span className="font-bold text-slate-500">Filter:</span>
+                  <span className="font-bold text-slate-500">{t("Filter:")}</span>
                   <select
                     value={filterMood}
                     onChange={(e) => setFilterMood(e.target.value)}
                     className="px-2.5 py-1 rounded-xl bg-slate-100 border border-slate-300 font-bold text-xs"
                   >
-                    <option value="all">All Moods</option>
+                    <option value="all">{t("All Moods")}</option>
                     {moodOptions.map((m) => (
                       <option key={m.id} value={m.id}>
                         {m.id === 'other' ? t('Other / Custom') : t(m.label)}
@@ -691,19 +691,19 @@ export const MoodJournalModal: React.FC = () => {
                 </div>
 
                 <span className="text-xs text-slate-500 font-semibold">
-                  Showing {filteredEntries.length} of {moodJournalEntries.length} entries
+                  {t("Showing")} {filteredEntries.length} {t("of")} {moodJournalEntries.length} {t("entries")}
                 </span>
               </div>
 
               {filteredEntries.length === 0 ? (
                 <div className="p-10 text-center text-slate-400 bg-slate-50 rounded-3xl border border-dashed border-slate-300">
-                  <p className="font-semibold text-sm">No journal entries found.</p>
-                  <p className="text-xs mt-1">Tap "New Reflection" to log your first mood entry.</p>
+                  <p className="font-semibold text-sm">{t("No journal entries found.")}</p>
+                  <p className="text-xs mt-1">{t('Tap "New Reflection" to log your first mood entry.')}</p>
                 </div>
               ) : (
                 filteredEntries.map((entry) => {
                   const moodObj = moodOptions.find((m) => m.id === entry.primaryMood) || MOOD_META[entry.primaryMood];
-                  const displayMoodName = entry.customMood || moodObj?.label || entry.primaryMood;
+                  const displayMoodName = entry.customMood || (moodObj ? t(moodObj.label) : entry.primaryMood);
                   return (
                     <div
                       key={entry.id}
@@ -721,12 +721,12 @@ export const MoodJournalModal: React.FC = () => {
                                 {displayMoodName}
                               </h4>
                               <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-100 text-indigo-800">
-                                Intensity {entry.moodIntensity}/10
+                                {t("Intensity")} {entry.moodIntensity}/10
                               </span>
                               {entry.isPrivate && (
                                 <span className="flex items-center gap-1 text-[10px] font-bold text-slate-400">
                                   <Lock className="w-3 h-3" />
-                                  <span>Private</span>
+                                  <span>{t("Private")}</span>
                                 </span>
                               )}
                             </div>
@@ -773,7 +773,7 @@ export const MoodJournalModal: React.FC = () => {
                       {entry.gratitudeOrWin && (
                         <div className="flex items-center gap-2 text-xs font-bold text-emerald-800 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200">
                           <Star className="w-3.5 h-3.5 text-emerald-600 fill-emerald-300 shrink-0" />
-                          <span>Win / Anchor: {entry.gratitudeOrWin}</span>
+                          <span>{t("Win / Anchor:")} {entry.gratitudeOrWin}</span>
                         </div>
                       )}
 
@@ -787,7 +787,7 @@ export const MoodJournalModal: React.FC = () => {
                               className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-rose-50 text-rose-800 border border-rose-200 inline-flex items-center gap-1"
                             >
                               <RoutineStickerIcon emoji={trigObj?.emoji || 'lightning'} className="w-3 h-3 object-contain inline-block" />
-                              {trigObj?.label || t}
+                              {trigObj ? t(trigObj.label) : t}
                             </span>
                           );
                         })}
@@ -800,7 +800,7 @@ export const MoodJournalModal: React.FC = () => {
                               className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 inline-flex items-center gap-1"
                             >
                               <RoutineStickerIcon emoji={copObj?.emoji || 'plant'} className="w-3 h-3 object-contain inline-block" />
-                              {copObj?.label || c}
+                              {copObj ? t(copObj.label) : c}
                             </span>
                           );
                         })}
@@ -818,21 +818,21 @@ export const MoodJournalModal: React.FC = () => {
               <div className="p-4 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-2xl border border-indigo-200">
                 <h4 className="font-black text-sm text-indigo-950 flex items-center gap-2">
                   <Star className="w-4 h-4 text-indigo-600" />
-                  <span>Neurodivergent Pattern Insights</span>
+                  <span>{t("Neurodivergent Pattern Insights")}</span>
                 </h4>
                 <p className="text-xs text-indigo-800 mt-1">
-                  Understanding what drains your nervous system and what restores your sensory battery is key to sustainable independence.
+                  {t("Understanding what drains your nervous system and what restores your sensory battery is key to sustainable independence.")}
                 </p>
               </div>
 
               {/* Stats Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="p-3.5 rounded-2xl bg-white border border-slate-200 text-center">
-                  <span className="text-xs text-slate-500 font-bold block">Total Entries</span>
+                  <span className="text-xs text-slate-500 font-bold block">{t("Total Entries")}</span>
                   <span className="text-2xl font-black text-slate-800">{moodJournalEntries.length}</span>
                 </div>
                 <div className="p-3.5 rounded-2xl bg-white border border-slate-200 text-center">
-                  <span className="text-xs text-slate-500 font-bold block">Avg Intensity</span>
+                  <span className="text-xs text-slate-500 font-bold block">{t("Avg Intensity")}</span>
                   <span className="text-2xl font-black text-indigo-700">
                     {moodJournalEntries.length > 0
                       ? (
@@ -844,7 +844,7 @@ export const MoodJournalModal: React.FC = () => {
                   </span>
                 </div>
                 <div className="p-3.5 rounded-2xl bg-white border border-slate-200 text-center">
-                  <span className="text-xs text-slate-500 font-bold block">Avg Sensory Load</span>
+                  <span className="text-xs text-slate-500 font-bold block">{t("Avg Sensory Load")}</span>
                   <span className="text-2xl font-black text-rose-700">
                     {moodJournalEntries.length > 0
                       ? Math.round(
@@ -856,10 +856,10 @@ export const MoodJournalModal: React.FC = () => {
                   </span>
                 </div>
                 <div className="p-3.5 rounded-2xl bg-white border border-slate-200 text-center">
-                  <span className="text-xs text-slate-500 font-bold block">Top Restorer</span>
+                  <span className="text-xs text-slate-500 font-bold block">{t("Top Restorer")}</span>
                   <span className="text-xs font-black text-teal-800 mt-1 flex items-center justify-center gap-1.5 truncate">
                     <Headphones className="w-3.5 h-3.5" />
-                    <span>Headphones</span>
+                    <span>{t("Headphones")}</span>
                   </span>
                 </div>
               </div>
@@ -867,7 +867,7 @@ export const MoodJournalModal: React.FC = () => {
               {/* Frequent Triggers Analysis */}
               <div className="p-4 bg-white rounded-2xl border border-slate-200 space-y-2">
                 <h5 className="text-xs font-black text-slate-800 uppercase tracking-wider">
-                  Top Sensory & Environmental Triggers
+                  {t("Top Sensory & Environmental Triggers")}
                 </h5>
                 <div className="space-y-1.5">
                   {triggerOptions.slice(0, 5).map((trig) => {
@@ -878,9 +878,9 @@ export const MoodJournalModal: React.FC = () => {
                         <div className="flex justify-between text-xs font-bold text-slate-700">
                           <span className="inline-flex items-center gap-1.5">
                             <RoutineStickerIcon emoji={trig.emoji} className="w-3.5 h-3.5 object-contain inline-block" />
-                            {trig.label}
+                            {t(trig.label)}
                           </span>
-                          <span>{count} times ({Math.round(percent)}%)</span>
+                          <span>{count} {t("times")} ({Math.round(percent)}%)</span>
                         </div>
                         <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
                           <div className="h-full bg-rose-500 rounded-full" style={{ width: `${percent}%` }} />
@@ -898,7 +898,7 @@ export const MoodJournalModal: React.FC = () => {
         <div className="bg-slate-50 border-t border-slate-200 p-3 sm:p-4 flex items-center justify-between shrink-0">
           <span className="text-xs text-slate-500 font-medium flex items-center gap-1.5">
             <SecurityLockSticker className="w-3.5 h-3.5 object-contain inline-block shrink-0" />
-            <span>Private & stored locally on this device</span>
+            <span>{t("Private & stored locally on this device")}</span>
           </span>
 
           <button
@@ -909,7 +909,7 @@ export const MoodJournalModal: React.FC = () => {
             }}
             className="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-black text-xs cursor-pointer active:scale-95 transition-all shadow-xs"
           >
-            Done
+            {t("Done")}
           </button>
         </div>
       </div>
