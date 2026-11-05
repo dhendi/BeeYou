@@ -38,8 +38,7 @@ export type ToolCardId =
   | 'fluid-sandbox'
   | 'grounding'
   | 'ambient-sounds'
-  | 'decision-wheel'
-  | 'widget-studio';
+  | 'decision-wheel';
 
 export interface ToolCardConfig {
   id: ToolCardId;
@@ -47,7 +46,6 @@ export interface ToolCardConfig {
 }
 
 export const DEFAULT_TOOLKIT_CARDS: ToolCardConfig[] = [
-  { id: 'widget-studio', enabled: false },
   { id: 'fidgets', enabled: false },
   { id: 'calm-paint', enabled: false },
   { id: 'breathing', enabled: false },
@@ -60,7 +58,6 @@ export const DEFAULT_TOOLKIT_CARDS: ToolCardConfig[] = [
 ];
 
 export const ALL_TOOLKIT_CARDS_ENABLED: ToolCardConfig[] = [
-  { id: 'widget-studio', enabled: true },
   { id: 'fidgets', enabled: true },
   { id: 'calm-paint', enabled: true },
   { id: 'breathing', enabled: true },
@@ -73,7 +70,6 @@ export const ALL_TOOLKIT_CARDS_ENABLED: ToolCardConfig[] = [
 ];
 
 export const EMPTY_TOOLKIT_CARDS: ToolCardConfig[] = [
-  { id: 'widget-studio', enabled: false },
   { id: 'fidgets', enabled: false },
   { id: 'calm-paint', enabled: false },
   { id: 'breathing', enabled: false },
@@ -190,13 +186,6 @@ export const ToolkitCustomizerModal: React.FC<ToolkitCustomizerModalProps> = ({
       badge: 'Choice Spinner',
       category: 'play',
       Sticker: isTurtleTheme ? TurtleWoodenWheelSticker : DecisionWheelSticker,
-    },
-    'widget-studio': {
-      title: 'Home Screen & Device Widgets',
-      desc: 'Design and customize 1-tap widgets for your phone or tablet home screen.',
-      badge: 'Device Widgets',
-      category: 'focus',
-      Sticker: DecisionWheelSticker,
     },
   };
 

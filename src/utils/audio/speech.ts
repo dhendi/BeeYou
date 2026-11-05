@@ -34,6 +34,11 @@ import {
 import {
   cancelBackgroundPrewarming,
 } from './audioPreload';
+import {
+  isNativePlatform,
+  speakWithNativeTTS,
+  stopNativeSpeech,
+} from './nativeSpeech';
 
 // Native Web Speech API integration: window.speechSynthesis & SpeechSynthesisUtterance
 
@@ -110,6 +115,7 @@ function stopAudioHardware(): void {
     activeAudioElement = null;
   }
   stopBrowserSpeech();
+  stopNativeSpeech().catch(() => {});
   notifySpeechState(false, null);
 }
 
@@ -239,6 +245,26 @@ export async function speakText(
     sysReported = true;
     recordReport('system_speech', false, 0, 0, 0, 0);
   };
+
+  // 1. Direct Native Android / iOS Speech Synthesis (Capacitor Native Platform)
+  if (isNativePlatform()) {
+    const nativeSuccess = await speakWithNativeTTS(
+      formattedText,
+      {
+        lang: normalizedLang,
+        pitch: calibratedPitch,
+        rate: effectiveCalibratedRate,
+        voiceURI: options?.voiceURI,
+        voicePersona: selectedPersonaId,
+        onAudibleStart: reportSys,
+      },
+      notifySpeechState
+    );
+    if (nativeSuccess || speechId !== latestSpeechRequestId) {
+      reportSys();
+      return;
+    }
+  }
 
   const success = await speakWithBrowserSpeechSynthesis(
     formattedText,

@@ -9,6 +9,7 @@ export * from './voiceCatalog';
 export * from './audioWavEngine';
 export * from './audioPreload';
 export * from './browserSpeech';
+export * from './nativeSpeech';
 export * from './speech';
 export * from './background';
 export * from './timerAlerts';

@@ -32,6 +32,7 @@ import {
   Bell,
   Utensils,
   LayoutGrid,
+  Smartphone,
   Plus,
 } from 'lucide-react';
 import { 
@@ -142,6 +143,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     getTodaySpoonEntry,
     dashboardWidgets,
     setShowDashboardCustomizer,
+    setShowWidgetStudioModal,
     showOnboardingModal,
     updateRoutine,
     toggleRoutineStep: toggleAppRoutineStep,
@@ -1150,7 +1152,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
       {/* ============================================================== */}
       <div className="block md:hidden w-full max-w-md mx-auto space-y-3.5 pb-28 pt-1">
         {/* 2. ACTION PILLS ROW */}
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
           <CaregiverLockShield
             title="Customize Dashboard"
             onUnlocked={() => {
@@ -1159,10 +1161,26 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
           >
             <button
               type="button"
-              className={`w-full ${currentTheme?.palette?.primaryBg || "bg-amber-400 dark:bg-amber-500"} ${currentTheme?.palette?.primaryHover || "hover:bg-amber-500"} text-white font-black text-[11px] py-2.5 px-1 rounded-2xl flex flex-col items-center gap-1 shadow-sm active:translate-y-[2px] active:shadow-none transition-all cursor-pointer`}
+              className={`w-full ${currentTheme?.palette?.primaryBg || "bg-amber-400 dark:bg-amber-500"} ${currentTheme?.palette?.primaryHover || "hover:bg-amber-500"} text-white font-black text-[10px] sm:text-[11px] py-2 px-1 rounded-2xl flex flex-col items-center gap-1 shadow-sm active:translate-y-[2px] active:shadow-none transition-all cursor-pointer`}
             >
-              <SlidersHorizontal className="w-4 h-4 opacity-90" />
-              <span>{t('Customize')}</span>
+              <SlidersHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4 opacity-90" />
+              <span className="truncate">{t('Customize')}</span>
+            </button>
+          </CaregiverLockShield>
+
+          <CaregiverLockShield
+            title="Home Screen Widgets"
+            onUnlocked={() => {
+              setShowWidgetStudioModal(true);
+              playChime('tap');
+            }}
+          >
+            <button
+              type="button"
+              className="w-full bg-white dark:bg-slate-900 border border-[#E8DFC2] dark:border-slate-800 text-stone-700 dark:text-stone-200 font-bold text-[10px] sm:text-[11px] py-2 px-1 rounded-2xl flex flex-col items-center gap-1 shadow-[0_2px_0_#E2D7C3] active:translate-y-[2px] active:shadow-none transition-all hover:bg-stone-50 cursor-pointer"
+            >
+              <Smartphone className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-600 dark:text-amber-400" />
+              <span className="truncate">{t('Widgets')}</span>
             </button>
           </CaregiverLockShield>
 
@@ -1172,10 +1190,10 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
               setShowThemeModal(true);
               playChime('tap');
             }}
-            className="bg-white dark:bg-slate-900 border border-[#E8DFC2] dark:border-slate-800 text-stone-700 dark:text-stone-200 font-bold text-[11px] py-2.5 px-1 rounded-2xl flex flex-col items-center gap-1 shadow-[0_2px_0_#E2D7C3] active:translate-y-[2px] active:shadow-none transition-all hover:bg-stone-50 cursor-pointer"
+            className="bg-white dark:bg-slate-900 border border-[#E8DFC2] dark:border-slate-800 text-stone-700 dark:text-stone-200 font-bold text-[10px] sm:text-[11px] py-2 px-1 rounded-2xl flex flex-col items-center gap-1 shadow-[0_2px_0_#E2D7C3] active:translate-y-[2px] active:shadow-none transition-all hover:bg-stone-50 cursor-pointer"
           >
-            <Palette className="w-4 h-4 text-purple-600" />
-            <span>{t('Theme')}</span>
+            <Palette className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-purple-600" />
+            <span className="truncate">{t('Theme')}</span>
           </button>
 
           <button
@@ -1184,12 +1202,12 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
               setShowCaregiverAlertModal(true);
               playChime('tap');
             }}
-            className="bg-white dark:bg-slate-900 border border-[#E8DFC2] dark:border-slate-800 text-stone-700 dark:text-stone-200 font-bold text-[11px] py-2.5 px-1 rounded-2xl flex flex-col items-center gap-1 shadow-[0_2px_0_#E2D7C3] active:translate-y-[2px] active:shadow-none transition-all hover:bg-stone-50 cursor-pointer"
+            className="bg-white dark:bg-slate-900 border border-[#E8DFC2] dark:border-slate-800 text-stone-700 dark:text-stone-200 font-bold text-[10px] sm:text-[11px] py-2 px-1 rounded-2xl flex flex-col items-center gap-1 shadow-[0_2px_0_#E2D7C3] active:translate-y-[2px] active:shadow-none transition-all hover:bg-stone-50 cursor-pointer"
             title={t('Caregiver Alerts')}
             aria-label={t('Caregiver Alerts')}
           >
-            <Bell className="w-4 h-4 text-rose-500" />
-            <span className="leading-tight text-center">{t('Caregiver Alerts')}</span>
+            <Bell className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose-500" />
+            <span className="truncate leading-tight text-center">{t('Alerts')}</span>
           </button>
         </div>
 
@@ -1405,7 +1423,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
 
         {/* Right: PROMINENT EDIT DASHBOARD & QUICK ACTION BUTTONS */}
         <div className="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap">
-          {/*  PROMINENT CUSTOMIZE DASHBOARD BUTTON (Admin Clutter Shield Protected) */}
+          {/* PROMINENT CUSTOMIZE DASHBOARD BUTTON (Admin Clutter Shield Protected) */}
           <CaregiverLockShield
             title="Dashboard Customization"
             onUnlocked={() => {
@@ -1420,6 +1438,25 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
             >
               <SlidersHorizontal className="w-4 h-4 opacity-80" aria-hidden="true" />
               <span>{t('Customize Dashboard')}</span>
+            </button>
+          </CaregiverLockShield>
+
+          {/* HOME SCREEN & DEVICE WIDGETS STUDIO BUTTON */}
+          <CaregiverLockShield
+            title="Home Screen Widgets"
+            onUnlocked={() => {
+              setShowWidgetStudioModal(true);
+              playChime('tap');
+            }}
+          >
+            <button
+              type="button"
+              aria-label="Design and customize device widgets"
+              className={`px-3.5 sm:px-4 py-2.5 min-h-[44px] rounded-xl ${themeStyles.headerButton} border ${themeStyles.cardBorder} font-black text-xs sm:text-sm flex items-center gap-2 shadow-xs active:scale-95 cursor-pointer transition-all shrink-0 focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none`}
+              title={userPersona === 'adult' ? t('Home Screen & Device Widgets') : t('Home Screen & Device Widgets (Protected)')}
+            >
+              <Smartphone className="w-4 h-4 text-amber-700 dark:text-amber-300 opacity-90" aria-hidden="true" />
+              <span>{t('Device Widgets')}</span>
             </button>
           </CaregiverLockShield>
 
@@ -1620,19 +1657,38 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
               <div className="min-[860px]:col-span-5 flex flex-col space-y-3.5">
                 {enabledWidgets.filter((w) => w.id !== 'quick_aac').map((w) => renderWidgetCard(w, false))}
 
-                <CaregiverLockShield
-                  title="Dashboard Customization"
-                  onUnlocked={() => setShowDashboardCustomizer(true)}
-                  className="w-full"
-                >
-                  <button
-                    type="button"
-                    className={`w-full py-3 px-4 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98] shadow-2xs mt-1 ${themeStyles.dashedButton}`}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1">
+                  <CaregiverLockShield
+                    title="Dashboard Customization"
+                    onUnlocked={() => setShowDashboardCustomizer(true)}
+                    className="w-full"
                   >
-                    <SlidersHorizontal className={themeStyles.dashedIcon} />
-                    <span>＋ {t('Customize / Reorder Dashboard Widgets')}</span>
-                  </button>
-                </CaregiverLockShield>
+                    <button
+                      type="button"
+                      className={`w-full py-3 px-3 rounded-2xl font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-[0.98] shadow-2xs ${themeStyles.dashedButton}`}
+                    >
+                      <SlidersHorizontal className={themeStyles.dashedIcon} />
+                      <span className="truncate">＋ {t('Customize')}</span>
+                    </button>
+                  </CaregiverLockShield>
+
+                  <CaregiverLockShield
+                    title="Home Screen Widgets"
+                    onUnlocked={() => {
+                      setShowWidgetStudioModal(true);
+                      playChime('tap');
+                    }}
+                    className="w-full"
+                  >
+                    <button
+                      type="button"
+                      className={`w-full py-3 px-3 rounded-2xl font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-[0.98] shadow-2xs ${themeStyles.dashedButton}`}
+                    >
+                      <Smartphone className={themeStyles.dashedIcon} />
+                      <span className="truncate">📱 {t('Device Widgets')}</span>
+                    </button>
+                  </CaregiverLockShield>
+                </div>
               </div>
             </div>
           );
@@ -1645,19 +1701,38 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
               {enabledWidgets.map((w) => renderWidgetCard(w, true))}
             </div>
 
-            <CaregiverLockShield
-              title="Dashboard Customization"
-              onUnlocked={() => setShowDashboardCustomizer(true)}
-              className="w-full"
-            >
-              <button
-                type="button"
-                className={`w-full py-3.5 px-4 rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98] shadow-2xs ${themeStyles.dashedButton}`}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <CaregiverLockShield
+                title="Dashboard Customization"
+                onUnlocked={() => setShowDashboardCustomizer(true)}
+                className="w-full"
               >
-                <SlidersHorizontal className={themeStyles.dashedIcon} />
-                <span>＋ {t('Customize / Reorder Dashboard Widgets')}</span>
-              </button>
-            </CaregiverLockShield>
+                <button
+                  type="button"
+                  className={`w-full py-3.5 px-4 rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98] shadow-2xs ${themeStyles.dashedButton}`}
+                >
+                  <SlidersHorizontal className={themeStyles.dashedIcon} />
+                  <span>＋ {t('Customize Dashboard Widgets')}</span>
+                </button>
+              </CaregiverLockShield>
+
+              <CaregiverLockShield
+                title="Home Screen Widgets"
+                onUnlocked={() => {
+                  setShowWidgetStudioModal(true);
+                  playChime('tap');
+                }}
+                className="w-full"
+              >
+                <button
+                  type="button"
+                  className={`w-full py-3.5 px-4 rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98] shadow-2xs ${themeStyles.dashedButton}`}
+                >
+                  <Smartphone className={themeStyles.dashedIcon} />
+                  <span>📱 {t('Design Device Widgets')}</span>
+                </button>
+              </CaregiverLockShield>
+            </div>
           </div>
         );
       })()}

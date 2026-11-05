@@ -8,7 +8,9 @@ import {
   RotateCcw, 
   SlidersHorizontal,
   Eye,
-  EyeOff
+  EyeOff,
+  Smartphone,
+  ArrowRight,
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { DashboardWidgetId, EnabledFeatures } from '../types';
@@ -25,6 +27,7 @@ export const DashboardCustomizerModal: React.FC = () => {
   const {
     showDashboardCustomizer,
     setShowDashboardCustomizer,
+    setShowWidgetStudioModal,
     dashboardWidgets,
     toggleDashboardWidget,
     reorderDashboardWidgets,
@@ -323,7 +326,30 @@ export const DashboardCustomizerModal: React.FC = () => {
           ))}
         </div>
 
-        {/* Reorderable Widgets List */}
+        {/* Device Widgets Banner Link */}
+        <div className="px-3 sm:px-5 pt-2.5 pb-0.5 shrink-0">
+          <div className="bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/60 rounded-2xl p-2.5 flex items-center justify-between gap-2 shadow-2xs">
+            <div className="flex items-center gap-2 min-w-0">
+              <Smartphone className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" />
+              <span className="text-xs font-bold text-amber-950 dark:text-amber-100 truncate">
+                Design 1-tap widgets for your phone or tablet home screen
+              </span>
+            </div>
+            <button
+              type="button"
+              data-compact="true"
+              onClick={() => {
+                setShowDashboardCustomizer(false);
+                setShowWidgetStudioModal(true);
+                playChime('tap');
+              }}
+              className="text-xs font-black text-amber-800 dark:text-amber-200 hover:text-amber-950 dark:hover:text-amber-100 px-2.5 py-1 rounded-xl bg-amber-200/70 hover:bg-amber-200 border border-amber-300 dark:border-amber-600 shrink-0 flex items-center gap-1 cursor-pointer transition-all active:scale-95"
+            >
+              <span>Widget Studio</span>
+              <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
+            </button>
+          </div>
+        </div>
         <div className="p-3 sm:p-5 overflow-y-auto flex-1 space-y-2.5">
           {hiddenByFeatures > 0 && (
             <p className="text-xs text-[#7A6C60] bg-[#F5EFE6] border border-[#E0D8CB] rounded-2xl p-3 font-semibold">

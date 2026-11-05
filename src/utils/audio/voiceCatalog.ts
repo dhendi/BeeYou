@@ -1,4 +1,5 @@
 import { getVoicePersonaById, getClosestVoicePersona, VoicePersona } from '../../data/voicePersonasData';
+import { isNativePlatform, loadNativeVoices } from './nativeSpeech';
 
 let cachedVoices: SpeechSynthesisVoice[] = [];
 let voicesLoaded = false;
@@ -230,7 +231,17 @@ export function querySystemVoices(): SpeechSynthesisVoice[] {
 }
 
 export function initSpeechSynthesis(): SpeechSynthesisVoice[] {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
+  if (isNativePlatform()) {
+    loadNativeVoices().then((nv) => {
+      if (nv && nv.length > 0) {
+        cachedVoices = nv as any;
+        voicesLoaded = true;
+        notifyVoiceUpdates(cachedVoices);
+      }
+    }).catch(() => {});
+  }
+
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return cachedVoices;
 
   cachedVoices = window.speechSynthesis.getVoices();
   if (cachedVoices.length > 0) {
@@ -263,9 +274,14 @@ if (typeof window !== 'undefined') {
  * Get all available system voices
  */
 export function getAvailableVoices(): SpeechSynthesisVoice[] {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
+  if (typeof window === 'undefined') return [];
   if (!voicesLoaded || cachedVoices.length === 0) {
-    cachedVoices = window.speechSynthesis.getVoices();
+    if ('speechSynthesis' in window) {
+      const v = window.speechSynthesis.getVoices();
+      if (v && v.length > 0) {
+        cachedVoices = v;
+      }
+    }
   }
   return cachedVoices;
 }
