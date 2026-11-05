@@ -319,7 +319,7 @@ export const RoutineCalendarStrip: React.FC<RoutineCalendarStripProps> = ({
                 onSelectDate(dayDate);
                 playChime('tap');
               }}
-              className={`py-2 px-1 rounded-2xl flex flex-col items-center justify-center text-center transition-all cursor-pointer border min-h-[58px] sm:min-h-[64px] ${
+              className={`py-2 px-0.5 sm:px-1 rounded-2xl flex flex-col items-center justify-center text-center transition-all cursor-pointer border min-h-[58px] sm:min-h-[64px] ${
                 isHighlight
                   ? 'bg-[#F9D67A] text-stone-900 border-2 border-amber-400 shadow-xs ring-1 ring-amber-400/50 scale-[1.02]'
                   : isToday
@@ -346,9 +346,17 @@ export const RoutineCalendarStrip: React.FC<RoutineCalendarStripProps> = ({
               </span>
 
               {/* Status indicator: Clean Today badge */}
-              <div className="flex items-center justify-center min-h-[14px] w-full">
+              <div className="flex items-center justify-center min-h-[14px] w-full min-w-0">
                 {isToday ? (
-                  <span className="px-1.5 py-0.5 rounded-full bg-[#DCF3B5] text-lime-950 border border-lime-400/80 font-black text-[7.5px] whitespace-nowrap select-none leading-none">
+                  <span
+                    className="px-1 sm:px-1.5 py-0.5 rounded-full bg-[#DCF3B5] text-lime-950 border border-lime-400/80 font-black text-[6.5px] sm:text-[7.5px] tracking-tight select-none leading-none inline-flex items-center justify-center whitespace-nowrap"
+                    style={{
+                      hyphens: 'none',
+                      WebkitHyphens: 'none',
+                      wordBreak: 'keep-all',
+                      overflowWrap: 'normal',
+                    }}
+                  >
                     {t('Today')}
                   </span>
                 ) : (
