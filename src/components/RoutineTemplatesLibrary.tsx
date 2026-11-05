@@ -19,6 +19,7 @@ import { PREBUILT_ROUTINE_TEMPLATES } from '../data/routineTemplates';
 import { playChime } from '../utils/audio';
 import { RoutineStickerIcon, TurtleWebbedPawStampSticker } from './icons/JournalStickers';
 import { useApp } from '../context/AppContext';
+import { t } from '../services/translator';
 
 interface RoutineTemplatesLibraryProps {
   onQuickImport: (template: RoutineTemplate) => void;
@@ -174,7 +175,7 @@ export const RoutineTemplatesLibrary: React.FC<RoutineTemplatesLibraryProps> = (
       </div>
 
       {/* Category Filter Pills */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 scrollbar-thin">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 px-0.5 pr-6 scrollbar-thin">
         {categories.map((cat) => {
           const isActive = selectedCategory === cat.id;
           return (
@@ -302,32 +303,34 @@ export const RoutineTemplatesLibrary: React.FC<RoutineTemplatesLibraryProps> = (
 
                 {/* First / Then Preview */}
                 {template.firstThen && (
-                  <div className={`p-2.5 rounded-xl border flex items-center justify-between text-xs ${
+                  <div className={`p-2 sm:p-2.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2 text-xs ${
                     isTurtleTheme
                       ? 'bg-emerald-50/60 border-emerald-200/80'
                       : isFrogTheme
                         ? 'bg-lime-50/70 border-lime-200/80'
                         : 'bg-indigo-50/70 border-indigo-200/70'
                   }`}>
-                    <div className={`flex items-center gap-1.5 font-bold truncate ${
+                    <div className={`flex items-center gap-1.5 font-bold min-w-0 flex-1 ${
                       isTurtleTheme ? 'text-emerald-950' : isFrogTheme ? 'text-lime-950' : 'text-indigo-950'
                     }`}>
-                      <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase ${
+                      <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase shrink-0 ${
                         isTurtleTheme ? 'bg-emerald-200 text-emerald-950' : isFrogTheme ? 'bg-lime-200 text-lime-950' : 'bg-indigo-200 text-indigo-900'
                       }`}>
-                        First
+                        {t('First')}
                       </span>
                       <RoutineStickerIcon emoji={template.firstThen.firstEmoji} title={template.firstThen.first} className="w-4 h-4 shrink-0 object-contain" />
                       <span className="truncate">{template.firstThen.first}</span>
                     </div>
-                    <span className={`font-bold px-1 ${isTurtleTheme ? 'text-emerald-600' : isFrogTheme ? 'text-lime-600' : 'text-indigo-400'}`}>→</span>
-                    <div className={`flex items-center gap-1.5 font-bold truncate ${
+
+                    <span className={`hidden sm:inline font-bold px-1 shrink-0 ${isTurtleTheme ? 'text-emerald-600' : isFrogTheme ? 'text-lime-600' : 'text-indigo-400'}`}>→</span>
+
+                    <div className={`flex items-center gap-1.5 font-bold min-w-0 flex-1 ${
                       isTurtleTheme ? 'text-teal-950' : isFrogTheme ? 'text-teal-950' : 'text-purple-950'
                     }`}>
-                      <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase ${
+                      <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase shrink-0 ${
                         isTurtleTheme ? 'bg-teal-200 text-teal-950' : isFrogTheme ? 'bg-teal-200 text-teal-950' : 'bg-purple-200 text-purple-900'
                       }`}>
-                        Then
+                        {t('Then')}
                       </span>
                       <RoutineStickerIcon emoji={template.firstThen.thenEmoji} title={template.firstThen.then} className="w-4 h-4 shrink-0 object-contain" />
                       <span className="truncate">{template.firstThen.then}</span>
@@ -386,7 +389,7 @@ export const RoutineTemplatesLibrary: React.FC<RoutineTemplatesLibraryProps> = (
               </div>
 
               {/* Action Buttons Footer */}
-              <div className={`p-3 border-t rounded-b-2xl flex items-center justify-between gap-2 ${
+              <div className={`p-2.5 sm:p-3 border-t rounded-b-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
                 isTurtleTheme
                   ? 'bg-emerald-50/40 border-emerald-100'
                   : isDinoTheme
@@ -395,31 +398,33 @@ export const RoutineTemplatesLibrary: React.FC<RoutineTemplatesLibraryProps> = (
                       ? 'bg-lime-50/40 border-lime-100'
                       : 'bg-slate-50 border-slate-100'
               }`}>
-                <button
-                  type="button"
-                  onClick={() => toggleExpand(template.id)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer ${
-                    isTurtleTheme
-                      ? 'text-emerald-900 hover:text-emerald-950 hover:bg-emerald-100/50'
-                      : isDinoTheme
-                        ? 'text-green-900 hover:text-green-950 hover:bg-green-100/50'
-                        : isFrogTheme
-                          ? 'text-lime-900 hover:text-lime-950 hover:bg-lime-100/50'
-                          : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <span>{isExpanded ? 'Hide Steps' : 'Preview Steps'}</span>
-                  {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                </button>
+                <div className="flex items-center justify-between sm:justify-start">
+                  <button
+                    type="button"
+                    onClick={() => toggleExpand(template.id)}
+                    className={`px-2 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors ${
+                      isTurtleTheme
+                        ? 'text-emerald-900 hover:text-emerald-950 hover:bg-emerald-100/50'
+                        : isDinoTheme
+                          ? 'text-green-900 hover:text-green-950 hover:bg-green-100/50'
+                          : isFrogTheme
+                            ? 'text-lime-900 hover:text-lime-950 hover:bg-lime-100/50'
+                            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span>{isExpanded ? t('Hide Steps') : t('Preview Steps')}</span>
+                    {isExpanded ? <ChevronUp className="w-3.5 h-3.5 shrink-0" /> : <ChevronDown className="w-3.5 h-3.5 shrink-0" />}
+                  </button>
+                </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 w-full sm:w-auto">
                   <button
                     type="button"
                     onClick={() => {
                       onCustomizeTemplate(template);
                       playChime('tap');
                     }}
-                    className={`px-3 py-1.5 rounded-xl border font-bold text-xs flex items-center gap-1.5 transition cursor-pointer ${
+                    className={`h-9 px-3 py-1.5 rounded-xl border font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap active:scale-95 ${
                       isTurtleTheme
                         ? 'bg-white hover:bg-emerald-50 border-emerald-200 text-emerald-950'
                         : isDinoTheme
@@ -430,8 +435,8 @@ export const RoutineTemplatesLibrary: React.FC<RoutineTemplatesLibraryProps> = (
                     }`}
                     title="Customize steps, times, and First/Then before importing"
                   >
-                    <Edit3 className={`w-3.5 h-3.5 ${isTurtleTheme ? 'text-emerald-700' : isDinoTheme ? 'text-green-700' : isFrogTheme ? 'text-lime-700' : 'text-amber-600'}`} />
-                    <span>Customize</span>
+                    <Edit3 className={`w-3.5 h-3.5 shrink-0 ${isTurtleTheme ? 'text-emerald-700' : isDinoTheme ? 'text-green-700' : isFrogTheme ? 'text-lime-700' : 'text-amber-600'}`} />
+                    <span>{t('Customize')}</span>
                   </button>
 
                   <button
@@ -440,7 +445,7 @@ export const RoutineTemplatesLibrary: React.FC<RoutineTemplatesLibraryProps> = (
                       onQuickImport(template);
                       playChime('star');
                     }}
-                    className={`px-3.5 py-1.5 rounded-xl font-black text-xs flex items-center gap-1.5 shadow-xs transition cursor-pointer ${
+                    className={`h-9 px-3 py-1.5 rounded-xl font-black text-xs flex items-center justify-center gap-1.5 shadow-xs transition cursor-pointer whitespace-nowrap active:scale-95 ${
                       isAlreadyImported
                         ? 'bg-slate-200 text-slate-700 hover:bg-slate-300'
                         : isTurtleTheme
@@ -453,8 +458,8 @@ export const RoutineTemplatesLibrary: React.FC<RoutineTemplatesLibraryProps> = (
                     }`}
                     title="Add directly to child active routines"
                   >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>{isAlreadyImported ? 'Import Again' : isPremium ? '1-Tap Import' : '1-Tap Import • Plus'}</span>
+                    <Download className="w-3.5 h-3.5 shrink-0" />
+                    <span>{isAlreadyImported ? t('Import Again') : t('1-Tap Import')}</span>
                   </button>
                 </div>
               </div>

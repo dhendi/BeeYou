@@ -6,7 +6,7 @@ import { setActiveDeviceView } from '../services/authService';
 import { t } from '../services/translator';
 
 import { AppTheme } from '../types';
-import { BeeMascotSticker } from './icons/JournalStickers';
+import { BeeMascotSticker, TrialCrownSticker } from './icons/JournalStickers';
 import { getThemeIcon } from '../data/themesData';
 import { isAdultUser } from '../utils/personaHelpers';
 
@@ -159,7 +159,7 @@ export const ChildHeader: React.FC<ChildHeaderProps> = ({ previewTheme }) => {
             title={isAdult ? t('Caregiver Hub & Settings') : t('Caregiver Hub (Protected by PIN)')}
             aria-label={t('Caregiver Hub')}
           >
-            <Crown className="w-3.5 h-3.5 stroke-[2.5] shrink-0" />
+            <TrialCrownSticker className="w-3.5 h-3.5 object-contain shrink-0 drop-shadow-2xs" />
             <span>{t('Hub')}</span>
             {!isAdult && <Lock className="w-3 h-3 text-amber-200/90 hidden sm:inline ml-0.5 shrink-0" />}
           </button>
