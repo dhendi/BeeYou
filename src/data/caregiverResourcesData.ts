@@ -898,6 +898,19 @@ export function filterResources(
   const cleanQuery = searchQuery.trim().toLowerCase();
 
   return resources.filter((item) => {
+    // 0. Saved Filter (user explicitly wants to access their bookmarked items)
+    if (categoryFilter === 'saved') {
+      if (!bookmarkedIds.has(item.id)) return false;
+      if (cleanQuery) {
+        const matchTitle = item.title.toLowerCase().includes(cleanQuery);
+        const matchOrg = item.organization.toLowerCase().includes(cleanQuery);
+        const matchDesc = item.description.toLowerCase().includes(cleanQuery);
+        const matchTags = item.tags.some((t) => t.toLowerCase().includes(cleanQuery));
+        return matchTitle || matchOrg || matchDesc || matchTags;
+      }
+      return true;
+    }
+
     // 1. Regional Exclusion Rule
     if (selectedRegionCode === 'GLOBAL') {
       // Location NOT enabled: strictly show universal global resources only
