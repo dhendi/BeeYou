@@ -140,6 +140,14 @@ export const ParentDashboard: React.FC = () => {
     return () => window.removeEventListener('beeyou_lang_changed', handleLangChanged);
   }, []);
 
+  useEffect(() => {
+    const handleMedOpen = () => {
+      setShowMedicationModal(true);
+    };
+    window.addEventListener('beeyou_open_medication_modal', handleMedOpen);
+    return () => window.removeEventListener('beeyou_open_medication_modal', handleMedOpen);
+  }, [setShowMedicationModal]);
+
   const handleOpenTourDirectory = () => {
     setShowTourDirectoryModal(true);
     playChime('tap');

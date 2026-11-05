@@ -56,6 +56,31 @@ export const CaregiverHealthSummaryTab: React.FC<CaregiverHealthSummaryTabProps>
     }
   });
 
+  const handleOpenMedication = (openInAddMode: boolean = false) => {
+    try {
+      if (openInAddMode) {
+        sessionStorage.setItem('beeyou_medication_modal_auto_add', 'true');
+      } else {
+        sessionStorage.removeItem('beeyou_medication_modal_auto_add');
+      }
+    } catch {}
+
+    if (typeof propSetShowMedicationModal === 'function') {
+      propSetShowMedicationModal(true);
+    }
+    if (typeof appContext.setShowMedicationModal === 'function') {
+      appContext.setShowMedicationModal(true);
+    }
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('beeyou_open_medication_modal', {
+          detail: { isAdding: openInAddMode },
+        })
+      );
+    }
+    playChime('tap');
+  };
+
   return (
     <div className="space-y-6 animate-in fade-in pb-10">
       {/* Sub-navigation Switcher between Medication Summary and Cycle Summary */}
@@ -191,13 +216,8 @@ export const CaregiverHealthSummaryTab: React.FC<CaregiverHealthSummaryTabProps>
           </div>
           <button
             type="button"
-            onClick={() => {
-              if (setShowMedicationModal) {
-                setShowMedicationModal(true);
-                playChime('tap');
-              }
-            }}
-            className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs flex items-center gap-1.5 shadow-2xs cursor-pointer active:scale-95 transition-all shrink-0"
+            onClick={() => handleOpenMedication(false)}
+            className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs flex items-center gap-1.5 shadow-2xs cursor-pointer active:scale-95 transition-all shrink-0 touch-manipulation"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{t('Manage Medications')}</span>
@@ -217,13 +237,8 @@ export const CaregiverHealthSummaryTab: React.FC<CaregiverHealthSummaryTabProps>
             </p>
             <button
               type="button"
-              onClick={() => {
-                if (setShowMedicationModal) {
-                  setShowMedicationModal(true);
-                  playChime('tap');
-                }
-              }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs shadow-xs cursor-pointer active:scale-95 transition-all"
+              onClick={() => handleOpenMedication(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs shadow-xs cursor-pointer active:scale-95 transition-all touch-manipulation"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{t('Add First Medication')}</span>

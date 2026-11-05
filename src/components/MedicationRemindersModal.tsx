@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import {
   Pill,
@@ -50,13 +50,36 @@ export const MedicationRemindersModal: React.FC = () => {
   const [restockAmount, setRestockAmount] = useState<number>(30);
 
   // New medication form state
-  const [isAddingMed, setIsAddingMed] = useState(false);
+  const [isAddingMed, setIsAddingMed] = useState(() => {
+    try {
+      return typeof window !== 'undefined' && sessionStorage.getItem('beeyou_medication_modal_auto_add') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [newMedName, setNewMedName] = useState('');
   const [newMedDosage, setNewMedDosage] = useState('1');
   const [newMedUnit, setNewMedUnit] = useState('tablet');
   const [newMedTime, setNewMedTime] = useState('08:00');
   const [newMedQuantity, setNewMedQuantity] = useState('30');
   const [newMedInstructions, setNewMedInstructions] = useState('');
+
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem('beeyou_medication_modal_auto_add');
+    } catch {}
+
+    const handleEvent = (e: Event) => {
+      const customEvent = e as CustomEvent<{ isAdding?: boolean }>;
+      if (customEvent.detail?.isAdding !== undefined) {
+        setIsAddingMed(Boolean(customEvent.detail.isAdding));
+      }
+    };
+    window.addEventListener('beeyou_open_medication_modal', handleEvent);
+    return () => {
+      window.removeEventListener('beeyou_open_medication_modal', handleEvent);
+    };
+  }, []);
 
   if (!showMedicationModal) return null;
 
@@ -531,9 +554,22 @@ export const MedicationRemindersModal: React.FC = () => {
               </div>
 
               {todayDoses.length === 0 ? (
-                <div className="text-center py-8 text-slate-400">
-                  <p className="font-semibold text-sm">No active medications configured.</p>
-                  <p className="text-xs mt-1">Configure medications in the Parent Dashboard.</p>
+                <div className="p-8 text-center rounded-2xl border-2 border-dashed border-amber-200 bg-amber-50/50 space-y-3 my-2">
+                  <p className="text-sm font-black text-amber-950">{t('No active medications configured.')}</p>
+                  <p className="text-xs text-amber-900/80 max-w-sm mx-auto">
+                    {t('Set up daily prescription reminders, dosage schedules, and automatic pill refill tracking.')}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsAddingMed(true);
+                      playChime('tap');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs shadow-xs cursor-pointer active:scale-95 transition-all touch-manipulation"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{t('Add First Medication')}</span>
+                  </button>
                 </div>
               ) : (
                 todayDoses.map((dose, index) => {
@@ -659,9 +695,22 @@ export const MedicationRemindersModal: React.FC = () => {
               </div>
 
               {medications.length === 0 ? (
-                <div className="text-center py-8 text-slate-400">
-                  <p className="font-semibold text-sm">No medications configured.</p>
-                  <p className="text-xs mt-1">Tap "+ Add Medication" above to add your first reminder.</p>
+                <div className="p-8 text-center rounded-2xl border-2 border-dashed border-amber-200 bg-amber-50/50 space-y-3 my-2">
+                  <p className="text-sm font-black text-amber-950">{t('No medications in inventory.')}</p>
+                  <p className="text-xs text-amber-900/80 max-w-sm mx-auto">
+                    {t('Add your first prescription to monitor remaining pill counts and refill alerts.')}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsAddingMed(true);
+                      playChime('tap');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs shadow-xs cursor-pointer active:scale-95 transition-all touch-manipulation"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{t('Add First Medication')}</span>
+                  </button>
                 </div>
               ) : (
                 medications.map((med, index) => {
@@ -876,3 +925,5 @@ export const MedicationRemindersModal: React.FC = () => {
     </div>
   );
 };
+
+export default MedicationRemindersModal;

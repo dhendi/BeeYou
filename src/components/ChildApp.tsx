@@ -252,16 +252,19 @@ const ChildAppContent: React.FC = () => {
   useEffect(() => {
     const handleStartTour = () => setShowInteractiveOnboarding(true);
     const handleOpenAacPrompt = () => setShowAacExperiencePrompt(true);
+    const handleMedOpen = () => setShowMedicationModal(true);
 
     window.addEventListener('beeyou_replay_onboarding_tour', handleStartTour);
     window.addEventListener('beeyou_start_onboarding_tour', handleStartTour);
     window.addEventListener('beeyou_open_aac_prompt', handleOpenAacPrompt);
+    window.addEventListener('beeyou_open_medication_modal', handleMedOpen);
     return () => {
       window.removeEventListener('beeyou_replay_onboarding_tour', handleStartTour);
       window.removeEventListener('beeyou_start_onboarding_tour', handleStartTour);
       window.removeEventListener('beeyou_open_aac_prompt', handleOpenAacPrompt);
+      window.removeEventListener('beeyou_open_medication_modal', handleMedOpen);
     };
-  }, []);
+  }, [setShowMedicationModal]);
 
   // When navigating to the AAC view for the very first time, show the "Do you know how AAC works?" prompt
   useEffect(() => {
