@@ -121,33 +121,35 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header Bar */}
-        <div className="relative p-5 sm:p-6 pb-4 bg-gradient-to-b from-amber-100/90 via-amber-50/70 to-transparent dark:from-amber-950/40 dark:via-slate-900 border-b border-amber-200/60 dark:border-slate-800">
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t('Close')}
-            className="absolute top-4 right-4 p-2 rounded-full bg-white/80 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-2xs cursor-pointer transition active:scale-95"
-          >
-            <X className="w-5 h-5" />
-          </button>
-
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 flex items-center justify-center shadow-md border border-amber-300">
-              <Crown className="w-6 h-6 stroke-[2.2]" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
-                  BeeYou Plus
-                </h3>
-                <span className="px-2.5 py-0.5 rounded-full bg-amber-400/90 text-amber-950 text-xs font-bold">
-                  15-Day Free Trial
-                </span>
+        <div className="p-4 sm:p-6 pb-4 bg-gradient-to-b from-amber-100/90 via-amber-50/70 to-transparent dark:from-amber-950/40 dark:via-slate-900 border-b border-amber-200/60 dark:border-slate-800">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0 flex-1">
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 flex items-center justify-center shadow-md border border-amber-300 shrink-0">
+                <Crown className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2]" />
               </div>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium mt-0.5">
-                {reason || t('Unlock the complete neurodiversity-affirming toolkit for your child and family.')}
-              </p>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-lg sm:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
+                    BeeYou Plus
+                  </h3>
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-400/90 text-amber-950 text-xs font-bold shrink-0">
+                    15-Day Free Trial
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium mt-0.5 leading-snug">
+                  {reason || t('Unlock the complete neurodiversity-affirming toolkit for your child and family.')}
+                </p>
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t('Close')}
+              className="p-2 rounded-full bg-white/80 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-2xs cursor-pointer transition active:scale-95 shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
         </div>
 

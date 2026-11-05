@@ -263,23 +263,25 @@ export const MedicationRemindersModal: React.FC = () => {
         )}
 
         {/* Tab Switcher & Add Medication Action */}
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between border-b border-amber-200/80 bg-amber-50/40 p-2 sm:p-2.5 gap-2 shrink-0">
-          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between border-b border-amber-200/80 bg-amber-50/50 p-2 sm:p-2.5 gap-2 shrink-0">
+          {/* Segmented Control 3-Tab Pill */}
+          <div className="grid grid-cols-3 gap-1 p-1 bg-amber-200/50 rounded-2xl flex-1 sm:max-w-md">
             <button
               type="button"
               onClick={() => {
                 setActiveTab('schedule');
                 playChime('tap');
               }}
-              className={`shrink-0 py-2 px-3 sm:px-3.5 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap transition-all cursor-pointer text-center leading-tight ${
+              className={`py-1.5 sm:py-2 px-1 sm:px-2 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer text-center leading-tight ${
                 activeTab === 'schedule'
                   ? 'bg-white text-amber-950 shadow-xs border border-amber-300'
-                  : 'text-stone-600 hover:bg-white/60'
+                  : 'text-amber-900/70 hover:text-amber-950 hover:bg-white/50'
               }`}
             >
-              <Calendar className="w-4 h-4 shrink-0 text-amber-600" />
-              <span>{t("Today's Doses")}</span>
-              <span className="text-[11px] font-black px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300/80 shrink-0">
+              <Calendar className="w-3.5 h-3.5 shrink-0 text-amber-600" />
+              <span className="truncate hidden sm:inline">{t("Today's Doses")}</span>
+              <span className="truncate sm:hidden">{t("Doses")}</span>
+              <span className="text-[10px] font-black px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-950 border border-amber-300 shrink-0">
                 {takenDosesCount}/{totalDosesCount}
               </span>
             </button>
@@ -290,14 +292,14 @@ export const MedicationRemindersModal: React.FC = () => {
                 setActiveTab('inventory');
                 playChime('tap');
               }}
-              className={`shrink-0 py-2 px-3 sm:px-3.5 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap transition-all cursor-pointer text-center leading-tight ${
+              className={`py-1.5 sm:py-2 px-1 sm:px-2 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer text-center leading-tight ${
                 activeTab === 'inventory'
                   ? 'bg-white text-amber-950 shadow-xs border border-amber-300'
-                  : 'text-stone-600 hover:bg-white/60'
+                  : 'text-amber-900/70 hover:text-amber-950 hover:bg-white/50'
               }`}
             >
-              <Package className="w-4 h-4 shrink-0 text-amber-600" />
-              <span>{t("Supply Inventory")}</span>
+              <Package className="w-3.5 h-3.5 shrink-0 text-amber-600" />
+              <span className="truncate">{t("Inventory")}</span>
               {lowSupplyMeds.length > 0 && (
                 <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0" />
               )}
@@ -309,18 +311,19 @@ export const MedicationRemindersModal: React.FC = () => {
                 setActiveTab('history');
                 playChime('tap');
               }}
-              className={`shrink-0 py-2 px-3 sm:px-3.5 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap transition-all cursor-pointer text-center leading-tight ${
+              className={`py-1.5 sm:py-2 px-1 sm:px-2 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer text-center leading-tight ${
                 activeTab === 'history'
                   ? 'bg-white text-amber-950 shadow-xs border border-amber-300'
-                  : 'text-stone-600 hover:bg-white/60'
+                  : 'text-amber-900/70 hover:text-amber-950 hover:bg-white/50'
               }`}
             >
-              <History className="w-4 h-4 shrink-0 text-amber-600" />
-              <span>{t("Dose Log")}</span>
+              <History className="w-3.5 h-3.5 shrink-0 text-amber-600" />
+              <span className="truncate">{t("Dose Log")}</span>
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 w-full md:w-auto justify-between md:justify-end">
+          {/* Action Buttons: Print Chart & Add/Close Medication */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -332,7 +335,7 @@ export const MedicationRemindersModal: React.FC = () => {
                 openPrintSchedule({ mode: 'medications' });
                 playChime('tap');
               }}
-              className="flex-1 md:flex-initial px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-white hover:bg-amber-50 text-amber-950 border border-amber-300 font-black text-[11px] sm:text-xs flex items-center justify-center gap-1 shadow-2xs cursor-pointer active:scale-95 transition-all shrink-0 whitespace-nowrap"
+              className="flex-1 sm:flex-initial px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-white hover:bg-amber-50 text-amber-950 border border-amber-300 font-black text-[11px] sm:text-xs flex items-center justify-center gap-1 shadow-2xs cursor-pointer active:scale-95 transition-all shrink-0 whitespace-nowrap"
               title="Print 7-day medication dose chart"
             >
               <Printer className="w-3.5 h-3.5 text-amber-700" />
@@ -348,22 +351,35 @@ export const MedicationRemindersModal: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                if (!isPremium && medications.length >= 1) {
+                if (!isPremium && !isAddingMed && medications.length >= 1) {
                   triggerUpgrade('Free plan includes 1 medication reminder. Upgrade to BeeYou Plus for unlimited medications, pill inventory tracking, and refill alerts!');
                   return;
                 }
                 setIsAddingMed(!isAddingMed);
                 playChime('tap');
               }}
-              className="flex-1 md:flex-initial px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-[11px] sm:text-xs flex items-center justify-center gap-1 shadow-2xs cursor-pointer active:scale-95 transition-all shrink-0 whitespace-nowrap"
-              title="Add a new medication reminder"
+              className={`flex-1 sm:flex-initial px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl font-black text-[11px] sm:text-xs flex items-center justify-center gap-1 shadow-2xs cursor-pointer active:scale-95 transition-all shrink-0 whitespace-nowrap ${
+                isAddingMed
+                  ? 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300'
+                  : 'bg-amber-500 hover:bg-amber-600 text-white'
+              }`}
+              title={isAddingMed ? 'Close add medication form' : 'Add a new medication reminder'}
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>{isAddingMed ? t('Cancel') : t('Add Medication')}</span>
-              {!isPremium && medications.length >= 1 && (
-                <span className="px-1 py-0.2 rounded-full bg-amber-400 text-amber-950 text-[9px] font-black uppercase tracking-wider shadow-2xs ml-0.5">
-                  Plus
-                </span>
+              {isAddingMed ? (
+                <>
+                  <X className="w-3.5 h-3.5" />
+                  <span>{t('Close Form')}</span>
+                </>
+              ) : (
+                <>
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{t('Add Medication')}</span>
+                  {!isPremium && medications.length >= 1 && (
+                    <span className="px-1 py-0.2 rounded-full bg-amber-400 text-amber-950 text-[9px] font-black uppercase tracking-wider shadow-2xs ml-0.5">
+                      Plus
+                    </span>
+                  )}
+                </>
               )}
             </button>
           </div>
@@ -399,12 +415,12 @@ export const MedicationRemindersModal: React.FC = () => {
                     value={newMedName}
                     onChange={(e) => setNewMedName(e.target.value)}
                     placeholder="e.g. Morning Multivitamin, Melatonin"
-                    className="w-full px-3 py-2 rounded-xl border border-amber-300 text-sm bg-white font-semibold text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                    className="w-full h-10 px-3 rounded-xl border border-amber-300 text-sm bg-white font-semibold text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none"
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="min-w-0">
                     <label className="block text-[11px] font-black text-stone-700 uppercase tracking-wider mb-1">
                       Dosage
                     </label>
@@ -414,17 +430,17 @@ export const MedicationRemindersModal: React.FC = () => {
                       step="0.5"
                       value={newMedDosage}
                       onChange={(e) => setNewMedDosage(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-amber-300 text-sm bg-white font-bold text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                      className="w-full h-10 px-3 rounded-xl border border-amber-300 text-sm bg-white font-bold text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none"
                     />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <label className="block text-[11px] font-black text-stone-700 uppercase tracking-wider mb-1">
                       Unit
                     </label>
                     <select
                       value={newMedUnit}
                       onChange={(e) => setNewMedUnit(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-amber-300 text-sm bg-white font-bold text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                      className="w-full h-10 px-3 rounded-xl border border-amber-300 text-sm bg-white font-bold text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none"
                     >
                       <option value="tablet">tablet</option>
                       <option value="pill">pill</option>
@@ -436,8 +452,8 @@ export const MedicationRemindersModal: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="min-w-0">
                     <label className="block text-[11px] font-black text-stone-700 uppercase tracking-wider mb-1">
                       Reminder Time
                     </label>
@@ -445,10 +461,10 @@ export const MedicationRemindersModal: React.FC = () => {
                       type="time"
                       value={newMedTime}
                       onChange={(e) => setNewMedTime(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-amber-300 text-sm bg-white font-bold text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                      className="w-full h-10 px-3 rounded-xl border border-amber-300 text-sm bg-white font-bold text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none"
                     />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <label className="block text-[11px] font-black text-stone-700 uppercase tracking-wider mb-1">
                       Total Supply
                     </label>
@@ -457,7 +473,7 @@ export const MedicationRemindersModal: React.FC = () => {
                       min="1"
                       value={newMedQuantity}
                       onChange={(e) => setNewMedQuantity(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-amber-300 text-sm bg-white font-bold text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                      className="w-full h-10 px-3 rounded-xl border border-amber-300 text-sm bg-white font-bold text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -471,7 +487,7 @@ export const MedicationRemindersModal: React.FC = () => {
                     value={newMedInstructions}
                     onChange={(e) => setNewMedInstructions(e.target.value)}
                     placeholder="e.g. Take with breakfast and water"
-                    className="w-full px-3 py-2 rounded-xl border border-amber-300 text-sm bg-white font-medium text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                    className="w-full h-10 px-3 rounded-xl border border-amber-300 text-sm bg-white font-medium text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none"
                   />
                 </div>
               </div>
@@ -831,16 +847,17 @@ export const MedicationRemindersModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="bg-amber-50/50 border-t border-amber-200/80 p-3 sm:p-4 flex items-center justify-between shrink-0">
+        <div className="bg-amber-50/50 border-t border-amber-200/80 p-3 sm:p-4 flex items-center justify-between shrink-0 gap-3">
           <button
             type="button"
             onClick={() => {
               setShowMedicationModal(false);
               setIsParentMode(true);
             }}
-            className="text-xs font-black text-amber-800 hover:text-amber-950 hover:underline flex items-center gap-1 cursor-pointer"
+            className="text-xs font-black text-amber-800 hover:text-amber-950 hover:underline flex items-center gap-1 cursor-pointer min-w-0 truncate"
           >
-            <span>Configure Medications in Dashboard</span>
+            <span className="hidden sm:inline">Configure Medications in Dashboard</span>
+            <span className="sm:hidden">Caregiver Settings</span>
             <span>→</span>
           </button>
 
@@ -850,7 +867,7 @@ export const MedicationRemindersModal: React.FC = () => {
               setShowMedicationModal(false);
               playChime('tap');
             }}
-            className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs sm:text-sm cursor-pointer active:scale-95 transition-all shadow-md shadow-amber-200"
+            className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs sm:text-sm cursor-pointer active:scale-95 transition-all shadow-md shadow-amber-200 shrink-0"
           >
             Done
           </button>

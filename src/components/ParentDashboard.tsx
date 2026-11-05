@@ -7,6 +7,8 @@ const AboutMeIDModal = lazy(() => import('./AboutMeIDModal').then(m => ({ defaul
 const DailyRecollectionModal = lazy(() => import('./DailyRecollectionModal').then(m => ({ default: m.DailyRecollectionModal })));
 const AccessibilityPreferencesModal = lazy(() => import('./AccessibilityPreferencesModal').then(m => ({ default: m.AccessibilityPreferencesModal })));
 const PrintScheduleModal = lazy(() => import('./PrintScheduleModal').then(m => ({ default: m.PrintScheduleModal })));
+const MedicationRemindersModal = lazy(() => import('./MedicationRemindersModal').then(m => ({ default: m.MedicationRemindersModal })));
+const SpoonBudgetModal = lazy(() => import('./SpoonBudgetModal').then(m => ({ default: m.SpoonBudgetModal })));
 import { ChevronDown, Mic } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
@@ -91,6 +93,10 @@ export const ParentDashboard: React.FC = () => {
     setShowAccessibilityModal,
     showPrintScheduleModal,
     setShowPrintScheduleModal,
+    showMedicationModal,
+    setShowMedicationModal,
+    showSpoonModal,
+    setShowSpoonModal,
     speak,
   } = useApp();
 
@@ -914,6 +920,8 @@ export const ParentDashboard: React.FC = () => {
               onShowNotification={showNotification}
               onStartTour={() => handleStartSectionTour('healthSummary')}
               setActiveTab={(tab: any) => setActiveTab(tab)}
+              setShowMedicationModal={setShowMedicationModal}
+              setShowSpoonModal={setShowSpoonModal}
             />
           )}
 
@@ -1019,6 +1027,12 @@ export const ParentDashboard: React.FC = () => {
         )}
         {showPrintScheduleModal && (
           <PrintScheduleModal />
+        )}
+        {showMedicationModal && (
+          <MedicationRemindersModal />
+        )}
+        {showSpoonModal && (
+          <SpoonBudgetModal />
         )}
       </Suspense>
     </div>

@@ -299,7 +299,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
           <button
             type="button"
             onClick={handleClose}
-            className="p-2 sm:p-2.5 rounded-2xl bg-[#EFE9DF] hover:bg-[#E5DFD4] text-[#4A2F0F] transition-all cursor-pointer border border-[#E0D8CB] active:scale-95 shrink-0"
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-[#EFE9DF] hover:bg-[#E5DFD4] text-[#4A2F0F] flex items-center justify-center transition-all cursor-pointer border border-[#E0D8CB] active:scale-95 shrink-0 shadow-2xs"
             aria-label={t("Close modal")}
           >
             <X className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />

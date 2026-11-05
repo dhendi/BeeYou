@@ -583,10 +583,10 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                         playChime('clear');
                         setBuiltSentence([]);
                       }}
-                      className="p-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 text-xs font-bold cursor-pointer"
+                      className="w-8 h-8 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center cursor-pointer border border-stone-200 active:scale-95 transition-all shrink-0"
                       title="Clear strip"
                     >
-                      <RotateCcw className="w-3.5 h-3.5" />
+                      <RotateCcw className="w-4 h-4" />
                     </button>
                   )}
                   <button
@@ -596,7 +596,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                       const phrase = autocorrectAacGrammar(builtSentence, activeLang);
                       handleTileTap('strip', phrase);
                     }}
-                    className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black text-xs shadow-xs hover:from-emerald-600 hover:to-teal-600 active:scale-95 cursor-pointer flex items-center gap-1"
+                    className="h-8 px-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black text-xs shadow-xs hover:from-emerald-600 hover:to-teal-600 active:scale-95 cursor-pointer flex items-center gap-1.5 shrink-0"
                   >
                     <Volume2 className="w-3.5 h-3.5" />
                     <span>{tTour('s3_speak', 'SPEAK')}</span>

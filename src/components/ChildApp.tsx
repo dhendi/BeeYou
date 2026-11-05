@@ -405,7 +405,7 @@ const ChildAppContent: React.FC = () => {
           {/* Main Content View Switcher */}
           <main 
             ref={mainScrollRef} 
-            className={`flex-1 ${childView === 'aac' ? 'overflow-hidden flex flex-col p-1 sm:p-2' : 'overflow-y-auto p-2 sm:p-4 pb-[calc(env(safe-area-inset-bottom,0px)+5.5rem)] sm:pb-32'} overscroll-contain relative print:hidden`}
+            className={`flex-1 ${childView === 'aac' ? 'overflow-hidden flex flex-col p-1 sm:p-2' : 'overflow-y-auto p-2 sm:p-4 pb-[calc(env(safe-area-inset-bottom,0px)+8.5rem)] sm:pb-32'} overscroll-contain relative print:hidden`}
           >
             <Suspense fallback={null}>
               {childView === 'home' && <ChildHomeView />}

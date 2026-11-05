@@ -10,22 +10,27 @@ interface CaregiverHealthSummaryTabProps {
   onShowNotification?: (msg: string) => void;
   onStartTour?: () => void;
   setActiveTab?: (tab: any) => void;
+  setShowMedicationModal?: (show: boolean) => void;
+  setShowSpoonModal?: (show: boolean) => void;
 }
 
 export const CaregiverHealthSummaryTab: React.FC<CaregiverHealthSummaryTabProps> = ({
   onShowNotification,
   onStartTour,
   setActiveTab,
+  setShowMedicationModal: propSetShowMedicationModal,
+  setShowSpoonModal: propSetShowSpoonModal,
 }) => {
+  const appContext = useApp();
+  const setShowMedicationModal = propSetShowMedicationModal || appContext.setShowMedicationModal;
+  const setShowSpoonModal = propSetShowSpoonModal || appContext.setShowSpoonModal;
   const {
     medications,
     medicationLogs,
     childProfile,
     getTodaySpoonEntry,
-    setShowSpoonModal,
-    setShowMedicationModal,
     isPremium,
-  } = useApp();
+  } = appContext;
 
   const todaySpoon = getTodaySpoonEntry ? getTodaySpoonEntry() : null;
 

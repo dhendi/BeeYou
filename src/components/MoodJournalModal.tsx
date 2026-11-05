@@ -684,7 +684,7 @@ export const MoodJournalModal: React.FC = () => {
                     <option value="all">All Moods</option>
                     {moodOptions.map((m) => (
                       <option key={m.id} value={m.id}>
-                        {m.emoji} {m.id === 'other' ? t('Other / Custom') : t(m.label)}
+                        {m.id === 'other' ? t('Other / Custom') : t(m.label)}
                       </option>
                     ))}
                   </select>
