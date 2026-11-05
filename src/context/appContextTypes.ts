@@ -354,6 +354,7 @@ export interface AppContextType {
   getCyclePhaseInfo: () => {
     currentCycleDay: number;
     currentPhase: CyclePhase;
+    phaseName: string;
     phaseLabel: string;
     phaseDescription: string;
     sensoryInsight: string;

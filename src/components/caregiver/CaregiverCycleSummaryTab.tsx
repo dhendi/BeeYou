@@ -122,8 +122,8 @@ export const CaregiverCycleSummaryTab: React.FC<CaregiverCycleSummaryTabProps> =
             <h2 className="text-xl sm:text-2xl font-black text-slate-900">
               {t('Cycle & Hormonal Rhythm Summary')}
             </h2>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-rose-100 text-rose-900 border border-rose-300">
-              {cycleInfo ? `${t('Day')} ${cycleInfo.currentCycleDay} • ${cycleInfo.phaseLabel}` : t('Not Configured')}
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-rose-100 text-rose-900 border border-rose-300 whitespace-nowrap shrink-0 shadow-2xs">
+              {cycleInfo ? `${t('Day')} ${cycleInfo.currentCycleDay} • ${cycleInfo.phaseName || cycleInfo.phaseLabel.replace(/\s*\(.*\)/, '')}` : t('Not Configured')}
             </span>
           </div>
           <p className="text-xs text-slate-500 font-medium mt-1">
@@ -166,12 +166,12 @@ export const CaregiverCycleSummaryTab: React.FC<CaregiverCycleSummaryTabProps> =
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t('Current Phase')}</span>
           </div>
-          <div className="mt-2 flex items-baseline gap-1">
+          <div className="mt-2 flex items-baseline gap-1.5 flex-wrap">
             <span className="text-2xl sm:text-3xl font-black text-rose-700">
               {cycleInfo ? `${t('Day')} ${cycleInfo.currentCycleDay}` : '--'}
             </span>
-            <span className="text-xs text-slate-500 font-bold truncate">
-              {cycleInfo?.phaseLabel || t('Not set')}
+            <span className="text-xs text-slate-500 font-bold whitespace-nowrap truncate">
+              {cycleInfo ? (cycleInfo.phaseName || cycleInfo.phaseLabel.replace(/\s*\(.*\)/, '')) : t('Not set')}
             </span>
           </div>
         </div>
@@ -220,15 +220,19 @@ export const CaregiverCycleSummaryTab: React.FC<CaregiverCycleSummaryTabProps> =
 
       {/* SECTION 1: PHASE OVERVIEW & REGULATION INSIGHT */}
       <section className="bg-white rounded-3xl p-5 sm:p-6 border-2 border-stone-200/80 shadow-xs space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="font-black text-base sm:text-lg text-slate-900">{t('Active Phase & Hormonal Rhythm')}</h3>
-            <p className="text-xs text-slate-500 font-medium">{t('Track biological shifts and sensory regulation needs across each phase')}</p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+          <div className="min-w-0 flex-1">
+            <h3 className="font-black text-base sm:text-lg text-slate-900 leading-tight">
+              {t('Active Phase & Hormonal Rhythm')}
+            </h3>
+            <p className="text-xs text-slate-500 font-medium mt-0.5">
+              {t('Track biological shifts and sensory regulation needs across each phase')}
+            </p>
           </div>
 
           {cycleInfo && (
-            <span className="px-3 py-1 rounded-full text-xs font-black bg-rose-100 text-rose-800 border border-rose-200">
-              {t('Day')} {cycleInfo.currentCycleDay} • {cycleInfo.phaseLabel}
+            <span className="px-3 py-1 rounded-full text-xs font-black bg-rose-100 text-rose-900 border border-rose-300 whitespace-nowrap shrink-0 self-start sm:self-auto shadow-2xs">
+              {t('Day')} {cycleInfo.currentCycleDay} • {cycleInfo.phaseName || cycleInfo.phaseLabel.replace(/\s*\(.*\)/, '')}
             </span>
           )}
         </div>
@@ -237,8 +241,8 @@ export const CaregiverCycleSummaryTab: React.FC<CaregiverCycleSummaryTabProps> =
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-1">
             {/* Phase Overview Card */}
             <div className="p-4 rounded-2xl bg-rose-50/50 border-2 border-rose-200/80">
-              <div className="text-rose-900 font-black text-sm">
-                <span>{t('Active Phase')}: {cycleInfo.phaseLabel}</span>
+              <div className="text-rose-900 font-black text-sm flex items-center gap-1.5 flex-wrap">
+                <span>{t('Active Phase')}: {cycleInfo.phaseName || 'Luteal Phase'}</span>
               </div>
               <p className="text-xs text-slate-700 mt-2 font-medium leading-relaxed">
                 {cycleInfo.phaseDescription}

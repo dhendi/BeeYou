@@ -106,6 +106,7 @@ export function useCycleTrackerState({ soundEffects, announce }: UseCycleTracker
     const isPeriodToday = currentCycleDay <= periodLen;
 
     let currentPhase: CyclePhase = 'follicular';
+    let phaseName = 'Follicular Phase';
     let phaseLabel = 'Follicular Phase';
     let phaseDescription =
       'Estrogen is steadily rising as follicle matures. Energy, focus, and verbal recall increase.';
@@ -114,6 +115,7 @@ export function useCycleTrackerState({ soundEffects, announce }: UseCycleTracker
 
     if (currentCycleDay <= periodLen) {
       currentPhase = 'menstrual';
+      phaseName = 'Menstrual Phase';
       phaseLabel = 'Menstrual Phase (Rest & Reset)';
       phaseDescription =
         'Hormone levels (estrogen & progesterone) are at their baseline. Your body is resetting.';
@@ -121,6 +123,7 @@ export function useCycleTrackerState({ soundEffects, announce }: UseCycleTracker
         'Energy may feel lower today. Extra rest, warm tea, weighted blankets, and quiet dim spaces help your nervous system regulate.';
     } else if (currentCycleDay < cycleLen - 14) {
       currentPhase = 'follicular';
+      phaseName = 'Follicular Phase';
       phaseLabel = 'Follicular Phase (Rising Energy)';
       phaseDescription =
         'Estrogen rises towards peak. Creativity, social curiosity, and cognitive stamina build.';
@@ -128,12 +131,14 @@ export function useCycleTrackerState({ soundEffects, announce }: UseCycleTracker
         'Sensory processing is generally resilient. Ideal window for trying new activities or tackling challenging tasks.';
     } else if (currentCycleDay <= cycleLen - 12) {
       currentPhase = 'ovulatory';
+      phaseName = 'Ovulatory Phase';
       phaseLabel = 'Ovulatory Phase (Peak Vitality)';
       phaseDescription = 'Peak estrogen and brief testosterone peak around mid-cycle.';
       sensoryInsight =
         'Communication and motivation are at their highest monthly level. Stay mindful not to overcommit if social battery drains.';
     } else {
       currentPhase = 'luteal';
+      phaseName = 'Luteal Phase';
       phaseLabel = 'Luteal Phase (Inward Focus & Sensory Watch)';
       phaseDescription = 'Progesterone rises then drops before menstruation.';
       sensoryInsight =
@@ -150,6 +155,7 @@ export function useCycleTrackerState({ soundEffects, announce }: UseCycleTracker
     return {
       currentCycleDay,
       currentPhase,
+      phaseName,
       phaseLabel,
       phaseDescription,
       sensoryInsight,
