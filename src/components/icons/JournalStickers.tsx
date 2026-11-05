@@ -75,6 +75,10 @@ import {
   Pill,
   IceCream2,
   Circle,
+  Plus,
+  Tent,
+  Wind,
+  Trophy,
 } from 'lucide-react';
 
 interface StickerProps {
@@ -3130,6 +3134,16 @@ const EMOJI_LUCIDE_MAP: Record<string, { icon: React.ComponentType<{ className?:
   'ice_cream': { icon: IceCream2, color: 'text-pink-500' },
   'balloon': { icon: Circle, color: 'text-rose-400' },
   'art': { icon: Palette, color: 'text-pink-500' },
+  'lungs': { icon: Wind, color: 'text-teal-500' },
+  'breath': { icon: Wind, color: 'text-teal-500' },
+  'tent': { icon: Tent, color: 'text-emerald-600' },
+  'toilet': { icon: Bath, color: 'text-cyan-500' },
+  'potty': { icon: Bath, color: 'text-cyan-500' },
+  'shoes': { icon: Footprints, color: 'text-emerald-500' },
+  'backpack': { icon: Backpack, color: 'text-rose-500' },
+  'moon': { icon: Moon, color: 'text-indigo-400' },
+  'plus': { icon: Plus, color: 'text-indigo-500' },
+  'celebrate': { icon: Trophy, color: 'text-amber-500' },
 };
 
 function resolveLucideEmojiFallback(cleanEmoji: string, normTitle: string): { icon: React.ComponentType<{ className?: string }>; color?: string } | null {
@@ -3507,7 +3521,7 @@ export const RoutineStickerIcon: React.FC<{
   // 🎳 Bowling Alley Outing
   if (normEmoji === '🎳' || normTitle.includes('bowling') || normTitle.includes('pins') || normTitle.includes('strike')) return <BowlingAlleySticker className={className} size={size} />;
   // ⛺ Camping Adventure Tent
-  if (normEmoji === '⛺' || normTitle.includes('camp') || normTitle.includes('camping') || normTitle.includes('tent') || normTitle.includes('campfire')) return <CampingTentSticker className={className} size={size} />;
+  if (normEmoji === '⛺' || normEmoji === 'tent' || normTitle.includes('camp') || normTitle.includes('camping') || normTitle.includes('tent') || normTitle.includes('campfire') || normTitle.includes('retreat space') || normTitle.includes('quiet retreat')) return <CampingTentSticker className={className} size={size} />;
   // 🏛️ Museum Visit
   if (normEmoji === '🏛️' || normEmoji === '🏛' || normTitle.includes('museum') || normTitle.includes('exhibit') || normTitle.includes('gallery')) return <MuseumVisitSticker className={className} size={size} />;
 
@@ -3532,7 +3546,7 @@ export const RoutineStickerIcon: React.FC<{
   // 🚗 Car / Ride / Drive / Commute
   if (normEmoji === '🚗' || normEmoji === '🚙' || normEmoji === '🚘' || normTitle.includes('car') || normTitle.includes('ride') || normTitle.includes('drive') || normTitle.includes('commute')) return <CarRideSticker className={className} size={size} />;
   // 🚽 Toilet / restroom
-  if (normEmoji === '🚽' || normTitle.includes('toilet') || normTitle.includes('bathroom') || normTitle.includes('restroom')) return <ToiletSticker className={className} size={size} />;
+  if (normEmoji === '🚽' || normEmoji === 'toilet' || normEmoji === 'potty' || normTitle.includes('toilet') || normTitle.includes('bathroom') || normTitle.includes('restroom') || normTitle.includes('potty')) return <ToiletSticker className={className} size={size} />;
   // 🚿 Shower / wash face
   if (normEmoji === '🚿' || normTitle.includes('shower') || normTitle.includes('wash face') || normTitle.includes('bath')) return <ShowerSticker className={className} size={size} />;
   // 👕 Get dressed
@@ -3607,13 +3621,13 @@ export const RoutineStickerIcon: React.FC<{
   // 🌬️ Wind / Breeze / Fresh Air
   if (normEmoji === '🌬️' || normEmoji === '💨' || normTitle.includes('wind') || normTitle.includes('breeze') || normTitle.includes('fresh air')) return <WindBreezeSticker className={className} size={size} />;
   // 🎒 Backpack
-  if (normEmoji === '🎒' || normTitle.includes('backpack') || normTitle.includes('pack')) return <BackpackSticker className={className} size={size} />;
+  if (normEmoji === '🎒' || normEmoji === 'backpack' || normTitle.includes('backpack') || normTitle.includes('pack')) return <BackpackSticker className={className} size={size} />;
   // 🏫 School building / School day
   if (normEmoji === '🏫' || (normTitle.includes('school') && !normTitle.includes('bus'))) return <SchoolBuildingSticker className={className} size={size} />;
   // 🚌 School bus / ride to school / dismissal
   if (normEmoji === '🚌' || normTitle.includes('bus') || normTitle.includes('go to school') || normTitle.includes('dismissal') || normTitle.includes('head to school') || normTitle.includes('head home')) return <SchoolBusSticker className={className} size={size} />;
   // 👟 Shoes
-  if (normEmoji === '👟' || normTitle.includes('shoe') || normTitle.includes('sneaker')) return <SneakersSticker className={className} size={size} />;
+  if (normEmoji === '👟' || normEmoji === 'shoes' || normTitle.includes('shoe') || normTitle.includes('sneaker')) return <SneakersSticker className={className} size={size} />;
   // 🧼 Wash hands / soap
   if (normEmoji === '🧼' || normTitle.includes('wash hand') || normTitle.includes('soap')) return <WashHandsSticker className={className} size={size} />;
   // 📁 Folder / cubby / binder
@@ -3662,7 +3676,7 @@ export const RoutineStickerIcon: React.FC<{
   // ⭐ Star / calm mindfulness
   if (normTitle.includes('mindful') || normTitle.includes('reset')) return <CalmSparklesSticker className={className} size={size} />;
   // 🏆 Trophy / reward / milestone
-  if (normEmoji === '🏆' || normEmoji === '🥇' || normTitle.includes('trophy') || normTitle.includes('reward') || normTitle.includes('win') || normTitle.includes('streak')) return <RewardTrophySticker className={className} size={size} />;
+  if (normEmoji === '🏆' || normEmoji === '🥇' || normEmoji === 'celebrate' || normTitle.includes('trophy') || normTitle.includes('reward') || normTitle.includes('win') || normTitle.includes('streak') || normTitle.includes('celebrat') || normTitle.includes('high five')) return <RewardTrophySticker className={className} size={size} />;
   // 🛁 Bath time / tub
   if (normEmoji === '🛁' || normTitle.includes('bath') || normTitle.includes('tub')) return <BathTimeSticker className={className} size={size} />;
   // 😊 Happy
@@ -3687,18 +3701,18 @@ export const RoutineStickerIcon: React.FC<{
   // 🛋️ Quiet Break / Quiet time
   if (normEmoji === '🤫' || normTitle.includes('quiet break') || normTitle.includes('quiet time') || normTitle.includes('sensory quiet')) return <FavQuietBreakSticker className={className} size={size} />;
   // 🆘 Help Please / SOS
-  if (normEmoji === '🆘' || normTitle.includes('help me') || normTitle.includes('can you help') || normTitle.includes('help from a grown-up')) return <FavHelpSosSticker className={className} size={size} />;
+  if (normEmoji === '🆘' || normEmoji === 'help' || normTitle.includes('help me') || normTitle.includes('can you help') || normTitle.includes('help from a grown-up') || normTitle.includes('help please') || normTitle.includes('help')) return <FavHelpSosSticker className={className} size={size} />;
   // 🌳 Go Outside / Tree
   if (normTitle.includes('go outside') || normTitle.includes('want to go outside')) return <FavOutsideSticker className={className} size={size} />;
   // 💖 I Love You / Heart / Hug
-  if (normEmoji === '💖' || normEmoji === '🤗' || normTitle.includes('love you') || normTitle.includes('i love') || normTitle.includes('hug')) return <FavLoveHeartSticker className={className} size={size} />;
+  if (normEmoji === '💖' || normEmoji === '🤗' || normEmoji === 'hug' || normTitle.includes('love you') || normTitle.includes('i love') || normTitle.includes('hug')) return <FavLoveHeartSticker className={className} size={size} />;
   // 🦕 Comfort Toy / Item
   if (normEmoji === '🦕' || normTitle.includes('comfort item') || normTitle.includes('comfort toy')) return <TeddyBearSticker className={className} size={size} />;
   // 😴 Tired / Rest
   if ((normTitle.includes('tired') && normTitle.includes('rest')) || normTitle.includes('want to rest')) return <FavRestTiredSticker className={className} size={size} />;
   // 🎧 Listen to Music / Noise-Cancelling Headphones
   if (normTitle.includes('listen to music') || (normEmoji === '🎧' && normTitle.includes('music'))) return <FavMusicSticker className={className} size={size} />;
-  if (normEmoji === '🎧' || normTitle.includes('headphone')) return <TeenHeadphonesSticker className={className} size={size} />;
+  if (normEmoji === '🎧' || normEmoji === 'headphones' || normTitle.includes('headphone') || normTitle.includes('too loud')) return <TeenHeadphonesSticker className={className} size={size} />;
   // 🍳 Cooking / Cook / Pot
   if (normEmoji === '🍳' || normEmoji === '🍲' || normTitle.includes('cooking') || normTitle.includes('cook')) return <CookingPotSticker className={className} size={size} />;
   // 🖐️ Touch Gently / Feel
@@ -3714,7 +3728,7 @@ export const RoutineStickerIcon: React.FC<{
     return <EyeSeeSticker className={className} size={size} />;
   }
   // 🛑 Stop Please / Do not want
-  if (normEmoji === '🛑' || normTitle.includes('stop please') || normTitle.includes('do not want this') || normTitle.includes('please stop')) return <FavStopSticker className={className} size={size} />;
+  if (normEmoji === '🛑' || normEmoji === 'stop' || normTitle.includes('stop please') || normTitle.includes('do not want this') || normTitle.includes('please stop') || normTitle.includes('stop')) return <FavStopSticker className={className} size={size} />;
   // 😊 Happy
   if (normTitle.includes('i am happy') || normTitle.includes('am happy')) return <FavHappySticker className={className} size={size} />;
   // 🪮 Comb hair / hairbrush / grooming

@@ -78,6 +78,21 @@ const CLINICAL_PROMPTS: ClinicalPrompt[] = [
   { id: 'cp-great', phrase: 'You did it! High five!', emoji: 'celebrate', category: 'affirmations', categoryLabel: 'Affirmation', clinicalNote: 'Celebration of effort and autonomy' },
 ];
 
+const getPromptCategoryBadgeStyle = (category: string) => {
+  switch (category) {
+    case 'sensory':
+      return 'bg-purple-100 text-purple-800 border-purple-200/80';
+    case 'needs':
+      return 'bg-sky-100 text-sky-800 border-sky-200/80';
+    case 'routines':
+      return 'bg-amber-100 text-amber-900 border-amber-200/80';
+    case 'affirmations':
+      return 'bg-rose-100 text-rose-800 border-rose-200/80';
+    default:
+      return 'bg-purple-100 text-purple-700 border-purple-200/80';
+  }
+};
+
 export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = ({
   onShowNotification,
   onStartTour,
@@ -674,55 +689,59 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {CLINICAL_PROMPTS.map((prompt) => {
                 const status = getPromptStatus(prompt.phrase);
                 return (
                   <div
                     key={prompt.id}
-                    className={`p-3.5 rounded-2xl border transition-all flex items-start justify-between gap-3 ${
+                    className={`p-4 rounded-2xl border transition-all flex flex-col justify-between gap-3 shadow-2xs hover:shadow-xs ${
                       status.isRecorded
-                        ? 'bg-white border-emerald-300 shadow-2xs'
-                        : 'bg-white/80 border-purple-200/80 hover:border-purple-300'
+                        ? 'bg-white border-emerald-300 ring-1 ring-emerald-200/50'
+                        : 'bg-white/90 border-purple-200/80 hover:border-purple-300'
                     }`}
                   >
-                    <div className="flex items-start gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0 shadow-2xs p-1.5">
-                        <RoutineStickerIcon emoji={prompt.emoji} className="w-full h-full object-contain" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-[9px] font-black uppercase tracking-wider text-purple-700 bg-purple-100 px-2 py-0.2 rounded-full">
-                            {prompt.categoryLabel}
-                          </span>
-                          {status.isRecorded && (
-                            <span className="text-[9px] font-black uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2 py-0.2 rounded-full flex items-center gap-0.5">
-                              <Check className="w-2.5 h-2.5 stroke-[3]" />
-                              <span>{status.speaker || 'Voiced'}</span>
-                            </span>
-                          )}
+                    {/* Top: Icon + Category Badge + Voiced Indicator */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-200/80 flex items-center justify-center shrink-0 shadow-2xs p-1.5">
+                          <RoutineStickerIcon emoji={prompt.emoji} title={prompt.phrase} className="w-full h-full object-contain" />
                         </div>
-                        <h4 className="text-sm font-black text-slate-900 mt-1 truncate">
-                          "{prompt.phrase}"
-                        </h4>
-                        <p className="text-[11px] text-slate-500 font-medium mt-0.5 line-clamp-1">
-                          {prompt.clinicalNote}
-                        </p>
+                        <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full whitespace-nowrap border ${getPromptCategoryBadgeStyle(prompt.category)}`}>
+                          {prompt.categoryLabel}
+                        </span>
                       </div>
+                      {status.isRecorded && (
+                        <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0 whitespace-nowrap">
+                          <Check className="w-2.5 h-2.5 stroke-[3]" />
+                          <span>{status.speaker || 'Voiced'}</span>
+                        </span>
+                      )}
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0 self-center">
+                    {/* Middle: Full Phrase + Clinical Note */}
+                    <div className="space-y-1">
+                      <h4 className="text-[15px] font-black text-slate-900 leading-snug">
+                        "{prompt.phrase}"
+                      </h4>
+                      <p className="text-xs text-slate-500 font-medium leading-relaxed">
+                        {prompt.clinicalNote}
+                      </p>
+                    </div>
+
+                    {/* Bottom: Play Voice + Record Voice Actions */}
+                    <div className="flex items-center gap-2 pt-2 border-t border-purple-100/70">
                       {status.isRecorded && status.audioDataUrl && (
                         <button
                           type="button"
                           onClick={() => {
                             void playAudioUrl(status.audioDataUrl!, prompt.phrase);
                           }}
-                          className="px-2.5 py-1.5 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs font-black flex items-center gap-1 cursor-pointer transition active:scale-95 shadow-2xs"
+                          className="px-3 py-1.5 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs font-black flex items-center gap-1.5 cursor-pointer transition active:scale-95 shadow-2xs shrink-0"
                           title={t('Play voice')}
                         >
                           <Play className="w-3.5 h-3.5 fill-purple-700 text-purple-700" />
-                          <span className="hidden sm:inline">{t('Play')}</span>
+                          <span>{t('Play')}</span>
                         </button>
                       )}
 
@@ -740,14 +759,14 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
                           });
                           playChime('tap');
                         }}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1 cursor-pointer transition active:scale-95 shadow-2xs ${
+                        className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-95 shadow-2xs flex-1 ${
                           status.isRecorded
                             ? 'bg-stone-100 hover:bg-stone-200 text-stone-700'
                             : 'bg-purple-600 hover:bg-purple-700 text-white'
                         }`}
                       >
                         <Mic className="w-3.5 h-3.5" />
-                        <span>{status.isRecorded ? t('Re-Record') : t('Record Voice')}</span>
+                        <span>{status.isRecorded ? t('Re-Record Voice') : t('Record Voice')}</span>
                       </button>
                     </div>
                   </div>
@@ -796,11 +815,11 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
                       >
                         <div className="min-w-0">
                           <div className="text-[10px] font-black uppercase tracking-wider text-purple-700 flex items-center gap-1 truncate">
-                            <RoutineStickerIcon emoji={item.routineEmoji} className="w-3.5 h-3.5 object-contain shrink-0" />
+                            <RoutineStickerIcon emoji={item.routineEmoji} title={item.routineTitle} className="w-3.5 h-3.5 object-contain shrink-0" />
                             <span className="truncate">{item.routineTitle}</span>
                           </div>
                           <div className="font-black text-xs text-slate-900 flex items-center gap-1 mt-0.5 truncate">
-                            <RoutineStickerIcon emoji={item.stepEmoji} className="w-3.5 h-3.5 object-contain shrink-0" />
+                            <RoutineStickerIcon emoji={item.stepEmoji} title={item.stepTitle} className="w-3.5 h-3.5 object-contain shrink-0" />
                             <span className="truncate">{item.stepTitle}</span>
                           </div>
                           <div className="text-[10px] font-bold text-slate-500 mt-0.5 truncate">
@@ -915,7 +934,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
                             <tr key={tile.id} className="hover:bg-purple-50/40 transition-colors">
                               <td className="py-2 px-3">
                                 <div className="flex items-center gap-2">
-                                  <RoutineStickerIcon emoji={tile.emoji || 'message'} className="w-4 h-4 object-contain shrink-0" />
+                                  <RoutineStickerIcon emoji={tile.emoji || 'message'} title={tile.label || tile.speechText} className="w-4 h-4 object-contain shrink-0" />
                                   <span className="font-black text-slate-900">{tile.label}</span>
                                 </div>
                               </td>
@@ -1007,7 +1026,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
                         >
                           <div className="min-w-0">
                             <div className="font-black text-xs text-slate-900 flex items-center gap-1.5 truncate">
-                              <RoutineStickerIcon emoji={tile.emoji || 'message'} className="w-4 h-4 object-contain shrink-0" />
+                              <RoutineStickerIcon emoji={tile.emoji || 'message'} title={tile.label || tile.speechText} className="w-4 h-4 object-contain shrink-0" />
                               <span className="truncate">{tile.label}</span>
                             </div>
                             <div className="text-[10px] font-bold text-purple-700 mt-0.5 truncate">
