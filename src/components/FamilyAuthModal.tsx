@@ -619,21 +619,22 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
       <div className="w-full h-full flex flex-col overflow-hidden text-slate-800 dark:text-slate-100">
         
         {/* TOP HEADER */}
-        <div className="pt-[calc(env(safe-area-inset-top,0px)+0.75rem)] px-4 sm:px-6 pb-4 bg-gradient-to-r from-amber-500 via-amber-600 to-indigo-700 text-white flex items-center justify-between shrink-0 shadow-md">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center text-white shadow-inner">
+        <div className="pt-[calc(env(safe-area-inset-top,0px)+0.75rem)] px-3.5 sm:px-6 pb-3.5 sm:pb-4 bg-gradient-to-r from-amber-500 via-amber-600 to-indigo-700 text-white flex items-center justify-between shrink-0 shadow-md gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center text-white shadow-inner shrink-0">
               <BeeMascot size="xs" pose="celebrating" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20 text-white">
-                  Shared Family Account
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/25 text-white whitespace-nowrap shrink-0 shadow-2xs">
+                  <span className="sm:hidden">Shared Family</span>
+                  <span className="hidden sm:inline">Shared Family Account</span>
                 </span>
-                <span className="text-xs text-amber-200 font-bold">
+                <span className="text-[11px] sm:text-xs text-amber-100 font-bold whitespace-nowrap shrink-0">
                   1 Email Links Both Devices
                 </span>
               </div>
-              <h2 className="text-base sm:text-lg font-black text-white mt-0.5 tracking-tight">
+              <h2 className="text-sm sm:text-base md:text-lg font-black text-white mt-0.5 tracking-tight leading-tight truncate sm:whitespace-normal">
                 Connect Parent Phone &amp; Child Tablet
               </h2>
             </div>
@@ -642,10 +643,10 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl bg-black/20 hover:bg-black/30 text-white transition cursor-pointer"
+            className="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
             aria-label="Close"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4.5 h-4.5" />
           </button>
         </div>
 

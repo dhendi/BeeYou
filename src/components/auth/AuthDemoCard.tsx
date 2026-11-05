@@ -13,15 +13,17 @@ export const AuthDemoCard: React.FC<AuthDemoCardProps> = ({
   return (
     <div className="space-y-4 animate-in fade-in">
       <div className="p-4 rounded-3xl bg-gradient-to-br from-amber-50 via-amber-100/50 to-indigo-50 dark:bg-slate-800 border-2 border-amber-300 dark:border-slate-700 space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[10px] font-black uppercase tracking-wider">
-              Ready-to-Test Demo Account
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="px-2.5 py-1 rounded-full bg-amber-400 text-amber-950 text-[10px] font-black uppercase tracking-wider whitespace-nowrap shrink-0 shadow-2xs">
+              <span>Ready-to-Test Demo</span>
+              <span className="hidden sm:inline"> Account</span>
             </span>
           </div>
-          <span className="text-xs font-mono font-bold text-amber-900 dark:text-amber-300">
-            Sync Code: BEE-DEMO
-          </span>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-amber-300 dark:border-slate-700 text-xs font-mono font-bold text-amber-950 dark:text-amber-200 whitespace-nowrap shrink-0 shadow-2xs">
+            <span className="text-[10px] font-sans uppercase font-black text-amber-800 dark:text-amber-400">Sync Code:</span>
+            <span>BEE-DEMO</span>
+          </div>
         </div>
 
         <div>
