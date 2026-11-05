@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { 
   X, 
-  Crown, 
   Check, 
   ShieldCheck, 
   ArrowRight, 
@@ -25,6 +24,7 @@ import { t } from '../services/translator';
 import { playChime } from '../utils/audio';
 import { triggerHaptic } from '../services/haptics';
 import { LegalModal } from './LegalModals';
+import { TrialCrownSticker } from './icons/JournalStickers';
 
 export interface PaywallModalProps {
   isOpen: boolean;
@@ -124,8 +124,8 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
         <div className="p-4 sm:p-6 pb-4 bg-gradient-to-b from-amber-100/90 via-amber-50/70 to-transparent dark:from-amber-950/40 dark:via-slate-900 border-b border-amber-200/60 dark:border-slate-800">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3 min-w-0 flex-1">
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 flex items-center justify-center shadow-md border border-amber-300 shrink-0">
-                <Crown className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2]" />
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-amber-100/90 dark:bg-amber-950/60 border border-amber-300/80 dark:border-amber-700/60 flex items-center justify-center shadow-xs shrink-0 p-1">
+                <TrialCrownSticker className="w-full h-full object-contain drop-shadow-xs" />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -146,9 +146,9 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label={t('Close')}
-              className="p-2 rounded-full bg-white/80 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-2xs cursor-pointer transition active:scale-95 shrink-0"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/90 hover:bg-white dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 border border-slate-200/90 dark:border-slate-700 shadow-2xs cursor-pointer transition active:scale-95 shrink-0 flex items-center justify-center"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
             </button>
           </div>
         </div>
