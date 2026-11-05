@@ -229,39 +229,111 @@ export function setAutoScheduleEnabled(enabled: boolean): void {
 }
 
 export function getMorningPresetWidget(): WidgetConfig {
-  const morning = CURATED_PRESETS.find((p) => p.id === 'preset-morning-ready');
   return {
-    id: 'preset-morning-ready',
-    name: morning?.name || 'Morning Routine',
-    size: 'medium',
-    themeId: morning?.themeId || 'theme-classic',
-    slots: morning?.slots || [],
+    id: 'preset-morning-smart-stack',
+    name: 'Morning Smart Stack',
+    size: 'large',
+    themeId: 'theme-classic',
+    slots: [
+      {
+        slotId: 'slot-0',
+        moduleType: 'routine-pacer',
+        customTitle: 'Morning Routine',
+        routineTitle: 'Brush Teeth',
+        routineStepText: 'Step 1 of 4',
+        routineMinutesLeft: 3,
+        routineIconKey: 'toothbrush',
+      },
+      {
+        slotId: 'slot-1',
+        moduleType: 'quick-aac',
+        customTitle: 'Breakfast AAC',
+        aacTiles: [
+          { id: 'water', label: 'Water', iconKey: 'water', color: 'bg-sky-100 text-sky-900 border-sky-300', category: 'needs' },
+          { id: 'toast', label: 'Toast', iconKey: 'toast', color: 'bg-amber-100 text-amber-900 border-amber-300', category: 'food' },
+          { id: 'snack', label: 'Cereal', iconKey: 'snack', color: 'bg-orange-100 text-orange-900 border-orange-300', category: 'food' },
+          { id: 'help', label: 'Help', iconKey: 'help', color: 'bg-rose-100 text-rose-900 border-rose-300', category: 'needs' },
+        ],
+      },
+      {
+        slotId: 'slot-2',
+        moduleType: 'pie-timer',
+        customTitle: 'Visual Timer',
+        pieTimerMinutes: 10,
+        pieTimerSecondsLeft: 600,
+        pieTimerRunning: true,
+      },
+    ],
     createdAt: '2026-11-01T00:00:00Z',
     updatedAt: new Date().toISOString(),
   };
 }
 
 export function getSchoolPresetWidget(): WidgetConfig {
-  const school = CURATED_PRESETS.find((p) => p.id === 'preset-focus-transition');
   return {
-    id: 'preset-focus-transition',
-    name: school?.name || 'School & Focus',
-    size: 'medium',
-    themeId: school?.themeId || 'theme-dino',
-    slots: school?.slots || [],
+    id: 'preset-school-smart-stack',
+    name: 'School & Focus Smart Stack',
+    size: 'large',
+    themeId: 'theme-turtle',
+    slots: [
+      {
+        slotId: 'slot-0',
+        moduleType: 'calm-meter',
+        customTitle: 'Visual Breathing Pacer',
+        breathPaceSeconds: 4,
+      },
+      {
+        slotId: 'slot-1',
+        moduleType: 'soundscape',
+        customTitle: 'Sensory Soundscapes',
+        soundscapeTrack: 'rain',
+      },
+      {
+        slotId: 'slot-2',
+        moduleType: 'quick-aac',
+        customTitle: 'Break Request AAC',
+        aacTiles: [
+          { id: 'break', label: 'Break', iconKey: 'break', color: 'bg-purple-100 text-purple-900 border-purple-300', category: 'needs' },
+          { id: 'quiet', label: 'Quiet', iconKey: 'quiet', color: 'bg-teal-100 text-teal-900 border-teal-300', category: 'needs' },
+          { id: 'stop', label: 'Stop', iconKey: 'stop', color: 'bg-rose-100 text-rose-900 border-rose-300', category: 'needs' },
+          { id: 'help', label: 'Need Space', iconKey: 'help', color: 'bg-amber-100 text-amber-900 border-amber-300', category: 'needs' },
+        ],
+      },
+    ],
     createdAt: '2026-11-01T00:00:00Z',
     updatedAt: new Date().toISOString(),
   };
 }
 
 export function getBedtimePresetWidget(): WidgetConfig {
-  const bedtime = CURATED_PRESETS.find((p) => p.id === 'preset-bedtime-calm');
   return {
-    id: 'preset-bedtime-calm',
-    name: bedtime?.name || 'Bedtime Calm',
-    size: 'medium',
-    themeId: bedtime?.themeId || 'theme-turtle',
-    slots: bedtime?.slots || [],
+    id: 'preset-bedtime-smart-stack',
+    name: 'Bedtime Calm Smart Stack',
+    size: 'large',
+    themeId: 'theme-slate',
+    slots: [
+      {
+        slotId: 'slot-0',
+        moduleType: 'routine-pacer',
+        customTitle: 'Bedtime Checklist',
+        routineTitle: 'Pajamas & Brush Teeth',
+        routineStepText: 'Step 1 of 3',
+        routineMinutesLeft: 10,
+        routineIconKey: 'toothbrush',
+      },
+      {
+        slotId: 'slot-1',
+        moduleType: 'soundscape',
+        customTitle: 'Calm Night Ambient Noise',
+        soundscapeTrack: 'brown-noise',
+      },
+      {
+        slotId: 'slot-2',
+        moduleType: 'mood-checkin',
+        customTitle: 'Mood Thermometer Check-In',
+        moodSelected: 'calm',
+      },
+    ],
     createdAt: '2026-11-01T00:00:00Z',
     updatedAt: new Date().toISOString(),
   };
@@ -279,29 +351,29 @@ export function getTimeOfDayProfile(testHour?: number, testMinute?: number): Tim
       profileId: 'morning',
       name: 'Morning Routine',
       timeRange: '7:00 AM – 9:00 AM',
-      description: 'Morning Steps + Breakfast AAC requests',
+      description: 'Morning Routine + Breakfast AAC + Visual Timer',
       widget: getMorningPresetWidget(),
     };
   }
 
-  // 2. School & Focus: 9:00 AM (540m) to 3:29 PM (929m)
-  if (totalMins >= 540 && totalMins < 930) {
+  // 2. School & Focus: 9:00 AM (540m) to 2:59 PM (899m)
+  if (totalMins >= 540 && totalMins < 900) {
     return {
       profileId: 'school',
       name: 'School & Focus',
-      timeRange: '9:00 AM – 3:30 PM',
-      description: 'Visual Pie Timer + First • Then Board',
+      timeRange: '9:00 AM – 3:00 PM',
+      description: 'Visual Breathing Pacer + Sensory Soundscapes + Break Request AAC',
       widget: getSchoolPresetWidget(),
     };
   }
 
-  // 3. Bedtime Calm: 7:00 PM (1140m) to 8:59 PM (1259m)
+  // 3. Evening & Bedtime Calm: 7:00 PM (1140m) to 8:59 PM (1259m)
   if (totalMins >= 1140 && totalMins < 1260) {
     return {
       profileId: 'bedtime',
-      name: 'Bedtime Calm',
+      name: 'Evening & Bedtime',
       timeRange: '7:00 PM – 9:00 PM',
-      description: 'Calm Breathing Pacer + Soothing Rain Soundscape',
+      description: 'Bedtime Checklist + Calm Night Ambient Noise + Mood Thermometer Check-In',
       widget: getBedtimePresetWidget(),
     };
   }

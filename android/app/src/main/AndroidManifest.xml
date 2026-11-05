@@ -39,17 +39,59 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
 
-        <!-- Native Lumina Android Home Screen AppWidget -->
+        <!-- 1. Native BeeYou All-in-One Smart Stack Widget (4x2) -->
         <receiver
             android:name=".LuminaAppWidgetProvider"
             android:exported="true"
-            android:label="@string/app_name">
+            android:label="@string/widget_smart_stack_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.beeyou.app.ACTION_SPEAK_AAC" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lumina_appwidget_info" />
+        </receiver>
+
+        <!-- 2. Native BeeYou Quick AAC Voice Widget (4x1 & 2x2) -->
+        <receiver
+            android:name=".QuickAacWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_quick_aac_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.beeyou.app.ACTION_SPEAK_AAC" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quick_aac_info" />
+        </receiver>
+
+        <!-- 3. Native BeeYou Visual Routine Countdown Widget (4x2) -->
+        <receiver
+            android:name=".VisualRoutineWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_visual_routine_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.beeyou.app.ACTION_ROUTINE_STEP_DONE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_visual_routine_info" />
+        </receiver>
+
+        <!-- 4. Native BeeYou Sensory SOS Tile Widget (2x2) -->
+        <receiver
+            android:name=".SensorySosWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_sensory_sos_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/lumina_appwidget_info" />
+                android:resource="@xml/widget_sensory_sos_info" />
         </receiver>
     </application>
 

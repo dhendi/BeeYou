@@ -262,43 +262,65 @@ export const AddToHomeScreenGuideModal: React.FC<AddToHomeScreenGuideModalProps>
                 </div>
               </div>
 
-              {/* Step 2: Add Android Widget */}
-              <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/60 border border-stone-200 dark:border-slate-700 shadow-2xs space-y-2">
+              {/* 4 Native Android Widgets Catalog */}
+              <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/60 border border-stone-200 dark:border-slate-700 shadow-2xs space-y-2.5">
                 <div className="flex items-center gap-2">
                   <div className="w-6 h-6 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 flex items-center justify-center font-black text-xs">
+                    1
+                  </div>
+                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white">
+                    {t('Choose From 4 Native Android Widgets')}
+                  </h4>
+                </div>
+                <div className="text-xs text-slate-600 dark:text-slate-300 space-y-2 pl-8 font-medium">
+                  <p>
+                    Long-press any empty space on your Android home screen, tap <strong>Widgets</strong>, and expand <strong>BeeYou</strong>:
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                    <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[11px]">
+                      <span className="font-black text-amber-900 dark:text-amber-200">🗣️ Quick AAC Voice (4x1 / 2x2)</span>
+                      <p className="text-[10px] text-amber-800/80 dark:text-amber-300/80 mt-0.5">
+                        Instant native voice buttons ("Yes", "No", "Help", "Water") that speak aloud without opening the app.
+                      </p>
+                    </div>
+                    <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-[11px]">
+                      <span className="font-black text-emerald-900 dark:text-emerald-200">⏱️ Routine Countdown (4x2)</span>
+                      <p className="text-[10px] text-emerald-800/80 dark:text-emerald-300/80 mt-0.5">
+                        Active task, visual timer, and an interactive "Done ✓" checkbox right on your launcher screen.
+                      </p>
+                    </div>
+                    <div className="p-2 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 text-[11px]">
+                      <span className="font-black text-teal-900 dark:text-teal-200">🌿 Sensory SOS Tile (2x2)</span>
+                      <p className="text-[10px] text-teal-800/80 dark:text-teal-300/80 mt-0.5">
+                        1-tap calming button that silences noise and opens the soothing Kinetic Sand & Fluid Stim Sandbox.
+                      </p>
+                    </div>
+                    <div className="p-2 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-[11px]">
+                      <span className="font-black text-sky-900 dark:text-sky-200">🌅 Smart Stack (4x2)</span>
+                      <p className="text-[10px] text-sky-800/80 dark:text-sky-300/80 mt-0.5">
+                        Time-of-Day adaptive stack: automatically switches between Morning, Focus, and Bedtime modes.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Step 2: Placing & Resizing on Device */}
+              <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/60 border border-stone-200 dark:border-slate-700 shadow-2xs space-y-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-lg bg-teal-100 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300 flex items-center justify-center font-black text-xs">
                     2
                   </div>
                   <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white">
-                    {t('Step 2: Place Android Home Screen Widget')}
+                    {t('Step 2: Drag & Resize on Your Screen')}
                   </h4>
                 </div>
                 <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 pl-8 font-medium">
                   <p>
-                    Long-press any empty space on your Android Home Screen.
-                  </p>
-                  <p className="flex items-center gap-2">
-                    <Layers className="w-4 h-4 text-indigo-600 shrink-0" />
-                    <span>Tap <strong>Widgets</strong> from the menu.</span>
+                    Touch and hold the widget you want and drag it onto your home screen.
                   </p>
                   <p>
-                    Find <strong>BeeYou</strong>, touch and hold the <strong>{formattedSize}</strong> widget, and drag it into position.
-                  </p>
-                </div>
-              </div>
-
-              {/* Step 3: Resizing */}
-              <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/60 border border-stone-200 dark:border-slate-700 shadow-2xs space-y-2">
-                <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-lg bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-black text-xs">
-                    3
-                  </div>
-                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white">
-                    {t('Step 3: Resize & Customize')}
-                  </h4>
-                </div>
-                <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1 pl-8 font-medium">
-                  <p>
-                    On Samsung Galaxy and Google Pixel devices, touch and hold the placed widget to adjust its grid boundary handles.
+                    On Samsung Galaxy and Google Pixel devices, touch and hold the placed widget to adjust its grid boundary handles (stretch to full width or compress).
                   </p>
                 </div>
               </div>

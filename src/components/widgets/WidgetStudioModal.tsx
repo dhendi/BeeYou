@@ -20,6 +20,7 @@ import {
   getSchoolPresetWidget,
   getBedtimePresetWidget,
 } from '../../services/widgetService';
+import { syncNativeWidgets } from '../../services/nativeWidgetSyncService';
 import { useApp } from '../../context/AppContext';
 import { WidgetCardRenderer } from './WidgetCardRenderer';
 import { AddToHomeScreenGuideModal } from './AddToHomeScreenGuideModal';
@@ -284,6 +285,7 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
     };
     saveWidget(finalWidget);
     setCurrentWidget(finalWidget);
+    syncNativeWidgets({ smartStackEnabled: autoSchedule }).catch(() => {});
     setWizardStep(4);
   };
 
@@ -628,17 +630,17 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
                 </div>
               </div>
 
-              {/* Option 3: Time-of-Day Automatic Profile Switching */}
+              {/* Option 3: Time-of-Day Adaptive "Smart Stack" */}
               <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/80 border border-stone-200 dark:border-slate-700 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Clock className="w-4 h-4 text-amber-600" />
                     <div>
                       <h4 className="text-xs font-black text-slate-900 dark:text-white">
-                        Time-of-Day Auto Switching
+                        Time-of-Day Adaptive "Smart Stack"
                       </h4>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                        Automatically adapts widget between Morning, School, and Bedtime
+                        Automatically changes widget tools based on time of day and routine
                       </p>
                     </div>
                   </div>
@@ -652,16 +654,16 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
                         : 'bg-stone-200 text-stone-700 border-stone-300'
                     }`}
                   >
-                    {autoSchedule ? 'Auto ON' : 'Manual'}
+                    {autoSchedule ? 'Smart Stack ON' : 'Manual Stack'}
                   </button>
                 </div>
 
                 {/* 3 Time Phases Selector / Simulator */}
                 <div className="grid grid-cols-3 gap-1.5 pt-0.5">
                   {[
-                    { id: 'morning', label: '7–9 AM', sub: 'Morning Steps & Words', icon: Sunrise },
-                    { id: 'school', label: '9 AM–3:30 PM', sub: 'Focus Timer & Tasks', icon: Sun },
-                    { id: 'bedtime', label: '7–9 PM', sub: 'Bedtime Calm & Sound', icon: Moon },
+                    { id: 'morning', label: '7:00–9:00 AM', title: 'Morning Stack', sub: 'Morning Routine • Breakfast AAC • Visual Timer', icon: Sunrise },
+                    { id: 'school', label: '9:00 AM–3:00 PM', title: 'School & Focus', sub: 'Breathing Pacer • Soundscapes • Break AAC', icon: Sun },
+                    { id: 'bedtime', label: '7:00–9:00 PM', title: 'Evening Bedtime', sub: 'Bedtime Checklist • Night Noise • Mood Check-in', icon: Moon },
                   ].map((phase) => {
                     const Icon = phase.icon;
                     const isPhaseActive = timeOfDayPhase === phase.id;
@@ -683,9 +685,12 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
                           </span>
                         </div>
                         <div className="text-[11px] font-black mt-1 text-slate-900 dark:text-white truncate">
+                          {phase.title}
+                        </div>
+                        <div className="text-[9px] font-bold text-amber-700 dark:text-amber-400 truncate">
                           {phase.label}
                         </div>
-                        <div className="text-[9px] text-slate-500 font-semibold truncate">
+                        <div className="text-[9px] text-slate-500 font-semibold truncate mt-0.5">
                           {phase.sub}
                         </div>
                       </button>

@@ -4,4 +4,8 @@
     <string name="title_activity_main">BeeYou</string>
     <string name="package_name">com.beeyou.app</string>
     <string name="custom_url_scheme">com.beeyou.app</string>
+    <string name="widget_smart_stack_name">BeeYou Smart Stack</string>
+    <string name="widget_quick_aac_name">BeeYou Quick AAC (Voice)</string>
+    <string name="widget_visual_routine_name">BeeYou Routine Countdown</string>
+    <string name="widget_sensory_sos_name">BeeYou Sensory SOS Tile</string>
 </resources>

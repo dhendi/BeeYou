@@ -7,7 +7,8 @@ import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { ShieldAlert, X, BatteryCharging, Moon } from 'lucide-react';
 import { SpoonSticker } from './icons/JournalStickers';
 import { AppProvider, useApp } from '../context/AppContext';
-import { playChime } from '../utils/audio';
+import { playChime, speakText } from '../utils/audio';
+import { syncNativeWidgets } from '../services/nativeWidgetSyncService';
 import { ChildHeader } from './ChildHeader';
 import { t } from '../services/translator';
 import { ChildNavBar } from './ChildNavBar';
@@ -119,6 +120,7 @@ const ChildAppContent: React.FC = () => {
     showCalmPaintModal,
     showNoiseMeterModal,
     showFluidSandboxModal,
+    setShowFluidSandboxModal,
     showWidgetStudioModal,
     setShowWidgetStudioModal,
     showAacKeyboardModal,
@@ -174,10 +176,19 @@ const ChildAppContent: React.FC = () => {
     }
   }, [isAacEnabled, childView, setChildView]);
 
+  // Initialize native Android Home Screen Widget SharedPreferences on launch
+  useEffect(() => {
+    syncNativeWidgets().catch(() => {});
+  }, []);
+
   // Option 2: 1-Tap Widget Deep-Link Actions Listener
   useEffect(() => {
     const handleWidgetDeepLink = (e: any) => {
       const target = e?.detail?.target;
+      const say = e?.detail?.say;
+      if (say) {
+        speakText(say).catch(() => {});
+      }
       if (!target) return;
       if (target === 'aac') {
         setChildView('aac');
@@ -189,6 +200,9 @@ const ChildAppContent: React.FC = () => {
         setShowPieTimerModal(true);
       } else if (target === 'id-card' || target === 'sos') {
         setShowAboutMeModal(true);
+      } else if (target === 'sensory-sos' || target === 'fluid-sandbox') {
+        setShowFluidSandboxModal(true);
+        setShowWidgetStudioModal(false);
       }
     };
 
@@ -196,7 +210,7 @@ const ChildAppContent: React.FC = () => {
     return () => {
       window.removeEventListener('beeyou_widget_deeplink' as any, handleWidgetDeepLink);
     };
-  }, [setChildView, setShowWidgetStudioModal, setShowPieTimerModal, setShowAboutMeModal]);
+  }, [setChildView, setShowWidgetStudioModal, setShowPieTimerModal, setShowAboutMeModal, setShowFluidSandboxModal]);
 
   // First-Time AAC Experience Knowledge Prompt Modal State ("Do you know how AAC works?")
   const [showAacExperiencePrompt, setShowAacExperiencePrompt] = useState<boolean>(false);
