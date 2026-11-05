@@ -31,14 +31,6 @@ export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
     enabled: false,
   },
   {
-    id: 'mascot_companion',
-    title: 'Daily Welcome Greeting',
-    emoji: 'bee',
-    description: 'Warm daily greeting and comforting encouragement',
-    category: 'core',
-    enabled: false,
-  },
-  {
     id: 'five_point_scale',
     title: 'Incredible 5-Point Scale',
     emoji: 'scale',

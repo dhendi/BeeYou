@@ -332,6 +332,47 @@ export const DEFAULT_PLANS_CHANGED: PlansChangedState = {
 
 export const DEFAULT_ADVENTURES: LifeAdventure[] = [];
 
+export const DEFAULT_SPOTLIGHT_ADVENTURE: LifeAdventure = {
+  id: 'adv-dentist',
+  title: 'Visiting the Dentist',
+  category: 'Health & Care',
+  emoji: 'tooth',
+  stickerSrc: '/assets/stickers/adventure_dentist.webp',
+  summary: 'See what happens during a regular dental check-up, practice what to say, and know what to expect.',
+  steps: [
+    { order: 1, title: 'Drive there & park', description: 'We ride in the car and arrive at the dentist building.', emoji: '/assets/stickers/car_ride.webp' },
+    { order: 2, title: 'Check in at reception', description: 'Mom or Dad tells the receptionist we arrived. We get our name checked.', emoji: '/assets/stickers/clipboard_shutdown.webp' },
+    { order: 3, title: 'Wait in the waiting room', description: 'We can sit, look at magazines, play with a fidget, or listen to headphones.', emoji: '/assets/stickers/waiting_room_couch.webp', sensoryTip: 'Waiting room can have soft chatter. Headphones help!' },
+    { order: 4, title: 'Meet the dentist & hygienist', description: 'A friendly helper calls your name with a warm smile.', emoji: '/assets/stickers/waving_hand_hello.webp' },
+    { order: 5, title: 'Sit in the big recliner chair', description: 'The chair goes up and leans back like a spaceship! You can wear sunglasses for the overhead light.', emoji: '/assets/stickers/padded_recliner_chair.webp' },
+    { order: 6, title: 'Open your mouth wide', description: 'The dentist counts your teeth with a tiny mirror on a little stick.', emoji: '/assets/stickers/open_mouth_wide.webp' },
+    { order: 7, title: 'Dental tools & brushing', description: 'A soft electric toothbrush cleans your teeth with yummy berry toothpaste.', emoji: '/assets/stickers/toothbrush.webp', sensoryTip: 'The polisher makes a buzzing hum sound.' },
+    { order: 8, title: 'Rinse with water', description: 'Sip water and swish, then spit into the little sink bowl.', emoji: '/assets/stickers/drink_water.webp' },
+    { order: 9, title: 'All done & treasure box!', description: 'The dentist says great job! You pick a cool sticker or toy ring.', emoji: '/assets/stickers/toy_box.webp' },
+    { order: 10, title: 'Head home feeling fresh', description: 'We walk back to the car and go home to celebrate.', emoji: '/assets/stickers/home_house.webp' },
+  ],
+  sensoryPreview: {
+    sound: 'Dental polisher and suction tool make humming/whirring noises. You can wear your noise-canceling headphones!',
+    light: 'There is a round light overhead so the doctor can see. Sunglasses protect your eyes.',
+    people: 'The dentist wears a paper mask and gloves to keep teeth clean and safe.',
+    touch: 'A small round mirror and soft spinning brush gently touch your teeth.',
+    waiting: 'There may be 5 to 10 minutes in the waiting room before being called.',
+  },
+  thingsICanSay: [
+    'I need a quick break please.',
+    'Can I wear my sunglasses?',
+    'Can you tell me what tool this is?',
+    'My tooth feels sensitive here.',
+  ],
+  thingsICanAskFor: [
+    'Noise-canceling headphones',
+    'Sunglasses for the light',
+    'Hold a fidget squeeze toy',
+    'Count down 5 seconds for each tooth',
+  ],
+  whatHappensAfter: 'We choose a prize sticker or small toy from the treasure chest, get a new toothbrush, and head home!',
+};
+
 export const DEFAULT_SKILLS: LifeSkill[] = [];
 
 export const DEFAULT_DAILY_HABITS: DailyHabit[] = [];

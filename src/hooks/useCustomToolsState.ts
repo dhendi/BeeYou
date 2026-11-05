@@ -65,9 +65,10 @@ export function useCustomToolsState({ userAgeGroup, soundEffects }: UseCustomToo
             localStorage.removeItem('beeyou_dashboard_customized');
             return getInitialEmptyDashboardWidgets();
           }
-          const existingIds = new Set(parsed.map((p: any) => p.id));
+          const sanitized = parsed.filter((p: any) => p.id !== 'mascot_companion');
+          const existingIds = new Set(sanitized.map((p: any) => p.id));
           const missing = DEFAULT_DASHBOARD_WIDGETS.filter((d: DashboardWidgetConfig) => !existingIds.has(d.id));
-          return [...parsed, ...missing.map((m) => ({ ...m, enabled: false }))];
+          return [...sanitized, ...missing.map((m) => ({ ...m, enabled: false }))];
         }
       }
     } catch (e) {}

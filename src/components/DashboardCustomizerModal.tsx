@@ -15,6 +15,7 @@ import {
 import { playChime } from '../utils/audio';
 import { DashboardWidgetId, EnabledFeatures } from '../types';
 import { isWidgetAvailable, MINIMAL_WIDGETS, WIDGET_FEATURE_GATE } from '../data/navigation';
+import { DEFAULT_SPOTLIGHT_ADVENTURE } from '../data/defaultData';
 import {
   RoutineStickerIcon,
   ScheduleCalendarSticker,
@@ -37,6 +38,8 @@ export const DashboardCustomizerModal: React.FC = () => {
     updateEnabledFeatures,
     routines,
     addRoutine,
+    adventures,
+    addAdventure,
   } = useApp();
 
   const [activeCategory, setActiveCategory] = useState<'all' | 'core' | 'sensory' | 'wellness' | 'support'>('all');
@@ -111,6 +114,16 @@ export const DashboardCustomizerModal: React.FC = () => {
       }
     }
 
+    // If enabling Today's Adventure Spotlight and user has no adventures yet,
+    // automatically seed the starter adventure so it's immediately ready!
+    if (id === 'adventure_spotlight') {
+      const widget = dashboardWidgets.find((w) => w.id === id);
+      const willBeEnabled = widget ? !widget.enabled : true;
+      if (willBeEnabled && (!adventures || adventures.length === 0) && addAdventure) {
+        addAdventure(DEFAULT_SPOTLIGHT_ADVENTURE);
+      }
+    }
+
     playChime('tap');
   };
 
@@ -121,7 +134,7 @@ export const DashboardCustomizerModal: React.FC = () => {
     playChime('tap');
   };
 
-  const visibleWidgets = dashboardWidgets;
+  const visibleWidgets = dashboardWidgets.filter((w) => w.id !== 'mascot_companion');
   const hiddenByFeatures = 0;
 
   const handleEnableAll = () => {
@@ -133,6 +146,9 @@ export const DashboardCustomizerModal: React.FC = () => {
         if (gate) featureUpdates[gate] = true;
       });
       updateEnabledFeatures(featureUpdates);
+    }
+    if ((!adventures || adventures.length === 0) && addAdventure) {
+      addAdventure(DEFAULT_SPOTLIGHT_ADVENTURE);
     }
     if ((!routines || routines.length === 0) && addRoutine) {
       addRoutine({
@@ -326,6 +342,23 @@ export const DashboardCustomizerModal: React.FC = () => {
           ))}
         </div>
 
+        {/* Daily Welcome Greeting Always-On Indicator Banner */}
+        <div className="px-3 sm:px-5 pt-2.5 pb-0.5 shrink-0">
+          <div className="bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700/60 rounded-2xl p-2.5 flex items-center gap-2.5 shadow-2xs">
+            <span className="w-7 h-7 rounded-xl bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 flex items-center justify-center shrink-0">
+              <Check className="w-4 h-4 stroke-[3]" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-black text-emerald-950 dark:text-emerald-100 leading-tight">
+                Daily Welcome Greeting is Always ON
+              </div>
+              <div className="text-[11px] text-emerald-800 dark:text-emerald-300 font-medium leading-snug">
+                Your mascot companion greeting and name banner are always active at the top of your dashboard.
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* Device Widgets Banner Link */}
         <div className="px-3 sm:px-5 pt-2.5 pb-0.5 shrink-0">
           <div className="bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/60 rounded-2xl p-2.5 flex items-center justify-between gap-2 shadow-2xs">
@@ -362,6 +395,7 @@ export const DashboardCustomizerModal: React.FC = () => {
             return (
               <div
                 key={widget.id}
+                data-widget-id={widget.id}
                 onClick={() => handleToggle(widget.id)}
                 className={`p-3 sm:p-3.5 rounded-2xl border-2 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer select-none ${
                   widget.enabled

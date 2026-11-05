@@ -48,6 +48,7 @@ import { setActiveDeviceView } from '../services/authService';
 import { resolveAacImageUrl } from '../services/symbolService';
 import { DashboardWidgetId, AACItem, VisualScheduleStep, Routine } from '../types';
 import { isWidgetAvailable } from '../data/navigation';
+import { DEFAULT_SPOTLIGHT_ADVENTURE } from '../data/defaultData';
 import { getStepSpoonCost } from '../utils/spoonHelper';
 import { ContextualHelpButton } from './ContextualHelpButton';
 import {
@@ -161,6 +162,8 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     advanceRoutineTimerStep,
     resetRoutine,
     addRoutine,
+    addAdventure,
+    setActiveAdventureId,
   } = useApp();
 
   const currentTheme = previewTheme || activeTheme;
@@ -176,7 +179,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
 
   const currentRoutine = getCurrentTimeRoutine(routines) || routines[0];
   const nextStep = currentRoutine?.steps.find((s) => !s.completed);
-  const todaysAdventure = adventures[0];
+  const todaysAdventure = (adventures && adventures.length > 0) ? adventures[0] : DEFAULT_SPOTLIGHT_ADVENTURE;
 
   // 9 Core Tactile AAC Communication Phrases for the Home Board
   const TACTILE_AAC_TILES = [
@@ -789,71 +792,76 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     );
   };
 
+  const renderDailyWelcomeGreeting = (isMobile = false) => {
+    const displayName = childProfile.name?.trim() ? childProfile.name.trim() : null;
+    return (
+      <div 
+        key="daily_welcome_greeting"
+        className={`${themeStyles.mascotBanner} flex items-center justify-between gap-3 transition-all w-full`}
+      >
+        <div className="flex items-center gap-3.5 min-w-0">
+          <button 
+            type="button"
+            onClick={() => {
+              setShowMascotIconPicker(true);
+              playChime('tap');
+            }}
+            className={`${themeStyles.mascotBadge} cursor-pointer hover:scale-105 active:scale-95 transition-all p-1`}
+            title={t("Change mascot companion icon from Icon Library")}
+            aria-label={t("Change mascot companion icon from Icon Library")}
+          >
+            {getThemeIcon(currentTheme) ? (
+              <img
+                src={getThemeIcon(currentTheme)}
+                alt={currentTheme?.mascotName || 'Mascot'}
+                className="w-8 h-8 sm:w-9 sm:h-9 object-contain drop-shadow-2xs select-none pointer-events-none"
+              />
+            ) : (
+              <RoutineStickerIcon
+                emoji={currentTheme?.mascotEmoji || ''}
+                title={currentTheme?.mascotName || 'Bee Mascot'}
+                className="w-8 h-8 sm:w-9 sm:h-9 object-contain drop-shadow-2xs"
+              />
+            )}
+          </button>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className={`text-xl sm:text-2xl font-black ${themeStyles.headerText} tracking-tight leading-none`}>
+                {displayName ? `${t('Hi')}, ${displayName}!` : `${t('Welcome to BeeYou')}!`}
+              </h2>
+              {isTurtleTheme && (
+                <TurtleWelcomeSignSticker size={28} className="w-7 h-7 shrink-0 object-contain drop-shadow-2xs" />
+              )}
+              {isDinoTheme && (
+                <DinoRexSticker size={28} className="w-7 h-7 shrink-0 object-contain drop-shadow-2xs" />
+              )}
+            </div>
+            <p className={`text-xs ${themeStyles.headerSubtext} font-medium mt-1 truncate`}>
+              {t('Have a wonderful, calm day!')}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          aria-label="Edit and customize dashboard layout"
+          onClick={() => {
+            setShowDashboardCustomizer(true);
+            playChime('tap');
+          }}
+          className={themeStyles.mascotButton}
+          title="Edit & customize dashboard layout"
+        >
+          <SlidersHorizontal className="w-4 h-4" />
+        </button>
+      </div>
+    );
+  };
+
   const renderWidgetCard = (widget: (typeof enabledWidgets)[0], isFullWidth = false) => {
     switch (widget.id) {
       case 'mascot_companion': {
-        const displayName = childProfile.name?.trim() ? childProfile.name.trim() : null;
-        return (
-          <div 
-            key={widget.id}
-            className={`${themeStyles.mascotBanner} flex items-center justify-between gap-3 transition-all ${
-              isFullWidth ? 'col-span-1' : ''
-            }`}
-          >
-            <div className="flex items-center gap-3.5 min-w-0">
-              <button 
-                type="button"
-                onClick={() => {
-                  setShowMascotIconPicker(true);
-                  playChime('tap');
-                }}
-                className={`${themeStyles.mascotBadge} cursor-pointer hover:scale-105 active:scale-95 transition-all p-1`}
-                title={t("Change mascot companion icon from Icon Library")}
-                aria-label={t("Change mascot companion icon from Icon Library")}
-              >
-                {getThemeIcon(currentTheme) ? (
-                  <img
-                    src={getThemeIcon(currentTheme)}
-                    alt={currentTheme?.mascotName || 'Mascot'}
-                    className="w-8 h-8 sm:w-9 sm:h-9 object-contain drop-shadow-2xs select-none pointer-events-none"
-                  />
-                ) : (
-                  <RoutineStickerIcon
-                    emoji={currentTheme?.mascotEmoji || ''}
-                    title={currentTheme?.mascotName || 'Bee Mascot'}
-                    className="w-8 h-8 sm:w-9 sm:h-9 object-contain drop-shadow-2xs"
-                  />
-                )}
-              </button>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className={`text-xl sm:text-2xl font-black ${themeStyles.headerText} tracking-tight leading-none`}>
-                    {displayName ? `${t('Hi')}, ${displayName}!` : `${t('Welcome to BeeYou')}!`}
-                  </h2>
-                  {isTurtleTheme && (
-                    <TurtleWelcomeSignSticker size={28} className="w-7 h-7 shrink-0 object-contain drop-shadow-2xs" />
-                  )}
-                  {isDinoTheme && (
-                    <DinoRexSticker size={28} className="w-7 h-7 shrink-0 object-contain drop-shadow-2xs" />
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              aria-label="Edit and customize dashboard layout"
-              onClick={() => {
-                setShowDashboardCustomizer(true);
-                playChime('tap');
-              }}
-              className={themeStyles.mascotButton}
-              title="Edit & customize dashboard layout"
-            >
-              <SlidersHorizontal className="w-4 h-4" />
-            </button>
-          </div>
-        );
+        return renderDailyWelcomeGreeting(isFullWidth);
       }
 
       case 'quick_aac':
@@ -1100,12 +1108,18 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
         );
 
       case 'adventure_spotlight':
-        return todaysAdventure ? (
+        return (
           <button
             type="button"
             key={widget.id}
             aria-label={`Life adventure prep: ${t(todaysAdventure.title)}`}
-            onClick={() => setChildView('adventures')}
+            onClick={() => {
+              if ((!adventures || adventures.length === 0) && addAdventure) {
+                addAdventure(DEFAULT_SPOTLIGHT_ADVENTURE);
+              }
+              setActiveAdventureId?.(todaysAdventure.id);
+              setChildView('adventures');
+            }}
             className={themeStyles.card}
           >
             <div className="min-w-0 flex-1">
@@ -1116,7 +1130,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                 {t(todaysAdventure.title)}
               </h4>
               <p className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
-                {t('Walkthrough, sensory guide & confidence tips.')}
+                {todaysAdventure.summary ? t(todaysAdventure.summary) : t('Walkthrough, sensory guide & confidence tips.')}
               </p>
             </div>
             <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform p-1">
@@ -1127,7 +1141,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
               />
             </div>
           </button>
-        ) : null;
+        );
 
       case 'soundscape':
         return (
@@ -1237,17 +1251,13 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
           </button>
         )}
 
-        {enabledWidgets.length === 0 ? (
+        {/* Daily Welcome Greeting: Always ON on Mobile */}
+        {renderDailyWelcomeGreeting(true)}
+
+        {enabledWidgets.filter((w) => w.id !== 'mascot_companion').length === 0 ? (
           renderEmptyDashboardCard()
         ) : (
           <>
-            {/* Mascot Companion (if enabled) */}
-            {isWidgetEnabled('mascot_companion') && (
-              <div className="w-full">
-                {renderWidgetCard(dashboardWidgets.find((w) => w.id === 'mascot_companion')!, true)}
-              </div>
-            )}
-
             {/* 3. TAP TO SPEAK (AAC Communication - if enabled) */}
             {isAacActive && (
               <div className="space-y-2">
@@ -1553,9 +1563,13 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
         </button>
       )}
 
+      {/* Daily Welcome Greeting: Always ON on Desktop */}
+      {renderDailyWelcomeGreeting(false)}
+
       {/* 2. MAIN WORKSPACE: 2-Column with Silicone AAC Tray OR Full-Width Bento Grid OR Empty State */}
       {(() => {
-        if (enabledWidgets.length === 0) {
+        const activeDesktopWidgets = enabledWidgets.filter((w) => w.id !== 'mascot_companion');
+        if (activeDesktopWidgets.length === 0) {
           return renderEmptyDashboardCard();
         }
 
@@ -1655,7 +1669,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
 
               {/* Right Column (40% on Wide Desktop/Tablet): Dynamic Customizable Bento Column */}
               <div className="min-[860px]:col-span-5 flex flex-col space-y-3.5">
-                {enabledWidgets.filter((w) => w.id !== 'quick_aac').map((w) => renderWidgetCard(w, false))}
+                {activeDesktopWidgets.filter((w) => w.id !== 'quick_aac').map((w) => renderWidgetCard(w, false))}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1">
                   <CaregiverLockShield
@@ -1698,7 +1712,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
         return (
           <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 items-start">
-              {enabledWidgets.map((w) => renderWidgetCard(w, true))}
+              {activeDesktopWidgets.map((w) => renderWidgetCard(w, true))}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
