@@ -11,6 +11,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // AAC Assistive Voice: Ensure speech audio is always audible, even if iPhone hardware Ring/Silent switch is enabled
         configureAudioSessionForPlayback()
         setupAudioInterruptionObserver()
+        // Initialize bidirectional Apple Watch connectivity session
+        WatchSessionManager.shared.startSession()
         return true
     }
 

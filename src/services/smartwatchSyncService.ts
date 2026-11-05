@@ -5,6 +5,42 @@
  */
 
 import { Preferences } from '@capacitor/preferences';
+import { registerPlugin, Capacitor } from '@capacitor/core';
+
+interface NativeWatchBridgePlugin {
+  sendToWatch(options: { payload: string }): Promise<{ success: boolean }>;
+  checkConnectedWatches?(): Promise<{ connectedCount: number; isPaired?: boolean; nodes?: any[] }>;
+  addListener?(
+    eventName: 'watchActionReceived',
+    listenerFunc: (data: { type: string; payload?: string; timestamp: number }) => void
+  ): Promise<any>;
+}
+
+const AndroidWearableBridge = registerPlugin<NativeWatchBridgePlugin>('LuminaWearableBridge');
+const AppleWatchBridge = registerPlugin<NativeWatchBridgePlugin>('LuminaWatchBridge');
+
+// Register listeners for native watch actions (from Wear OS and Apple Watch)
+if (typeof window !== 'undefined' && Capacitor.isNativePlatform()) {
+  const handleNativeWatchAction = (data: { type: string; payload?: string; timestamp: number }) => {
+    if (data?.type) {
+      sendWatchAction({
+        type: data.type as any,
+        payload: data.payload,
+        timestamp: data.timestamp || Date.now(),
+      }).catch(() => {});
+    }
+  };
+
+  try {
+    if (Capacitor.getPlatform() === 'android') {
+      AndroidWearableBridge.addListener?.('watchActionReceived', handleNativeWatchAction);
+    } else if (Capacitor.getPlatform() === 'ios') {
+      AppleWatchBridge.addListener?.('watchActionReceived', handleNativeWatchAction);
+    }
+  } catch (err) {
+    console.debug('[SmartwatchSync] Native bridge listener init:', err);
+  }
+}
 
 export interface WatchAacTile {
   id: string;
@@ -182,6 +218,19 @@ export async function updateWatchSyncState(
 
     // 1. Capacitor native preferences
     await Preferences.set({ key: STORAGE_KEY, value: serialized });
+
+    // 1b. Native Smartwatch Hardware Bridges (Android Wear OS & Apple Watch)
+    if (Capacitor.isNativePlatform()) {
+      try {
+        if (Capacitor.getPlatform() === 'android') {
+          AndroidWearableBridge.sendToWatch({ payload: serialized }).catch(() => {});
+        } else if (Capacitor.getPlatform() === 'ios') {
+          AppleWatchBridge.sendToWatch({ payload: serialized }).catch(() => {});
+        }
+      } catch (e) {
+        console.debug('[SmartwatchSync] Native bridge dispatch:', e);
+      }
+    }
 
     // 2. Local storage mirror for quick browser/PWA access
     if (typeof window !== 'undefined') {
