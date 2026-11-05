@@ -4,6 +4,7 @@ import { DEFAULT_ROUTINES, DEFAULT_PLANS_CHANGED } from '../data/defaultData';
 import { playChime, playTimerAlertSound, startTimerAlertLoop, stopTimerAlertLoop } from '../utils/audio';
 import { triggerHaptic } from '../services/haptics';
 import { pushFamilyStateUpdate } from '../services/familySync';
+import { updateWatchSyncState, subscribeToWatchActions } from '../services/smartwatchSyncService';
 
 interface UseRoutinesScheduleProps {
   soundEffects: boolean;
@@ -255,7 +256,33 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
         localStorage.removeItem('beeyou_active_routine_timer');
       }
     } catch {}
-  }, [activeRoutineTimer]);
+
+    // Universal Smartwatch Sync Engine synchronization
+    if (activeRoutineTimer) {
+      const routine = routines.find((r) => r.id === activeRoutineTimer.routineId);
+      if (routine) {
+        const step = routine.steps[activeRoutineTimer.stepIndex] || routine.steps[0];
+        updateWatchSyncState({
+          activeRoutine: {
+            routineId: routine.id,
+            routineTitle: routine.title,
+            stepIndex: activeRoutineTimer.stepIndex,
+            totalSteps: routine.steps.length,
+            currentStepId: step?.id,
+            currentStepTitle: step?.title || 'Routine Task',
+            currentStepEmoji: step?.emoji || '📋',
+            durationSeconds: activeRoutineTimer.totalSeconds,
+            secondsLeft: activeRoutineTimer.secondsLeft,
+            targetEndTime: activeRoutineTimer.targetEndTime,
+            isRunning: activeRoutineTimer.isRunning,
+            isPaused: !activeRoutineTimer.isRunning,
+          },
+        }).catch(() => {});
+      }
+    } else {
+      updateWatchSyncState({ activeRoutine: null }).catch(() => {});
+    }
+  }, [activeRoutineTimer, routines]);
 
   // Central timer tick countdown using Date.now() timestamp math (immune to browser timer throttling)
   useEffect(() => {
@@ -470,6 +497,23 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
       return nextRoutines;
     });
   };
+
+  // Listen for actions dispatched from the smartwatch (Wear OS, Apple Watch, etc.)
+  useEffect(() => {
+    return subscribeToWatchActions((action) => {
+      if (action.type === 'COMPLETE_ROUTINE_STEP') {
+        const rId = action.payload?.routineId || activeRoutineTimer?.routineId;
+        const targetRoutine = routines.find((r) => r.id === rId);
+        if (targetRoutine && targetRoutine.steps) {
+          const stepIdx = action.payload?.stepIndex ?? activeRoutineTimer?.stepIndex ?? 0;
+          const targetStep = targetRoutine.steps[stepIdx];
+          if (targetStep && !targetStep.completed) {
+            toggleRoutineStep(targetRoutine.id, targetStep.id);
+          }
+        }
+      }
+    });
+  }, [routines, activeRoutineTimer]);
 
   const skipRoutineStepForRest = (routineId: string, stepId: string) => {
     triggerHaptic('light');

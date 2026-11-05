@@ -40,6 +40,7 @@ import {
   Sun,
   Sunrise,
   Moon,
+  Watch,
 } from 'lucide-react';
 import { playChime } from '../../utils/audio';
 import { useModalBackHandler } from '../../services/modalBackHandler';
@@ -359,14 +360,29 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 rounded-xl text-slate-500 hover:text-slate-800 dark:hover:text-white hover:bg-stone-200/60 dark:hover:bg-slate-800 transition cursor-pointer"
-            aria-label="Close"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                window.location.hash = '#/wrist';
+                onClose();
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 dark:bg-slate-800 text-white hover:bg-slate-800 shadow-sm transition"
+              title="Preview Wear OS & Apple Watch Companion"
+            >
+              <Watch className="w-3.5 h-3.5" />
+              Watch Companion
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-2 rounded-xl text-slate-500 hover:text-slate-800 dark:hover:text-white hover:bg-stone-200/60 dark:hover:bg-slate-800 transition cursor-pointer"
+              aria-label="Close"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* 4-Step Wizard Progress Breadcrumb Bar */}
@@ -785,6 +801,33 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
                   {/* Home Bar Indicator */}
                   <div className="w-24 h-1 rounded-full bg-slate-400 dark:bg-slate-600 mt-3 mb-1 shrink-0" />
                 </div>
+              </div>
+
+              {/* Smartwatch Companion Sync Card */}
+              <div className="w-full max-w-md mx-auto p-3.5 rounded-2xl bg-slate-900 border border-slate-800 text-white flex items-center justify-between gap-3 shadow-lg">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-purple-600/30 border border-purple-500/50 flex items-center justify-center shrink-0">
+                    <Watch className="w-5 h-5 text-purple-300" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-black uppercase tracking-wider text-purple-300">
+                      Smartwatch Sync Ready
+                    </div>
+                    <div className="text-[11px] text-slate-300 truncate font-medium">
+                      Compatible with Wear OS (Galaxy / Pixel) & Apple Watch
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    window.location.hash = '#/wrist';
+                    onClose();
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs uppercase tracking-wider shrink-0 transition"
+                >
+                  Open Watch
+                </button>
               </div>
             </div>
           )}

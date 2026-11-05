@@ -9,6 +9,7 @@ import { SpoonSticker } from './icons/JournalStickers';
 import { AppProvider, useApp } from '../context/AppContext';
 import { playChime, speakText } from '../utils/audio';
 import { syncNativeWidgets } from '../services/nativeWidgetSyncService';
+import { subscribeToWatchActions } from '../services/smartwatchSyncService';
 import { ChildHeader } from './ChildHeader';
 import { t } from '../services/translator';
 import { ChildNavBar } from './ChildNavBar';
@@ -211,6 +212,17 @@ const ChildAppContent: React.FC = () => {
       window.removeEventListener('beeyou_widget_deeplink' as any, handleWidgetDeepLink);
     };
   }, [setChildView, setShowWidgetStudioModal, setShowPieTimerModal, setShowAboutMeModal, setShowFluidSandboxModal]);
+
+  // Listen for actions dispatched from any smartwatch (Wear OS, Apple Watch, wrist browser)
+  useEffect(() => {
+    return subscribeToWatchActions((action) => {
+      if (action.type === 'SPEAK_AAC' && action.payload?.text) {
+        speakText(action.payload.text).catch(() => {});
+      } else if (action.type === 'TRIGGER_SOS') {
+        setShowFluidSandboxModal(true);
+      }
+    });
+  }, [setShowFluidSandboxModal]);
 
   // First-Time AAC Experience Knowledge Prompt Modal State ("Do you know how AAC works?")
   const [showAacExperiencePrompt, setShowAacExperiencePrompt] = useState<boolean>(false);

@@ -9,9 +9,20 @@ import { subscribeToLanguage } from './services/translator';
 
 import { CaregiverApp } from './components/CaregiverApp';
 import { ChildApp } from './components/ChildApp';
+const UniversalWristView = lazy(() => import('./components/watch/UniversalWristView'));
 
-function getActiveRole(): 'caregiver' | 'child' {
+function getActiveRole(): 'caregiver' | 'child' | 'watch' {
   if (typeof window === 'undefined') return 'child';
+
+  // 0. Dedicated Smartwatch Companion view (Wear OS, Apple Watch, wrist browser)
+  if (
+    window.location.hash.startsWith('#/wrist') ||
+    window.location.hash.startsWith('#/watch') ||
+    window.location.pathname.startsWith('/wrist') ||
+    window.location.pathname.startsWith('/watch')
+  ) {
+    return 'watch';
+  }
 
   // 1. Port 3001 is dedicated Caregiver Controller Hub
   if (window.location.port === '3001') return 'caregiver';
@@ -19,18 +30,21 @@ function getActiveRole(): 'caregiver' | 'child' {
   // 2. Explicit route /caregiver is dedicated Caregiver Controller
   if (window.location.pathname.startsWith('/caregiver')) return 'caregiver';
 
-  // 3. Explicit URL parameter ?role=caregiver or ?role=child
+  // 3. Explicit URL parameter ?role=caregiver or ?role=child or ?role=watch
   const params = new URLSearchParams(window.location.search);
-  const roleParam = params.get('role') || params.get('mode') || (params.get('caregiver') === 'true' ? 'caregiver' : null);
+  const roleParam = params.get('role') || params.get('mode') || params.get('view') || (params.get('caregiver') === 'true' ? 'caregiver' : null);
+  if (roleParam === 'watch' || roleParam === 'wrist') return 'watch';
   if (roleParam === 'caregiver') return 'caregiver';
   if (roleParam === 'child') return 'child';
 
   // 4. Storage checks (if user logged in or switched role)
   const sessionView = sessionStorage.getItem('beeyou_active_device_view') || sessionStorage.getItem('beeyou_user_role');
+  if (sessionView === 'watch' || sessionView === 'wrist') return 'watch';
   if (sessionView === 'caregiver') return 'caregiver';
   if (sessionView === 'child' || sessionView === 'child_dependent') return 'child';
 
   const localView = localStorage.getItem('beeyou_active_device_view') || localStorage.getItem('beeyou_user_role');
+  if (localView === 'watch' || localView === 'wrist') return 'watch';
   if (localView === 'caregiver') return 'caregiver';
   if (localView === 'child' || localView === 'child_dependent') return 'child';
 
@@ -38,7 +52,7 @@ function getActiveRole(): 'caregiver' | 'child' {
 }
 
 export default function App() {
-  const [role, setRole] = useState<'caregiver' | 'child'>(getActiveRole);
+  const [role, setRole] = useState<'caregiver' | 'child' | 'watch'>(getActiveRole);
   // Mobile instant startup: open the app immediately without blocking on network assets
   const [isReady, setIsReady] = useState<boolean>(true);
 
@@ -57,9 +71,11 @@ export default function App() {
     };
 
     window.addEventListener('popstate', handleRoleUpdate);
+    window.addEventListener('hashchange', handleRoleUpdate);
     window.addEventListener('beeyou_role_change' as any, handleRoleUpdate);
     return () => {
       window.removeEventListener('popstate', handleRoleUpdate);
+      window.removeEventListener('hashchange', handleRoleUpdate);
       window.removeEventListener('beeyou_role_change' as any, handleRoleUpdate);
     };
   }, []);
@@ -85,7 +101,9 @@ export default function App() {
   return (
     <div className="visible animate-fade-in">
       <Suspense fallback={<div className="fixed inset-0 bg-[#FAF7EE] dark:bg-slate-900" />}>
-        {role === 'caregiver' ? (
+        {role === 'watch' ? (
+          <UniversalWristView />
+        ) : role === 'caregiver' ? (
           <CaregiverApp key="caregiver-root-app" />
         ) : (
           <ChildApp key="child-root-app" />
