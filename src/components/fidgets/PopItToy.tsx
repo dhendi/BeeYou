@@ -317,7 +317,7 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
                   >
                     {/* Authentic 3D Bi-Stable Silicone Dome */}
                     <div
-                      className="w-7.5 h-7.5 sm:w-10 sm:h-10 rounded-full transition-all duration-150 flex items-center justify-center relative select-none"
+                      className="w-7.5 h-7.5 sm:w-10 sm:h-10 rounded-full transition-transform duration-100 flex items-center justify-center relative select-none will-change-transform"
                       style={{
                         backgroundColor: paletteRow.fill,
                         transform: isVisualPopped ? 'scale(0.85) translateY(2px)' : 'scale(1.0) translateY(-2px)',
@@ -329,7 +329,7 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
                     >
                       {/* Silicone Circular Flex Ring */}
                       <div
-                        className="rounded-full transition-all duration-150 flex items-center justify-center"
+                        className="rounded-full transition-transform duration-100 flex items-center justify-center will-change-transform"
                         style={{
                           width: isVisualPopped ? '16px' : '10px',
                           height: isVisualPopped ? '16px' : '10px',
@@ -339,7 +339,7 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
                       >
                         {/* Embossed Character on Silicone Dome */}
                         <span
-                          className="font-black text-[11px] pointer-events-none transition-all duration-150"
+                          className="font-black text-[11px] pointer-events-none transition-opacity duration-100"
                           style={{
                             color: paletteRow.text,
                             opacity: isVisualPopped ? 0.35 : 0.85,

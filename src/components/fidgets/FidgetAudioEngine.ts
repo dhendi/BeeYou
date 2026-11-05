@@ -6,26 +6,30 @@ export class FidgetAudioEngine {
 
   private init() {
     if (!this.ctx && typeof window !== 'undefined') {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      if (AudioCtx) {
-        this.ctx = new AudioCtx();
-        this.limiter = this.ctx.createDynamicsCompressor();
-        this.limiter.threshold.setValueAtTime(-1.0, this.ctx.currentTime);
-        this.limiter.ratio.setValueAtTime(12.0, this.ctx.currentTime);
-        this.limiter.connect(this.getDestination());
+      try {
+        const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+        if (AudioCtx) {
+          this.ctx = new AudioCtx();
+          this.limiter = this.ctx.createDynamicsCompressor();
+          this.limiter.threshold.setValueAtTime(-1.0, this.ctx.currentTime);
+          this.limiter.ratio.setValueAtTime(12.0, this.ctx.currentTime);
+          this.limiter.connect(this.ctx.destination);
 
-        this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.setValueAtTime(0.38, this.ctx.currentTime);
-        this.masterGain.connect(this.limiter);
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.setValueAtTime(0.38, this.ctx.currentTime);
+          this.masterGain.connect(this.limiter);
+        }
+      } catch (e) {
+        console.warn('Failed to initialize AudioContext:', e);
       }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume();
+      this.ctx.resume().catch(() => {});
     }
   }
 
   private getDestination(): AudioNode {
-    return this.masterGain || (this.ctx ? this.getDestination() : null as any);
+    return this.masterGain || this.ctx?.destination || (null as any);
   }
 
   playPopIt(isPoppingIn = true, pitchModifier = 1.0, enabled = true) {

@@ -123,9 +123,9 @@ export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled
 
       // Calculate live RPM
       const currentRpm = Math.round((Math.abs(velocityRef.current) * 60) / 360 * 60);
-      setRpm(currentRpm);
+      setRpm((prev) => (prev !== currentRpm ? currentRpm : prev));
       if (currentRpm > 0) {
-        setMaxRpm((prev) => Math.max(prev, currentRpm));
+        setMaxRpm((prev) => (currentRpm > prev ? currentRpm : prev));
       }
 
       animRef.current = requestAnimationFrame(loop);
