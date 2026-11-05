@@ -700,7 +700,7 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
                       className="w-full h-full object-contain rounded-lg"
                     />
                   ) : (
-                    <RoutineStickerIcon emoji={emoji || 'message'} className="w-12 h-12 object-contain" />
+                    <RoutineStickerIcon emoji={emoji || 'message'} title={label || emoji || 'message'} className="w-12 h-12 object-contain" />
                   )}
                 </div>
 
@@ -1221,11 +1221,12 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
                       type="button"
                       key={idx}
                       onClick={() => setEmoji(em)}
+                      title={em}
                       className={`w-8 h-8 rounded-xl flex items-center justify-center hover:scale-110 active:scale-95 transition-all cursor-pointer ${
-                        emoji === em ? 'bg-amber-300 ring-2 ring-amber-500 shadow-xs' : 'bg-slate-50'
+                        emoji === em ? 'bg-amber-300 ring-2 ring-amber-500 shadow-xs' : 'bg-slate-50 hover:bg-amber-50'
                       }`}
                     >
-                      <RoutineStickerIcon emoji={em} className="w-5 h-5 object-contain" />
+                      <RoutineStickerIcon emoji={em} title={em} className="w-5 h-5 object-contain" />
                     </button>
                   ))}
                 </div>

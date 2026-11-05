@@ -41,6 +41,40 @@ import {
   Volume2,
   MessageSquare,
   Headphones,
+  Hand,
+  MousePointer,
+  AlertCircle,
+  ThumbsUp,
+  Eye,
+  Dices,
+  AlertTriangle,
+  OctagonX,
+  Pizza,
+  UtensilsCrossed,
+  Cookie,
+  Cherry,
+  Droplets,
+  Milk,
+  Tablet,
+  TreePine,
+  Pencil,
+  Box,
+  Puzzle,
+  School,
+  Trees,
+  Stethoscope,
+  User,
+  HeartHandshake,
+  VolumeX,
+  Bandage,
+  Bath,
+  Flower2,
+  PartyPopper,
+  Lightbulb,
+  CloudSun,
+  Pill,
+  IceCream2,
+  Circle,
 } from 'lucide-react';
 
 interface StickerProps {
@@ -3022,7 +3056,7 @@ const EMOJI_LUCIDE_MAP: Record<string, { icon: React.ComponentType<{ className?:
   '🙋': { icon: Smile, color: 'text-amber-500' },
   '➕': { icon: Activity, color: 'text-emerald-500' },
 
-  // Text aliases
+  // Text aliases for popular symbols
   'star': { icon: Star, color: 'text-amber-400' },
   'routine': { icon: Calendar, color: 'text-indigo-500' },
   'calendar': { icon: Calendar, color: 'text-indigo-500' },
@@ -3030,6 +3064,72 @@ const EMOJI_LUCIDE_MAP: Record<string, { icon: React.ComponentType<{ className?:
   'alarm': { icon: AlarmClock, color: 'text-amber-500' },
   'check': { icon: CheckCircle2, color: 'text-emerald-500' },
   'heart': { icon: Heart, color: 'text-rose-500' },
+  'hand': { icon: Hand, color: 'text-amber-500' },
+  'point': { icon: MousePointer, color: 'text-blue-500' },
+  'help': { icon: HelpCircle, color: 'text-indigo-500' },
+  'exclamation': { icon: AlertCircle, color: 'text-amber-600' },
+  'thumbs_up': { icon: ThumbsUp, color: 'text-emerald-500' },
+  'walk': { icon: Footprints, color: 'text-emerald-500' },
+  'eye': { icon: Eye, color: 'text-blue-500' },
+  'meal': { icon: Utensils, color: 'text-amber-600' },
+  'drink': { icon: Coffee, color: 'text-sky-500' },
+  'dice': { icon: Dices, color: 'text-purple-500' },
+  'emergency': { icon: AlertTriangle, color: 'text-rose-600' },
+  'stop': { icon: OctagonX, color: 'text-rose-600' },
+  'pizza': { icon: Pizza, color: 'text-amber-500' },
+  'cheese': { icon: UtensilsCrossed, color: 'text-yellow-500' },
+  'apple': { icon: Apple, color: 'text-red-500' },
+  'snack': { icon: Cookie, color: 'text-amber-700' },
+  'banana': { icon: Apple, color: 'text-yellow-500' },
+  'cookie': { icon: Cookie, color: 'text-amber-700' },
+  'strawberry': { icon: Cherry, color: 'text-rose-500' },
+  'water': { icon: Droplets, color: 'text-sky-400' },
+  'juice': { icon: Coffee, color: 'text-orange-500' },
+  'milk': { icon: Milk, color: 'text-blue-400' },
+  'tablet': { icon: Tablet, color: 'text-indigo-500' },
+  'playground': { icon: TreePine, color: 'text-emerald-500' },
+  'book': { icon: BookOpen, color: 'text-indigo-500' },
+  'crayon': { icon: Pencil, color: 'text-pink-500' },
+  'music': { icon: Music, color: 'text-violet-500' },
+  'blocks': { icon: Box, color: 'text-amber-500' },
+  'puzzle': { icon: Puzzle, color: 'text-purple-500' },
+  'tree': { icon: TreePine, color: 'text-emerald-600' },
+  'home': { icon: Home, color: 'text-emerald-600' },
+  'school': { icon: School, color: 'text-blue-600' },
+  'forest': { icon: Trees, color: 'text-emerald-700' },
+  'tooth': { icon: Smile, color: 'text-teal-500' },
+  'doctor': { icon: Stethoscope, color: 'text-teal-600' },
+  'car': { icon: Car, color: 'text-blue-500' },
+  'mom': { icon: User, color: 'text-rose-400' },
+  'dad': { icon: User, color: 'text-blue-400' },
+  'teacher': { icon: GraduationCap, color: 'text-indigo-600' },
+  'hug': { icon: HeartHandshake, color: 'text-pink-500' },
+  'volume': { icon: Volume2, color: 'text-teal-500' },
+  'sun': { icon: Sun, color: 'text-amber-500' },
+  'headphones': { icon: Headphones, color: 'text-indigo-500' },
+  'bed': { icon: Bed, color: 'text-indigo-400' },
+  'quiet': { icon: VolumeX, color: 'text-slate-400' },
+  'toy': { icon: Gamepad2, color: 'text-purple-500' },
+  'smile': { icon: Smile, color: 'text-amber-500' },
+  'frown': { icon: Frown, color: 'text-blue-500' },
+  'calm': { icon: Moon, color: 'text-teal-400' },
+  'tired': { icon: Moon, color: 'text-indigo-400' },
+  'angry': { icon: Flame, color: 'text-rose-500' },
+  'fear': { icon: AlertTriangle, color: 'text-purple-500' },
+  'hurt': { icon: Bandage, color: 'text-rose-500' },
+  'restroom': { icon: Bath, color: 'text-cyan-500' },
+  'flower': { icon: Flower2, color: 'text-pink-500' },
+  'message': { icon: MessageSquare, color: 'text-blue-500' },
+  'party': { icon: PartyPopper, color: 'text-amber-500' },
+  'idea': { icon: Lightbulb, color: 'text-amber-400' },
+  'rainbow': { icon: CloudSun, color: 'text-sky-500' },
+  'support': { icon: Shield, color: 'text-emerald-500' },
+  'meditate': { icon: Activity, color: 'text-teal-500' },
+  'sleep': { icon: Bed, color: 'text-indigo-400' },
+  'medicine': { icon: Pill, color: 'text-rose-500' },
+  'ice_cream': { icon: IceCream2, color: 'text-pink-500' },
+  'balloon': { icon: Circle, color: 'text-rose-400' },
+  'art': { icon: Palette, color: 'text-pink-500' },
 };
 
 function resolveLucideEmojiFallback(cleanEmoji: string, normTitle: string): { icon: React.ComponentType<{ className?: string }>; color?: string } | null {
@@ -3108,7 +3208,7 @@ export const RoutineStickerIcon: React.FC<{
 }> = ({ emoji, title, className = 'w-8 h-8', size, loading = 'eager' }) => {
   const normEmoji = (emoji || '').trim();
   const cleanEmoji = normEmoji.replace(/[\uFE00-\uFE0F]/g, '').trim();
-  const normTitle = (title || '').toLowerCase();
+  const normTitle = (title || emoji || '').toLowerCase();
   const activeTheme = useActiveThemeCategory();
   const isTurtle = activeTheme === 'turtle';
   const isDino = activeTheme === 'dinosaur';
@@ -3426,7 +3526,7 @@ export const RoutineStickerIcon: React.FC<{
   // 🩳 Pajamas / Sleep Shorts
   if (normEmoji === '🩳' || normTitle.includes('pajama')) return <PajamasShortsSticker className={className} size={size} />;
   // ⭐ Gold Star
-  if (normEmoji === '⭐' || normEmoji === '🌟') return <GoldStarSticker className={className} size={size} />;
+  if (normEmoji === '⭐' || normEmoji === '🌟' || normEmoji === 'star' || normTitle === 'star') return <GoldStarSticker className={className} size={size} />;
   // 🕰️ Wall Clock / Time / Hour
   if (normEmoji === '🕰️' || normEmoji === '🕐' || normEmoji === '🕒' || normTitle.includes('clock') || normTitle.includes('time check') || normTitle.includes('hour')) return <WallClockSticker className={className} size={size} />;
   // 🚗 Car / Ride / Drive / Commute

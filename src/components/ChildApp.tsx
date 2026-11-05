@@ -108,6 +108,7 @@ const ChildAppContent: React.FC = () => {
     showPrintScheduleModal,
     showThemeModal,
     showMedicationModal,
+    setShowMedicationModal,
     showMoodJournalModal,
     showEmergencyModal,
     showFivePointModal,
