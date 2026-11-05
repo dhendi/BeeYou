@@ -439,17 +439,21 @@ export const CaregiverSubscriptionTab: React.FC<CaregiverSubscriptionTabProps> =
         <button
           type="button"
           onClick={() => setDiagnosticOpen(!diagnosticOpen)}
-          className="w-full flex items-center justify-between text-left cursor-pointer"
+          className="w-full flex items-center justify-between gap-3 text-left cursor-pointer group"
         >
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide">
-              Pre-Launch Payment QA & Interruption Simulator
-            </span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300">
-              Audit Item 7 Tested
-            </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2">
+              <span className="text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide">
+                {t('Pre-Launch Payment QA & Interruption Simulator')}
+              </span>
+              <span className="self-start inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-800 whitespace-nowrap shrink-0 shadow-2xs">
+                {t('Audit Item 7 Tested')}
+              </span>
+            </div>
           </div>
-          <span className="text-xs text-slate-400 font-bold">{diagnosticOpen ? 'Hide' : 'Expand'}</span>
+          <span className="text-xs text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300 font-bold shrink-0">
+            {diagnosticOpen ? t('Hide') : t('Expand')}
+          </span>
         </button>
 
         {diagnosticOpen && (
