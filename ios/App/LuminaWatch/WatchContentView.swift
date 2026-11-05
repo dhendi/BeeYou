@@ -14,6 +14,9 @@ public struct WatchContentView: View {
 
             WatchSensoryView(viewModel: viewModel)
                 .tag(2)
+
+            WatchSafetyView(viewModel: viewModel)
+                .tag(3)
         }
         .tabViewStyle(PageTabViewStyle())
     }

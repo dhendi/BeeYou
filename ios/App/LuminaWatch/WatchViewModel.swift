@@ -24,6 +24,13 @@ public struct WatchRoutineModel: Codable {
     public var isRunning: Bool
 }
 
+public struct WatchIceModel: Codable {
+    public var childName: String
+    public var emergencyContactPhone: String
+    public var emergencyContactName: String
+    public var medicalNotes: String
+}
+
 public class WatchViewModel: NSObject, ObservableObject, WCSessionDelegate {
     @Published public var aacTiles: [WatchTileModel] = [
         WatchTileModel(id: "yes", label: "YES", emoji: "✓", spokenText: "Yes", color: "#22c55e"),
@@ -44,8 +51,17 @@ public class WatchViewModel: NSObject, ObservableObject, WCSessionDelegate {
         isRunning: true
     )
 
+    @Published public var iceProfile: WatchIceModel = WatchIceModel(
+        childName: "Alex",
+        emergencyContactPhone: "(555) 019-2834",
+        emergencyContactName: "Mom (Sarah)",
+        medicalNotes: "Autistic / Non-Verbal. Speak gently."
+    )
+
+    @Published public var simulatedDb: Int = 68
     @Published public var secondsRemaining: Int = 180
     @Published public var lastSpokenToast: String? = nil
+    @Published public var graceToast: String? = nil
 
     private var speechSynthesizer = AVSpeechSynthesizer()
     private var countdownTimer: Timer?
@@ -109,6 +125,26 @@ public class WatchViewModel: NSObject, ObservableObject, WCSessionDelegate {
         }
 
         sendMessageToPhone(actionType: "COMPLETE_ROUTINE_STEP", payload: activeRoutine?.routineId ?? "")
+    }
+
+    public func addGraceTime(_ seconds: Int = 60) {
+        WKInterfaceDevice.current().play(.click)
+        self.secondsRemaining += seconds
+        if var routine = activeRoutine {
+            routine.durationSeconds += seconds
+            routine.secondsLeft += seconds
+            self.activeRoutine = routine
+        }
+        self.graceToast = "+1 Min Grace Added"
+        sendMessageToPhone(actionType: "ADD_ROUTINE_GRACE", payload: "\(seconds)")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+            self.graceToast = nil
+        }
+    }
+
+    public func recordMoodCheckIn(_ mood: String) {
+        WKInterfaceDevice.current().play(mood == "red" ? .failure : .click)
+        sendMessageToPhone(actionType: "RECORD_MOOD_CHECKIN", payload: mood)
     }
 
     public func toggleTimer() {

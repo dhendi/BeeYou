@@ -4,7 +4,7 @@ import { useApp } from '../../context/AppContext';
 import { playChime } from '../../utils/audio';
 import { getPairingCode, unlinkDeviceSession } from '../../services/caregiverSync';
 import { logoutFamilyAccount, wipeDeviceStorage, deleteFamilyAccount, updateCaregiverPin } from '../../services/authService';
-import { ShieldCheck, CheckCircle2, AlertTriangle, AlertCircle, Download, Upload, QrCode, Crown, Database, KeyRound } from 'lucide-react';
+import { ShieldCheck, CheckCircle2, AlertTriangle, AlertCircle, Download, Upload, QrCode, Crown, Database, KeyRound, Watch, Volume2, Clock, RotateCw, ExternalLink } from 'lucide-react';
 import { QRCodeView } from '../QRCodeView';
 import { QrBoardTransferModal } from '../QrBoardTransferModal';
 import { CaregiverLivePortal } from '../CaregiverLivePortal';
@@ -13,6 +13,12 @@ import { CreatePinModal } from '../CreatePinModal';
 import { isAdultUser } from '../../utils/personaHelpers';
 import { hashPin, verifyPin } from '../../utils/security';
 import { runFullSecurityAudit, SecurityAuditReport, SecurityControlResult } from '../../services/securityAuditService';
+import {
+  getWatchSyncState,
+  updateWatchPreferences,
+  DEFAULT_WATCH_PREFERENCES,
+  WatchPreferences,
+} from '../../services/smartwatchSyncService';
 
 interface CaregiverDeviceLinkTabProps {
   onShowNotification: (msg: string) => void;
@@ -47,6 +53,34 @@ export const CaregiverDeviceLinkTab: React.FC<CaregiverDeviceLinkTabProps> = ({
   const [showCreatePinModal, setShowCreatePinModal] = useState(false);
   const [isDefaultPin, setIsDefaultPin] = useState(true);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [watchPrefs, setWatchPrefs] = useState<WatchPreferences>(() => {
+    return getWatchSyncState().preferences || DEFAULT_WATCH_PREFERENCES;
+  });
+
+  const handleUpdatePalette = (palette: 'everyday' | 'school' | 'needs') => {
+    const next = { ...watchPrefs, activePalette: palette };
+    setWatchPrefs(next);
+    updateWatchPreferences({ activePalette: palette });
+    playChime('tap');
+    onShowNotification(t(`Smartwatch AAC palette set to ${palette.toUpperCase()}`));
+  };
+
+  const handleUpdateNoiseThreshold = (db: number) => {
+    const next = { ...watchPrefs, noiseThresholdDb: db };
+    setWatchPrefs(next);
+    updateWatchPreferences({ noiseThresholdDb: db });
+    playChime('tap');
+    onShowNotification(t(`Smartwatch decibel alert threshold set to ${db} dB`));
+  };
+
+  const handleUpdateGrace = (mins: number) => {
+    const next = { ...watchPrefs, graceMinutesDefault: mins };
+    setWatchPrefs(next);
+    updateWatchPreferences({ graceMinutesDefault: mins });
+    playChime('tap');
+    onShowNotification(t(`Smartwatch routine grace set to +${mins} min`));
+  };
 
   React.useEffect(() => {
     verifyPin('1234', settings?.pin, { bypassRateLimit: true }).then((res) => {
@@ -416,6 +450,152 @@ export const CaregiverDeviceLinkTab: React.FC<CaregiverDeviceLinkTabProps> = ({
       {/* Embedded Live Companion Portal View */}
       <div data-tour="pairing-permissions-card" className="rounded-3xl border-2 border-slate-200 overflow-hidden shadow-xs">
         <CaregiverLivePortal initialCode={getPairingCode()} />
+      </div>
+
+      {/* Smartwatch Companion & Wrist Sync Hub */}
+      <div className="p-6 rounded-3xl bg-gradient-to-r from-blue-50/80 via-indigo-50/50 to-amber-50/60 border-2 border-blue-200 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-xs">
+                <Watch className="w-5 h-5 stroke-[2.2]" />
+              </div>
+              <h3 className="text-base font-black text-slate-900">
+                {t("Smartwatch Companion & Wrist Sync")}
+              </h3>
+              <span className="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 font-black text-[10px] border border-blue-200 flex items-center gap-1 shadow-2xs">
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse" />
+                Wear OS & Apple Watch
+              </span>
+            </div>
+            <p className="text-xs text-slate-600 font-medium mt-1 leading-relaxed max-w-2xl">
+              {t("Deliver discreet wrist communication, visual routine timers with +1 min grace, silent sensory check-ins, and decibel noise guard directly to")} {childProfile.name}'s {t("smartwatch.")}
+            </p>
+          </div>
+
+          <a
+            href="#/wrist"
+            target="_blank"
+            rel="noreferrer"
+            className="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer shrink-0"
+          >
+            <span>{t("Open Live Wrist Simulator")}</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </a>
+        </div>
+
+        {/* Smartwatch Preferences Controls */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+          {/* Setting 1: Default Wrist AAC Palette */}
+          <div className="p-3.5 rounded-2xl bg-white border border-blue-100 shadow-2xs space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-black uppercase text-slate-700 tracking-wider">
+                {t("Wrist AAC Palette")}
+              </span>
+              <span className="text-[10px] font-bold text-blue-600 uppercase">
+                {watchPrefs.activePalette}
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-1">
+              {(['everyday', 'school', 'needs'] as const).map((pal) => (
+                <button
+                  key={pal}
+                  type="button"
+                  onClick={() => handleUpdatePalette(pal)}
+                  className={`py-1.5 rounded-xl text-[10px] font-black uppercase transition cursor-pointer border ${
+                    watchPrefs.activePalette === pal
+                      ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
+                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  {pal}
+                </button>
+              ))}
+            </div>
+            <p className="text-[10px] text-slate-500 leading-tight">
+              {t("Switches active 4-tile quadrant grid on the watch.")}
+            </p>
+          </div>
+
+          {/* Setting 2: Decibel Noise Alert Threshold */}
+          <div className="p-3.5 rounded-2xl bg-white border border-blue-100 shadow-2xs space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-black uppercase text-slate-700 tracking-wider">
+                {t("Decibel Alert Guard")}
+              </span>
+              <span className="text-[10px] font-bold text-amber-600">
+                {watchPrefs.noiseThresholdDb} dB
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-1">
+              {[75, 80, 85].map((db) => (
+                <button
+                  key={db}
+                  type="button"
+                  onClick={() => handleUpdateNoiseThreshold(db)}
+                  className={`py-1.5 rounded-xl text-[10px] font-black transition cursor-pointer border ${
+                    watchPrefs.noiseThresholdDb === db
+                      ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-2xs'
+                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  {db} dB
+                </button>
+              ))}
+            </div>
+            <p className="text-[10px] text-slate-500 leading-tight">
+              {t("Wrist vibrates with 'Put on Headphones' alert if noise exceeds threshold.")}
+            </p>
+          </div>
+
+          {/* Setting 3: Routine Grace Default */}
+          <div className="p-3.5 rounded-2xl bg-white border border-blue-100 shadow-2xs space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-black uppercase text-slate-700 tracking-wider">
+                {t("Routine Grace Extension")}
+              </span>
+              <span className="text-[10px] font-bold text-emerald-600">
+                +{watchPrefs.graceMinutesDefault} min
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-1">
+              {[1, 2].map((mins) => (
+                <button
+                  key={mins}
+                  type="button"
+                  onClick={() => handleUpdateGrace(mins)}
+                  className={`py-1.5 rounded-xl text-[10px] font-black transition cursor-pointer border ${
+                    watchPrefs.graceMinutesDefault === mins
+                      ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
+                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  +{mins} Min
+                </button>
+              ))}
+            </div>
+            <p className="text-[10px] text-slate-500 leading-tight">
+              {t("Low-anxiety +1 min extension prevents panic countdown alarms.")}
+            </p>
+          </div>
+        </div>
+
+        {/* 4 Pillars Summary Pills */}
+        <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-blue-100/80 text-[11px] font-bold text-slate-700">
+          <span className="text-slate-500 font-semibold">{t("Supported Wrist Capabilities")}:</span>
+          <span className="px-2 py-0.5 rounded-lg bg-white border border-blue-200 text-slate-800">
+            💬 {t("Flip for Partner 180° Inversion")}
+          </span>
+          <span className="px-2 py-0.5 rounded-lg bg-white border border-blue-200 text-slate-800">
+            ⏱️ {t("+1 Min Routine Grace")}
+          </span>
+          <span className="px-2 py-0.5 rounded-lg bg-white border border-blue-200 text-slate-800">
+            🌿 {t("3-Zone Mood & Pebble")}
+          </span>
+          <span className="px-2 py-0.5 rounded-lg bg-white border border-blue-200 text-slate-800">
+            🛡️ {t("Decibel Guard & ICE Medical Card")}
+          </span>
+        </div>
       </div>
 
       {/* Caregiver PIN & Protection Settings Card (Disabled for independent adult accounts) */}

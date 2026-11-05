@@ -50,6 +50,23 @@ export interface WatchAacTile {
   color: string;
 }
 
+export interface WatchIceProfile {
+  childName: string;
+  emergencyContactName: string;
+  emergencyContactPhone: string;
+  medicalNotes: string;
+  communicationPreference: string;
+  allergies: string[];
+}
+
+export interface WatchPreferences {
+  activePalette: 'everyday' | 'school' | 'needs';
+  motorHighTargetMode: boolean;
+  noiseThresholdDb: number;
+  hapticStrength: 'gentle' | 'medium' | 'strong';
+  graceMinutesDefault: number;
+}
+
 export interface WatchActiveRoutine {
   routineId: string;
   routineTitle: string;
@@ -85,6 +102,8 @@ export interface WatchSyncPayload {
   activeRoutine: WatchActiveRoutine | null;
   sensoryPreset: WatchSensoryPreset;
   soundscapeTrack?: string;
+  iceProfile?: WatchIceProfile;
+  preferences?: WatchPreferences;
 }
 
 export type WatchActionType =
@@ -92,6 +111,9 @@ export type WatchActionType =
   | 'NEXT_ROUTINE_STEP'
   | 'PREV_ROUTINE_STEP'
   | 'TOGGLE_ROUTINE_PLAY'
+  | 'ADD_ROUTINE_GRACE'
+  | 'RECORD_MOOD_CHECKIN'
+  | 'TOGGLE_PARTNER_FLIP'
   | 'SPEAK_AAC'
   | 'TRIGGER_SOS'
   | 'SET_SENSORY_PATTERN';
@@ -153,6 +175,23 @@ export const DEFAULT_WATCH_ROUTINE: WatchActiveRoutine = {
   isPaused: false,
 };
 
+export const DEFAULT_WATCH_ICE_PROFILE: WatchIceProfile = {
+  childName: 'Alex',
+  emergencyContactName: 'Mom (Sarah)',
+  emergencyContactPhone: '(555) 019-2834',
+  medicalNotes: 'Sensory processing sensitivity. Keep calm and speak gently.',
+  communicationPreference: 'Communicates using AAC watch talker and visual picture cues.',
+  allergies: ['Peanuts', 'Penicillin'],
+};
+
+export const DEFAULT_WATCH_PREFERENCES: WatchPreferences = {
+  activePalette: 'everyday',
+  motorHighTargetMode: false,
+  noiseThresholdDb: 85,
+  hapticStrength: 'medium',
+  graceMinutesDefault: 1,
+};
+
 const DEFAULT_WATCH_PAYLOAD: WatchSyncPayload = {
   version: 1,
   timestamp: Date.now(),
@@ -161,6 +200,8 @@ const DEFAULT_WATCH_PAYLOAD: WatchSyncPayload = {
   activeRoutine: DEFAULT_WATCH_ROUTINE,
   sensoryPreset: SENSORY_PATTERNS.box,
   soundscapeTrack: 'brown-noise',
+  iceProfile: DEFAULT_WATCH_ICE_PROFILE,
+  preferences: DEFAULT_WATCH_PREFERENCES,
 };
 
 const STORAGE_KEY = 'beeyou_smartwatch_sync_state';
@@ -366,12 +407,73 @@ export async function sendWatchAction(action: WatchAction): Promise<void> {
         },
       });
     }
+  } else if (action.type === 'ADD_ROUTINE_GRACE') {
+    const current = getWatchSyncState();
+    if (current.activeRoutine) {
+      const graceSeconds = action.payload?.seconds || 60;
+      const nextSecondsLeft = current.activeRoutine.secondsLeft + graceSeconds;
+      const nextDuration = current.activeRoutine.durationSeconds + graceSeconds;
+      await updateWatchSyncState({
+        activeRoutine: {
+          ...current.activeRoutine,
+          secondsLeft: nextSecondsLeft,
+          durationSeconds: nextDuration,
+          targetEndTime: Date.now() + nextSecondsLeft * 1000,
+        },
+      });
+    }
+  } else if (action.type === 'RECORD_MOOD_CHECKIN') {
+    const mood = action.payload?.level || 'okay';
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('beeyou_wrist_mood_checkin', { detail: { mood, timestamp: Date.now() } })
+      );
+    }
   } else if (action.type === 'SET_SENSORY_PATTERN' && action.payload?.pattern) {
     const pattern = action.payload.pattern as BreathingPattern;
     if (SENSORY_PATTERNS[pattern]) {
       await updateWatchSyncState({ sensoryPreset: SENSORY_PATTERNS[pattern] });
     }
   }
+}
+
+/**
+ * Convenient dispatchers for wrist actions
+ */
+export async function addWatchRoutineGrace(seconds: number = 60): Promise<void> {
+  await sendWatchAction({
+    type: 'ADD_ROUTINE_GRACE',
+    payload: { seconds },
+    timestamp: Date.now(),
+  });
+}
+
+export async function recordWatchMoodCheckIn(level: 'okay' | 'tense' | 'overwhelmed'): Promise<void> {
+  await sendWatchAction({
+    type: 'RECORD_MOOD_CHECKIN',
+    payload: { level },
+    timestamp: Date.now(),
+  });
+}
+
+export async function updateWatchPreferences(prefs: Partial<WatchPreferences>): Promise<void> {
+  const current = getWatchSyncState();
+  await updateWatchSyncState({
+    preferences: {
+      ...(current.preferences || DEFAULT_WATCH_PREFERENCES),
+      ...prefs,
+    },
+  });
+}
+
+export async function updateWatchIceProfile(ice: Partial<WatchIceProfile>): Promise<void> {
+  const current = getWatchSyncState();
+  await updateWatchSyncState({
+    iceProfile: {
+      ...(current.iceProfile || DEFAULT_WATCH_ICE_PROFILE),
+      ...ice,
+    },
+  });
 }
 
 /**

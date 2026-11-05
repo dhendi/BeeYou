@@ -51,6 +51,12 @@ public class WearableSyncService extends WearableListenerService {
                 int currentIndex = Integer.parseInt(prefs.getString("beeyou_native_routine_step_index", "0"));
                 prefs.edit().putString("beeyou_native_routine_step_index", String.valueOf(currentIndex + 1)).apply();
             } catch (Exception ignored) {}
+        } else if ("ADD_ROUTINE_GRACE".equals(actionType)) {
+            Log.d(TAG, "Wear OS requested routine grace period extension");
+        } else if ("RECORD_MOOD_CHECKIN".equals(actionType)) {
+            Log.d(TAG, "Wear OS mood check-in received: " + extra);
+        } else if ("TRIGGER_SOS".equals(actionType)) {
+            WidgetSpeechHelper.speak(getApplicationContext(), "Emergency alert from child smartwatch.");
         }
 
         // Broadcast to MainActivity / WebView so child tablet reacts in real-time

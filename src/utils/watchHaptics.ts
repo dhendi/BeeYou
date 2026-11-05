@@ -10,6 +10,8 @@ export type WatchFeedbackType =
   | 'aac_tap'
   | 'routine_done'
   | 'timer_tick'
+  | 'grace_tick'
+  | 'partner_flip'
   | 'breathe_inhale'
   | 'breathe_hold'
   | 'breathe_exhale'
@@ -49,6 +51,25 @@ export async function triggerWatchFeedback(type: WatchFeedbackType): Promise<voi
           await Haptics.impact({ style: ImpactStyle.Light });
         } catch {
           if (hasVibrate) navigator.vibrate([15]);
+        }
+        break;
+
+      case 'grace_tick':
+        // Gentle reassuring +1 min grace pulse
+        try {
+          await Haptics.impact({ style: ImpactStyle.Medium });
+        } catch {
+          if (hasVibrate) navigator.vibrate([40, 30, 40]);
+        }
+        playChime('tap').catch(() => {});
+        break;
+
+      case 'partner_flip':
+        // Distinct rotation click
+        try {
+          await Haptics.selectionChanged();
+        } catch {
+          if (hasVibrate) navigator.vibrate([30]);
         }
         break;
 
