@@ -1,17 +1,20 @@
 /**
- * Universal Smartwatch Companion View
- * Designed for all smartwatches: Wear OS (Galaxy Watch, Pixel Watch), Apple Watch (watchOS),
- * and standalone wrist browsers / micro-PWAs.
+ * Universal Smartwatch Companion View & Interactive Concept Showcase
+ * Allows previewing, interacting with, and selecting from 8 dedicated smartwatch feature designs:
+ * 1. 4-Quadrant AAC Grid (Everyday / School / Needs Palettes)
+ * 2. High-Target 2-Tile Motor Stack (Maximum Accessibility)
+ * 3. Routine Visual Progress Arc & Countdown
+ * 4. Wrist "First-Then" Visual Board
+ * 5. Micro-Step Task Checklist (e.g., Pack Backpack)
+ * 6. 3-Zone Emotional Mood Thermometer
+ * 7. Tactile Digital Fidget Pebble
+ * 8. Environmental Sound & Decibel Guard
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   WatchSyncPayload,
   WatchAacTile,
-  WatchActiveRoutine,
-  WatchSensoryPreset,
-  BreathingPattern,
-  SENSORY_PATTERNS,
   getWatchSyncState,
   subscribeToWatchSync,
   sendWatchAction,
@@ -23,622 +26,729 @@ import {
   Check,
   X,
   AlertTriangle,
-  Droplet,
   Play,
   Pause,
   SkipForward,
   SkipBack,
-  Heart,
-  Volume2,
-  VolumeX,
   RotateCcw,
-  Smartphone,
-  Eye,
   Sliders,
+  Volume2,
+  Headphones,
+  ArrowDown,
+  Layers,
+  Smile,
+  Meh,
+  Frown,
+  Activity,
+  CheckSquare,
+  Square,
 } from 'lucide-react';
 
-type WatchTab = 'aac' | 'routine' | 'sensory';
+export type WatchConceptId =
+  | 'aac_4tile'
+  | 'aac_2tile'
+  | 'routine_ring'
+  | 'routine_first_then'
+  | 'routine_checklist'
+  | 'sensory_mood'
+  | 'sensory_pebble'
+  | 'sensory_noise';
+
 type WatchDeviceFrame = 'circular' | 'squircle' | 'fullscreen';
+type AacPalette = 'everyday' | 'school' | 'needs';
+
+interface ChecklistItem {
+  id: string;
+  title: string;
+  emoji: string;
+  done: boolean;
+}
 
 export function UniversalWristView() {
   const [syncState, setSyncState] = useState<WatchSyncPayload>(getWatchSyncState);
-  const [activeTab, setActiveTab] = useState<WatchTab>('aac');
+  const [activeConcept, setActiveConcept] = useState<WatchConceptId>('aac_4tile');
   const [deviceFrame, setDeviceFrame] = useState<WatchDeviceFrame>('circular');
   const [spokenToast, setSpokenToast] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState<string>('');
-  const [isSensoryDimmed, setIsSensoryDimmed] = useState<boolean>(false);
 
-  // Sensory Breathing State
-  const [breathingPhase, setBreathingPhase] = useState<'inhale' | 'hold' | 'exhale' | 'pause'>('inhale');
-  const [phaseSecondsLeft, setPhaseSecondsLeft] = useState<number>(4);
-  const sensoryTimerRef = useRef<number | null>(null);
+  // AAC Palettes State
+  const [currentPalette, setCurrentPalette] = useState<AacPalette>('everyday');
 
-  // Routine countdown ticker
-  const [secondsRemaining, setSecondsRemaining] = useState<number>(
-    syncState.activeRoutine?.secondsLeft ?? 180
-  );
+  // Routine Ring State
+  const [secondsRemaining, setSecondsRemaining] = useState<number>(165);
+  const [isTimerRunning, setIsTimerRunning] = useState<boolean>(true);
 
-  // Subscribe to real-time sync updates
+  // First-Then State
+  const [isFirstDone, setIsFirstDone] = useState<boolean>(false);
+
+  // Micro-Checklist State
+  const [checklist, setChecklist] = useState<ChecklistItem[]>([
+    { id: '1', title: 'Math Notebook', emoji: '📚', done: true },
+    { id: '2', title: 'Healthy Snack', emoji: '🥪', done: false },
+    { id: '3', title: 'Water Bottle', emoji: '💧', done: false },
+  ]);
+
+  // Fidget Pebble State
+  const [pebbleRipples, setPebbleRipples] = useState<number[]>([]);
+  const [pebbleTouches, setPebbleTouches] = useState<number>(0);
+
+  // Mood Thermometer Selection
+  const [selectedMood, setSelectedMood] = useState<'green' | 'yellow' | 'red' | null>(null);
+
+  // Noise Meter Simulation
+  const [simulatedDb, setSimulatedDb] = useState<number>(68);
+
+  // Update clock every second
   useEffect(() => {
-    return subscribeToWatchSync((updated) => {
-      setSyncState(updated);
-      if (updated.activeRoutine) {
-        setSecondsRemaining(updated.activeRoutine.secondsLeft);
-      }
-    });
-  }, []);
-
-  // Update real-time watch clock
-  useEffect(() => {
-    const updateClock = () => {
+    const update = () => {
       const now = new Date();
       setCurrentTime(
         now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
       );
     };
-    updateClock();
-    const interval = window.setInterval(updateClock, 1000);
+    update();
+    const interval = window.setInterval(update, 1000);
     return () => clearInterval(interval);
   }, []);
 
-  // Active Routine timer countdown
+  // Timer countdown
   useEffect(() => {
-    if (!syncState.activeRoutine || !syncState.activeRoutine.isRunning || syncState.activeRoutine.isPaused) {
-      return;
-    }
-
+    if (!isTimerRunning) return;
     const interval = window.setInterval(() => {
-      setSecondsRemaining((prev) => {
-        if (prev <= 1) {
-          triggerWatchFeedback('routine_done');
-          return 0;
-        }
-        return prev - 1;
-      });
+      setSecondsRemaining((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
-
     return () => clearInterval(interval);
-  }, [syncState.activeRoutine]);
+  }, [isTimerRunning]);
 
-  // Sensory Breathing cycle engine
+  // Noise meter gentle random oscillation
   useEffect(() => {
-    if (activeTab !== 'sensory') {
-      if (sensoryTimerRef.current) clearInterval(sensoryTimerRef.current);
-      return;
-    }
+    if (activeConcept !== 'sensory_noise') return;
+    const interval = window.setInterval(() => {
+      setSimulatedDb((prev) => {
+        const delta = (Math.random() - 0.48) * 8;
+        return Math.min(92, Math.max(48, Math.round(prev + delta)));
+      });
+    }, 1200);
+    return () => clearInterval(interval);
+  }, [activeConcept]);
 
-    const preset = syncState.sensoryPreset || SENSORY_PATTERNS.box;
-    let currentPhase: 'inhale' | 'hold' | 'exhale' | 'pause' = 'inhale';
-    let timeLeft = preset.inhaleSeconds;
-
-    setBreathingPhase('inhale');
-    setPhaseSecondsLeft(preset.inhaleSeconds);
-    triggerWatchFeedback('breathe_inhale');
-
-    sensoryTimerRef.current = window.setInterval(() => {
-      timeLeft -= 1;
-      if (timeLeft <= 0) {
-        if (currentPhase === 'inhale') {
-          if (preset.holdSeconds > 0) {
-            currentPhase = 'hold';
-            timeLeft = preset.holdSeconds;
-            triggerWatchFeedback('breathe_hold');
-          } else {
-            currentPhase = 'exhale';
-            timeLeft = preset.exhaleSeconds;
-            triggerWatchFeedback('breathe_exhale');
-          }
-        } else if (currentPhase === 'hold') {
-          currentPhase = 'exhale';
-          timeLeft = preset.exhaleSeconds;
-          triggerWatchFeedback('breathe_exhale');
-        } else if (currentPhase === 'exhale') {
-          if (preset.holdAfterExhaleSeconds > 0) {
-            currentPhase = 'pause';
-            timeLeft = preset.holdAfterExhaleSeconds;
-            triggerWatchFeedback('breathe_hold');
-          } else {
-            currentPhase = 'inhale';
-            timeLeft = preset.inhaleSeconds;
-            triggerWatchFeedback('breathe_inhale');
-          }
-        } else if (currentPhase === 'pause') {
-          currentPhase = 'inhale';
-          timeLeft = preset.inhaleSeconds;
-          triggerWatchFeedback('breathe_inhale');
-        }
-        setBreathingPhase(currentPhase);
-      }
-      setPhaseSecondsLeft(Math.max(1, timeLeft));
-    }, 1000);
-
-    return () => {
-      if (sensoryTimerRef.current) clearInterval(sensoryTimerRef.current);
-    };
-  }, [activeTab, syncState.sensoryPreset]);
-
-  // Handle AAC tile vocalization & tactile feedback
-  const handleAacTap = useCallback(async (tile: WatchAacTile) => {
+  // Vocalize and show toast
+  const handleVocalize = useCallback(async (phrase: string, emoji?: string) => {
     await triggerWatchFeedback('aac_tap');
-    setSpokenToast(tile.spokenText || tile.label);
-
-    speakText(tile.spokenText || tile.label).catch(() => {});
-
+    setSpokenToast(phrase);
+    speakText(phrase).catch(() => {});
     await sendWatchAction({
       type: 'SPEAK_AAC',
-      payload: { id: tile.id, text: tile.spokenText || tile.label },
+      payload: { text: phrase },
       timestamp: Date.now(),
     });
+    setTimeout(() => setSpokenToast(null), 1400);
+  }, []);
 
+  // Pebble tap handler
+  const handlePebbleTap = async () => {
+    await triggerWatchFeedback('timer_tick');
+    const id = Date.now();
+    setPebbleRipples((prev) => [...prev.slice(-3), id]);
+    setPebbleTouches((prev) => prev + 1);
     setTimeout(() => {
-      setSpokenToast(null);
-    }, 1500);
-  }, []);
+      setPebbleRipples((prev) => prev.filter((r) => r !== id));
+    }, 1200);
+  };
 
-  // Handle Routine Step Completion
-  const handleCompleteStep = useCallback(async () => {
-    await triggerWatchFeedback('routine_done');
-    await sendWatchAction({
-      type: 'COMPLETE_ROUTINE_STEP',
-      payload: {
-        routineId: syncState.activeRoutine?.routineId,
-        stepIndex: syncState.activeRoutine?.stepIndex,
-      },
-      timestamp: Date.now(),
-    });
-  }, [syncState.activeRoutine]);
+  // Palettes definition
+  const palettesData: Record<AacPalette, Array<{ id: string; label: string; emoji: string; text: string; color: string }>> = {
+    everyday: [
+      { id: 'yes', label: 'YES', emoji: '✓', text: 'Yes', color: 'bg-emerald-600 hover:bg-emerald-500 border-emerald-400/60' },
+      { id: 'no', label: 'NO', emoji: '✗', text: 'No', color: 'bg-rose-600 hover:bg-rose-500 border-rose-400/60' },
+      { id: 'help', label: 'HELP', emoji: '🆘', text: 'I need help please', color: 'bg-amber-600 hover:bg-amber-500 border-amber-400/60' },
+      { id: 'water', label: 'WATER', emoji: '💧', text: 'I would like water', color: 'bg-sky-600 hover:bg-sky-500 border-sky-400/60' },
+    ],
+    school: [
+      { id: 'bathroom', label: 'RESTROOM', emoji: '🚻', text: 'May I please use the restroom?', color: 'bg-indigo-600 hover:bg-indigo-500 border-indigo-400/60' },
+      { id: 'break', label: 'BREAK', emoji: '⏸️', text: 'I need a short break', color: 'bg-teal-600 hover:bg-teal-500 border-teal-400/60' },
+      { id: 'quiet', label: 'QUIET', emoji: '🤫', text: 'It is too noisy here', color: 'bg-purple-600 hover:bg-purple-500 border-purple-400/60' },
+      { id: 'ready', label: 'READY', emoji: '👍', text: 'I am ready for the task', color: 'bg-emerald-600 hover:bg-emerald-500 border-emerald-400/60' },
+    ],
+    needs: [
+      { id: 'loud', label: 'TOO LOUD', emoji: '🔊', text: 'This sound is overwhelming me', color: 'bg-rose-700 hover:bg-rose-600 border-rose-400/60' },
+      { id: 'hug', label: 'NEED HUG', emoji: '🤗', text: 'I need comfort and a hug', color: 'bg-pink-600 hover:bg-pink-500 border-pink-400/60' },
+      { id: 'hurt', label: 'I HURT', emoji: '🩹', text: 'Something hurts me', color: 'bg-orange-600 hover:bg-orange-500 border-orange-400/60' },
+      { id: 'tired', label: 'TIRED', emoji: '🥱', text: 'My energy is low, I feel tired', color: 'bg-blue-600 hover:bg-blue-500 border-blue-400/60' },
+    ],
+  };
 
-  // Handle Routine Play / Pause Toggle
-  const handleTogglePlay = useCallback(async () => {
-    await triggerWatchFeedback('mode_switch');
-    await sendWatchAction({
-      type: 'TOGGLE_ROUTINE_PLAY',
-      timestamp: Date.now(),
-    });
-  }, []);
+  const conceptsList: Array<{ id: WatchConceptId; label: string; category: string; description: string }> = [
+    { id: 'aac_4tile', label: '1. 4-Tile Multi-Palette AAC', category: 'Communication', description: '4 high-contrast quadrants with instant palette switching (Everyday, School, Needs).' },
+    { id: 'aac_2tile', label: '2. 2-Tile High-Target Stack', category: 'Accessibility', description: 'Massive 50% screen buttons designed for tremors or low fine-motor coordination.' },
+    { id: 'routine_ring', label: '3. Routine Countdown Arc', category: 'Focus', description: 'Visual circular sand timer with task details and high-contrast 1-tap "Done" button.' },
+    { id: 'routine_first_then', label: '4. Wrist "First-Then" Board', category: 'Focus', description: 'First: Brush Teeth ➔ Then: Bedtime Story. Classic behavioral support on wrist.' },
+    { id: 'routine_checklist', label: '5. Micro-Step Task Checklist', category: 'Executive Function', description: 'Breakdown checklist with checkmarks for complex multi-step tasks.' },
+    { id: 'sensory_mood', label: '6. 3-Zone Mood Thermometer', category: 'Regulation', description: 'Green (Good), Yellow (Tense), Red (Overloaded) emotional check-in with haptic cues.' },
+    { id: 'sensory_pebble', label: '7. Tactile Fidget Pebble', category: 'Calming', description: 'Digital soothing stone with interactive water ripples and grounding haptic clicks.' },
+    { id: 'sensory_noise', label: '8. Decibel Noise Guard', category: 'Sensory Safety', description: 'Live ambient sound meter alerting the child when noise levels risk sensory overload.' },
+  ];
 
-  // Handle Step Navigation
-  const handleNextStep = useCallback(async () => {
-    await triggerWatchFeedback('mode_switch');
-    await sendWatchAction({
-      type: 'NEXT_ROUTINE_STEP',
-      timestamp: Date.now(),
-    });
-  }, []);
-
-  const handlePrevStep = useCallback(async () => {
-    await triggerWatchFeedback('mode_switch');
-    await sendWatchAction({
-      type: 'PREV_ROUTINE_STEP',
-      timestamp: Date.now(),
-    });
-  }, []);
-
-  // Cycle Sensory pattern
-  const handleCyclePattern = useCallback(async () => {
-    await triggerWatchFeedback('mode_switch');
-    const patterns: BreathingPattern[] = ['box', 'calm-pulse', '4-7-8'];
-    const current = syncState.sensoryPreset.pattern;
-    const nextIdx = (patterns.indexOf(current) + 1) % patterns.length;
-    const nextPattern = patterns[nextIdx];
-
-    await sendWatchAction({
-      type: 'SET_SENSORY_PATTERN',
-      payload: { pattern: nextPattern },
-      timestamp: Date.now(),
-    });
-  }, [syncState.sensoryPreset]);
-
-  const activeRoutine = syncState.activeRoutine;
-  const routineProgressPercent = activeRoutine
-    ? Math.max(
-        0,
-        Math.min(
-          100,
-          ((activeRoutine.durationSeconds - secondsRemaining) /
-            activeRoutine.durationSeconds) *
-            100
-        )
-      )
-    : 100;
-
-  const formatMinutesSeconds = (totalSecs: number) => {
-    const mins = Math.floor(totalSecs / 60);
-    const secs = totalSecs % 60;
-    return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+  const formatMinSec = (s: number) => {
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return `${m}:${sec < 10 ? '0' : ''}${sec}`;
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-3 select-none font-sans">
-      {/* Device Frame Selector & Status Bar (Preview Controls) */}
-      <div className="w-full max-w-md flex items-center justify-between px-3 py-2 text-xs text-slate-400 border-b border-slate-800 mb-4">
-        <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="font-semibold tracking-wide text-slate-300">
-            Smartwatch Companion
-          </span>
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-start p-3 select-none font-sans">
+      {/* Top Controller Header */}
+      <div className="w-full max-w-4xl flex flex-col md:flex-row items-center justify-between gap-3 px-4 py-3 bg-slate-900 border border-slate-800 rounded-2xl mb-4 shadow-xl">
+        <div className="flex items-center gap-2.5">
+          <span className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+          <div>
+            <h1 className="text-sm font-black uppercase tracking-wider text-white">
+              Smartwatch Design & Feature Gallery
+            </h1>
+            <p className="text-xs text-slate-400 font-medium">
+              Interact with all 8 concept designs live on the watch to pick your favorites.
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-full p-1">
+        {/* Device Frame Switcher */}
+        <div className="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
           <button
-            onClick={() => setDeviceFrame('circular')}
-            className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
+            onClick={() => {
+              triggerWatchFeedback('mode_switch');
+              setDeviceFrame('circular');
+            }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
               deviceFrame === 'circular'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-blue-600 text-white shadow-md'
+                : 'text-slate-400 hover:text-white'
             }`}
-            title="Wear OS / Pixel Watch / Galaxy Watch"
           >
-            Wear OS (Round)
+            Wear OS (Galaxy / Pixel)
           </button>
           <button
-            onClick={() => setDeviceFrame('squircle')}
-            className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
+            onClick={() => {
+              triggerWatchFeedback('mode_switch');
+              setDeviceFrame('squircle');
+            }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
               deviceFrame === 'squircle'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-blue-600 text-white shadow-md'
+                : 'text-slate-400 hover:text-white'
             }`}
-            title="Apple Watch (watchOS)"
           >
-            Apple Watch
-          </button>
-          <button
-            onClick={() => setDeviceFrame('fullscreen')}
-            className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
-              deviceFrame === 'fullscreen'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-            title="Full Screen Wrist Browser"
-          >
-            Direct Wrist
+            Apple Watch (Series/Ultra)
           </button>
         </div>
       </div>
 
-      {/* Watch Outer Shell Container */}
+      {/* Feature Selector Pills Bar */}
+      <div className="w-full max-w-4xl flex items-center gap-2 overflow-x-auto pb-3 mb-4 scrollbar-thin">
+        {conceptsList.map((concept) => (
+          <button
+            key={concept.id}
+            onClick={() => {
+              triggerWatchFeedback('mode_switch');
+              setActiveConcept(concept.id);
+            }}
+            className={`px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all border ${
+              activeConcept === concept.id
+                ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-md scale-102'
+                : 'bg-slate-900/80 text-slate-300 border-slate-800 hover:bg-slate-800 hover:text-white'
+            }`}
+          >
+            {concept.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Active Concept Info Card */}
+      {(() => {
+        const info = conceptsList.find((c) => c.id === activeConcept);
+        return (
+          <div className="w-full max-w-md text-center mb-3">
+            <span className="text-[10px] font-black uppercase tracking-widest text-amber-400 bg-amber-950/60 px-2 py-0.5 rounded-md border border-amber-700/50">
+              {info?.category} Concept
+            </span>
+            <p className="text-xs text-slate-300 mt-1 font-semibold">{info?.description}</p>
+          </div>
+        );
+      })()}
+
+      {/* Main Watch Frame Mockup */}
       <div
-        className={`relative flex flex-col items-center justify-center transition-all duration-300 ${
+        className={`relative flex flex-col items-center justify-center transition-all duration-300 my-auto ${
           deviceFrame === 'circular'
             ? 'w-[380px] h-[380px] rounded-full border-[10px] border-slate-800 ring-4 ring-slate-900 shadow-2xl bg-black p-4'
-            : deviceFrame === 'squircle'
-            ? 'w-[370px] h-[450px] rounded-[48px] border-[12px] border-slate-800 ring-4 ring-slate-900 shadow-2xl bg-black p-4'
-            : 'w-full max-w-[420px] aspect-square rounded-3xl border border-slate-800 bg-black p-4'
+            : 'w-[370px] h-[450px] rounded-[48px] border-[12px] border-slate-800 ring-4 ring-slate-900 shadow-2xl bg-black p-4'
         }`}
       >
-        {/* Physical Digital Crown Simulation on Right for Squircle */}
+        {/* Apple Watch Digital Crown Simulation */}
         {deviceFrame === 'squircle' && (
-          <div className="absolute -right-5 top-20 w-3 h-14 bg-slate-700 rounded-r-md border border-slate-600 shadow-md" />
+          <div className="absolute -right-5 top-24 w-3.5 h-14 bg-slate-700 rounded-r-md border border-slate-600 shadow-md" />
         )}
 
-        {/* Watch Top Header: Clock & Quick Mode Badges */}
-        <div className="w-full flex items-center justify-between px-6 pt-1 text-[11px] text-slate-400 z-20">
+        {/* Watch Top Clock Bar */}
+        <div className="w-full flex items-center justify-between px-6 pt-1 text-[11px] text-slate-400 z-20 shrink-0">
           <span className="font-mono font-bold tracking-wider text-slate-200">
             {currentTime}
           </span>
-
-          {/* Tab Selector Buttons */}
-          <div className="flex items-center gap-1 bg-slate-900/90 rounded-full p-0.5 border border-slate-800">
-            <button
-              onClick={() => {
-                triggerWatchFeedback('mode_switch');
-                setActiveTab('aac');
-              }}
-              className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all ${
-                activeTab === 'aac'
-                  ? 'bg-emerald-500 text-slate-950 font-black shadow'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              AAC
-            </button>
-            <button
-              onClick={() => {
-                triggerWatchFeedback('mode_switch');
-                setActiveTab('routine');
-              }}
-              className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all ${
-                activeTab === 'routine'
-                  ? 'bg-blue-500 text-white font-black shadow'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              Task
-            </button>
-            <button
-              onClick={() => {
-                triggerWatchFeedback('mode_switch');
-                setActiveTab('sensory');
-              }}
-              className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all ${
-                activeTab === 'sensory'
-                  ? 'bg-purple-500 text-white font-black shadow'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              Calm
-            </button>
-          </div>
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Synced to Phone" />
         </div>
 
-        {/* Main Content Area */}
-        <div className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden pt-1 pb-2">
-          {/* Spoken Speech Toast Feedback */}
+        {/* Watch Display Viewport */}
+        <div className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden pt-1 pb-1">
+          {/* Spoken Speech Toast */}
           {spokenToast && (
-            <div className="absolute inset-0 bg-slate-950/95 z-30 flex flex-col items-center justify-center p-4 text-center animate-fade-in">
-              <span className="text-4xl mb-2 animate-bounce">🗣️</span>
-              <p className="text-xl font-black text-amber-300 leading-tight">
+            <div className="absolute inset-0 bg-slate-950/95 z-40 flex flex-col items-center justify-center p-4 text-center animate-fade-in">
+              <span className="text-4xl mb-1 animate-bounce">🗣️</span>
+              <p className="text-lg font-black text-amber-300 leading-tight">
                 "{spokenToast}"
               </p>
-              <span className="text-[10px] text-slate-400 mt-2 uppercase tracking-widest font-semibold">
-                Spoken Aloud
+              <span className="text-[9px] text-slate-400 mt-2 uppercase tracking-widest font-bold">
+                Spoken Aloud & Synced
               </span>
             </div>
           )}
 
-          {/* TAB 1: WRIST AAC (4 High-Contrast Quadrants) */}
-          {activeTab === 'aac' && (
-            <div className="w-full h-full grid grid-cols-2 grid-rows-2 gap-2 p-2">
-              {syncState.aacTiles.map((tile) => {
-                const getTileStyle = (id: string) => {
-                  switch (id) {
-                    case 'yes':
-                      return 'bg-emerald-700/80 hover:bg-emerald-600 active:bg-emerald-500 border-emerald-400/50 text-emerald-50';
-                    case 'no':
-                      return 'bg-rose-700/80 hover:bg-rose-600 active:bg-rose-500 border-rose-400/50 text-rose-50';
-                    case 'help':
-                      return 'bg-amber-600/80 hover:bg-amber-500 active:bg-amber-400 border-amber-300/50 text-amber-50';
-                    case 'water':
-                      return 'bg-sky-600/80 hover:bg-sky-500 active:bg-sky-400 border-sky-300/50 text-sky-50';
-                    default:
-                      return 'bg-slate-800 hover:bg-slate-700 active:bg-slate-600 border-slate-600 text-slate-100';
-                  }
-                };
+          {/* CONCEPT 1: 4-TILE MULTI-PALETTE AAC */}
+          {activeConcept === 'aac_4tile' && (
+            <div className="w-full h-full flex flex-col justify-between p-1">
+              {/* Palette Switcher Bar */}
+              <div className="flex items-center justify-center gap-1 py-0.5">
+                {(['everyday', 'school', 'needs'] as AacPalette[]).map((p) => (
+                  <button
+                    key={p}
+                    onClick={() => {
+                      triggerWatchFeedback('mode_switch');
+                      setCurrentPalette(p);
+                    }}
+                    className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider transition-all ${
+                      currentPalette === p
+                        ? 'bg-amber-400 text-slate-950'
+                        : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-white'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
 
-                return (
+              {/* 4 Quadrant Grid */}
+              <div className="w-full h-full grid grid-cols-2 grid-rows-2 gap-2 pt-1 pb-1">
+                {palettesData[currentPalette].map((tile) => (
                   <button
                     key={tile.id}
-                    onClick={() => handleAacTap(tile)}
-                    className={`flex flex-col items-center justify-center rounded-2xl border-2 active:scale-95 transition-transform shadow-lg ${getTileStyle(
-                      tile.id
-                    )}`}
+                    onClick={() => handleVocalize(tile.text, tile.emoji)}
+                    className={`flex flex-col items-center justify-center rounded-2xl border-2 active:scale-95 transition-transform shadow-lg ${tile.color}`}
                   >
-                    <span className="text-3xl leading-none mb-1">{tile.emoji}</span>
-                    <span className="text-base font-black tracking-wide uppercase">
+                    <span className="text-2xl leading-none mb-1">{tile.emoji}</span>
+                    <span className="text-xs font-black tracking-wider uppercase text-white">
                       {tile.label}
                     </span>
                   </button>
-                );
-              })}
+                ))}
+              </div>
             </div>
           )}
 
-          {/* TAB 2: ACTIVE ROUTINE & VISUAL TIMER PACER */}
-          {activeTab === 'routine' && (
+          {/* CONCEPT 2: 2-TILE HIGH-TARGET MOTOR STACK */}
+          {activeConcept === 'aac_2tile' && (
+            <div className="w-full h-full flex flex-col justify-between gap-2.5 p-2">
+              <div className="text-center text-[10px] font-black text-amber-400 uppercase tracking-widest pt-1">
+                Motor Target Mode
+              </div>
+              <button
+                onClick={() => handleVocalize('Yes, I agree', '✓')}
+                className="flex-1 w-full bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-400 border-2 border-emerald-300 rounded-3xl flex items-center justify-center gap-3 active:scale-95 transition-transform shadow-xl"
+              >
+                <span className="text-4xl leading-none">✓</span>
+                <span className="text-2xl font-black tracking-wider uppercase text-white">
+                  YES
+                </span>
+              </button>
+              <button
+                onClick={() => handleVocalize('No, I do not want that', '✗')}
+                className="flex-1 w-full bg-rose-600 hover:bg-rose-500 active:bg-rose-400 border-2 border-rose-300 rounded-3xl flex items-center justify-center gap-3 active:scale-95 transition-transform shadow-xl"
+              >
+                <span className="text-4xl leading-none">✗</span>
+                <span className="text-2xl font-black tracking-wider uppercase text-white">
+                  NO
+                </span>
+              </button>
+            </div>
+          )}
+
+          {/* CONCEPT 3: ROUTINE COUNTDOWN ARC */}
+          {activeConcept === 'routine_ring' && (
             <div className="w-full h-full flex flex-col items-center justify-between p-2">
-              {activeRoutine ? (
-                <>
-                  {/* Step Banner */}
-                  <div className="text-center">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-blue-400">
-                      Step {activeRoutine.stepIndex + 1} of {activeRoutine.totalSteps}
-                    </span>
-                    <h3 className="text-base font-extrabold text-slate-100 truncate max-w-[200px]">
-                      {activeRoutine.currentStepTitle}
-                    </h3>
-                  </div>
-
-                  {/* Circular Visual Timer Ring */}
-                  <div className="relative w-32 h-32 flex items-center justify-center my-1">
-                    <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-                      {/* Background Track */}
-                      <circle
-                        cx="50"
-                        cy="50"
-                        r="42"
-                        className="stroke-slate-800"
-                        strokeWidth="8"
-                        fill="none"
-                      />
-                      {/* Animated Progress Arc */}
-                      <circle
-                        cx="50"
-                        cy="50"
-                        r="42"
-                        className="stroke-blue-500 transition-all duration-1000 ease-linear"
-                        strokeWidth="8"
-                        strokeDasharray={264}
-                        strokeDashoffset={264 - (264 * routineProgressPercent) / 100}
-                        strokeLinecap="round"
-                        fill="none"
-                      />
-                    </svg>
-
-                    {/* Timer Center Content */}
-                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                      <span className="text-2xl leading-none mb-0.5">
-                        {activeRoutine.currentStepEmoji}
-                      </span>
-                      <span className="text-xl font-black font-mono tracking-tight text-white">
-                        {formatMinutesSeconds(secondsRemaining)}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* 1-Tap Done Button */}
-                  <button
-                    onClick={handleCompleteStep}
-                    className="w-full max-w-[220px] py-2 px-3 rounded-full bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-300 text-slate-950 font-black text-sm uppercase tracking-wider shadow-lg flex items-center justify-center gap-1.5 transition-transform active:scale-95"
-                  >
-                    <Check className="w-4 h-4 stroke-[3]" />
-                    Done
-                  </button>
-
-                  {/* Secondary Play / Step Controls */}
-                  <div className="flex items-center gap-4 text-slate-400 pt-1">
-                    <button
-                      onClick={handlePrevStep}
-                      disabled={activeRoutine.stepIndex <= 0}
-                      className="p-1 hover:text-white disabled:opacity-30"
-                      title="Previous Step"
-                    >
-                      <SkipBack className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={handleTogglePlay}
-                      className="p-1 hover:text-white"
-                      title={activeRoutine.isRunning ? 'Pause Timer' : 'Resume Timer'}
-                    >
-                      {activeRoutine.isRunning ? (
-                        <Pause className="w-4 h-4" />
-                      ) : (
-                        <Play className="w-4 h-4" />
-                      )}
-                    </button>
-                    <button
-                      onClick={handleNextStep}
-                      disabled={
-                        activeRoutine.stepIndex >= activeRoutine.totalSteps - 1
-                      }
-                      className="p-1 hover:text-white disabled:opacity-30"
-                      title="Next Step"
-                    >
-                      <SkipForward className="w-4 h-4" />
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center text-center p-3">
-                  <span className="text-4xl mb-2">🎉</span>
-                  <h4 className="text-base font-black text-emerald-400">
-                    All Done!
-                  </h4>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Great job completing your routine.
-                  </p>
-                  <button
-                    onClick={async () => {
-                      await updateWatchSyncState({
-                        activeRoutine: {
-                          routineId: 'routine-reset',
-                          routineTitle: 'Daily Routine',
-                          stepIndex: 0,
-                          totalSteps: 4,
-                          currentStepTitle: 'Brush Teeth',
-                          currentStepEmoji: '🪥',
-                          durationSeconds: 180,
-                          secondsLeft: 180,
-                          targetEndTime: Date.now() + 180 * 1000,
-                          isRunning: true,
-                          isPaused: false,
-                        },
-                      });
-                    }}
-                    className="mt-3 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    Restart
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* TAB 3: SENSORY SOS & TACTILE BREATHING PACER */}
-          {activeTab === 'sensory' && (
-            <div
-              className={`w-full h-full flex flex-col items-center justify-between p-2 rounded-2xl transition-colors duration-500 ${
-                isSensoryDimmed ? 'bg-black text-slate-600' : ''
-              }`}
-            >
-              {/* Pattern Header */}
-              <div className="flex items-center justify-between w-full px-2">
-                <button
-                  onClick={handleCyclePattern}
-                  className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-purple-400 bg-purple-950/60 px-2 py-0.5 rounded-full border border-purple-800/50 hover:bg-purple-900"
-                >
-                  <Sliders className="w-3 h-3" />
-                  {syncState.sensoryPreset.name}
-                </button>
-
-                <button
-                  onClick={() => setIsSensoryDimmed(!isSensoryDimmed)}
-                  className={`p-1 rounded-full text-xs ${
-                    isSensoryDimmed
-                      ? 'bg-purple-600 text-white'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                  title="Emergency Screen Dim"
-                >
-                  <Eye className="w-3.5 h-3.5" />
-                </button>
+              <div className="text-center">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-blue-400">
+                  Step 1 of 4
+                </span>
+                <h3 className="text-sm font-black text-white truncate max-w-[180px]">
+                  Brush Teeth
+                </h3>
               </div>
 
-              {/* Pulsing Breathing Circle */}
-              <div className="relative w-36 h-36 flex items-center justify-center my-1">
-                {/* Expanding Halo */}
-                <div
-                  className={`absolute rounded-full transition-all ease-in-out ${
-                    breathingPhase === 'inhale'
-                      ? 'w-32 h-32 bg-purple-600/40 border-2 border-purple-400 animate-pulse'
-                      : breathingPhase === 'hold'
-                      ? 'w-32 h-32 bg-indigo-600/50 border-2 border-indigo-300'
-                      : breathingPhase === 'exhale'
-                      ? 'w-20 h-20 bg-purple-900/60 border border-purple-500'
-                      : 'w-20 h-20 bg-slate-900 border border-slate-700'
-                  }`}
-                  style={{
-                    transitionDuration: `${
-                      breathingPhase === 'inhale'
-                        ? syncState.sensoryPreset.inhaleSeconds
-                        : breathingPhase === 'exhale'
-                        ? syncState.sensoryPreset.exhaleSeconds
-                        : syncState.sensoryPreset.holdSeconds
-                    }s`,
-                  }}
-                />
-
-                {/* Center Phase Label & Second Counter */}
-                <div className="relative z-10 flex flex-col items-center justify-center text-center">
-                  <span className="text-xs font-black uppercase tracking-widest text-purple-200">
-                    {breathingPhase === 'inhale'
-                      ? 'Breathe In'
-                      : breathingPhase === 'hold'
-                      ? 'Hold'
-                      : breathingPhase === 'exhale'
-                      ? 'Breathe Out'
-                      : 'Rest'}
-                  </span>
-                  <span className="text-3xl font-black font-mono text-white mt-0.5">
-                    {phaseSecondsLeft}
-                  </span>
-                  <span className="text-[9px] text-purple-300 uppercase tracking-wider font-semibold">
-                    Wrist Haptics Active
+              {/* Dynamic Sand Timer Arc */}
+              <div className="relative w-28 h-28 flex items-center justify-center my-0.5">
+                <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    className="stroke-slate-800"
+                    strokeWidth="8"
+                    fill="none"
+                  />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    className="stroke-blue-500 transition-all duration-1000 ease-linear"
+                    strokeWidth="8"
+                    strokeDasharray={251}
+                    strokeDashoffset={251 - (251 * (180 - secondsRemaining)) / 180}
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-2xl">🪥</span>
+                  <span className="text-lg font-black font-mono text-white">
+                    {formatMinSec(secondsRemaining)}
                   </span>
                 </div>
               </div>
 
-              {/* SOS Sound Toggle */}
               <button
                 onClick={async () => {
-                  await triggerWatchFeedback('sos_trigger');
-                  speakText('I am feeling overwhelmed. I need a calm quiet break.').catch(
-                    () => {}
-                  );
+                  await triggerWatchFeedback('routine_done');
+                  handleVocalize('I finished brushing my teeth!', '✓');
                 }}
-                className="w-full max-w-[200px] py-1.5 px-3 rounded-full bg-rose-600 hover:bg-rose-500 active:bg-rose-400 text-white font-extrabold text-xs uppercase tracking-wider shadow-lg flex items-center justify-center gap-1.5 transition-transform active:scale-95"
+                className="w-full max-w-[200px] py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
               >
-                <AlertTriangle className="w-3.5 h-3.5" />
-                Alert Caregiver
+                <Check className="w-4 h-4 stroke-[3]" />
+                DONE ✓
               </button>
+
+              <div className="flex items-center gap-4 text-slate-400 text-xs pt-1">
+                <button
+                  onClick={() => setIsTimerRunning(!isTimerRunning)}
+                  className="hover:text-white"
+                >
+                  {isTimerRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                </button>
+                <button onClick={() => setSecondsRemaining(180)} className="hover:text-white">
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* CONCEPT 4: WRIST "FIRST-THEN" BOARD */}
+          {activeConcept === 'routine_first_then' && (
+            <div className="w-full h-full flex flex-col justify-between p-2">
+              <div className="text-center text-[10px] font-black text-blue-400 uppercase tracking-wider">
+                Visual First-Then Board
+              </div>
+
+              {/* FIRST Card */}
+              <div
+                onClick={() => {
+                  triggerWatchFeedback('routine_done');
+                  setIsFirstDone(!isFirstDone);
+                }}
+                className={`p-2 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition-all ${
+                  isFirstDone
+                    ? 'bg-slate-900 border-slate-700 opacity-60'
+                    : 'bg-blue-950/80 border-blue-500 text-white shadow-lg'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="text-2xl">🪥</span>
+                  <div className="text-left">
+                    <span className="text-[9px] font-black uppercase text-blue-300">
+                      FIRST
+                    </span>
+                    <div className="text-xs font-black">Brush Teeth</div>
+                  </div>
+                </div>
+                {isFirstDone ? (
+                  <CheckSquare className="w-5 h-5 text-emerald-400" />
+                ) : (
+                  <Square className="w-5 h-5 text-blue-400" />
+                )}
+              </div>
+
+              <div className="flex justify-center my-0.5">
+                <ArrowDown className="w-4 h-4 text-slate-500" />
+              </div>
+
+              {/* THEN Card */}
+              <div
+                className={`p-2 rounded-2xl border-2 flex items-center justify-between transition-all ${
+                  isFirstDone
+                    ? 'bg-purple-950 border-purple-400 text-white shadow-lg animate-pulse'
+                    : 'bg-slate-900/60 border-slate-800 text-slate-400'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="text-2xl">📖</span>
+                  <div className="text-left">
+                    <span className="text-[9px] font-black uppercase text-purple-300">
+                      THEN
+                    </span>
+                    <div className="text-xs font-black">Bedtime Story</div>
+                  </div>
+                </div>
+                <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-purple-900/80 text-purple-200">
+                  {isFirstDone ? 'Ready!' : 'Waiting'}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* CONCEPT 5: MICRO-STEP TASK CHECKLIST */}
+          {activeConcept === 'routine_checklist' && (
+            <div className="w-full h-full flex flex-col justify-between p-2">
+              <div className="text-center">
+                <span className="text-[9px] font-black uppercase text-amber-400">
+                  Task Breakdown
+                </span>
+                <h4 className="text-xs font-black text-white">🎒 Pack Backpack</h4>
+              </div>
+
+              <div className="space-y-1.5 my-auto">
+                {checklist.map((item) => (
+                  <div
+                    key={item.id}
+                    onClick={() => {
+                      triggerWatchFeedback('routine_done');
+                      setChecklist((prev) =>
+                        prev.map((c) =>
+                          c.id === item.id ? { ...c, done: !c.done } : c
+                        )
+                      );
+                    }}
+                    className={`px-2.5 py-1.5 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
+                      item.done
+                        ? 'bg-emerald-950/50 border-emerald-700/60 text-slate-300 line-through'
+                        : 'bg-slate-900 border-slate-700 text-white font-bold'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="text-base">{item.emoji}</span>
+                      <span>{item.title}</span>
+                    </div>
+                    {item.done ? (
+                      <Check className="w-4 h-4 text-emerald-400 stroke-[3]" />
+                    ) : (
+                      <div className="w-3.5 h-3.5 rounded-md border border-slate-500" />
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <span className="text-[9px] text-center text-slate-500 font-semibold">
+                Tap items on wrist as you pack
+              </span>
+            </div>
+          )}
+
+          {/* CONCEPT 6: 3-ZONE MOOD THERMOMETER */}
+          {activeConcept === 'sensory_mood' && (
+            <div className="w-full h-full flex flex-col justify-between p-2">
+              <div className="text-center text-[10px] font-black uppercase tracking-wider text-amber-300">
+                Emotional Check-In
+              </div>
+
+              <div className="space-y-1.5 my-auto">
+                <button
+                  onClick={() => {
+                    setSelectedMood('green');
+                    handleVocalize('I am feeling good and calm right now', '🟢');
+                  }}
+                  className={`w-full py-2 px-3 rounded-2xl flex items-center justify-between font-black text-xs transition-transform active:scale-95 ${
+                    selectedMood === 'green'
+                      ? 'bg-emerald-500 text-slate-950 ring-2 ring-white'
+                      : 'bg-emerald-950/70 border border-emerald-700 text-emerald-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <Smile className="w-4 h-4" />
+                    <span>I'M OKAY</span>
+                  </div>
+                  <span>🟢</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setSelectedMood('yellow');
+                    handleVocalize('I am starting to feel tense and uneasy', '🟡');
+                  }}
+                  className={`w-full py-2 px-3 rounded-2xl flex items-center justify-between font-black text-xs transition-transform active:scale-95 ${
+                    selectedMood === 'yellow'
+                      ? 'bg-amber-400 text-slate-950 ring-2 ring-white'
+                      : 'bg-amber-950/70 border border-amber-700 text-amber-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <Meh className="w-4 h-4" />
+                    <span>FEELING TENSE</span>
+                  </div>
+                  <span>🟡</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setSelectedMood('red');
+                    triggerWatchFeedback('sos_trigger');
+                    handleVocalize('I am feeling overwhelmed. I need help right now.', '🔴');
+                  }}
+                  className={`w-full py-2 px-3 rounded-2xl flex items-center justify-between font-black text-xs transition-transform active:scale-95 ${
+                    selectedMood === 'red'
+                      ? 'bg-rose-600 text-white ring-2 ring-white animate-pulse'
+                      : 'bg-rose-950/70 border border-rose-700 text-rose-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <Frown className="w-4 h-4" />
+                    <span>OVERWHELMED</span>
+                  </div>
+                  <span>🔴</span>
+                </button>
+              </div>
+
+              <span className="text-[9px] text-center text-slate-400">
+                Quietly alerts caregiver phone
+              </span>
+            </div>
+          )}
+
+          {/* CONCEPT 7: TACTILE FIDGET PEBBLE */}
+          {activeConcept === 'sensory_pebble' && (
+            <div className="w-full h-full flex flex-col items-center justify-between p-2">
+              <div className="text-center">
+                <span className="text-[9px] font-black uppercase text-teal-400">
+                  Sensory Grounding
+                </span>
+                <div className="text-[11px] font-black text-slate-300">Fidget Pebble</div>
+              </div>
+
+              {/* Interactive Glowing Pebble */}
+              <div
+                onClick={handlePebbleTap}
+                className="relative w-32 h-32 flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+              >
+                {/* Concentric expanding ripples on tap */}
+                {pebbleRipples.map((rId) => (
+                  <div
+                    key={rId}
+                    className="absolute w-24 h-24 rounded-full border border-teal-400/60 animate-ping pointer-events-none"
+                  />
+                ))}
+
+                <div className="w-24 h-24 rounded-full bg-linear-to-br from-teal-500/80 via-emerald-600/70 to-indigo-800/80 border-2 border-teal-300 shadow-[0_0_25px_rgba(45,212,191,0.4)] flex flex-col items-center justify-center text-center p-2">
+                  <span className="text-2xl animate-pulse">🪨</span>
+                  <span className="text-[9px] font-black uppercase tracking-wider text-teal-100 mt-1">
+                    Tap to Calm
+                  </span>
+                </div>
+              </div>
+
+              <div className="text-center text-[10px] text-slate-400 font-medium">
+                Touches: <span className="font-bold text-teal-300">{pebbleTouches}</span> • Tactile clicks active
+              </div>
+            </div>
+          )}
+
+          {/* CONCEPT 8: ENVIRONMENTAL DECIBEL NOISE GUARD */}
+          {activeConcept === 'sensory_noise' && (
+            <div className="w-full h-full flex flex-col items-center justify-between p-2">
+              <div className="text-center">
+                <span className="text-[9px] font-black uppercase text-amber-400">
+                  Noise Meter Guard
+                </span>
+                <div className="text-[11px] font-black text-slate-300">Sound Environment</div>
+              </div>
+
+              {/* Decibel Dial Gauge */}
+              <div className="relative w-28 h-28 flex flex-col items-center justify-center">
+                <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    className="stroke-slate-800"
+                    strokeWidth="8"
+                    fill="none"
+                  />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    className={`transition-all duration-700 ${
+                      simulatedDb > 80
+                        ? 'stroke-rose-500'
+                        : simulatedDb > 65
+                        ? 'stroke-amber-400'
+                        : 'stroke-emerald-400'
+                    }`}
+                    strokeWidth="8"
+                    strokeDasharray={251}
+                    strokeDashoffset={251 - (251 * Math.min(100, simulatedDb)) / 100}
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                </svg>
+
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-2xl font-black font-mono text-white">
+                    {simulatedDb}
+                  </span>
+                  <span className="text-[9px] font-black text-slate-400 uppercase">
+                    dB SPL
+                  </span>
+                </div>
+              </div>
+
+              {/* Status Alert Banner */}
+              <div
+                className={`w-full py-1.5 px-2 rounded-xl text-center text-[10px] font-black flex items-center justify-center gap-1.5 ${
+                  simulatedDb > 80
+                    ? 'bg-rose-950/90 border border-rose-500 text-rose-200 animate-pulse'
+                    : simulatedDb > 65
+                    ? 'bg-amber-950/90 border border-amber-500 text-amber-200'
+                    : 'bg-emerald-950/90 border border-emerald-500 text-emerald-200'
+                }`}
+              >
+                {simulatedDb > 80 ? (
+                  <>
+                    <Headphones className="w-3.5 h-3.5 text-rose-300" />
+                    <span>Loud! Put on Headphones</span>
+                  </>
+                ) : simulatedDb > 65 ? (
+                  <>
+                    <Volume2 className="w-3.5 h-3.5 text-amber-300" />
+                    <span>Busy Environment</span>
+                  </>
+                ) : (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-300" />
+                    <span>Peaceful & Quiet</span>
+                  </>
+                )}
+              </div>
             </div>
           )}
         </div>
       </div>
 
-      {/* Helper Footer Link */}
+      {/* Helper Footer */}
       <div className="mt-4 text-center text-xs text-slate-500">
-        Compatible with Wear OS 3/4/5 (Galaxy Watch, Pixel Watch), Apple Watch (watchOS 9/10/11), and wrist browsers.
+        Click any of the 8 concepts above to test how they function on Wear OS & Apple Watch.
       </div>
     </div>
   );
