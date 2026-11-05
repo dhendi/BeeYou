@@ -351,13 +351,13 @@ export const PlansChangedModal: React.FC = () => {
                   >
                     <option value="custom">{t('Custom event / appointment (type manually)')}</option>
                     {routines.map((routine) => (
-                      <optgroup key={routine.id} label={`${routine.emoji} ${routine.title}`}>
+                      <optgroup key={routine.id} label={routine.title}>
                         <option value={routine.id}>
                           {t('Entire Routine:')} {routine.title} {routine.time ? `(${routine.time})` : ''}
                         </option>
                         {routine.steps?.map((step) => (
                           <option key={step.id} value={`${routine.id}:::${step.id}`}>
-                            &nbsp;&nbsp;↳ {t('Step:')} {step.emoji} {step.title}
+                            &nbsp;&nbsp;↳ {t('Step:')} {step.title}
                           </option>
                         ))}
                       </optgroup>
