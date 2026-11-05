@@ -1082,6 +1082,26 @@ export const MoodUnsureSticker = renderThemedStickerPng(
   '/assets/stickers/turtle_mood_unsure.webp',
   'Unsure Mood'
 );
+export const MoodWorriedSticker = renderThemedStickerPng(
+  '/assets/stickers/mood_worried.webp',
+  '/assets/stickers/turtle_mood_worried.webp',
+  'Worried Mood'
+);
+export const MoodSadSticker = renderThemedStickerPng(
+  '/assets/stickers/mood_sad.webp',
+  '/assets/stickers/turtle_mood_sad.webp',
+  'Sad Mood'
+);
+export const MoodFrustratedSticker = renderThemedStickerPng(
+  '/assets/stickers/scale_level_4.webp',
+  '/assets/stickers/turtle_scale_level_4.webp',
+  'Frustrated Mood'
+);
+export const MoodOverwhelmedSticker = renderThemedStickerPng(
+  '/assets/stickers/scale_level_5.webp',
+  '/assets/stickers/turtle_scale_level_5.webp',
+  'Overwhelmed Mood'
+);
 
 // Favorite Sentences Yellow Stickers
 export const FavLegoSticker = renderThemedStickerPng(
@@ -3448,8 +3468,8 @@ export const RoutineStickerIcon: React.FC<{
   if (normEmoji === '🫁' || normEmoji === '🧘' || normTitle.includes('lung') || normTitle.includes('breathing') || normTitle.includes('deep breath')) return <LungsBreathingSticker className={className} size={size} />;
   // 💤 Rest / Power Nap / Zzz
   if (normEmoji === '💤' || normTitle.includes('nap') || (normTitle.includes('rest') && normTitle.includes('power'))) return <RestNapSticker className={className} size={size} />;
-  // 🤒 Feeling Unwell / Fever / Sick
-  if (normEmoji === '🤒' || normTitle.includes('unwell') || normTitle.includes('sick') || normTitle.includes('fever')) return <SickFeverSticker className={className} size={size} />;
+  // 🤒 Feeling Unwell / Fever / Sick / Physical Discomfort / Bandaid
+  if (normEmoji === '🤒' || normEmoji === 'bandaid' || normEmoji === 'pain' || normTitle.includes('unwell') || normTitle.includes('sick') || normTitle.includes('fever') || normTitle.includes('discomfort') || normTitle.includes('pain') || normTitle.includes('bandaid')) return <SickFeverSticker className={className} size={size} />;
   // 🏥 Clinic / Hospital / Doctor Office
   if (normEmoji === '🏥' || normTitle.includes('clinic') || normTitle.includes('hospital')) return <DoctorAdventureSticker className={className} size={size} />;
 
@@ -3507,11 +3527,11 @@ export const RoutineStickerIcon: React.FC<{
   if (normEmoji === '🧩' || normTitle.includes('puzzle') || normTitle.includes('jigsaw')) return <JigsawPuzzleSticker className={className} size={size} />;
 
   // 💡 Bright Lights Sensory Trigger
-  if (normEmoji === '💡' || normEmoji === 'bright_lights' || normTitle.includes('bright light') || normTitle.includes('light sensitivity') || normTitle.includes('glare') || normTitle.includes('overhead light')) return <BrightLightsSticker className={className} size={size} />;
+  if (normEmoji === '💡' || normEmoji === 'light' || normEmoji === 'bright_lights' || normTitle.includes('bright light') || normTitle.includes('light sensitivity') || normTitle.includes('glare') || normTitle.includes('overhead light')) return <BrightLightsSticker className={className} size={size} />;
   // 🔊 Loud Noise Sensitivity Trigger
-  if (normEmoji === '🔊' || normEmoji === '📢' || normEmoji === 'loud_noise' || normTitle.includes('loud noise') || normTitle.includes('loud sound') || normTitle.includes('noise sensitivity') || normTitle.includes('loud chatter')) return <LoudNoiseSticker className={className} size={size} />;
+  if (normEmoji === '🔊' || normEmoji === '📢' || normEmoji === 'volume' || normEmoji === 'loud_noise' || normTitle.includes('loud noise') || normTitle.includes('loud sound') || normTitle.includes('noise sensitivity') || normTitle.includes('loud chatter')) return <LoudNoiseSticker className={className} size={size} />;
   // 🎭 Social Masking Fatigue
-  if (normEmoji === '🎭' || normEmoji === 'social_masking' || normEmoji === 'social_battery_empty' || normTitle.includes('social masking') || normTitle.includes('masking') || normTitle.includes('pretending') || normTitle.includes('social fatigue') || normTitle.includes('social battery') || normTitle.includes('burnout')) return <SocialMaskingSticker className={className} size={size} />;
+  if (normEmoji === '🎭' || normEmoji === 'mask' || normEmoji === 'social_masking' || normEmoji === 'social_battery_empty' || normTitle.includes('social masking') || normTitle.includes('masking') || normTitle.includes('pretending') || normTitle.includes('social fatigue') || normTitle.includes('social battery') || normTitle.includes('burnout')) return <SocialMaskingSticker className={className} size={size} />;
   // ✍️ / 📝 Writing & Reflection / Journaling
   if (normEmoji === '✍️' || normEmoji === '✍' || (normEmoji === '📝' && (normTitle.includes('journal') || normTitle.includes('reflect') || normTitle.includes('write'))) || normTitle.includes('journal') || normTitle.includes('reflection') || normTitle.includes('diary')) return <WritingJournalSticker className={className} size={size} />;
   // 🏊 Swimming Pool Outing
@@ -3567,8 +3587,8 @@ export const RoutineStickerIcon: React.FC<{
   if (normEmoji === '☁️' || normEmoji === '☁' || normTitle.includes('cloudy') || normTitle.includes('overcast')) return <CloudyWeatherSticker className={className} size={size} />;
   // ❄️ Snow / Flurries
   if (normEmoji === '❄️' || normEmoji === '❄' || normEmoji === '🌨️' || normEmoji === '🌨' || normTitle.includes('snow') || normTitle.includes('flurr')) return <SnowWeatherSticker className={className} size={size} />;
-  // 🌩️ Thunderstorm / Lightning
-  if (normEmoji === '🌩️' || normEmoji === '🌩' || normEmoji === '⚡' || normTitle.includes('thunder') || normTitle.includes('lightning') || normTitle.includes('storm')) return <ThunderstormWeatherSticker className={className} size={size} />;
+  // 🌩️ Thunderstorm / Lightning / Conflict
+  if (normEmoji === '🌩️' || normEmoji === '🌩' || normEmoji === '⚡' || normEmoji === 'lightning' || normTitle.includes('thunder') || normTitle.includes('lightning') || normTitle.includes('storm') || normTitle.includes('conflict')) return <ThunderstormWeatherSticker className={className} size={size} />;
   // 💨 / 🌬️ Windy / Breeze
   if (normEmoji === '💨' || normEmoji === '🌬️' || normEmoji === '🌬' || normTitle.includes('windy') || normTitle.includes('breeze')) return <WindyWeatherSticker className={className} size={size} />;
   // 🌧️ Rain / Weather / Rainy day
@@ -3649,14 +3669,14 @@ export const RoutineStickerIcon: React.FC<{
   if (normEmoji === '📱' || normTitle.includes('tablet') || normTitle.includes('ipad')) return <TabletIpadSticker className={className} size={size} />;
   // ⏱️ Timer
   if (normEmoji === '⏱️' || normEmoji === '⏳') return <CountdownTimerSticker className={className} size={size} />;
-  // 🫧 Fidget bubbles / puzzle / circle / stars
-  if (normEmoji === '🫧' || normEmoji === '🧩' || normEmoji === '⭕' || normTitle.includes('fidget') || normTitle.includes('puzzle')) return <FidgetBubblesSticker className={className} size={size} />;
+  // 🫧 Fidget bubbles / puzzle / circle / stars / stimming / spin
+  if (normEmoji === '🫧' || normEmoji === '🧩' || normEmoji === '⭕' || normEmoji === 'spin' || normTitle.includes('fidget') || normTitle.includes('stimming') || normTitle.includes('puzzle')) return <FidgetBubblesSticker className={className} size={size} />;
   // 🏠 / 🏡 Home / House
   if (normEmoji === '🏠' || normEmoji === '🏡' || normTitle.includes('home') || normTitle.includes('house')) return <HomeHouseSticker className={className} size={size} />;
   // ✅ / ✔️ Task Done / Finished / Checkmark
   if (normEmoji === '✅' || normEmoji === '✔️' || normEmoji === '✔' || normTitle.includes('task done') || normTitle.includes('all done') || normTitle.includes('finished')) return <TaskDoneSticker className={className} size={size} />;
-  // 🧠 Therapy / Sensory Brain / OT
-  if (normEmoji === '🧠' || normTitle.includes('therapy') || normTitle.includes('brain')) return <TherapyBrainSticker className={className} size={size} />;
+  // 🧠 Therapy / Sensory Brain / OT / Sensory Overload
+  if (normEmoji === '🧠' || normEmoji === 'brain' || normEmoji === 'sensory_overload' || normTitle.includes('therapy') || normTitle.includes('brain') || normTitle.includes('sensory overload')) return <TherapyBrainSticker className={className} size={size} />;
   // 🛋️ Quiet / break / Afternoon
   if (normEmoji === '🛋️' || normEmoji === '🌬️' || normTitle.includes('break') || normTitle.includes('decompress') || normTitle.includes('quiet')) return <BreathingCloudSticker className={className} size={size} />;
   // 🛏️ Bed / Sleep
@@ -3679,16 +3699,22 @@ export const RoutineStickerIcon: React.FC<{
   if (normEmoji === '🏆' || normEmoji === '🥇' || normEmoji === 'celebrate' || normTitle.includes('trophy') || normTitle.includes('reward') || normTitle.includes('win') || normTitle.includes('streak') || normTitle.includes('celebrat') || normTitle.includes('high five')) return <RewardTrophySticker className={className} size={size} />;
   // 🛁 Bath time / tub
   if (normEmoji === '🛁' || normTitle.includes('bath') || normTitle.includes('tub')) return <BathTimeSticker className={className} size={size} />;
-  // 😊 Happy
-  if (normEmoji === '😊' || normEmoji === '😄' || normEmoji === '🙂' || normTitle.includes('happy')) return <MoodHappySticker className={className} size={size} />;
-  // 😌 Calm
-  if (normEmoji === '😌' || normTitle.includes('calm') || normTitle.includes('peaceful')) return <MoodCalmSticker className={className} size={size} />;
+  // 😊 Happy / Content
+  if (normEmoji === '😊' || normEmoji === '😄' || normEmoji === '🙂' || normEmoji === 'happy' || normTitle.includes('happy') || normTitle.includes('content')) return <MoodHappySticker className={className} size={size} />;
+  // 😌 Calm / Peaceful
+  if (normEmoji === '😌' || normEmoji === 'peaceful' || normTitle.includes('calm') || normTitle.includes('peaceful')) return <MoodCalmSticker className={className} size={size} />;
   // 🤩 Excited
-  if (normEmoji === '🤩' || normTitle.includes('excited')) return <MoodExcitedSticker className={className} size={size} />;
-  // 🥱 Sleepy / tired
-  if (normEmoji === '🥱' || normEmoji === '😴' || normTitle.includes('sleepy') || normTitle.includes('tired')) return <MoodSleepySticker className={className} size={size} />;
-  // 😟 Unsure / worried
-  if (normEmoji === '😟' || normEmoji === '😕' || normTitle.includes('unsure') || normTitle.includes('worried')) return <MoodUnsureSticker className={className} size={size} />;
+  if (normEmoji === '🤩' || normEmoji === 'excited' || normTitle.includes('excited')) return <MoodExcitedSticker className={className} size={size} />;
+  // 🥱 Sleepy / tired / burnt out / exhausted
+  if (normEmoji === '🥱' || normEmoji === '😴' || normEmoji === 'tired' || normEmoji === 'exhausted' || normTitle.includes('sleepy') || normTitle.includes('tired') || normTitle.includes('burnt out')) return <MoodSleepySticker className={className} size={size} />;
+  // 😟 Unsure / worried / anxious
+  if (normEmoji === '😟' || normEmoji === '😕' || normEmoji === 'anxious' || normEmoji === 'worried' || normTitle.includes('unsure') || normTitle.includes('worried') || normTitle.includes('anxious')) return <MoodWorriedSticker className={className} size={size} />;
+  // 😢 Sad / melancholy
+  if (normEmoji === '😢' || normEmoji === '😭' || normEmoji === 'sad' || normTitle.includes('sad') || normTitle.includes('melanchol')) return <MoodSadSticker className={className} size={size} />;
+  // 😤 Frustrated / angry / mad
+  if (normEmoji === '😤' || normEmoji === '😡' || normEmoji === '😠' || normEmoji === 'frustrated' || normTitle.includes('frustrat') || normTitle.includes('angry') || normTitle.includes('mad')) return <MoodFrustratedSticker className={className} size={size} />;
+  // 🌊 Overwhelmed
+  if (normEmoji === 'overwhelmed' || normTitle.includes('overwhelm')) return <MoodOverwhelmedSticker className={className} size={size} />;
 
   // 🧱 Lego / Building Blocks
   if (normEmoji === '🧱' || normTitle.includes('lego') || normTitle.includes('block')) return <FavLegoSticker className={className} size={size} />;

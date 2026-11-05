@@ -361,10 +361,10 @@ export const MoodJournalModal: React.FC = () => {
                         ? customMood.trim() || t('Other')
                         : t(moodOptions.find((m) => m.id === selectedMood)?.label || 'Peaceful')}
                     </span>
-                    {(isTurtleTheme || isDinoTheme || isFrogTheme) && MOOD_TO_EMOTION_MAP[selectedMood] ? (
+                    {selectedMood !== 'other' && MOOD_TO_EMOTION_MAP[selectedMood] ? (
                       <ThemedEmotionFace emotionId={MOOD_TO_EMOTION_MAP[selectedMood] as any} theme={activeTheme} className="w-5 h-5 inline-block" />
                     ) : (
-                      <RoutineStickerIcon emoji={moodOptions.find((m) => m.id === selectedMood)?.emoji || 'message'} className="w-4 h-4 object-contain inline-block" />
+                      <RoutineStickerIcon emoji={moodOptions.find((m) => m.id === selectedMood)?.emoji || 'message'} title={selectedMood} className="w-4 h-4 object-contain inline-block" />
                     )}
                   </span>
                 </div>
@@ -393,10 +393,10 @@ export const MoodJournalModal: React.FC = () => {
                         }`}
                       >
                         <div className="w-9 h-9 flex items-center justify-center">
-                          {(isTurtleTheme || isDinoTheme || isFrogTheme) && MOOD_TO_EMOTION_MAP[opt.id] ? (
+                          {opt.id !== 'other' && MOOD_TO_EMOTION_MAP[opt.id] ? (
                             <ThemedEmotionFace emotionId={MOOD_TO_EMOTION_MAP[opt.id] as any} theme={activeTheme} className="w-9 h-9" />
                           ) : (
-                            <RoutineStickerIcon emoji={opt.emoji} className="w-9 h-9 object-contain" />
+                            <RoutineStickerIcon emoji={opt.emoji} title={opt.label} className="w-9 h-9 object-contain" />
                           )}
                         </div>
                         <span className="text-xs truncate w-full">{t(opt.label)}</span>
@@ -552,7 +552,7 @@ export const MoodJournalModal: React.FC = () => {
                         }`}
                       >
                         <div className="w-4 h-4 shrink-0 flex items-center justify-center">
-                          <RoutineStickerIcon emoji={trig.emoji} className="w-4 h-4 object-contain" />
+                          <RoutineStickerIcon emoji={trig.emoji} title={trig.label} className="w-4 h-4 object-contain" />
                         </div>
                         <span>{t(trig.label)}</span>
                       </button>
@@ -581,7 +581,7 @@ export const MoodJournalModal: React.FC = () => {
                         }`}
                       >
                         <div className="w-4 h-4 shrink-0 flex items-center justify-center">
-                          <RoutineStickerIcon emoji={cop.emoji} className="w-4 h-4 object-contain" />
+                          <RoutineStickerIcon emoji={cop.emoji} title={cop.label} className="w-4 h-4 object-contain" />
                         </div>
                         <span>{t(cop.label)}</span>
                       </button>
