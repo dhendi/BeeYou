@@ -277,472 +277,492 @@ export function UniversalWristView() {
 
       {/* Main Watch Frame Mockup */}
       <div
-        className={`relative flex flex-col items-center justify-center transition-all duration-300 my-auto ${
+        className={`relative flex items-center justify-center transition-all duration-300 my-auto ${
           deviceFrame === 'circular'
-            ? 'w-[380px] h-[380px] rounded-full border-[10px] border-slate-800 ring-4 ring-slate-900 shadow-2xl bg-black p-4'
-            : 'w-[370px] h-[450px] rounded-[48px] border-[12px] border-slate-800 ring-4 ring-slate-900 shadow-2xl bg-black p-4'
+            ? 'w-[390px] h-[390px] rounded-full bg-slate-900 border-[14px] border-slate-800 ring-4 ring-slate-950 shadow-2xl p-0 overflow-hidden'
+            : 'w-[370px] h-[450px] rounded-[52px] bg-slate-900 border-[14px] border-slate-800 ring-4 ring-slate-950 shadow-2xl p-0 overflow-hidden'
         }`}
       >
         {/* Apple Watch Digital Crown Simulation */}
         {deviceFrame === 'squircle' && (
-          <div className="absolute -right-5 top-24 w-3.5 h-14 bg-slate-700 rounded-r-md border border-slate-600 shadow-md" />
+          <div className="absolute -right-5 top-24 w-3.5 h-14 bg-slate-700 rounded-r-md border border-slate-600 shadow-md pointer-events-none" />
         )}
 
-        {/* Watch Top Clock Bar */}
-        <div className="w-full flex items-center justify-between px-6 pt-1 text-[11px] text-slate-400 z-20 shrink-0">
-          <span className="font-mono font-bold tracking-wider text-slate-200">
-            {currentTime}
-          </span>
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Synced to Phone" />
-        </div>
+        {/* OLED Screen Surface - Strict Circular / Squircle Clipping & Safe Insets */}
+        <div
+          className={`relative w-full h-full bg-black flex flex-col items-center justify-between overflow-hidden select-none ${
+            deviceFrame === 'circular'
+              ? 'rounded-full px-6 py-4'
+              : 'rounded-[38px] px-4 py-4'
+          }`}
+        >
+          {/* Watch Top Clock Bar */}
+          <div className="w-full flex items-center justify-between px-4 pt-0 text-[11px] text-slate-400 z-20 shrink-0">
+            <span className="font-mono font-bold tracking-wider text-slate-200">
+              {currentTime}
+            </span>
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Synced to Phone" />
+          </div>
 
-        {/* Watch Display Viewport */}
-        <div className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden pt-1 pb-1">
-          {/* Spoken Speech Toast */}
-          {spokenToast && (
-            <div className="absolute inset-0 bg-slate-950/95 z-40 flex flex-col items-center justify-center p-4 text-center animate-fade-in">
-              <span className="text-4xl mb-1 animate-bounce">🗣️</span>
-              <p className="text-lg font-black text-amber-300 leading-tight">
-                "{spokenToast}"
-              </p>
-              <span className="text-[9px] text-slate-400 mt-2 uppercase tracking-widest font-bold">
-                Spoken Aloud & Synced
-              </span>
-            </div>
-          )}
-
-          {/* CONCEPT 1: 4-TILE MULTI-PALETTE AAC */}
-          {activeConcept === 'aac_4tile' && (
-            <div className="w-full h-full flex flex-col justify-between p-1">
-              {/* Palette Switcher Bar */}
-              <div className="flex items-center justify-center gap-1 py-0.5">
-                {(['everyday', 'school', 'needs'] as AacPalette[]).map((p) => (
-                  <button
-                    key={p}
-                    onClick={() => {
-                      triggerWatchFeedback('mode_switch');
-                      setCurrentPalette(p);
-                    }}
-                    className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider transition-all ${
-                      currentPalette === p
-                        ? 'bg-amber-400 text-slate-950'
-                        : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-white'
-                    }`}
-                  >
-                    {p}
-                  </button>
-                ))}
-              </div>
-
-              {/* 4 Quadrant Grid */}
-              <div className="w-full h-full grid grid-cols-2 grid-rows-2 gap-2 pt-1 pb-1">
-                {palettesData[currentPalette].map((tile) => (
-                  <button
-                    key={tile.id}
-                    onClick={() => handleVocalize(tile.text, tile.emoji)}
-                    className={`flex flex-col items-center justify-center rounded-2xl border-2 active:scale-95 transition-transform shadow-lg ${tile.color}`}
-                  >
-                    <span className="text-2xl leading-none mb-1">{tile.emoji}</span>
-                    <span className="text-xs font-black tracking-wider uppercase text-white">
-                      {tile.label}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* CONCEPT 2: 2-TILE HIGH-TARGET MOTOR STACK */}
-          {activeConcept === 'aac_2tile' && (
-            <div className="w-full h-full flex flex-col justify-between gap-2.5 p-2">
-              <div className="text-center text-[10px] font-black text-amber-400 uppercase tracking-widest pt-1">
-                Motor Target Mode
-              </div>
-              <button
-                onClick={() => handleVocalize('Yes, I agree', '✓')}
-                className="flex-1 w-full bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-400 border-2 border-emerald-300 rounded-3xl flex items-center justify-center gap-3 active:scale-95 transition-transform shadow-xl"
-              >
-                <span className="text-4xl leading-none">✓</span>
-                <span className="text-2xl font-black tracking-wider uppercase text-white">
-                  YES
+          {/* Watch Display Viewport */}
+          <div className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden py-1">
+            {/* Spoken Speech Toast */}
+            {spokenToast && (
+              <div className="absolute inset-0 bg-slate-950/95 z-40 flex flex-col items-center justify-center p-4 text-center animate-fade-in">
+                <span className="text-3xl mb-1 animate-bounce">🗣️</span>
+                <p className="text-base font-black text-amber-300 leading-tight max-w-[220px]">
+                  "{spokenToast}"
+                </p>
+                <span className="text-[8px] text-slate-400 mt-1 uppercase tracking-widest font-bold">
+                  Spoken Aloud & Synced
                 </span>
-              </button>
-              <button
-                onClick={() => handleVocalize('No, I do not want that', '✗')}
-                className="flex-1 w-full bg-rose-600 hover:bg-rose-500 active:bg-rose-400 border-2 border-rose-300 rounded-3xl flex items-center justify-center gap-3 active:scale-95 transition-transform shadow-xl"
-              >
-                <span className="text-4xl leading-none">✗</span>
-                <span className="text-2xl font-black tracking-wider uppercase text-white">
-                  NO
-                </span>
-              </button>
-            </div>
-          )}
-
-          {/* CONCEPT 3: ROUTINE COUNTDOWN ARC */}
-          {activeConcept === 'routine_ring' && (
-            <div className="w-full h-full flex flex-col items-center justify-between p-2">
-              <div className="text-center">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-blue-400">
-                  Step 1 of 4
-                </span>
-                <h3 className="text-sm font-black text-white truncate max-w-[180px]">
-                  Brush Teeth
-                </h3>
               </div>
+            )}
 
-              {/* Dynamic Sand Timer Arc */}
-              <div className="relative w-28 h-28 flex items-center justify-center my-0.5">
-                <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="40"
-                    className="stroke-slate-800"
-                    strokeWidth="8"
-                    fill="none"
-                  />
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="40"
-                    className="stroke-blue-500 transition-all duration-1000 ease-linear"
-                    strokeWidth="8"
-                    strokeDasharray={251}
-                    strokeDashoffset={251 - (251 * (180 - secondsRemaining)) / 180}
-                    strokeLinecap="round"
-                    fill="none"
-                  />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-2xl">🪥</span>
-                  <span className="text-lg font-black font-mono text-white">
-                    {formatMinSec(secondsRemaining)}
-                  </span>
+            {/* CONCEPT 1: 4-TILE MULTI-PALETTE AAC */}
+            {activeConcept === 'aac_4tile' && (
+              <div className="w-full h-full flex flex-col items-center justify-between py-0.5">
+                {/* Palette Switcher Bar */}
+                <div className="flex items-center justify-center gap-1 max-w-[200px] mx-auto">
+                  {(['everyday', 'school', 'needs'] as AacPalette[]).map((p) => (
+                    <button
+                      key={p}
+                      onClick={() => {
+                        triggerWatchFeedback('mode_switch');
+                        setCurrentPalette(p);
+                      }}
+                      className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider transition-all ${
+                        currentPalette === p
+                          ? 'bg-amber-400 text-slate-950'
+                          : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-white'
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
+
+                {/* 4 Quadrant Grid (Contoured quadrant corners for round & squircle screens) */}
+                <div className="w-full max-w-[260px] h-[220px] grid grid-cols-2 grid-rows-2 gap-2 p-1 mx-auto my-auto">
+                  {palettesData[currentPalette].map((tile, idx) => {
+                    const cornerStyles = [
+                      'rounded-tl-[28px] rounded-tr-xl rounded-bl-xl rounded-br-md', // top-left
+                      'rounded-tr-[28px] rounded-tl-xl rounded-br-xl rounded-bl-md', // top-right
+                      'rounded-bl-[28px] rounded-br-xl rounded-tl-xl rounded-tr-md', // bottom-left
+                      'rounded-br-[28px] rounded-bl-xl rounded-tr-xl rounded-tl-md', // bottom-right
+                    ];
+                    return (
+                      <button
+                        key={tile.id}
+                        onClick={() => handleVocalize(tile.text, tile.emoji)}
+                        className={`flex flex-col items-center justify-center border-2 active:scale-95 transition-transform shadow-lg ${
+                          cornerStyles[idx]
+                        } ${tile.color}`}
+                      >
+                        <span className="text-2xl leading-none mb-1">{tile.emoji}</span>
+                        <span className="text-[11px] font-black tracking-wider uppercase text-white">
+                          {tile.label}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
+            )}
 
-              <button
-                onClick={async () => {
-                  await triggerWatchFeedback('routine_done');
-                  handleVocalize('I finished brushing my teeth!', '✓');
-                }}
-                className="w-full max-w-[200px] py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
-              >
-                <Check className="w-4 h-4 stroke-[3]" />
-                DONE ✓
-              </button>
-
-              <div className="flex items-center gap-4 text-slate-400 text-xs pt-1">
+            {/* CONCEPT 2: 2-TILE HIGH-TARGET MOTOR STACK */}
+            {activeConcept === 'aac_2tile' && (
+              <div className="w-full max-w-[240px] h-full flex flex-col justify-between py-1 mx-auto">
+                <div className="text-center text-[9px] font-black text-amber-400 uppercase tracking-widest">
+                  Motor Target Mode
+                </div>
                 <button
-                  onClick={() => setIsTimerRunning(!isTimerRunning)}
-                  className="hover:text-white"
+                  onClick={() => handleVocalize('Yes, I agree', '✓')}
+                  className="w-full h-[95px] bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-400 border-2 border-emerald-300 rounded-full flex items-center justify-center gap-3 active:scale-95 transition-transform shadow-xl my-1"
                 >
-                  {isTimerRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                  <span className="text-3xl leading-none">✓</span>
+                  <span className="text-xl font-black tracking-wider uppercase text-white">
+                    YES
+                  </span>
                 </button>
-                <button onClick={() => setSecondsRemaining(180)} className="hover:text-white">
-                  <RotateCcw className="w-3.5 h-3.5" />
+                <button
+                  onClick={() => handleVocalize('No, I do not want that', '✗')}
+                  className="w-full h-[95px] bg-rose-600 hover:bg-rose-500 active:bg-rose-400 border-2 border-rose-300 rounded-full flex items-center justify-center gap-3 active:scale-95 transition-transform shadow-xl my-1"
+                >
+                  <span className="text-3xl leading-none">✗</span>
+                  <span className="text-xl font-black tracking-wider uppercase text-white">
+                    NO
+                  </span>
                 </button>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* CONCEPT 4: WRIST "FIRST-THEN" BOARD */}
-          {activeConcept === 'routine_first_then' && (
-            <div className="w-full h-full flex flex-col justify-between p-2">
-              <div className="text-center text-[10px] font-black text-blue-400 uppercase tracking-wider">
-                Visual First-Then Board
-              </div>
+            {/* CONCEPT 3: ROUTINE COUNTDOWN ARC */}
+            {activeConcept === 'routine_ring' && (
+              <div className="w-full max-w-[240px] h-full flex flex-col items-center justify-between py-1 mx-auto">
+                <div className="text-center">
+                  <span className="text-[9px] font-extrabold uppercase tracking-wider text-blue-400">
+                    Step 1 of 4
+                  </span>
+                  <h3 className="text-xs font-black text-white truncate max-w-[160px]">
+                    Brush Teeth
+                  </h3>
+                </div>
 
-              {/* FIRST Card */}
-              <div
-                onClick={() => {
-                  triggerWatchFeedback('routine_done');
-                  setIsFirstDone(!isFirstDone);
-                }}
-                className={`p-2 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition-all ${
-                  isFirstDone
-                    ? 'bg-slate-900 border-slate-700 opacity-60'
-                    : 'bg-blue-950/80 border-blue-500 text-white shadow-lg'
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <span className="text-2xl">🪥</span>
-                  <div className="text-left">
-                    <span className="text-[9px] font-black uppercase text-blue-300">
-                      FIRST
+                {/* Dynamic Sand Timer Arc */}
+                <div className="relative w-24 h-24 flex items-center justify-center my-0.5">
+                  <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r="40"
+                      className="stroke-slate-800"
+                      strokeWidth="8"
+                      fill="none"
+                    />
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r="40"
+                      className="stroke-blue-500 transition-all duration-1000 ease-linear"
+                      strokeWidth="8"
+                      strokeDasharray={251}
+                      strokeDashoffset={251 - (251 * (180 - secondsRemaining)) / 180}
+                      strokeLinecap="round"
+                      fill="none"
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center">
+                    <span className="text-xl">🪥</span>
+                    <span className="text-base font-black font-mono text-white">
+                      {formatMinSec(secondsRemaining)}
                     </span>
-                    <div className="text-xs font-black">Brush Teeth</div>
                   </div>
                 </div>
-                {isFirstDone ? (
-                  <CheckSquare className="w-5 h-5 text-emerald-400" />
-                ) : (
-                  <Square className="w-5 h-5 text-blue-400" />
-                )}
-              </div>
 
-              <div className="flex justify-center my-0.5">
-                <ArrowDown className="w-4 h-4 text-slate-500" />
-              </div>
+                <button
+                  onClick={async () => {
+                    await triggerWatchFeedback('routine_done');
+                    handleVocalize('I finished brushing my teeth!', '✓');
+                  }}
+                  className="w-[190px] py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+                >
+                  <Check className="w-3.5 h-3.5 stroke-[3]" />
+                  DONE ✓
+                </button>
 
-              {/* THEN Card */}
-              <div
-                className={`p-2 rounded-2xl border-2 flex items-center justify-between transition-all ${
-                  isFirstDone
-                    ? 'bg-purple-950 border-purple-400 text-white shadow-lg animate-pulse'
-                    : 'bg-slate-900/60 border-slate-800 text-slate-400'
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <span className="text-2xl">📖</span>
-                  <div className="text-left">
-                    <span className="text-[9px] font-black uppercase text-purple-300">
-                      THEN
-                    </span>
-                    <div className="text-xs font-black">Bedtime Story</div>
-                  </div>
-                </div>
-                <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-purple-900/80 text-purple-200">
-                  {isFirstDone ? 'Ready!' : 'Waiting'}
-                </span>
-              </div>
-            </div>
-          )}
-
-          {/* CONCEPT 5: MICRO-STEP TASK CHECKLIST */}
-          {activeConcept === 'routine_checklist' && (
-            <div className="w-full h-full flex flex-col justify-between p-2">
-              <div className="text-center">
-                <span className="text-[9px] font-black uppercase text-amber-400">
-                  Task Breakdown
-                </span>
-                <h4 className="text-xs font-black text-white">🎒 Pack Backpack</h4>
-              </div>
-
-              <div className="space-y-1.5 my-auto">
-                {checklist.map((item) => (
-                  <div
-                    key={item.id}
-                    onClick={() => {
-                      triggerWatchFeedback('routine_done');
-                      setChecklist((prev) =>
-                        prev.map((c) =>
-                          c.id === item.id ? { ...c, done: !c.done } : c
-                        )
-                      );
-                    }}
-                    className={`px-2.5 py-1.5 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
-                      item.done
-                        ? 'bg-emerald-950/50 border-emerald-700/60 text-slate-300 line-through'
-                        : 'bg-slate-900 border-slate-700 text-white font-bold'
-                    }`}
+                <div className="flex items-center gap-4 text-slate-400 text-xs pt-0.5">
+                  <button
+                    onClick={() => setIsTimerRunning(!isTimerRunning)}
+                    className="hover:text-white"
                   >
-                    <div className="flex items-center gap-2 text-xs">
-                      <span className="text-base">{item.emoji}</span>
-                      <span>{item.title}</span>
+                    {isTimerRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                  </button>
+                  <button onClick={() => setSecondsRemaining(180)} className="hover:text-white">
+                    <RotateCcw className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* CONCEPT 4: WRIST "FIRST-THEN" BOARD */}
+            {activeConcept === 'routine_first_then' && (
+              <div className="w-full max-w-[230px] h-full flex flex-col justify-between py-1 mx-auto">
+                <div className="text-center text-[9px] font-black text-blue-400 uppercase tracking-wider">
+                  Visual First-Then Board
+                </div>
+
+                {/* FIRST Card (Safely contoured inside circle) */}
+                <div
+                  onClick={() => {
+                    triggerWatchFeedback('routine_done');
+                    setIsFirstDone(!isFirstDone);
+                  }}
+                  className={`w-full p-2 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition-all ${
+                    isFirstDone
+                      ? 'bg-slate-900 border-slate-700 opacity-60'
+                      : 'bg-blue-950/80 border-blue-500 text-white shadow-lg'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="text-xl">🪥</span>
+                    <div className="text-left">
+                      <span className="text-[8px] font-black uppercase text-blue-300">
+                        FIRST
+                      </span>
+                      <div className="text-[11px] font-black leading-tight">Brush Teeth</div>
                     </div>
-                    {item.done ? (
-                      <Check className="w-4 h-4 text-emerald-400 stroke-[3]" />
-                    ) : (
-                      <div className="w-3.5 h-3.5 rounded-md border border-slate-500" />
-                    )}
                   </div>
-                ))}
-              </div>
+                  {isFirstDone ? (
+                    <CheckSquare className="w-4 h-4 text-emerald-400" />
+                  ) : (
+                    <Square className="w-4 h-4 text-blue-400" />
+                  )}
+                </div>
 
-              <span className="text-[9px] text-center text-slate-500 font-semibold">
-                Tap items on wrist as you pack
-              </span>
-            </div>
-          )}
+                <div className="flex justify-center my-0.5">
+                  <ArrowDown className="w-3.5 h-3.5 text-slate-500" />
+                </div>
 
-          {/* CONCEPT 6: 3-ZONE MOOD THERMOMETER */}
-          {activeConcept === 'sensory_mood' && (
-            <div className="w-full h-full flex flex-col justify-between p-2">
-              <div className="text-center text-[10px] font-black uppercase tracking-wider text-amber-300">
-                Emotional Check-In
-              </div>
-
-              <div className="space-y-1.5 my-auto">
-                <button
-                  onClick={() => {
-                    setSelectedMood('green');
-                    handleVocalize('I am feeling good and calm right now', '🟢');
-                  }}
-                  className={`w-full py-2 px-3 rounded-2xl flex items-center justify-between font-black text-xs transition-transform active:scale-95 ${
-                    selectedMood === 'green'
-                      ? 'bg-emerald-500 text-slate-950 ring-2 ring-white'
-                      : 'bg-emerald-950/70 border border-emerald-700 text-emerald-300'
+                {/* THEN Card (Safely contoured inside circle) */}
+                <div
+                  className={`w-full p-2 rounded-2xl border-2 flex items-center justify-between transition-all ${
+                    isFirstDone
+                      ? 'bg-purple-950 border-purple-400 text-white shadow-lg animate-pulse'
+                      : 'bg-slate-900/60 border-slate-800 text-slate-400'
                   }`}
                 >
                   <div className="flex items-center gap-2">
-                    <Smile className="w-4 h-4" />
-                    <span>I'M OKAY</span>
+                    <span className="text-xl">📖</span>
+                    <div className="text-left">
+                      <span className="text-[8px] font-black uppercase text-purple-300">
+                        THEN
+                      </span>
+                      <div className="text-[11px] font-black leading-tight">Bedtime Story</div>
+                    </div>
                   </div>
-                  <span>🟢</span>
-                </button>
-
-                <button
-                  onClick={() => {
-                    setSelectedMood('yellow');
-                    handleVocalize('I am starting to feel tense and uneasy', '🟡');
-                  }}
-                  className={`w-full py-2 px-3 rounded-2xl flex items-center justify-between font-black text-xs transition-transform active:scale-95 ${
-                    selectedMood === 'yellow'
-                      ? 'bg-amber-400 text-slate-950 ring-2 ring-white'
-                      : 'bg-amber-950/70 border border-amber-700 text-amber-300'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <Meh className="w-4 h-4" />
-                    <span>FEELING TENSE</span>
-                  </div>
-                  <span>🟡</span>
-                </button>
-
-                <button
-                  onClick={() => {
-                    setSelectedMood('red');
-                    triggerWatchFeedback('sos_trigger');
-                    handleVocalize('I am feeling overwhelmed. I need help right now.', '🔴');
-                  }}
-                  className={`w-full py-2 px-3 rounded-2xl flex items-center justify-between font-black text-xs transition-transform active:scale-95 ${
-                    selectedMood === 'red'
-                      ? 'bg-rose-600 text-white ring-2 ring-white animate-pulse'
-                      : 'bg-rose-950/70 border border-rose-700 text-rose-300'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <Frown className="w-4 h-4" />
-                    <span>OVERWHELMED</span>
-                  </div>
-                  <span>🔴</span>
-                </button>
-              </div>
-
-              <span className="text-[9px] text-center text-slate-400">
-                Quietly alerts caregiver phone
-              </span>
-            </div>
-          )}
-
-          {/* CONCEPT 7: TACTILE FIDGET PEBBLE */}
-          {activeConcept === 'sensory_pebble' && (
-            <div className="w-full h-full flex flex-col items-center justify-between p-2">
-              <div className="text-center">
-                <span className="text-[9px] font-black uppercase text-teal-400">
-                  Sensory Grounding
-                </span>
-                <div className="text-[11px] font-black text-slate-300">Fidget Pebble</div>
-              </div>
-
-              {/* Interactive Glowing Pebble */}
-              <div
-                onClick={handlePebbleTap}
-                className="relative w-32 h-32 flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
-              >
-                {/* Concentric expanding ripples on tap */}
-                {pebbleRipples.map((rId) => (
-                  <div
-                    key={rId}
-                    className="absolute w-24 h-24 rounded-full border border-teal-400/60 animate-ping pointer-events-none"
-                  />
-                ))}
-
-                <div className="w-24 h-24 rounded-full bg-linear-to-br from-teal-500/80 via-emerald-600/70 to-indigo-800/80 border-2 border-teal-300 shadow-[0_0_25px_rgba(45,212,191,0.4)] flex flex-col items-center justify-center text-center p-2">
-                  <span className="text-2xl animate-pulse">🪨</span>
-                  <span className="text-[9px] font-black uppercase tracking-wider text-teal-100 mt-1">
-                    Tap to Calm
+                  <span className="text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-purple-900/80 text-purple-200">
+                    {isFirstDone ? 'Ready!' : 'Waiting'}
                   </span>
                 </div>
               </div>
+            )}
 
-              <div className="text-center text-[10px] text-slate-400 font-medium">
-                Touches: <span className="font-bold text-teal-300">{pebbleTouches}</span> • Tactile clicks active
-              </div>
-            </div>
-          )}
+            {/* CONCEPT 5: MICRO-STEP TASK CHECKLIST */}
+            {activeConcept === 'routine_checklist' && (
+              <div className="w-full max-w-[230px] h-full flex flex-col justify-between py-1 mx-auto">
+                <div className="text-center">
+                  <span className="text-[8px] font-black uppercase text-amber-400">
+                    Task Breakdown
+                  </span>
+                  <h4 className="text-[11px] font-black text-white">🎒 Pack Backpack</h4>
+                </div>
 
-          {/* CONCEPT 8: ENVIRONMENTAL DECIBEL NOISE GUARD */}
-          {activeConcept === 'sensory_noise' && (
-            <div className="w-full h-full flex flex-col items-center justify-between p-2">
-              <div className="text-center">
-                <span className="text-[9px] font-black uppercase text-amber-400">
-                  Noise Meter Guard
+                <div className="space-y-1 my-auto">
+                  {checklist.map((item) => (
+                    <div
+                      key={item.id}
+                      onClick={() => {
+                        triggerWatchFeedback('routine_done');
+                        setChecklist((prev) =>
+                          prev.map((c) =>
+                            c.id === item.id ? { ...c, done: !c.done } : c
+                          )
+                        );
+                      }}
+                      className={`px-2.5 py-1.5 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
+                        item.done
+                          ? 'bg-emerald-950/50 border-emerald-700/60 text-slate-300 line-through'
+                          : 'bg-slate-900 border-slate-700 text-white font-bold'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 text-[11px]">
+                        <span className="text-sm">{item.emoji}</span>
+                        <span>{item.title}</span>
+                      </div>
+                      {item.done ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-400 stroke-[3]" />
+                      ) : (
+                        <div className="w-3 h-3 rounded-md border border-slate-500" />
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                <span className="text-[8px] text-center text-slate-500 font-semibold">
+                  Tap items on wrist as you pack
                 </span>
-                <div className="text-[11px] font-black text-slate-300">Sound Environment</div>
               </div>
+            )}
 
-              {/* Decibel Dial Gauge */}
-              <div className="relative w-28 h-28 flex flex-col items-center justify-center">
-                <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="40"
-                    className="stroke-slate-800"
-                    strokeWidth="8"
-                    fill="none"
-                  />
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="40"
-                    className={`transition-all duration-700 ${
-                      simulatedDb > 80
-                        ? 'stroke-rose-500'
-                        : simulatedDb > 65
-                        ? 'stroke-amber-400'
-                        : 'stroke-emerald-400'
+            {/* CONCEPT 6: 3-ZONE MOOD THERMOMETER */}
+            {activeConcept === 'sensory_mood' && (
+              <div className="w-full h-full flex flex-col justify-between py-1 items-center">
+                <div className="text-center text-[9px] font-black uppercase tracking-wider text-amber-300">
+                  Emotional Check-In
+                </div>
+
+                {/* Contoured Pill Widths (210px -> 240px -> 210px) that naturally curve with circular bezel */}
+                <div className="w-full flex flex-col items-center space-y-1.5 my-auto">
+                  <button
+                    onClick={() => {
+                      setSelectedMood('green');
+                      handleVocalize('I am feeling good and calm right now', '🟢');
+                    }}
+                    className={`w-[210px] py-1.5 px-3 rounded-full flex items-center justify-between font-black text-[11px] transition-transform active:scale-95 ${
+                      selectedMood === 'green'
+                        ? 'bg-emerald-500 text-slate-950 ring-2 ring-white'
+                        : 'bg-emerald-950/80 border border-emerald-600 text-emerald-300'
                     }`}
-                    strokeWidth="8"
-                    strokeDasharray={251}
-                    strokeDashoffset={251 - (251 * Math.min(100, simulatedDb)) / 100}
-                    strokeLinecap="round"
-                    fill="none"
-                  />
-                </svg>
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <Smile className="w-3.5 h-3.5" />
+                      <span>I'M OKAY</span>
+                    </div>
+                    <span>🟢</span>
+                  </button>
 
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-2xl font-black font-mono text-white">
-                    {simulatedDb}
+                  <button
+                    onClick={() => {
+                      setSelectedMood('yellow');
+                      handleVocalize('I am starting to feel tense and uneasy', '🟡');
+                    }}
+                    className={`w-[235px] py-1.5 px-3 rounded-full flex items-center justify-between font-black text-[11px] transition-transform active:scale-95 ${
+                      selectedMood === 'yellow'
+                        ? 'bg-amber-400 text-slate-950 ring-2 ring-white'
+                        : 'bg-amber-950/80 border border-amber-600 text-amber-300'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <Meh className="w-3.5 h-3.5" />
+                      <span>FEELING TENSE</span>
+                    </div>
+                    <span>🟡</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setSelectedMood('red');
+                      triggerWatchFeedback('sos_trigger');
+                      handleVocalize('I am feeling overwhelmed. I need help right now.', '🔴');
+                    }}
+                    className={`w-[210px] py-1.5 px-3 rounded-full flex items-center justify-between font-black text-[11px] transition-transform active:scale-95 ${
+                      selectedMood === 'red'
+                        ? 'bg-rose-600 text-white ring-2 ring-white animate-pulse'
+                        : 'bg-rose-950/80 border border-rose-600 text-rose-300'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <Frown className="w-3.5 h-3.5" />
+                      <span>OVERWHELMED</span>
+                    </div>
+                    <span>🔴</span>
+                  </button>
+                </div>
+
+                <span className="text-[8px] text-center text-slate-400">
+                  Quietly alerts caregiver phone
+                </span>
+              </div>
+            )}
+
+            {/* CONCEPT 7: TACTILE FIDGET PEBBLE */}
+            {activeConcept === 'sensory_pebble' && (
+              <div className="w-full max-w-[240px] h-full flex flex-col items-center justify-between py-1 mx-auto">
+                <div className="text-center">
+                  <span className="text-[8px] font-black uppercase text-teal-400">
+                    Sensory Grounding
                   </span>
-                  <span className="text-[9px] font-black text-slate-400 uppercase">
-                    dB SPL
-                  </span>
+                  <div className="text-[10px] font-black text-slate-300">Fidget Pebble</div>
+                </div>
+
+                {/* Interactive Glowing Pebble */}
+                <div
+                  onClick={handlePebbleTap}
+                  className="relative w-28 h-28 flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+                >
+                  {/* Concentric expanding ripples on tap */}
+                  {pebbleRipples.map((rId) => (
+                    <div
+                      key={rId}
+                      className="absolute w-20 h-20 rounded-full border border-teal-400/60 animate-ping pointer-events-none"
+                    />
+                  ))}
+
+                  <div className="w-20 h-20 rounded-full bg-linear-to-br from-teal-500/80 via-emerald-600/70 to-indigo-800/80 border-2 border-teal-300 shadow-[0_0_20px_rgba(45,212,191,0.4)] flex flex-col items-center justify-center text-center p-2">
+                    <span className="text-xl animate-pulse">🪨</span>
+                    <span className="text-[8px] font-black uppercase tracking-wider text-teal-100 mt-0.5">
+                      Tap to Calm
+                    </span>
+                  </div>
+                </div>
+
+                <div className="text-center text-[9px] text-slate-400 font-medium">
+                  Touches: <span className="font-bold text-teal-300">{pebbleTouches}</span> • Tactile clicks active
                 </div>
               </div>
+            )}
 
-              {/* Status Alert Banner */}
-              <div
-                className={`w-full py-1.5 px-2 rounded-xl text-center text-[10px] font-black flex items-center justify-center gap-1.5 ${
-                  simulatedDb > 80
-                    ? 'bg-rose-950/90 border border-rose-500 text-rose-200 animate-pulse'
-                    : simulatedDb > 65
-                    ? 'bg-amber-950/90 border border-amber-500 text-amber-200'
-                    : 'bg-emerald-950/90 border border-emerald-500 text-emerald-200'
-                }`}
-              >
-                {simulatedDb > 80 ? (
-                  <>
-                    <Headphones className="w-3.5 h-3.5 text-rose-300" />
-                    <span>Loud! Put on Headphones</span>
-                  </>
-                ) : simulatedDb > 65 ? (
-                  <>
-                    <Volume2 className="w-3.5 h-3.5 text-amber-300" />
-                    <span>Busy Environment</span>
-                  </>
-                ) : (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-300" />
-                    <span>Peaceful & Quiet</span>
-                  </>
-                )}
+            {/* CONCEPT 8: ENVIRONMENTAL DECIBEL NOISE GUARD */}
+            {activeConcept === 'sensory_noise' && (
+              <div className="w-full max-w-[240px] h-full flex flex-col items-center justify-between py-1 mx-auto">
+                <div className="text-center">
+                  <span className="text-[8px] font-black uppercase text-amber-400">
+                    Noise Meter Guard
+                  </span>
+                  <div className="text-[10px] font-black text-slate-300">Sound Environment</div>
+                </div>
+
+                {/* Decibel Dial Gauge */}
+                <div className="relative w-24 h-24 flex flex-col items-center justify-center">
+                  <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r="40"
+                      className="stroke-slate-800"
+                      strokeWidth="8"
+                      fill="none"
+                    />
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r="40"
+                      className={`transition-all duration-700 ${
+                        simulatedDb > 80
+                          ? 'stroke-rose-500'
+                          : simulatedDb > 65
+                          ? 'stroke-amber-400'
+                          : 'stroke-emerald-400'
+                      }`}
+                      strokeWidth="8"
+                      strokeDasharray={251}
+                      strokeDashoffset={251 - (251 * Math.min(100, simulatedDb)) / 100}
+                      strokeLinecap="round"
+                      fill="none"
+                    />
+                  </svg>
+
+                  <div className="absolute inset-0 flex flex-col items-center justify-center">
+                    <span className="text-xl font-black font-mono text-white">
+                      {simulatedDb}
+                    </span>
+                    <span className="text-[8px] font-black text-slate-400 uppercase">
+                      dB SPL
+                    </span>
+                  </div>
+                </div>
+
+                {/* Status Alert Banner */}
+                <div
+                  className={`w-[200px] py-1 px-2 rounded-full text-center text-[9px] font-black flex items-center justify-center gap-1.5 ${
+                    simulatedDb > 80
+                      ? 'bg-rose-950/90 border border-rose-500 text-rose-200 animate-pulse'
+                      : simulatedDb > 65
+                      ? 'bg-amber-950/90 border border-amber-500 text-amber-200'
+                      : 'bg-emerald-950/90 border border-emerald-500 text-emerald-200'
+                  }`}
+                >
+                  {simulatedDb > 80 ? (
+                    <>
+                      <Headphones className="w-3 h-3 text-rose-300" />
+                      <span>Loud! Put on Headphones</span>
+                    </>
+                  ) : simulatedDb > 65 ? (
+                    <>
+                      <Volume2 className="w-3 h-3 text-amber-300" />
+                      <span>Busy Environment</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check className="w-3 h-3 text-emerald-300" />
+                      <span>Peaceful & Quiet</span>
+                    </>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
 
