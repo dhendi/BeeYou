@@ -43,7 +43,6 @@ const FeelingsView = lazy(() => import('./FeelingsView').then((m) => ({ default:
 
 // Lazy-loaded child tools and modals
 const OnboardingModal = lazy(() => import('./onboarding/OnboardingModal').then(m => ({ default: m.OnboardingModal })));
-const CaregiverHelpHub = lazy(() => import('./caregiver/CaregiverHelpHub').then(m => ({ default: m.CaregiverHelpHub })));
 const AACExperiencePromptModal = lazy(() => import('./onboarding/AACExperiencePromptModal').then(m => ({ default: m.AACExperiencePromptModal })));
 import { AdaptiveOnboardingFlow } from './AdaptiveOnboardingFlow';
 const CopingToolkitModal = lazy(() => import('./CopingToolkitModal').then(m => ({ default: m.CopingToolkitModal })));
@@ -227,9 +226,6 @@ const ChildAppContent: React.FC = () => {
   // First-Time AAC Experience Knowledge Prompt Modal State ("Do you know how AAC works?")
   const [showAacExperiencePrompt, setShowAacExperiencePrompt] = useState<boolean>(false);
 
-  // Companion Caregiver Help Hub Modal State
-  const [showCaregiverHelpHub, setShowCaregiverHelpHub] = useState<boolean>(false);
-
   // Hardware Back Button (Android Capacitor) & Keyboard Escape Handler
   useMobileHardwareBack({
     onNavigateBack: () => {
@@ -241,7 +237,6 @@ const ChildAppContent: React.FC = () => {
     },
   });
 
-  useModalBackHandler(showCaregiverHelpHub, () => setShowCaregiverHelpHub(false));
   useModalBackHandler(showInteractiveOnboarding, () => setShowInteractiveOnboarding(false));
   useModalBackHandler(showAacExperiencePrompt, () => setShowAacExperiencePrompt(false));
   useModalBackHandler(showCaregiverModal, () => setShowCaregiverModal(false));
@@ -255,16 +250,13 @@ const ChildAppContent: React.FC = () => {
   useModalBackHandler(!!globalFeedbackState, () => setGlobalFeedbackState(null));
 
   useEffect(() => {
-    const handleOpenHelpHub = () => setShowCaregiverHelpHub(true);
     const handleStartTour = () => setShowInteractiveOnboarding(true);
     const handleOpenAacPrompt = () => setShowAacExperiencePrompt(true);
 
-    window.addEventListener('beeyou_open_caregiver_help_hub', handleOpenHelpHub);
     window.addEventListener('beeyou_replay_onboarding_tour', handleStartTour);
     window.addEventListener('beeyou_start_onboarding_tour', handleStartTour);
     window.addEventListener('beeyou_open_aac_prompt', handleOpenAacPrompt);
     return () => {
-      window.removeEventListener('beeyou_open_caregiver_help_hub', handleOpenHelpHub);
       window.removeEventListener('beeyou_replay_onboarding_tour', handleStartTour);
       window.removeEventListener('beeyou_start_onboarding_tour', handleStartTour);
       window.removeEventListener('beeyou_open_aac_prompt', handleOpenAacPrompt);
@@ -556,16 +548,6 @@ const ChildAppContent: React.FC = () => {
             onClose={() => setShowInteractiveOnboarding(false)}
           />
         )}
-
-        {/* Companion Caregiver Help Hub Drawer / Modal */}
-        {showCaregiverHelpHub && (
-          <CaregiverHelpHub
-            isOpen={showCaregiverHelpHub}
-            onClose={() => setShowCaregiverHelpHub(false)}
-            onReplayTour={() => setShowInteractiveOnboarding(true)}
-          />
-        )}
-
 
         {/* About Me & Emergency ID Card Modal */}
         {showAboutMeModal && (

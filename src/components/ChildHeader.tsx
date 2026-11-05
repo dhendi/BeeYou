@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { Lock, Crown, Wifi, WifiOff, HelpCircle, SlidersHorizontal, AlertCircle } from 'lucide-react';
+import { Lock, Crown, Wifi, WifiOff, SlidersHorizontal, AlertCircle } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { setActiveDeviceView } from '../services/authService';
 import { t } from '../services/translator';
@@ -114,22 +114,6 @@ export const ChildHeader: React.FC<ChildHeaderProps> = ({ previewTheme }) => {
                   <span className="hidden sm:inline font-bold">{t('Link')}</span>
                 </>
               )}
-            </button>
-
-            {/* Help Hub */}
-            <button
-              type="button"
-              data-compact="true"
-              onClick={() => {
-                playChime('tap');
-                window.dispatchEvent(new CustomEvent('beeyou_open_caregiver_help_hub'));
-              }}
-              className="px-1.5 sm:px-2.5 py-1 rounded-full text-xs font-bold text-stone-700 dark:text-stone-300 hover:bg-amber-100/60 dark:hover:bg-slate-700 flex items-center gap-1 transition-all cursor-pointer active:scale-95"
-              title={t('Help & Quick Guides')}
-              aria-label={t('Help')}
-            >
-              <HelpCircle className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400 shrink-0" />
-              <span className="hidden sm:inline font-bold">{t('Help')}</span>
             </button>
 
             {/* Sensory Preferences */}
