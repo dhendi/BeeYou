@@ -321,16 +321,14 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
       {/* Header Banner */}
       <div className="rounded-3xl bg-gradient-to-br from-amber-50 via-orange-50/50 to-amber-100/60 border-2 border-amber-200/80 p-5 sm:p-7 shadow-xs relative overflow-hidden">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                {t('Voice Studio & Sensory Preferences')}
-              </h2>
-              <span className="px-2.5 py-0.5 rounded-full bg-amber-200/80 text-amber-950 text-xs font-black">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-tight">
+              <span>{t('Voice Studio & Sensory Preferences')}</span>{' '}
+              <span className="inline-flex items-center align-middle px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-950 text-xs font-black whitespace-nowrap shadow-2xs border border-amber-300 ml-1 -translate-y-0.5">
                 {VOICE_PERSONAS.length} {t('Personas')}
               </span>
-            </div>
-            <p className="text-xs sm:text-sm text-slate-600 font-medium max-w-2xl">
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 font-medium max-w-2xl mt-1.5">
               {t("Personalize your child's communication speech using high-clarity on-device system voices and calibrated tone profiles. 100% offline with zero lag.")}
             </p>
           </div>
