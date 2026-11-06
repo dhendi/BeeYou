@@ -1,12 +1,13 @@
 /**
  * Universal Smartwatch Companion View & Interactive Concept Showcase
- * Provides two modes:
- * 1. Full Watch OS (4-Tab Live Carousel):
- *    - Tab 0: Communicator (AAC 4-Tile / 2-Tile Stack + "Flip for Partner" 180° Display)
- *    - Tab 1: Routine & Focus (Countdown Ring + "+1 Min Grace" Button + First-Then Board + Checklist)
- *    - Tab 2: Sensory SOS (3-Zone Mood Thermometer + Calming Fidget Pebble + Haptic Breathing Wave)
- *    - Tab 3: Safety & ICE ID (Decibel Noise Meter Guard + Non-Verbal Emergency Medical Card)
- * 2. Concept Showcase (Individual deep-dive inspector for all 8 standalone concepts)
+ *
+ * Provides specialized, platform-native UI layouts:
+ * - CIRCLE UI (Wear OS - Samsung Galaxy Watch, Google Pixel Watch):
+ *   Radial pie quadrants, semicircular motor wedges, concentric progress arcs,
+ *   circular mood bands, round pebble ripples, circular tachometer gauge, and circular toasts.
+ * - SQUARE UI (Apple Watch - watchOS Series, SE, Ultra):
+ *   Edge-to-edge squircle cards (rounded-2xl/3xl), watchOS Noise App meter bar,
+ *   Medical ID emergency sheet, full-width button rows, and squircle action dialogs.
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -50,8 +51,9 @@ import {
   Activity,
   Sliders,
   CheckCircle2,
-  Sparkles as SparklesIcon,
   Wind,
+  Circle as CircleIcon,
+  Square as SquareIcon,
 } from 'lucide-react';
 
 export type WatchViewMode = 'carousel' | 'concepts';
@@ -106,6 +108,8 @@ export function UniversalWristView() {
   const [simulatedDb, setSimulatedDb] = useState<number>(68);
   const [safetySubView, setSafetySubView] = useState<'meter' | 'ice'>('meter');
   const [callSimulated, setCallSimulated] = useState<boolean>(false);
+
+  const isCircle = deviceFrame === 'circular';
 
   // Update clock every second
   useEffect(() => {
@@ -184,9 +188,9 @@ export function UniversalWristView() {
   const handleAddGrace = useCallback(async () => {
     await triggerWatchFeedback('grace_tick');
     setSecondsRemaining((prev) => prev + 60);
-    setGraceToast('+1 Min Grace Added. Take your time! ⏱️');
+    setGraceToast('+1 Min Grace Added');
     await addWatchRoutineGrace(60);
-    setTimeout(() => setGraceToast(null), 2000);
+    setTimeout(() => setGraceToast(null), 1800);
   }, []);
 
   // Mood Thermometer Handler
@@ -195,7 +199,7 @@ export function UniversalWristView() {
     if (mood === 'green') {
       await triggerWatchFeedback('aac_tap');
       await recordWatchMoodCheckIn('okay');
-      setSpokenToast("I'm feeling good and calm right now 🟢");
+      setSpokenToast("I'm feeling good and calm 🟢");
     } else if (mood === 'yellow') {
       await triggerWatchFeedback('aac_tap');
       await recordWatchMoodCheckIn('tense');
@@ -203,7 +207,7 @@ export function UniversalWristView() {
     } else {
       await triggerWatchFeedback('sos_trigger');
       await recordWatchMoodCheckIn('overwhelmed');
-      setSpokenToast("Feeling overwhelmed! Alerted Caregiver 🔴");
+      setSpokenToast("Overwhelmed! Alerted Caregiver 🔴");
     }
     setTimeout(() => setSpokenToast(null), 1800);
   }, []);
@@ -295,7 +299,7 @@ export function UniversalWristView() {
               </h1>
             </div>
             <p className="text-[11px] text-slate-400 font-medium">
-              Wear OS (Galaxy / Pixel) & Apple Watch Companion with real-time phone sync
+              Circle UI (Wear OS) & Square UI (Apple Watch) with dedicated responsive layouts
             </p>
           </div>
         </div>
@@ -332,33 +336,35 @@ export function UniversalWristView() {
             </button>
           </div>
 
-          {/* Hardware Frame Switcher */}
+          {/* Hardware Frame Switcher (Triggers Circle UI vs Square UI) */}
           <div className="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800">
             <button
               onClick={() => {
                 triggerWatchFeedback('mode_switch');
                 setDeviceFrame('circular');
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 ${
                 deviceFrame === 'circular'
                   ? 'bg-blue-600 text-white shadow-md'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Wear OS (Round)
+              <CircleIcon className="w-3.5 h-3.5" />
+              <span>Wear OS (Circle UI)</span>
             </button>
             <button
               onClick={() => {
                 triggerWatchFeedback('mode_switch');
                 setDeviceFrame('squircle');
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 ${
                 deviceFrame === 'squircle'
                   ? 'bg-blue-600 text-white shadow-md'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Apple Watch
+              <SquareIcon className="w-3.5 h-3.5" />
+              <span>Apple Watch (Square UI)</span>
             </button>
           </div>
         </div>
@@ -425,13 +431,13 @@ export function UniversalWristView() {
         {/* Physical Bezel & Watch Container */}
         <div
           className={`relative flex items-center justify-center transition-all duration-300 ${
-            deviceFrame === 'circular'
+            isCircle
               ? 'w-[390px] h-[390px] rounded-full bg-slate-900 border-[14px] border-slate-800 ring-4 ring-slate-950 shadow-2xl p-0 overflow-hidden'
               : 'w-[370px] h-[450px] rounded-[52px] bg-slate-900 border-[14px] border-slate-800 ring-4 ring-slate-950 shadow-2xl p-0 overflow-hidden'
           }`}
         >
           {/* Apple Watch Digital Crown Simulation */}
-          {deviceFrame === 'squircle' && (
+          {!isCircle && (
             <button
               onClick={nextTab}
               title="Click Digital Crown to Advance Tab"
@@ -439,57 +445,73 @@ export function UniversalWristView() {
             />
           )}
 
-          {/* OLED Screen Surface - Strict Circular / Squircle Clipping & Safe Insets */}
+          {/* OLED Screen Surface */}
           <div
             className={`relative w-full h-full bg-black flex flex-col items-center justify-between overflow-hidden select-none ${
-              deviceFrame === 'circular'
-                ? 'rounded-full px-6 py-4'
-                : 'rounded-[38px] px-4 py-4'
+              isCircle ? 'rounded-full' : 'rounded-[38px] px-4 py-4'
             }`}
           >
+            {/* Spoken Speech Toast (Full-Face Radial Overlay) */}
+            {spokenToast && (
+              <div
+                className={`absolute inset-0 z-50 flex flex-col items-center justify-center p-6 text-center animate-fade-in transition-all ${
+                  isCircle
+                    ? 'rounded-full bg-slate-950/95 border-4 border-amber-500/60 shadow-[0_0_40px_rgba(245,158,11,0.3)]'
+                    : 'rounded-[38px] bg-slate-900/95 border-2 border-amber-500/60 shadow-2xl backdrop-blur-md'
+                }`}
+                style={{ transform: isPartnerFlipped ? 'rotate(180deg)' : 'none' }}
+              >
+                <span className="text-4xl mb-2 animate-bounce">🗣️</span>
+                <p className="text-base font-black text-amber-300 leading-snug max-w-[230px]">
+                  "{spokenToast}"
+                </p>
+                <span className="text-[9px] text-slate-400 mt-2 uppercase tracking-widest font-bold">
+                  Spoken Aloud & Synced
+                </span>
+              </div>
+            )}
+
+            {/* Grace Added Toast (Full-Face Radial Overlay) */}
+            {graceToast && (
+              <div
+                className={`absolute inset-0 z-50 flex flex-col items-center justify-center p-6 text-center animate-fade-in transition-all ${
+                  isCircle
+                    ? 'rounded-full bg-amber-950/95 border-4 border-amber-400 shadow-[0_0_40px_rgba(251,191,36,0.35)]'
+                    : 'rounded-[38px] bg-amber-950/95 border-2 border-amber-400 shadow-2xl'
+                }`}
+              >
+                <span className="text-4xl mb-2 animate-pulse">⏱️</span>
+                <p className="text-base font-black text-amber-200 leading-tight max-w-[220px]">
+                  {graceToast}
+                </p>
+                <span className="text-[10px] text-amber-300/90 mt-1 font-bold">Take your time!</span>
+              </div>
+            )}
+
             {/* Watch Top Clock Bar */}
-            <div className="w-full flex items-center justify-between px-6 pt-1 text-[11px] text-slate-400 z-20 shrink-0">
+            <div
+              className={`w-full flex items-center ${
+                isCircle
+                  ? 'justify-center gap-2 pt-3 pb-0.5 text-[11px]'
+                  : 'justify-between px-3 pt-0.5 text-[12px]'
+              } z-20 shrink-0 text-slate-400`}
+            >
               <span className="font-mono font-bold tracking-wider text-slate-200">
                 {currentTime}
               </span>
-              <div className="flex items-center gap-1.5">
-                {viewMode === 'carousel' && (
-                  <span className="text-[9px] font-black uppercase text-amber-400/90 tracking-wider">
-                    {CAROUSEL_TABS[carouselTab].shortLabel}
-                  </span>
-                )}
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Synced to Phone" />
-              </div>
+              <span className="w-1.5 h-1.5 rounded-full bg-slate-700" />
+              {viewMode === 'carousel' && (
+                <span className="text-[9px] font-black uppercase text-amber-400/90 tracking-wider">
+                  {CAROUSEL_TABS[carouselTab].shortLabel}
+                </span>
+              )}
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Synced to Phone" />
             </div>
 
             {/* Watch Display Viewport */}
-            <div className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden py-1">
-              {/* Spoken Speech Toast */}
-              {spokenToast && (
-                <div
-                  className="absolute inset-0 bg-slate-950/95 z-40 flex flex-col items-center justify-center p-4 text-center animate-fade-in transition-transform duration-500"
-                  style={{ transform: isPartnerFlipped ? 'rotate(180deg)' : 'none' }}
-                >
-                  <span className="text-3xl mb-1 animate-bounce">🗣️</span>
-                  <p className="text-base font-black text-amber-300 leading-tight max-w-[220px]">
-                    "{spokenToast}"
-                  </p>
-                  <span className="text-[8px] text-slate-400 mt-1 uppercase tracking-widest font-bold">
-                    Spoken Aloud & Synced
-                  </span>
-                </div>
-              )}
-
-              {/* Grace Added Toast */}
-              {graceToast && (
-                <div className="absolute inset-0 bg-amber-950/95 z-40 flex flex-col items-center justify-center p-4 text-center animate-fade-in">
-                  <span className="text-3xl mb-1">⏱️</span>
-                  <p className="text-sm font-black text-amber-200 leading-tight max-w-[200px]">
-                    {graceToast}
-                  </p>
-                </div>
-              )}
-
+            <div className={`relative w-full h-full flex flex-col items-center justify-center overflow-hidden ${
+              isCircle ? 'px-4 py-0.5' : 'py-0.5'
+            }`}>
               {/* ========================================================= */}
               {/* MODE 1: FULL WATCH OS CAROUSEL                           */}
               {/* ========================================================= */}
@@ -499,8 +521,7 @@ export function UniversalWristView() {
                   {carouselTab === 0 && (
                     <div className="w-full h-full flex flex-col items-center justify-between py-0.5">
                       {/* Top Bar: Palette & Flip for Partner */}
-                      <div className="w-full flex items-center justify-between px-2 max-w-[240px]">
-                        {/* Palette Selector */}
+                      <div className={`w-full flex items-center justify-between ${isCircle ? 'px-4 max-w-[220px]' : 'px-1 max-w-[260px]'}`}>
                         <div className="flex items-center gap-1">
                           {(['everyday', 'school', 'needs'] as AacPalette[]).map((p) => (
                             <button
@@ -520,7 +541,6 @@ export function UniversalWristView() {
                           ))}
                         </div>
 
-                        {/* Flip for Partner Toggle */}
                         <button
                           onClick={async () => {
                             await triggerWatchFeedback('partner_flip');
@@ -534,83 +554,122 @@ export function UniversalWristView() {
                           }`}
                         >
                           <RotateCw className="w-2.5 h-2.5" />
-                          <span>{isPartnerFlipped ? 'Facing Partner' : 'Flip'}</span>
+                          <span>{isPartnerFlipped ? 'Partner' : 'Flip'}</span>
                         </button>
                       </div>
 
-                      {/* AAC Grid or 2-Tile Motor Target Stack (Rotates 180° when Flipped) */}
-                      {!isMotorStackMode ? (
-                        <div
-                          className="w-full max-w-[260px] h-[200px] grid grid-cols-2 grid-rows-2 gap-2 p-1 mx-auto my-auto transition-transform duration-500"
-                          style={{ transform: isPartnerFlipped ? 'rotate(180deg)' : 'none' }}
-                        >
-                          {palettesData[currentPalette].map((tile, idx) => {
-                            const cornerStyles = [
-                              'rounded-tl-[28px] rounded-tr-xl rounded-bl-xl rounded-br-md',
-                              'rounded-tr-[28px] rounded-tl-xl rounded-br-xl rounded-bl-md',
-                              'rounded-bl-[28px] rounded-br-xl rounded-tl-xl rounded-tr-md',
-                              'rounded-br-[28px] rounded-bl-xl rounded-tr-xl rounded-tl-md',
-                            ];
-                            return (
+                      {/* AAC Grid: Circle Radial Sectors vs Square Edge Cards */}
+                      {isCircle ? (
+                        /* CIRCLE UI: Radial Pie Quadrants */
+                        !isMotorStackMode ? (
+                          <div
+                            className="relative w-[235px] h-[235px] grid grid-cols-2 grid-rows-2 gap-2 p-1 mx-auto my-auto transition-transform duration-500"
+                            style={{ transform: isPartnerFlipped ? 'rotate(180deg)' : 'none' }}
+                          >
+                            {palettesData[currentPalette].map((tile, idx) => {
+                              // Pie quadrant curves conforming to outer circle bezel
+                              const circleWedges = [
+                                'rounded-tl-[999px] rounded-tr-md rounded-bl-md rounded-br-none', // top-left
+                                'rounded-tr-[999px] rounded-tl-md rounded-br-md rounded-bl-none', // top-right
+                                'rounded-bl-[999px] rounded-tl-md rounded-br-md rounded-tr-none', // bottom-left
+                                'rounded-br-[999px] rounded-tr-md rounded-bl-md rounded-tl-none', // bottom-right
+                              ];
+                              return (
+                                <button
+                                  key={tile.id}
+                                  onClick={() => handleVocalize(tile.text, tile.emoji)}
+                                  className={`flex flex-col items-center justify-center border-2 border-white/20 active:scale-95 transition-transform shadow-lg ${circleWedges[idx]} ${tile.color}`}
+                                >
+                                  <span className="text-2xl leading-none mb-1 drop-shadow-md">{tile.emoji}</span>
+                                  <span className="text-[10px] font-black tracking-wider uppercase text-white drop-shadow">
+                                    {tile.label}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          /* CIRCLE UI: Semicircular Top & Bottom Hemispheres */
+                          <div
+                            className="w-[235px] h-[235px] flex flex-col justify-between gap-2 p-1 mx-auto my-auto transition-transform duration-500"
+                            style={{ transform: isPartnerFlipped ? 'rotate(180deg)' : 'none' }}
+                          >
+                            <button
+                              onClick={() => handleVocalize('Yes, I agree', '✓')}
+                              className="w-full h-[112px] bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-400 border-2 border-emerald-300 rounded-t-full flex items-center justify-center gap-2 active:scale-95 transition-transform shadow-xl"
+                            >
+                              <span className="text-3xl leading-none">✓</span>
+                              <span className="text-xl font-black tracking-wider uppercase text-white">YES</span>
+                            </button>
+                            <button
+                              onClick={() => handleVocalize('No, I do not want that', '✗')}
+                              className="w-full h-[112px] bg-rose-600 hover:bg-rose-500 active:bg-rose-400 border-2 border-rose-300 rounded-b-full flex items-center justify-center gap-2 active:scale-95 transition-transform shadow-xl"
+                            >
+                              <span className="text-3xl leading-none">✗</span>
+                              <span className="text-xl font-black tracking-wider uppercase text-white">NO</span>
+                            </button>
+                          </div>
+                        )
+                      ) : (
+                        /* SQUARE UI (Apple Watch): Edge-to-Edge Squircle Cards */
+                        !isMotorStackMode ? (
+                          <div
+                            className="w-full max-w-[270px] h-[230px] grid grid-cols-2 grid-rows-2 gap-2 p-1 mx-auto my-auto transition-transform duration-500"
+                            style={{ transform: isPartnerFlipped ? 'rotate(180deg)' : 'none' }}
+                          >
+                            {palettesData[currentPalette].map((tile) => (
                               <button
                                 key={tile.id}
                                 onClick={() => handleVocalize(tile.text, tile.emoji)}
-                                className={`flex flex-col items-center justify-center border-2 active:scale-95 transition-transform shadow-lg ${
-                                  cornerStyles[idx]
-                                } ${tile.color}`}
+                                className={`flex flex-col items-center justify-center border-2 border-white/20 rounded-2xl active:scale-95 transition-transform shadow-lg ${tile.color}`}
                               >
-                                <span className="text-2xl leading-none mb-1">{tile.emoji}</span>
-                                <span className="text-[11px] font-black tracking-wider uppercase text-white">
+                                <span className="text-2xl leading-none mb-1 drop-shadow-md">{tile.emoji}</span>
+                                <span className="text-[12px] font-black tracking-wider uppercase text-white drop-shadow">
                                   {tile.label}
                                 </span>
                               </button>
-                            );
-                          })}
-                        </div>
-                      ) : (
-                        <div
-                          className="w-full max-w-[240px] h-[200px] flex flex-col justify-between p-1 mx-auto transition-transform duration-500"
-                          style={{ transform: isPartnerFlipped ? 'rotate(180deg)' : 'none' }}
-                        >
-                          <button
-                            onClick={() => handleVocalize('Yes, I agree', '✓')}
-                            className="w-full h-[90px] bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-400 border-2 border-emerald-300 rounded-full flex items-center justify-center gap-3 active:scale-95 transition-transform shadow-xl my-0.5"
+                            ))}
+                          </div>
+                        ) : (
+                          /* SQUARE UI: Two Massive Stacked Squircle Cards */
+                          <div
+                            className="w-full max-w-[260px] h-[230px] flex flex-col justify-between gap-2 p-1 mx-auto my-auto transition-transform duration-500"
+                            style={{ transform: isPartnerFlipped ? 'rotate(180deg)' : 'none' }}
                           >
-                            <span className="text-3xl leading-none">✓</span>
-                            <span className="text-xl font-black tracking-wider uppercase text-white">
-                              YES
-                            </span>
-                          </button>
-                          <button
-                            onClick={() => handleVocalize('No, I do not want that', '✗')}
-                            className="w-full h-[90px] bg-rose-600 hover:bg-rose-500 active:bg-rose-400 border-2 border-rose-300 rounded-full flex items-center justify-center gap-3 active:scale-95 transition-transform shadow-xl my-0.5"
-                          >
-                            <span className="text-3xl leading-none">✗</span>
-                            <span className="text-xl font-black tracking-wider uppercase text-white">
-                              NO
-                            </span>
-                          </button>
-                        </div>
+                            <button
+                              onClick={() => handleVocalize('Yes, I agree', '✓')}
+                              className="w-full h-[108px] bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-400 border-2 border-emerald-300 rounded-2xl flex items-center justify-center gap-3 active:scale-95 transition-transform shadow-xl"
+                            >
+                              <span className="text-4xl leading-none">✓</span>
+                              <span className="text-2xl font-black tracking-wider uppercase text-white">YES</span>
+                            </button>
+                            <button
+                              onClick={() => handleVocalize('No, I do not want that', '✗')}
+                              className="w-full h-[108px] bg-rose-600 hover:bg-rose-500 active:bg-rose-400 border-2 border-rose-300 rounded-2xl flex items-center justify-center gap-3 active:scale-95 transition-transform shadow-xl"
+                            >
+                              <span className="text-4xl leading-none">✗</span>
+                              <span className="text-2xl font-black tracking-wider uppercase text-white">NO</span>
+                            </button>
+                          </div>
+                        )
                       )}
 
                       {/* Motor Mode Switcher Footnote */}
-                      <div className="flex items-center justify-center gap-3 text-[9px] text-slate-400">
-                        <button
-                          onClick={() => {
-                            triggerWatchFeedback('mode_switch');
-                            setIsMotorStackMode(!isMotorStackMode);
-                          }}
-                          className="hover:text-amber-300 underline font-bold"
-                        >
-                          {isMotorStackMode ? 'Switch to 4-Tile Grid' : 'Switch to 2-Tile Big Target'}
-                        </button>
-                      </div>
+                      <button
+                        onClick={() => {
+                          triggerWatchFeedback('mode_switch');
+                          setIsMotorStackMode(!isMotorStackMode);
+                        }}
+                        className="text-[9px] text-slate-400 hover:text-amber-300 underline font-bold"
+                      >
+                        {isMotorStackMode ? 'Switch to 4-Tile Grid' : 'Switch to 2-Tile Big Target'}
+                      </button>
                     </div>
                   )}
 
                   {/* TAB 1: ROUTINE & FOCUS (+1 MIN GRACE + COUNTDOWN + FIRST-THEN) */}
                   {carouselTab === 1 && (
-                    <div className="w-full max-w-[240px] h-full flex flex-col items-center justify-between py-0.5 mx-auto">
+                    <div className="w-full h-full flex flex-col items-center justify-between py-0.5">
                       {/* Routine Sub-View Switcher */}
                       <div className="flex items-center gap-1 bg-slate-950 p-0.5 rounded-full border border-slate-800">
                         <button
@@ -639,127 +698,216 @@ export function UniversalWristView() {
                         </button>
                       </div>
 
+                      {/* Sub-view 1: Timer Ring */}
                       {routineSubView === 'ring' && (
-                        <>
-                          <div className="text-center">
-                            <span className="text-[9px] font-extrabold uppercase tracking-wider text-blue-400">
-                              Step 1 of 4 • Morning Routine
-                            </span>
-                            <h3 className="text-xs font-black text-white truncate max-w-[160px]">
-                              Brush Teeth
-                            </h3>
-                          </div>
-
-                          {/* Dynamic Sand Timer Arc */}
-                          <div className="relative w-22 h-22 flex items-center justify-center my-0.5">
-                            <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                        isCircle ? (
+                          /* CIRCLE UI: Full-Bezel Perimeter Ring */
+                          <div className="relative w-[240px] h-[240px] flex flex-col items-center justify-center mx-auto my-auto">
+                            <svg className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 100 100">
+                              <circle cx="50" cy="50" r="46" className="stroke-slate-800/80" strokeWidth="6" fill="none" />
                               <circle
                                 cx="50"
                                 cy="50"
-                                r="40"
-                                className="stroke-slate-800"
-                                strokeWidth="8"
-                                fill="none"
-                              />
-                              <circle
-                                cx="50"
-                                cy="50"
-                                r="40"
+                                r="46"
                                 className="stroke-blue-500 transition-all duration-1000 ease-linear"
-                                strokeWidth="8"
-                                strokeDasharray={251}
-                                strokeDashoffset={251 - (251 * Math.max(0, 180 - secondsRemaining)) / 180}
+                                strokeWidth="6"
+                                strokeDasharray={289}
+                                strokeDashoffset={289 - (289 * Math.max(0, 180 - secondsRemaining)) / 180}
                                 strokeLinecap="round"
                                 fill="none"
                               />
                             </svg>
-                            <div className="absolute inset-0 flex flex-col items-center justify-center">
+                            <div className="flex flex-col items-center justify-center text-center z-10 px-3">
+                              <span className="text-[8px] font-extrabold uppercase tracking-wider text-blue-300">
+                                Step 1/4 • Morning
+                              </span>
                               <span className="text-lg">🪥</span>
-                              <span className="text-sm font-black font-mono text-white">
+                              <h3 className="text-xs font-black text-white truncate max-w-[140px]">
+                                Brush Teeth
+                              </h3>
+                              <span className="text-base font-black font-mono text-white mt-0.5">
                                 {formatMinSec(secondsRemaining)}
+                              </span>
+
+                              {/* Curved Radial Arc Buttons */}
+                              <div className="flex items-center gap-1.5 mt-2">
+                                <button
+                                  onClick={handleAddGrace}
+                                  title="Add 1 Minute of Grace Time"
+                                  className="px-2.5 py-1 rounded-full bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/50 font-black text-[9px] uppercase tracking-wider shadow active:scale-95 transition-transform flex items-center gap-1"
+                                >
+                                  <Clock className="w-2.5 h-2.5" />
+                                  <span>+1m Grace</span>
+                                </button>
+                                <button
+                                  onClick={async () => {
+                                    await triggerWatchFeedback('routine_done');
+                                    handleVocalize('I finished brushing my teeth!', '✓');
+                                  }}
+                                  className="px-3 py-1 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[9px] uppercase tracking-wider shadow active:scale-95 transition-transform flex items-center gap-1"
+                                >
+                                  <Check className="w-2.5 h-2.5 stroke-[3]" />
+                                  <span>DONE ✓</span>
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          /* SQUARE UI (Apple Watch): watchOS Workout Timer Layout */
+                          <div className="w-full max-w-[260px] h-[230px] flex flex-col justify-between p-2 mx-auto my-auto bg-slate-900/60 rounded-3xl border border-slate-800">
+                            <div>
+                              <div className="flex items-center justify-between border-b border-slate-800 pb-1">
+                                <span className="text-[10px] font-extrabold uppercase text-blue-400">
+                                  Step 1 of 4
+                                </span>
+                                <span className="text-[9px] font-mono font-bold text-slate-400">Morning Routine</span>
+                              </div>
+                              <div className="flex items-center gap-2 mt-2">
+                                <span className="text-2xl p-2 bg-blue-950 rounded-2xl border border-blue-500/40">🪥</span>
+                                <div>
+                                  <h3 className="text-sm font-black text-white">Brush Teeth</h3>
+                                  <span className="text-lg font-black font-mono text-blue-300">
+                                    {formatMinSec(secondsRemaining)}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Full-Width watchOS Action Buttons */}
+                            <div className="space-y-1.5 mt-2">
+                              <button
+                                onClick={handleAddGrace}
+                                title="Add 1 Minute of Grace Time"
+                                className="w-full py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/50 font-black text-[10px] uppercase tracking-wider shadow flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+                              >
+                                <Clock className="w-3 h-3" />
+                                <span>+1 Min Grace (No Rush)</span>
+                              </button>
+                              <button
+                                onClick={async () => {
+                                  await triggerWatchFeedback('routine_done');
+                                  handleVocalize('I finished brushing my teeth!', '✓');
+                                }}
+                                className="w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+                              >
+                                <Check className="w-3.5 h-3.5 stroke-[3]" />
+                                <span>DONE ✓</span>
+                              </button>
+                            </div>
+                          </div>
+                        )
+                      )}
+
+                      {/* Sub-view 2: First-Then */}
+                      {routineSubView === 'first_then' && (
+                        isCircle ? (
+                          /* CIRCLE UI: Two Concentric Circular Half-Bubbles */
+                          <div className="w-[210px] h-[210px] flex flex-col justify-between py-1 mx-auto my-auto">
+                            <div
+                              onClick={() => {
+                                triggerWatchFeedback('routine_done');
+                                setIsFirstDone(!isFirstDone);
+                              }}
+                              className={`w-full p-2 rounded-t-[40px] rounded-b-xl border-2 flex items-center justify-between cursor-pointer transition-all ${
+                                isFirstDone
+                                  ? 'bg-slate-900 border-slate-700 opacity-60'
+                                  : 'bg-blue-950/80 border-blue-500 text-white shadow-lg'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2">
+                                <span className="text-lg">🪥</span>
+                                <div className="text-left">
+                                  <span className="text-[7px] font-black uppercase text-blue-300">FIRST</span>
+                                  <div className="text-[10px] font-black leading-tight">Brush Teeth</div>
+                                </div>
+                              </div>
+                              {isFirstDone ? (
+                                <CheckSquare className="w-3.5 h-3.5 text-emerald-400" />
+                              ) : (
+                                <Square className="w-3.5 h-3.5 text-blue-400" />
+                              )}
+                            </div>
+
+                            <div className="flex justify-center my-0.5">
+                              <ArrowDown className="w-3 h-3 text-slate-500" />
+                            </div>
+
+                            <div
+                              className={`w-full p-2 rounded-b-[40px] rounded-t-xl border-2 flex items-center justify-between transition-all ${
+                                isFirstDone
+                                  ? 'bg-purple-950 border-purple-400 text-white shadow-lg animate-pulse'
+                                  : 'bg-slate-900/60 border-slate-800 text-slate-400'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2">
+                                <span className="text-lg">📖</span>
+                                <div className="text-left">
+                                  <span className="text-[7px] font-black uppercase text-purple-300">THEN</span>
+                                  <div className="text-[10px] font-black leading-tight">Bedtime Story</div>
+                                </div>
+                              </div>
+                              <span className="text-[7px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-purple-900/80 text-purple-200">
+                                {isFirstDone ? 'Ready!' : 'Waiting'}
                               </span>
                             </div>
                           </div>
-
-                          {/* Action Buttons: +1 Min Grace & Done */}
-                          <div className="w-full flex items-center gap-1.5 px-2">
-                            <button
-                              onClick={handleAddGrace}
-                              title="Add 1 Minute of Grace Time"
-                              className="flex-1 py-1 rounded-full bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/50 font-black text-[10px] uppercase tracking-wider shadow flex items-center justify-center gap-1 active:scale-95 transition-transform"
-                            >
-                              <Clock className="w-3 h-3" />
-                              <span>+1 Min Grace</span>
-                            </button>
-
-                            <button
-                              onClick={async () => {
-                                await triggerWatchFeedback('routine_done');
-                                handleVocalize('I finished brushing my teeth!', '✓');
+                        ) : (
+                          /* SQUARE UI (Apple Watch): Two Stacked Squircle Cards */
+                          <div className="w-full max-w-[260px] h-[230px] flex flex-col justify-between p-2 mx-auto my-auto">
+                            <div
+                              onClick={() => {
+                                triggerWatchFeedback('routine_done');
+                                setIsFirstDone(!isFirstDone);
                               }}
-                              className="flex-1 py-1 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[10px] uppercase tracking-wider shadow flex items-center justify-center gap-1 active:scale-95 transition-transform"
+                              className={`w-full p-3 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition-all ${
+                                isFirstDone
+                                  ? 'bg-slate-900 border-slate-700 opacity-60'
+                                  : 'bg-blue-950 border-blue-500 text-white shadow-lg'
+                              }`}
                             >
-                              <Check className="w-3 h-3 stroke-[3]" />
-                              <span>DONE ✓</span>
-                            </button>
+                              <div className="flex items-center gap-2.5">
+                                <span className="text-xl">🪥</span>
+                                <div className="text-left">
+                                  <span className="text-[8px] font-black uppercase text-blue-300">FIRST</span>
+                                  <div className="text-xs font-black leading-tight">Brush Teeth</div>
+                                </div>
+                              </div>
+                              {isFirstDone ? (
+                                <CheckSquare className="w-4 h-4 text-emerald-400" />
+                              ) : (
+                                <Square className="w-4 h-4 text-blue-400" />
+                              )}
+                            </div>
+
+                            <div className="flex justify-center my-1">
+                              <ArrowDown className="w-3.5 h-3.5 text-slate-500" />
+                            </div>
+
+                            <div
+                              className={`w-full p-3 rounded-2xl border-2 flex items-center justify-between transition-all ${
+                                isFirstDone
+                                  ? 'bg-purple-950 border-purple-400 text-white shadow-lg animate-pulse'
+                                  : 'bg-slate-900/60 border-slate-800 text-slate-400'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5">
+                                <span className="text-xl">📖</span>
+                                <div className="text-left">
+                                  <span className="text-[8px] font-black uppercase text-purple-300">THEN</span>
+                                  <div className="text-xs font-black leading-tight">Bedtime Story</div>
+                                </div>
+                              </div>
+                              <span className="text-[8px] font-extrabold uppercase px-2 py-0.5 rounded-lg bg-purple-900/80 text-purple-200">
+                                {isFirstDone ? 'Ready!' : 'Waiting'}
+                              </span>
+                            </div>
                           </div>
-                        </>
+                        )
                       )}
 
-                      {routineSubView === 'first_then' && (
-                        <div className="w-full max-w-[220px] h-[190px] flex flex-col justify-between py-1 mx-auto">
-                          <div
-                            onClick={() => {
-                              triggerWatchFeedback('routine_done');
-                              setIsFirstDone(!isFirstDone);
-                            }}
-                            className={`w-full p-2 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition-all ${
-                              isFirstDone
-                                ? 'bg-slate-900 border-slate-700 opacity-60'
-                                : 'bg-blue-950/80 border-blue-500 text-white shadow-lg'
-                            }`}
-                          >
-                            <div className="flex items-center gap-2">
-                              <span className="text-lg">🪥</span>
-                              <div className="text-left">
-                                <span className="text-[8px] font-black uppercase text-blue-300">FIRST</span>
-                                <div className="text-[11px] font-black leading-tight">Brush Teeth</div>
-                              </div>
-                            </div>
-                            {isFirstDone ? (
-                              <CheckSquare className="w-4 h-4 text-emerald-400" />
-                            ) : (
-                              <Square className="w-4 h-4 text-blue-400" />
-                            )}
-                          </div>
-
-                          <div className="flex justify-center my-0.5">
-                            <ArrowDown className="w-3 h-3 text-slate-500" />
-                          </div>
-
-                          <div
-                            className={`w-full p-2 rounded-2xl border-2 flex items-center justify-between transition-all ${
-                              isFirstDone
-                                ? 'bg-purple-950 border-purple-400 text-white shadow-lg animate-pulse'
-                                : 'bg-slate-900/60 border-slate-800 text-slate-400'
-                            }`}
-                          >
-                            <div className="flex items-center gap-2">
-                              <span className="text-lg">📖</span>
-                              <div className="text-left">
-                                <span className="text-[8px] font-black uppercase text-purple-300">THEN</span>
-                                <div className="text-[11px] font-black leading-tight">Bedtime Story</div>
-                              </div>
-                            </div>
-                            <span className="text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-purple-900/80 text-purple-200">
-                              {isFirstDone ? 'Ready!' : 'Waiting'}
-                            </span>
-                          </div>
-                        </div>
-                      )}
-
+                      {/* Sub-view 3: Checklist */}
                       {routineSubView === 'checklist' && (
-                        <div className="w-full max-w-[220px] h-[190px] flex flex-col justify-between py-1 mx-auto">
+                        <div className={`w-full ${isCircle ? 'max-w-[210px] h-[210px]' : 'max-w-[260px] h-[230px]'} flex flex-col justify-between py-1 mx-auto my-auto`}>
                           <div className="space-y-1 my-auto">
                             {checklist.map((item) => (
                               <div
@@ -770,7 +918,7 @@ export function UniversalWristView() {
                                     prev.map((c) => (c.id === item.id ? { ...c, done: !c.done } : c))
                                   );
                                 }}
-                                className={`px-2 py-1.5 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
+                                className={`px-2.5 py-1.5 ${isCircle ? 'rounded-full' : 'rounded-xl'} border flex items-center justify-between cursor-pointer transition-all ${
                                   item.done
                                     ? 'bg-emerald-950/50 border-emerald-700/60 text-slate-300 line-through'
                                     : 'bg-slate-900 border-slate-700 text-white font-bold'
@@ -796,7 +944,7 @@ export function UniversalWristView() {
 
                   {/* TAB 2: SENSORY SOS (MOOD THERMOMETER + PEBBLE + BREATHING) */}
                   {carouselTab === 2 && (
-                    <div className="w-full max-w-[240px] h-full flex flex-col items-center justify-between py-0.5 mx-auto">
+                    <div className="w-full h-full flex flex-col items-center justify-between py-0.5">
                       {/* Sensory Sub-View Switcher */}
                       <div className="flex items-center gap-1 bg-slate-950 p-0.5 rounded-full border border-slate-800">
                         <button
@@ -825,58 +973,113 @@ export function UniversalWristView() {
                         </button>
                       </div>
 
-                      {/* 1. Mood Thermometer */}
+                      {/* 1. Mood Thermometer: Curved Radial Bands vs Square Full Rows */}
                       {sensorySubView === 'mood' && (
-                        <div className="w-full flex flex-col items-center space-y-1.5 my-auto">
-                          <button
-                            onClick={() => handleMoodCheckIn('green')}
-                            className={`w-[210px] py-1.5 px-3 rounded-full flex items-center justify-between font-black text-[11px] transition-transform active:scale-95 ${
-                              selectedMood === 'green'
-                                ? 'bg-emerald-500 text-slate-950 ring-2 ring-white'
-                                : 'bg-emerald-950/80 border border-emerald-600 text-emerald-300'
-                            }`}
-                          >
-                            <div className="flex items-center gap-1.5">
-                              <Smile className="w-3.5 h-3.5" />
-                              <span>I'M OKAY</span>
-                            </div>
-                            <span>🟢</span>
-                          </button>
+                        isCircle ? (
+                          /* CIRCLE UI: Semicircular Curved Bands that Contour to Round Screen */
+                          <div className="w-full flex flex-col items-center space-y-1.5 my-auto">
+                            <button
+                              onClick={() => handleMoodCheckIn('green')}
+                              className={`w-[210px] py-2 px-3.5 rounded-full flex items-center justify-between font-black text-[11px] transition-transform active:scale-95 ${
+                                selectedMood === 'green'
+                                  ? 'bg-emerald-500 text-slate-950 ring-2 ring-white'
+                                  : 'bg-emerald-950/80 border border-emerald-600 text-emerald-300'
+                              }`}
+                            >
+                              <div className="flex items-center gap-1.5">
+                                <Smile className="w-3.5 h-3.5" />
+                                <span>I'M OKAY</span>
+                              </div>
+                              <span>🟢</span>
+                            </button>
 
-                          <button
-                            onClick={() => handleMoodCheckIn('yellow')}
-                            className={`w-[230px] py-1.5 px-3 rounded-full flex items-center justify-between font-black text-[11px] transition-transform active:scale-95 ${
-                              selectedMood === 'yellow'
-                                ? 'bg-amber-400 text-slate-950 ring-2 ring-white'
-                                : 'bg-amber-950/80 border border-amber-600 text-amber-300'
-                            }`}
-                          >
-                            <div className="flex items-center gap-1.5">
-                              <Meh className="w-3.5 h-3.5" />
-                              <span>FEELING TENSE</span>
-                            </div>
-                            <span>🟡</span>
-                          </button>
+                            <button
+                              onClick={() => handleMoodCheckIn('yellow')}
+                              className={`w-[220px] py-1.5 px-3 rounded-full flex items-center justify-between font-black text-[10px] transition-transform active:scale-95 ${
+                                selectedMood === 'yellow'
+                                  ? 'bg-amber-400 text-slate-950 ring-2 ring-white'
+                                  : 'bg-amber-950/80 border border-amber-600 text-amber-300'
+                              }`}
+                            >
+                              <div className="flex items-center gap-1.5">
+                                <Meh className="w-3.5 h-3.5" />
+                                <span>FEELING TENSE</span>
+                              </div>
+                              <span>🟡</span>
+                            </button>
 
-                          <button
-                            onClick={() => handleMoodCheckIn('red')}
-                            className={`w-[210px] py-1.5 px-3 rounded-full flex items-center justify-between font-black text-[11px] transition-transform active:scale-95 ${
-                              selectedMood === 'red'
-                                ? 'bg-rose-600 text-white ring-2 ring-white animate-pulse'
-                                : 'bg-rose-950/80 border border-rose-600 text-rose-300'
-                            }`}
-                          >
-                            <div className="flex items-center gap-1.5">
-                              <Frown className="w-3.5 h-3.5" />
-                              <span>OVERWHELMED</span>
-                            </div>
-                            <span>🔴</span>
-                          </button>
+                            <button
+                              onClick={() => handleMoodCheckIn('red')}
+                              className={`w-[210px] py-2 px-3.5 rounded-full flex items-center justify-between font-black text-[11px] transition-transform active:scale-95 ${
+                                selectedMood === 'red'
+                                  ? 'bg-rose-600 text-white ring-2 ring-white animate-pulse'
+                                  : 'bg-rose-950/80 border border-rose-600 text-rose-300'
+                              }`}
+                            >
+                              <div className="flex items-center gap-1.5">
+                                <Frown className="w-3.5 h-3.5" />
+                                <span>OVERWHELMED</span>
+                              </div>
+                              <span>🔴</span>
+                            </button>
 
-                          <span className="text-[8px] text-center text-slate-400 pt-1">
-                            Silently notifies caregiver phone
-                          </span>
-                        </div>
+                            <span className="text-[8px] text-center text-slate-400 pt-0.5">
+                              Silently notifies caregiver phone
+                            </span>
+                          </div>
+                        ) : (
+                          /* SQUARE UI (Apple Watch): 3 Stacked Edge-to-Edge Squircle Cards */
+                          <div className="w-full max-w-[260px] flex flex-col space-y-2 my-auto">
+                            <button
+                              onClick={() => handleMoodCheckIn('green')}
+                              className={`w-full py-2.5 px-3.5 rounded-2xl flex items-center justify-between font-black text-xs transition-transform active:scale-95 ${
+                                selectedMood === 'green'
+                                  ? 'bg-emerald-500 text-slate-950 ring-2 ring-white'
+                                  : 'bg-emerald-950 border border-emerald-600 text-emerald-300'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2">
+                                <Smile className="w-4 h-4" />
+                                <span>I'M OKAY</span>
+                              </div>
+                              <span className="text-sm">🟢</span>
+                            </button>
+
+                            <button
+                              onClick={() => handleMoodCheckIn('yellow')}
+                              className={`w-full py-2.5 px-3.5 rounded-2xl flex items-center justify-between font-black text-xs transition-transform active:scale-95 ${
+                                selectedMood === 'yellow'
+                                  ? 'bg-amber-400 text-slate-950 ring-2 ring-white'
+                                  : 'bg-amber-950 border border-amber-600 text-amber-300'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2">
+                                <Meh className="w-4 h-4" />
+                                <span>FEELING TENSE</span>
+                              </div>
+                              <span className="text-sm">🟡</span>
+                            </button>
+
+                            <button
+                              onClick={() => handleMoodCheckIn('red')}
+                              className={`w-full py-2.5 px-3.5 rounded-2xl flex items-center justify-between font-black text-xs transition-transform active:scale-95 ${
+                                selectedMood === 'red'
+                                  ? 'bg-rose-600 text-white ring-2 ring-white animate-pulse'
+                                  : 'bg-rose-950 border border-rose-600 text-rose-300'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2">
+                                <Frown className="w-4 h-4" />
+                                <span>OVERWHELMED</span>
+                              </div>
+                              <span className="text-sm">🔴</span>
+                            </button>
+
+                            <span className="text-[9px] text-center text-slate-400 pt-0.5">
+                              Quietly alerts caregiver phone with haptic confirmation
+                            </span>
+                          </div>
+                        )
                       )}
 
                       {/* 2. Tactile Calming Pebble */}
@@ -884,16 +1087,20 @@ export function UniversalWristView() {
                         <div className="w-full flex flex-col items-center justify-center my-auto">
                           <div
                             onClick={handlePebbleTap}
-                            className="relative w-24 h-24 flex items-center justify-center cursor-pointer active:scale-95 transition-transform my-1"
+                            className={`relative ${isCircle ? 'w-24 h-24' : 'w-28 h-28'} flex items-center justify-center cursor-pointer active:scale-95 transition-transform my-1`}
                           >
                             {pebbleRipples.map((rId) => (
                               <div
                                 key={rId}
-                                className="absolute w-20 h-20 rounded-full border border-teal-400/60 animate-ping pointer-events-none"
+                                className={`absolute ${isCircle ? 'w-22 h-22 rounded-full' : 'w-26 h-26 rounded-3xl'} border border-teal-400/60 animate-ping pointer-events-none`}
                               />
                             ))}
 
-                            <div className="w-20 h-20 rounded-full bg-linear-to-br from-teal-500/80 via-emerald-600/70 to-indigo-800/80 border-2 border-teal-300 shadow-[0_0_20px_rgba(45,212,191,0.4)] flex flex-col items-center justify-center text-center p-2">
+                            <div
+                              className={`${
+                                isCircle ? 'w-20 h-20 rounded-full' : 'w-24 h-24 rounded-3xl'
+                              } bg-gradient-to-br from-teal-500/80 via-emerald-600/70 to-indigo-800/80 border-2 border-teal-300 shadow-[0_0_20px_rgba(45,212,191,0.4)] flex flex-col items-center justify-center text-center p-2`}
+                            >
                               <span className="text-xl animate-pulse">🪨</span>
                               <span className="text-[8px] font-black uppercase tracking-wider text-teal-100 mt-0.5">
                                 Tap to Calm
@@ -909,9 +1116,11 @@ export function UniversalWristView() {
                       {/* 3. Silent Breathing Wave */}
                       {sensorySubView === 'breathing' && (
                         <div className="w-full flex flex-col items-center justify-center my-auto">
-                          <div className="relative w-22 h-22 flex items-center justify-center my-1">
+                          <div className={`relative ${isCircle ? 'w-22 h-22' : 'w-26 h-26'} flex items-center justify-center my-1`}>
                             <div
-                              className={`w-20 h-20 rounded-full bg-purple-600/30 border-2 border-purple-400 flex flex-col items-center justify-center transition-transform duration-1000 ${
+                              className={`${
+                                isCircle ? 'w-20 h-20 rounded-full' : 'w-24 h-24 rounded-3xl'
+                              } bg-purple-600/30 border-2 border-purple-400 flex flex-col items-center justify-center transition-transform duration-1000 ${
                                 breathingPhase === 'Inhale'
                                   ? 'scale-110'
                                   : breathingPhase === 'Exhale'
@@ -931,9 +1140,9 @@ export function UniversalWristView() {
                     </div>
                   )}
 
-                  {/* TAB 3: SAFETY & EMERGENCY ICE ID (DECIBEL NOISE GUARD + MEDICAL ID) */}
+                  {/* TAB 3: SAFETY & EMERGENCY ICE ID */}
                   {carouselTab === 3 && (
-                    <div className="w-full max-w-[240px] h-full flex flex-col items-center justify-between py-0.5 mx-auto">
+                    <div className="w-full h-full flex flex-col items-center justify-between py-0.5">
                       {/* Safety Sub-View Switcher */}
                       <div className="flex items-center gap-1 bg-slate-950 p-0.5 rounded-full border border-slate-800">
                         <button
@@ -954,20 +1163,13 @@ export function UniversalWristView() {
                         </button>
                       </div>
 
-                      {/* 1. Decibel Noise Guard */}
+                      {/* 1. Decibel Noise Guard: Circular Speedometer Gauge vs Square watchOS Bar */}
                       {safetySubView === 'meter' && (
-                        <div className="w-full flex flex-col items-center justify-between my-auto">
-                          {/* Decibel Dial Gauge */}
-                          <div className="relative w-22 h-22 flex flex-col items-center justify-center my-0.5">
-                            <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-                              <circle
-                                cx="50"
-                                cy="50"
-                                r="40"
-                                className="stroke-slate-800"
-                                strokeWidth="8"
-                                fill="none"
-                              />
+                        isCircle ? (
+                          /* CIRCLE UI: Circular Speedometer Gauge */
+                          <div className="relative w-[210px] h-[210px] flex flex-col items-center justify-center mx-auto my-auto">
+                            <svg className="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
+                              <circle cx="50" cy="50" r="40" className="stroke-slate-800" strokeWidth="8" fill="none" />
                               <circle
                                 cx="50"
                                 cy="50"
@@ -991,74 +1193,149 @@ export function UniversalWristView() {
                               <span className="text-xl font-black font-mono text-white">{simulatedDb}</span>
                               <span className="text-[8px] font-black text-slate-400 uppercase">dB SPL</span>
                             </div>
-                          </div>
 
-                          {/* Status Alert Banner */}
-                          <div
-                            className={`w-[200px] py-1 px-2 rounded-full text-center text-[9px] font-black flex items-center justify-center gap-1.5 ${
-                              simulatedDb > 80
-                                ? 'bg-rose-950/90 border border-rose-500 text-rose-200 animate-pulse'
-                                : simulatedDb > 65
-                                ? 'bg-amber-950/90 border border-amber-500 text-amber-200'
-                                : 'bg-emerald-950/90 border border-emerald-500 text-emerald-200'
-                            }`}
-                          >
-                            {simulatedDb > 80 ? (
-                              <>
-                                <Headphones className="w-3 h-3 text-rose-300" />
-                                <span>Loud! Put on Headphones</span>
-                              </>
-                            ) : simulatedDb > 65 ? (
-                              <>
-                                <Volume2 className="w-3 h-3 text-amber-300" />
-                                <span>Busy Environment</span>
-                              </>
-                            ) : (
-                              <>
-                                <Check className="w-3 h-3 text-emerald-300" />
-                                <span>Peaceful & Quiet</span>
-                              </>
-                            )}
+                            <div
+                              className={`w-[190px] py-1 px-2 rounded-full text-center text-[9px] font-black flex items-center justify-center gap-1 mt-1 ${
+                                simulatedDb > 80
+                                  ? 'bg-rose-950/90 border border-rose-500 text-rose-200 animate-pulse'
+                                  : simulatedDb > 65
+                                  ? 'bg-amber-950/90 border border-amber-500 text-amber-200'
+                                  : 'bg-emerald-950/90 border border-emerald-500 text-emerald-200'
+                              }`}
+                            >
+                              {simulatedDb > 80 ? (
+                                <>
+                                  <Headphones className="w-3 h-3 text-rose-300" />
+                                  <span>Loud! Put on Headphones</span>
+                                </>
+                              ) : simulatedDb > 65 ? (
+                                <>
+                                  <Volume2 className="w-3 h-3 text-amber-300" />
+                                  <span>Busy Environment</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Check className="w-3 h-3 text-emerald-300" />
+                                  <span>Peaceful & Quiet</span>
+                                </>
+                              )}
+                            </div>
                           </div>
-                        </div>
+                        ) : (
+                          /* SQUARE UI (Apple Watch): watchOS Noise App Style */
+                          <div className="w-full max-w-[260px] h-[230px] flex flex-col justify-between p-3 mx-auto my-auto bg-slate-900 rounded-3xl border border-slate-800">
+                            <div>
+                              <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
+                                <span className="text-xs font-black uppercase tracking-wider text-amber-400">
+                                  NOISE LEVEL
+                                </span>
+                                <span className="text-xs font-bold text-slate-400 font-mono">
+                                  {simulatedDb} dB
+                                </span>
+                              </div>
+
+                              {/* Horizontal Segmented Bar Gauge */}
+                              <div className="w-full h-3 bg-slate-800 rounded-full overflow-hidden flex my-3">
+                                <div
+                                  className={`h-full transition-all duration-700 ${
+                                    simulatedDb > 80
+                                      ? 'bg-rose-500'
+                                      : simulatedDb > 65
+                                      ? 'bg-amber-400'
+                                      : 'bg-emerald-400'
+                                  }`}
+                                  style={{ width: `${Math.min(100, Math.max(10, simulatedDb))}%` }}
+                                />
+                              </div>
+
+                              <p className="text-[11px] text-slate-300 leading-tight font-medium">
+                                {simulatedDb > 80
+                                  ? 'Loud Environment (Over 80 dB). Repeated exposure can cause sensory overload.'
+                                  : 'OK Environment. Sounds at this level do not present a sensory overload risk.'}
+                              </p>
+                            </div>
+
+                            <div
+                              className={`w-full py-2 px-3 rounded-2xl flex items-center justify-center gap-2 font-black text-xs ${
+                                simulatedDb > 80
+                                  ? 'bg-rose-600 text-white animate-pulse'
+                                  : 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/50'
+                              }`}
+                            >
+                              <Headphones className="w-4 h-4" />
+                              <span>{simulatedDb > 80 ? 'Put on Noise-Cancelling Headphones' : 'Hearing & Sensory Safe'}</span>
+                            </div>
+                          </div>
+                        )
                       )}
 
-                      {/* 2. Medical ICE ID */}
+                      {/* 2. Medical ICE ID: Circular Medallion vs Square Medical Card */}
                       {safetySubView === 'ice' && (
-                        <div className="w-full max-w-[220px] h-[190px] flex flex-col justify-between p-1.5 bg-slate-900 border border-rose-500/60 rounded-2xl mx-auto my-auto text-left shadow-lg">
-                          <div>
-                            <div className="flex items-center justify-between border-b border-slate-800 pb-1">
-                              <span className="text-[9px] font-black uppercase text-rose-400">
-                                🆘 Emergency ID
+                        isCircle ? (
+                          /* CIRCLE UI: Circular Medical Badge */
+                          <div className="w-[210px] h-[210px] flex flex-col justify-between p-2 bg-slate-900 border-2 border-rose-500/60 rounded-full mx-auto my-auto text-center shadow-lg">
+                            <div className="pt-2">
+                              <span className="text-[8px] font-black uppercase text-rose-400 block">
+                                🆘 Medical ICE ID
                               </span>
-                              <span className="text-[10px] font-bold text-white">Alex</span>
-                            </div>
-                            <div className="mt-1 space-y-0.5">
-                              <p className="text-[9px] text-amber-300 font-bold leading-tight">
-                                Non-Verbal / Autistic. Please speak gently.
+                              <h4 className="text-xs font-black text-white">Alex</h4>
+                              <p className="text-[8px] text-amber-300 font-bold px-2 leading-tight mt-0.5">
+                                Non-Verbal / Autistic. Speak gently.
                               </p>
-                              <p className="text-[8px] text-slate-400">Allergies: Peanuts, Penicillin</p>
+                            </div>
+
+                            <div className="pb-1">
+                              <button
+                                onClick={() => {
+                                  triggerWatchFeedback('sos_trigger');
+                                  setCallSimulated(true);
+                                  setTimeout(() => setCallSimulated(false), 2000);
+                                }}
+                                className="w-[170px] mx-auto py-1.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-black text-[9px] flex items-center justify-center gap-1 shadow"
+                              >
+                                <Phone className="w-2.5 h-2.5" />
+                                <span>{callSimulated ? 'Calling Mom...' : 'Call: (555) 019-2834'}</span>
+                              </button>
                             </div>
                           </div>
+                        ) : (
+                          /* SQUARE UI (Apple Watch): watchOS Medical ID Card */
+                          <div className="w-full max-w-[260px] h-[230px] flex flex-col justify-between p-3 bg-slate-900 border border-rose-500/60 rounded-3xl mx-auto my-auto text-left shadow-lg">
+                            <div>
+                              <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
+                                <span className="text-xs font-black uppercase text-rose-400 flex items-center gap-1">
+                                  <span>🆘</span> MEDICAL ID
+                                </span>
+                                <span className="text-xs font-black text-white">Alex</span>
+                              </div>
+                              <div className="mt-2 space-y-1">
+                                <p className="text-xs text-amber-300 font-bold leading-tight">
+                                  Non-Verbal / Autistic. Please speak gently.
+                                </p>
+                                <p className="text-[10px] text-slate-400">Allergies: Peanuts, Penicillin</p>
+                                <p className="text-[10px] text-slate-400">Caregiver: Sarah (Mother)</p>
+                              </div>
+                            </div>
 
-                          <button
-                            onClick={() => {
-                              triggerWatchFeedback('sos_trigger');
-                              setCallSimulated(true);
-                              setTimeout(() => setCallSimulated(false), 2000);
-                            }}
-                            className="w-full py-1 rounded-xl bg-rose-600 hover:bg-rose-500 active:bg-rose-400 text-white font-black text-[10px] flex items-center justify-center gap-1.5 shadow"
-                          >
-                            <Phone className="w-3 h-3" />
-                            <span>{callSimulated ? 'Calling Mom...' : 'Call Mom: (555) 019-2834'}</span>
-                          </button>
-                        </div>
+                            <button
+                              onClick={() => {
+                                triggerWatchFeedback('sos_trigger');
+                                setCallSimulated(true);
+                                setTimeout(() => setCallSimulated(false), 2000);
+                              }}
+                              className="w-full py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs flex items-center justify-center gap-2 shadow-lg"
+                            >
+                              <Phone className="w-3.5 h-3.5" />
+                              <span>{callSimulated ? 'Calling Mom...' : 'Emergency Call: (555) 019-2834'}</span>
+                            </button>
+                          </div>
+                        )
                       )}
                     </div>
                   )}
 
                   {/* Bottom Tab Carousel Dots */}
-                  <div className="w-full flex items-center justify-center gap-2 py-0.5 z-20 shrink-0">
+                  <div className={`w-full flex items-center justify-center gap-2 ${isCircle ? 'pb-3 pt-0.5' : 'py-1'} z-20 shrink-0`}>
                     {CAROUSEL_TABS.map((tab) => (
                       <button
                         key={tab.id}
@@ -1103,14 +1380,21 @@ export function UniversalWristView() {
                         ))}
                       </div>
 
-                      <div className="w-full max-w-[260px] h-[220px] grid grid-cols-2 grid-rows-2 gap-2 p-1 mx-auto my-auto">
+                      <div className={`w-full ${isCircle ? 'max-w-[220px] h-[210px]' : 'max-w-[260px] h-[220px]'} grid grid-cols-2 grid-rows-2 gap-2 p-1 mx-auto my-auto`}>
                         {palettesData[currentPalette].map((tile, idx) => {
-                          const cornerStyles = [
-                            'rounded-tl-[28px] rounded-tr-xl rounded-bl-xl rounded-br-md',
-                            'rounded-tr-[28px] rounded-tl-xl rounded-br-xl rounded-bl-md',
-                            'rounded-bl-[28px] rounded-br-xl rounded-tl-xl rounded-tr-md',
-                            'rounded-br-[28px] rounded-bl-xl rounded-tr-xl rounded-tl-md',
-                          ];
+                          const cornerStyles = isCircle
+                            ? [
+                                'rounded-tl-[999px] rounded-tr-md rounded-bl-md rounded-br-none',
+                                'rounded-tr-[999px] rounded-tl-md rounded-br-md rounded-bl-none',
+                                'rounded-bl-[999px] rounded-tl-md rounded-br-md rounded-tr-none',
+                                'rounded-br-[999px] rounded-tr-md rounded-bl-md rounded-tl-none',
+                              ]
+                            : [
+                                'rounded-2xl',
+                                'rounded-2xl',
+                                'rounded-2xl',
+                                'rounded-2xl',
+                              ];
                           return (
                             <button
                               key={tile.id}
@@ -1138,14 +1422,18 @@ export function UniversalWristView() {
                       </div>
                       <button
                         onClick={() => handleVocalize('Yes, I agree', '✓')}
-                        className="w-full h-[95px] bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-400 border-2 border-emerald-300 rounded-full flex items-center justify-center gap-3 active:scale-95 transition-transform shadow-xl my-1"
+                        className={`w-full h-[95px] bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-400 border-2 border-emerald-300 ${
+                          isCircle ? 'rounded-t-full' : 'rounded-2xl'
+                        } flex items-center justify-center gap-3 active:scale-95 transition-transform shadow-xl my-1`}
                       >
                         <span className="text-3xl leading-none">✓</span>
                         <span className="text-xl font-black tracking-wider uppercase text-white">YES</span>
                       </button>
                       <button
                         onClick={() => handleVocalize('No, I do not want that', '✗')}
-                        className="w-full h-[95px] bg-rose-600 hover:bg-rose-500 active:bg-rose-400 border-2 border-rose-300 rounded-full flex items-center justify-center gap-3 active:scale-95 transition-transform shadow-xl my-1"
+                        className={`w-full h-[95px] bg-rose-600 hover:bg-rose-500 active:bg-rose-400 border-2 border-rose-300 ${
+                          isCircle ? 'rounded-b-full' : 'rounded-2xl'
+                        } flex items-center justify-center gap-3 active:scale-95 transition-transform shadow-xl my-1`}
                       >
                         <span className="text-3xl leading-none">✗</span>
                         <span className="text-xl font-black tracking-wider uppercase text-white">NO</span>
@@ -1397,7 +1685,7 @@ export function UniversalWristView() {
                           />
                         ))}
 
-                        <div className="w-20 h-20 rounded-full bg-linear-to-br from-teal-500/80 via-emerald-600/70 to-indigo-800/80 border-2 border-teal-300 shadow-[0_0_20px_rgba(45,212,191,0.4)] flex flex-col items-center justify-center text-center p-2">
+                        <div className="w-20 h-20 rounded-full bg-gradient-to-br from-teal-500/80 via-emerald-600/70 to-indigo-800/80 border-2 border-teal-300 shadow-[0_0_20px_rgba(45,212,191,0.4)] flex flex-col items-center justify-center text-center p-2">
                           <span className="text-xl animate-pulse">🪨</span>
                           <span className="text-[8px] font-black uppercase tracking-wider text-teal-100 mt-0.5">
                             Tap to Calm
@@ -1496,7 +1784,7 @@ export function UniversalWristView() {
       {/* Helper Footer */}
       <div className="mt-4 text-center text-xs text-slate-500">
         {viewMode === 'carousel'
-          ? 'Use left/right arrows, bottom dots, or the Digital Crown to swipe between Communicator, Routine, Sensory, and Safety.'
+          ? `Current layout: ${isCircle ? '⭕ Circle Radial UI (Wear OS)' : '⬛ Square Squircle UI (Apple Watch)'}. Use top toggles, left/right arrows, or Digital Crown to explore.`
           : 'Click any of the 8 concepts above to test how they function on Wear OS & Apple Watch.'}
       </div>
     </div>
