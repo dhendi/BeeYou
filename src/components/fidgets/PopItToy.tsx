@@ -142,6 +142,8 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
   const [popped, setPopped] = useState<Set<string>>(new Set());
   const [isFlipped, setIsFlipped] = useState(false);
   const isPointerDownRef = useRef(false);
+  const poppedInStrokeRef = useRef<Set<string>>(new Set());
+  const trayRef = useRef<HTMLDivElement | null>(null);
 
   const pattern = SHAPE_PATTERNS[shape];
   const activePalette = PALETTE_MODES[paletteMode];
@@ -167,6 +169,46 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
     const pitch = 0.94 + ((r + c) * 0.035) + (Math.random() * 0.04 - 0.02);
     audioEngine.playPopIt(poppingIn, pitch, soundEnabled);
     triggerHaptic(poppingIn ? 28 : 20, hapticEnabled);
+  };
+
+  const popBubbleAtPoint = (clientX: number, clientY: number) => {
+    if (typeof document === 'undefined') return;
+    const el = document.elementFromPoint(clientX, clientY);
+    if (!el) return;
+    const bubbleEl = el.closest('[data-pop-key]');
+    if (!bubbleEl) return;
+    const key = bubbleEl.getAttribute('data-pop-key');
+    if (!key || poppedInStrokeRef.current.has(key)) return;
+
+    poppedInStrokeRef.current.add(key);
+    const [rStr, cStr] = key.split('-');
+    const r = parseInt(rStr, 10);
+    const c = parseInt(cStr, 10);
+    if (!Number.isNaN(r) && !Number.isNaN(c)) {
+      handlePop(r, c);
+    }
+  };
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    isPointerDownRef.current = true;
+    poppedInStrokeRef.current.clear();
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    } catch {}
+    popBubbleAtPoint(e.clientX, e.clientY);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (!isPointerDownRef.current) return;
+    popBubbleAtPoint(e.clientX, e.clientY);
+  };
+
+  const handlePointerEnd = (e: React.PointerEvent) => {
+    isPointerDownRef.current = false;
+    poppedInStrokeRef.current.clear();
+    try {
+      (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
+    } catch {}
   };
 
   const handleFlip = () => {
@@ -206,9 +248,6 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
   return (
     <div
       className="flex flex-col items-center justify-between h-full w-full max-w-lg mx-auto select-none touch-none py-1"
-      onPointerDown={() => { isPointerDownRef.current = true; }}
-      onPointerUp={() => { isPointerDownRef.current = false; }}
-      onPointerLeave={() => { isPointerDownRef.current = false; }}
     >
       {/* 1. Top Controls: Shape, Palette & Score */}
       <div className="flex flex-wrap items-center justify-between w-full px-2 gap-2 mb-2">
@@ -272,11 +311,16 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
 
       {/* 2. Authentic Matte Silicone Tray with 3D Card Flip */}
       <div
-        className="flex-1 flex items-center justify-center w-full py-2"
+        ref={trayRef}
+        className="flex-1 flex items-center justify-center w-full py-2 touch-none cursor-pointer"
         style={{ perspective: '1200px' }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
       >
         <div
-          className="relative transition-transform duration-500 ease-out flex flex-col items-center justify-center p-3 sm:p-6 rounded-[2.2rem] sm:rounded-[2.8rem] shadow-[0_24px_48px_rgba(0,0,0,0.6),inset_0_4px_8px_rgba(255,255,255,0.25)] border-4 border-white/30"
+          className="relative transition-transform duration-500 ease-out flex flex-col items-center justify-center p-3 sm:p-6 rounded-[2.2rem] sm:rounded-[2.8rem] shadow-[0_24px_48px_rgba(0,0,0,0.6),inset_0_4px_8px_rgba(255,255,255,0.25)] border-4 border-white/30 touch-none"
           style={{
             transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
             transformStyle: 'preserve-3d',
@@ -284,7 +328,7 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
           }}
         >
           {pattern.map((row, r) => (
-            <div key={r} className="flex gap-1.5 sm:gap-3.5 my-0.5 sm:my-1">
+            <div key={r} className="flex gap-1.5 sm:gap-3.5 my-0.5 sm:my-1 pointer-events-none">
               {row.map((cell, c) => {
                 if (cell === 0) {
                   return <div key={c} className="w-9 h-9 sm:w-12 sm:h-12" />;
@@ -300,19 +344,15 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
                 return (
                   <div
                     key={c}
-                    className="relative w-9 h-9 sm:w-12 sm:h-12 rounded-full flex items-center justify-center cursor-pointer select-none"
+                    data-pop-key={key}
+                    className="relative w-9 h-9 sm:w-12 sm:h-12 rounded-full flex items-center justify-center cursor-pointer select-none pointer-events-auto touch-none"
                     style={{
                       background: 'radial-gradient(circle at 50% 50%, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.25) 100%)',
                       boxShadow: 'inset 0 3px 6px rgba(0,0,0,0.8), 0 1px 2px rgba(255,255,255,0.15)',
                     }}
-                    onPointerDown={(e) => {
-                      e.preventDefault();
+                    onClick={(e) => {
+                      e.stopPropagation();
                       handlePop(r, c);
-                    }}
-                    onPointerEnter={() => {
-                      if (isPointerDownRef.current) {
-                        handlePop(r, c);
-                      }
                     }}
                   >
                     {/* Authentic 3D Bi-Stable Silicone Dome */}

@@ -3,6 +3,8 @@ export class FidgetAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private limiter: DynamicsCompressorNode | null = null;
+  private cachedSnapBuffer: AudioBuffer | null = null;
+  private lastPopTime = 0;
 
   private init() {
     if (!this.ctx && typeof window !== 'undefined') {
@@ -39,15 +41,23 @@ export class FidgetAudioEngine {
       if (!this.ctx) return;
       const now = this.ctx.currentTime;
 
-      // 1. High-frequency silicone dome snap transient (physical buckling click)
+      // Throttle ultra-rapid micro bursts (<12ms) to prevent audio context thread starvation
+      if (now - this.lastPopTime < 0.012) return;
+      this.lastPopTime = now;
+
+      // 1. High-frequency silicone dome snap transient (cached buffer to eliminate allocations)
       const snapLen = 0.007;
-      const snapBuf = this.ctx.createBuffer(1, Math.max(1, Math.floor(this.ctx.sampleRate * snapLen)), this.ctx.sampleRate);
-      const snapData = snapBuf.getChannelData(0);
-      for (let i = 0; i < snapData.length; i++) {
-        snapData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (snapData.length * 0.22));
+      if (!this.cachedSnapBuffer) {
+        const buf = this.ctx.createBuffer(1, Math.max(1, Math.floor(this.ctx.sampleRate * snapLen)), this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (data.length * 0.22));
+        }
+        this.cachedSnapBuffer = buf;
       }
+
       const snapSource = this.ctx.createBufferSource();
-      snapSource.buffer = snapBuf;
+      snapSource.buffer = this.cachedSnapBuffer;
 
       const snapFilter = this.ctx.createBiquadFilter();
       snapFilter.type = 'bandpass';
