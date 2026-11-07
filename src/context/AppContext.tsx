@@ -259,11 +259,25 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
         childName: profileSettings.childProfile.name,
       });
 
+      const activeRt = routinesSchedule.routines?.[0];
+      const compSteps = activeRt?.steps.filter((s) => s.completed).length || 0;
+      const totSteps = activeRt?.steps.length || 0;
+      const nextStep = activeRt?.steps.find((s) => !s.completed);
+      const todaySp = sensoryTools.getTodaySpoonEntry();
+
       syncChildStatusToCaregiver({
         childName: profileSettings.childProfile.name,
         currentMood: gamification.currentMood,
         habitsCompletedToday: gamification.habits.filter((h) => h.completedToday).length,
         totalHabits: gamification.habits.length,
+        routineProgress: activeRt ? {
+          routineTitle: activeRt.title,
+          completedSteps: compSteps,
+          totalSteps: totSteps,
+          currentStepTitle: nextStep?.title || 'Completed',
+        } : null,
+        spoonsRemaining: todaySp?.spoonsRemaining,
+        totalSpoons: todaySp?.totalSpoonsAllocated,
         currentActivity: `In ${
           nav.childView === 'my-day'
             ? 'Visual Schedule'

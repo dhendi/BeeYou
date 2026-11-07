@@ -31,7 +31,14 @@ import {
   Volume2,
   Smile,
   BatteryCharging,
-  Share2
+  Share2,
+  Printer,
+  FileText,
+  Activity,
+  Heart,
+  Calendar,
+  Pill,
+  CheckCheck
 } from 'lucide-react';
 import {
   getPairingCode,
@@ -67,7 +74,8 @@ export const CaregiverMainApp: React.FC = () => {
     triggerUpgrade,
     updateSettings,
     medications,
-    logMedicationTaken,
+    medicationLogs,
+    takeMedicationDose,
     savedProfiles,
     activeProfileId,
     switchChildProfile,
@@ -77,6 +85,7 @@ export const CaregiverMainApp: React.FC = () => {
   const [pairingCode, setCodeState] = useState<string>(() => getPairingCode() || 'BEE-4829');
   const [inputChildCode, setInputChildCode] = useState('');
   const [codeCopied, setCodeCopied] = useState(false);
+  const [copiedReport, setCopiedReport] = useState(false);
   const [customMsgText, setCustomMsgText] = useState('');
   const [isSendingMsg, setIsSendingMsg] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
@@ -268,15 +277,88 @@ export const CaregiverMainApp: React.FC = () => {
     showToast(`Simulated test alert received for ${targetName}`);
   };
 
-  // Status summaries
+  // Status summaries with real-time sync fallbacks (Phase 2 Step 3)
   const todaySpoons = getTodaySpoonEntry();
   const currentRoutine = getCurrentTimeRoutine(routines) || routines[0];
-  const completedSteps = currentRoutine?.steps.filter((s) => s.completed).length || 0;
-  const totalSteps = currentRoutine?.steps.length || 0;
-  const routineProgressPct = totalSteps > 0 ? Math.round((completedSteps / totalSteps) * 100) : 0;
+  const localCompletedSteps = currentRoutine?.steps.filter((s) => s.completed).length || 0;
+  const localTotalSteps = currentRoutine?.steps.length || 0;
+
+  // Real-time remote or local merge
+  const displayRoutineTitle = liveSession?.routineProgress?.routineTitle || currentRoutine?.title || 'Daily Routine';
+  const displayCompletedSteps = liveSession?.routineProgress?.completedSteps ?? localCompletedSteps;
+  const displayTotalSteps = liveSession?.routineProgress?.totalSteps ?? localTotalSteps;
+  const displayRoutinePct = displayTotalSteps > 0 ? Math.round((displayCompletedSteps / displayTotalSteps) * 100) : 0;
+  const displayNextStepTitle =
+    liveSession?.routineProgress?.currentStepTitle ??
+    currentRoutine?.steps.find((s) => !s.completed)?.title ??
+    'All steps completed';
+  const isRoutineLiveSynced = Boolean(liveSession?.routineProgress);
+
+  const displaySpoonsRemaining = liveSession?.spoonsRemaining ?? todaySpoons?.spoonsRemaining ?? 8;
+  const displayTotalSpoons = liveSession?.totalSpoons ?? todaySpoons?.totalSpoonsAllocated ?? 12;
+  const isSpoonsLiveSynced = liveSession?.spoonsRemaining !== undefined;
+  const spoonPct = Math.round((displaySpoonsRemaining / Math.max(1, displayTotalSpoons)) * 100);
+
   const latestMood = moodJournalEntries && moodJournalEntries.length > 0 ? moodJournalEntries[0] : null;
+  const displayMood = liveSession?.currentMood || latestMood?.mood || 'Calm & Happy';
+  const isMoodLiveSynced = Boolean(liveSession?.currentMood);
+
+  // Health and medication adherence stats (Phase 2 Step 4)
+  const totalMeds = medications?.length || 0;
+  const takenMeds = medications?.filter((m) => (m.takenTimesToday?.length || 0) > 0).length || 0;
+  const medAdherencePct = totalMeds > 0 ? Math.round((takenMeds / totalMeds) * 100) : 100;
 
   const isPaired = Boolean(pairingCode && pairingCode !== 'BEE-4829');
+
+  // Copy structured clinical IEP report to clipboard (Phase 2 Step 4)
+  const handleCopyIEPReport = () => {
+    playChime('complete');
+    triggerHaptic(20);
+    const childName = childProfile?.name || 'Dee';
+    const age = childProfile?.age || 8;
+    const dateStr = new Date().toLocaleDateString(undefined, {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    });
+
+    const reportLines = [
+      `LUMINA CLINICAL & IEP DAILY SUMMARY`,
+      `Child Profile: ${childName} (Age ${age})`,
+      `Date: ${dateStr}`,
+      ``,
+      `1. ROUTINE & TASK INDEPENDENCE`,
+      `- Active Routine: ${displayRoutineTitle}`,
+      `- Progress: ${displayCompletedSteps} of ${displayTotalSteps} steps (${displayRoutinePct}%)`,
+      `- Level of Autonomy: ${displayRoutinePct >= 80 ? 'High independence demonstrated' : 'Supported schedule in progress'}`,
+      `- Next Scheduled Task: ${displayNextStepTitle}`,
+      ``,
+      `2. SENSORY ENERGY & REGULATION (SPOON THEORY)`,
+      `- Spoon Capacity: ${displaySpoonsRemaining} of ${displayTotalSpoons} spoons remaining (${spoonPct}%)`,
+      `- Pacing Status: ${displaySpoonsRemaining <= 3 ? 'Low energy reserve - sensory recovery break recommended' : 'Balanced sensory state - optimal regulation'}`,
+      ``,
+      `3. EMOTIONAL REGULATION & MOOD`,
+      `- Primary Observed State: ${displayMood}`,
+      `- Meltdowns / Safety Incidents: ${activeAlerts.length} active alerts (${alertHistory.length} resolved today)`,
+      ``,
+      `4. HEALTH & MEDICATION ADHERENCE`,
+      `- Doses Administered Today: ${takenMeds} of ${totalMeds} scheduled (${medAdherencePct}%)`,
+      ``,
+      `5. ACCOMMODATIONS & PROMPTING STRATEGIES`,
+      `- Assistive Modalities: Visual schedule sequences, AAC communication boards, sensory timer pacing`,
+      `--------------------------------------------------`,
+      `Generated by Lumina Neuroaffirming Companion System`
+    ];
+
+    const fullText = reportLines.join('\n');
+    if (navigator?.clipboard) {
+      navigator.clipboard.writeText(fullText);
+      setCopiedReport(true);
+      setTimeout(() => setCopiedReport(false), 2500);
+      showToast('IEP & Therapy Summary copied to clipboard.');
+    }
+  };
 
   return (
     <div className="min-h-screen w-full bg-[#FAF8F5] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-amber-400 selection:text-slate-950 transition-colors duration-300 relative overflow-x-hidden">
@@ -300,7 +382,7 @@ export const CaregiverMainApp: React.FC = () => {
       {/* TOP CAREGIVER COMPANION HEADER */}
       <header className="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-stone-200/80 dark:border-slate-800/80 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3 px-3 sm:px-6 transition-colors duration-300">
         <div className="max-w-6xl mx-auto w-full flex items-center justify-between gap-2 sm:gap-4">
-          {/* Left: Active Learner Indicator & Profile Switcher */}
+          {/* Left: Active Profile Indicator & Switcher */}
           <div className="shrink-0 flex items-center gap-2 sm:gap-3">
             {/* Clean Monogram Avatar */}
             <div className="relative shrink-0">
@@ -313,7 +395,7 @@ export const CaregiverMainApp: React.FC = () => {
               />
             </div>
 
-            {/* Learner Info */}
+            {/* Profile Info */}
             <div className="flex flex-col justify-center">
               <div className="flex items-center gap-1.5">
                 <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
@@ -437,7 +519,7 @@ export const CaregiverMainApp: React.FC = () => {
               type="button"
               onClick={handleReturnToChild}
               className="flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 font-black text-xs sm:text-sm shadow-md transition-all cursor-pointer"
-              title="Return to Child / Learner view"
+              title="Return to Child view"
             >
               <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
               <span className="hidden sm:inline">Return to Child App</span>
@@ -453,7 +535,7 @@ export const CaregiverMainApp: React.FC = () => {
           <div className="max-w-6xl mx-auto w-full flex items-center gap-2 overflow-x-auto no-scrollbar">
             <span className="text-[10px] sm:text-xs font-black text-stone-500 dark:text-stone-400 uppercase tracking-wider shrink-0 mr-1 flex items-center gap-1">
               <UserCheck className="w-3.5 h-3.5 text-amber-600" />
-              Learners:
+              Profiles:
             </span>
             {savedProfiles.map((p) => {
               const isSelected = p.id === activeProfileId;
@@ -529,7 +611,7 @@ export const CaregiverMainApp: React.FC = () => {
           <div className="space-y-5 animate-in fade-in duration-200">
             {/* Tablet/Desktop Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-              {/* Card 1: Active Routine Status */}
+              {/* Card 1: Active Routine Status (Live Tracking) */}
               <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-3">
@@ -537,22 +619,30 @@ export const CaregiverMainApp: React.FC = () => {
                       <Clock className="w-3.5 h-3.5 text-amber-500" />
                       Active Routine
                     </span>
-                    <span className="text-xs font-extrabold px-2 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
-                      {routineProgressPct}% Done
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {isRoutineLiveSynced && (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[10px] font-black">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                          Synced
+                        </span>
+                      )}
+                      <span className="text-xs font-extrabold px-2 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
+                        {displayRoutinePct}% Done
+                      </span>
+                    </div>
                   </div>
                   <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white truncate">
-                    {currentRoutine?.title || 'Daily Routine'}
+                    {displayRoutineTitle}
                   </h3>
                   <p className="text-xs text-stone-600 dark:text-slate-400 mt-1">
-                    {completedSteps} of {totalSteps} steps completed today
+                    {displayCompletedSteps} of {displayTotalSteps} steps completed today
                   </p>
 
                   {/* Visual Progress Bar */}
                   <div className="w-full bg-stone-100 dark:bg-slate-800 h-2.5 rounded-full overflow-hidden mt-3">
                     <div
                       className="bg-amber-500 h-full rounded-full transition-all duration-500"
-                      style={{ width: `${Math.max(5, routineProgressPct)}%` }}
+                      style={{ width: `${Math.max(5, displayRoutinePct)}%` }}
                     />
                   </div>
                 </div>
@@ -560,12 +650,12 @@ export const CaregiverMainApp: React.FC = () => {
                 <div className="mt-4 pt-3 border-t border-stone-100 dark:border-slate-800/80 flex items-center justify-between text-xs">
                   <span className="text-stone-500 dark:text-slate-400">Next step:</span>
                   <span className="font-bold text-slate-800 dark:text-slate-200 truncate max-w-[160px]">
-                    {currentRoutine?.steps.find((s) => !s.completed)?.title || 'All steps completed'}
+                    {displayNextStepTitle}
                   </span>
                 </div>
               </div>
 
-              {/* Card 2: Spoon Energy Battery */}
+              {/* Card 2: Spoon Energy Battery (Live Tracking) */}
               <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-3">
@@ -573,35 +663,45 @@ export const CaregiverMainApp: React.FC = () => {
                       <BatteryCharging className="w-3.5 h-3.5 text-emerald-500" />
                       Spoon Energy
                     </span>
-                    <span
-                      className={`text-xs font-extrabold px-2 py-0.5 rounded-lg ${
-                        (todaySpoons?.spoonsRemaining || 8) <= 3
-                          ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
-                          : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-                      }`}
-                    >
-                      {(todaySpoons?.spoonsRemaining || 8) <= 3 ? 'Low Energy' : 'Good Energy'}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {isSpoonsLiveSynced && (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[10px] font-black">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                          Synced
+                        </span>
+                      )}
+                      <span
+                        className={`text-xs font-extrabold px-2 py-0.5 rounded-lg ${
+                          displaySpoonsRemaining <= 3
+                            ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+                            : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                        }`}
+                      >
+                        {displaySpoonsRemaining <= 3 ? 'Low Energy' : 'Good Energy'}
+                      </span>
+                    </div>
                   </div>
                   <div className="flex items-baseline gap-2">
                     <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
-                      {todaySpoons?.spoonsRemaining ?? 8}
+                      {displaySpoonsRemaining}
                     </span>
                     <span className="text-xs font-bold text-stone-500 dark:text-slate-400">
-                      / {todaySpoons?.totalSpoonsAllocated ?? 12} spoons left
+                      / {displayTotalSpoons} spoons left ({spoonPct}%)
                     </span>
                   </div>
 
                   {/* Spoon icon pills */}
                   <div className="flex items-center gap-1.5 mt-3 flex-wrap">
-                    {Array.from({ length: todaySpoons?.totalSpoonsAllocated || 10 }).map((_, i) => {
-                      const isActive = i < (todaySpoons?.spoonsRemaining ?? 8);
+                    {Array.from({ length: Math.max(1, displayTotalSpoons) }).map((_, i) => {
+                      const isActive = i < displaySpoonsRemaining;
                       return (
                         <div
                           key={i}
                           className={`w-3 h-5 rounded-md transition-all ${
                             isActive
-                              ? 'bg-emerald-500 shadow-2xs'
+                              ? displaySpoonsRemaining <= 3
+                                ? 'bg-rose-500 shadow-2xs'
+                                : 'bg-emerald-500 shadow-2xs'
                               : 'bg-stone-200 dark:bg-slate-800 opacity-60'
                           }`}
                         />
@@ -612,11 +712,13 @@ export const CaregiverMainApp: React.FC = () => {
 
                 <div className="mt-4 pt-3 border-t border-stone-100 dark:border-slate-800/80 flex items-center justify-between text-xs">
                   <span className="text-stone-500 dark:text-slate-400">Sensory pacing:</span>
-                  <span className="font-bold text-slate-800 dark:text-slate-200">Balanced pace</span>
+                  <span className="font-bold text-slate-800 dark:text-slate-200">
+                    {displaySpoonsRemaining <= 3 ? 'Sensory break recommended' : 'Balanced pace'}
+                  </span>
                 </div>
               </div>
 
-              {/* Card 3: Mood & Emotional State */}
+              {/* Card 3: Mood & Emotional State (Live Tracking) */}
               <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-3">
@@ -624,9 +726,17 @@ export const CaregiverMainApp: React.FC = () => {
                       <Smile className="w-3.5 h-3.5 text-blue-500" />
                       Current Feeling
                     </span>
-                    <span className="text-xs font-bold text-stone-400">
-                      {latestMood ? 'Recorded today' : 'Default'}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {isMoodLiveSynced && (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 text-[10px] font-black">
+                          <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
+                          Synced
+                        </span>
+                      )}
+                      <span className="text-xs font-bold text-stone-400">
+                        {latestMood ? 'Recorded today' : 'Default'}
+                      </span>
+                    </div>
                   </div>
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 flex items-center justify-center text-blue-600 dark:text-blue-300 shrink-0">
@@ -634,7 +744,7 @@ export const CaregiverMainApp: React.FC = () => {
                     </div>
                     <div>
                       <h3 className="text-base font-black text-slate-900 dark:text-white capitalize">
-                        {latestMood?.mood || 'Calm & Happy'}
+                        {displayMood}
                       </h3>
                       <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5 line-clamp-1">
                         {latestMood?.notes || 'Feeling regulated and ready'}
@@ -645,7 +755,9 @@ export const CaregiverMainApp: React.FC = () => {
 
                 <div className="mt-4 pt-3 border-t border-stone-100 dark:border-slate-800/80 flex items-center justify-between text-xs">
                   <span className="text-stone-500 dark:text-slate-400">Regulation status:</span>
-                  <span className="font-bold text-emerald-600 dark:text-emerald-400">Comfort Zone</span>
+                  <span className={`font-bold ${displaySpoonsRemaining <= 3 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                    {displaySpoonsRemaining <= 3 ? 'Recovery Window' : 'Comfort Zone'}
+                  </span>
                 </div>
               </div>
             </div>
@@ -656,7 +768,7 @@ export const CaregiverMainApp: React.FC = () => {
                 Send Quick Encouragement to {childProfile?.name || 'Child'}
               </h2>
               <p className="text-xs text-stone-600 dark:text-slate-400 mb-4">
-                Displays a reassuring message directly on the learner's screen.
+                Displays a reassuring message directly on the child's screen.
               </p>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -915,103 +1027,396 @@ export const CaregiverMainApp: React.FC = () => {
         )}
 
         {/* ======================================================== */}
-        {/* TAB 3: DAILY REPORTS & TIMELINE */}
+        {/* ======================================================== */}
+        {/* TAB 3: CLINICAL & IEP DAILY REPORT GENERATOR (STEP 4) */}
         {/* ======================================================== */}
         {activeTab === 'reports' && (
-          <div className="space-y-5 animate-in fade-in duration-200">
-            {/* Header with Export */}
-            <div className="flex items-center justify-between">
+          <div className="space-y-6 animate-in fade-in duration-200">
+            {/* Header with Export & Print */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-200/80 dark:border-slate-800">
               <div>
-                <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                  Daily Activity & Therapy Reports
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5" />
+                    Clinical & IEP Documentation
+                  </span>
+                  <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-stone-100 dark:bg-slate-800 text-stone-700 dark:text-slate-300">
+                    Daily Summary
+                  </span>
+                </div>
+                <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white mt-0.5">
+                  Daily Progress & Therapy Report
                 </h2>
-                <p className="text-xs text-stone-500 dark:text-slate-400">
-                  Real-time timeline of steps, routine completions, and regulation moments.
+                <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
+                  Profile: {childProfile?.name || 'Dee'} • {new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  playChime('tap');
-                  window.print();
-                }}
-                className="px-3.5 py-2 rounded-2xl bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-bold transition active:scale-95 cursor-pointer flex items-center gap-1.5 shadow-2xs"
-              >
-                <Share2 className="w-3.5 h-3.5" />
-                <span>Export / Print</span>
-              </button>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleCopyIEPReport}
+                  className="px-3.5 py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs transition active:scale-95 cursor-pointer flex items-center gap-1.5 shadow-xs"
+                  title="Copy formatted summary for school IEP or therapists"
+                >
+                  {copiedReport ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                  <span>{copiedReport ? 'Copied Summary' : 'Copy IEP Summary'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playChime('tap');
+                    window.print();
+                  }}
+                  className="px-3.5 py-2 rounded-2xl bg-white dark:bg-slate-800 hover:bg-stone-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-stone-200 dark:border-slate-700 font-bold text-xs transition active:scale-95 cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                  title="Print or export report to PDF"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span className="hidden sm:inline">Print Report</span>
+                </button>
+              </div>
             </div>
 
-            {/* Daily Timeline Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
-              {/* Routine Completion Card */}
-              <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-3">
-                <span className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5" />
-                  Routine Steps Timeline
-                </span>
-                <div className="space-y-2 mt-2">
-                  {currentRoutine?.steps.map((st, sIdx) => (
-                    <div
-                      key={sIdx}
-                      className="p-3 rounded-2xl bg-stone-50 dark:bg-slate-800/60 flex items-center justify-between text-xs"
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <div
-                          className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black ${
-                            st.completed
-                              ? 'bg-emerald-600 text-white'
-                              : 'bg-stone-200 dark:bg-slate-700 text-stone-600 dark:text-slate-300'
-                          }`}
-                        >
-                          {st.completed ? '✓' : sIdx + 1}
-                        </div>
-                        <span className="font-bold text-slate-800 dark:text-slate-200">{st.title}</span>
-                      </div>
-                      <span className={`font-black text-[11px] ${st.completed ? 'text-emerald-600' : 'text-stone-400'}`}>
-                        {st.completed ? 'Completed' : 'Pending'}
-                      </span>
-                    </div>
-                  ))}
+            {/* 4 Clinical Metric Scorecards */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              {/* Scorecard 1: Routine Independence */}
+              <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1">
+                      <CheckCheck className="w-3.5 h-3.5" />
+                      Routine Autonomy
+                    </span>
+                    <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
+                      {displayRoutinePct >= 80 ? 'Independent' : 'In Progress'}
+                    </span>
+                  </div>
+                  <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+                    {displayRoutinePct}%
+                  </div>
+                  <p className="text-[11px] text-stone-500 dark:text-slate-400 mt-1">
+                    {displayCompletedSteps} of {displayTotalSteps} steps completed
+                  </p>
+                </div>
+                <div className="w-full bg-stone-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden mt-3">
+                  <div
+                    className="bg-amber-500 h-full rounded-full transition-all duration-500"
+                    style={{ width: `${Math.max(5, displayRoutinePct)}%` }}
+                  />
                 </div>
               </div>
 
-              {/* Medication & Sensory Logs */}
+              {/* Scorecard 2: Spoon Energy Reserve */}
+              <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                      <BatteryCharging className="w-3.5 h-3.5" />
+                      Sensory Energy
+                    </span>
+                    <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-md ${
+                      displaySpoonsRemaining <= 3
+                        ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+                        : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                    }`}>
+                      {displaySpoonsRemaining <= 3 ? 'Depleted' : 'Comfort Zone'}
+                    </span>
+                  </div>
+                  <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+                    {displaySpoonsRemaining}
+                    <span className="text-sm font-bold text-stone-400 ml-1">/ {displayTotalSpoons}</span>
+                  </div>
+                  <p className="text-[11px] text-stone-500 dark:text-slate-400 mt-1">
+                    {spoonPct}% daily capacity remaining
+                  </p>
+                </div>
+                <div className="w-full bg-stone-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden mt-3">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      displaySpoonsRemaining <= 3 ? 'bg-rose-500' : 'bg-emerald-500'
+                    }`}
+                    style={{ width: `${Math.max(5, spoonPct)}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Scorecard 3: Emotional Regulation */}
+              <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 flex items-center gap-1">
+                      <Smile className="w-3.5 h-3.5" />
+                      Emotional State
+                    </span>
+                    <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300">
+                      {activeAlerts.length === 0 ? 'Comfort' : 'Alert'}
+                    </span>
+                  </div>
+                  <div className="text-base sm:text-lg font-black text-slate-900 dark:text-white truncate">
+                    {displayMood}
+                  </div>
+                  <p className="text-[11px] text-stone-500 dark:text-slate-400 mt-1">
+                    {activeAlerts.length === 0 ? '0 active safety alerts' : `${activeAlerts.length} urgent attention alert`}
+                  </p>
+                </div>
+                <div className="mt-3 pt-2 border-t border-stone-100 dark:border-slate-800 text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">
+                  {alertHistory.length} incident(s) safely resolved
+                </div>
+              </div>
+
+              {/* Scorecard 4: Medication Adherence */}
+              <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
+                      <Pill className="w-3.5 h-3.5" />
+                      Medication
+                    </span>
+                    <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300">
+                      {totalMeds === 0 ? 'No Rx' : takenMeds >= totalMeds ? 'Complete' : 'Pending'}
+                    </span>
+                  </div>
+                  <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+                    {medAdherencePct}%
+                  </div>
+                  <p className="text-[11px] text-stone-500 dark:text-slate-400 mt-1">
+                    {takenMeds} of {totalMeds} doses administered
+                  </p>
+                </div>
+                <div className="w-full bg-stone-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden mt-3">
+                  <div
+                    className="bg-indigo-500 h-full rounded-full transition-all duration-500"
+                    style={{ width: `${Math.max(5, medAdherencePct)}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Formatted IEP & Therapist Clinical Summary Note Card */}
+            <div className="p-5 sm:p-6 rounded-3xl bg-stone-100 dark:bg-slate-900/90 border border-stone-300/80 dark:border-slate-700 shadow-xs space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-amber-600" />
+                  <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
+                    Therapist & School IEP Daily Summary Box
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopyIEPReport}
+                  className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-stone-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition active:scale-95 cursor-pointer border border-stone-200 dark:border-slate-700 flex items-center gap-1.5 shadow-2xs"
+                >
+                  {copiedReport ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedReport ? 'Copied' : 'Copy Note'}</span>
+                </button>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-white dark:bg-slate-950 border border-stone-200 dark:border-slate-800 font-mono text-xs text-slate-800 dark:text-slate-200 space-y-1.5 leading-relaxed selection:bg-amber-400 selection:text-slate-950 overflow-x-auto">
+                <div className="text-stone-400 font-bold pb-1 border-b border-stone-100 dark:border-slate-800">
+                  --- LUMINA CLINICAL & IEP DAILY SUMMARY ---
+                </div>
+                <div><span className="text-stone-500">Profile:</span> <span className="font-bold">{childProfile?.name || 'Dee'}</span> (Age {childProfile?.age || 8})</div>
+                <div><span className="text-stone-500">Date:</span> {new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</div>
+                <div className="pt-1"><span className="text-stone-500">1. Routine Independence:</span> {displayRoutinePct}% ({displayCompletedSteps}/{displayTotalSteps} steps completed) — {displayRoutinePct >= 80 ? 'High autonomy demonstrated' : 'Supported schedule in progress'}.</div>
+                <div><span className="text-stone-500">2. Sensory Energy:</span> {displaySpoonsRemaining}/{displayTotalSpoons} spoons remaining ({spoonPct}% capacity) — {displaySpoonsRemaining <= 3 ? 'Recovery break required' : 'Optimal regulation maintained'}.</div>
+                <div><span className="text-stone-500">3. Emotional State:</span> {displayMood} • {activeAlerts.length} active alerts.</div>
+                <div><span className="text-stone-500">4. Medication Adherence:</span> {takenMeds}/{totalMeds} scheduled doses logged ({medAdherencePct}%).</div>
+                <div><span className="text-stone-500">5. Accommodations:</span> Visual schedule sequences, AAC communication boards, sensory timer pacing.</div>
+                <div className="text-stone-400 font-bold pt-1 border-t border-stone-100 dark:border-slate-800">
+                  -------------------------------------------
+                </div>
+              </div>
+            </div>
+
+            {/* Detailed Panels: Routine Steps & Medication Administration */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+              {/* Routine Step Breakdown */}
               <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-3">
-                <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5" />
-                  Health & Medication Checks
-                </span>
-                {medications && medications.length > 0 ? (
-                  <div className="space-y-2 mt-2">
-                    {medications.map((m) => (
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5" />
+                    Routine Schedule Breakdown
+                  </span>
+                  <span className="text-xs font-bold text-stone-500 dark:text-slate-400">
+                    {displayRoutineTitle}
+                  </span>
+                </div>
+
+                <div className="space-y-2 mt-2">
+                  {currentRoutine?.steps && currentRoutine.steps.length > 0 ? (
+                    currentRoutine.steps.map((st, sIdx) => (
                       <div
-                        key={m.id}
+                        key={st.id || sIdx}
                         className="p-3 rounded-2xl bg-stone-50 dark:bg-slate-800/60 flex items-center justify-between text-xs"
                       >
-                        <div>
-                          <div className="font-bold text-slate-800 dark:text-slate-200">{m.name}</div>
-                          <div className="text-[10px] text-stone-500">{m.dosage} • {m.scheduledTime || 'Scheduled'}</div>
+                        <div className="flex items-center gap-2.5 truncate mr-2">
+                          <div
+                            className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${
+                              st.completed
+                                ? 'bg-emerald-600 text-white'
+                                : 'bg-stone-200 dark:bg-slate-700 text-stone-600 dark:text-slate-300'
+                            }`}
+                          >
+                            {st.completed ? '✓' : sIdx + 1}
+                          </div>
+                          <span className="font-bold text-slate-800 dark:text-slate-200 truncate">{st.title}</span>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            playChime('complete');
-                            logMedicationTaken(m.id);
-                            showToast(`Logged medication: ${m.name}`);
-                          }}
-                          className="px-2.5 py-1 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-extrabold text-[11px] transition active:scale-95 cursor-pointer"
-                        >
-                          Log Dose
-                        </button>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {st.durationMinutes && (
+                            <span className="text-[10px] text-stone-400">{st.durationMinutes}m</span>
+                          )}
+                          <span className={`font-black text-[11px] ${st.completed ? 'text-emerald-600' : 'text-stone-400'}`}>
+                            {st.completed ? 'Completed' : 'Pending'}
+                          </span>
+                        </div>
                       </div>
-                    ))}
+                    ))
+                  ) : (
+                    <p className="text-xs text-stone-500 dark:text-slate-400 pt-2">
+                      No routine steps scheduled for today.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Health & Medication Administration */}
+              <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
+                    <Pill className="w-3.5 h-3.5" />
+                    Medication Administration
+                  </span>
+                  <span className="text-xs font-bold text-stone-500 dark:text-slate-400">
+                    {takenMeds}/{totalMeds} Doses
+                  </span>
+                </div>
+
+                {medications && medications.length > 0 ? (
+                  <div className="space-y-2 mt-2">
+                    {medications.map((m) => {
+                      const isTaken = (m.takenTimesToday?.length || 0) > 0;
+                      return (
+                        <div
+                          key={m.id}
+                          className="p-3 rounded-2xl bg-stone-50 dark:bg-slate-800/60 flex items-center justify-between text-xs"
+                        >
+                          <div>
+                            <div className="font-bold text-slate-800 dark:text-slate-200">{m.name}</div>
+                            <div className="text-[10px] text-stone-500">
+                              {m.dosage} {m.unit || 'dose'} • {m.times?.join(', ') || 'Scheduled'}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              playChime('complete');
+                              triggerHaptic(20);
+                              takeMedicationDose(m.id);
+                              showToast(`Logged dose for: ${m.name}`);
+                            }}
+                            className={`px-3 py-1.5 rounded-xl font-extrabold text-xs transition active:scale-95 cursor-pointer flex items-center gap-1 ${
+                              isTaken
+                                ? 'bg-emerald-100 hover:bg-emerald-200 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+                                : 'bg-blue-600 hover:bg-blue-700 text-white'
+                            }`}
+                          >
+                            {isTaken ? <Check className="w-3 h-3" /> : null}
+                            <span>{isTaken ? 'Dose Logged' : 'Log Dose'}</span>
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : (
-                  <p className="text-xs text-stone-500 dark:text-slate-400 pt-2">
-                    No active medications scheduled. Add medications in settings to track adherence.
-                  </p>
+                  <div className="p-4 rounded-2xl bg-stone-50 dark:bg-slate-800/60 text-center">
+                    <p className="text-xs text-stone-500 dark:text-slate-400">
+                      No active medications scheduled. Add daily reminders in settings to track medical adherence.
+                    </p>
+                  </div>
                 )}
+              </div>
+            </div>
+
+            {/* Chronological Daily Timeline */}
+            <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 flex items-center gap-1.5">
+                  <Activity className="w-3.5 h-3.5 text-amber-500" />
+                  Chronological Daily Timeline
+                </span>
+                <span className="text-[11px] font-bold text-stone-400">
+                  Today's Milestones
+                </span>
+              </div>
+
+              <div className="space-y-3 relative before:absolute before:inset-0 before:left-3 before:w-0.5 before:bg-stone-200 dark:before:bg-slate-800">
+                {/* Event 1: Morning Schedule Started */}
+                <div className="flex items-start gap-3 relative">
+                  <div className="w-6 h-6 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center text-[10px] font-black shrink-0 ring-4 ring-white dark:ring-slate-900">
+                    <Clock className="w-3 h-3" />
+                  </div>
+                  <div className="p-3 rounded-2xl bg-stone-50 dark:bg-slate-800/60 flex-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-xs text-slate-900 dark:text-white">Active Routine Progress</span>
+                      <span className="text-[10px] text-stone-400 font-mono">Today</span>
+                    </div>
+                    <p className="text-xs text-stone-600 dark:text-slate-400 mt-0.5">
+                      Completed {displayCompletedSteps} of {displayTotalSteps} steps ({displayRoutinePct}% finished). Next: {displayNextStepTitle}.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Event 2: Mood Check-in */}
+                <div className="flex items-start gap-3 relative">
+                  <div className="w-6 h-6 rounded-full bg-blue-500 text-white flex items-center justify-center text-[10px] font-black shrink-0 ring-4 ring-white dark:ring-slate-900">
+                    <Smile className="w-3 h-3" />
+                  </div>
+                  <div className="p-3 rounded-2xl bg-stone-50 dark:bg-slate-800/60 flex-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-xs text-slate-900 dark:text-white">Observed Emotional Regulation</span>
+                      <span className="text-[10px] text-stone-400 font-mono">Current</span>
+                    </div>
+                    <p className="text-xs text-stone-600 dark:text-slate-400 mt-0.5">
+                      State recorded as "{displayMood}". {displaySpoonsRemaining} of {displayTotalSpoons} spoons remaining.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Event 3: Medication Check */}
+                <div className="flex items-start gap-3 relative">
+                  <div className="w-6 h-6 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[10px] font-black shrink-0 ring-4 ring-white dark:ring-slate-900">
+                    <Pill className="w-3 h-3" />
+                  </div>
+                  <div className="p-3 rounded-2xl bg-stone-50 dark:bg-slate-800/60 flex-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-xs text-slate-900 dark:text-white">Health & Medication Log</span>
+                      <span className="text-[10px] text-stone-400 font-mono">Adherence</span>
+                    </div>
+                    <p className="text-xs text-stone-600 dark:text-slate-400 mt-0.5">
+                      {totalMeds > 0 ? `${takenMeds} of ${totalMeds} doses administered on schedule.` : 'No scheduled medications required today.'}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Event 4: Safety & SOS Status */}
+                <div className="flex items-start gap-3 relative">
+                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ring-4 ring-white dark:ring-slate-900 ${
+                    activeAlerts.length > 0 ? 'bg-rose-500 text-white' : 'bg-emerald-500 text-white'
+                  }`}>
+                    {activeAlerts.length > 0 ? <AlertTriangle className="w-3 h-3" /> : <ShieldCheck className="w-3 h-3" />}
+                  </div>
+                  <div className="p-3 rounded-2xl bg-stone-50 dark:bg-slate-800/60 flex-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-xs text-slate-900 dark:text-white">Safety Status</span>
+                      <span className="text-[10px] text-stone-400 font-mono">Real-time</span>
+                    </div>
+                    <p className="text-xs text-stone-600 dark:text-slate-400 mt-0.5">
+                      {activeAlerts.length > 0
+                        ? `${activeAlerts.length} active emergency alert requiring caregiver attention.`
+                        : `All systems quiet. ${alertHistory.length} alert(s) resolved safely today.`}
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -1091,7 +1496,7 @@ export const CaregiverMainApp: React.FC = () => {
                 Caregiver App Settings
               </h2>
               <p className="text-xs text-stone-500 dark:text-slate-400">
-                Security PIN, notification preferences, and learner profile switcher.
+                Security PIN, notification preferences, and profile switcher.
               </p>
             </div>
 
@@ -1100,7 +1505,7 @@ export const CaregiverMainApp: React.FC = () => {
               <div className="flex items-center justify-between pb-4 border-b border-stone-100 dark:border-slate-800">
                 <div>
                   <div className="font-black text-sm text-slate-900 dark:text-white">
-                    Learner Profile Management
+                    Profile Management
                   </div>
                   <div className="text-xs text-stone-500 dark:text-slate-400">
                     Currently supporting: {childProfile?.name || 'Dee'}
@@ -1122,7 +1527,7 @@ export const CaregiverMainApp: React.FC = () => {
                     Exit Caregiver View
                   </div>
                   <div className="text-xs text-stone-500 dark:text-slate-400">
-                    Switch device back to normal learner mode.
+                    Switch device back to child app.
                   </div>
                 </div>
                 <button

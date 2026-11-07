@@ -904,6 +904,8 @@ export interface CaregiverChildStatus {
     totalSteps: number;
     currentStepTitle?: string;
   } | null;
+  spoonsRemaining?: number;
+  totalSpoons?: number;
   stars: number;
   isOffline: boolean;
   quickAlert?: string | null;
