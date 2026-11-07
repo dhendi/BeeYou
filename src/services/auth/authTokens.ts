@@ -460,7 +460,7 @@ export function getDeterministicFamilyCode(email: string): string {
  * Guarantees zero leakage of stack traces, internal database URLs, API keys, or private tokens.
  */
 export function sanitizeAuthErrorMessage(err: any): string {
-  if (!err) return 'An unexpected issue occurred. Please try again or reach out to support@beeyou.app.';
+  if (!err) return 'An unexpected issue occurred. Please try again or reach out to contact@dhen.ca.';
 
   const code = (typeof err === 'object' && err?.code ? String(err.code) : '').toLowerCase();
   const rawMsg = (typeof err === 'string' ? err : err?.message ? String(err.message) : '').trim();
@@ -509,7 +509,7 @@ export function sanitizeAuthErrorMessage(err: any): string {
     return 'For your security, please sign in again before completing this action.';
   }
   if (code === 'auth/user-disabled') {
-    return 'This family account has been deactivated. Please contact support@beeyou.app for assistance.';
+    return 'This family account has been deactivated. Please contact contact@dhen.ca for assistance.';
   }
 
   // 2. Scrub technical strings, runtime exception names, or stack traces

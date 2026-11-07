@@ -210,7 +210,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                   7. Contact Our Privacy Officer
                 </h3>
                 <p>
-                  If you have questions regarding this Privacy Policy or your child&apos;s data, please contact our support team at <strong className="text-amber-600 dark:text-amber-400">privacy@beeyou.app</strong>.
+                  If you have questions regarding this Privacy Policy or your child&apos;s data, please contact our support team at <strong className="text-amber-600 dark:text-amber-400">contact@dhen.ca</strong>.
                 </p>
               </section>
             </div>
@@ -299,7 +299,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                   7. Contact &amp; Support
                 </h3>
                 <p>
-                  For inquiries regarding terms, licensing, or educational installations, contact us at <strong className="text-indigo-600 dark:text-indigo-400">support@beeyou.app</strong>.
+                  For inquiries regarding terms, licensing, or educational installations, contact us at <strong className="text-indigo-600 dark:text-indigo-400">contact@dhen.ca</strong>.
                 </p>
               </section>
             </div>

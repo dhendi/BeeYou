@@ -717,14 +717,14 @@ export const CaregiverResourcesTab: React.FC<CaregiverResourcesTabProps> = ({
           type="button"
           onClick={() => {
             if (typeof navigator !== 'undefined' && navigator.clipboard) {
-              navigator.clipboard.writeText('support@beeyou.app').catch(() => {});
-              onShowNotification('Copied support@beeyou.app to clipboard!');
+              navigator.clipboard.writeText('contact@dhen.ca').catch(() => {});
+              onShowNotification('Copied contact@dhen.ca to clipboard!');
               playChime('tap');
             }
           }}
           className="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-stone-800 font-black text-xs border border-stone-300 shadow-2xs cursor-pointer active:scale-95 transition shrink-0"
         >
-          support@beeyou.app
+          contact@dhen.ca
         </button>
       </div>
 

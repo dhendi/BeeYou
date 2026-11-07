@@ -458,35 +458,35 @@ export const CaregiverHelpHub: React.FC<CaregiverHelpHubProps> = ({
                     Customer Support &amp; Feedback
                   </h4>
                   <p className="text-[11px] text-amber-900/80 dark:text-amber-300/80 font-medium">
-                    Need help, encounter an issue, or want to request a feature? We respond within 24 hours.
+                    Need help, encounter an issue, or want to share feedback or feature ideas? We respond within 24 hours.
                   </p>
                   <span className="font-mono font-bold text-amber-900 dark:text-amber-300 text-xs mt-0.5 inline-block">
-                    support@beeyou.app
+                    contact@dhen.ca
                   </span>
                 </div>
               </div>
               <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
                 <a
-                  href="mailto:support@beeyou.app?subject=BeeYou%20Support%20Request"
+                  href="mailto:contact@dhen.ca?subject=BeeYou%20Support%20%26%20Feedback"
                   onClick={() => playChime('tap')}
                   className="flex-1 sm:flex-initial px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs cursor-pointer active:scale-95 transition-all"
                 >
                   <Mail className="w-3.5 h-3.5" />
-                  <span>Email Support</span>
+                  <span>Email Feedback</span>
                 </a>
                 <button
                   type="button"
                   onClick={() => {
                     playChime('star');
                     if (typeof navigator !== 'undefined' && navigator.clipboard) {
-                      navigator.clipboard.writeText('support@beeyou.app').catch(() => {});
+                      navigator.clipboard.writeText('contact@dhen.ca').catch(() => {});
                     }
                     setCopiedEmail(true);
                     setTimeout(() => setCopiedEmail(false), 2500);
                   }}
                   className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-stone-800 border border-amber-300 dark:border-amber-700 text-amber-950 dark:text-amber-200 font-bold text-xs flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
-                  title="Copy support email address"
-                  aria-label="Copy support email address"
+                  title="Copy contact email address"
+                  aria-label="Copy contact email address"
                 >
                   {copiedEmail ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedEmail ? 'Copied!' : 'Copy'}</span>
@@ -524,11 +524,11 @@ export const CaregiverHelpHub: React.FC<CaregiverHelpHubProps> = ({
             </button>
             <span className="text-amber-300">•</span>
             <a
-              href="mailto:support@beeyou.app"
+              href="mailto:contact@dhen.ca?subject=BeeYou%20Support%20%26%20Feedback"
               onClick={() => playChime('tap')}
               className="font-bold text-amber-900 hover:text-amber-700 underline cursor-pointer"
             >
-              <span>support@beeyou.app</span>
+              <span>contact@dhen.ca</span>
             </a>
           </div>
 

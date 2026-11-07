@@ -1024,7 +1024,7 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
                       type="email"
                       value={contactEmail}
                       onChange={(e) => setContactEmail(e.target.value)}
-                      placeholder="e.g. contact@example.com"
+                      placeholder="e.g. contact@dhen.ca"
                       className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-bold text-xs"
                     />
                   </div>

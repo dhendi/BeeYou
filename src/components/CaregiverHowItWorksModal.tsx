@@ -883,10 +883,10 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
             <span className="hidden sm:inline">BeeYou • All-in-one personalized daily support</span>
             <span className="hidden sm:inline text-slate-300">•</span>
             <a
-              href="mailto:support@beeyou.app?subject=BeeYou%20Question"
+              href="mailto:contact@dhen.ca?subject=BeeYou%20Question%20%26%20Feedback"
               className="text-amber-700 dark:text-amber-400 font-bold hover:underline cursor-pointer"
             >
-              <span>Support: support@beeyou.app</span>
+              <span>Feedback &amp; Contact: contact@dhen.ca</span>
             </a>
           </div>
           <button
