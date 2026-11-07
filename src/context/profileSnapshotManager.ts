@@ -20,6 +20,7 @@ import {
   DailyHabit,
   SocialStory,
   getDefaultFeaturesForAge,
+  DashboardWidgetConfig,
 } from '../types';
 import {
   INITIAL_CHILD_PROFILE,
@@ -30,6 +31,7 @@ import {
   DEFAULT_PLANS_CHANGED,
   INITIAL_CYCLE_SETTINGS,
 } from '../data/defaultData';
+import { DEFAULT_DASHBOARD_WIDGETS } from '../data/navigation';
 
 export interface ProfileSnapshot {
   id: string;
@@ -60,6 +62,7 @@ export interface ProfileSnapshot {
   skills: LifeSkill[];
   habits: DailyHabit[];
   socialStories: SocialStory[];
+  dashboardWidgets?: DashboardWidgetConfig[];
   onboardingCompleted?: boolean;
 }
 
@@ -141,6 +144,7 @@ export function createDefaultProfileSnapshot(
     skills: [],
     habits: [],
     socialStories: [],
+    dashboardWidgets: JSON.parse(JSON.stringify(DEFAULT_DASHBOARD_WIDGETS)),
     onboardingCompleted: false,
   };
 }
@@ -215,6 +219,9 @@ export function applySnapshotToLocalStorage(snapshot: ProfileSnapshot): void {
     }
     if (Array.isArray(snapshot.socialStories)) {
       localStorage.setItem('beeyou_social_stories', JSON.stringify(snapshot.socialStories));
+    }
+    if (Array.isArray(snapshot.dashboardWidgets)) {
+      localStorage.setItem('beeyou_dashboard_widgets_v3', JSON.stringify(snapshot.dashboardWidgets));
     }
     if (snapshot.onboardingCompleted !== undefined) {
       localStorage.setItem('beeyou_onboarding_completed', snapshot.onboardingCompleted ? 'true' : 'false');

@@ -75,7 +75,10 @@ export const CaregiverMainApp: React.FC = () => {
     triggerUpgrade,
     updateSettings,
     medications,
-    logMedicationTaken
+    logMedicationTaken,
+    savedProfiles,
+    activeProfileId,
+    switchChildProfile,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<CaregiverTabType>('home');
@@ -414,6 +417,55 @@ export const CaregiverMainApp: React.FC = () => {
           </div>
         </div>
       </header>
+
+      {/* MULTI-CHILD PROFILE QUICK SWITCHER STRIP (Shown when caregiver supports > 1 child) */}
+      {savedProfiles && savedProfiles.length > 1 && (
+        <div className="bg-stone-100/90 dark:bg-slate-900/90 border-b border-stone-200/80 dark:border-slate-800/80 py-2 px-3 sm:px-6">
+          <div className="max-w-6xl mx-auto w-full flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <span className="text-[10px] sm:text-xs font-black text-stone-500 dark:text-stone-400 uppercase tracking-wider shrink-0 mr-1 flex items-center gap-1">
+              <UserCheck className="w-3.5 h-3.5 text-amber-500" />
+              Learners:
+            </span>
+            {savedProfiles.map((p) => {
+              const isSelected = p.id === activeProfileId;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => {
+                    if (p.id !== activeProfileId) {
+                      playChime('tap');
+                      triggerHaptic(15);
+                      switchChildProfile(p.id);
+                    }
+                  }}
+                  className={`px-3 py-1.5 rounded-2xl flex items-center gap-2 text-xs font-black transition active:scale-95 shrink-0 cursor-pointer border ${
+                    isSelected
+                      ? 'bg-amber-500 text-slate-950 border-amber-600 shadow-xs'
+                      : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-stone-200 dark:border-slate-700 hover:border-amber-300'
+                  }`}
+                >
+                  <span className="text-sm">{p.avatarEmoji || '🐝'}</span>
+                  <span className="truncate max-w-[100px]">{p.name}</span>
+                  {isSelected && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-slate-950" />
+                  )}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => {
+                playChime('tap');
+                setShowWhosUsingModal(true);
+              }}
+              className="px-2.5 py-1.5 rounded-2xl bg-white dark:bg-slate-800 hover:bg-stone-200 dark:hover:bg-slate-700 text-stone-600 dark:text-stone-300 text-xs font-bold transition shrink-0 cursor-pointer border border-dashed border-stone-300 dark:border-slate-600 flex items-center gap-1"
+            >
+              <span>+ Add</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* URGENT SOS ALERT BANNER (If alert is active and user is on another tab) */}
       {activeAlerts.length > 0 && activeTab !== 'alerts' && (

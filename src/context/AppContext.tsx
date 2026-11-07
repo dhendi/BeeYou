@@ -431,6 +431,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
         skills: gamification.skills,
         habits: gamification.habits,
         socialStories: gamification.socialStories,
+        dashboardWidgets: customTools.dashboardWidgets,
         onboardingCompleted: localStorage.getItem('beeyou_onboarding_completed') === 'true',
       };
     },
@@ -460,6 +461,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       gamification.skills,
       gamification.habits,
       gamification.socialStories,
+      customTools.dashboardWidgets,
     ]
   );
 
@@ -489,6 +491,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       if (Array.isArray(snap.skills)) gamification.setSkills(snap.skills);
       if (Array.isArray(snap.habits)) gamification.setHabits(snap.habits);
       if (Array.isArray(snap.socialStories)) gamification.setSocialStories(snap.socialStories);
+      if (Array.isArray(snap.dashboardWidgets)) customTools.setDashboardWidgets(snap.dashboardWidgets);
 
       // Mirror to primary localStorage keys
       applySnapshotToLocalStorage(snap);
@@ -518,6 +521,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       gamification.setSkills,
       gamification.setHabits,
       gamification.setSocialStories,
+      customTools.setDashboardWidgets,
     ]
   );
 
