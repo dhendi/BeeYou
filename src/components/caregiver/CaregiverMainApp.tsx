@@ -38,8 +38,19 @@ import {
   Heart,
   Calendar,
   Pill,
-  CheckCheck
+  CheckCheck,
+  Lock,
+  KeyRound,
+  Smartphone,
+  Tablet,
+  VolumeX,
+  Sliders,
+  AlertCircle,
+  Info,
+  ExternalLink
 } from 'lucide-react';
+import { hashPin, verifyPin } from '../../utils/security';
+import { getSyncSecureCaregiverPin, saveSecureCaregiverPin } from '../../services/secureStorageService';
 import {
   getPairingCode,
   setPairingCode,
@@ -90,6 +101,32 @@ export const CaregiverMainApp: React.FC = () => {
   const [isSendingMsg, setIsSendingMsg] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
+
+  // Security PIN state (Phase 3 Option 2)
+  const [showChangePin, setShowChangePin] = useState(false);
+  const [currentPinInput, setCurrentPinInput] = useState('');
+  const [newPinInput, setNewPinInput] = useState('');
+  const [confirmPinInput, setConfirmPinInput] = useState('');
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [isSavingPin, setIsSavingPin] = useState(false);
+
+  // Notification audio preferences (Phase 3 Option 2)
+  const [alertAudioPref, setAlertAudioPref] = useState<'chime' | 'gentle' | 'silent'>(() => {
+    try {
+      const saved = localStorage.getItem('beeyou_alert_audio_pref');
+      if (saved === 'gentle' || saved === 'silent' || saved === 'chime') return saved;
+    } catch {}
+    return 'chime';
+  });
+  const [stickyBannerEnabled, setStickyBannerEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('beeyou_sticky_banner_pref') !== 'false';
+    } catch {}
+    return true;
+  });
+
+  // Resources category filter (Phase 3 Option 3)
+  const [resourceCategory, setResourceCategory] = useState<'all' | 'meltdown' | 'grounding' | 'transitions' | 'sensory_diet'>('all');
 
   // Active remote alerts
   const [activeAlerts, setActiveAlerts] = useState<CaregiverAlert[]>(() => {
@@ -360,6 +397,68 @@ export const CaregiverMainApp: React.FC = () => {
     }
   };
 
+  // Handle Security PIN Update (Phase 3 Option 2)
+  const handleChangePin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPinError(null);
+
+    if (newPinInput.length !== 4 || !/^\d{4}$/.test(newPinInput)) {
+      setPinError('New PIN must be exactly 4 digits (0-9).');
+      return;
+    }
+    if (newPinInput !== confirmPinInput) {
+      setPinError('New PIN and confirmation do not match.');
+      return;
+    }
+
+    setIsSavingPin(true);
+    try {
+      const stored = getSyncSecureCaregiverPin() || '1234';
+      const check = await verifyPin(currentPinInput, stored);
+      if (!check.valid) {
+        setPinError(check.error || 'Current PIN is incorrect.');
+        setIsSavingPin(false);
+        return;
+      }
+
+      const hashed = await hashPin(newPinInput);
+      await saveSecureCaregiverPin(hashed);
+      playChime('complete');
+      triggerHaptic(30);
+      showToast('Caregiver Security PIN updated.');
+      setShowChangePin(false);
+      setCurrentPinInput('');
+      setNewPinInput('');
+      setConfirmPinInput('');
+    } catch {
+      setPinError('Could not update PIN. Please try again.');
+    } finally {
+      setIsSavingPin(false);
+    }
+  };
+
+  // Notification Audio Preferences
+  const handleUpdateAudioPref = (pref: 'chime' | 'gentle' | 'silent') => {
+    setAlertAudioPref(pref);
+    try {
+      localStorage.setItem('beeyou_alert_audio_pref', pref);
+    } catch {}
+    if (pref === 'chime') playChime('alert');
+    else if (pref === 'gentle') playChime('tap');
+    triggerHaptic(15);
+    showToast(`Alert tone set to: ${pref === 'silent' ? 'Silent (Haptic Only)' : pref === 'gentle' ? 'Gentle Chime' : 'Audible Siren'}`);
+  };
+
+  const handleToggleStickyBanner = () => {
+    const next = !stickyBannerEnabled;
+    setStickyBannerEnabled(next);
+    try {
+      localStorage.setItem('beeyou_sticky_banner_pref', String(next));
+    } catch {}
+    playChime('tap');
+    showToast(`Persistent emergency banner ${next ? 'enabled' : 'disabled'}.`);
+  };
+
   return (
     <div className="min-h-screen w-full bg-[#FAF8F5] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-amber-400 selection:text-slate-950 transition-colors duration-300 relative overflow-x-hidden">
       {/* Toast Notification Banner */}
@@ -581,7 +680,7 @@ export const CaregiverMainApp: React.FC = () => {
       )}
 
       {/* URGENT SOS ALERT BANNER (Visible on all tabs when emergency is active) */}
-      {activeAlerts.length > 0 && activeTab !== 'alerts' && (
+      {activeAlerts.length > 0 && activeTab !== 'alerts' && stickyBannerEnabled && (
         <div className="bg-rose-600 text-white px-4 py-2.5 shadow-md flex items-center justify-between gap-3 text-xs sm:text-sm font-black animate-in fade-in">
           <div className="flex items-center gap-2 truncate">
             <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -1423,121 +1522,550 @@ export const CaregiverMainApp: React.FC = () => {
         )}
 
         {/* ======================================================== */}
-        {/* TAB 4: RESOURCES & DE-ESCALATION */}
+        {/* TAB 4: NEUROAFFIRMING CALMING LIBRARY (STEP 3) */}
         {/* ======================================================== */}
         {activeTab === 'resources' && (
-          <div className="space-y-5 animate-in fade-in duration-200">
-            <div>
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                Caregiver Resources & Calming Protocols
-              </h2>
-              <p className="text-xs text-stone-500 dark:text-slate-400">
-                Evidence-based neuroaffirming calming strategies and support contacts.
-              </p>
+          <div className="space-y-6 animate-in fade-in duration-200">
+            {/* Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-200/80 dark:border-slate-800">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                  <BookOpen className="w-3.5 h-3.5" />
+                  Clinical & Caregiver Resources
+                </span>
+                <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white mt-0.5">
+                  Neuroaffirming Calming Library
+                </h2>
+                <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
+                  Evidence-based action protocols for sensory overload, grounding, transition scripts, and sensory pacing.
+                </p>
+              </div>
+
+              {/* Direct Support Pill */}
+              <a
+                href="mailto:contact@dhen.ca"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 text-amber-950 dark:text-amber-200 text-xs font-black transition active:scale-95 shrink-0 shadow-2xs border border-amber-300 dark:border-amber-800"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                <span>contact@dhen.ca</span>
+              </a>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-              {/* Protocol 1: 5-4-3-2-1 Grounding */}
-              <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-2">
-                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
-                  Grounding Protocol
-                </span>
-                <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                  5-4-3-2-1 Sensory Grounding
-                </h3>
-                <p className="text-xs text-stone-600 dark:text-slate-400 leading-relaxed">
-                  Name 5 things you see, 4 things you can physically touch, 3 sounds you hear, 2 things you smell, and 1 positive affirmation.
-                </p>
-              </div>
+            {/* Category Filter Pills */}
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+              {[
+                { id: 'all', label: 'All Guides' },
+                { id: 'meltdown', label: 'Meltdown vs Overload' },
+                { id: 'grounding', label: '5-4-3-2-1 Grounding' },
+                { id: 'transitions', label: 'Transition Scripts' },
+                { id: 'sensory_diet', label: 'Sensory Diet' },
+              ].map((cat) => {
+                const isActive = resourceCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => {
+                      playChime('tap');
+                      setResourceCategory(cat.id as any);
+                    }}
+                    className={`px-3 py-1.5 rounded-2xl text-xs font-black transition active:scale-95 shrink-0 cursor-pointer border ${
+                      isActive
+                        ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
+                        : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-stone-200 dark:border-slate-700 hover:border-emerald-300'
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                );
+              })}
+            </div>
 
-              {/* Protocol 2: Sensory Overload vs Meltdown */}
-              <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-2">
-                <span className="text-xs font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
-                  De-escalation
-                </span>
-                <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                  Sensory Overload vs. Meltdown
-                </h3>
-                <p className="text-xs text-stone-600 dark:text-slate-400 leading-relaxed">
-                  Reduce auditory and visual stimulation immediately. Dim lights, minimize speaking, provide deep pressure or headphones, and allow recovery time without pressure to talk.
-                </p>
-              </div>
+            {/* Guides Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+              {/* Guide 1: Sensory Overload vs Meltdown */}
+              {(resourceCategory === 'all' || resourceCategory === 'meltdown') && (
+                <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5" />
+                      Crisis De-escalation
+                    </span>
+                    <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300">
+                      Emergency Protocol
+                    </span>
+                  </div>
 
-              {/* Protocol 3: Support Contact */}
-              <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-2">
-                <span className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
-                  Direct Support
-                </span>
-                <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                  Questions & Feedback
-                </h3>
-                <p className="text-xs text-stone-600 dark:text-slate-400 leading-relaxed">
-                  Have ideas, feedback, or need assistance? Reach out to the team directly at:
-                </p>
-                <a
-                  href="mailto:contact@dhen.ca"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 text-amber-950 dark:text-amber-200 text-xs font-black transition"
-                >
-                  <Mail className="w-3.5 h-3.5" />
-                  contact@dhen.ca
-                </a>
-              </div>
+                  <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                    Sensory Overload vs. Autistic Meltdown
+                  </h3>
+
+                  <div className="space-y-2 text-xs text-stone-600 dark:text-slate-300 leading-relaxed">
+                    <div className="p-3 rounded-2xl bg-stone-50 dark:bg-slate-800/60 space-y-1">
+                      <div className="font-black text-slate-900 dark:text-white">Sensory Overload (Pre-Crisis):</div>
+                      <p>Brain is processing too much sensory input simultaneously. Child covers ears, closes eyes, or withdraws. Receptive to quiet, dim spaces, and low demands.</p>
+                    </div>
+
+                    <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/40 space-y-1 text-rose-950 dark:text-rose-200">
+                      <div className="font-black">Meltdown (Neurological Fight-or-Flight):</div>
+                      <p>Involuntary neurological response to overwhelming distress. Language and reasoning centers go offline. Not defiance or a tantrum.</p>
+                    </div>
+
+                    <div className="pt-2">
+                      <span className="font-black text-slate-900 dark:text-white block mb-1">Immediate 4-Step Sequence:</span>
+                      <ol className="list-decimal list-inside space-y-1 pl-1 text-[11px] text-stone-600 dark:text-slate-400">
+                        <li><strong>Eliminate Stimuli:</strong> Dim lights, turn off screens/music, clear bystanders.</li>
+                        <li><strong>Cease Demands:</strong> Stop all questioning, directions, or behavioral teaching.</li>
+                        <li><strong>Safe Containment:</strong> Provide weighted blanket, crash pad, or headphones without touch.</li>
+                        <li><strong>Recovery Window:</strong> Allow 20–30 minutes of undisturbed rest before resuming tasks.</li>
+                      </ol>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Guide 2: 5-4-3-2-1 Sensory Grounding */}
+              {(resourceCategory === 'all' || resourceCategory === 'grounding') && (
+                <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                      <Activity className="w-3.5 h-3.5" />
+                      Somatic Grounding
+                    </span>
+                    <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
+                      Regulation
+                    </span>
+                  </div>
+
+                  <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                    5-4-3-2-1 Adapted Sensory Grounding
+                  </h3>
+
+                  <p className="text-xs text-stone-600 dark:text-slate-300 leading-relaxed">
+                    A concrete, visual grounding routine tailored for neurodivergent children experiencing dysregulation:
+                  </p>
+
+                  <div className="space-y-2 text-xs">
+                    <div className="flex items-center gap-2 p-2.5 rounded-xl bg-stone-50 dark:bg-slate-800/60">
+                      <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center font-black text-[10px] shrink-0">5</span>
+                      <span className="text-slate-800 dark:text-slate-200"><strong>See:</strong> Point out 5 items of their favorite color in the room.</span>
+                    </div>
+                    <div className="flex items-center gap-2 p-2.5 rounded-xl bg-stone-50 dark:bg-slate-800/60">
+                      <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center font-black text-[10px] shrink-0">4</span>
+                      <span className="text-slate-800 dark:text-slate-200"><strong>Touch:</strong> Touch 4 distinct textures (smooth table, soft hoodie, cool water).</span>
+                    </div>
+                    <div className="flex items-center gap-2 p-2.5 rounded-xl bg-stone-50 dark:bg-slate-800/60">
+                      <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center font-black text-[10px] shrink-0">3</span>
+                      <span className="text-slate-800 dark:text-slate-200"><strong>Hear:</strong> Listen for 3 ambient sounds (fan hum, birds, distant cars).</span>
+                    </div>
+                    <div className="flex items-center gap-2 p-2.5 rounded-xl bg-stone-50 dark:bg-slate-800/60">
+                      <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center font-black text-[10px] shrink-0">2</span>
+                      <span className="text-slate-800 dark:text-slate-200"><strong>Smell:</strong> Notice 2 safe aromas (comfort blankie, fresh air).</span>
+                    </div>
+                    <div className="flex items-center gap-2 p-2.5 rounded-xl bg-stone-50 dark:bg-slate-800/60">
+                      <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center font-black text-[10px] shrink-0">1</span>
+                      <span className="text-slate-800 dark:text-slate-200"><strong>Breathe:</strong> 1 slow belly breath (in for 4s, out for 6s).</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Guide 3: Transition De-Escalation Scripts */}
+              {(resourceCategory === 'all' || resourceCategory === 'transitions') && (
+                <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400 flex items-center gap-1.5">
+                      <FileText className="w-3.5 h-3.5" />
+                      Communication Scripts
+                    </span>
+                    <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300">
+                      Verbal Guide
+                    </span>
+                  </div>
+
+                  <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                    Transition & Routine Shift Scripts
+                  </h3>
+
+                  <div className="space-y-2.5 text-xs">
+                    <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 space-y-1">
+                      <span className="font-black text-emerald-900 dark:text-emerald-200">What to say:</span>
+                      <p className="text-emerald-800 dark:text-emerald-300 italic">
+                        "The plan changed. That feels unexpected and uncomfortable. You are safe. We have 3 minutes to pause before we look at what comes next."
+                      </p>
+                    </div>
+
+                    <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/40 space-y-1">
+                      <span className="font-black text-rose-900 dark:text-rose-200">What to avoid:</span>
+                      <p className="text-rose-800 dark:text-rose-300 italic">
+                        "Hurry up, it's not a big deal. Why aren't you listening? You do this every time."
+                      </p>
+                    </div>
+
+                    <p className="text-stone-500 dark:text-slate-400 text-[11px] leading-relaxed pt-1">
+                      Validating the nervous system's discomfort first prevents sympathetic nervous system lockup.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Guide 4: Proprioceptive & Sensory Diet */}
+              {(resourceCategory === 'all' || resourceCategory === 'sensory_diet') && (
+                <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                      <BatteryCharging className="w-3.5 h-3.5" />
+                      Occupational Therapy
+                    </span>
+                    <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
+                      Sensory Diet
+                    </span>
+                  </div>
+
+                  <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                    Heavy Work & Sensory Diet Options
+                  </h3>
+
+                  <p className="text-xs text-stone-600 dark:text-slate-300 leading-relaxed">
+                    Proprioceptive input organizes the central nervous system and rapidly restores spoon energy:
+                  </p>
+
+                  <div className="space-y-2 text-xs">
+                    <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-slate-800/60 flex items-start gap-2">
+                      <span className="font-black text-amber-700 dark:text-amber-400 shrink-0">•</span>
+                      <span className="text-slate-800 dark:text-slate-200"><strong>Heavy Work:</strong> Pushing a laundry basket, wall pushups, carrying books.</span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-slate-800/60 flex items-start gap-2">
+                      <span className="font-black text-amber-700 dark:text-amber-400 shrink-0">•</span>
+                      <span className="text-slate-800 dark:text-slate-200"><strong>Deep Pressure:</strong> Weighted lap pad, firm tuck into bed, compression vest.</span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-slate-800/60 flex items-start gap-2">
+                      <span className="font-black text-amber-700 dark:text-amber-400 shrink-0">•</span>
+                      <span className="text-slate-800 dark:text-slate-200"><strong>Vestibular Reset:</strong> Slow rhythmic rocking in a chair or linear swing.</span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-slate-800/60 flex items-start gap-2">
+                      <span className="font-black text-amber-700 dark:text-amber-400 shrink-0">•</span>
+                      <span className="text-slate-800 dark:text-slate-200"><strong>Oral Motor:</strong> Crunchy carrots or pretzels, drinking through a thick straw.</span>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
 
         {/* ======================================================== */}
-        {/* TAB 5: CAREGIVER SETTINGS */}
+        {/* TAB 5: CAREGIVER SETTINGS & DEVICE MANAGEMENT (STEP 2) */}
         {/* ======================================================== */}
         {activeTab === 'settings' && (
-          <div className="space-y-5 animate-in fade-in duration-200">
-            <div>
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                Caregiver App Settings
+          <div className="space-y-6 animate-in fade-in duration-200">
+            {/* Header */}
+            <div className="pb-3 border-b border-stone-200/80 dark:border-slate-800">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 flex items-center gap-1.5">
+                <Settings className="w-3.5 h-3.5" />
+                Companion Configuration
+              </span>
+              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white mt-0.5">
+                Caregiver App Settings & Device Management
               </h2>
-              <p className="text-xs text-stone-500 dark:text-slate-400">
-                Security PIN, notification preferences, and profile switcher.
+              <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
+                Security PIN encryption, paired tablet connections, and emergency notification preferences.
               </p>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-4">
-              {/* Profile Switcher Card */}
-              <div className="flex items-center justify-between pb-4 border-b border-stone-100 dark:border-slate-800">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {/* Card 1: Security PIN Management */}
+              <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-4 flex flex-col justify-between">
                 <div>
-                  <div className="font-black text-sm text-slate-900 dark:text-white">
-                    Profile Management
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                      <Lock className="w-3.5 h-3.5" />
+                      Security PIN
+                    </span>
+                    <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
+                      PBKDF2 Encrypted
+                    </span>
                   </div>
-                  <div className="text-xs text-stone-500 dark:text-slate-400">
-                    Currently supporting: {childProfile?.name || 'Dee'}
-                  </div>
+
+                  <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                    Caregiver Access Code
+                  </h3>
+                  <p className="text-xs text-stone-500 dark:text-slate-400 mt-1 leading-relaxed">
+                    Protects the caregiver hub from unauthorized exits, protects child profile switching, and safeguards cloud pairing.
+                  </p>
+
+                  {/* Change PIN Form or Trigger */}
+                  {!showChangePin ? (
+                    <div className="mt-4 pt-3 border-t border-stone-100 dark:border-slate-800 flex items-center justify-between">
+                      <span className="text-xs font-mono text-stone-500">•••• (Protected)</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playChime('tap');
+                          setShowChangePin(true);
+                          setPinError(null);
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs transition active:scale-95 cursor-pointer shadow-2xs flex items-center gap-1.5"
+                      >
+                        <KeyRound className="w-3.5 h-3.5" />
+                        <span>Change PIN</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleChangePin} className="mt-4 pt-3 border-t border-stone-100 dark:border-slate-800 space-y-3">
+                      {pinError && (
+                        <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs font-bold flex items-center gap-2">
+                          <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                          <span>{pinError}</span>
+                        </div>
+                      )}
+
+                      <div>
+                        <label className="text-[10px] font-bold text-stone-500 uppercase tracking-wider block mb-1">
+                          Current PIN:
+                        </label>
+                        <input
+                          type="password"
+                          maxLength={4}
+                          value={currentPinInput}
+                          onChange={(e) => setCurrentPinInput(e.target.value.replace(/\D/g, ''))}
+                          placeholder="••••"
+                          className="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-slate-800 border border-stone-200 dark:border-slate-700 text-sm font-mono tracking-widest text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[10px] font-bold text-stone-500 uppercase tracking-wider block mb-1">
+                            New 4-Digit PIN:
+                          </label>
+                          <input
+                            type="password"
+                            maxLength={4}
+                            value={newPinInput}
+                            onChange={(e) => setNewPinInput(e.target.value.replace(/\D/g, ''))}
+                            placeholder="••••"
+                            className="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-slate-800 border border-stone-200 dark:border-slate-700 text-sm font-mono tracking-widest text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-stone-500 uppercase tracking-wider block mb-1">
+                            Confirm PIN:
+                          </label>
+                          <input
+                            type="password"
+                            maxLength={4}
+                            value={confirmPinInput}
+                            onChange={(e) => setConfirmPinInput(e.target.value.replace(/\D/g, ''))}
+                            placeholder="••••"
+                            className="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-slate-800 border border-stone-200 dark:border-slate-700 text-sm font-mono tracking-widest text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 pt-1">
+                        <button
+                          type="submit"
+                          disabled={isSavingPin || !currentPinInput || !newPinInput || !confirmPinInput}
+                          className="flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-slate-950 font-black text-xs transition active:scale-95 cursor-pointer shadow-xs"
+                        >
+                          {isSavingPin ? 'Saving...' : 'Save New PIN'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowChangePin(false);
+                            setCurrentPinInput('');
+                            setNewPinInput('');
+                            setConfirmPinInput('');
+                          }}
+                          className="px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
+                  )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowWhosUsingModal(true)}
-                  className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs transition active:scale-95 cursor-pointer"
-                >
-                  Change Profile
-                </button>
               </div>
 
-              {/* Return to Child App */}
-              <div className="flex items-center justify-between pt-2">
+              {/* Card 2: Paired Devices & Cloud Sync */}
+              <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-4 flex flex-col justify-between">
                 <div>
-                  <div className="font-black text-sm text-slate-900 dark:text-white">
-                    Exit Caregiver View
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
+                      <Smartphone className="w-3.5 h-3.5" />
+                      Paired Devices
+                    </span>
+                    <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300">
+                      Sync Status
+                    </span>
                   </div>
-                  <div className="text-xs text-stone-500 dark:text-slate-400">
-                    Switch device back to child app.
+
+                  <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                    Remote Devices & Tablets
+                  </h3>
+                  <p className="text-xs text-stone-500 dark:text-slate-400 mt-1">
+                    Manage connected devices broadcasting live routine completions and urgent SOS alerts.
+                  </p>
+
+                  <div className="mt-4 space-y-2">
+                    {/* Device A: This Companion App */}
+                    <div className="p-3 rounded-2xl bg-stone-50 dark:bg-slate-800/60 flex items-center justify-between text-xs">
+                      <div className="flex items-center gap-2.5">
+                        <Smartphone className="w-4 h-4 text-amber-600 shrink-0" />
+                        <div>
+                          <div className="font-bold text-slate-900 dark:text-white">This Caregiver Device</div>
+                          <div className="text-[10px] text-stone-400">Primary Companion App • Code: {pairingCode}</div>
+                        </div>
+                      </div>
+                      <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-400">Active</span>
+                    </div>
+
+                    {/* Device B: Linked Child Tablet */}
+                    <div className="p-3 rounded-2xl bg-stone-50 dark:bg-slate-800/60 flex items-center justify-between text-xs">
+                      <div className="flex items-center gap-2.5">
+                        <Tablet className="w-4 h-4 text-blue-600 shrink-0" />
+                        <div>
+                          <div className="font-bold text-slate-900 dark:text-white">
+                            {isPaired ? `${childProfile?.name || 'Child'}'s Tablet` : 'No Remote Tablet Linked'}
+                          </div>
+                          <div className="text-[10px] text-stone-400">
+                            {isPaired ? `Linked via channel ${pairingCode}` : 'Enter code in Alerts tab to pair'}
+                          </div>
+                        </div>
+                      </div>
+                      {isPaired ? (
+                        <button
+                          type="button"
+                          onClick={handleDisconnectDevice}
+                          className="px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 font-extrabold text-[11px] transition active:scale-95 cursor-pointer"
+                        >
+                          Unlink
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('alerts')}
+                          className="px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-extrabold text-[11px] transition active:scale-95 cursor-pointer"
+                        >
+                          Pair Now
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleReturnToChild}
-                  className="px-3.5 py-2 rounded-2xl bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-black text-xs transition active:scale-95 cursor-pointer flex items-center gap-1.5"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  Return to Child
-                </button>
+              </div>
+
+              {/* Card 3: Alert Sound Preferences */}
+              <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 flex items-center gap-1.5">
+                    <Sliders className="w-3.5 h-3.5 text-amber-500" />
+                    Alert Notifications
+                  </span>
+                  <span className="text-[10px] font-bold text-stone-400">Audio & Visual</span>
+                </div>
+
+                <div>
+                  <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                    Emergency SOS Tone
+                  </h3>
+                  <p className="text-xs text-stone-500 dark:text-slate-400 mt-1 mb-3">
+                    Choose the alert sound intensity when a child presses the SOS button:
+                  </p>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { id: 'chime', label: 'Audible Siren' },
+                      { id: 'gentle', label: 'Gentle Chime' },
+                      { id: 'silent', label: 'Silent / Vibrate' },
+                    ].map((tone) => {
+                      const isSel = alertAudioPref === tone.id;
+                      return (
+                        <button
+                          key={tone.id}
+                          type="button"
+                          onClick={() => handleUpdateAudioPref(tone.id as any)}
+                          className={`p-2.5 rounded-2xl text-xs font-black transition active:scale-95 cursor-pointer text-center border ${
+                            isSel
+                              ? 'bg-amber-500 text-slate-950 border-amber-600 shadow-xs'
+                              : 'bg-stone-50 dark:bg-slate-800 text-stone-700 dark:text-slate-300 border-stone-200 dark:border-slate-700 hover:border-amber-300'
+                          }`}
+                        >
+                          {tone.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-stone-100 dark:border-slate-800 flex items-center justify-between">
+                  <div>
+                    <div className="font-bold text-xs text-slate-900 dark:text-white">Persistent Sticky Banner</div>
+                    <div className="text-[10px] text-stone-500">Show red alert across all tabs while emergency is active</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleToggleStickyBanner}
+                    className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
+                      stickyBannerEnabled ? 'bg-amber-500' : 'bg-stone-300 dark:bg-slate-700'
+                    }`}
+                  >
+                    <span
+                      className={`block w-5 h-5 rounded-full bg-white shadow-xs transition-transform transform ${
+                        stickyBannerEnabled ? 'translate-x-5' : 'translate-x-0.5'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
+
+              {/* Card 4: Profile Management & Return */}
+              <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-4 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                      <UserCheck className="w-3.5 h-3.5" />
+                      Profile Navigation
+                    </span>
+                    <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-stone-100 dark:bg-slate-800 text-stone-700 dark:text-slate-300">
+                      Isolated Data
+                    </span>
+                  </div>
+
+                  <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                    Active Profile & App Switch
+                  </h3>
+                  <p className="text-xs text-stone-500 dark:text-slate-400 mt-1">
+                    Currently supporting: <strong className="text-slate-900 dark:text-white">{childProfile?.name || 'Dee'}</strong> (Age {childProfile?.age || 8})
+                  </p>
+                </div>
+
+                <div className="space-y-2 pt-2 border-t border-stone-100 dark:border-slate-800">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs text-stone-600 dark:text-slate-300">Switch active profile:</span>
+                    <button
+                      type="button"
+                      onClick={() => setShowWhosUsingModal(true)}
+                      className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs transition active:scale-95 cursor-pointer shadow-2xs"
+                    >
+                      Change Profile
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2">
+                    <span className="text-xs text-stone-600 dark:text-slate-300">Return to child mode:</span>
+                    <button
+                      type="button"
+                      onClick={handleReturnToChild}
+                      className="px-3.5 py-2 rounded-2xl bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-black text-xs transition active:scale-95 cursor-pointer flex items-center gap-1.5"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                      <span>Return to Child App</span>
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
