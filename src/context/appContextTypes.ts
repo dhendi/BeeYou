@@ -83,6 +83,8 @@ export interface AppContextType {
   setIsParentMode: (val: boolean) => void;
   showPinModal: boolean;
   setShowPinModal: (val: boolean) => void;
+  showWhosUsingModal: boolean;
+  setShowWhosUsingModal: (val: boolean) => void;
   showQuickPhrasesDrawer: boolean;
   setShowQuickPhrasesDrawer: (val: boolean) => void;
   showCopingToolkit: boolean;

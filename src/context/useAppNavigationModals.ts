@@ -28,6 +28,7 @@ export function useAppNavigationModals(initialRole?: 'caregiver' | 'child') {
     return false;
   });
   const [showPinModal, setShowPinModal] = useState<boolean>(false);
+  const [showWhosUsingModal, setShowWhosUsingModal] = useState<boolean>(false);
   const [showQuickPhrasesDrawer, setShowQuickPhrasesDrawer] = useState<boolean>(false);
   const [showCopingToolkit, setShowCopingToolkit] = useState<boolean>(false);
   const [copingToolkitTab, setCopingToolkitTab] = useState<'breathing' | 'strategies' | 'timer' | 'grounding' | 'sound'>('breathing');
@@ -84,6 +85,8 @@ export function useAppNavigationModals(initialRole?: 'caregiver' | 'child') {
     setIsParentMode,
     showPinModal,
     setShowPinModal,
+    showWhosUsingModal,
+    setShowWhosUsingModal,
     showQuickPhrasesDrawer,
     setShowQuickPhrasesDrawer,
     showCopingToolkit,

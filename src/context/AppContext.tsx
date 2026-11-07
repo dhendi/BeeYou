@@ -746,6 +746,8 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     setIsParentMode: nav.setIsParentMode,
     showPinModal: nav.showPinModal,
     setShowPinModal: nav.setShowPinModal,
+    showWhosUsingModal: nav.showWhosUsingModal,
+    setShowWhosUsingModal: nav.setShowWhosUsingModal,
     showQuickPhrasesDrawer: nav.showQuickPhrasesDrawer,
     setShowQuickPhrasesDrawer: nav.setShowQuickPhrasesDrawer,
     showCopingToolkit: nav.showCopingToolkit,

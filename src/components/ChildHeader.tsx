@@ -7,6 +7,7 @@ import { t } from '../services/translator';
 
 import { AppTheme } from '../types';
 import { BeeMascotSticker, TrialCrownSticker } from './icons/JournalStickers';
+import { ProfilesCustomIcon } from './icons/ProfilesCustomIcon';
 import { getThemeIcon } from '../data/themesData';
 import { isAdultUser } from '../utils/personaHelpers';
 
@@ -19,6 +20,7 @@ export const ChildHeader: React.FC<ChildHeaderProps> = ({ previewTheme }) => {
     settings,
     childProfile,
     setShowPinModal,
+    setShowWhosUsingModal,
     setShowCaregiverModal,
     setShowAboutMeModal,
     connectionStatus,
@@ -136,32 +138,20 @@ export const ChildHeader: React.FC<ChildHeaderProps> = ({ previewTheme }) => {
           {/* Vertical Separator */}
           <div className="h-4 sm:h-5 w-px bg-amber-200/80 dark:bg-slate-700 mx-0.5 shrink-0" />
 
-          {/* 4. Combined Unified Caregiver Hub & PIN Lock Button */}
+          {/* 4. Netflix-Style Profiles Switcher & Caregiver Access Button */}
           <button
             type="button"
             data-compact="true"
             onClick={() => {
               playChime('tap');
-              if (isAdult) {
-                setActiveDeviceView('caregiver');
-                try {
-                  sessionStorage.setItem('beeyou_active_device_view', 'caregiver');
-                  localStorage.setItem('beeyou_active_device_view', 'caregiver');
-                } catch {}
-                if (typeof window !== 'undefined') {
-                  window.dispatchEvent(new CustomEvent('beeyou_role_change', { detail: { role: 'caregiver' } }));
-                }
-              } else {
-                setShowPinModal(true);
-              }
+              setShowWhosUsingModal(true);
             }}
             className="bg-[#E5933A] hover:bg-[#D98229] active:scale-95 text-white font-black text-xs sm:text-sm px-2.5 sm:px-3.5 py-1 sm:py-2 rounded-full flex items-center gap-1 sm:gap-1.5 shadow-xs transition-all cursor-pointer shrink-0 border border-amber-500/80"
-            title={isAdult ? t('Caregiver Hub & Settings') : t('Caregiver Hub (Protected by PIN)')}
-            aria-label={t('Caregiver Hub')}
+            title={t('Switch Profile or Caregiver')}
+            aria-label={t('Profiles')}
           >
-            <TrialCrownSticker className="w-3.5 h-3.5 object-contain shrink-0 drop-shadow-2xs" />
-            <span>{t('Hub')}</span>
-            {!isAdult && <Lock className="w-3 h-3 text-amber-200/90 hidden sm:inline ml-0.5 shrink-0" />}
+            <ProfilesCustomIcon className="w-3.5 h-3.5 text-white shrink-0 drop-shadow-2xs" />
+            <span>{t('Profiles')}</span>
           </button>
         </div>
       </div>

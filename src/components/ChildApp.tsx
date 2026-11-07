@@ -16,6 +16,7 @@ import { ChildNavBar } from './ChildNavBar';
 import { ChildHomeView } from './ChildHomeView';
 import { QuickPhrasesDrawer } from './QuickPhrasesDrawer';
 import { PinModal } from './PinModal';
+import { WhosUsingModal } from './WhosUsingModal';
 import { CaregiverMessageToast } from './CaregiverMessageToast';
 import { OfflineIndicator } from './OfflineIndicator';
 import { ThemeWallpaperArt } from './ThemeWallpaperArt';
@@ -498,6 +499,7 @@ const ChildAppContent: React.FC = () => {
       {/* Global Modals & Drawers */}
       <QuickPhrasesDrawer />
       <PinModal />
+      <WhosUsingModal />
 
       <Suspense fallback={null}>
         {showCopingToolkit && <CopingToolkitModal />}

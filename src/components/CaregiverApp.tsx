@@ -15,6 +15,7 @@ import { ThemeWallpaperArt } from './ThemeWallpaperArt';
 const ParentDashboard = lazy(() => import('./ParentDashboard').then(m => ({ default: m.ParentDashboard })));
 const ConnectCaregiverModal = lazy(() => import('./ConnectCaregiverModal').then(m => ({ default: m.ConnectCaregiverModal })));
 import { AdaptiveOnboardingFlow } from './AdaptiveOnboardingFlow';
+import { WhosUsingModal } from './WhosUsingModal';
 const FamilyAuthModal = lazy(() => import('./FamilyAuthModal').then(m => ({ default: m.FamilyAuthModal })));
 const PaywallModal = lazy(() => import('./PaywallModal').then(m => ({ default: m.PaywallModal })));
 const PrintScheduleModal = lazy(() => import('./PrintScheduleModal').then(m => ({ default: m.PrintScheduleModal })));
@@ -95,6 +96,7 @@ const CaregiverAppContent: React.FC = () => {
         <div className="print:hidden">
           <ParentDashboard />
         </div>
+        <WhosUsingModal />
         <ConnectCaregiverModal 
           isOpen={showCaregiverModal} 
           onClose={() => setShowCaregiverModal(false)} 
