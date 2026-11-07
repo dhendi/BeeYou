@@ -56,7 +56,9 @@ import {
   BellRing,
   ChevronRight,
   X,
-  RotateCcw
+  RotateCcw,
+  Camera,
+  QrCode
 } from 'lucide-react';
 import { hashPin, verifyPin } from '../../utils/security';
 import { getSyncSecureCaregiverPin, saveSecureCaregiverPin } from '../../services/secureStorageService';
@@ -71,8 +73,12 @@ import {
   getAlertHistory,
   resolveCaregiverAlert,
   acknowledgeCaregiverAlert,
-  sendTestCaregiverAlert
+  sendTestCaregiverAlert,
+  extractPairingCodeFromScan
 } from '../../services/caregiverSync';
+import { PairingQrModal } from './PairingQrModal';
+import { PairingScannerModal } from './PairingScannerModal';
+import { PracticeDrillModal } from './PracticeDrillModal';
 import { CaregiverAlert, CaregiverChildStatus, Routine, VisualScheduleStep } from '../../types';
 
 export type CaregiverTabType = 'home' | 'alerts' | 'reports' | 'resources' | 'settings';
@@ -103,14 +109,40 @@ export const CaregiverMainApp: React.FC = () => {
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<CaregiverTabType>('home');
-  const [pairingCode, setCodeState] = useState<string>(() => getPairingCode() || 'BEE-4829');
+  const [pairingCode, setCodeState] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const urlCode = params.get('code') || params.get('pair');
+      if (urlCode && urlCode.trim().length >= 3) {
+        const clean = extractPairingCodeFromScan(urlCode).trim().toUpperCase();
+        if (clean) {
+          setPairingCode(clean);
+          return clean;
+        }
+      }
+    }
+    return getPairingCode() || 'BEE-4829';
+  });
   const [inputChildCode, setInputChildCode] = useState('');
   const [codeCopied, setCodeCopied] = useState(false);
+  const [copiedInviteLink, setCopiedInviteLink] = useState(false);
   const [copiedReport, setCopiedReport] = useState(false);
   const [customMsgText, setCustomMsgText] = useState('');
   const [isSendingMsg, setIsSendingMsg] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
+
+  // First-time Usability & Practice Drill modals
+  const [showQrModal, setShowQrModal] = useState(false);
+  const [showScannerModal, setShowScannerModal] = useState(false);
+  const [showPracticeDrill, setShowPracticeDrill] = useState(false);
+  const [hasCompletedDrill, setHasCompletedDrill] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('beeyou_practice_drill_completed') === 'true';
+    } catch {
+      return false;
+    }
+  });
 
   // Security PIN state (Phase 3 Option 2)
   const [showChangePin, setShowChangePin] = useState(false);
@@ -277,10 +309,25 @@ export const CaregiverMainApp: React.FC = () => {
     }
   };
 
-  // 1-Step Pairing: Connect to child code
-  const handleConnectChildCode = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const clean = inputChildCode.trim().toUpperCase();
+  const handleCopyInviteLink = () => {
+    playChime('tap');
+    triggerHaptic(15);
+    const link = typeof window !== 'undefined'
+      ? `${window.location.origin}/?role=caregiver&pair=${encodeURIComponent(pairingCode)}`
+      : `https://beeyou.app/?role=caregiver&pair=${encodeURIComponent(pairingCode)}`;
+    if (navigator?.clipboard) {
+      navigator.clipboard.writeText(link);
+      setCopiedInviteLink(true);
+      setTimeout(() => setCopiedInviteLink(false), 2000);
+      showToast('Pairing invite link copied to clipboard.');
+    }
+  };
+
+  // 1-Step Pairing: Connect to child code (or custom code from QR scanner)
+  const handleConnectChildCode = async (e?: React.FormEvent, customCode?: string) => {
+    if (e) e.preventDefault();
+    const raw = customCode || inputChildCode;
+    const clean = extractPairingCodeFromScan(raw).trim().toUpperCase();
     if (!clean || clean.length < 3) return;
 
     setIsConnecting(true);
@@ -1207,104 +1254,219 @@ export const CaregiverMainApp: React.FC = () => {
         {/* ======================================================== */}
         {activeTab === 'alerts' && (
           <div className="space-y-5 animate-in fade-in duration-200">
-            {/* STEP 1: DEAD-SIMPLE 1-STEP PAIRING SYSTEM */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
-              {/* Card A: This Caregiver Device Code */}
-              <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+            {/* 30-SECOND GUIDED PAIRING WIZARD */}
+            <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-stone-100 dark:border-slate-800">
                 <div>
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
                       <Wifi className="w-3.5 h-3.5" />
-                      Pairing Code
-                    </span>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[10px] font-black">
-                      Active
+                      Quick Device Pairing (3-Step Guide)
                     </span>
                   </div>
-                  <div className="flex items-center gap-3 mt-2">
-                    <span className="text-xl sm:text-2xl font-black font-mono tracking-widest text-slate-900 dark:text-white px-3 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60">
-                      {pairingCode}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleCopyCode}
-                      className="p-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition cursor-pointer"
-                      title="Copy Pairing Code"
-                    >
-                      {codeCopied ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
-                    </button>
-                  </div>
-                  <p className="text-xs text-stone-500 dark:text-slate-400 mt-2">
-                    Share this code to link any child tablet or phone to this caregiver app.
-                  </p>
+                  <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white mt-0.5">
+                    Connect Phone & Tablet in 30 Seconds
+                  </h3>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-stone-100 dark:border-slate-800 flex items-center justify-between">
-                  <span className="text-xs text-stone-500 dark:text-slate-400">Connection test:</span>
-                  <button
-                    type="button"
-                    onClick={handleTriggerTestAlert}
-                    className="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-bold transition active:scale-95 cursor-pointer flex items-center gap-1.5"
-                  >
-                    <Bell className="w-3.5 h-3.5 text-stone-500" />
-                    <span>Send Test Alert</span>
-                  </button>
+                <div className="flex items-center gap-2">
+                  {isPaired ? (
+                    <div className="flex items-center gap-2 px-3 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                      <span className="text-xs font-black text-emerald-800 dark:text-emerald-300">
+                        Linked: {pairingCode}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleDisconnectDevice}
+                        className="ml-1 text-xs text-rose-600 hover:text-rose-700 font-bold cursor-pointer"
+                        title="Unlink device"
+                      >
+                        Unlink
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-bold">
+                      <span className="w-2 h-2 rounded-full bg-amber-500" />
+                      <span>Ready to Pair</span>
+                    </div>
+                  )}
                 </div>
               </div>
 
-              {/* Card B: Link to Child Code (1-Step Connect) */}
-              <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
-                      <Link className="w-3.5 h-3.5 text-blue-500" />
-                      Connect Child Device
-                    </span>
-                    {isPaired && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 text-[10px] font-black">
-                        Linked
+              {/* 3 Step Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
+                {/* Step 1: On Child's Tablet */}
+                <div className="p-4 rounded-2xl bg-stone-50 dark:bg-slate-800/60 border border-stone-200/80 dark:border-slate-700/80 flex flex-col justify-between space-y-3">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <span className="w-6 h-6 rounded-lg bg-amber-200 dark:bg-amber-900 text-amber-950 dark:text-amber-200 font-black text-xs flex items-center justify-center">
+                        1
                       </span>
-                    )}
+                      <h4 className="text-xs font-black text-slate-900 dark:text-white">
+                        On Child's Tablet
+                      </h4>
+                    </div>
+                    <p className="text-xs text-stone-600 dark:text-slate-300 leading-relaxed">
+                      Open Lumina on {childProfile?.name || 'Dee'}'s tablet. The pairing code is displayed in the top bar or under Caregiver PIN.
+                    </p>
                   </div>
-                  <p className="text-xs text-stone-500 dark:text-slate-400 mb-3">
-                    Enter the 4-character code displayed on the child's screen to connect immediately:
-                  </p>
 
-                  <form onSubmit={handleConnectChildCode} className="flex gap-2">
-                    <input
-                      type="text"
-                      value={inputChildCode}
-                      onChange={(e) => setInputChildCode(e.target.value.toUpperCase())}
-                      placeholder="e.g. BEE-4829"
-                      maxLength={10}
-                      className="w-full px-3.5 py-2 rounded-xl bg-stone-50 dark:bg-slate-800 border border-stone-200 dark:border-slate-700 text-xs sm:text-sm font-mono uppercase tracking-wider text-slate-900 dark:text-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-400"
-                    />
-                    <button
-                      type="submit"
-                      disabled={isConnecting || !inputChildCode.trim()}
-                      className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-stone-200 text-white dark:text-slate-950 font-bold text-xs transition active:scale-95 disabled:opacity-50 shrink-0 cursor-pointer"
-                    >
-                      {isConnecting ? 'Linking...' : 'Connect'}
-                    </button>
-                  </form>
-                </div>
-
-                {isPaired && (
-                  <div className="mt-4 pt-3 border-t border-stone-100 dark:border-slate-800 flex items-center justify-between">
-                    <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold">
-                      Linked to: {pairingCode}
-                    </span>
+                  <div className="space-y-2 pt-1">
                     <button
                       type="button"
-                      onClick={handleDisconnectDevice}
-                      className="text-xs text-rose-600 hover:text-rose-700 font-bold cursor-pointer"
+                      onClick={() => setShowQrModal(true)}
+                      className="w-full py-2 px-3 rounded-xl bg-white dark:bg-slate-900 hover:bg-stone-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-bold transition flex items-center justify-center gap-1.5 border border-stone-200 dark:border-slate-700 cursor-pointer shadow-2xs"
                     >
-                      Unlink
+                      <QrCode className="w-3.5 h-3.5 text-amber-600" />
+                      <span>View QR Code</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleCopyInviteLink}
+                      className="w-full py-2 px-3 rounded-xl bg-white dark:bg-slate-900 hover:bg-stone-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-bold transition flex items-center justify-center gap-1.5 border border-stone-200 dark:border-slate-700 cursor-pointer shadow-2xs"
+                    >
+                      {copiedInviteLink ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Link className="w-3.5 h-3.5 text-blue-500" />}
+                      <span>{copiedInviteLink ? 'Link Copied' : 'Copy Invite Link'}</span>
                     </button>
                   </div>
-                )}
+                </div>
+
+                {/* Step 2: Enter Code or Scan */}
+                <div className="p-4 rounded-2xl bg-stone-50 dark:bg-slate-800/60 border border-stone-200/80 dark:border-slate-700/80 flex flex-col justify-between space-y-3">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <span className="w-6 h-6 rounded-lg bg-blue-200 dark:bg-blue-900 text-blue-950 dark:text-blue-200 font-black text-xs flex items-center justify-center">
+                        2
+                      </span>
+                      <h4 className="text-xs font-black text-slate-900 dark:text-white">
+                        Enter Code or Scan
+                      </h4>
+                    </div>
+                    <p className="text-xs text-stone-600 dark:text-slate-300 leading-relaxed">
+                      Type the code from the tablet screen, or scan its QR code using your phone camera.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2 pt-1">
+                    <form onSubmit={handleConnectChildCode} className="flex gap-1.5">
+                      <input
+                        type="text"
+                        value={inputChildCode}
+                        onChange={(e) => setInputChildCode(e.target.value.toUpperCase())}
+                        placeholder="e.g. BEE-4829"
+                        maxLength={10}
+                        className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700 text-xs font-mono uppercase tracking-wider text-slate-900 dark:text-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                      />
+                      <button
+                        type="submit"
+                        disabled={isConnecting || !inputChildCode.trim()}
+                        className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-stone-200 text-white dark:text-slate-950 font-bold text-xs transition active:scale-95 disabled:opacity-50 shrink-0 cursor-pointer"
+                      >
+                        {isConnecting ? '...' : 'Connect'}
+                      </button>
+                    </form>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowScannerModal(true)}
+                      className="w-full py-2 px-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/40 text-blue-800 dark:text-blue-300 text-xs font-bold transition flex items-center justify-center gap-1.5 border border-blue-200 dark:border-blue-800 cursor-pointer shadow-2xs"
+                    >
+                      <Camera className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                      <span>Scan with Camera</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Step 3: Verify & Practice */}
+                <div className="p-4 rounded-2xl bg-stone-50 dark:bg-slate-800/60 border border-stone-200/80 dark:border-slate-700/80 flex flex-col justify-between space-y-3">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <span className="w-6 h-6 rounded-lg bg-emerald-200 dark:bg-emerald-900 text-emerald-950 dark:text-emerald-200 font-black text-xs flex items-center justify-center">
+                        3
+                      </span>
+                      <h4 className="text-xs font-black text-slate-900 dark:text-white">
+                        Verify & Practice
+                      </h4>
+                    </div>
+                    <p className="text-xs text-stone-600 dark:text-slate-300 leading-relaxed">
+                      Rehearse an emergency SOS so both of you know what happens before an actual emergency occurs.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setShowPracticeDrill(true)}
+                      className="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-stone-200 text-white dark:text-slate-950 text-xs font-black transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 dark:text-emerald-600" />
+                      <span>{hasCompletedDrill ? 'Re-run Practice Drill' : 'Run Practice SOS Drill'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleTriggerTestAlert}
+                      className="w-full py-2 px-3 rounded-xl bg-white dark:bg-slate-900 hover:bg-stone-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-bold transition flex items-center justify-center gap-1.5 border border-stone-200 dark:border-slate-700 cursor-pointer shadow-2xs"
+                    >
+                      <Bell className="w-3.5 h-3.5 text-stone-500" />
+                      <span>Send Test Alert</span>
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
+
+            {/* PRACTICE SOS DRILL STATUS CARD */}
+            {hasCompletedDrill ? (
+              <div className="p-4 rounded-3xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between gap-3 shadow-2xs">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                    <CheckCircle2 className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-black text-emerald-950 dark:text-emerald-100">
+                      Emergency SOS Drill Verified
+                    </h4>
+                    <p className="text-[11px] text-emerald-800 dark:text-emerald-300 mt-0.5">
+                      Both devices tested and ready for real emergencies. You can re-run the rehearsal anytime.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowPracticeDrill(true)}
+                  className="px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-emerald-100 dark:hover:bg-slate-800 text-emerald-800 dark:text-emerald-300 text-xs font-black border border-emerald-300 dark:border-emerald-700 transition cursor-pointer shrink-0"
+                >
+                  Re-run Drill
+                </button>
+              </div>
+            ) : (
+              <div className="p-4 rounded-3xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
+                <div className="flex items-start sm:items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0">
+                    <ShieldAlert className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-black text-amber-950 dark:text-amber-100">
+                      First Time? Run a 1-Minute Practice Drill
+                    </h4>
+                    <p className="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5">
+                      Rehearse an emergency alert with {childProfile?.name || 'Dee'} with zero stress so you both know what happens.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowPracticeDrill(true)}
+                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs transition active:scale-95 cursor-pointer shrink-0 shadow-xs flex items-center gap-1.5"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Start Practice Drill</span>
+                </button>
+              </div>
+            )}
 
             {/* STEP 2: LIVE EMERGENCY SOS ALERTS & 1-TAP REASSURANCE */}
             <div className="space-y-3">
@@ -3293,6 +3455,35 @@ export const CaregiverMainApp: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* 1-Scan QR Code Display Modal */}
+      <PairingQrModal
+        isOpen={showQrModal}
+        onClose={() => setShowQrModal(false)}
+        pairingCode={pairingCode}
+        childName={childProfile?.name || 'Dee'}
+      />
+
+      {/* Camera QR Code Scanner Modal */}
+      <PairingScannerModal
+        isOpen={showScannerModal}
+        onClose={() => setShowScannerModal(false)}
+        onCodeScanned={(code) => handleConnectChildCode(undefined, code)}
+      />
+
+      {/* Safe Emergency Practice Drill Modal */}
+      <PracticeDrillModal
+        isOpen={showPracticeDrill}
+        onClose={() => setShowPracticeDrill(false)}
+        childName={childProfile?.name || 'Dee'}
+        onDrillCompleted={() => {
+          setHasCompletedDrill(true);
+          try {
+            localStorage.setItem('beeyou_practice_drill_completed', 'true');
+          } catch {}
+          showToast('Practice SOS drill completed successfully! Both devices verified.');
+        }}
+      />
 
       {/* Netflix-Style Profile Switcher Modal */}
       {showWhosUsingModal && <WhosUsingModal />}

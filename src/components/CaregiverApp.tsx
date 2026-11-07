@@ -60,7 +60,7 @@ const CaregiverAppContent: React.FC = () => {
 
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
-      const codeParam = params.get('code');
+      const codeParam = params.get('code') || params.get('pair');
       if (codeParam) {
         const cleanCode = codeParam.trim().toUpperCase();
         setPairingCode(cleanCode);

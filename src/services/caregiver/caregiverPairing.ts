@@ -197,9 +197,14 @@ export function extractPairingCodeFromScan(rawScan: string): string {
   if (!rawScan) return '';
   const trimmed = rawScan.trim();
   try {
-    if (trimmed.includes('code=')) {
+    if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+      const parsed = JSON.parse(trimmed);
+      const code = parsed.pairingCode || parsed.code || parsed.pair || parsed.id;
+      if (code) return String(code).trim().toUpperCase();
+    }
+    if (trimmed.includes('code=') || trimmed.includes('pair=')) {
       const url = new URL(trimmed.startsWith('http') ? trimmed : `https://beeyou.app/${trimmed.startsWith('?') ? '' : '?'}${trimmed}`);
-      const code = url.searchParams.get('code');
+      const code = url.searchParams.get('code') || url.searchParams.get('pair');
       if (code) return code.trim().toUpperCase();
     }
   } catch {}
