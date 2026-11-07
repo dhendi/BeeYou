@@ -74,7 +74,7 @@ const DashboardCustomizerModal = lazy(() => import('./DashboardCustomizerModal')
 const EditAlertsModal = lazy(() => import('./EditAlertsModal').then(m => ({ default: m.EditAlertsModal })));
 const EditCalmModal = lazy(() => import('./EditCalmModal').then(m => ({ default: m.EditCalmModal })));
 const FamilyAuthModal = lazy(() => import('./FamilyAuthModal').then(m => ({ default: m.FamilyAuthModal })));
-const ParentDashboard = lazy(() => import('./ParentDashboard').then(m => ({ default: m.ParentDashboard })));
+const CaregiverMainApp = lazy(() => import('./caregiver/CaregiverMainApp').then(m => ({ default: m.CaregiverMainApp })));
 const Rewards = lazy(() => import('./Rewards').then(m => ({ default: m.Rewards })));
 const StickerScrapbookView = lazy(() => import('./StickerScrapbookView').then(m => ({ default: m.StickerScrapbookView })));
 const PrintScheduleModal = lazy(() => import('./PrintScheduleModal').then(m => ({ default: m.PrintScheduleModal })));
@@ -379,7 +379,7 @@ const ChildAppContent: React.FC = () => {
     >
       {isParentMode ? (
         <Suspense fallback={<div className="h-screen w-screen bg-slate-950" />}>
-          <ParentDashboard />
+          <CaregiverMainApp />
           <CaregiverMessageToast />
           <OfflineIndicator />
         </Suspense>

@@ -12,7 +12,7 @@ import { useModalBackHandler } from '../services/modalBackHandler';
 import { useMobileHardwareBack } from '../hooks/useMobileHardwareBack';
 import { ThemeWallpaperArt } from './ThemeWallpaperArt';
 
-const ParentDashboard = lazy(() => import('./ParentDashboard').then(m => ({ default: m.ParentDashboard })));
+const CaregiverMainApp = lazy(() => import('./caregiver/CaregiverMainApp').then(m => ({ default: m.CaregiverMainApp })));
 const ConnectCaregiverModal = lazy(() => import('./ConnectCaregiverModal').then(m => ({ default: m.ConnectCaregiverModal })));
 import { AdaptiveOnboardingFlow } from './AdaptiveOnboardingFlow';
 import { WhosUsingModal } from './WhosUsingModal';
@@ -94,7 +94,7 @@ const CaregiverAppContent: React.FC = () => {
           <div className={`h-screen w-screen ${activeTheme?.palette?.appBg || 'bg-[#FEF9F1]'}`} />
         }>
         <div className="print:hidden">
-          <ParentDashboard />
+          <CaregiverMainApp />
         </div>
         <WhosUsingModal />
         <ConnectCaregiverModal 
