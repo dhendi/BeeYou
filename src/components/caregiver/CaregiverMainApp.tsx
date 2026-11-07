@@ -361,12 +361,19 @@ export const CaregiverMainApp: React.FC = () => {
   // Status summaries with real-time sync fallbacks (Phase 2 Step 3)
   const todaySpoons = getTodaySpoonEntry();
   const currentRoutine = getCurrentTimeRoutine(routines) || routines[0];
-  const editingRoutine =
+  const editingRoutine: Routine =
     routines.find((r) => r.id === (selectedEditingRoutineId || currentRoutine?.id)) ||
     currentRoutine ||
-    routines[0];
-  const localCompletedSteps = currentRoutine?.steps.filter((s) => s.completed).length || 0;
-  const localTotalSteps = currentRoutine?.steps.length || 0;
+    routines[0] ||
+    ({
+      id: 'routine-default',
+      title: 'Daily Routine',
+      category: 'morning',
+      emoji: '',
+      steps: [],
+    } as Routine);
+  const localCompletedSteps = currentRoutine?.steps?.filter((s) => s.completed).length || 0;
+  const localTotalSteps = currentRoutine?.steps?.length || 0;
 
   // Real-time remote or local merge
   const displayRoutineTitle = liveSession?.routineProgress?.routineTitle || currentRoutine?.title || 'Daily Routine';
@@ -375,7 +382,7 @@ export const CaregiverMainApp: React.FC = () => {
   const displayRoutinePct = displayTotalSteps > 0 ? Math.round((displayCompletedSteps / displayTotalSteps) * 100) : 0;
   const displayNextStepTitle =
     liveSession?.routineProgress?.currentStepTitle ??
-    currentRoutine?.steps.find((s) => !s.completed)?.title ??
+    currentRoutine?.steps?.find((s) => !s.completed)?.title ??
     'All steps completed';
   const isRoutineLiveSynced = Boolean(liveSession?.routineProgress);
 
@@ -399,15 +406,25 @@ export const CaregiverMainApp: React.FC = () => {
   const handleOpenRoutineEditor = (routineId?: string) => {
     playChime('tap');
     triggerHaptic(15);
-    setSelectedEditingRoutineId(routineId || currentRoutine?.id || routines[0]?.id || '');
+    const targetId = routineId || currentRoutine?.id || routines[0]?.id || 'routine-default';
+    setSelectedEditingRoutineId(targetId);
     setShowRoutineEditor(true);
   };
 
   const handleAddRoutineStep = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newStepTitle.trim()) return;
-    const targetRoutine = routines.find((r) => r.id === (selectedEditingRoutineId || currentRoutine?.id)) || currentRoutine;
-    if (!targetRoutine) return;
+    const targetRoutine: Routine =
+      routines.find((r) => r.id === (selectedEditingRoutineId || currentRoutine?.id)) ||
+      currentRoutine ||
+      routines[0] ||
+      ({
+        id: `routine-${Date.now()}`,
+        title: 'Daily Routine',
+        category: 'morning',
+        emoji: '',
+        steps: [],
+      } as Routine);
 
     const newStep: VisualScheduleStep = {
       id: `step-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
@@ -424,10 +441,31 @@ export const CaregiverMainApp: React.FC = () => {
     };
 
     updateRoutine(updated);
+    setSelectedEditingRoutineId(updated.id);
     playChime('complete');
     triggerHaptic(20);
     setNewStepTitle('');
     showToast(`Added "${newStep.title}" to ${targetRoutine.title}. Synced to tablet.`);
+  };
+
+  const handleLoadStarterSchedule = () => {
+    const starterRoutine: Routine = {
+      id: `routine-starter-${Date.now()}`,
+      title: 'Daily Schedule',
+      category: 'morning',
+      emoji: '',
+      steps: [
+        { id: `step-${Date.now()}-1`, title: 'Morning stretch & wake up', durationMin: 5, durationMinutes: 5, completed: true, emoji: '' },
+        { id: `step-${Date.now()}-2`, title: 'Brush teeth & wash face', durationMin: 5, durationMinutes: 5, completed: true, emoji: '' },
+        { id: `step-${Date.now()}-3`, title: 'Sensory quiet break', durationMin: 10, durationMinutes: 10, completed: false, emoji: '' },
+        { id: `step-${Date.now()}-4`, title: 'Pack school backpack', durationMin: 10, durationMinutes: 10, completed: false, emoji: '' },
+      ],
+    };
+    updateRoutine(starterRoutine);
+    setSelectedEditingRoutineId(starterRoutine.id);
+    playChime('complete');
+    triggerHaptic(25);
+    showToast('Loaded starter schedule. Synced to tablet.');
   };
 
   const handleDeleteRoutineStep = (stepId: string) => {
@@ -949,7 +987,7 @@ export const CaregiverMainApp: React.FC = () => {
       )}
 
       {/* MAIN BODY CONTENT AREA */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 pb-28 md:pb-12">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 pb-32 lg:pb-12">
         {/* ======================================================== */}
         {/* TAB 1: HOME FEED (Live Status & Daily Support) */}
         {/* ======================================================== */}
@@ -2929,7 +2967,7 @@ export const CaregiverMainApp: React.FC = () => {
       {/* MOBILE / TABLET FLOATING BOTTOM NAVIGATION BAR */}
       <nav
         aria-label="Caregiver App Navigation"
-        className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-stone-200/80 dark:border-slate-800/80 shadow-[0_-4px_24px_rgba(0,0,0,0.06)] px-2 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)] md:max-w-lg md:mx-auto md:bottom-6 md:rounded-3xl md:border md:shadow-2xl transition-all duration-300"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-stone-200/80 dark:border-slate-800/80 shadow-[0_-4px_24px_rgba(0,0,0,0.06)] px-2 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)] md:max-w-lg md:mx-auto md:bottom-6 md:rounded-3xl md:border md:shadow-2xl transition-all duration-300"
       >
         <div className="flex items-center justify-around gap-1">
           {/* Tab 1: Home */}
@@ -3177,8 +3215,17 @@ export const CaregiverMainApp: React.FC = () => {
                   </div>
                 ))
               ) : (
-                <div className="p-6 text-center text-xs text-stone-400">
-                  No steps in this routine yet. Add your first step below.
+                <div className="p-6 text-center space-y-3">
+                  <p className="text-xs text-stone-500 dark:text-slate-400">
+                    No steps in this routine yet. Add your first step below or load a starter schedule.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleLoadStarterSchedule}
+                    className="px-3.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 font-bold text-xs transition active:scale-95 cursor-pointer border border-amber-300 dark:border-amber-800"
+                  >
+                    Load Starter Schedule
+                  </button>
                 </div>
               )}
             </div>

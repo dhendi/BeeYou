@@ -18,13 +18,15 @@ async function run() {
 
     // 1. Tablet Viewport test
     await page.setViewport({ width: 1024, height: 768, deviceScaleFactor: 2 });
-    await page.goto('http://localhost:3000', { waitUntil: 'domcontentloaded' });
+    await page.goto('http://localhost:3000/?role=caregiver', { waitUntil: 'domcontentloaded' });
 
     // Seed state for caregiver app
     await page.evaluate(() => {
+      sessionStorage.setItem('beeyou_active_device_view', 'caregiver');
       localStorage.setItem('beeyou_active_device_view', 'caregiver');
       localStorage.setItem('beeyou_user_role', 'parent');
       localStorage.setItem('beeyou_onboarding_completed', 'true');
+      localStorage.setItem('beeyou_dashboard_tour_seen', 'true');
       localStorage.setItem('beeyou_parent_mode', 'true');
       localStorage.setItem('beeyou_child_profile', JSON.stringify({
         name: 'Dee',
@@ -37,9 +39,24 @@ async function run() {
         { id: 'child-2', name: 'Maya', age: 6, role: 'child' }
       ]));
       localStorage.setItem('beeyou_active_profile_id', 'child-1');
+      localStorage.setItem('beeyou_routines_customized', 'true');
+      localStorage.setItem('beeyou_routines', JSON.stringify([
+        {
+          id: 'dee-morning-routine',
+          title: 'Morning Routine',
+          category: 'morning',
+          emoji: '',
+          steps: [
+            { id: 'dee-step-1', title: 'Wake up & morning stretch', durationMin: 5, durationMinutes: 5, completed: true, emoji: '' },
+            { id: 'dee-step-2', title: 'Brush teeth & wash face', durationMin: 5, durationMinutes: 5, completed: true, emoji: '' },
+            { id: 'dee-step-3', title: 'Sensory quiet break', durationMin: 10, durationMinutes: 10, completed: false, emoji: '' },
+            { id: 'dee-step-4', title: 'Pack school backpack', durationMin: 10, durationMinutes: 10, completed: false, emoji: '' }
+          ]
+        }
+      ]));
     });
 
-    await page.reload({ waitUntil: 'networkidle2' });
+    await page.goto('http://localhost:3000/?role=caregiver', { waitUntil: 'networkidle2' });
     await new Promise(r => setTimeout(r, 1200));
 
     // --- TEST 1: Open Schedule & Routine Editor ---
@@ -59,25 +76,28 @@ async function run() {
 
     await new Promise(r => setTimeout(r, 600));
 
-    // Type a new step into the form
-    await page.evaluate(() => {
-      const input = document.querySelector('input[placeholder*="Sensory rest break"]');
-      if (input) {
-        input.value = 'Sensory Rest Break';
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-    });
-
-    await new Promise(r => setTimeout(r, 400));
-
-    // Click "Add Step"
+    // If empty state starter button is present, click it
     await page.evaluate(() => {
       const btns = Array.from(document.querySelectorAll('button'));
-      const addBtn = btns.find(b => b.innerText && b.innerText.includes('Add Step'));
-      if (addBtn) addBtn.click();
+      const starterBtn = btns.find(b => b.innerText && b.innerText.includes('Load Starter Schedule'));
+      if (starterBtn) starterBtn.click();
     });
 
     await new Promise(r => setTimeout(r, 600));
+
+    // Type a new step into the form using real keyboard input
+    const stepInput = await page.$('input[placeholder*="Sensory rest break"]');
+    if (stepInput) {
+      await stepInput.type('Pack school lunchbox', { delay: 30 });
+      await new Promise(r => setTimeout(r, 300));
+      // Click Add Step
+      await page.evaluate(() => {
+        const btns = Array.from(document.querySelectorAll('button'));
+        const addBtn = btns.find(b => b.innerText && b.innerText.includes('Add Step'));
+        if (addBtn) addBtn.click();
+      });
+      await new Promise(r => setTimeout(r, 600));
+    }
 
     // Capture Schedule Editor Screenshot
     const editorPath = path.join(ARTIFACT_DIR, 'verify_phase4_routine_editor_tablet.png');
