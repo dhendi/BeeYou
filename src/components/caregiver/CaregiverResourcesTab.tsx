@@ -420,6 +420,19 @@ export const CaregiverResourcesTab: React.FC<CaregiverResourcesTabProps> = ({
         </div>
       )}
 
+      {/* LEGAL LIABILITY DISCLAIMER BANNER */}
+      <div className="p-3.5 sm:p-4 rounded-2xl bg-amber-500/10 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-700/60 flex items-start gap-3 text-xs text-amber-950 dark:text-amber-200">
+        <ShieldCheck className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+        <div className="leading-relaxed">
+          <span className="font-black uppercase tracking-wider text-[10px] block text-amber-800 dark:text-amber-300 mb-0.5">
+            {t('External Community Directory • Informational Only')}
+          </span>
+          <p className="text-slate-700 dark:text-slate-300">
+            {t('The external links, subreddits, communities, and blogs listed here are provided strictly for community-building and informational convenience. BeeYou does not provide medical, diagnostic, or clinical advice. We do not operate or endorse third-party websites and assume no liability for their contents or recommendations. Always consult a qualified physician or licensed specialist.')}
+          </p>
+        </div>
+      </div>
+
       {/* SEARCH AND CATEGORY FILTER BAR */}
       <div className="space-y-3">
         {/* Search Input & Quick Bookmarks Access Button */}

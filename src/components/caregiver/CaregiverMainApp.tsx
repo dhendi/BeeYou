@@ -80,6 +80,7 @@ import { PairingQrModal } from './PairingQrModal';
 import { PairingScannerModal } from './PairingScannerModal';
 import { PracticeDrillModal } from './PracticeDrillModal';
 import { SupportHubMessagingInbox } from './SupportHubMessagingInbox';
+import { CaregiverResourcesTab } from './CaregiverResourcesTab';
 import { CaregiverAlert, CaregiverChildStatus, Routine, VisualScheduleStep } from '../../types';
 
 export type CaregiverTabType = 'home' | 'alerts' | 'reports' | 'resources' | 'settings';
@@ -167,9 +168,6 @@ export const CaregiverMainApp: React.FC = () => {
     } catch {}
     return true;
   });
-
-  // Resources category filter (Phase 3 Option 3)
-  const [resourceCategory, setResourceCategory] = useState<'all' | 'meltdown' | 'grounding' | 'transitions' | 'sensory_diet'>('all');
 
   // Phase 4 Item 1: Remote Visual Schedule & Routine Editor State
   const [showRoutineEditor, setShowRoutineEditor] = useState(false);
@@ -2504,235 +2502,16 @@ export const CaregiverMainApp: React.FC = () => {
         )}
 
         {/* ======================================================== */}
-        {/* TAB 4: NEUROAFFIRMING CALMING LIBRARY (STEP 3) */}
+        {/* TAB 4: EXTERNAL COMMUNITY DIRECTORY & RESOURCES (STEP 3) */}
         {/* ======================================================== */}
         {activeTab === 'resources' && (
           <div className="space-y-6 animate-in fade-in duration-200">
-            {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-200/80 dark:border-slate-800">
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
-                  <BookOpen className="w-3.5 h-3.5" />
-                  Clinical & Caregiver Resources
-                </span>
-                <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white mt-0.5">
-                  Neuroaffirming Calming Library
-                </h2>
-                <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
-                  Evidence-based action protocols for sensory overload, grounding, transition scripts, and sensory pacing.
-                </p>
-              </div>
-
-              {/* Direct Support Pill */}
-              <a
-                href="mailto:contact@dhen.ca"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 text-amber-950 dark:text-amber-200 text-xs font-black transition active:scale-95 shrink-0 shadow-2xs border border-amber-300 dark:border-amber-800"
-              >
-                <Mail className="w-3.5 h-3.5" />
-                <span>contact@dhen.ca</span>
-              </a>
-            </div>
-
-            {/* Category Filter Pills */}
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-              {[
-                { id: 'all', label: 'All Guides' },
-                { id: 'meltdown', label: 'Meltdown vs Overload' },
-                { id: 'grounding', label: '5-4-3-2-1 Grounding' },
-                { id: 'transitions', label: 'Transition Scripts' },
-                { id: 'sensory_diet', label: 'Sensory Diet' },
-              ].map((cat) => {
-                const isActive = resourceCategory === cat.id;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => {
-                      playChime('tap');
-                      setResourceCategory(cat.id as any);
-                    }}
-                    className={`px-3 py-1.5 rounded-2xl text-xs font-black transition active:scale-95 shrink-0 cursor-pointer border ${
-                      isActive
-                        ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
-                        : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-stone-200 dark:border-slate-700 hover:border-emerald-300'
-                    }`}
-                  >
-                    {cat.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Guides Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
-              {/* Guide 1: Sensory Overload vs Meltdown */}
-              {(resourceCategory === 'all' || resourceCategory === 'meltdown') && (
-                <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
-                      <AlertTriangle className="w-3.5 h-3.5" />
-                      Crisis De-escalation
-                    </span>
-                    <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300">
-                      Emergency Protocol
-                    </span>
-                  </div>
-
-                  <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                    Sensory Overload vs. Autistic Meltdown
-                  </h3>
-
-                  <div className="space-y-2 text-xs text-stone-600 dark:text-slate-300 leading-relaxed">
-                    <div className="p-3 rounded-2xl bg-stone-50 dark:bg-slate-800/60 space-y-1">
-                      <div className="font-black text-slate-900 dark:text-white">Sensory Overload (Pre-Crisis):</div>
-                      <p>Brain is processing too much sensory input simultaneously. Child covers ears, closes eyes, or withdraws. Receptive to quiet, dim spaces, and low demands.</p>
-                    </div>
-
-                    <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/40 space-y-1 text-rose-950 dark:text-rose-200">
-                      <div className="font-black">Meltdown (Neurological Fight-or-Flight):</div>
-                      <p>Involuntary neurological response to overwhelming distress. Language and reasoning centers go offline. Not defiance or a tantrum.</p>
-                    </div>
-
-                    <div className="pt-2">
-                      <span className="font-black text-slate-900 dark:text-white block mb-1">Immediate 4-Step Sequence:</span>
-                      <ol className="list-decimal list-inside space-y-1 pl-1 text-[11px] text-stone-600 dark:text-slate-400">
-                        <li><strong>Eliminate Stimuli:</strong> Dim lights, turn off screens/music, clear bystanders.</li>
-                        <li><strong>Cease Demands:</strong> Stop all questioning, directions, or behavioral teaching.</li>
-                        <li><strong>Safe Containment:</strong> Provide weighted blanket, crash pad, or headphones without touch.</li>
-                        <li><strong>Recovery Window:</strong> Allow 20–30 minutes of undisturbed rest before resuming tasks.</li>
-                      </ol>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Guide 2: 5-4-3-2-1 Sensory Grounding */}
-              {(resourceCategory === 'all' || resourceCategory === 'grounding') && (
-                <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
-                      <Activity className="w-3.5 h-3.5" />
-                      Somatic Grounding
-                    </span>
-                    <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
-                      Regulation
-                    </span>
-                  </div>
-
-                  <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                    5-4-3-2-1 Adapted Sensory Grounding
-                  </h3>
-
-                  <p className="text-xs text-stone-600 dark:text-slate-300 leading-relaxed">
-                    A concrete, visual grounding routine tailored for neurodivergent children experiencing dysregulation:
-                  </p>
-
-                  <div className="space-y-2 text-xs">
-                    <div className="flex items-center gap-2 p-2.5 rounded-xl bg-stone-50 dark:bg-slate-800/60">
-                      <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center font-black text-[10px] shrink-0">5</span>
-                      <span className="text-slate-800 dark:text-slate-200"><strong>See:</strong> Point out 5 items of their favorite color in the room.</span>
-                    </div>
-                    <div className="flex items-center gap-2 p-2.5 rounded-xl bg-stone-50 dark:bg-slate-800/60">
-                      <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center font-black text-[10px] shrink-0">4</span>
-                      <span className="text-slate-800 dark:text-slate-200"><strong>Touch:</strong> Touch 4 distinct textures (smooth table, soft hoodie, cool water).</span>
-                    </div>
-                    <div className="flex items-center gap-2 p-2.5 rounded-xl bg-stone-50 dark:bg-slate-800/60">
-                      <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center font-black text-[10px] shrink-0">3</span>
-                      <span className="text-slate-800 dark:text-slate-200"><strong>Hear:</strong> Listen for 3 ambient sounds (fan hum, birds, distant cars).</span>
-                    </div>
-                    <div className="flex items-center gap-2 p-2.5 rounded-xl bg-stone-50 dark:bg-slate-800/60">
-                      <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center font-black text-[10px] shrink-0">2</span>
-                      <span className="text-slate-800 dark:text-slate-200"><strong>Smell:</strong> Notice 2 safe aromas (comfort blankie, fresh air).</span>
-                    </div>
-                    <div className="flex items-center gap-2 p-2.5 rounded-xl bg-stone-50 dark:bg-slate-800/60">
-                      <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center font-black text-[10px] shrink-0">1</span>
-                      <span className="text-slate-800 dark:text-slate-200"><strong>Breathe:</strong> 1 slow belly breath (in for 4s, out for 6s).</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Guide 3: Transition De-Escalation Scripts */}
-              {(resourceCategory === 'all' || resourceCategory === 'transitions') && (
-                <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400 flex items-center gap-1.5">
-                      <FileText className="w-3.5 h-3.5" />
-                      Communication Scripts
-                    </span>
-                    <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300">
-                      Verbal Guide
-                    </span>
-                  </div>
-
-                  <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                    Transition & Routine Shift Scripts
-                  </h3>
-
-                  <div className="space-y-2.5 text-xs">
-                    <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 space-y-1">
-                      <span className="font-black text-emerald-900 dark:text-emerald-200">What to say:</span>
-                      <p className="text-emerald-800 dark:text-emerald-300 italic">
-                        "The plan changed. That feels unexpected and uncomfortable. You are safe. We have 3 minutes to pause before we look at what comes next."
-                      </p>
-                    </div>
-
-                    <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/40 space-y-1">
-                      <span className="font-black text-rose-900 dark:text-rose-200">What to avoid:</span>
-                      <p className="text-rose-800 dark:text-rose-300 italic">
-                        "Hurry up, it's not a big deal. Why aren't you listening? You do this every time."
-                      </p>
-                    </div>
-
-                    <p className="text-stone-500 dark:text-slate-400 text-[11px] leading-relaxed pt-1">
-                      Validating the nervous system's discomfort first prevents sympathetic nervous system lockup.
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {/* Guide 4: Proprioceptive & Sensory Diet */}
-              {(resourceCategory === 'all' || resourceCategory === 'sensory_diet') && (
-                <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
-                      <BatteryCharging className="w-3.5 h-3.5" />
-                      Occupational Therapy
-                    </span>
-                    <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
-                      Sensory Diet
-                    </span>
-                  </div>
-
-                  <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                    Heavy Work & Sensory Diet Options
-                  </h3>
-
-                  <p className="text-xs text-stone-600 dark:text-slate-300 leading-relaxed">
-                    Proprioceptive input organizes the central nervous system and rapidly restores spoon energy:
-                  </p>
-
-                  <div className="space-y-2 text-xs">
-                    <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-slate-800/60 flex items-start gap-2">
-                      <span className="font-black text-amber-700 dark:text-amber-400 shrink-0">•</span>
-                      <span className="text-slate-800 dark:text-slate-200"><strong>Heavy Work:</strong> Pushing a laundry basket, wall pushups, carrying books.</span>
-                    </div>
-                    <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-slate-800/60 flex items-start gap-2">
-                      <span className="font-black text-amber-700 dark:text-amber-400 shrink-0">•</span>
-                      <span className="text-slate-800 dark:text-slate-200"><strong>Deep Pressure:</strong> Weighted lap pad, firm tuck into bed, compression vest.</span>
-                    </div>
-                    <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-slate-800/60 flex items-start gap-2">
-                      <span className="font-black text-amber-700 dark:text-amber-400 shrink-0">•</span>
-                      <span className="text-slate-800 dark:text-slate-200"><strong>Vestibular Reset:</strong> Slow rhythmic rocking in a chair or linear swing.</span>
-                    </div>
-                    <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-slate-800/60 flex items-start gap-2">
-                      <span className="font-black text-amber-700 dark:text-amber-400 shrink-0">•</span>
-                      <span className="text-slate-800 dark:text-slate-200"><strong>Oral Motor:</strong> Crunchy carrots or pretzels, drinking through a thick straw.</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
+            <CaregiverResourcesTab
+              onShowNotification={(msg) => {
+                setSuccessBanner(msg);
+                setTimeout(() => setSuccessBanner(null), 3000);
+              }}
+            />
           </div>
         )}
 
