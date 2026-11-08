@@ -173,7 +173,7 @@ export const ChildNavBar: React.FC<ChildNavBarProps> = ({ previewTheme }) => {
                 />
               </div>
               <span
-                className={`text-[10px] sm:text-xs leading-tight tracking-tight mt-0.5 truncate max-w-full transition-colors ${
+                className={`text-[8.5px] xs:text-[9.5px] sm:text-xs leading-tight tracking-tight mt-0.5 truncate max-w-full text-center px-0.5 transition-colors ${
                   isActive
                     ? `${activeColor} font-black`
                     : 'text-slate-400 dark:text-slate-500 font-bold hover:text-slate-600 dark:hover:text-slate-400'

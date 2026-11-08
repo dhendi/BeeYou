@@ -1176,10 +1176,10 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
           >
             <button
               type="button"
-              className={`w-full ${currentTheme?.palette?.primaryBg || "bg-amber-400 dark:bg-amber-500"} ${currentTheme?.palette?.primaryHover || "hover:bg-amber-500"} text-white font-black text-[10px] sm:text-[11px] py-2 px-1 rounded-2xl flex flex-col items-center gap-1 shadow-sm active:translate-y-[2px] active:shadow-none transition-all cursor-pointer`}
+              className={`w-full min-w-0 overflow-hidden ${currentTheme?.palette?.primaryBg || "bg-amber-400 dark:bg-amber-500"} ${currentTheme?.palette?.primaryHover || "hover:bg-amber-500"} text-white font-black text-[8.5px] xs:text-[9.5px] sm:text-[11px] py-2 px-0.5 sm:px-1 rounded-2xl flex flex-col items-center gap-1 shadow-sm active:translate-y-[2px] active:shadow-none transition-all cursor-pointer`}
             >
-              <SlidersHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4 opacity-90" />
-              <span className="truncate">{t('Customize')}</span>
+              <SlidersHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4 opacity-90 shrink-0" />
+              <span className="truncate max-w-full text-center leading-none px-0.5">{t('Customize')}</span>
             </button>
           </CaregiverLockShield>
 
@@ -1192,10 +1192,10 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
           >
             <button
               type="button"
-              className="w-full bg-white dark:bg-slate-900 border border-[#E8DFC2] dark:border-slate-800 text-stone-700 dark:text-stone-200 font-bold text-[10px] sm:text-[11px] py-2 px-1 rounded-2xl flex flex-col items-center gap-1 shadow-[0_2px_0_#E2D7C3] active:translate-y-[2px] active:shadow-none transition-all hover:bg-stone-50 cursor-pointer"
+              className="w-full min-w-0 overflow-hidden bg-white dark:bg-slate-900 border border-[#E8DFC2] dark:border-slate-800 text-stone-700 dark:text-stone-200 font-bold text-[8.5px] xs:text-[9.5px] sm:text-[11px] py-2 px-0.5 sm:px-1 rounded-2xl flex flex-col items-center gap-1 shadow-[0_2px_0_#E2D7C3] active:translate-y-[2px] active:shadow-none transition-all hover:bg-stone-50 cursor-pointer"
             >
-              <Smartphone className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-600 dark:text-amber-400" />
-              <span className="truncate">{t('Widgets')}</span>
+              <Smartphone className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+              <span className="truncate max-w-full text-center leading-none px-0.5">{t('Widgets')}</span>
             </button>
           </CaregiverLockShield>
 
@@ -1205,10 +1205,10 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
               setShowThemeModal(true);
               playChime('tap');
             }}
-            className="bg-white dark:bg-slate-900 border border-[#E8DFC2] dark:border-slate-800 text-stone-700 dark:text-stone-200 font-bold text-[10px] sm:text-[11px] py-2 px-1 rounded-2xl flex flex-col items-center gap-1 shadow-[0_2px_0_#E2D7C3] active:translate-y-[2px] active:shadow-none transition-all hover:bg-stone-50 cursor-pointer"
+            className="w-full min-w-0 overflow-hidden bg-white dark:bg-slate-900 border border-[#E8DFC2] dark:border-slate-800 text-stone-700 dark:text-stone-200 font-bold text-[8.5px] xs:text-[9.5px] sm:text-[11px] py-2 px-0.5 sm:px-1 rounded-2xl flex flex-col items-center gap-1 shadow-[0_2px_0_#E2D7C3] active:translate-y-[2px] active:shadow-none transition-all hover:bg-stone-50 cursor-pointer"
           >
-            <Palette className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-purple-600" />
-            <span className="truncate">{t('Theme')}</span>
+            <Palette className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-purple-600 shrink-0" />
+            <span className="truncate max-w-full text-center leading-none px-0.5">{t('Theme')}</span>
           </button>
 
           <button
@@ -1217,12 +1217,12 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
               setShowCaregiverAlertModal(true);
               playChime('tap');
             }}
-            className="bg-white dark:bg-slate-900 border border-[#E8DFC2] dark:border-slate-800 text-stone-700 dark:text-stone-200 font-bold text-[10px] sm:text-[11px] py-2 px-1 rounded-2xl flex flex-col items-center gap-1 shadow-[0_2px_0_#E2D7C3] active:translate-y-[2px] active:shadow-none transition-all hover:bg-stone-50 cursor-pointer"
+            className="w-full min-w-0 overflow-hidden bg-white dark:bg-slate-900 border border-[#E8DFC2] dark:border-slate-800 text-stone-700 dark:text-stone-200 font-bold text-[8.5px] xs:text-[9.5px] sm:text-[11px] py-2 px-0.5 sm:px-1 rounded-2xl flex flex-col items-center gap-1 shadow-[0_2px_0_#E2D7C3] active:translate-y-[2px] active:shadow-none transition-all hover:bg-stone-50 cursor-pointer"
             title={t('Caregiver Alerts')}
             aria-label={t('Caregiver Alerts')}
           >
-            <Bell className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose-500" />
-            <span className="truncate leading-tight text-center">{t('Alerts')}</span>
+            <Bell className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose-500 shrink-0" />
+            <span className="truncate max-w-full text-center leading-none px-0.5">{t('Alerts')}</span>
           </button>
         </div>
 

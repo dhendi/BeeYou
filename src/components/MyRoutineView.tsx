@@ -308,14 +308,14 @@ export const MyRoutineView: React.FC = () => {
             setActiveSkillId(null);
             playChime('tap');
           }}
-          className={`min-w-0 py-2 px-1 sm:px-3 rounded-2xl font-black text-[11px] sm:text-sm flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer border ${
+          className={`min-w-0 py-2 px-1 sm:px-3 rounded-2xl font-black text-[10px] xs:text-[11px] sm:text-sm flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer border ${
             activeSubTab === 'templates'
               ? 'bg-[#E3F2CE] dark:bg-emerald-950/60 text-stone-900 dark:text-stone-100 border-lime-300 dark:border-emerald-700/60 shadow-xs'
               : 'bg-[#FFFDF7] dark:bg-slate-900 text-stone-700 dark:text-stone-300 border-amber-200/70 dark:border-slate-800 hover:border-amber-300'
           }`}
         >
           <BookOpen className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${activeSubTab === 'templates' ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-500'}`} />
-          <span className="whitespace-nowrap">{t('Packs')}</span>
+          <span className="truncate">{t('Packs')}</span>
           {!isPremium && <Crown className="w-3 h-3 fill-amber-500 text-amber-600 shrink-0" />}
         </button>
 
@@ -326,29 +326,29 @@ export const MyRoutineView: React.FC = () => {
             setActiveSkillId(null);
             playChime('tap');
           }}
-          className={`min-w-0 py-2 px-1.5 sm:px-3 rounded-2xl font-black text-[11px] sm:text-sm flex items-center justify-center gap-1 sm:gap-2 transition-all cursor-pointer border ${
+          className={`min-w-0 py-2 px-1.5 sm:px-3 rounded-2xl font-black text-[10px] xs:text-[11px] sm:text-sm flex items-center justify-center gap-1 sm:gap-2 transition-all cursor-pointer border ${
             activeSubTab === 'adventures'
               ? 'bg-[#E3F2CE] dark:bg-emerald-950/60 text-stone-900 dark:text-stone-100 border-lime-300 dark:border-emerald-700/60 shadow-xs'
               : 'bg-[#FFFDF7] dark:bg-slate-900 text-stone-700 dark:text-stone-300 border-amber-200/70 dark:border-slate-800 hover:border-amber-300'
           }`}
         >
           <Compass className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${activeSubTab === 'adventures' ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-500'}`} />
-          <span>{t('Adventures')}</span>
+          <span className="truncate">{t('Adventures')}</span>
         </button>
       </div>
 
       {/* 3. QUICK ACTION PILLS (Image 2 Match: Plans / Timer / Focus / Print) */}
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
         <button
           type="button"
           onClick={() => {
             setShowPlansChangedModal(true);
             playChime('tap');
           }}
-          className="bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-slate-800 hover:border-amber-400 rounded-2xl py-2 px-1 flex flex-col items-center justify-center gap-1 shadow-2xs active:scale-95 transition-all cursor-pointer"
+          className="min-w-0 overflow-hidden bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-slate-800 hover:border-amber-400 rounded-2xl py-2 px-0.5 sm:px-1 flex flex-col items-center justify-center gap-1 shadow-2xs active:scale-95 transition-all cursor-pointer"
         >
-          <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-          <span className="text-[11px] font-black text-stone-900 dark:text-stone-100">{t('Plans')}</span>
+          <AlertTriangle className="w-4 h-4 sm:w-5 sm:h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+          <span className="text-[8px] xs:text-[9.5px] sm:text-[11px] font-black text-stone-900 dark:text-stone-100 leading-tight text-center max-w-full truncate px-0.5">{t('Plans')}</span>
         </button>
 
         <button
@@ -357,10 +357,10 @@ export const MyRoutineView: React.FC = () => {
             setShowPieTimerModal(true);
             playChime('tap');
           }}
-          className="bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-slate-800 hover:border-amber-400 rounded-2xl py-2 px-1 flex flex-col items-center justify-center gap-1 shadow-2xs active:scale-95 transition-all cursor-pointer"
+          className="min-w-0 overflow-hidden bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-slate-800 hover:border-amber-400 rounded-2xl py-2 px-0.5 sm:px-1 flex flex-col items-center justify-center gap-1 shadow-2xs active:scale-95 transition-all cursor-pointer"
         >
-          <Clock className="w-5 h-5 text-amber-700 dark:text-amber-400" />
-          <span className="text-[11px] font-black text-stone-900 dark:text-stone-100">{t('Timer')}</span>
+          <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-amber-700 dark:text-amber-400 shrink-0" />
+          <span className="text-[8px] xs:text-[9.5px] sm:text-[11px] font-black text-stone-900 dark:text-stone-100 leading-tight text-center max-w-full truncate px-0.5">{t('Timer')}</span>
         </button>
 
         <button
@@ -369,10 +369,10 @@ export const MyRoutineView: React.FC = () => {
             setShowMorningBrief(true);
             playChime('tap');
           }}
-          className="bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-slate-800 hover:border-amber-400 rounded-2xl py-2 px-1 flex flex-col items-center justify-center gap-1 shadow-2xs active:scale-95 transition-all cursor-pointer"
+          className="min-w-0 overflow-hidden bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-slate-800 hover:border-amber-400 rounded-2xl py-2 px-0.5 sm:px-1 flex flex-col items-center justify-center gap-1 shadow-2xs active:scale-95 transition-all cursor-pointer"
         >
-          <Sun className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-          <span className="text-[11px] font-black text-stone-900 dark:text-stone-100">{t('Focus')}</span>
+          <Sun className="w-4 h-4 sm:w-5 sm:h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+          <span className="text-[8px] xs:text-[9.5px] sm:text-[11px] font-black text-stone-900 dark:text-stone-100 leading-tight text-center max-w-full truncate px-0.5">{t('Focus')}</span>
         </button>
 
         <button
@@ -385,11 +385,11 @@ export const MyRoutineView: React.FC = () => {
             openPrintSchedule({ mode: 'checklist', routineId: selectedRoutineId });
             playChime('tap');
           }}
-          className="bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-slate-800 hover:border-amber-400 rounded-2xl py-2 px-1 flex flex-col items-center justify-center gap-1 shadow-2xs active:scale-95 transition-all cursor-pointer relative"
+          className="min-w-0 overflow-hidden bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-slate-800 hover:border-amber-400 rounded-2xl py-2 px-0.5 sm:px-1 flex flex-col items-center justify-center gap-1 shadow-2xs active:scale-95 transition-all cursor-pointer relative"
         >
-          <Printer className="w-5 h-5 text-amber-700 dark:text-amber-400" />
-          <span className="text-[11px] font-black text-stone-900 dark:text-stone-100 flex items-center gap-0.5">
-            <span>{t('Print')}</span>
+          <Printer className="w-4 h-4 sm:w-5 sm:h-5 text-amber-700 dark:text-amber-400 shrink-0" />
+          <span className="text-[8px] xs:text-[9.5px] sm:text-[11px] font-black text-stone-900 dark:text-stone-100 flex items-center justify-center gap-0.5 max-w-full truncate px-0.5">
+            <span className="truncate">{t('Print')}</span>
             {!isPremium && <Crown className="w-2.5 h-2.5 fill-amber-500 text-amber-600 shrink-0" />}
           </span>
         </button>

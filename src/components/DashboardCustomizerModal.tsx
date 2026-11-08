@@ -418,10 +418,10 @@ export const DashboardCustomizerModal: React.FC = () => {
               <SlidersHorizontal className="w-3 h-3 sm:w-4 sm:h-4 text-[#5D5045] dark:text-stone-300" />
             </span>
             <div className="flex items-center gap-1 min-w-0">
-              <h2 className="text-[11px] sm:text-sm font-black text-[#2D241E] dark:text-stone-100 leading-tight truncate">
+              <h2 className="text-[10px] sm:text-sm font-black text-[#2D241E] dark:text-stone-100 leading-tight truncate">
                 {t('Dashboard Tools')}
               </h2>
-              <span className="inline-flex px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800 shrink-0">
+              <span className="inline-flex px-1.5 py-0.5 rounded-full text-[8.5px] sm:text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800 shrink-0">
                 {enabledWidgets.length}/{visibleWidgets.length} {t('Active')}
               </span>
             </div>
@@ -437,7 +437,7 @@ export const DashboardCustomizerModal: React.FC = () => {
                   setViewMode('customize');
                   playChime('tap');
                 }}
-                className={`px-2 py-0.5 sm:py-1 rounded-md text-[11px] sm:text-xs font-black flex items-center gap-1 transition cursor-pointer ${
+                className={`px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md text-[9.5px] sm:text-xs font-black flex items-center gap-1 transition cursor-pointer ${
                   viewMode === 'customize'
                     ? 'bg-white dark:bg-stone-700 text-[#2D241E] dark:text-white shadow-2xs'
                     : 'text-[#6B5E52] dark:text-stone-400 hover:text-[#2D241E]'
@@ -454,7 +454,7 @@ export const DashboardCustomizerModal: React.FC = () => {
                   setViewMode('preview');
                   playChime('tap');
                 }}
-                className={`px-2 py-0.5 sm:py-1 rounded-md text-[11px] sm:text-xs font-black flex items-center gap-1 transition cursor-pointer ${
+                className={`px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md text-[9.5px] sm:text-xs font-black flex items-center gap-1 transition cursor-pointer ${
                   viewMode === 'preview'
                     ? 'bg-white dark:bg-stone-700 text-[#2D241E] dark:text-white shadow-2xs'
                     : 'text-[#6B5E52] dark:text-stone-400 hover:text-[#2D241E]'

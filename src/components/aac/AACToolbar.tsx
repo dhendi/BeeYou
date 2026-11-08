@@ -245,7 +245,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
               onOpenQuickChat();
               playChime('tap');
             }}
-            className="w-full min-w-0 max-w-full px-1 sm:px-2.5 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[42px] sm:min-h-[48px] border-2 border-[#B8B4DC] bg-[#D7D4F0] hover:bg-[#CBC8E8] text-[#2C2954] flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95 touch-manipulation overflow-hidden"
+            className="w-full min-w-0 max-w-full px-1 sm:px-2.5 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl text-[10px] xs:text-[11px] sm:text-xs md:text-sm font-black min-h-[42px] sm:min-h-[48px] border-2 border-[#B8B4DC] bg-[#D7D4F0] hover:bg-[#CBC8E8] text-[#2C2954] flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95 touch-manipulation overflow-hidden"
             title="Quick-Chat: Instant expressions that will not clear your sentence"
           >
             <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 text-[#51488C] shrink-0" />
@@ -270,7 +270,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
                   onSelectCategory('core');
                   playChime('tap');
                 }}
-                className={`w-full min-w-0 max-w-full px-1 sm:px-2.5 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm min-h-[42px] sm:min-h-[48px] flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer select-none active:scale-95 touch-manipulation overflow-hidden ${getActiveTabStyle(
+                className={`w-full min-w-0 max-w-full px-1 sm:px-2.5 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl font-black text-[10px] xs:text-[11px] sm:text-xs md:text-sm min-h-[42px] sm:min-h-[48px] flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer select-none active:scale-95 touch-manipulation overflow-hidden ${getActiveTabStyle(
                   'core',
                   isCoreActive
                 )}`}
@@ -308,7 +308,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
                   onSelectCategory('favorite_sentences');
                   playChime('tap');
                 }}
-                className={`w-full min-w-0 max-w-full px-1 sm:px-2.5 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm min-h-[42px] sm:min-h-[48px] flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer select-none active:scale-95 touch-manipulation overflow-hidden ${getActiveTabStyle(
+                className={`w-full min-w-0 max-w-full px-1 sm:px-2.5 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl font-black text-[10px] xs:text-[11px] sm:text-xs md:text-sm min-h-[42px] sm:min-h-[48px] flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer select-none active:scale-95 touch-manipulation overflow-hidden ${getActiveTabStyle(
                   'favorites',
                   isFavActive
                 )}`}
@@ -336,7 +336,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
               onOpenTools();
               playChime('tap');
             }}
-            className={`w-full min-w-0 max-w-full px-1 sm:px-2.5 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black min-h-[42px] sm:min-h-[48px] border-2 transition-all cursor-pointer shadow-2xs active:scale-95 flex items-center justify-center gap-1 sm:gap-1.5 touch-manipulation overflow-hidden ${
+            className={`w-full min-w-0 max-w-full px-1 sm:px-2.5 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl text-[10px] xs:text-[11px] sm:text-xs md:text-sm font-black min-h-[42px] sm:min-h-[48px] border-2 transition-all cursor-pointer shadow-2xs active:scale-95 flex items-center justify-center gap-1 sm:gap-1.5 touch-manipulation overflow-hidden ${
               isKioskLocked
                 ? 'bg-amber-100 border-amber-400 text-amber-950'
                 : isMaskingMode || instantSpeakMode

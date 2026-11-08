@@ -215,11 +215,11 @@ export const WhosUsingModal: React.FC = () => {
                         </div>
                       )}
                     </div>
-                    <div className="w-full mt-1">
-                      <span className="text-xs sm:text-sm font-black text-slate-200 group-hover:text-amber-300 truncate block">
+                    <div className="w-full mt-1 px-1">
+                      <span className="text-[11px] sm:text-sm font-black text-slate-200 group-hover:text-amber-300 truncate block">
                         {p.name === 'Primary Profile' ? t('Primary Profile') : (p.name || t('User'))}
                       </span>
-                      <span className="text-[10px] text-amber-300/80 font-bold block truncate">
+                      <span className="text-[8.5px] xs:text-[9.5px] sm:text-[10px] text-amber-300/80 font-bold block truncate">
                         {t('Instant Access')}
                       </span>
                     </div>
@@ -240,11 +240,11 @@ export const WhosUsingModal: React.FC = () => {
                     <span>PIN</span>
                   </div>
                 </div>
-                <div className="w-full mt-1">
-                  <span className="text-xs sm:text-sm font-black text-slate-200 group-hover:text-amber-300 truncate block">
+                <div className="w-full mt-1 px-1">
+                  <span className="text-[11px] sm:text-sm font-black text-slate-200 group-hover:text-amber-300 truncate block">
                     {t('Caregiver')}
                   </span>
-                  <span className="text-[10px] text-slate-400 font-bold block truncate">
+                  <span className="text-[8.5px] xs:text-[9.5px] sm:text-[10px] text-slate-400 font-bold block truncate">
                     {t('Alerts & Reports')}
                   </span>
                 </div>
@@ -262,8 +262,8 @@ export const WhosUsingModal: React.FC = () => {
                 <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white/5 border-2 border-dashed border-white/25 group-hover:border-white/50 group-hover:bg-white/10 transition-all flex items-center justify-center text-slate-400 group-hover:text-white">
                   <Plus className="w-8 h-8" />
                 </div>
-                <div className="w-full mt-1">
-                  <span className="text-xs sm:text-sm font-bold text-slate-400 group-hover:text-white truncate block">
+                <div className="w-full mt-1 px-1">
+                  <span className="text-[11px] sm:text-sm font-bold text-slate-400 group-hover:text-white truncate block">
                     + {t('Add Profile')}
                   </span>
                 </div>
