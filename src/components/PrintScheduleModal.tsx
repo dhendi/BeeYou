@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { playChime } from '../utils/audio';
 import { t, getLanguage } from '../services/translator';
@@ -120,7 +120,24 @@ export const PrintScheduleModal: React.FC = () => {
   // Include Holding Board in PECS mode
   const [includeHolderBoard, setIncludeHolderBoard] = useState<boolean>(true);
 
-  const selectedRoutine = routines.find((r) => r.id === selectedRoutineId) || routines[0];
+  const fallbackRoutine: Routine = useMemo(() => ({
+    id: 'routine-default',
+    title: 'Daily Routine',
+    category: 'morning',
+    emoji: 'sun',
+    time: 'Daily',
+    steps: [
+      { id: 'step-1', title: 'Morning Routine', emoji: 'sun', durationMin: 15 },
+      { id: 'step-2', title: 'Brush Teeth', emoji: 'sparkles', durationMin: 3 },
+      { id: 'step-3', title: 'Breakfast', emoji: 'apple', durationMin: 20 },
+      { id: 'step-4', title: 'Get Dressed', emoji: 'shirt', durationMin: 10 },
+    ]
+  }), []);
+
+  const selectedRoutine: Routine = routines.find((r) => r.id === selectedRoutineId) || routines[0] || fallbackRoutine;
+  const routineSteps = (selectedRoutine?.steps && selectedRoutine.steps.length > 0)
+    ? selectedRoutine.steps
+    : fallbackRoutine.steps;
 
   const printableRef = useRef<HTMLDivElement>(null);
 
@@ -559,8 +576,8 @@ export const PrintScheduleModal: React.FC = () => {
                 <div className="flex items-center gap-3">
                   <div className="w-14 h-14 rounded-2xl bg-amber-100 border-2 border-amber-300 flex items-center justify-center shrink-0">
                     <RoutineStickerIcon
-                      emoji={selectedRoutine.emoji || 'star'}
-                      title={selectedRoutine.title}
+                      emoji={selectedRoutine?.emoji || 'star'}
+                      title={selectedRoutine?.title || 'Daily Routine'}
                       size={44}
                       className="w-11 h-11 object-contain"
                     />
@@ -570,10 +587,10 @@ export const PrintScheduleModal: React.FC = () => {
                       {t("{childName}'s Visual Daily Schedule").replace('{childName}', childName)}
                     </span>
                     <h1 className="text-2xl sm:text-3xl font-black text-stone-900">
-                      {t(selectedRoutine.title)}
+                      {t(selectedRoutine?.title || 'Daily Routine')}
                     </h1>
                     <p className="text-xs text-stone-500 font-medium">
-                      {t('Scheduled for')}: <strong>{t(selectedRoutine.time || 'Daily')}</strong> • {t('One step at a time!')}
+                      {t('Scheduled for')}: <strong>{t(selectedRoutine?.time || 'Daily')}</strong> • {t('One step at a time!')}
                     </p>
                   </div>
                 </div>
@@ -583,14 +600,14 @@ export const PrintScheduleModal: React.FC = () => {
                     {t('BeeYou Daily Schedule')}
                   </div>
                   <div className="text-xs font-black text-amber-600 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200 mt-1">
-                    {selectedRoutine.steps.length} {t('Steps Total')}
+                    {routineSteps.length} {t('Steps Total')}
                   </div>
                 </div>
               </div>
 
               {/* Checklist Items */}
               <div className="divide-y-2 divide-stone-100">
-                {selectedRoutine.steps.map((step, idx) => (
+                {routineSteps.map((step, idx) => (
                   <div
                     key={step.id || idx}
                     className="py-3.5 flex items-center justify-between gap-4 print-avoid-break"
@@ -682,7 +699,7 @@ export const PrintScheduleModal: React.FC = () => {
                   </span>
                 </div>
                 <span className="text-[10px] font-black uppercase tracking-wider text-stone-400">
-                  {t(selectedRoutine.title)} • {selectedRoutine.steps.length} {t('Cards')}
+                  {t(selectedRoutine?.title || 'Routine')} • {routineSteps.length} {t('Cards')}
                 </span>
               </div>
 
@@ -694,7 +711,7 @@ export const PrintScheduleModal: React.FC = () => {
                     : 'grid-cols-2 sm:grid-cols-3'
                 }`}
               >
-                {selectedRoutine.steps.map((step, idx) => (
+                {routineSteps.map((step, idx) => (
                   <div
                     key={step.id || idx}
                     className="border-2 border-dashed border-stone-400 rounded-3xl p-4 flex flex-col items-center justify-between text-center bg-white min-h-[170px] relative shadow-2xs print-avoid-break"
@@ -810,7 +827,7 @@ export const PrintScheduleModal: React.FC = () => {
                     onChange={(e) => setFirstStepIndex(Number(e.target.value))}
                     className="bg-white border border-stone-300 rounded-lg px-2 py-1 text-xs"
                   >
-                    {selectedRoutine.steps.map((s, i) => (
+                    {routineSteps.map((s, i) => (
                       <option key={i} value={i}>
                         {t(s.title)}
                       </option>
@@ -826,7 +843,7 @@ export const PrintScheduleModal: React.FC = () => {
                     onChange={(e) => setThenStepIndex(Number(e.target.value))}
                     className="bg-white border border-stone-300 rounded-lg px-2 py-1 text-xs"
                   >
-                    {selectedRoutine.steps.map((s, i) => (
+                    {routineSteps.map((s, i) => (
                       <option key={i} value={i}>
                         {t(s.title)}
                       </option>
@@ -839,7 +856,7 @@ export const PrintScheduleModal: React.FC = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
                 {/* FIRST Card */}
                 {(() => {
-                  const step1 = selectedRoutine.steps[firstStepIndex] || selectedRoutine.steps[0];
+                  const step1 = routineSteps[firstStepIndex] || routineSteps[0] || { id: 's1', title: 'First Activity', emoji: 'star' };
                   return (
                     <div className="border-4 border-emerald-500 rounded-3xl p-6 bg-gradient-to-b from-emerald-50 via-white to-emerald-50 text-center flex flex-col items-center justify-between min-h-[300px] shadow-md">
                       <span className="px-5 py-1.5 rounded-full bg-emerald-600 text-white font-black text-base uppercase tracking-wider shadow-xs">
@@ -876,7 +893,7 @@ export const PrintScheduleModal: React.FC = () => {
 
                 {/* THEN Card */}
                 {(() => {
-                  const step2 = selectedRoutine.steps[thenStepIndex] || selectedRoutine.steps[1] || selectedRoutine.steps[0];
+                  const step2 = routineSteps[thenStepIndex] || routineSteps[1] || routineSteps[0] || { id: 's2', title: 'Then Activity', emoji: 'award' };
                   return (
                     <div className="border-4 border-sky-500 rounded-3xl p-6 bg-gradient-to-b from-sky-50 via-white to-sky-50 text-center flex flex-col items-center justify-between min-h-[300px] shadow-md">
                       <span className="px-5 py-1.5 rounded-full bg-sky-600 text-white font-black text-base uppercase tracking-wider shadow-xs">
