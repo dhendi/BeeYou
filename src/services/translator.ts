@@ -5,7 +5,20 @@
 
 import { normalizeAacSentenceToEnglish, normalizeDualLabel } from '../utils/aacGrammar';
 
-let currentLang = typeof window !== 'undefined' ? localStorage.getItem('beeyou_lang') || 'en' : 'en';
+function getInitialLanguage(): string {
+  if (typeof window === 'undefined') return 'en';
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const urlLang = params.get('lang') || params.get('l');
+    if (urlLang) {
+      localStorage.setItem('beeyou_lang', urlLang);
+      return urlLang;
+    }
+  } catch {}
+  return localStorage.getItem('beeyou_lang') || 'en';
+}
+
+let currentLang = getInitialLanguage();
 let dictionary: Record<string, string> = {};
 let lowerDictionary: Record<string, string> = {};
 const localeDictionaries: Record<string, Record<string, string>> = {};
