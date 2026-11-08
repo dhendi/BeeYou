@@ -218,15 +218,15 @@ textarea {
   }
 
   /* Completely hide all screen-only chrome, headers, footers, navigation, sidebars, and home screens */
-  header,
+  header:not(.print-header),
   footer,
   nav,
   aside,
-  main:not(.print-modal-main),
+  main:not(.print-modal-main):not(.print-report-main),
   .no-print,
   #main-content,
-  #root > div > :not(.print-schedule-root):not(:has(.print-schedule-root)),
-  #root > div > div > :not(.print-schedule-root) {
+  #root > div > :not(.print-schedule-root):not(:has(.print-schedule-root)):not(.support-hub-root):not(:has(.support-hub-printable)),
+  #root > div > div > :not(.print-schedule-root):not(.support-hub-root):not(:has(.support-hub-printable)) {
     display: none !important;
     height: 0 !important;
     min-height: 0 !important;
@@ -234,6 +234,67 @@ textarea {
     margin: 0 !important;
     padding: 0 !important;
     overflow: hidden !important;
+  }
+
+  /* Support Hub Printable Clinical & IEP Report */
+  .print-report-main {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    overflow: visible !important;
+  }
+
+  .support-hub-printable {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .support-hub-printable * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .support-hub-printable .bg-white,
+  .support-hub-printable .bg-stone-50,
+  .support-hub-printable .bg-stone-100,
+  .support-hub-printable .dark\:bg-slate-900,
+  .support-hub-printable .dark\:bg-slate-950,
+  .support-hub-printable .dark\:bg-slate-800 {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+  }
+
+  .support-hub-printable .text-white,
+  .support-hub-printable .dark\:text-white,
+  .support-hub-printable .text-slate-100,
+  .support-hub-printable .text-slate-200,
+  .support-hub-printable .dark\:text-slate-200 {
+    color: #0f172a !important;
+  }
+
+  .support-hub-printable .text-stone-400,
+  .support-hub-printable .dark\:text-stone-400,
+  .support-hub-printable .text-slate-400,
+  .support-hub-printable .dark\:text-slate-400 {
+    color: #475569 !important;
   }
 
   /* Neutralize the modal backdrop container during print so it aligns right at the top */

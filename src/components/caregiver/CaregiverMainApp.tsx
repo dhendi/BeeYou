@@ -108,6 +108,7 @@ export const CaregiverMainApp: React.FC = () => {
     savedProfiles,
     activeProfileId,
     switchChildProfile,
+    openPrintSchedule,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<CaregiverTabType>('home');
@@ -728,6 +729,16 @@ export const CaregiverMainApp: React.FC = () => {
     }
   };
 
+  // Dedicated Print Report Handler with high-contrast formatting and layout commit
+  const handlePrintReport = () => {
+    playChime('star');
+    triggerHaptic(20);
+    // Allow brief tick to guarantee layout recalculation prior to print dialog
+    setTimeout(() => {
+      window.print();
+    }, 100);
+  };
+
   // Handle Security PIN Update (Phase 3 Option 2)
   const handleChangePin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -791,10 +802,10 @@ export const CaregiverMainApp: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#FAF8F5] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-amber-400 selection:text-slate-950 transition-colors duration-300 relative overflow-x-hidden">
+    <div className="min-h-screen w-full bg-[#FAF8F5] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-amber-400 selection:text-slate-950 transition-colors duration-300 relative overflow-x-hidden support-hub-root print:bg-white print:text-slate-900 print:min-h-0 print:overflow-visible">
       {/* Toast Notification Banner */}
       {successBanner && (
-        <div className="fixed top-3 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] px-4 py-3 rounded-2xl bg-slate-900/95 dark:bg-amber-400 text-white dark:text-slate-950 shadow-xl backdrop-blur-md flex items-center justify-between gap-3 text-sm font-bold animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="no-print print:hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] px-4 py-3 rounded-2xl bg-slate-900/95 dark:bg-amber-400 text-white dark:text-slate-950 shadow-xl backdrop-blur-md flex items-center justify-between gap-3 text-sm font-bold animate-in fade-in slide-in-from-top-2 duration-200">
           <div className="flex items-center gap-2.5 truncate">
             <CheckCircle2 className="w-5 h-5 text-amber-400 dark:text-slate-950 shrink-0" />
             <span className="truncate">{successBanner}</span>
@@ -810,7 +821,7 @@ export const CaregiverMainApp: React.FC = () => {
       )}
 
       {/* TOP CAREGIVER COMPANION HEADER */}
-      <header className="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-stone-200/80 dark:border-slate-800/80 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3 px-3 sm:px-6 transition-colors duration-300">
+      <header className="no-print print:hidden sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-stone-200/80 dark:border-slate-800/80 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3 px-3 sm:px-6 transition-colors duration-300">
         <div className="max-w-6xl mx-auto w-full flex items-center justify-between gap-2 sm:gap-4">
           {/* Left: Active Profile Indicator & Switcher */}
           <div className="shrink-0 flex items-center gap-2 sm:gap-3">
@@ -961,7 +972,7 @@ export const CaregiverMainApp: React.FC = () => {
 
       {/* MULTI-CHILD PROFILE QUICK SWITCHER STRIP (Shown when caregiver supports > 1 child) */}
       {savedProfiles && savedProfiles.length > 1 && (
-        <div className="bg-stone-100/90 dark:bg-slate-900/90 border-b border-stone-200/80 dark:border-slate-800/80 py-2 px-3 sm:px-6">
+        <div className="no-print print:hidden bg-stone-100/90 dark:bg-slate-900/90 border-b border-stone-200/80 dark:border-slate-800/80 py-2 px-3 sm:px-6">
           <div className="max-w-6xl mx-auto w-full flex items-center gap-2 overflow-x-auto no-scrollbar">
             <span className="text-[10px] sm:text-xs font-black text-stone-500 dark:text-stone-400 uppercase tracking-wider shrink-0 mr-1 flex items-center gap-1">
               <UserCheck className="w-3.5 h-3.5 text-amber-600" />
@@ -1012,7 +1023,7 @@ export const CaregiverMainApp: React.FC = () => {
 
       {/* URGENT SOS ALERT BANNER (Visible on all tabs when emergency is active) */}
       {activeAlerts.length > 0 && activeTab !== 'alerts' && stickyBannerEnabled && (
-        <div className="bg-rose-600 text-white px-4 py-2.5 shadow-md flex items-center justify-between gap-3 text-xs sm:text-sm font-black animate-in fade-in">
+        <div className="no-print print:hidden bg-rose-600 text-white px-4 py-2.5 shadow-md flex items-center justify-between gap-3 text-xs sm:text-sm font-black animate-in fade-in">
           <div className="flex items-center gap-2 truncate">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span className="truncate">
@@ -1033,7 +1044,7 @@ export const CaregiverMainApp: React.FC = () => {
       )}
 
       {/* MAIN BODY CONTENT AREA */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 pb-32 lg:pb-12">
+      <main className="print-report-main flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 pb-32 lg:pb-12 print:p-0 print:m-0 print:max-w-none print:w-full">
         {/* ======================================================== */}
         {/* TAB 1: HOME FEED (Live Status & Daily Support) */}
         {/* ======================================================== */}
@@ -1565,9 +1576,9 @@ export const CaregiverMainApp: React.FC = () => {
         {/* TAB 3: CLINICAL & IEP DAILY REPORT & MULTI-DAY TRENDS (PHASE 2 & PHASE 4 ITEM 3) */}
         {/* ======================================================== */}
         {activeTab === 'reports' && (
-          <div className="space-y-6 animate-in fade-in duration-200">
+          <div id="caregiver-report-printable-area" className="support-hub-printable space-y-6 animate-in fade-in duration-200 print:space-y-4 print:p-0">
             {/* Header with Export & Print */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-200/80 dark:border-slate-800">
+            <div className="no-print print:hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-200/80 dark:border-slate-800">
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
@@ -1614,21 +1625,63 @@ export const CaregiverMainApp: React.FC = () => {
                 </button>
                 <button
                   type="button"
+                  onClick={handlePrintReport}
+                  className="px-3.5 py-2 rounded-2xl bg-white dark:bg-slate-800 hover:bg-stone-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-stone-200 dark:border-slate-700 font-bold text-xs transition active:scale-95 cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                  title="Print clean IEP summary or export to PDF"
+                >
+                  <Printer className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                  <span className="hidden sm:inline">Print Report</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => {
                     playChime('tap');
-                    window.print();
+                    triggerHaptic(15);
+                    openPrintSchedule({ mode: 'iep-report' });
                   }}
-                  className="px-3.5 py-2 rounded-2xl bg-white dark:bg-slate-800 hover:bg-stone-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-stone-200 dark:border-slate-700 font-bold text-xs transition active:scale-95 cursor-pointer flex items-center gap-1.5 shadow-2xs"
-                  title="Print or export report to PDF"
+                  className="px-3.5 py-2 rounded-2xl bg-stone-100 dark:bg-slate-800 hover:bg-stone-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-stone-200 dark:border-slate-700 font-bold text-xs transition active:scale-95 cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                  title="Open full interactive IEP Progress & Export Studio"
                 >
-                  <Printer className="w-4 h-4" />
-                  <span className="hidden sm:inline">Print Report</span>
+                  <FileText className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  <span className="hidden md:inline">IEP Studio</span>
                 </button>
               </div>
             </div>
 
+            {/* Dedicated Print-Only Official Document Header */}
+            <div className="hidden print:block pb-4 mb-4 border-b-2 border-stone-800">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-black uppercase tracking-wider text-amber-600">
+                      BeeYou Support Hub
+                    </span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-stone-100 text-stone-700 border border-stone-300">
+                      CONFIDENTIAL CLINICAL & IEP RECORD
+                    </span>
+                  </div>
+                  <h1 className="text-xl font-black text-slate-900 mt-1">
+                    {reportTimeframe === 'daily'
+                      ? 'Daily Progress & Therapy Report'
+                      : reportTimeframe === '7day'
+                      ? '7-Day Clinical Trend & IEP Analytics'
+                      : '30-Day Longitudinal IEP Evaluation'}
+                  </h1>
+                  <p className="text-xs text-stone-600 mt-0.5 font-medium">
+                    Student / Profile: <strong className="text-slate-900">{childProfile?.name || 'Dee'}</strong> (Age {childProfile?.age || 8}) • Generated: {new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} at {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <span className="text-xs font-bold text-stone-500 uppercase tracking-wider">Evaluation Scope</span>
+                  <div className="text-sm font-black text-slate-900">
+                    {reportTimeframe === 'daily' ? 'Daily Summary' : reportTimeframe === '7day' ? 'Last 7 Days' : '30-Day IEP Review'}
+                  </div>
+                </div>
+              </div>
+            </div>
+
             {/* Timeframe Selector Pills (Phase 4 Item 3) */}
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            <div className="no-print print:hidden flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
               {[
                 { id: 'daily', label: 'Daily Summary' },
                 { id: '7day', label: '7-Day Trends' },
@@ -1788,7 +1841,7 @@ export const CaregiverMainApp: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleCopyIEPReport}
-                      className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-stone-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition active:scale-95 cursor-pointer border border-stone-200 dark:border-slate-700 flex items-center gap-1.5 shadow-2xs"
+                      className="no-print print:hidden px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-stone-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition active:scale-95 cursor-pointer border border-stone-200 dark:border-slate-700 flex items-center gap-1.5 shadow-2xs"
                     >
                       {copiedReport ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                       <span>{copiedReport ? 'Copied' : 'Copy Note'}</span>
@@ -1828,7 +1881,7 @@ export const CaregiverMainApp: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleOpenRoutineEditor(currentRoutine?.id)}
-                          className="px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 text-amber-950 dark:text-amber-200 font-bold text-[11px] transition active:scale-95 flex items-center gap-1 cursor-pointer border border-amber-300 dark:border-amber-800"
+                          className="no-print print:hidden px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 text-amber-950 dark:text-amber-200 font-bold text-[11px] transition active:scale-95 flex items-center gap-1 cursor-pointer border border-amber-300 dark:border-amber-800"
                           title="Edit Schedule"
                         >
                           <Edit3 className="w-2.5 h-2.5" />
@@ -2288,7 +2341,7 @@ export const CaregiverMainApp: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleCopyIEPReport}
-                      className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-stone-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition active:scale-95 cursor-pointer border border-stone-200 dark:border-slate-700 flex items-center gap-1.5 shadow-2xs"
+                      className="no-print print:hidden px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-stone-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition active:scale-95 cursor-pointer border border-stone-200 dark:border-slate-700 flex items-center gap-1.5 shadow-2xs"
                     >
                       {copiedReport ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                       <span>{copiedReport ? 'Copied' : 'Copy 7-Day Report'}</span>
@@ -2474,7 +2527,7 @@ export const CaregiverMainApp: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleCopyIEPReport}
-                      className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-stone-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition active:scale-95 cursor-pointer border border-stone-200 dark:border-slate-700 flex items-center gap-1.5 shadow-2xs"
+                      className="no-print print:hidden px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-stone-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition active:scale-95 cursor-pointer border border-stone-200 dark:border-slate-700 flex items-center gap-1.5 shadow-2xs"
                     >
                       {copiedReport ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                       <span>{copiedReport ? 'Copied' : 'Copy 30-Day Evaluation'}</span>
@@ -2498,6 +2551,34 @@ export const CaregiverMainApp: React.FC = () => {
                 </div>
               </div>
             )}
+
+            {/* Dedicated Print-Only Signatures & Attestation */}
+            <div className="hidden print:block pt-6 mt-6 border-t-2 border-stone-300 print-avoid-break">
+              <h3 className="text-xs font-black uppercase tracking-wider text-stone-800 mb-3">
+                Multidisciplinary Evaluation & Attestation Signatures
+              </h3>
+              <div className="grid grid-cols-3 gap-6 text-xs text-stone-700">
+                <div>
+                  <div className="font-bold text-slate-900 mb-6">Parent / Primary Caregiver:</div>
+                  <div className="border-b border-stone-400 mb-1" />
+                  <div className="text-[10px] text-stone-500">Signature & Date</div>
+                </div>
+                <div>
+                  <div className="font-bold text-slate-900 mb-6">Special Education Teacher / Case Mgr:</div>
+                  <div className="border-b border-stone-400 mb-1" />
+                  <div className="text-[10px] text-stone-500">Signature & Date</div>
+                </div>
+                <div>
+                  <div className="font-bold text-slate-900 mb-6">Speech / OT / Behavioral Specialist:</div>
+                  <div className="border-b border-stone-400 mb-1" />
+                  <div className="text-[10px] text-stone-500">Signature & Date</div>
+                </div>
+              </div>
+              <div className="mt-4 pt-2 border-t border-stone-200 text-[9px] text-stone-400 flex items-center justify-between">
+                <span>BeeYou Neuroaffirming Support Companion • Confidential Educational & Therapy Documentation</span>
+                <span>Page 1 of 1</span>
+              </div>
+            </div>
           </div>
         )}
 
@@ -2888,7 +2969,7 @@ export const CaregiverMainApp: React.FC = () => {
       {/* MOBILE / TABLET FLOATING BOTTOM NAVIGATION BAR */}
       <nav
         aria-label="Caregiver App Navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-stone-200/80 dark:border-slate-800/80 shadow-[0_-4px_24px_rgba(0,0,0,0.06)] px-2 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)] md:max-w-lg md:mx-auto md:bottom-6 md:rounded-3xl md:border md:shadow-2xl transition-all duration-300"
+        className="no-print print:hidden lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-stone-200/80 dark:border-slate-800/80 shadow-[0_-4px_24px_rgba(0,0,0,0.06)] px-2 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)] md:max-w-lg md:mx-auto md:bottom-6 md:rounded-3xl md:border md:shadow-2xl transition-all duration-300"
       >
         <div className="flex items-center justify-around gap-1">
           {/* Tab 1: Home */}

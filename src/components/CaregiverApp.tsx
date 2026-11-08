@@ -82,39 +82,41 @@ const CaregiverAppContent: React.FC = () => {
   }
 
   return (
-    <div className={`min-h-screen w-full ${activeTheme?.palette?.appBg || 'bg-[#FEF9F1]'} text-slate-900 font-sans selection:bg-amber-400 selection:text-slate-950 transition-colors duration-300 relative`}>
-      <ThemeWallpaperArt
-        themeId={activeTheme?.id}
-        pattern={activeTheme?.wallpaperPattern}
-        category={activeTheme?.category}
-        wallpaperUrl={activeTheme?.palette?.wallpaperUrl}
-      />
-      <div className="relative z-10">
+    <div className={`min-h-screen w-full ${activeTheme?.palette?.appBg || 'bg-[#FEF9F1]'} text-slate-900 font-sans selection:bg-amber-400 selection:text-slate-950 transition-colors duration-300 relative support-hub-root print:bg-white print:min-h-0 print:overflow-visible`}>
+      <div className="no-print print:hidden">
+        <ThemeWallpaperArt
+          themeId={activeTheme?.id}
+          pattern={activeTheme?.wallpaperPattern}
+          category={activeTheme?.category}
+          wallpaperUrl={activeTheme?.palette?.wallpaperUrl}
+        />
+      </div>
+      <div className="relative z-10 print:static print:z-auto print:overflow-visible">
         <Suspense fallback={
           <div className={`h-screen w-screen ${activeTheme?.palette?.appBg || 'bg-[#FEF9F1]'}`} />
         }>
-        <div className="print:hidden">
           <CaregiverMainApp />
-        </div>
-        <WhosUsingModal />
-        <ConnectCaregiverModal 
-          isOpen={showCaregiverModal} 
-          onClose={() => setShowCaregiverModal(false)} 
-          initialTab="enter_code"
-        />
-        <FamilyAuthModal
-          isOpen={showFamilyAuthModal}
-          onClose={() => setShowFamilyAuthModal(false)}
-        />
-        {showPaywallModal && (
-          <PaywallModal
-            isOpen={showPaywallModal}
-            onClose={() => setShowPaywallModal(false)}
-            reason={paywallTriggerReason}
-          />
-        )}
-        {showPrintScheduleModal && <PrintScheduleModal />}
-      </Suspense>
+          <div className="no-print print:hidden">
+            <WhosUsingModal />
+            <ConnectCaregiverModal 
+              isOpen={showCaregiverModal} 
+              onClose={() => setShowCaregiverModal(false)} 
+              initialTab="enter_code"
+            />
+            <FamilyAuthModal
+              isOpen={showFamilyAuthModal}
+              onClose={() => setShowFamilyAuthModal(false)}
+            />
+            {showPaywallModal && (
+              <PaywallModal
+                isOpen={showPaywallModal}
+                onClose={() => setShowPaywallModal(false)}
+                reason={paywallTriggerReason}
+              />
+            )}
+          </div>
+          {showPrintScheduleModal && <PrintScheduleModal />}
+        </Suspense>
       </div>
     </div>
   );
