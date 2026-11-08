@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { Routine } from '../types';
 import { playChime } from '../utils/audio';
-import { t } from '../services/translator';
+import { t, getLanguage } from '../services/translator';
 import { useApp } from '../context/AppContext';
 import { CaregiverLockShield } from './CaregiverLockShield';
 import { RoutineStickerIcon } from './icons/JournalStickers';
@@ -128,7 +128,18 @@ export const RoutineCalendarStrip: React.FC<RoutineCalendarStripProps> = ({
     day: 'numeric',
   });
 
-  const dayNamesShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const activeLang = (getLanguage() || 'en').replace('_', '-');
+  const dayNamesShort = [0, 1, 2, 3, 4, 5, 6].map((dayIdx) => {
+    const sampleDate = new Date(2026, 10, 1 + dayIdx);
+    try {
+      return new Intl.DateTimeFormat(activeLang, { weekday: 'short' })
+        .format(sampleDate)
+        .replace('.', '')
+        .toUpperCase();
+    } catch {
+      return ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][dayIdx];
+    }
+  });
 
   return (
     <div className="bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-slate-800 rounded-3xl p-3 sm:p-4 shadow-2xs space-y-3 animate-in fade-in">

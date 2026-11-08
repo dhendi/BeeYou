@@ -412,16 +412,16 @@ export const DashboardCustomizerModal: React.FC = () => {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Compact Sleek Header with View Switcher */}
-        <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2 sm:py-2.5 bg-[#FCF9F2] dark:bg-stone-900/95 border-b border-[#E0D8CB] dark:border-stone-800 shrink-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="w-7 h-7 sm:w-8 sm:h-8 bg-[#F5EFE6] dark:bg-stone-800 rounded-lg border border-[#E0D8CB] dark:border-stone-700 flex items-center justify-center shrink-0">
-              <SlidersHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#5D5045] dark:text-stone-300" />
+        <div className="flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2.5 bg-[#FCF9F2] dark:bg-stone-900/95 border-b border-[#E0D8CB] dark:border-stone-800 shrink-0">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="w-6 h-6 sm:w-8 sm:h-8 bg-[#F5EFE6] dark:bg-stone-800 rounded-lg border border-[#E0D8CB] dark:border-stone-700 flex items-center justify-center shrink-0">
+              <SlidersHorizontal className="w-3 h-3 sm:w-4 sm:h-4 text-[#5D5045] dark:text-stone-300" />
             </span>
-            <div className="flex items-center gap-1.5 min-w-0">
-              <h2 className="text-xs sm:text-sm font-black text-[#2D241E] dark:text-stone-100 leading-tight truncate">
+            <div className="flex items-center gap-1 min-w-0">
+              <h2 className="text-[11px] sm:text-sm font-black text-[#2D241E] dark:text-stone-100 leading-tight truncate">
                 {t('Dashboard Tools')}
               </h2>
-              <span className="inline-flex px-1.5 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800 shrink-0">
+              <span className="inline-flex px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800 shrink-0">
                 {enabledWidgets.length}/{visibleWidgets.length} {t('Active')}
               </span>
             </div>

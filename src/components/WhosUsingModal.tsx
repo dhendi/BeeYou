@@ -217,7 +217,7 @@ export const WhosUsingModal: React.FC = () => {
                     </div>
                     <div className="w-full mt-1">
                       <span className="text-xs sm:text-sm font-black text-slate-200 group-hover:text-amber-300 truncate block">
-                        {p.name || t('User')}
+                        {p.name === 'Primary Profile' ? t('Primary Profile') : (p.name || t('User'))}
                       </span>
                       <span className="text-[10px] text-amber-300/80 font-bold block truncate">
                         {t('Instant Access')}

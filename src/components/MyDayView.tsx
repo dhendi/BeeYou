@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 import { playChime, speakText, playAudioUrl } from '../utils/audio';
 import { FirstThenBoard } from './FirstThenBoard';
-import { t } from '../services/translator';
+import { t, getLanguage } from '../services/translator';
 import { Routine, VisualScheduleStep } from '../types';
 import { DEFAULT_ROUTINES } from '../data/defaultData';
 import { RoutineStickerIcon, BeeMascotSticker } from './icons/JournalStickers';
@@ -215,13 +215,24 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
     }
     const isWeekdays =
       assignedDays.length === 5 && [1, 2, 3, 4, 5].every((d) => assignedDays.includes(d));
-    if (isWeekdays) return 'Mon - Fri';
+    if (isWeekdays) return t('Mon - Fri');
 
     const isWeekends =
       assignedDays.length === 2 && [0, 6].every((d) => assignedDays.includes(d));
-    if (isWeekends) return 'Weekends';
+    if (isWeekends) return t('Weekends');
 
-    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const activeLang = (getLanguage() || 'en').replace('_', '-');
+    const dayNames = [0, 1, 2, 3, 4, 5, 6].map((dayIdx) => {
+      const sampleDate = new Date(2026, 10, 1 + dayIdx);
+      try {
+        return new Intl.DateTimeFormat(activeLang, { weekday: 'short' })
+          .format(sampleDate)
+          .replace('.', '')
+          .toUpperCase();
+      } catch {
+        return ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][dayIdx];
+      }
+    });
     return assignedDays.map((d) => dayNames[d]).join(', ');
   };
 

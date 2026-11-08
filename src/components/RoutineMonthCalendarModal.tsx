@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { Routine } from '../types';
 import { playChime } from '../utils/audio';
-import { t } from '../services/translator';
+import { t, getLanguage } from '../services/translator';
 import { useApp } from '../context/AppContext';
 
 interface RoutineMonthCalendarModalProps {
@@ -104,12 +104,36 @@ export const RoutineMonthCalendarModal: React.FC<RoutineMonthCalendarModalProps>
     return routine.assignedDays.includes(dayIndex);
   };
 
-  // Month and Day names
-  const dayNamesShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const monthNames = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'
-  ];
+  // Month and Day names localized dynamically
+  const activeLang = (getLanguage() || 'en').replace('_', '-');
+  const dayNamesShort = [0, 1, 2, 3, 4, 5, 6].map((dayIdx) => {
+    const sampleDate = new Date(2026, 10, 1 + dayIdx);
+    try {
+      return new Intl.DateTimeFormat(activeLang, { weekday: 'short' })
+        .format(sampleDate)
+        .replace('.', '')
+        .toUpperCase();
+    } catch {
+      return ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][dayIdx];
+    }
+  });
+
+  const getMonthName = (monthIdx: number, year: number) => {
+    try {
+      return new Intl.DateTimeFormat(activeLang, { month: 'long' }).format(new Date(year, monthIdx, 1));
+    } catch {
+      const monthNamesFallback = [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
+      ];
+      return monthNamesFallback[monthIdx];
+    }
+  };
+
+  const monthList = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((idx) => ({
+    idx,
+    name: getMonthName(idx, viewYear),
+  }));
 
   // Build 35 or 42 grid cells for the month
   const firstDayOfMonth = new Date(viewYear, viewMonth, 1).getDay();

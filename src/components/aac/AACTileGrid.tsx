@@ -839,7 +839,7 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                   } uppercase tracking-wider shadow-sm z-30 pointer-events-none`}
                   title="SmartFlow Next Word"
                 >
-                  NEXT
+                  {t('NEXT')}
                 </span>
               )}
               {/* Mulberry Symbol Area */}
