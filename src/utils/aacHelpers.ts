@@ -1,14 +1,15 @@
 import { AACItem, Routine } from '../types';
+import { t } from '../services/translator';
 
 export const getGrammaticalCategoryLabel = (colorType: AACItem['colorType']): string => {
   switch (colorType) {
-    case 'subject': return 'Person';
-    case 'verb': return 'Verb';
-    case 'noun': return 'Noun';
-    case 'adjective': return 'Descriptor';
-    case 'social': return 'Social';
-    case 'emergency': return 'Alert';
-    default: return 'Word';
+    case 'subject': return t('Person');
+    case 'verb': return t('Verb');
+    case 'noun': return t('Noun');
+    case 'adjective': return t('Descriptor');
+    case 'social': return t('Social');
+    case 'emergency': return t('Alert');
+    default: return t('Word');
   }
 };
 

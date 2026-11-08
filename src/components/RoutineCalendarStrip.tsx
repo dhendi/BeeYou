@@ -117,18 +117,29 @@ export const RoutineCalendarStrip: React.FC<RoutineCalendarStripProps> = ({
   // Month and Year string for header (e.g. "October 2026")
   // Midpoint Wednesday (index 3) is standard because 4 out of 7 days belong to that month
   const displayDateForMonth = daysOfWeek[3] || daysOfWeek[0] || selectedDate;
-  const monthYearString = displayDateForMonth.toLocaleDateString(undefined, {
-    month: 'long',
-    year: 'numeric',
-  });
-
-  const selectedDayFormatted = selectedDate.toLocaleDateString(undefined, {
-    weekday: 'long',
-    month: 'short',
-    day: 'numeric',
-  });
-
   const activeLang = (getLanguage() || 'en').replace('_', '-');
+  let monthYearString = '';
+  try {
+    monthYearString = new Intl.DateTimeFormat(activeLang, { month: 'long', year: 'numeric' }).format(displayDateForMonth);
+  } catch {
+    monthYearString = displayDateForMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  }
+
+  let selectedDayFormatted = '';
+  try {
+    selectedDayFormatted = new Intl.DateTimeFormat(activeLang, {
+      weekday: 'long',
+      month: 'short',
+      day: 'numeric',
+    }).format(selectedDate);
+  } catch {
+    selectedDayFormatted = selectedDate.toLocaleDateString(undefined, {
+      weekday: 'long',
+      month: 'short',
+      day: 'numeric',
+    });
+  }
+
   const dayNamesShort = [0, 1, 2, 3, 4, 5, 6].map((dayIdx) => {
     const sampleDate = new Date(2026, 10, 1 + dayIdx);
     try {
