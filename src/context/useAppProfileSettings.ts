@@ -4,7 +4,9 @@ import {
   AppSettings,
   AppLanguage,
   EnabledFeatures,
+  UserPersona,
 } from '../types';
+import { personaToAgeGroup } from '../utils/personaHelpers';
 import {
   INITIAL_CHILD_PROFILE,
   INITIAL_APP_SETTINGS,
@@ -199,7 +201,7 @@ export function useAppProfileSettings({
     if (settings.soundEffects) playChime('tap');
   };
 
-  const addChildProfile = (name: string, avatarEmoji = 'bee'): boolean => {
+  const addChildProfile = (name: string, avatarEmoji = 'bee', persona: UserPersona = 'child'): boolean => {
     const cleanName = name.trim() || `Profile ${savedProfiles.length + 1}`;
     if (!isPremium && savedProfiles.length >= MAX_FREE_PROFILES) {
       triggerUpgrade(
@@ -213,6 +215,7 @@ export function useAppProfileSettings({
     const newProfileObj: ChildProfile = {
       ...INITIAL_CHILD_PROFILE,
       name: cleanName,
+      ageGroup: personaToAgeGroup(persona),
     };
     const newEntry: SavedChildProfile = {
       id: `profile-${Date.now()}`,

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Plus, Shield, ArrowLeft, Check, Lock } from 'lucide-react';
+import { X, Plus, Shield, ArrowLeft, Check, Lock, Sparkles, User } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { playChime } from '../utils/audio';
 import { triggerHaptic } from '../services/haptics';
@@ -8,6 +8,19 @@ import { verifyPin } from '../utils/security';
 import { setActiveDeviceView } from '../services/authService';
 import { getProfileMascotIcon } from '../data/mascotOptions';
 import { TrialCrownSticker, BeeMascotSticker } from './icons/JournalStickers';
+import { isAdultUser } from '../utils/personaHelpers';
+import { UserPersona } from '../types';
+
+const AVAILABLE_MASCOTS = [
+  { id: 'bee', name: 'Honey Bee', icon: '/assets/stickers/bee_mascot.webp' },
+  { id: 'turtle', name: 'Wise Turtle', icon: '/assets/stickers/turtle_mascot.webp' },
+  { id: 'dino', name: 'Rex Dino', icon: '/assets/stickers/dino_rex.webp' },
+  { id: 'frog', name: 'Hoppy Frog', icon: '/assets/stickers/frog_mascot.webp' },
+  { id: 'space', name: 'Astro Pup', icon: '/assets/stickers/space_mascot.webp' },
+  { id: 'train', name: 'Steam Train', icon: '/assets/stickers/train_mascot.webp' },
+  { id: 'ocean', name: 'Splash Dolphin', icon: '/assets/stickers/ocean_mascot.webp' },
+  { id: 'star', name: 'Golden Star', icon: '/assets/stickers/star_gold.webp' },
+];
 
 export const WhosUsingModal: React.FC = () => {
   const {
@@ -22,13 +35,19 @@ export const WhosUsingModal: React.FC = () => {
     setIsParentMode,
     isPremium,
     triggerUpgrade,
+    userPersona,
+    userAgeGroup,
+    userRole,
   } = useApp();
+
+  const isAdult = isAdultUser(userPersona, userAgeGroup, userRole);
 
   const [view, setView] = useState<'profiles' | 'pin' | 'add'>('profiles');
   const [pinInput, setPinInput] = useState<string>('');
   const [pinError, setPinError] = useState<boolean>(false);
   const [newProfileName, setNewProfileName] = useState<string>('');
   const [newProfileEmoji, setNewProfileEmoji] = useState<string>('bee');
+  const [selectedPersona, setSelectedPersona] = useState<UserPersona>(isAdult ? 'adult' : 'child');
 
   // Reset state on open
   useEffect(() => {
@@ -37,8 +56,9 @@ export const WhosUsingModal: React.FC = () => {
       setPinInput('');
       setPinError(false);
       setNewProfileName('');
+      setSelectedPersona(isAdult ? 'adult' : 'child');
     }
-  }, [showWhosUsingModal]);
+  }, [showWhosUsingModal, isAdult]);
 
   // Handle escape key
   useEffect(() => {
@@ -124,7 +144,7 @@ export const WhosUsingModal: React.FC = () => {
       return;
     }
 
-    const success = addChildProfile(clean, newProfileEmoji);
+    const success = addChildProfile(clean, newProfileEmoji, selectedPersona);
     if (success) {
       playChime('complete');
       triggerHaptic(30, true);
@@ -169,14 +189,16 @@ export const WhosUsingModal: React.FC = () => {
             {/* Top Branding Pill */}
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-black uppercase tracking-wider mb-2">
               <BeeMascotSticker className="w-4 h-4 object-contain inline-block" />
-              <span>{t('Family Profiles')}</span>
+              <span>{isAdult ? t('Account Profiles') : t('Family Profiles')}</span>
             </div>
 
             <h2 id="whos-using-title" className="text-xl sm:text-3xl font-black text-center tracking-tight text-white mb-1.5">
               {t("Who's using BeeYou?")}
             </h2>
             <p className="text-xs sm:text-sm text-slate-400 text-center mb-6 sm:mb-8 max-w-sm font-medium">
-              {t('Select your profile for instant access, or tap Caregiver to unlock with your PIN.')}
+              {isAdult
+                ? t('Select your profile for instant access, or tap Personal Hub to access your insights and controls.')
+                : t('Select your profile for instant access, or tap Caregiver to unlock with your PIN.')}
             </p>
 
             {/* Profile Tiles Row / Grid */}
@@ -227,7 +249,7 @@ export const WhosUsingModal: React.FC = () => {
                 );
               })}
 
-              {/* Caregiver Profile Tile (Protected by PIN) */}
+              {/* Personal Hub (Adult) or Caregiver (Child/Family) Tile */}
               <button
                 type="button"
                 onClick={handleSelectCaregiver}
@@ -237,15 +259,15 @@ export const WhosUsingModal: React.FC = () => {
                   <TrialCrownSticker className="w-10 h-10 object-contain drop-shadow-md" />
                   <div className="absolute -bottom-2 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-black text-[9px] flex items-center gap-0.5 shadow-md uppercase tracking-wider">
                     <Lock className="w-2.5 h-2.5" />
-                    <span>PIN</span>
+                    <span>{isAdult ? t('Hub') : 'PIN'}</span>
                   </div>
                 </div>
                 <div className="w-full mt-1 px-1">
                   <span className="text-[11px] sm:text-sm font-black text-slate-200 group-hover:text-amber-300 truncate block">
-                    {t('Caregiver')}
+                    {isAdult ? t('Personal Hub') : t('Caregiver')}
                   </span>
                   <span className="text-[8.5px] xs:text-[9.5px] sm:text-[10px] text-slate-400 font-bold block truncate">
-                    {t('Alerts & Reports')}
+                    {isAdult ? t('Insights & Controls') : t('Alerts & Reports')}
                   </span>
                 </div>
               </button>
@@ -361,79 +383,168 @@ export const WhosUsingModal: React.FC = () => {
 
         {/* VIEW 3: ADD NEW PROFILE FORM */}
         {view === 'add' && (
-          <form onSubmit={handleCreateProfileSubmit} className="w-full max-w-sm flex flex-col items-center animate-in zoom-in-95 duration-150">
-            <button
-              type="button"
-              onClick={() => {
-                playChime('tap');
-                setView('profiles');
-              }}
-              className="self-start flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 text-xs font-bold mb-3 cursor-pointer"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>{t('Back to Profiles')}</span>
-            </button>
+          <form onSubmit={handleCreateProfileSubmit} className="w-full max-w-md flex flex-col items-center animate-in zoom-in-95 duration-150">
+            {/* Top Navigation Row */}
+            <div className="w-full flex items-center justify-between mb-2 pr-9 sm:pr-10">
+              <button
+                type="button"
+                onClick={() => {
+                  playChime('tap');
+                  setView('profiles');
+                }}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 text-xs font-bold cursor-pointer active:scale-95 transition-all"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>{t('Back to Profiles')}</span>
+              </button>
 
-            <h3 className="text-base sm:text-lg font-black text-white text-center mb-1">
-              {t('Add New Family Profile')}
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-[10px] font-black uppercase tracking-wider">
+                <BeeMascotSticker className="w-3.5 h-3.5 object-contain inline-block" />
+                <span>{t('Profile Studio')}</span>
+              </div>
+            </div>
+
+            <h3 className="text-xl sm:text-2xl font-black text-white text-center mb-1">
+              {t('Add New Profile')}
             </h3>
-            <p className="text-xs text-slate-400 text-center mb-4 font-medium">
-              {t('Create a personalized profile for a child, teen, or adult.')}
+            <p className="text-xs text-slate-400 text-center mb-4 font-medium max-w-sm">
+              {t('Personalize routines, communication, and sensory tools.')}
             </p>
 
-            <div className="w-full space-y-3 mb-5">
+            {/* 1. LIVE AVATAR PREVIEW CARD */}
+            <div className="w-full rounded-3xl bg-gradient-to-br from-amber-500/20 via-amber-500/5 to-white/5 border-2 border-amber-400/40 p-3.5 sm:p-4 mb-4 flex items-center gap-3.5 sm:gap-4 shadow-xl">
+              <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-tr from-amber-400 to-amber-600 p-2 flex items-center justify-center shrink-0 shadow-md ring-4 ring-amber-400/20">
+                <img
+                  src={getProfileMascotIcon(newProfileEmoji)}
+                  alt={newProfileName || 'Preview'}
+                  className="w-full h-full object-contain drop-shadow-md pointer-events-none"
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <span className="text-[9.5px] font-black text-amber-300 uppercase tracking-widest block">
+                  {t('Live Avatar Preview')}
+                </span>
+                <h4 className="text-lg sm:text-xl font-black text-white truncate leading-tight">
+                  {newProfileName.trim() || (selectedPersona === 'adult' ? t('Your Name') : t('Name'))}
+                </h4>
+                <div className="inline-flex items-center gap-1 mt-1 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10px] font-bold text-slate-200">
+                  <User className="w-2.5 h-2.5 text-amber-300" />
+                  <span>
+                    {selectedPersona === 'adult'
+                      ? t('Adult / Self')
+                      : selectedPersona === 'teen'
+                      ? t('Teen')
+                      : t('Child')}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* 2. FORM FIELDS */}
+            <div className="w-full space-y-3.5 mb-5">
+              {/* Profile Name Input */}
               <div>
-                <label className="text-xs font-bold text-slate-300 block mb-1">
-                  {t('Profile Name')}:
+                <label className="text-xs font-bold text-slate-300 block mb-1 flex items-center justify-between">
+                  <span>{t('Profile Name')}:</span>
+                  <span className="text-[10px] text-slate-500 font-medium">{newProfileName.length}/24</span>
                 </label>
                 <input
                   type="text"
                   required
                   value={newProfileName}
                   onChange={(e) => setNewProfileName(e.target.value)}
-                  placeholder={t('e.g. Maya')}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-slate-500 text-xs font-bold focus:outline-none focus:border-amber-400"
+                  placeholder={selectedPersona === 'adult' ? t('e.g. Alex') : t('e.g. Maya')}
+                  className="w-full px-4 py-2.5 sm:py-3 rounded-2xl bg-white/10 border-2 border-white/20 text-white placeholder-slate-500 text-sm font-bold focus:outline-none focus:border-amber-400 focus:bg-white/15 transition-all"
                   maxLength={24}
                 />
               </div>
 
+              {/* Persona / Life Stage Selector */}
               <div>
                 <label className="text-xs font-bold text-slate-300 block mb-1.5">
-                  {t('Choose Mascot Avatar')}:
+                  {t('Who is this profile for?')}:
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: 'child', label: t('Child'), desc: t('Visual & Playful') },
+                    { id: 'teen', label: t('Teen'), desc: t('Lo-Fi Focus') },
+                    { id: 'adult', label: t('Adult / Self'), desc: t('Executive Tools') },
+                  ].map((p) => {
+                    const isSel = selectedPersona === p.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedPersona(p.id as UserPersona);
+                          playChime('tap');
+                        }}
+                        className={`py-2 px-2 rounded-xl border flex flex-col items-center justify-center transition-all cursor-pointer active:scale-95 ${
+                          isSel
+                            ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md font-black scale-102 ring-2 ring-amber-400/40'
+                            : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10 hover:border-white/20'
+                        }`}
+                      >
+                        <span className="text-xs font-black">{p.label}</span>
+                        <span className={`text-[8.5px] font-medium leading-tight mt-0.5 ${isSel ? 'text-amber-950 font-bold' : 'text-slate-400'}`}>
+                          {p.desc}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Custom Mascot Avatar Picker (3D illustrated sticker tokens - ZERO generic emojis) */}
+              <div>
+                <label className="text-xs font-bold text-slate-300 block mb-1.5">
+                  {t('Choose Custom Icon')}:
                 </label>
                 <div className="grid grid-cols-4 gap-2">
-                  {[
-                    { id: 'bee', label: 'Bee', emoji: '🐝' },
-                    { id: 'turtle', label: 'Turtle', emoji: '🐢' },
-                    { id: 'dino', label: 'Dino', emoji: '🦖' },
-                    { id: 'frog', label: 'Frog', emoji: '🐸' },
-                  ].map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => {
-                        setNewProfileEmoji(m.id);
-                        playChime('tap');
-                      }}
-                      className={`p-2.5 rounded-xl border text-xl flex flex-col items-center justify-center transition-all cursor-pointer ${
-                        newProfileEmoji === m.id
-                          ? 'bg-amber-500/30 border-amber-400 scale-105'
-                          : 'bg-white/5 border-white/10 hover:bg-white/10'
-                      }`}
-                    >
-                      <span>{m.emoji}</span>
-                      <span className="text-[10px] font-bold text-slate-300 mt-1">{m.label}</span>
-                    </button>
-                  ))}
+                  {AVAILABLE_MASCOTS.map((m) => {
+                    const isSel = newProfileEmoji === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => {
+                          setNewProfileEmoji(m.id);
+                          playChime('tap');
+                        }}
+                        className={`relative p-2 rounded-2xl border transition-all cursor-pointer flex flex-col items-center justify-center gap-1 group active:scale-95 ${
+                          isSel
+                            ? 'bg-amber-500/20 border-amber-400 ring-2 ring-amber-400/50 shadow-md scale-105'
+                            : 'bg-white/5 border-white/10 hover:bg-white/10 hover:border-amber-400/40'
+                        }`}
+                      >
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-white/10 p-1 flex items-center justify-center">
+                          <img
+                            src={m.icon}
+                            alt={m.name}
+                            className="w-full h-full object-contain drop-shadow-sm group-hover:scale-110 transition-transform pointer-events-none"
+                          />
+                        </div>
+                        <span className={`text-[9px] sm:text-[10px] font-bold truncate max-w-full block ${isSel ? 'text-amber-300' : 'text-slate-300'}`}>
+                          {m.name}
+                        </span>
+                        {isSel && (
+                          <div className="absolute top-1 right-1 w-3.5 h-3.5 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center shadow-xs">
+                            <Check className="w-2.5 h-2.5 stroke-[3]" />
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
 
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 font-black text-xs shadow-md transition cursor-pointer"
+              className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 hover:from-amber-300 hover:to-amber-500 active:scale-98 text-slate-950 font-black text-xs sm:text-sm shadow-lg shadow-amber-500/25 transition-all cursor-pointer flex items-center justify-center gap-2"
             >
-              + {t('Create Profile')}
+              <Plus className="w-4 h-4 stroke-[3]" />
+              <span>{t('Create Profile')}</span>
             </button>
           </form>
         )}

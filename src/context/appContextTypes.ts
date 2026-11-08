@@ -251,7 +251,7 @@ export interface AppContextType {
   savedProfiles: SavedChildProfile[];
   activeProfileId: string;
   switchChildProfile: (profileId: string) => void;
-  addChildProfile: (name: string, avatarEmoji?: string) => boolean;
+  addChildProfile: (name: string, avatarEmoji?: string, persona?: UserPersona) => boolean;
   deleteChildProfile: (profileId: string) => void;
   settings: AppSettings;
   updateSettings: (settings: Partial<AppSettings>) => void;
