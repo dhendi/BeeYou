@@ -944,17 +944,17 @@ export const CaregiverMainApp: React.FC = () => {
             </button>
           </nav>
 
-          {/* Right: Return to Child App Button */}
+          {/* Right: Return to Main App Button */}
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={handleReturnToChild}
               className="flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 font-black text-xs sm:text-sm shadow-md transition-all cursor-pointer"
-              title="Return to Child view"
+              title={t('Return to Main App')}
+              aria-label={t('Return to Main App')}
             >
               <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
-              <span className="hidden sm:inline">Return to Child App</span>
-              <span className="sm:hidden">Child App</span>
+              <span>{t('Main App')}</span>
             </button>
           </div>
         </div>
@@ -3109,14 +3109,15 @@ export const CaregiverMainApp: React.FC = () => {
                   </div>
 
                   <div className="flex items-center justify-between pt-2">
-                    <span className="text-xs text-stone-600 dark:text-slate-300">Return to child mode:</span>
+                    <span className="text-xs text-stone-600 dark:text-slate-300">{t('Return to main app')}:</span>
                     <button
                       type="button"
                       onClick={handleReturnToChild}
                       className="px-3.5 py-2 rounded-2xl bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-black text-xs transition active:scale-95 cursor-pointer flex items-center gap-1.5"
+                      title={t('Return to Main App')}
                     >
                       <ArrowLeft className="w-3.5 h-3.5" />
-                      <span>Return to Child App</span>
+                      <span>{t('Main App')}</span>
                     </button>
                   </div>
                 </div>
