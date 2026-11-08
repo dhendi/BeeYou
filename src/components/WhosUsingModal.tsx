@@ -511,7 +511,7 @@ export const WhosUsingModal: React.FC = () => {
                 <label className="text-xs font-bold text-slate-300 block mb-1.5">
                   {t('Choose Custom Icon')}:
                 </label>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-4 gap-2.5">
                   {AVAILABLE_MASCOTS.map((m) => {
                     const isSel = newProfileEmoji === m.id;
                     return (
@@ -522,24 +522,23 @@ export const WhosUsingModal: React.FC = () => {
                           setNewProfileEmoji(m.id);
                           playChime('tap');
                         }}
-                        className={`relative p-2 rounded-2xl border transition-all cursor-pointer flex flex-col items-center justify-center gap-1 group active:scale-95 ${
+                        aria-label={m.name}
+                        title={m.name}
+                        className={`relative aspect-square p-2 sm:p-2.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-center group active:scale-95 ${
                           isSel
                             ? 'bg-amber-500/20 border-amber-400 ring-2 ring-amber-400/50 shadow-md scale-105'
                             : 'bg-white/5 border-white/10 hover:bg-white/10 hover:border-amber-400/40'
                         }`}
                       >
-                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-white/10 p-1 flex items-center justify-center">
+                        <div className="w-11 h-11 sm:w-13 sm:h-13 rounded-xl bg-white/10 p-1 flex items-center justify-center">
                           <img
                             src={m.icon}
-                            alt={m.name}
-                            className="w-full h-full object-contain drop-shadow-sm group-hover:scale-110 transition-transform pointer-events-none"
+                            alt=""
+                            className="w-full h-full object-contain drop-shadow-sm group-hover:scale-110 transition-transform pointer-events-none select-none"
                           />
                         </div>
-                        <span className={`text-[9px] sm:text-[10px] font-bold truncate max-w-full block ${isSel ? 'text-amber-300' : 'text-slate-300'}`}>
-                          {m.name}
-                        </span>
                         {isSel && (
-                          <div className="absolute top-1 right-1 w-3.5 h-3.5 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center shadow-xs">
+                          <div className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center shadow-xs">
                             <Check className="w-2.5 h-2.5 stroke-[3]" />
                           </div>
                         )}
