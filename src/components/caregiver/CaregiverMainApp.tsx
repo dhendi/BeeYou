@@ -79,6 +79,7 @@ import {
 import { PairingQrModal } from './PairingQrModal';
 import { PairingScannerModal } from './PairingScannerModal';
 import { PracticeDrillModal } from './PracticeDrillModal';
+import { SupportHubMessagingInbox } from './SupportHubMessagingInbox';
 import { CaregiverAlert, CaregiverChildStatus, Routine, VisualScheduleStep } from '../../types';
 
 export type CaregiverTabType = 'home' | 'alerts' | 'reports' | 'resources' | 'settings';
@@ -363,7 +364,7 @@ export const CaregiverMainApp: React.FC = () => {
     playChime('complete');
     triggerHaptic(25);
     setIsSendingMsg(true);
-    await sendCaregiverMessage(pairingCode, text, 'Caregiver');
+    await sendCaregiverMessage(pairingCode, text, 'Support Hub');
     setIsSendingMsg(false);
     showToast(`Sent: "${text}"`);
   };
@@ -374,7 +375,7 @@ export const CaregiverMainApp: React.FC = () => {
     playChime('complete');
     triggerHaptic(25);
     setIsSendingMsg(true);
-    await sendCaregiverMessage(pairingCode, customMsgText.trim(), 'Caregiver');
+    await sendCaregiverMessage(pairingCode, customMsgText.trim(), 'Support Hub');
     setCustomMsgText('');
     setIsSendingMsg(false);
     showToast('Message sent to child device.');
@@ -383,8 +384,8 @@ export const CaregiverMainApp: React.FC = () => {
   const handleAcknowledgeAlert = async (alertId: string, replyText: string) => {
     playChime('tap');
     triggerHaptic(25);
-    await acknowledgeCaregiverAlert(pairingCode, 'Caregiver', replyText, 'im_here', alertId);
-    await sendCaregiverMessage(pairingCode, replyText, 'Caregiver');
+    await acknowledgeCaregiverAlert(pairingCode, 'Support Hub', replyText, 'im_here', alertId);
+    await sendCaregiverMessage(pairingCode, replyText, 'Support Hub');
     showToast(`Reassurance sent: "${replyText}"`);
   };
 
@@ -757,7 +758,7 @@ export const CaregiverMainApp: React.FC = () => {
       await saveSecureCaregiverPin(hashed);
       playChime('complete');
       triggerHaptic(30);
-      showToast('Caregiver Security PIN updated.');
+      showToast(t('Support Hub Security PIN updated.'));
       setShowChangePin(false);
       setCurrentPinInput('');
       setNewPinInput('');
@@ -1204,48 +1205,26 @@ export const CaregiverMainApp: React.FC = () => {
               </div>
             </div>
 
-            {/* Quick Encouragements Section */}
-            <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-slate-800 shadow-sm">
-              <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2 mb-2">
-                Send Quick Encouragement to {childProfile?.name || 'Child'}
-              </h2>
-              <p className="text-xs text-stone-600 dark:text-slate-400 mb-4">
-                Displays a reassuring message directly on the child's screen.
-              </p>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                {QUICK_ENCOURAGEMENTS.map((enc, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => handleSendQuickEncouragement(enc.text)}
-                    disabled={isSendingMsg}
-                    className="p-3 rounded-2xl bg-stone-50 hover:bg-amber-50 dark:bg-slate-800/80 dark:hover:bg-slate-800 border border-stone-200/80 dark:border-slate-700 text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 transition active:scale-95 text-center flex items-center justify-center cursor-pointer shadow-2xs hover:border-amber-300"
-                  >
-                    {enc.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Custom Quick Message Form */}
-              <form onSubmit={handleSendCustomMsg} className="mt-4 flex gap-2">
-                <input
-                  type="text"
-                  value={customMsgText}
-                  onChange={(e) => setCustomMsgText(e.target.value)}
-                  placeholder={`Write a quick message to ${childProfile?.name || 'Child'}...`}
-                  className="flex-1 px-4 py-2.5 rounded-2xl bg-stone-50 dark:bg-slate-800 border border-stone-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-400"
-                />
-                <button
-                  type="submit"
-                  disabled={isSendingMsg || !customMsgText.trim()}
-                  className="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-slate-950 font-black text-xs sm:text-sm transition active:scale-95 flex items-center gap-1.5 cursor-pointer shadow-xs"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Send</span>
-                </button>
-              </form>
-            </div>
+            {/* Live Support Hub Messaging & Activity Inbox */}
+            <SupportHubMessagingInbox
+              childName={childProfile?.name || 'Child'}
+              profileId={activeProfileId || childProfile?.id || 'default'}
+              pairingCode={pairingCode}
+              isSendingMsg={isSendingMsg}
+              onSendMessage={async (text) => {
+                setIsSendingMsg(true);
+                try {
+                  await sendCaregiverMessage(pairingCode, text, 'Support Hub');
+                  setSuccessBanner(`Sent to ${childProfile?.name || 'Child'}: "${text}"`);
+                  setTimeout(() => setSuccessBanner(null), 3500);
+                } catch (e) {
+                  console.error('Failed to send message:', e);
+                } finally {
+                  setIsSendingMsg(false);
+                }
+              }}
+              alertHistory={alertHistory}
+            />
           </div>
         )}
 
@@ -2769,10 +2748,10 @@ export const CaregiverMainApp: React.FC = () => {
                 Companion Configuration
               </span>
               <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white mt-0.5">
-                Caregiver App Settings & Device Management
+                {t('Support Hub Settings & Device Management')}
               </h2>
               <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
-                Security PIN encryption, paired tablet connections, and emergency notification preferences.
+                {t('Security PIN encryption, paired tablet connections, and emergency notification preferences.')}
               </p>
             </div>
 
@@ -2783,7 +2762,7 @@ export const CaregiverMainApp: React.FC = () => {
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
                       <Lock className="w-3.5 h-3.5" />
-                      Security PIN
+                      {t('Security PIN')}
                     </span>
                     <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
                       PBKDF2 Encrypted
@@ -2791,10 +2770,10 @@ export const CaregiverMainApp: React.FC = () => {
                   </div>
 
                   <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                    Caregiver Access Code
+                    {t('Support Hub PIN')}
                   </h3>
                   <p className="text-xs text-stone-500 dark:text-slate-400 mt-1 leading-relaxed">
-                    Protects the caregiver hub from unauthorized exits, protects child profile switching, and safeguards cloud pairing.
+                    {t('Protects the Support Hub from unauthorized exits, protects profile switching, and safeguards cloud pairing.')}
                   </p>
 
                   {/* Change PIN Form or Trigger */}
@@ -2918,8 +2897,8 @@ export const CaregiverMainApp: React.FC = () => {
                       <div className="flex items-center gap-2.5">
                         <Smartphone className="w-4 h-4 text-amber-600 shrink-0" />
                         <div>
-                          <div className="font-bold text-slate-900 dark:text-white">This Caregiver Device</div>
-                          <div className="text-[10px] text-stone-400">Primary Companion App • Code: {pairingCode}</div>
+                          <div className="font-bold text-slate-900 dark:text-white">{t('This Support Hub Device')}</div>
+                          <div className="text-[10px] text-stone-400">{t('Primary Companion App')} • Code: {pairingCode}</div>
                         </div>
                       </div>
                       <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-400">Active</span>

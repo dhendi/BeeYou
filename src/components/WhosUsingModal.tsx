@@ -207,9 +207,7 @@ export const WhosUsingModal: React.FC = () => {
             <p className="text-xs sm:text-sm text-slate-400 text-center mb-6 sm:mb-8 max-w-sm font-medium">
               {isSupportingMode
                 ? t('Select a profile to switch who you are supporting, or add a new family profile.')
-                : isAdult
-                ? t('Select your profile for instant access, or tap Personal Hub to access your insights and controls.')
-                : t('Select your profile for instant access, or tap Caregiver to unlock with your PIN.')}
+                : t('Select your profile for instant access, or tap Support Hub to unlock with your PIN.')}
             </p>
 
             {/* Profile Tiles Row / Grid */}
@@ -260,7 +258,7 @@ export const WhosUsingModal: React.FC = () => {
                 );
               })}
 
-              {/* Personal Hub (Adult) or Caregiver (Child/Family) Tile (Hidden when already supporting someone) */}
+              {/* Support Hub Tile (Hidden when already supporting someone) */}
               {!isSupportingMode && (
                 <button
                   type="button"
@@ -271,15 +269,15 @@ export const WhosUsingModal: React.FC = () => {
                     <TrialCrownSticker className="w-10 h-10 object-contain drop-shadow-md" />
                     <div className="absolute -bottom-2 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-black text-[9px] flex items-center gap-0.5 shadow-md uppercase tracking-wider">
                       <Lock className="w-2.5 h-2.5" />
-                      <span>{isAdult ? t('Hub') : 'PIN'}</span>
+                      <span>PIN</span>
                     </div>
                   </div>
                   <div className="w-full mt-1 px-1">
                     <span className="text-[11px] sm:text-sm font-black text-slate-200 group-hover:text-amber-300 truncate block">
-                      {isAdult ? t('Personal Hub') : t('Caregiver')}
+                      {t('Support Hub')}
                     </span>
                     <span className="text-[8.5px] xs:text-[9.5px] sm:text-[10px] text-slate-400 font-bold block truncate">
-                      {isAdult ? t('Insights & Controls') : t('Alerts & Reports')}
+                      {t('Alerts, Insights & Chat')}
                     </span>
                   </div>
                 </button>
@@ -328,10 +326,10 @@ export const WhosUsingModal: React.FC = () => {
             </div>
 
             <h3 className="text-base sm:text-lg font-black text-white text-center">
-              {t('Enter Caregiver PIN')}
+              {t('Enter Support Hub PIN')}
             </h3>
             <p className="text-xs text-slate-400 text-center mt-0.5 mb-5 font-medium">
-              {t('Unlock caregiver companion app with live alerts and reports.')}
+              {t('Unlock Support Hub with live alerts, chat, and reports.')}
             </p>
 
             {/* 4 PIN Dots */}

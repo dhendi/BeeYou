@@ -47,6 +47,46 @@ export function saveAlertToHistory(alert: CaregiverAlert): void {
   } catch {}
 }
 
+export const SUPPORT_CHAT_HISTORY_PREFIX = 'beeyou_support_chat_feed_';
+
+export interface SupportChatFeedItem {
+  id: string;
+  type: 'message' | 'alert';
+  senderRole: 'caregiver' | 'child' | 'system';
+  senderName: string;
+  text: string;
+  timestamp: string;
+  alertId?: string;
+  alertStatus?: 'active' | 'acknowledged' | 'resolved';
+  read?: boolean;
+}
+
+export function getSupportChatHistory(profileId: string = 'default'): SupportChatFeedItem[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(`${SUPPORT_CHAT_HISTORY_PREFIX}${profileId}`);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return [];
+}
+
+export function saveSupportChatItem(profileId: string = 'default', item: SupportChatFeedItem): void {
+  if (typeof window === 'undefined' || !item) return;
+  try {
+    const history = getSupportChatHistory(profileId);
+    const exists = history.some((h) => h.id === item.id);
+    const updated = exists ? history.map((h) => (h.id === item.id ? item : h)) : [...history, item];
+    localStorage.setItem(`${SUPPORT_CHAT_HISTORY_PREFIX}${profileId}`, JSON.stringify(updated.slice(-100)));
+  } catch {}
+}
+
+export function clearSupportChatHistory(profileId: string = 'default'): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(`${SUPPORT_CHAT_HISTORY_PREFIX}${profileId}`);
+  } catch {}
+}
+
 export function clearAlertHistory(): void {
   if (typeof window === 'undefined') return;
   try {
