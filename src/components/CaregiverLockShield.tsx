@@ -7,6 +7,7 @@ import { verifyPin } from '../utils/security';
 import { saveSecureCaregiverPin } from '../services/authService';
 import { CreatePinModal } from './CreatePinModal';
 import { isAdultUser } from '../utils/personaHelpers';
+import { t } from '../services/translator';
 
 interface CaregiverLockShieldProps {
   children: React.ReactNode;
@@ -191,7 +192,7 @@ export const CaregiverLockShield: React.FC<CaregiverLockShieldProps> = ({
               style={{ width: `${holdProgress}%` }}
             />
             <span className="relative z-10 text-[10px] font-black text-amber-950 bg-white/95 px-2 py-0.5 rounded shadow-xs">
-              Hold {Math.max(0, Math.ceil((HOLD_DURATION_MS - (holdProgress / 100) * HOLD_DURATION_MS) / 1000))}s
+              {t('Hold')} {Math.max(0, Math.ceil((HOLD_DURATION_MS - (holdProgress / 100) * HOLD_DURATION_MS) / 1000))}s
             </span>
           </div>
         )}
@@ -226,10 +227,10 @@ export const CaregiverLockShield: React.FC<CaregiverLockShieldProps> = ({
             </div>
 
             <h3 className="text-base font-black text-slate-900 tracking-tight">
-              {userPersona === 'child' ? 'Caregiver Shield' : 'Protected Setting'}
+              {userPersona === 'child' ? t('Caregiver Shield') : t('Protected Setting')}
             </h3>
             <p className="text-xs text-slate-500 font-medium mt-1 mb-4 leading-snug">
-              Hold button for 3 seconds or enter your 4-digit PIN to access {title}.
+              {t('Hold button for 3 seconds or enter your 4-digit PIN to access')} {t(title)}.
             </p>
 
             {/* PIN Dots Indicator */}
@@ -282,7 +283,7 @@ export const CaregiverLockShield: React.FC<CaregiverLockShieldProps> = ({
             <div className="pt-2 border-t border-stone-100 flex items-center justify-between text-[11px] text-slate-500 font-medium">
               <span className="flex items-center gap-1 text-slate-400">
                 <Clock className="w-3 h-3 text-slate-400" />
-                <span>Tip: 3s hold bypasses</span>
+                <span>{t('Tip: 3s hold bypasses')}</span>
               </span>
               <button
                 type="button"
@@ -294,7 +295,7 @@ export const CaregiverLockShield: React.FC<CaregiverLockShieldProps> = ({
                 className="text-indigo-700 hover:text-indigo-900 font-bold hover:underline cursor-pointer flex items-center gap-1"
               >
                 <KeyRound className="w-3 h-3" />
-                <span>Create / Change PIN</span>
+                <span>{t('Create / Change PIN')}</span>
               </button>
             </div>
           </div>

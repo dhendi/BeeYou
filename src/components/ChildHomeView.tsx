@@ -164,6 +164,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     addRoutine,
     addAdventure,
     setActiveAdventureId,
+    currentLanguage,
   } = useApp();
 
   const currentTheme = previewTheme || activeTheme;

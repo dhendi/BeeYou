@@ -27,6 +27,7 @@ export const ChildNavBar: React.FC<ChildNavBarProps> = ({ previewTheme }) => {
     enabledFeatures,
     settings,
     activeTheme,
+    currentLanguage,
   } = useApp();
 
   const [isAacEditMode, setIsAacEditMode] = React.useState(false);

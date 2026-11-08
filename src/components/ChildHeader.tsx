@@ -34,6 +34,7 @@ export const ChildHeader: React.FC<ChildHeaderProps> = ({ previewTheme }) => {
     userRole,
     isPremium,
     triggerUpgrade,
+    currentLanguage,
   } = useApp();
 
   const effectiveTheme = previewTheme || activeTheme;

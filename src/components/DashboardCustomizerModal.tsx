@@ -16,6 +16,7 @@ import {
   Sliders,
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
+import { t } from '../services/translator';
 import { DashboardWidgetId, EnabledFeatures } from '../types';
 import { isWidgetAvailable, MINIMAL_WIDGETS, WIDGET_FEATURE_GATE } from '../data/navigation';
 import { DEFAULT_SPOTLIGHT_ADVENTURE } from '../data/defaultData';
@@ -403,32 +404,32 @@ export const DashboardCustomizerModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-[160] bg-black/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-[160] bg-black/50 backdrop-blur-xs flex items-center justify-center p-1 sm:p-3 sm:p-4 animate-in fade-in duration-200"
       onClick={handleClose}
     >
       <div
-        className="bg-[#FAF7F2] rounded-3xl max-w-2xl w-full h-[95dvh] sm:h-auto sm:max-h-[88dvh] flex flex-col shadow-2xl overflow-hidden border-2 border-[#E0D8CB]"
+        className="bg-[#FAF7F2] dark:bg-stone-900 rounded-2xl sm:rounded-3xl max-w-4xl w-full h-[98dvh] sm:h-[88dvh] flex flex-col shadow-2xl overflow-hidden border-2 border-[#E0D8CB] dark:border-stone-800"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Compact Clean Header with View Switcher */}
-        <div className="flex items-center justify-between gap-2 px-3 sm:px-5 py-2.5 sm:py-3 bg-[#FCF9F2] border-b border-[#E0D8CB] shrink-0">
+        {/* Compact Sleek Header with View Switcher */}
+        <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2 sm:py-2.5 bg-[#FCF9F2] dark:bg-stone-900/95 border-b border-[#E0D8CB] dark:border-stone-800 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-8 h-8 sm:w-9 sm:h-9 bg-[#F5EFE6] rounded-xl border border-[#E0D8CB] flex items-center justify-center shrink-0">
-              <SlidersHorizontal className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-[#5D5045]" />
+            <span className="w-7 h-7 sm:w-8 sm:h-8 bg-[#F5EFE6] dark:bg-stone-800 rounded-lg border border-[#E0D8CB] dark:border-stone-700 flex items-center justify-center shrink-0">
+              <SlidersHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#5D5045] dark:text-stone-300" />
             </span>
             <div className="flex items-center gap-1.5 min-w-0">
-              <h2 className="text-sm sm:text-base font-black text-[#2D241E] leading-tight truncate">
-                Dashboard Tools
+              <h2 className="text-xs sm:text-sm font-black text-[#2D241E] dark:text-stone-100 leading-tight truncate">
+                {t('Dashboard Tools')}
               </h2>
-              <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-300 shrink-0">
-                {enabledWidgets.length} Active
+              <span className="inline-flex px-1.5 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800 shrink-0">
+                {enabledWidgets.length}/{visibleWidgets.length} {t('Active')}
               </span>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            {/* View Switcher: Customize vs Live Preview */}
-            <div className="flex items-center bg-[#EDE5D8] p-0.5 rounded-xl border border-[#D8CEBA]">
+            {/* View Switcher: Choices vs Live Preview */}
+            <div className="flex items-center bg-[#EDE5D8] dark:bg-stone-800 p-0.5 rounded-lg border border-[#D8CEBA] dark:border-stone-700">
               <button
                 type="button"
                 data-view-tab="customize"
@@ -436,15 +437,15 @@ export const DashboardCustomizerModal: React.FC = () => {
                   setViewMode('customize');
                   playChime('tap');
                 }}
-                className={`px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-black flex items-center gap-1 transition cursor-pointer ${
+                className={`px-2 py-0.5 sm:py-1 rounded-md text-[11px] sm:text-xs font-black flex items-center gap-1 transition cursor-pointer ${
                   viewMode === 'customize'
-                    ? 'bg-white text-[#2D241E] shadow-2xs'
-                    : 'text-[#6B5E52] hover:text-[#2D241E]'
+                    ? 'bg-white dark:bg-stone-700 text-[#2D241E] dark:text-white shadow-2xs'
+                    : 'text-[#6B5E52] dark:text-stone-400 hover:text-[#2D241E]'
                 }`}
                 aria-label="Customize choices view"
               >
                 <Sliders className="w-3 h-3" />
-                <span>Choices</span>
+                <span>{t('Choices')}</span>
               </button>
               <button
                 type="button"
@@ -453,16 +454,16 @@ export const DashboardCustomizerModal: React.FC = () => {
                   setViewMode('preview');
                   playChime('tap');
                 }}
-                className={`px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-black flex items-center gap-1 transition cursor-pointer ${
+                className={`px-2 py-0.5 sm:py-1 rounded-md text-[11px] sm:text-xs font-black flex items-center gap-1 transition cursor-pointer ${
                   viewMode === 'preview'
-                    ? 'bg-white text-[#2D241E] shadow-2xs'
-                    : 'text-[#6B5E52] hover:text-[#2D241E]'
+                    ? 'bg-white dark:bg-stone-700 text-[#2D241E] dark:text-white shadow-2xs'
+                    : 'text-[#6B5E52] dark:text-stone-400 hover:text-[#2D241E]'
                 }`}
                 aria-label="Preview live dashboard order"
               >
                 <Eye className="w-3 h-3" />
-                <span>Order</span>
-                <span className="text-[10px] px-1 py-0.2 rounded-full bg-amber-200 text-amber-900 font-black">
+                <span>{t('Order')}</span>
+                <span className="text-[9px] px-1 py-0.2 rounded-full bg-amber-200 dark:bg-amber-800 text-amber-900 dark:text-amber-100 font-black">
                   {enabledWidgets.length}
                 </span>
               </button>
@@ -471,77 +472,52 @@ export const DashboardCustomizerModal: React.FC = () => {
             <button
               type="button"
               onClick={handleClose}
-              className="p-1.5 rounded-xl bg-[#FCF9F2] hover:bg-white text-[#6B5E52] hover:text-[#2D241E] transition cursor-pointer border border-[#E0D8CB] shrink-0"
+              className="p-1 rounded-lg bg-[#FCF9F2] dark:bg-stone-800 hover:bg-white dark:hover:bg-stone-700 text-[#6B5E52] dark:text-stone-300 hover:text-[#2D241E] transition cursor-pointer border border-[#E0D8CB] dark:border-stone-700 shrink-0"
               aria-label="Close"
             >
-              <X className="w-4 h-4 sm:w-5 sm:h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>
 
         {viewMode === 'customize' ? (
           <>
-            {/* Quick Search Bar */}
-            <div className="px-3 sm:px-5 py-2 bg-[#FAF7F2] border-b border-[#E0D8CB] shrink-0">
-              <div className="relative flex items-center">
-                <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#8C7E72] absolute left-3 pointer-events-none" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search tools (e.g. calm, schedule, sound, aac, timer)..."
-                  className="w-full pl-8 sm:pl-9 pr-8 py-1.5 rounded-xl bg-white text-xs sm:text-sm text-[#2D241E] placeholder:text-[#A89D91] border border-[#E0D8CB] focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400 transition"
-                  aria-label="Search dashboard tools"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 p-1 rounded-lg text-[#8C7E72] hover:text-[#2D241E] cursor-pointer"
-                    aria-label="Clear search"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Filter & Presets Toolbar (Single Cohesive Strip) */}
-            <div className="flex items-center gap-1.5 px-3 sm:px-5 py-1.5 sm:py-2 border-b border-[#E0D8CB] bg-[#FCF9F2] overflow-x-auto no-scrollbar shrink-0">
-              {/* Presets & Actions */}
-              <div className="flex items-center gap-1 shrink-0 pr-2 border-r border-[#E0D8CB]">
+            {/* Streamlined Controls Row: Actions & Compact Search */}
+            <div className="flex items-center justify-between gap-1.5 px-2.5 sm:px-4 py-1.5 border-b border-[#E0D8CB] dark:border-stone-800 bg-[#FAF7F2] dark:bg-stone-900/60 shrink-0 flex-wrap">
+              {/* Presets & Batch Actions */}
+              <div className="flex items-center gap-1 shrink-0">
                 <button
                   type="button"
                   onClick={() => {
                     setShowPresetsTray(!showPresetsTray);
                     playChime('tap');
                   }}
-                  className={`px-2.5 py-1 rounded-lg font-black text-[10px] sm:text-[11px] border transition cursor-pointer flex items-center gap-1 active:scale-95 whitespace-nowrap ${
+                  className={`px-2 py-0.5 sm:py-1 rounded-lg font-black text-[10px] sm:text-[11px] border transition cursor-pointer flex items-center gap-1 active:scale-95 whitespace-nowrap ${
                     showPresetsTray
                       ? 'bg-amber-500 text-white border-amber-600 shadow-2xs'
-                      : 'bg-[#F5EFE6] hover:bg-white text-[#5D5045] border-[#E0D8CB]'
+                      : 'bg-[#F5EFE6] dark:bg-stone-800 hover:bg-white text-[#5D5045] dark:text-stone-300 border-[#E0D8CB] dark:border-stone-700'
                   }`}
                   title="Choose from 1-tap curated profile presets"
                   aria-label="Toggle curated presets menu"
                 >
                   <Layers className="w-3 h-3" />
-                  <span>Presets (5)</span>
+                  <span>{t('Presets (5)')}</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleEnableAll}
-                  className="px-2 py-1 rounded-lg bg-[#F5EFE6] hover:bg-white text-[#5D5045] font-black text-[10px] sm:text-[11px] border border-[#E0D8CB] transition cursor-pointer active:scale-95 whitespace-nowrap"
+                  className="px-2 py-0.5 sm:py-1 rounded-lg bg-[#F5EFE6] dark:bg-stone-800 hover:bg-white text-[#5D5045] dark:text-stone-300 font-black text-[10px] sm:text-[11px] border border-[#E0D8CB] dark:border-stone-700 transition cursor-pointer active:scale-95 whitespace-nowrap"
                   title="Turn all tools on"
                 >
-                  All ON
+                  {t('All ON')}
                 </button>
                 <button
                   type="button"
                   onClick={handleDisableAll}
-                  className="px-2 py-1 rounded-lg bg-[#F5EFE6] hover:bg-white text-[#7A6C60] font-black text-[10px] sm:text-[11px] border border-[#E0D8CB] transition cursor-pointer active:scale-95 whitespace-nowrap"
+                  className="px-2 py-0.5 sm:py-1 rounded-lg bg-[#F5EFE6] dark:bg-stone-800 hover:bg-white text-[#7A6C60] dark:text-stone-400 font-black text-[10px] sm:text-[11px] border border-[#E0D8CB] dark:border-stone-700 transition cursor-pointer active:scale-95 whitespace-nowrap"
                   title="Turn all tools off"
                 >
-                  All OFF
+                  {t('All OFF')}
                 </button>
                 <button
                   type="button"
@@ -549,21 +525,47 @@ export const DashboardCustomizerModal: React.FC = () => {
                     resetDashboardWidgets();
                     playChime('clear');
                   }}
-                  className="px-2 py-1 rounded-lg bg-[#F5EFE6] hover:bg-white text-[#7A6C60] font-black text-[10px] sm:text-[11px] border border-[#E0D8CB] transition cursor-pointer flex items-center gap-1 active:scale-95 whitespace-nowrap"
+                  className="px-1.5 py-0.5 sm:py-1 rounded-lg bg-[#F5EFE6] dark:bg-stone-800 hover:bg-white text-[#7A6C60] dark:text-stone-400 font-black text-[10px] sm:text-[11px] border border-[#E0D8CB] dark:border-stone-700 transition cursor-pointer flex items-center gap-1 active:scale-95 whitespace-nowrap"
                   title="Reset to default"
+                  aria-label="Reset tools"
                 >
                   <RotateCcw className="w-3 h-3 text-[#8C7E72]" />
-                  <span>Reset</span>
+                  <span className="hidden sm:inline">{t('Reset')}</span>
                 </button>
               </div>
 
-              {/* Category Pills (Clean Typography, Zero Emojis) */}
+              {/* Compact Search Input */}
+              <div className="relative flex items-center flex-1 max-w-[200px] sm:max-w-[240px] ml-auto">
+                <Search className="w-3 h-3 text-[#8C7E72] absolute left-2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t('Search tools...')}
+                  className="w-full pl-6 pr-6 py-0.5 sm:py-1 rounded-lg bg-white dark:bg-stone-800 text-[11px] sm:text-xs text-[#2D241E] dark:text-stone-100 placeholder:text-[#A89D91] border border-[#E0D8CB] dark:border-stone-700 focus:outline-none focus:ring-1 focus:ring-amber-400 transition"
+                  aria-label="Search dashboard tools"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-1.5 p-0.5 rounded text-[#8C7E72] hover:text-[#2D241E] cursor-pointer"
+                    aria-label="Clear search"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Horizontal Category Filter Strip */}
+            <div className="flex items-center gap-1 px-2.5 sm:px-4 py-1.5 border-b border-[#E0D8CB] dark:border-stone-800 bg-[#FCF9F2] dark:bg-stone-900/40 overflow-x-auto no-scrollbar shrink-0">
               {[
-                { id: 'all' as const, label: 'All Tools' },
-                { id: 'core' as const, label: 'Core & Schedule' },
-                { id: 'sensory' as const, label: 'Sensory' },
-                { id: 'wellness' as const, label: 'Health & Energy' },
-                { id: 'support' as const, label: 'Support' },
+                { id: 'all' as const, label: 'All Tools', count: visibleWidgets.length },
+                { id: 'core' as const, label: 'Core & Schedule', count: visibleWidgets.filter((w) => w.category === 'core').length },
+                { id: 'sensory' as const, label: 'Sensory', count: visibleWidgets.filter((w) => w.category === 'sensory').length },
+                { id: 'wellness' as const, label: 'Health & Energy', count: visibleWidgets.filter((w) => w.category === 'wellness').length },
+                { id: 'support' as const, label: 'Support', count: visibleWidgets.filter((w) => w.category === 'support').length },
               ].map((cat) => (
                 <button
                   key={cat.id}
@@ -572,57 +574,62 @@ export const DashboardCustomizerModal: React.FC = () => {
                     setActiveCategory(cat.id);
                     playChime('tap');
                   }}
-                  className={`px-3 py-1 rounded-xl font-bold text-[11px] sm:text-xs flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg font-bold text-[10px] sm:text-[11px] flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                     activeCategory === cat.id
                       ? 'bg-[#F5B865] text-[#4A2F0F] border border-[#E2A44E] shadow-2xs'
-                      : 'bg-[#F5EFE6] hover:bg-white text-[#6B5E52] border border-[#E0D8CB]'
+                      : 'bg-[#F5EFE6] dark:bg-stone-800 hover:bg-white text-[#6B5E52] dark:text-stone-300 border border-[#E0D8CB] dark:border-stone-700'
                   }`}
                 >
-                  <span>{cat.label}</span>
+                  <span>{t(cat.label)}</span>
+                  <span className={`text-[9px] px-1 py-0.2 rounded-full font-black ${
+                    activeCategory === cat.id ? 'bg-amber-600/30 text-[#3A2000]' : 'bg-black/5 dark:bg-white/10 text-stone-500 dark:text-stone-400'
+                  }`}>
+                    {cat.count}
+                  </span>
                 </button>
               ))}
             </div>
 
-            {/* Curated Presets Dropdown Tray */}
+            {/* Curated Presets Dropdown Drawer */}
             {showPresetsTray && (
-              <div className="bg-[#FAF3E8] border-b border-[#E0D8CB] p-3 sm:p-4 shrink-0 animate-in slide-in-from-top-2 duration-150">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="text-xs font-black text-[#3D2E24] uppercase tracking-wider flex items-center gap-1.5">
-                    <Layers className="w-3.5 h-3.5 text-amber-700" />
-                    <span>Curated Profile Presets</span>
+              <div className="bg-[#FAF3E8] dark:bg-stone-800/90 border-b border-[#E0D8CB] dark:border-stone-700 p-2.5 sm:p-3 shrink-0 animate-in slide-in-from-top-2 duration-150">
+                <div className="flex items-center justify-between mb-1.5">
+                  <div className="text-[11px] font-black text-[#3D2E24] dark:text-stone-200 uppercase tracking-wider flex items-center gap-1.5">
+                    <Layers className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
+                    <span>{t('Curated Profile Presets')}</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowPresetsTray(false)}
-                    className="text-[11px] font-bold text-[#7A6C60] hover:text-[#2D241E] cursor-pointer"
+                    className="text-[10px] font-bold text-[#7A6C60] dark:text-stone-400 hover:text-[#2D241E] cursor-pointer"
                   >
-                    Close
+                    {t('Close')}
                   </button>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 max-h-44 overflow-y-auto pr-1">
                   {CURATED_PRESETS.map((preset) => (
                     <button
                       key={preset.id}
                       type="button"
                       data-preset-id={preset.id}
                       onClick={() => handleApplyPreset(preset)}
-                      className="p-2.5 rounded-xl bg-white border border-[#E0D8CB] hover:border-amber-400 hover:shadow-xs transition cursor-pointer group flex flex-col justify-between text-left active:scale-[0.99]"
+                      className="p-2 rounded-xl bg-white dark:bg-stone-900 border border-[#E0D8CB] dark:border-stone-700 hover:border-amber-400 transition cursor-pointer group flex flex-col justify-between text-left active:scale-[0.99]"
                     >
-                      <div className="flex items-center justify-between gap-1 mb-1">
-                        <span className="text-xs font-black text-[#2D241E] group-hover:text-amber-800">
-                          {preset.name}
+                      <div className="flex items-center justify-between gap-1 mb-0.5">
+                        <span className="text-[11px] font-black text-[#2D241E] dark:text-stone-100 group-hover:text-amber-800 dark:group-hover:text-amber-300">
+                          {t(preset.name)}
                         </span>
-                        <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${preset.badgeClass}`}>
-                          {preset.badge}
+                        <span className={`px-1.5 py-0.2 rounded text-[8px] font-bold border ${preset.badgeClass}`}>
+                          {t(preset.badge)}
                         </span>
                       </div>
-                      <p className="text-[10px] sm:text-[11px] text-[#7A6C60] font-medium leading-tight">
-                        {preset.desc}
+                      <p className="text-[10px] text-[#7A6C60] dark:text-stone-400 font-medium leading-tight line-clamp-2">
+                        {t(preset.desc)}
                       </p>
-                      <div className="mt-2 flex items-center justify-between text-[10px] text-amber-700 font-bold">
-                        <span>{preset.widgetIds.length} tools included</span>
+                      <div className="mt-1.5 flex items-center justify-between text-[9px] text-amber-700 dark:text-amber-400 font-bold">
+                        <span>{preset.widgetIds.length} {t('tools included')}</span>
                         <span className="group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">
-                          Apply Preset <ArrowRight className="w-2.5 h-2.5" />
+                          {t('Apply Preset')} <ArrowRight className="w-2.5 h-2.5" />
                         </span>
                       </div>
                     </button>
@@ -631,27 +638,12 @@ export const DashboardCustomizerModal: React.FC = () => {
               </div>
             )}
 
-            {/* Expanded Choices List (Maximized Vertical Space) */}
-            <div className="p-2.5 sm:p-4 overflow-y-auto flex-1 space-y-2">
-              {/* Informational Welcome Banner - Scrolls inside list instead of stealing fixed space */}
-              <div className="bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700/60 rounded-xl p-2.5 flex items-center gap-2 shadow-2xs">
-                <span className="w-6 h-6 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 flex items-center justify-center shrink-0">
-                  <Check className="w-3.5 h-3.5 stroke-[3]" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="text-xs font-black text-emerald-950 dark:text-emerald-100 leading-tight">
-                    Daily Welcome Greeting is Always Active
-                  </div>
-                  <div className="text-[10px] sm:text-[11px] text-emerald-800 dark:text-emerald-300 font-medium truncate">
-                    Mascot companion and greeting banner stay at the top of your dashboard.
-                  </div>
-                </div>
-              </div>
-
+            {/* Maximized Choices Area (Bigger Space, Responsive Multi-Column Grid) */}
+            <div className="p-2 sm:p-3 overflow-y-auto flex-1">
               {filteredWidgets.length === 0 ? (
                 <div className="text-center py-10 px-4">
-                  <p className="text-sm font-bold text-[#5D5045]">
-                    No tools match "{searchQuery}"
+                  <p className="text-xs sm:text-sm font-bold text-[#5D5045] dark:text-stone-300">
+                    {t('No tools match')} "{searchQuery}"
                   </p>
                   <button
                     type="button"
@@ -659,200 +651,214 @@ export const DashboardCustomizerModal: React.FC = () => {
                       setSearchQuery('');
                       setActiveCategory('all');
                     }}
-                    className="mt-3 px-3.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-black border border-amber-300 transition cursor-pointer"
+                    className="mt-2.5 px-3 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-black border border-amber-300 transition cursor-pointer"
                   >
-                    Clear Filter
+                    {t('Clear Filter')}
                   </button>
                 </div>
               ) : (
-                filteredWidgets.map((widget) => {
-                  const actualIndex = dashboardWidgets.findIndex((w) => w.id === widget.id);
-                  const isEnabled = widget.enabled;
-                  const priorityIndex = enabledWidgets.findIndex((w) => w.id === widget.id);
-                  const priorityNumber = priorityIndex !== -1 ? priorityIndex + 1 : null;
-                  const catInfo = CATEGORY_META[widget.category] || { label: widget.category, badgeClass: 'bg-stone-100 text-stone-700 border-stone-200' };
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2">
+                  {filteredWidgets.map((widget) => {
+                    const actualIndex = dashboardWidgets.findIndex((w) => w.id === widget.id);
+                    const isEnabled = widget.enabled;
+                    const priorityIndex = enabledWidgets.findIndex((w) => w.id === widget.id);
+                    const priorityNumber = priorityIndex !== -1 ? priorityIndex + 1 : null;
+                    const catInfo = CATEGORY_META[widget.category] || { label: widget.category, badgeClass: 'bg-stone-100 text-stone-700 border-stone-200' };
 
-                  return (
-                    <div
-                      key={widget.id}
-                      data-widget-id={widget.id}
-                      tabIndex={0}
-                      role="button"
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          handleToggle(widget.id);
-                        }
-                      }}
-                      onClick={() => handleToggle(widget.id)}
-                      className={`p-2.5 sm:p-3 rounded-2xl border-2 transition-all flex items-center justify-between gap-2.5 sm:gap-3 cursor-pointer select-none active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-amber-400 ${
-                        isEnabled
-                          ? 'bg-white border-amber-300 dark:border-amber-600 shadow-xs'
-                          : 'bg-[#F5EFE6]/70 border-[#E8DFC2] hover:bg-white/80 opacity-80 hover:opacity-100'
-                      }`}
-                    >
-                      {/* Left: Sticker Icon with Priority Badge */}
-                      <div className="relative shrink-0">
-                        <div className={`w-10 h-10 p-1 rounded-xl shrink-0 flex items-center justify-center border transition-colors ${
-                          isEnabled ? 'bg-amber-100/90 border-amber-300' : 'bg-[#EAE2D5] border-[#D8CEBA]'
-                        }`}>
-                          <RoutineStickerIcon emoji={widget.emoji} title={widget.title} className="w-7 h-7 object-contain drop-shadow-2xs" />
-                        </div>
-                        {isEnabled && priorityNumber ? (
-                          <span
-                            className="absolute -top-1.5 -left-1.5 px-1.5 py-0.2 rounded-md bg-amber-500 text-white font-black text-[9px] shadow-2xs border border-amber-600"
-                            title={`Position #${priorityNumber} on Home Dashboard`}
-                          >
-                            #{priorityNumber}
-                          </span>
-                        ) : null}
-                      </div>
-
-                      {/* Center: Title, Category Badge & Description */}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <h4 className="font-black text-xs sm:text-sm text-[#2D241E] leading-snug">
-                            {widget.title}
-                          </h4>
-                          <span className={`px-1.5 py-0.2 rounded text-[9px] sm:text-[10px] font-bold border uppercase tracking-wider ${catInfo.badgeClass}`}>
-                            {catInfo.label}
-                          </span>
-                        </div>
-                        <p className="text-[11px] sm:text-xs text-[#7A6C60] font-medium line-clamp-1 mt-0.5">
-                          {widget.description}
-                        </p>
-                      </div>
-
-                      {/* Right: Reorder Controls & Prominent Toggle */}
-                      <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center gap-0.5">
-                          <button
-                            type="button"
-                            onClick={() => handleMove(actualIndex, 'up')}
-                            disabled={actualIndex === 0}
-                            className="w-8 h-8 rounded-lg bg-[#F5EFE6] hover:bg-white text-[#6B5E52] hover:text-[#2D241E] disabled:opacity-20 border border-[#E0D8CB] flex items-center justify-center cursor-pointer transition active:scale-95 touch-manipulation"
-                            title="Move up"
-                            aria-label={`Move ${widget.title} up`}
-                          >
-                            <ChevronUp className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleMove(actualIndex, 'down')}
-                            disabled={actualIndex === dashboardWidgets.length - 1}
-                            className="w-8 h-8 rounded-lg bg-[#F5EFE6] hover:bg-white text-[#6B5E52] hover:text-[#2D241E] disabled:opacity-20 border border-[#E0D8CB] flex items-center justify-center cursor-pointer transition active:scale-95 touch-manipulation"
-                            title="Move down"
-                            aria-label={`Move ${widget.title} down`}
-                          >
-                            <ChevronDown className="w-4 h-4" />
-                          </button>
-                        </div>
-
-                        {/* Toggle Pill */}
-                        <button
-                          type="button"
-                          onClick={() => handleToggle(widget.id)}
-                          className={`h-8 px-2.5 sm:px-3 rounded-xl font-black text-xs flex items-center gap-1.5 border transition-all cursor-pointer shadow-2xs active:scale-95 touch-manipulation ${
-                            isEnabled
-                              ? 'bg-emerald-500 hover:bg-emerald-600 text-white border-emerald-600'
-                              : 'bg-stone-200 hover:bg-stone-300 text-stone-700 border-stone-300'
-                          }`}
-                          aria-label={`${widget.title} is currently ${isEnabled ? 'ON' : 'OFF'}. Tap to toggle.`}
-                        >
-                          <span className={`w-3.5 h-3.5 rounded-full flex items-center justify-center ${
-                            isEnabled ? 'bg-white text-emerald-600' : 'bg-stone-400 text-white'
+                    return (
+                      <div
+                        key={widget.id}
+                        data-widget-id={widget.id}
+                        tabIndex={0}
+                        role="button"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleToggle(widget.id);
+                          }
+                        }}
+                        onClick={() => handleToggle(widget.id)}
+                        className={`p-2 sm:p-2.5 rounded-xl border-2 transition-all flex items-center justify-between gap-2 cursor-pointer select-none active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-amber-400 ${
+                          isEnabled
+                            ? 'bg-white dark:bg-stone-900/90 border-amber-300 dark:border-amber-600 shadow-2xs'
+                            : 'bg-[#F5EFE6]/60 dark:bg-stone-800/40 border-[#E8DFC2] dark:border-stone-700/60 hover:bg-white/80 opacity-80 hover:opacity-100'
+                        }`}
+                      >
+                        {/* Left: Sticker Icon with Priority Badge */}
+                        <div className="relative shrink-0">
+                          <div className={`w-8 h-8 sm:w-9 sm:h-9 p-1 rounded-lg shrink-0 flex items-center justify-center border transition-colors ${
+                            isEnabled ? 'bg-amber-100/90 dark:bg-amber-950/60 border-amber-300 dark:border-amber-700' : 'bg-[#EAE2D5] dark:bg-stone-800 border-[#D8CEBA] dark:border-stone-700'
                           }`}>
+                            <RoutineStickerIcon emoji={widget.emoji} title={widget.title} className="w-5 h-5 sm:w-6 sm:h-6 object-contain drop-shadow-2xs" />
+                          </div>
+                          {isEnabled && priorityNumber ? (
+                            <span
+                              className="absolute -top-1.5 -left-1.5 px-1 py-0.2 rounded bg-amber-500 text-white font-black text-[8px] sm:text-[9px] shadow-2xs border border-amber-600"
+                              title={`Position #${priorityNumber} on Home Dashboard`}
+                            >
+                              #{priorityNumber}
+                            </span>
+                          ) : null}
+                        </div>
+
+                        {/* Center: Title, Category Badge & 1-Line Description */}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <h4 className="font-black text-xs sm:text-sm text-[#2D241E] dark:text-stone-100 leading-snug truncate">
+                              {t(widget.title)}
+                            </h4>
+                            <span className={`px-1 py-0.2 rounded text-[8px] sm:text-[9px] font-bold border uppercase tracking-wider ${catInfo.badgeClass}`}>
+                              {t(catInfo.label)}
+                            </span>
+                          </div>
+                          <p className="text-[10px] sm:text-[11px] text-[#7A6C60] dark:text-stone-400 font-medium truncate mt-0.5">
+                            {t(widget.description)}
+                          </p>
+                        </div>
+
+                        {/* Right: Compact Reorder Arrows & Tactile Toggle Pill */}
+                        <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center">
+                            <button
+                              type="button"
+                              onClick={() => handleMove(actualIndex, 'up')}
+                              disabled={actualIndex === 0}
+                              className="w-6 h-6 sm:w-7 sm:h-7 rounded-md bg-[#F5EFE6] dark:bg-stone-800 hover:bg-white text-[#6B5E52] dark:text-stone-300 hover:text-[#2D241E] disabled:opacity-20 border border-[#E0D8CB] dark:border-stone-700 flex items-center justify-center cursor-pointer transition active:scale-95 touch-manipulation"
+                              title="Move up"
+                              aria-label={`Move ${widget.title} up`}
+                            >
+                              <ChevronUp className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleMove(actualIndex, 'down')}
+                              disabled={actualIndex === dashboardWidgets.length - 1}
+                              className="w-6 h-6 sm:w-7 sm:h-7 rounded-md bg-[#F5EFE6] dark:bg-stone-800 hover:bg-white text-[#6B5E52] dark:text-stone-300 hover:text-[#2D241E] disabled:opacity-20 border border-[#E0D8CB] dark:border-stone-700 flex items-center justify-center cursor-pointer transition active:scale-95 touch-manipulation ml-0.5"
+                              title="Move down"
+                              aria-label={`Move ${widget.title} down`}
+                            >
+                              <ChevronDown className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+
+                          {/* Toggle Pill */}
+                          <button
+                            type="button"
+                            onClick={() => handleToggle(widget.id)}
+                            className={`h-6 sm:h-7 px-2 rounded-lg font-black text-[10px] sm:text-[11px] flex items-center gap-1 border transition-all cursor-pointer shadow-2xs active:scale-95 touch-manipulation ${
+                              isEnabled
+                                ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700'
+                                : 'bg-stone-200 dark:bg-stone-700 hover:bg-stone-300 text-stone-700 dark:text-stone-200 border-stone-300 dark:border-stone-600'
+                            }`}
+                            aria-label={`${widget.title} is currently ${isEnabled ? 'ON' : 'OFF'}. Tap to toggle.`}
+                          >
                             {isEnabled ? <Check className="w-2.5 h-2.5 stroke-[3]" /> : null}
-                          </span>
-                          <span className="uppercase text-[11px] sm:text-xs min-w-[24px] text-center">
-                            {isEnabled ? 'ON' : 'OFF'}
-                          </span>
-                        </button>
+                            <span className="uppercase min-w-[20px] text-center">
+                              {isEnabled ? t('ON') : t('OFF')}
+                            </span>
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })
+                    );
+                  })}
+                </div>
               )}
 
-              {/* Widget Studio Link at Bottom of List */}
-              <div className="bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/60 rounded-xl p-2.5 flex items-center justify-between gap-2 shadow-2xs mt-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Smartphone className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" />
-                  <span className="text-xs font-bold text-amber-950 dark:text-amber-100 truncate">
-                    Design 1-tap widgets for phone or tablet home screen
+              {/* End of list notices (Informational Welcome & Widget Studio - scrolled at bottom so choices get full space!) */}
+              <div className="mt-3 pt-2 border-t border-[#E8DFC2] dark:border-stone-800 space-y-2">
+                <div className="bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-300/70 dark:border-emerald-800/50 rounded-xl p-2 flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-md bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                    <Check className="w-3 h-3 stroke-[3]" />
                   </span>
+                  <div className="min-w-0 flex-1">
+                    <span className="text-[11px] font-black text-emerald-950 dark:text-emerald-100">
+                      {t('Daily Welcome Greeting is Always Active')}
+                    </span>
+                    <p className="text-[10px] text-emerald-800 dark:text-emerald-300 font-medium truncate">
+                      {t('Mascot companion and greeting banner stay at the top of your dashboard.')}
+                    </p>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowDashboardCustomizer(false);
-                    setShowWidgetStudioModal(true);
-                    playChime('tap');
-                  }}
-                  className="text-xs font-black text-amber-900 dark:text-amber-100 px-2.5 py-1 rounded-xl bg-amber-200/80 hover:bg-amber-200 border border-amber-300 dark:border-amber-600 shrink-0 flex items-center gap-1 cursor-pointer transition active:scale-95"
-                >
-                  <span>Widget Studio</span>
-                  <ArrowRight className="w-3 h-3 stroke-[2.5]" />
-                </button>
+
+                <div className="bg-amber-50/70 dark:bg-amber-950/30 border border-amber-300/70 dark:border-amber-800/50 rounded-xl p-2 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <Smartphone className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400 shrink-0" />
+                    <span className="text-[11px] font-bold text-amber-950 dark:text-amber-100 truncate">
+                      {t('Design 1-tap widgets for phone or tablet home screen')}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowDashboardCustomizer(false);
+                      setShowWidgetStudioModal(true);
+                      playChime('tap');
+                    }}
+                    className="text-[10px] font-black text-amber-900 dark:text-amber-100 px-2 py-0.5 rounded-lg bg-amber-200/80 hover:bg-amber-200 border border-amber-300 dark:border-amber-700 shrink-0 flex items-center gap-1 cursor-pointer transition active:scale-95"
+                  >
+                    <span>{t('Widget Studio')}</span>
+                    <ArrowRight className="w-2.5 h-2.5 stroke-[2.5]" />
+                  </button>
+                </div>
               </div>
             </div>
           </>
         ) : (
           /* Live Order Preview View */
-          <div className="p-3 sm:p-5 overflow-y-auto flex-1 space-y-3">
-            <div className="bg-[#FAF3E8] border border-[#E0D8CB] rounded-2xl p-3 flex items-start gap-2.5">
-              <span className="w-7 h-7 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 border border-amber-300">
-                <Eye className="w-4 h-4" />
+          <div className="p-2.5 sm:p-4 overflow-y-auto flex-1 space-y-2">
+            <div className="bg-[#FAF3E8] dark:bg-stone-800/80 border border-[#E0D8CB] dark:border-stone-700 rounded-xl p-2.5 flex items-start gap-2">
+              <span className="w-6 h-6 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0 border border-amber-300 dark:border-amber-700">
+                <Eye className="w-3.5 h-3.5" />
               </span>
               <div className="min-w-0 flex-1">
-                <h4 className="text-xs font-black text-[#2D241E]">
-                  Live Home Dashboard Sequence
+                <h4 className="text-xs font-black text-[#2D241E] dark:text-stone-100">
+                  {t('Live Home Dashboard Sequence')}
                 </h4>
-                <p className="text-[11px] text-[#7A6C60] font-medium mt-0.5">
-                  This is the exact top-to-bottom layout of your home screen. Use the arrows to reorder items or hide any card.
+                <p className="text-[10px] sm:text-[11px] text-[#7A6C60] dark:text-stone-400 font-medium mt-0.5">
+                  {t('This is the exact top-to-bottom layout of your home screen. Use the arrows to reorder items or hide any card.')}
                 </p>
               </div>
             </div>
 
-            {/* Simulated Pinned Top Item */}
-            <div className="p-2.5 rounded-2xl bg-emerald-50/80 border-2 border-emerald-300 flex items-center justify-between gap-3 shadow-2xs">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span className="px-1.5 py-0.5 rounded-md bg-emerald-600 text-white font-black text-[10px] shrink-0">
+            {/* Pinned Mascot Item at Top */}
+            <div className="p-2 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border-2 border-emerald-300 dark:border-emerald-700/60 flex items-center justify-between gap-2 shadow-2xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="px-1.5 py-0.2 rounded bg-emerald-600 text-white font-black text-[9px] shrink-0">
                   TOP
                 </span>
                 <div className="min-w-0">
-                  <div className="text-xs font-black text-emerald-950">
-                    Daily Mascot Greeting & Banner
+                  <div className="text-xs font-black text-emerald-950 dark:text-emerald-100 truncate">
+                    {t('Daily Mascot Greeting & Banner')}
                   </div>
-                  <div className="text-[10px] text-emerald-800 font-medium">
-                    Always displays at the very top of the dashboard
+                  <div className="text-[10px] text-emerald-800 dark:text-emerald-300 font-medium truncate">
+                    {t('Always displays at the very top of the dashboard')}
                   </div>
                 </div>
               </div>
-              <span className="text-[10px] font-black text-emerald-800 px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 shrink-0">
-                Fixed Header
+              <span className="text-[9px] font-black text-emerald-800 dark:text-emerald-300 px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-900/60 border border-emerald-300 dark:border-emerald-700 shrink-0">
+                {t('Fixed Header')}
               </span>
             </div>
 
             {/* Sequence of Active Tools */}
             {enabledWidgets.length === 0 ? (
-              <div className="text-center py-12 px-4 bg-white rounded-2xl border-2 border-dashed border-[#E0D8CB]">
-                <p className="text-sm font-bold text-[#5D5045]">
-                  No tools are currently enabled
+              <div className="text-center py-10 px-4 bg-white dark:bg-stone-900 rounded-2xl border-2 border-dashed border-[#E0D8CB] dark:border-stone-800">
+                <p className="text-xs sm:text-sm font-bold text-[#5D5045] dark:text-stone-300">
+                  {t('No tools are currently enabled')}
                 </p>
-                <p className="text-xs text-[#7A6C60] mt-1 max-w-sm mx-auto">
-                  Your home dashboard will start clean and empty. Switch back to Choices to pick tools, or apply a curated preset!
+                <p className="text-[11px] text-[#7A6C60] dark:text-stone-400 mt-1 max-w-sm mx-auto">
+                  {t('Your home dashboard will start clean and empty. Switch back to Choices to pick tools, or apply a curated preset!')}
                 </p>
-                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => {
                       const sensoryPreset = CURATED_PRESETS.find((p) => p.id === 'sensory_calm');
                       if (sensoryPreset) handleApplyPreset(sensoryPreset);
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 font-black text-xs cursor-pointer transition active:scale-95"
+                    className="px-2.5 py-1 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 font-black text-[11px] cursor-pointer transition active:scale-95"
                   >
-                    Apply Sensory Calm
+                    {t('Apply Sensory Calm')}
                   </button>
                   <button
                     type="button"
@@ -860,21 +866,21 @@ export const DashboardCustomizerModal: React.FC = () => {
                       const schoolPreset = CURATED_PRESETS.find((p) => p.id === 'school_routine');
                       if (schoolPreset) handleApplyPreset(schoolPreset);
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-blue-100 hover:bg-blue-200 text-blue-900 border border-blue-300 font-black text-xs cursor-pointer transition active:scale-95"
+                    className="px-2.5 py-1 rounded-xl bg-blue-100 hover:bg-blue-200 text-blue-900 border border-blue-300 font-black text-[11px] cursor-pointer transition active:scale-95"
                   >
-                    Apply School & Routine
+                    {t('Apply School & Routine')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setViewMode('customize')}
-                    className="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-black text-xs cursor-pointer transition active:scale-95"
+                    className="px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-black text-[11px] cursor-pointer transition active:scale-95"
                   >
-                    Pick Custom Tools
+                    {t('Pick Custom Tools')}
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 {enabledWidgets.map((widget, index) => {
                   const actualIndex = dashboardWidgets.findIndex((w) => w.id === widget.id);
                   const catInfo = CATEGORY_META[widget.category] || { label: widget.category, badgeClass: 'bg-stone-100 text-stone-700 border-stone-200' };
@@ -882,29 +888,29 @@ export const DashboardCustomizerModal: React.FC = () => {
                   return (
                     <div
                       key={widget.id}
-                      className="p-2.5 sm:p-3 rounded-2xl bg-white border-2 border-amber-300 flex items-center justify-between gap-3 shadow-2xs hover:shadow-xs transition"
+                      className="p-2 sm:p-2.5 rounded-xl bg-white dark:bg-stone-900 border-2 border-amber-300 dark:border-amber-600 flex items-center justify-between gap-2 shadow-2xs hover:shadow-xs transition"
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        {/* Priority Sequence Pill */}
-                        <span className="w-6 h-6 rounded-lg bg-amber-500 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs">
+                      <div className="flex items-center gap-2 min-w-0">
+                        {/* Sequence Pill */}
+                        <span className="w-5 h-5 rounded-md bg-amber-500 text-white font-black text-[10px] flex items-center justify-center shrink-0 shadow-2xs">
                           {index + 1}
                         </span>
 
-                        <div className="w-9 h-9 p-1 rounded-xl bg-amber-100/80 border border-amber-300 shrink-0 flex items-center justify-center">
-                          <RoutineStickerIcon emoji={widget.emoji} title={widget.title} className="w-6 h-6 object-contain" />
+                        <div className="w-7 h-7 sm:w-8 sm:h-8 p-1 rounded-lg bg-amber-100/80 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 shrink-0 flex items-center justify-center">
+                          <RoutineStickerIcon emoji={widget.emoji} title={widget.title} className="w-5 h-5 sm:w-6 sm:h-6 object-contain" />
                         </div>
 
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <h4 className="font-black text-xs sm:text-sm text-[#2D241E] truncate">
-                              {widget.title}
+                            <h4 className="font-black text-xs sm:text-sm text-[#2D241E] dark:text-stone-100 truncate">
+                              {t(widget.title)}
                             </h4>
-                            <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold border uppercase ${catInfo.badgeClass}`}>
-                              {catInfo.label}
+                            <span className={`px-1 py-0.2 rounded text-[8px] sm:text-[9px] font-bold border uppercase ${catInfo.badgeClass}`}>
+                              {t(catInfo.label)}
                             </span>
                           </div>
-                          <p className="text-[10px] sm:text-[11px] text-[#7A6C60] font-medium truncate">
-                            {widget.description}
+                          <p className="text-[10px] text-[#7A6C60] dark:text-stone-400 font-medium truncate">
+                            {t(widget.description)}
                           </p>
                         </div>
                       </div>
@@ -915,8 +921,8 @@ export const DashboardCustomizerModal: React.FC = () => {
                           type="button"
                           onClick={() => handleMove(actualIndex, 'up')}
                           disabled={actualIndex === 0}
-                          className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#F5EFE6] hover:bg-white text-[#6B5E52] disabled:opacity-20 border border-[#E0D8CB] flex items-center justify-center cursor-pointer transition active:scale-95"
-                          title="Move earlier on home screen"
+                          className="w-6 h-6 sm:w-7 sm:h-7 rounded-md bg-[#F5EFE6] dark:bg-stone-800 hover:bg-white text-[#6B5E52] dark:text-stone-300 disabled:opacity-20 border border-[#E0D8CB] dark:border-stone-700 flex items-center justify-center cursor-pointer transition active:scale-95"
+                          title="Move up"
                           aria-label={`Move ${widget.title} up`}
                         >
                           <ChevronUp className="w-3.5 h-3.5" />
@@ -925,8 +931,8 @@ export const DashboardCustomizerModal: React.FC = () => {
                           type="button"
                           onClick={() => handleMove(actualIndex, 'down')}
                           disabled={actualIndex === dashboardWidgets.length - 1}
-                          className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#F5EFE6] hover:bg-white text-[#6B5E52] disabled:opacity-20 border border-[#E0D8CB] flex items-center justify-center cursor-pointer transition active:scale-95"
-                          title="Move later on home screen"
+                          className="w-6 h-6 sm:w-7 sm:h-7 rounded-md bg-[#F5EFE6] dark:bg-stone-800 hover:bg-white text-[#6B5E52] dark:text-stone-300 disabled:opacity-20 border border-[#E0D8CB] dark:border-stone-700 flex items-center justify-center cursor-pointer transition active:scale-95"
+                          title="Move down"
                           aria-label={`Move ${widget.title} down`}
                         >
                           <ChevronDown className="w-3.5 h-3.5" />
@@ -934,11 +940,11 @@ export const DashboardCustomizerModal: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleToggle(widget.id)}
-                          className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 flex items-center justify-center cursor-pointer transition active:scale-95 ml-1"
+                          className="w-6 h-6 sm:w-7 sm:h-7 rounded-md bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 flex items-center justify-center cursor-pointer transition active:scale-95 ml-0.5"
                           title="Hide from home screen"
                           aria-label={`Hide ${widget.title}`}
                         >
-                          <EyeOff className="w-3.5 h-3.5" />
+                          <EyeOff className="w-3 h-3" />
                         </button>
                       </div>
                     </div>
@@ -950,28 +956,27 @@ export const DashboardCustomizerModal: React.FC = () => {
         )}
 
         {/* Compact Pinned Footer */}
-        <div className="px-3.5 sm:px-5 py-2.5 sm:py-3 bg-[#FCF9F2] border-t border-[#E0D8CB] flex items-center justify-between gap-3 shrink-0">
-          <p className="text-xs text-[#7A6C60] font-medium truncate">
+        <div className="px-3 sm:px-4 py-2 sm:py-2.5 bg-[#FCF9F2] dark:bg-stone-900/95 border-t border-[#E0D8CB] dark:border-stone-800 flex items-center justify-between gap-2 shrink-0">
+          <p className="text-[11px] sm:text-xs text-[#7A6C60] dark:text-stone-400 font-medium truncate">
             {enabledWidgets.length === 0
-              ? 'Dashboard starts clean & empty'
-              : `${enabledWidgets.length} tools active on dashboard`}
+              ? t('Dashboard starts clean & empty')
+              : `${enabledWidgets.length} ${t('tools active on dashboard')}`}
           </p>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                try {
-                  localStorage.setItem('beeyou_dashboard_setup_completed', 'true');
-                } catch {}
-                setShowDashboardCustomizer(false);
-                playChime('complete');
-              }}
-              className="px-5 sm:px-6 py-2 rounded-xl bg-[#F5B865] hover:bg-[#EDA548] text-[#4A2F0F] border border-[#E2A44E] font-black text-xs sm:text-sm shadow-xs transition active:scale-95 cursor-pointer flex items-center gap-1.5 shrink-0 touch-manipulation"
-            >
-              <span>Save Dashboard</span>
-              <Check className="w-3.5 h-3.5 stroke-[3]" />
-            </button>
-          </div>
+          <button
+            type="button"
+            data-action="save-dashboard"
+            onClick={() => {
+              try {
+                localStorage.setItem('beeyou_dashboard_setup_completed', 'true');
+              } catch {}
+              setShowDashboardCustomizer(false);
+              playChime('complete');
+            }}
+            className="px-4 sm:px-5 py-1.5 sm:py-2 rounded-xl bg-[#F5B865] hover:bg-[#EDA548] text-[#4A2F0F] border border-[#E2A44E] font-black text-xs sm:text-sm shadow-xs transition active:scale-95 cursor-pointer flex items-center gap-1.5 shrink-0 touch-manipulation"
+          >
+            <span>{t('Save Dashboard')}</span>
+            <Check className="w-3.5 h-3.5 stroke-[3]" />
+          </button>
         </div>
       </div>
     </div>
