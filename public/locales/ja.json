@@ -5902,7 +5902,7 @@
   "SOS Alert": "SOSアラート",
   "Cancel Edit": "編集をキャンセル",
   "Edit ID Card": "IDカードを編集",
-  "Profiles": "プロフィール",
+  "Profiles": "プロファイル",
   "Add Profile": "プロフィールを追加",
   "Plus (Up to 5)": "Plus（最大5名）",
   "Delete profile": "プロフィールを削除",
@@ -8707,5 +8707,12 @@
   "Your Me & Wellbeing space is currently empty. Choose which self-advocacy, logs, and wellness cards you want to see, or turn them on and off anytime.": "「わたしと健康」エリアは現在空です。表示したい自己表現カード、記録ログ、ウェルネスカードを選択してください。いつでもON/OFFを切り替えられます。",
   "Self-Advocacy": "自己表現・配慮",
   "Self-advocacy": "自己表現・配慮",
-  "Pick Routines": "ルーチンを選択"
+  "Pick Routines": "ルーチンを選択",
+  "Supporting Profiles": "サポート中のプロファイル",
+  "Select a profile to switch who you are supporting, or add a new family profile.": "サポートする人を切り替えるプロファイルを選択するか、新しい家族プロファイルを追加してください。",
+  "Supporting": "サポート中",
+  "Live Now": "現在ライブ",
+  "Tap to Switch": "タップして切り替え",
+  "Switch active profile": "アクティブなプロファイルを切り替え",
+  "Switch Profiles": "プロファイル切り替え"
 }

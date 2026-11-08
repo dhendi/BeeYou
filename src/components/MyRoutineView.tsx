@@ -348,7 +348,7 @@ export const MyRoutineView: React.FC = () => {
           className="min-w-0 overflow-hidden bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-slate-800 hover:border-amber-400 rounded-2xl py-2 px-0.5 sm:px-1 flex flex-col items-center justify-center gap-1 shadow-2xs active:scale-95 transition-all cursor-pointer"
         >
           <AlertTriangle className="w-4 h-4 sm:w-5 sm:h-5 text-amber-600 dark:text-amber-400 shrink-0" />
-          <span className="text-[8px] xs:text-[9.5px] sm:text-[11px] font-black text-stone-900 dark:text-stone-100 leading-tight text-center max-w-full truncate px-0.5">{t('Plans')}</span>
+          <span className="text-[7.5px] min-[360px]:text-[8.5px] sm:text-[11px] font-black text-stone-900 dark:text-stone-100 leading-tight text-center max-w-full truncate px-0.5">{t('Plans')}</span>
         </button>
 
         <button
@@ -360,7 +360,7 @@ export const MyRoutineView: React.FC = () => {
           className="min-w-0 overflow-hidden bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-slate-800 hover:border-amber-400 rounded-2xl py-2 px-0.5 sm:px-1 flex flex-col items-center justify-center gap-1 shadow-2xs active:scale-95 transition-all cursor-pointer"
         >
           <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-amber-700 dark:text-amber-400 shrink-0" />
-          <span className="text-[8px] xs:text-[9.5px] sm:text-[11px] font-black text-stone-900 dark:text-stone-100 leading-tight text-center max-w-full truncate px-0.5">{t('Timer')}</span>
+          <span className="text-[7.5px] min-[360px]:text-[8.5px] sm:text-[11px] font-black text-stone-900 dark:text-stone-100 leading-tight text-center max-w-full truncate px-0.5">{t('Timer')}</span>
         </button>
 
         <button
@@ -372,7 +372,7 @@ export const MyRoutineView: React.FC = () => {
           className="min-w-0 overflow-hidden bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-slate-800 hover:border-amber-400 rounded-2xl py-2 px-0.5 sm:px-1 flex flex-col items-center justify-center gap-1 shadow-2xs active:scale-95 transition-all cursor-pointer"
         >
           <Sun className="w-4 h-4 sm:w-5 sm:h-5 text-amber-600 dark:text-amber-400 shrink-0" />
-          <span className="text-[8px] xs:text-[9.5px] sm:text-[11px] font-black text-stone-900 dark:text-stone-100 leading-tight text-center max-w-full truncate px-0.5">{t('Focus')}</span>
+          <span className="text-[7.5px] min-[360px]:text-[8.5px] sm:text-[11px] font-black text-stone-900 dark:text-stone-100 leading-tight text-center max-w-full truncate px-0.5">{t('Focus')}</span>
         </button>
 
         <button
@@ -388,7 +388,7 @@ export const MyRoutineView: React.FC = () => {
           className="min-w-0 overflow-hidden bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-slate-800 hover:border-amber-400 rounded-2xl py-2 px-0.5 sm:px-1 flex flex-col items-center justify-center gap-1 shadow-2xs active:scale-95 transition-all cursor-pointer relative"
         >
           <Printer className="w-4 h-4 sm:w-5 sm:h-5 text-amber-700 dark:text-amber-400 shrink-0" />
-          <span className="text-[8px] xs:text-[9.5px] sm:text-[11px] font-black text-stone-900 dark:text-stone-100 flex items-center justify-center gap-0.5 max-w-full truncate px-0.5">
+          <span className="text-[7.5px] min-[360px]:text-[8.5px] sm:text-[11px] font-black text-stone-900 dark:text-stone-100 flex items-center justify-center gap-0.5 max-w-full truncate px-0.5">
             <span className="truncate">{t('Print')}</span>
             {!isPremium && <Crown className="w-2.5 h-2.5 fill-amber-500 text-amber-600 shrink-0" />}
           </span>

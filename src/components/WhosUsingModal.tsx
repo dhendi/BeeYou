@@ -5,7 +5,7 @@ import { playChime } from '../utils/audio';
 import { triggerHaptic } from '../services/haptics';
 import { t } from '../services/translator';
 import { verifyPin } from '../utils/security';
-import { setActiveDeviceView } from '../services/authService';
+import { setActiveDeviceView, getActiveDeviceView } from '../services/authService';
 import { getProfileMascotIcon } from '../data/mascotOptions';
 import { TrialCrownSticker, BeeMascotSticker } from './icons/JournalStickers';
 import { isAdultUser } from '../utils/personaHelpers';
@@ -32,6 +32,7 @@ export const WhosUsingModal: React.FC = () => {
     switchChildProfile,
     addChildProfile,
     settings,
+    isParentMode,
     setIsParentMode,
     isPremium,
     triggerUpgrade,
@@ -41,6 +42,8 @@ export const WhosUsingModal: React.FC = () => {
   } = useApp();
 
   const isAdult = isAdultUser(userPersona, userAgeGroup, userRole);
+  const activeDeviceView = getActiveDeviceView();
+  const isSupportingMode = isParentMode || activeDeviceView === 'caregiver' || userRole === 'caregiver';
 
   const [view, setView] = useState<'profiles' | 'pin' | 'add'>('profiles');
   const [pinInput, setPinInput] = useState<string>('');
@@ -189,20 +192,28 @@ export const WhosUsingModal: React.FC = () => {
             {/* Top Branding Pill */}
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-black uppercase tracking-wider mb-2">
               <BeeMascotSticker className="w-4 h-4 object-contain inline-block" />
-              <span>{isAdult ? t('Account Profiles') : t('Family Profiles')}</span>
+              <span>
+                {isSupportingMode
+                  ? t('Supporting Profiles')
+                  : isAdult
+                  ? t('Account Profiles')
+                  : t('Family Profiles')}
+              </span>
             </div>
 
             <h2 id="whos-using-title" className="text-xl sm:text-3xl font-black text-center tracking-tight text-white mb-1.5">
               {t("Who's using BeeYou?")}
             </h2>
             <p className="text-xs sm:text-sm text-slate-400 text-center mb-6 sm:mb-8 max-w-sm font-medium">
-              {isAdult
+              {isSupportingMode
+                ? t('Select a profile to switch who you are supporting, or add a new family profile.')
+                : isAdult
                 ? t('Select your profile for instant access, or tap Personal Hub to access your insights and controls.')
                 : t('Select your profile for instant access, or tap Caregiver to unlock with your PIN.')}
             </p>
 
             {/* Profile Tiles Row / Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-5 w-full max-w-xl justify-items-center mb-6">
+            <div className="flex flex-wrap items-center justify-center gap-3.5 sm:gap-5 w-full max-w-xl mb-6">
               
               {/* User Profiles */}
               {displayedProfiles.map((p) => {
@@ -214,7 +225,7 @@ export const WhosUsingModal: React.FC = () => {
                     key={p.id}
                     type="button"
                     onClick={() => handleSelectUserProfile(p.id)}
-                    className="group flex flex-col items-center gap-2 w-full max-w-[130px] p-2 rounded-3xl hover:bg-white/5 transition-all cursor-pointer active:scale-95 text-center"
+                    className="group flex flex-col items-center gap-2 w-24 sm:w-28 p-2 rounded-3xl hover:bg-white/5 transition-all cursor-pointer active:scale-95 text-center shrink-0"
                   >
                     <div className={`relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 border-2 transition-all shadow-xl flex items-center justify-center p-2.5 ${
                       isActive
@@ -233,7 +244,7 @@ export const WhosUsingModal: React.FC = () => {
                       {isActive && (
                         <div className="absolute -bottom-2 px-2 py-0.5 rounded-full bg-emerald-500 text-white font-black text-[9px] flex items-center gap-0.5 shadow-md uppercase tracking-wider">
                           <Check className="w-2.5 h-2.5" />
-                          <span>{t('Active')}</span>
+                          <span>{isSupportingMode ? t('Supporting') : t('Active')}</span>
                         </div>
                       )}
                     </div>
@@ -242,35 +253,37 @@ export const WhosUsingModal: React.FC = () => {
                         {p.name === 'Primary Profile' ? t('Primary Profile') : (p.name || t('User'))}
                       </span>
                       <span className="text-[8.5px] xs:text-[9.5px] sm:text-[10px] text-amber-300/80 font-bold block truncate">
-                        {t('Instant Access')}
+                        {isSupportingMode ? (isActive ? t('Live Now') : t('Tap to Switch')) : t('Instant Access')}
                       </span>
                     </div>
                   </button>
                 );
               })}
 
-              {/* Personal Hub (Adult) or Caregiver (Child/Family) Tile */}
-              <button
-                type="button"
-                onClick={handleSelectCaregiver}
-                className="group flex flex-col items-center gap-2 w-full max-w-[130px] p-2 rounded-3xl hover:bg-white/5 transition-all cursor-pointer active:scale-95 text-center"
-              >
-                <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br from-slate-700 via-slate-800 to-slate-900 border-2 border-amber-400/60 group-hover:border-amber-400 group-hover:scale-105 transition-all shadow-xl flex items-center justify-center p-3">
-                  <TrialCrownSticker className="w-10 h-10 object-contain drop-shadow-md" />
-                  <div className="absolute -bottom-2 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-black text-[9px] flex items-center gap-0.5 shadow-md uppercase tracking-wider">
-                    <Lock className="w-2.5 h-2.5" />
-                    <span>{isAdult ? t('Hub') : 'PIN'}</span>
+              {/* Personal Hub (Adult) or Caregiver (Child/Family) Tile (Hidden when already supporting someone) */}
+              {!isSupportingMode && (
+                <button
+                  type="button"
+                  onClick={handleSelectCaregiver}
+                  className="group flex flex-col items-center gap-2 w-24 sm:w-28 p-2 rounded-3xl hover:bg-white/5 transition-all cursor-pointer active:scale-95 text-center shrink-0"
+                >
+                  <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br from-slate-700 via-slate-800 to-slate-900 border-2 border-amber-400/60 group-hover:border-amber-400 group-hover:scale-105 transition-all shadow-xl flex items-center justify-center p-3">
+                    <TrialCrownSticker className="w-10 h-10 object-contain drop-shadow-md" />
+                    <div className="absolute -bottom-2 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-black text-[9px] flex items-center gap-0.5 shadow-md uppercase tracking-wider">
+                      <Lock className="w-2.5 h-2.5" />
+                      <span>{isAdult ? t('Hub') : 'PIN'}</span>
+                    </div>
                   </div>
-                </div>
-                <div className="w-full mt-1 px-1">
-                  <span className="text-[11px] sm:text-sm font-black text-slate-200 group-hover:text-amber-300 truncate block">
-                    {isAdult ? t('Personal Hub') : t('Caregiver')}
-                  </span>
-                  <span className="text-[8.5px] xs:text-[9.5px] sm:text-[10px] text-slate-400 font-bold block truncate">
-                    {isAdult ? t('Insights & Controls') : t('Alerts & Reports')}
-                  </span>
-                </div>
-              </button>
+                  <div className="w-full mt-1 px-1">
+                    <span className="text-[11px] sm:text-sm font-black text-slate-200 group-hover:text-amber-300 truncate block">
+                      {isAdult ? t('Personal Hub') : t('Caregiver')}
+                    </span>
+                    <span className="text-[8.5px] xs:text-[9.5px] sm:text-[10px] text-slate-400 font-bold block truncate">
+                      {isAdult ? t('Insights & Controls') : t('Alerts & Reports')}
+                    </span>
+                  </div>
+                </button>
+              )}
 
               {/* Add Profile Tile */}
               <button
@@ -279,7 +292,7 @@ export const WhosUsingModal: React.FC = () => {
                   playChime('tap');
                   setView('add');
                 }}
-                className="group flex flex-col items-center gap-2 w-full max-w-[130px] p-2 rounded-3xl hover:bg-white/5 transition-all cursor-pointer active:scale-95 text-center"
+                className="group flex flex-col items-center gap-2 w-24 sm:w-28 p-2 rounded-3xl hover:bg-white/5 transition-all cursor-pointer active:scale-95 text-center shrink-0"
               >
                 <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white/5 border-2 border-dashed border-white/25 group-hover:border-white/50 group-hover:bg-white/10 transition-all flex items-center justify-center text-slate-400 group-hover:text-white">
                   <Plus className="w-8 h-8" />

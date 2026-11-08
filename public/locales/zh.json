@@ -8639,5 +8639,12 @@
   "Turn On All Tools": "开启全部工具",
   "Turn On All Cards": "开启全部卡片",
   "Pick Cards": "挑选卡片",
-  "Pick Tools": "挑选工具"
+  "Pick Tools": "挑选工具",
+  "Supporting Profiles": "支持的个人档案",
+  "Select a profile to switch who you are supporting, or add a new family profile.": "选择个人档案以切换您支持的对象，或添加新的家庭档案。",
+  "Supporting": "支持中",
+  "Live Now": "正在实时",
+  "Tap to Switch": "轻点以切换",
+  "Switch active profile": "切换当前个人档案",
+  "Switch Profiles": "切换个人档案"
 }

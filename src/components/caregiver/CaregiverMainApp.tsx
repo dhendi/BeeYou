@@ -830,10 +830,10 @@ export const CaregiverMainApp: React.FC = () => {
             <div className="flex flex-col justify-center">
               <div className="flex items-center gap-1.5">
                 <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
-                  Supporting
+                  {t('Supporting')}
                 </span>
                 <span className="inline-flex items-center px-1.5 py-0.2 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[10px] font-black">
-                  Live
+                  {t('Live')}
                 </span>
               </div>
               <h1 className="text-sm sm:text-base font-black tracking-tight text-slate-900 dark:text-white truncate max-w-[120px] sm:max-w-[200px]">
@@ -850,11 +850,11 @@ export const CaregiverMainApp: React.FC = () => {
                 setShowWhosUsingModal(true);
               }}
               className="ml-1 sm:ml-2 flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition active:scale-95 cursor-pointer border border-stone-200/80 dark:border-slate-700 shadow-2xs shrink-0"
-              title="Switch active profile"
-              aria-label="Switch Profiles"
+              title={t('Switch active profile')}
+              aria-label={t('Switch Profiles')}
             >
               <ProfilesCustomIcon className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-              <span className="hidden sm:inline">Switch</span>
+              <span className="hidden sm:inline">{t('Switch')}</span>
             </button>
           </div>
 
@@ -966,7 +966,7 @@ export const CaregiverMainApp: React.FC = () => {
           <div className="max-w-6xl mx-auto w-full flex items-center gap-2 overflow-x-auto no-scrollbar">
             <span className="text-[10px] sm:text-xs font-black text-stone-500 dark:text-stone-400 uppercase tracking-wider shrink-0 mr-1 flex items-center gap-1">
               <UserCheck className="w-3.5 h-3.5 text-amber-600" />
-              Profiles:
+              {t('Profiles')}:
             </span>
             {savedProfiles.map((p) => {
               const isSelected = p.id === activeProfileId;
@@ -1005,7 +1005,7 @@ export const CaregiverMainApp: React.FC = () => {
               }}
               className="px-2.5 py-1.5 rounded-2xl bg-white dark:bg-slate-800 hover:bg-stone-200 dark:hover:bg-slate-700 text-stone-600 dark:text-stone-300 text-xs font-bold transition shrink-0 cursor-pointer border border-dashed border-stone-300 dark:border-slate-600 flex items-center gap-1"
             >
-              <span>+ Add</span>
+              <span>+ {t('Add')}</span>
             </button>
           </div>
         </div>
