@@ -427,10 +427,12 @@ export const MedicationRemindersModal: React.FC = () => {
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-3">
+                {/* 1. Medication Name */}
                 <div>
-                  <label className="block text-[11px] font-black text-stone-700 uppercase tracking-wider mb-1">
-                    Medication Name
+                  <label className="block text-[11px] font-black text-stone-700 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                    <Pill className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                    <span>Medication Name</span>
                   </label>
                   <input
                     type="text"
@@ -442,7 +444,8 @@ export const MedicationRemindersModal: React.FC = () => {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5">
+                {/* 2. Dosage & Unit */}
+                <div className="grid grid-cols-2 gap-3">
                   <div className="min-w-0">
                     <label className="block text-[11px] font-black text-stone-700 uppercase tracking-wider mb-1">
                       Dosage
@@ -463,7 +466,7 @@ export const MedicationRemindersModal: React.FC = () => {
                     <select
                       value={newMedUnit}
                       onChange={(e) => setNewMedUnit(e.target.value)}
-                      className="w-full h-10 px-3 rounded-xl border border-amber-300 text-sm bg-white font-bold text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                      className="w-full h-10 px-3 rounded-xl border border-amber-300 text-sm bg-white font-bold text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none cursor-pointer"
                     >
                       <option value="tablet">tablet</option>
                       <option value="pill">pill</option>
@@ -475,10 +478,12 @@ export const MedicationRemindersModal: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5">
+                {/* 3. Reminder Time & Total Supply (Dedicated Spacious Grid - Never Collides) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="min-w-0">
-                    <label className="block text-[11px] font-black text-stone-700 uppercase tracking-wider mb-1">
-                      Reminder Time
+                    <label className="block text-[11px] font-black text-stone-700 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                      <span>Reminder Time</span>
                     </label>
                     <input
                       type="time"
@@ -488,19 +493,22 @@ export const MedicationRemindersModal: React.FC = () => {
                     />
                   </div>
                   <div className="min-w-0">
-                    <label className="block text-[11px] font-black text-stone-700 uppercase tracking-wider mb-1">
-                      Total Supply
+                    <label className="block text-[11px] font-black text-stone-700 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                      <Package className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                      <span>Total Supply (In Stock)</span>
                     </label>
                     <input
                       type="number"
                       min="1"
                       value={newMedQuantity}
                       onChange={(e) => setNewMedQuantity(e.target.value)}
+                      placeholder="e.g. 30"
                       className="w-full h-10 px-3 rounded-xl border border-amber-300 text-sm bg-white font-bold text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none"
                     />
                   </div>
                 </div>
 
+                {/* 4. Instructions */}
                 <div>
                   <label className="block text-[11px] font-black text-stone-700 uppercase tracking-wider mb-1">
                     Instructions (Optional)
