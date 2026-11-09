@@ -169,7 +169,7 @@ export const AdventuresView: React.FC = () => {
     const allStepsCompleted = totalCount > 0 && completedCount === totalCount;
 
     return (
-      <div className="flex flex-col flex-1 pb-24 max-w-4xl mx-auto w-full px-3 sm:px-4 py-2 space-y-4">
+      <div className="flex flex-col flex-1 pb-[max(8rem,calc(env(safe-area-inset-bottom,0px)+7.5rem))] max-w-4xl mx-auto w-full px-3 sm:px-4 py-2 space-y-4">
         {/* Back Button & Title */}
         <div className="flex items-center justify-between">
           <button
@@ -947,7 +947,7 @@ export const AdventuresView: React.FC = () => {
 
   // MAIN ADVENTURES / STORIES LIST
   return (
-    <div className="flex flex-col flex-1 pb-24 max-w-4xl mx-auto w-full px-3 sm:px-4 py-2 space-y-4">
+    <div className="flex flex-col flex-1 pb-[max(8rem,calc(env(safe-area-inset-bottom,0px)+7.5rem))] max-w-4xl mx-auto w-full px-3 sm:px-4 py-2 space-y-4">
       {/* Tab Switcher & Quick Add Button Row */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
         <div className="flex flex-1 border border-slate-200 bg-white rounded-2xl p-1 shadow-xs gap-1">
@@ -1023,19 +1023,21 @@ export const AdventuresView: React.FC = () => {
               setIsAdventureModalOpen(true);
               playChime('tap');
             }}
-            className={`w-full text-left rounded-3xl p-4 sm:p-5 border-2 border-dashed ${themePalette?.primaryBorder || 'border-amber-300'} hover:opacity-90 ${themePalette?.primaryLight || 'bg-amber-50/50'} transition-all active:scale-98 cursor-pointer flex items-center gap-3.5 group`}
+            className={`w-full text-left rounded-3xl p-4 sm:p-5 border-2 border-dashed ${themePalette?.primaryBorder || 'border-amber-300'} hover:opacity-90 ${themePalette?.primaryLight || 'bg-amber-50/50'} transition-all active:scale-98 cursor-pointer flex items-start gap-3 sm:gap-3.5 group`}
           >
-            <div className={`w-16 h-16 rounded-2xl flex items-center justify-center p-1.5 shrink-0 bg-white border-2 ${themePalette?.primaryBorder || 'border-amber-300'} group-hover:scale-105 transition shadow-2xs ${themePalette?.textAccent || 'text-amber-600'}`}>
-              <Plus className="w-8 h-8 stroke-[2.5]" />
+            <div className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center p-1.5 shrink-0 bg-white border-2 ${themePalette?.primaryBorder || 'border-amber-300'} group-hover:scale-105 transition shadow-2xs ${themePalette?.textAccent || 'text-amber-600'}`}>
+              <Plus className="w-7 h-7 sm:w-8 sm:h-8 stroke-[2.5]" />
             </div>
-            <div className="flex-1">
-              <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md inline-block ${themePalette?.badgeBg || 'bg-amber-200/80 text-amber-950'} mb-1`}>
-                {t('Custom')}
-              </span>
-              <h3 className={`font-black ${themePalette?.textAccent || 'text-amber-950'} text-base sm:text-lg leading-snug`}>
-                + {t('Add Your Own Adventure')}
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md inline-block ${themePalette?.badgeBg || 'bg-amber-200/80 text-amber-950'}`}>
+                  {t('Custom')}
+                </span>
+              </div>
+              <h3 className={`font-black ${themePalette?.textAccent || 'text-amber-950'} text-base sm:text-lg mt-1 leading-snug`}>
+                {t('Add Your Own Adventure')}
               </h3>
-              <p className={`text-xs ${themePalette?.textAccent || 'text-amber-800'} font-medium mt-0.5`}>
+              <p className={`text-xs ${themePalette?.textAccent || 'text-amber-800'} font-medium mt-1 leading-relaxed`}>
                 {t('Create personalized steps, sensory tips, and helpful AAC phrases for any outing.')}
               </p>
             </div>
@@ -1185,19 +1187,21 @@ export const AdventuresView: React.FC = () => {
               setIsStoryModalOpen(true);
               playChime('tap');
             }}
-            className={`w-full text-left rounded-3xl p-4 sm:p-5 border-2 border-dashed ${activeTheme?.palette?.primaryBorder || 'border-amber-300'} hover:border-amber-500 ${activeTheme?.palette?.primaryLight || 'bg-amber-50/50'} hover:opacity-90 transition-all active:scale-98 cursor-pointer flex items-center gap-3.5 group`}
+            className={`w-full text-left rounded-3xl p-4 sm:p-5 border-2 border-dashed ${activeTheme?.palette?.primaryBorder || 'border-amber-300'} hover:border-amber-500 ${activeTheme?.palette?.primaryLight || 'bg-amber-50/50'} hover:opacity-90 transition-all active:scale-98 cursor-pointer flex items-start gap-3 sm:gap-3.5 group`}
           >
-            <div className={`w-16 h-16 rounded-2xl flex items-center justify-center p-1.5 shrink-0 bg-white border-2 ${activeTheme?.palette?.primaryBorder || 'border-amber-300'} group-hover:scale-105 transition shadow-2xs ${activeTheme?.palette?.textAccent || 'text-amber-600'}`}>
-              <Plus className="w-8 h-8 stroke-[2.5]" />
+            <div className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center p-1.5 shrink-0 bg-white border-2 ${activeTheme?.palette?.primaryBorder || 'border-amber-300'} group-hover:scale-105 transition shadow-2xs ${activeTheme?.palette?.textAccent || 'text-amber-600'}`}>
+              <Plus className="w-7 h-7 sm:w-8 sm:h-8 stroke-[2.5]" />
             </div>
-            <div className="flex-1">
-              <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md inline-block ${activeTheme?.palette?.badgeBg || 'bg-amber-200/80 text-amber-950'} mb-1`}>
-                {t('Custom')}
-              </span>
-              <h3 className={`font-black ${activeTheme?.palette?.textAccent || 'text-amber-950'} text-base sm:text-lg leading-snug`}>
-                + {t('Add Your Own Social Story')}
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md inline-block ${activeTheme?.palette?.badgeBg || 'bg-amber-200/80 text-amber-950'}`}>
+                  {t('Custom')}
+                </span>
+              </div>
+              <h3 className={`font-black ${activeTheme?.palette?.textAccent || 'text-amber-950'} text-base sm:text-lg mt-1 leading-snug`}>
+                {t('Add Your Own Social Story')}
               </h3>
-              <p className={`text-xs ${activeTheme?.palette?.textAccent || 'text-amber-800'} font-medium mt-0.5`}>
+              <p className={`text-xs ${activeTheme?.palette?.textAccent || 'text-amber-800'} font-medium mt-1 leading-relaxed`}>
                 {t('Write illustrated pages with comforting scripts, calming visuals, and takeaways.')}
               </p>
             </div>

@@ -292,8 +292,8 @@ export const SocialStoryReaderModal: React.FC<SocialStoryReaderModalProps> = ({
       : 'text-2xl sm:text-3xl';
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex flex-col justify-between overflow-y-auto p-0 sm:p-4">
-      <div className="max-w-3xl w-full mx-auto my-auto flex flex-col min-h-full sm:min-h-0 justify-between">
+    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex flex-col overflow-y-auto p-0 sm:p-4 pb-[max(4.5rem,calc(env(safe-area-inset-bottom,0px)+4rem))]">
+      <div className="max-w-3xl w-full mx-auto flex flex-col min-h-full sm:min-h-0 justify-between">
         {/* TOP NAVIGATION & CONTROLS BAR */}
         <div className="bg-white sm:rounded-2xl p-3 sm:p-4 mb-2 sm:mb-3 shadow-md border-b-2 sm:border-2 border-slate-200/80 flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2">
@@ -489,7 +489,7 @@ export const SocialStoryReaderModal: React.FC<SocialStoryReaderModalProps> = ({
                     key={idx}
                     type="button"
                     onClick={() => handleReadSentence(sentence, idx)}
-                    className={`w-full text-center px-4 py-2.5 rounded-2xl transition-all cursor-pointer text-left sm:text-center ${
+                    className={`w-full text-center px-4 py-2.5 rounded-2xl transition-all cursor-pointer ${
                       isActive
                         ? `${themePalette?.badgeBg || 'bg-amber-100'} border-2 ${
                             themePalette?.primaryBorder || 'border-amber-400'
@@ -516,10 +516,10 @@ export const SocialStoryReaderModal: React.FC<SocialStoryReaderModalProps> = ({
           </div>
 
           {/* AUDIO CONTROLS BAR: Play Full Page / Pause */}
-          <div className="flex items-center justify-center gap-2.5 sm:gap-3 mb-5 w-full flex-wrap">
+          <div className="flex items-center justify-center gap-2.5 sm:gap-3 mb-5 w-full max-w-md mx-auto">
             <button
               onClick={handleToggleFullPageRead}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl font-black text-xs sm:text-sm shadow-xs transition-all cursor-pointer active:scale-95 ${
+              className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl font-black text-xs sm:text-sm shadow-xs transition-all cursor-pointer active:scale-95 whitespace-nowrap ${
                 isPlayingFullPage
                   ? 'bg-rose-500 hover:bg-rose-600 text-white'
                   : `${themePalette?.primaryBg || 'bg-amber-500'} ${
@@ -529,12 +529,12 @@ export const SocialStoryReaderModal: React.FC<SocialStoryReaderModalProps> = ({
             >
               {isPlayingFullPage ? (
                 <>
-                  <Square className="w-4 h-4 fill-current" />
+                  <Square className="w-4 h-4 fill-current shrink-0" />
                   <span>{t('Stop Reading')}</span>
                 </>
               ) : (
                 <>
-                  <Volume2 className="w-4 h-4" />
+                  <Volume2 className="w-4 h-4 shrink-0" />
                   <span>{t('Read Page Aloud')}</span>
                 </>
               )}
@@ -546,7 +546,7 @@ export const SocialStoryReaderModal: React.FC<SocialStoryReaderModalProps> = ({
                 setShowEmotionPicker((prev) => !prev);
                 playChime('tap');
               }}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs sm:text-sm border transition-all cursor-pointer ${
+              className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs sm:text-sm border transition-all cursor-pointer active:scale-95 whitespace-nowrap ${
                 showEmotionPicker || currentEmotion
                   ? `${themePalette?.badgeBg || 'bg-amber-100'} ${
                       themePalette?.primaryBorder || 'border-amber-300'
@@ -559,13 +559,13 @@ export const SocialStoryReaderModal: React.FC<SocialStoryReaderModalProps> = ({
                   <ThemedEmotionFace
                     emotionId={currentEmotion.key}
                     theme={activeTheme}
-                    className="w-5 h-5 object-contain"
+                    className="w-5 h-5 object-contain shrink-0"
                   />
                   <span>{t(currentEmotion.label)}</span>
                 </>
               ) : (
                 <>
-                  <Smile className="w-4 h-4" />
+                  <Smile className="w-4 h-4 shrink-0" />
                   <span>{t('How Would I Feel?')}</span>
                 </>
               )}
@@ -686,7 +686,7 @@ export const SocialStoryReaderModal: React.FC<SocialStoryReaderModalProps> = ({
           )}
 
           {/* BOTTOM NAVIGATION FOOTER: Previous & Next Page Controls */}
-          <div className="flex items-center justify-between w-full max-w-md mx-auto gap-3 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom,1.25rem))] border-t border-slate-100">
+          <div className="flex items-center justify-between w-full max-w-md mx-auto gap-3 pt-3 pb-[max(2rem,calc(env(safe-area-inset-bottom,0px)+1.5rem))] border-t border-slate-100">
             <button
               onClick={goToPrevPage}
               disabled={isFirstPage}

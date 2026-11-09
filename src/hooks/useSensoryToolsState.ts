@@ -83,12 +83,18 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
   const [emergencyMode, setEmergencyModeState] = useState<EmergencySensorySettings>(() => {
     try {
       const saved = localStorage.getItem('beeyou_emergency_mode');
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (typeof parsed.preferredSoundscapeVolume === 'number' && parsed.preferredSoundscapeVolume < 0.25) {
+          parsed.preferredSoundscapeVolume = 0.65;
+        }
+        return parsed;
+      }
     } catch (e) {}
     return {
       isActive: false,
-      preferredSoundscape: 'brown_noise',
-      preferredSoundscapeVolume: 0.06,
+      preferredSoundscape: 'stream',
+      preferredSoundscapeVolume: 0.65,
       pingCaregiverOnActivate: true,
     };
   });

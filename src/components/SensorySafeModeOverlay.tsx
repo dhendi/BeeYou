@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, ShieldAlert, Volume2, VolumeX, Heart, MicOff, Hand, Moon, PhoneCall, Waves } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { playSoundscape, stopSoundscape, setSoundscapeVolume, playChime } from '../utils/audio';
+import { enableSilentModePlayback } from '../utils/audio/context';
 import { SoundscapeId } from '../types';
 import { AccessibleTile } from './common/AccessibleTile';
 import { t, subscribeToLanguage } from '../services/translator';
@@ -125,9 +126,11 @@ export const SensorySafeModeOverlay: React.FC = () => {
       stopSoundscape();
       setSoundOn(false);
     } else {
-      const sc = emergencyMode?.preferredSoundscape || 'brown_noise';
-      playSoundscape(sc);
-      setSoundscapeVolume(emergencyMode?.preferredSoundscapeVolume ?? 0.06);
+      enableSilentModePlayback();
+      const sc = emergencyMode?.preferredSoundscape || 'stream';
+      const effectiveVol = Math.max(0.65, emergencyMode?.preferredSoundscapeVolume ?? 0.65);
+      playSoundscape(sc, effectiveVol);
+      setSoundscapeVolume(effectiveVol, sc);
       setSoundOn(true);
     }
   };
@@ -229,14 +232,16 @@ export const SensorySafeModeOverlay: React.FC = () => {
 
           {/* Soundscape picker */}
           <select
-            value={emergencyMode?.preferredSoundscape || 'brown_noise'}
+            value={emergencyMode?.preferredSoundscape || 'stream'}
             onChange={(e) => {
               const sc = e.target.value as SoundscapeId;
               setEmergencyMode({ preferredSoundscape: sc });
               if (soundOn) {
+                enableSilentModePlayback();
                 stopSoundscape();
-                playSoundscape(sc);
-                setSoundscapeVolume(emergencyMode?.preferredSoundscapeVolume ?? 0.06);
+                const effectiveVol = Math.max(0.65, emergencyMode?.preferredSoundscapeVolume ?? 0.65);
+                playSoundscape(sc, effectiveVol);
+                setSoundscapeVolume(effectiveVol, sc);
               }
             }}
             className="bg-gray-850 border border-gray-700 hover:border-gray-500 text-gray-100 text-xs sm:text-sm rounded-2xl px-3 py-2 sm:py-2.5 font-bold cursor-pointer transition-colors shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500"

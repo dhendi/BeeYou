@@ -357,10 +357,36 @@ export function playTimerAlertSound(soundType: TimerAlertSound = 'gentle_chime')
   triggerHaptic('success');
   enableSilentModePlayback();
 
-  let htmlPlayed = false;
+  // 1. Primary Player: Web Audio API synthesis (0ms latency, pure harmonic tones, bypasses iOS silent switch)
+  try {
+    const ctx = getAudioContext();
+    if (ctx) {
+      const playViaWebAudio = () => {
+        try {
+          const previewGain = ctx.createGain();
+          previewGain.gain.setValueAtTime(1.0, ctx.currentTime);
+          previewGain.connect(ctx.destination);
+          playPattern(ctx, previewGain, soundType);
+        } catch (err) {
+          console.warn('[TimerAlert] WebAudio play error:', err);
+        }
+      };
 
-  // 1. Primary Player: HTML5 Audio Element
-  // Bypasses iOS Ring/Silent switch and ensures instant 0ms playback on mobile browsers.
+      if (ctx.state === 'suspended') {
+        ctx.resume().then(() => {
+          playViaWebAudio();
+        }).catch(() => {
+          playViaWebAudio();
+        });
+      } else {
+        playViaWebAudio();
+      }
+    }
+  } catch (e) {
+    console.warn('[TimerAlert] WebAudio initialization error:', e);
+  }
+
+  // 2. Secondary Player: HTML5 Audio Element as mobile platform backup
   try {
     const audio = getPooledAudioElement(soundType);
     if (audio) {
@@ -373,42 +399,9 @@ export function playTimerAlertSound(soundType: TimerAlertSound = 'gentle_chime')
       activeHtmlAudio = audio;
       audio.currentTime = 0;
       audio.volume = 1.0;
-      const playPromise = audio.play();
-      if (playPromise !== undefined) {
-        playPromise
-          .then(() => {
-            htmlPlayed = true;
-          })
-          .catch((err) => {
-            console.warn('[TimerAlert] HTML5 Audio play error, relying on WebAudio:', err);
-          });
-      } else {
-        htmlPlayed = true;
-      }
+      audio.play().catch(() => {});
     }
-  } catch (e) {
-    console.warn('[TimerAlert] HTML5 Audio initialization failed:', e);
-  }
-
-  // 2. Secondary Player: Web Audio API (running alongside or as fallback)
-  try {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    // Only duplicate Web Audio output if HTML5 didn't synchronously start
-    if (!htmlPlayed && ctx.state === 'running') {
-      const previewGain = ctx.createGain();
-      previewGain.gain.setValueAtTime(1.0, ctx.currentTime);
-      previewGain.connect(ctx.destination);
-      playPattern(ctx, previewGain, soundType);
-    }
-  } catch (e) {
-    // Audio context unavailable
-  }
+  } catch (e) {}
 }
 
 /**

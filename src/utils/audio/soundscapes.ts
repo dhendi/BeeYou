@@ -1,5 +1,5 @@
 import { SoundscapeId } from '../../types';
-import { getAudioContext, unlockAudioHardwareNode } from './context';
+import { getAudioContext, unlockAudioHardwareNode, enableSilentModePlayback } from './context';
 import { SOUNDSCAPE_AUDIO_FILES, SOUNDSCAPES_CATALOG } from './catalog';
 import { ActiveSoundTrack, startProceduralTrack } from './procedural';
 import { updateBackgroundAudioKeeper, registerSoundscapeControlCallbacks } from './background';
@@ -258,9 +258,10 @@ export function setSoundscapeVolume(vol: number, soundId?: SoundscapeId | null):
             if (isSoundscapesPaused) {
               track.audioElement.pause();
             } else {
-              track.audioElement.volume = track.gainNode
-                ? 1.0
-                : Math.max(0.01, Math.min(1.0, clamped * Math.min(mult, 1.0) * masterSoundscapeVolume));
+              track.audioElement.volume = Math.max(0.01, Math.min(1.0, clamped * mult * masterSoundscapeVolume));
+              if (track.audioElement.paused) {
+                track.audioElement.play().catch(() => {});
+              }
             }
           } catch (e) {}
         }
@@ -589,40 +590,16 @@ function startHtmlAudioOrProcedural(
   soundFile: string
 ): void {
   try {
+    enableSilentModePlayback();
     const audio = new Audio(soundFile);
     audio.loop = true;
-    audio.crossOrigin = 'anonymous';
+    (audio as any).playsInline = true;
+    (audio as any).webkitPlaysInline = true;
     track.audioElement = audio;
 
     const mult = getSoundscapeLoudnessMultiplier(id);
-    const ctx = getAudioContext();
-
-    if (ctx) {
-      if (ctx.state === 'suspended') {
-        ctx.resume().catch(() => {});
-      }
-      unlockAudioHardwareNode(ctx);
-
-      try {
-        const source = ctx.createMediaElementSource(audio);
-        const gainNode = ctx.createGain();
-        gainNode.gain.value = volume * mult;
-
-        const limiter = getMasterLimiter(ctx);
-        source.connect(gainNode);
-        gainNode.connect(limiter);
-
-        track.sourceNode = source as any;
-        track.gainNode = gainNode;
-        track.nodes.push(source, gainNode);
-        audio.volume = 1.0;
-      } catch (e) {
-        // Fallback to direct element volume if MediaElementSource fails (e.g. strict origin)
-        audio.volume = Math.max(0.01, Math.min(1.0, volume * Math.min(mult, 1.0)));
-      }
-    } else {
-      audio.volume = Math.max(0.01, Math.min(1.0, volume * Math.min(mult, 1.0)));
-    }
+    const targetVol = Math.max(0.01, Math.min(1.0, volume * mult * masterSoundscapeVolume));
+    audio.volume = targetVol;
 
     audio.onerror = () => {
       track.audioElement = null;
