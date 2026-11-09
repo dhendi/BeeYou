@@ -40,7 +40,8 @@ import {
   EyeOff,
   Pencil,
   CheckCircle,
-  Search
+  Search,
+  Phone
 } from 'lucide-react';
 import { RoutineStickerIcon, HaircutAdventureSticker } from './icons/JournalStickers';
 import { resolveAacImageUrl } from '../services/symbolService';
@@ -324,6 +325,180 @@ export interface EditableScheduleState {
   notesLabel: string;
 }
 
+export interface EditableMedItem {
+  id: string;
+  name: string;
+  dosage: string;
+  unit: string;
+  times: string; // Comma-separated dose times (e.g. "8:00 AM, 8:00 PM")
+  instructions: string;
+  totalQuantity: string;
+}
+
+export interface EditableMedChartState {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  weekOf: string;
+  doctorPharmacy: string;
+  allergiesNotes: string;
+  emergencyContact: string;
+  items: EditableMedItem[];
+}
+
+export const COMMON_MED_PRESETS: {
+  id: string;
+  label: string;
+  badge: string;
+  items: EditableMedItem[];
+}[] = [
+  {
+    id: 'starter-daily',
+    label: 'Standard Daily Support',
+    badge: '4 Meds',
+    items: [
+      {
+        id: 'med-multi',
+        name: 'Daily Multivitamin & Minerals',
+        dosage: '1',
+        unit: 'gummy',
+        times: '8:00 AM',
+        instructions: 'Chew with breakfast and water',
+        totalQuantity: '30'
+      },
+      {
+        id: 'med-sleep',
+        name: 'Melatonin Gentle Sleep Support',
+        dosage: '1',
+        unit: 'gummy',
+        times: '7:30 PM',
+        instructions: 'Take 30 minutes before bedtime with dim lights',
+        totalQuantity: '30'
+      },
+      {
+        id: 'med-allergy',
+        name: 'Children Allergy Relief',
+        dosage: '1',
+        unit: 'tablet',
+        times: '8:00 AM',
+        instructions: 'Take once daily in morning with water',
+        totalQuantity: '30'
+      },
+      {
+        id: 'med-hydration',
+        name: 'Hydration & Electrolyte Drops',
+        dosage: '1',
+        unit: 'packet',
+        times: '2:00 PM',
+        instructions: 'Mix in 8oz cool water after school play',
+        totalQuantity: '14'
+      }
+    ]
+  },
+  {
+    id: 'school-adhd',
+    label: 'School Focus & Inhaler',
+    badge: '3 Meds',
+    items: [
+      {
+        id: 'med-adhd-am',
+        name: 'Morning Focus Support',
+        dosage: '1',
+        unit: 'capsule',
+        times: '8:00 AM',
+        instructions: 'Take with protein breakfast at home',
+        totalQuantity: '30'
+      },
+      {
+        id: 'med-adhd-mid',
+        name: 'Midday School Booster',
+        dosage: '1',
+        unit: 'tablet',
+        times: '12:30 PM',
+        instructions: 'Check in with school nurse at lunch',
+        totalQuantity: '30'
+      },
+      {
+        id: 'med-inhaler',
+        name: 'Rescue Inhaler (Albuterol)',
+        dosage: '2',
+        unit: 'puff',
+        times: 'As Needed',
+        instructions: 'Use 15 min before recess/PE or when tight',
+        totalQuantity: '200'
+      }
+    ]
+  },
+  {
+    id: 'recovery-antibiotic',
+    label: '7-Day Antibiotic Recovery',
+    badge: '3 Meds',
+    items: [
+      {
+        id: 'med-abx',
+        name: 'Amoxicillin Oral Suspension',
+        dosage: '5',
+        unit: 'ml',
+        times: '8:00 AM, 2:00 PM, 8:00 PM',
+        instructions: 'Shake well; finish full 7-day bottle',
+        totalQuantity: '105'
+      },
+      {
+        id: 'med-probiotic',
+        name: 'Daily Probiotic Chew',
+        dosage: '1',
+        unit: 'tablet',
+        times: '10:00 AM',
+        instructions: 'Take 2 hours after morning antibiotic',
+        totalQuantity: '14'
+      },
+      {
+        id: 'med-fluids',
+        name: 'Electrolyte Hydration Drink',
+        dosage: '1',
+        unit: 'cup',
+        times: '12:00 PM, 6:00 PM',
+        instructions: 'Sip steadily throughout the day',
+        totalQuantity: '14'
+      }
+    ]
+  },
+  {
+    id: 'respiratory-asthma',
+    label: 'Asthma & Allergy Plan',
+    badge: '3 Meds',
+    items: [
+      {
+        id: 'med-controller',
+        name: 'Daily Controller Inhaler (Fluticasone)',
+        dosage: '2',
+        unit: 'puff',
+        times: '8:00 AM, 8:00 PM',
+        instructions: 'Use spacer; rinse mouth with water after use',
+        totalQuantity: '120'
+      },
+      {
+        id: 'med-rescue',
+        name: 'Quick-Relief Albuterol Inhaler',
+        dosage: '2',
+        unit: 'puff',
+        times: 'As Needed',
+        instructions: 'Use when coughing, wheezing, or before sports',
+        totalQuantity: '200'
+      },
+      {
+        id: 'med-antihistamine',
+        name: 'Nighttime Antihistamine',
+        dosage: '1',
+        unit: 'tablet',
+        times: '7:00 PM',
+        instructions: 'Take with evening snack',
+        totalQuantity: '30'
+      }
+    ]
+  }
+];
+
 export const PrintScheduleModal: React.FC = () => {
   const {
     showPrintScheduleModal,
@@ -333,6 +508,8 @@ export const PrintScheduleModal: React.FC = () => {
     aacItems,
     aacFolders,
     medications,
+    addMedication,
+    updateMedication,
     dailyRecollections,
     moodJournalEntries,
     habits,
@@ -618,6 +795,198 @@ export const PrintScheduleModal: React.FC = () => {
     }
   };
 
+  // Medication Chart state & customization choices
+  const [medThemeColor, setMedThemeColor] = useState<ScheduleThemeColor>('rose');
+  const [medGridFormat, setMedGridFormat] = useState<'weekly' | 'timeofday' | 'log'>('weekly');
+  const [medShowInstructions, setMedShowInstructions] = useState<boolean>(true);
+  const [medShowSupply, setMedShowSupply] = useState<boolean>(true);
+  const [medShowDoctor, setMedShowDoctor] = useState<boolean>(true);
+  const [medShowAllergies, setMedShowAllergies] = useState<boolean>(true);
+  const [medShowEmergency, setMedShowEmergency] = useState<boolean>(true);
+
+  const [editableMedChart, setEditableMedChart] = useState<EditableMedChartState>(() => {
+    const initialItems: EditableMedItem[] = (medications && medications.length > 0)
+      ? medications.map((m) => ({
+          id: m.id || `med-${Date.now()}-${Math.random()}`,
+          name: m.name || '',
+          dosage: String(m.dosage ?? '1'),
+          unit: m.unit || 'tablet',
+          times: (m.times && m.times.length > 0) ? m.times.join(', ') : '8:00 AM',
+          instructions: m.instructions || '',
+          totalQuantity: String(m.totalQuantity ?? '30'),
+        }))
+      : COMMON_MED_PRESETS[0].items;
+
+    return {
+      eyebrow: `${childProfile.name ? childProfile.name.toUpperCase() : 'PRIMARY PROFILE'}'S HEALTH & CARE LOG`,
+      title: 'Weekly Medication & Dose Check-Off Chart',
+      subtitle: 'Post on the refrigerator or share with school nurses, babysitters, and family caregivers.',
+      weekOf: '____ / ____ / 202__',
+      doctorPharmacy: 'Dr. Smith (Pediatrics) • 555-0192',
+      allergiesNotes: 'No known drug allergies (NKDA) • Take with water',
+      emergencyContact: 'Mom / Dad: 555-0123',
+      items: initialItems,
+    };
+  });
+
+  useEffect(() => {
+    if (childProfile.name) {
+      setEditableMedChart((prev) => ({
+        ...prev,
+        eyebrow: `${childProfile.name.toUpperCase()}'S HEALTH & CARE LOG`,
+      }));
+    }
+  }, [childProfile.name]);
+
+  const handleApplyMedPreset = (presetId: string) => {
+    playChime('tap');
+    if (presetId === 'blank') {
+      setEditableMedChart((prev) => ({
+        ...prev,
+        items: [
+          {
+            id: `med-${Date.now()}-1`,
+            name: '',
+            dosage: '1',
+            unit: 'tablet',
+            times: '8:00 AM',
+            instructions: '',
+            totalQuantity: '30',
+          },
+          {
+            id: `med-${Date.now()}-2`,
+            name: '',
+            dosage: '1',
+            unit: 'tablet',
+            times: '8:00 PM',
+            instructions: '',
+            totalQuantity: '30',
+          },
+        ],
+      }));
+      setSavedFeedback(t('Applied blank template'));
+      return;
+    }
+    const preset = COMMON_MED_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    setEditableMedChart((prev) => ({
+      ...prev,
+      items: preset.items.map((it, idx) => ({
+        ...it,
+        id: `med-${preset.id}-${idx}-${Date.now()}`,
+      })),
+    }));
+    setSavedFeedback(`Applied "${preset.label}"!`);
+  };
+
+  const handleAddMedItem = () => {
+    playChime('tap');
+    setEditableMedChart((prev) => ({
+      ...prev,
+      items: [
+        ...prev.items,
+        {
+          id: `med-${Date.now()}-${prev.items.length + 1}`,
+          name: `Medication ${prev.items.length + 1}`,
+          dosage: '1',
+          unit: 'tablet',
+          times: '8:00 AM',
+          instructions: '',
+          totalQuantity: '30',
+        },
+      ],
+    }));
+  };
+
+  const handleDeleteMedItem = (index: number) => {
+    playChime('tap');
+    setEditableMedChart((prev) => ({
+      ...prev,
+      items: prev.items.filter((_, i) => i !== index),
+    }));
+  };
+
+  const handleMoveMedItem = (index: number, direction: 'up' | 'down') => {
+    playChime('tap');
+    setEditableMedChart((prev) => {
+      const newItems = [...prev.items];
+      const targetIdx = direction === 'up' ? index - 1 : index + 1;
+      if (targetIdx < 0 || targetIdx >= newItems.length) return prev;
+      const temp = newItems[index];
+      newItems[index] = newItems[targetIdx];
+      newItems[targetIdx] = temp;
+      return { ...prev, items: newItems };
+    });
+  };
+
+  const handleUpdateMedItem = (index: number, updates: Partial<EditableMedItem>) => {
+    setEditableMedChart((prev) => {
+      const newItems = [...prev.items];
+      newItems[index] = { ...newItems[index], ...updates };
+      return { ...prev, items: newItems };
+    });
+  };
+
+  const handleSaveMedChartToApp = () => {
+    editableMedChart.items.forEach((item) => {
+      if (!item.name.trim()) return;
+      const parsedTimes = item.times.split(',').map((s) => s.trim()).filter(Boolean);
+      const existing = (medications || []).find((m) => m.id === item.id || m.name.toLowerCase() === item.name.toLowerCase().trim());
+      if (existing) {
+        updateMedication({
+          ...existing,
+          name: item.name.trim(),
+          dosage: parseFloat(item.dosage) || existing.dosage || 1,
+          unit: item.unit || existing.unit || 'tablet',
+          times: parsedTimes.length > 0 ? parsedTimes : existing.times,
+          instructions: item.instructions.trim() || existing.instructions,
+          totalQuantity: parseInt(item.totalQuantity) || existing.totalQuantity || 30,
+        });
+      } else {
+        addMedication({
+          name: item.name.trim(),
+          dosage: parseFloat(item.dosage) || 1,
+          unit: item.unit || 'tablet',
+          frequency: 'daily',
+          times: parsedTimes.length > 0 ? parsedTimes : ['08:00'],
+          instructions: item.instructions.trim() || undefined,
+          totalQuantity: parseInt(item.totalQuantity) || 30,
+          refillThreshold: 5,
+          active: true,
+        });
+      }
+    });
+    playChime('complete');
+    setSavedFeedback(t('Saved medications to your app!'));
+  };
+
+  const handleResetMedChart = () => {
+    playChime('tap');
+    const initialItems: EditableMedItem[] = (medications && medications.length > 0)
+      ? medications.map((m) => ({
+          id: m.id || `med-${Date.now()}-${Math.random()}`,
+          name: m.name || '',
+          dosage: String(m.dosage ?? '1'),
+          unit: m.unit || 'tablet',
+          times: (m.times && m.times.length > 0) ? m.times.join(', ') : '8:00 AM',
+          instructions: m.instructions || '',
+          totalQuantity: String(m.totalQuantity ?? '30'),
+        }))
+      : COMMON_MED_PRESETS[0].items;
+
+    setEditableMedChart({
+      eyebrow: `${childProfile.name ? childProfile.name.toUpperCase() : 'PRIMARY PROFILE'}'S HEALTH & CARE LOG`,
+      title: 'Weekly Medication & Dose Check-Off Chart',
+      subtitle: 'Post on the refrigerator or share with school nurses, babysitters, and family caregivers.',
+      weekOf: '____ / ____ / 202__',
+      doctorPharmacy: 'Dr. Smith (Pediatrics) • 555-0192',
+      allergiesNotes: 'No known drug allergies (NKDA) • Take with water',
+      emergencyContact: 'Mom / Dad: 555-0123',
+      items: initialItems,
+    });
+    setSavedFeedback(t('Reset medication chart to defaults'));
+  };
+
   const handleSelectIcon = (selectedEmoji: string) => {
     playChime('tap');
     if (!iconPickerTarget) return;
@@ -667,6 +1036,7 @@ export const PrintScheduleModal: React.FC = () => {
   };
 
   const activeThemeConfig = THEME_COLOR_CONFIG[themeColor] || THEME_COLOR_CONFIG.amber;
+  const activeMedTheme = THEME_COLOR_CONFIG[medThemeColor] || THEME_COLOR_CONFIG.rose;
 
   const densitySpacingClass = 
     scheduleDensity === 'compact' ? 'space-y-4' : 
@@ -1354,6 +1724,194 @@ export const PrintScheduleModal: React.FC = () => {
                 onClick={handleResetToOriginal}
                 className="p-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 hover:text-stone-900 cursor-pointer transition-colors"
                 title={t('Reset to routine default')}
+                aria-label={t('Reset')}
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* MEDICATION CHART FULLY-EDITABLE & CHOICES SUB-TOOLBAR */}
+        {activeMode === 'medications' && (
+          <div className="pt-2.5 border-t border-stone-200 flex flex-wrap items-center justify-between gap-2.5">
+            {/* Left: Quick Fill Presets, Theme Colors, Layout Format */}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[11px] font-black uppercase tracking-wider text-stone-500">
+                {t('Presets')}:
+              </span>
+              <select
+                aria-label={t('Select medication preset')}
+                onChange={(e) => {
+                  if (e.target.value) {
+                    handleApplyMedPreset(e.target.value);
+                    e.target.value = '';
+                  }
+                }}
+                defaultValue=""
+                className="bg-rose-50 border border-rose-300 rounded-xl px-2.5 py-1 text-xs font-bold text-rose-950 cursor-pointer focus:ring-2 focus:ring-rose-400"
+              >
+                <option value="" disabled>{t('⚡ Quick Fill Presets...')}</option>
+                {COMMON_MED_PRESETS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label} ({p.badge})
+                  </option>
+                ))}
+                <option value="blank">📝 {t('Blank Template (2 blank rows)')}</option>
+              </select>
+
+              {/* Theme Color Picker */}
+              <div className="flex items-center gap-1 pl-2 border-l border-stone-200">
+                <span className="text-[11px] font-black uppercase tracking-wider text-stone-500 mr-0.5">
+                  {t('Color')}:
+                </span>
+                {(['rose', 'amber', 'emerald', 'sky', 'purple', 'slate'] as ScheduleThemeColor[]).map((clr) => {
+                  const cfg = THEME_COLOR_CONFIG[clr];
+                  const isSel = medThemeColor === clr;
+                  return (
+                    <button
+                      key={clr}
+                      type="button"
+                      onClick={() => {
+                        setMedThemeColor(clr);
+                        playChime('tap');
+                      }}
+                      title={cfg.name}
+                      aria-label={cfg.name}
+                      className={`w-6 h-6 rounded-full ${cfg.dotBg} transition-transform cursor-pointer flex items-center justify-center ${
+                        isSel ? 'ring-2 ring-stone-900 ring-offset-1 scale-110 shadow-xs' : 'opacity-70 hover:opacity-100 hover:scale-105'
+                      }`}
+                    >
+                      {isSel && <Check className="w-3.5 h-3.5 text-white stroke-[3]" />}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Layout / Format Selector */}
+              <div className="flex items-center gap-1 pl-2 border-l border-stone-200">
+                <span className="text-[11px] font-black uppercase tracking-wider text-stone-500 mr-0.5">
+                  {t('Format')}:
+                </span>
+                <div className="flex items-center bg-stone-100 p-0.5 rounded-xl border border-stone-200">
+                  <button
+                    type="button"
+                    onClick={() => { setMedGridFormat('weekly'); playChime('tap'); }}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                      medGridFormat === 'weekly' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                    title={t('7-Day Check-Off')}
+                  >
+                    📅 {t('7-Day Week')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setMedGridFormat('timeofday'); playChime('tap'); }}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                      medGridFormat === 'timeofday' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                    title={t('Morning, Noon, Evening, Bedtime')}
+                  >
+                    ☀️ {t('Time of Day')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setMedGridFormat('log'); playChime('tap'); }}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                      medGridFormat === 'log' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                    title={t('As-Needed PRN Dose Log Table')}
+                  >
+                    📋 {t('PRN Log')}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Visibility Toggles & Save / Reset Actions */}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[11px] font-black uppercase tracking-wider text-stone-500 mr-0.5">
+                {t('Show')}:
+              </span>
+              <button
+                type="button"
+                onClick={() => { setMedShowInstructions((v) => !v); playChime('tap'); }}
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                  medShowInstructions ? 'bg-white border-stone-300 text-stone-800 shadow-2xs' : 'bg-transparent border-transparent text-stone-400 line-through'
+                }`}
+                title={t('Toggle instructions')}
+              >
+                {t('Instructions')}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setMedShowSupply((v) => !v); playChime('tap'); }}
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                  medShowSupply ? 'bg-white border-stone-300 text-stone-800 shadow-2xs' : 'bg-transparent border-transparent text-stone-400 line-through'
+                }`}
+                title={t('Toggle supply count')}
+              >
+                {t('Supply')}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setMedShowDoctor((v) => !v); playChime('tap'); }}
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                  medShowDoctor ? 'bg-white border-stone-300 text-stone-800 shadow-2xs' : 'bg-transparent border-transparent text-stone-400 line-through'
+                }`}
+                title={t('Toggle doctor note line')}
+              >
+                {t('Doctor')}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setMedShowAllergies((v) => !v); playChime('tap'); }}
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                  medShowAllergies ? 'bg-white border-stone-300 text-stone-800 shadow-2xs' : 'bg-transparent border-transparent text-stone-400 line-through'
+                }`}
+                title={t('Toggle allergies note line')}
+              >
+                {t('Allergies')}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setMedShowEmergency((v) => !v); playChime('tap'); }}
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                  medShowEmergency ? 'bg-white border-stone-300 text-stone-800 shadow-2xs' : 'bg-transparent border-transparent text-stone-400 line-through'
+                }`}
+                title={t('Toggle emergency contact line')}
+              >
+                {t('Emergency')}
+              </button>
+
+              {/* Add Medication Row Button */}
+              <button
+                type="button"
+                onClick={handleAddMedItem}
+                className="px-2.5 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-black text-xs flex items-center gap-1 cursor-pointer shadow-2xs active:scale-95 transition-all"
+                title={t('Add another medication to chart')}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{t('Add Med')}</span>
+              </button>
+
+              {/* Save to App Medications Button */}
+              <button
+                type="button"
+                onClick={handleSaveMedChartToApp}
+                className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center gap-1 cursor-pointer shadow-2xs active:scale-95 transition-all"
+                title={t('Save this customized medication chart back into your app reminders')}
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{t('Save to App Meds')}</span>
+              </button>
+
+              {/* Reset to Defaults */}
+              <button
+                type="button"
+                onClick={handleResetMedChart}
+                className="p-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 hover:text-stone-900 cursor-pointer transition-colors"
+                title={t('Reset to default medications')}
                 aria-label={t('Reset')}
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -2064,102 +2622,325 @@ export const PrintScheduleModal: React.FC = () => {
           })()}
 
           {/* ============================================================== */}
-          {/* 6. PRINTABLE MEDICATION REMINDER & 7-DAY DOSE CHART */}
+          {/* 6. PRINTABLE MEDICATION REMINDER & 7-DAY DOSE CHART (Fully Editable) */}
           {/* ============================================================== */}
           {activeMode === 'medications' && (
             <div className="space-y-6">
               {/* Header */}
-              <div className="flex items-center justify-between border-b-4 border-rose-400 pb-4">
-                <div>
-                  <span className="text-[11px] font-black uppercase tracking-wider text-rose-700 block">
-                    {t("{childName}'s Health & Care Log").replace('{childName}', childName)}
-                  </span>
-                  <h1 className="text-2xl sm:text-3xl font-black text-stone-900">
-                    {t('Weekly Medication & Dose Check-Off Chart')}
-                  </h1>
-                  <p className="text-xs text-stone-500 font-medium">
-                    {t('Post on the refrigerator or share with school nurses, babysitters, and family caregivers.')}
-                  </p>
+              <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-4 ${activeMedTheme.border} pb-4`}>
+                <div className="flex-1 min-w-0 sm:pr-4">
+                  <input
+                    type="text"
+                    value={editableMedChart.eyebrow}
+                    onChange={(e) => setEditableMedChart(prev => ({ ...prev, eyebrow: e.target.value }))}
+                    placeholder={t("Child's Health & Care Log")}
+                    className={`text-[11px] font-black uppercase tracking-wider ${activeMedTheme.eyebrow} block w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-rose-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-rose-400 rounded px-1 transition-all print:border-none print:p-0 print:m-0`}
+                  />
+                  <input
+                    type="text"
+                    value={editableMedChart.title}
+                    onChange={(e) => setEditableMedChart(prev => ({ ...prev, title: e.target.value }))}
+                    placeholder={t("Weekly Medication & Dose Check-Off Chart")}
+                    className="text-xl sm:text-2xl md:text-3xl font-black text-stone-900 block w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-rose-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-rose-400 rounded px-1 transition-all print:border-none print:p-0 print:m-0"
+                  />
+                  <input
+                    type="text"
+                    value={editableMedChart.subtitle}
+                    onChange={(e) => setEditableMedChart(prev => ({ ...prev, subtitle: e.target.value }))}
+                    placeholder={t("Post on the refrigerator or share with school nurses, babysitters, and family caregivers.")}
+                    className="text-xs text-stone-500 font-medium block w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-rose-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-rose-400 rounded px-1 transition-all print:border-none print:p-0 print:m-0"
+                  />
                 </div>
-                <div className="text-right">
+                <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-start shrink-0">
                   <div className="text-[11px] font-bold text-stone-400 uppercase tracking-widest">
                     {t('Week Of')}
                   </div>
-                  <div className="text-xs font-black text-rose-700 bg-rose-50 px-3 py-1 rounded-lg border border-rose-200 mt-1">
-                    ____ / ____ / 202__
-                  </div>
+                  <input
+                    type="text"
+                    value={editableMedChart.weekOf}
+                    onChange={(e) => setEditableMedChart(prev => ({ ...prev, weekOf: e.target.value }))}
+                    placeholder="____ / ____ / 202__"
+                    className={`text-xs font-black ${activeMedTheme.eyebrow} ${activeMedTheme.badgeBg} border ${activeMedTheme.badgeBorder} px-3 py-1 rounded-lg text-center mt-0 sm:mt-1 bg-transparent hover:border-dashed hover:border-stone-300 focus:border-rose-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-rose-400 transition-all print:border-stone-200`}
+                  />
                 </div>
               </div>
 
-              {/* Medications Table */}
-              {(!medications || medications.length === 0) ? (
-                <div className="p-8 rounded-2xl border-2 border-dashed border-stone-300 text-center text-stone-500 font-bold text-sm">
-                  {t('No medications added yet. Add a medication in Medication Reminders to generate your chart.')}
+              {/* Medications List */}
+              {editableMedChart.items.length === 0 ? (
+                <div className="p-8 rounded-2xl border-2 border-dashed border-stone-300 text-center text-stone-500 font-bold text-sm space-y-3">
+                  <p>{t('No medications added yet.')}</p>
+                  <button
+                    type="button"
+                    onClick={handleAddMedItem}
+                    className="no-print px-4 py-2 rounded-xl bg-stone-900 text-white text-xs font-black hover:bg-stone-800 transition-all cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{t('Add First Medication')}</span>
+                  </button>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {medications.map((med) => (
+                  {editableMedChart.items.map((med, index) => (
                     <div
-                      key={med.id}
-                      className="rounded-2xl border-2 border-stone-300 p-4 bg-white space-y-3 print-avoid-break"
+                      key={med.id || index}
+                      className="rounded-2xl border-2 border-stone-300 p-4 bg-white space-y-3 print-avoid-break relative group/item"
                     >
-                      <div className="flex items-start justify-between gap-4 border-b border-stone-200 pb-2.5">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h3 className="text-base sm:text-lg font-black text-stone-900">
-                              {med.name}
-                            </h3>
-                            <span className="px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-rose-900 text-xs font-black">
-                              {med.dosage} {med.unit}
-                            </span>
+                      {/* Top Bar of Card: Reorder & Delete Controls, Name, Dose/Unit, Time, Supply */}
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 border-b border-stone-200 pb-2.5">
+                        <div className="flex items-center gap-2 flex-1 min-w-0 flex-wrap sm:flex-nowrap">
+                          {/* Reorder & Delete controls (Hidden in Print) */}
+                          <div className="no-print flex items-center gap-0.5 shrink-0 opacity-40 group-hover/item:opacity-100 transition-opacity">
+                            <button
+                              type="button"
+                              onClick={() => handleMoveMedItem(index, 'up')}
+                              disabled={index === 0}
+                              className="p-1 rounded hover:bg-stone-100 text-stone-500 disabled:opacity-20 cursor-pointer"
+                              title={t('Move medication up')}
+                              aria-label={t('Move medication up')}
+                            >
+                              <ChevronUp className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleMoveMedItem(index, 'down')}
+                              disabled={index === editableMedChart.items.length - 1}
+                              className="p-1 rounded hover:bg-stone-100 text-stone-500 disabled:opacity-20 cursor-pointer"
+                              title={t('Move medication down')}
+                              aria-label={t('Move medication down')}
+                            >
+                              <ChevronDown className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteMedItem(index)}
+                              className="p-1 rounded hover:bg-rose-50 text-stone-400 hover:text-rose-600 cursor-pointer"
+                              title={t('Delete medication')}
+                              aria-label={t('Delete medication')}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
                           </div>
-                          {med.instructions && (
-                            <p className="text-xs text-stone-600 font-semibold mt-0.5">
-                              {t('Instructions')}: {med.instructions}
-                            </p>
-                          )}
+
+                          {/* Medication Name */}
+                          <input
+                            type="text"
+                            value={med.name}
+                            onChange={(e) => handleUpdateMedItem(index, { name: e.target.value })}
+                            placeholder={t("e.g. Daily Multivitamin")}
+                            className="text-base sm:text-lg font-black text-stone-900 bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-rose-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-rose-400 rounded px-1 transition-all flex-1 min-w-[140px] print:border-none print:p-0"
+                          />
+
+                          {/* Dosage & Unit Badge */}
+                          <div className={`flex items-center gap-1 px-2 py-0.5 rounded-md ${activeMedTheme.badgeBg} border ${activeMedTheme.badgeBorder} text-xs font-black shrink-0`}>
+                            <input
+                              type="text"
+                              value={med.dosage}
+                              onChange={(e) => handleUpdateMedItem(index, { dosage: e.target.value })}
+                              className="w-7 text-center bg-transparent border-b border-stone-300 focus:border-rose-400 focus:outline-none print:border-none font-black"
+                              placeholder="1"
+                              title={t('Dosage amount')}
+                            />
+                            <input
+                              type="text"
+                              value={med.unit}
+                              onChange={(e) => handleUpdateMedItem(index, { unit: e.target.value })}
+                              className="w-16 text-center bg-transparent border-b border-stone-300 focus:border-rose-400 focus:outline-none print:border-none font-bold"
+                              placeholder="tablet"
+                              title={t('Unit (e.g. tablet, gummy, puff, ml)')}
+                            />
+                          </div>
                         </div>
-                        <div className="text-right text-xs font-bold text-stone-500 shrink-0">
-                          <div>{t('Schedule')}: <strong>{(med.times || []).join(', ')}</strong></div>
-                          <div>{t('Supply Left')}: {med.totalQuantity} {med.unit}</div>
+
+                        {/* Schedule Times & Supply count */}
+                        <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-start text-xs font-bold text-stone-500 shrink-0 gap-2 sm:gap-0.5">
+                          <div className="flex items-center sm:justify-end gap-1">
+                            <span className="text-stone-400">{t('Schedule')}:</span>
+                            <input
+                              type="text"
+                              value={med.times}
+                              onChange={(e) => handleUpdateMedItem(index, { times: e.target.value })}
+                              placeholder="8:00 AM"
+                              title={t('Scheduled times (comma-separated, e.g. 8:00 AM, 8:00 PM)')}
+                              className="font-bold text-stone-800 bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-rose-400 focus:bg-white focus:outline-none rounded px-1 text-left sm:text-right w-28 sm:w-36 print:border-none print:p-0"
+                            />
+                          </div>
+                          {medShowSupply && (
+                            <div className="flex items-center sm:justify-end gap-1">
+                              <span className="text-stone-400">{t('Supply Left')}:</span>
+                              <input
+                                type="text"
+                                value={med.totalQuantity}
+                                onChange={(e) => handleUpdateMedItem(index, { totalQuantity: e.target.value })}
+                                placeholder="30"
+                                title={t('Total supply in stock')}
+                                className="font-bold text-stone-700 bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-rose-400 focus:bg-white focus:outline-none rounded px-1 text-left sm:text-right w-10 sm:w-12 print:border-none print:p-0"
+                              />
+                              <span>{med.unit}</span>
+                            </div>
+                          )}
                         </div>
                       </div>
 
-                      {/* 7-Day Check-Off Grid per Scheduled Time */}
-                      <div className="space-y-2">
-                        {(med.times && med.times.length > 0 ? med.times : ['Daily']).map((doseTime, tIdx) => (
-                          <div key={tIdx} className="flex items-center justify-between gap-2 text-xs">
-                            <span className="font-black text-stone-700 w-20 shrink-0">
-                              {doseTime}
-                            </span>
-                            <div className="grid grid-cols-7 gap-1.5 flex-1">
-                              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
-                                <div
-                                  key={day}
-                                  className="border-2 border-stone-300 rounded-xl p-1.5 flex flex-col items-center justify-center gap-1 bg-stone-50/50"
-                                >
-                                  <span className="text-[9px] font-black uppercase text-stone-500">{t(day)}</span>
-                                  <div className="w-5 h-5 rounded-md border-2 border-stone-400 bg-white" />
-                                </div>
-                              ))}
+                      {/* Instructions Row (if medShowInstructions) */}
+                      {medShowInstructions && (
+                        <div className="flex items-center gap-1.5 text-xs text-stone-600 font-semibold">
+                          <span className="text-stone-400 shrink-0">{t('Instructions')}:</span>
+                          <input
+                            type="text"
+                            value={med.instructions}
+                            onChange={(e) => handleUpdateMedItem(index, { instructions: e.target.value })}
+                            placeholder={t("e.g. Take with breakfast and a glass of water")}
+                            className="w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-rose-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-rose-400 rounded px-1 transition-all print:border-none print:p-0"
+                          />
+                        </div>
+                      )}
+
+                      {/* Grid Format 1: 7-Day Week Check-off (Mon-Sun) */}
+                      {medGridFormat === 'weekly' && (
+                        <div className="space-y-2 pt-1">
+                          {(med.times ? med.times.split(',').map(s => s.trim()).filter(Boolean) : ['Daily']).map((doseTime, tIdx) => (
+                            <div key={tIdx} className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2 text-xs">
+                              <span className="font-black text-stone-700 w-full sm:w-24 shrink-0 truncate">
+                                {doseTime}
+                              </span>
+                              <div className="grid grid-cols-7 gap-1 sm:gap-1.5 flex-1 w-full">
+                                {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
+                                  <div
+                                    key={day}
+                                    className="border-2 border-stone-200 rounded-xl p-1 sm:p-1.5 flex flex-col items-center justify-center gap-0.5 sm:gap-1 bg-stone-50/50 print:bg-transparent print:border-stone-400"
+                                  >
+                                    <span className="text-[8px] sm:text-[9px] font-black uppercase text-stone-500">{t(day)}</span>
+                                    <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-md border-2 border-stone-400 bg-white" />
+                                  </div>
+                                ))}
+                              </div>
                             </div>
-                          </div>
-                        ))}
-                      </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Grid Format 2: Time of Day (Morning, Noon, Evening, Bedtime) */}
+                      {medGridFormat === 'timeofday' && (
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-xs">
+                          {[
+                            { key: 'morning', label: t('Morning (AM)'), icon: '☀️' },
+                            { key: 'midday', label: t('Midday (Noon)'), icon: '🌤️' },
+                            { key: 'evening', label: t('Evening (PM)'), icon: '🌅' },
+                            { key: 'bedtime', label: t('Bedtime (Night)'), icon: '🌙' },
+                          ].map((tod) => (
+                            <div
+                              key={tod.key}
+                              className="border-2 border-stone-200 rounded-xl p-2 bg-stone-50/50 flex flex-col items-center gap-1.5 print:bg-transparent print:border-stone-400"
+                            >
+                              <span className="text-[10px] font-black uppercase tracking-wider text-stone-600 flex items-center gap-1">
+                                <span>{tod.icon}</span> {tod.label}
+                              </span>
+                              <div className="grid grid-cols-7 gap-1 w-full mt-1">
+                                {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, dIdx) => (
+                                  <div key={dIdx} className="flex flex-col items-center gap-0.5">
+                                    <span className="text-[8px] font-bold text-stone-400">{d}</span>
+                                    <div className="w-4 h-4 rounded-sm border border-stone-400 bg-white" />
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Grid Format 3: PRN / As-Needed Log Table */}
+                      {medGridFormat === 'log' && (
+                        <div className="overflow-x-auto pt-1">
+                          <table className="w-full text-left text-xs border-collapse">
+                            <thead>
+                              <tr className="border-b border-stone-200 text-[10px] font-black uppercase text-stone-400">
+                                <th className="py-1 px-1.5">{t('Date')}</th>
+                                <th className="py-1 px-1.5">{t('Time Given')}</th>
+                                <th className="py-1 px-1.5">{t('Dose Given')}</th>
+                                <th className="py-1 px-1.5">{t('Given By')}</th>
+                                <th className="py-1 px-1.5">{t('Reason / Symptoms')}</th>
+                                <th className="py-1 px-1.5 text-right">{t('Initials')}</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {[1, 2, 3].map((r) => (
+                                <tr key={r} className="border-b border-stone-200/60 h-7 text-stone-300">
+                                  <td className="py-1 px-1.5 font-mono text-[11px] text-stone-500">___/___</td>
+                                  <td className="py-1 px-1.5 font-mono text-[11px] text-stone-500">__:__ AM/PM</td>
+                                  <td className="py-1 px-1.5 text-stone-700 font-bold">{med.dosage} {med.unit}</td>
+                                  <td className="py-1 px-1.5 text-stone-300">_________________</td>
+                                  <td className="py-1 px-1.5 text-stone-300">_________________</td>
+                                  <td className="py-1 px-1.5 text-right font-mono text-stone-300">_____</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
                     </div>
                   ))}
+
+                  {/* Add Medication Button on Sheet (Hidden in Print) */}
+                  <div className="no-print pt-2 flex justify-center">
+                    <button
+                      type="button"
+                      onClick={handleAddMedItem}
+                      className="px-4 py-2 rounded-xl border-2 border-dashed border-stone-300 hover:border-rose-400 hover:bg-rose-50/50 text-stone-600 hover:text-rose-700 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>{t('+ Add Another Medication to Chart')}</span>
+                    </button>
+                  </div>
                 </div>
               )}
 
               {/* Emergency & Doctor Contact Notes Footer */}
-              <div className="mt-6 pt-4 border-t-2 border-dashed border-stone-300 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-bold text-stone-600">
-                <div>
-                  <span>{t('Prescribing Doctor / Pharmacy:')} ___________________________</span>
+              {(medShowDoctor || medShowAllergies || medShowEmergency) && (
+                <div className="mt-6 pt-4 border-t-2 border-dashed border-stone-300 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-bold text-stone-600">
+                  {medShowDoctor && (
+                    <div>
+                      <label className="text-[10px] font-black uppercase tracking-wider text-stone-400 block mb-0.5">
+                        {t('Prescribing Doctor / Pharmacy')}
+                      </label>
+                      <input
+                        type="text"
+                        value={editableMedChart.doctorPharmacy}
+                        onChange={(e) => setEditableMedChart(prev => ({ ...prev, doctorPharmacy: e.target.value }))}
+                        placeholder={t("e.g. Dr. Smith • 555-0192")}
+                        className="w-full text-xs font-bold text-stone-700 bg-transparent border-b border-stone-300 hover:border-dashed hover:border-stone-400 focus:border-rose-400 focus:bg-white focus:outline-none rounded-none px-1 py-0.5 transition-all print:border-b print:border-stone-400"
+                      />
+                    </div>
+                  )}
+                  {medShowAllergies && (
+                    <div>
+                      <label className="text-[10px] font-black uppercase tracking-wider text-stone-400 block mb-0.5">
+                        {t('Allergies / Special Notes')}
+                      </label>
+                      <input
+                        type="text"
+                        value={editableMedChart.allergiesNotes}
+                        onChange={(e) => setEditableMedChart(prev => ({ ...prev, allergiesNotes: e.target.value }))}
+                        placeholder={t("e.g. No known drug allergies (NKDA)")}
+                        className="w-full text-xs font-bold text-stone-700 bg-transparent border-b border-stone-300 hover:border-dashed hover:border-stone-400 focus:border-rose-400 focus:bg-white focus:outline-none rounded-none px-1 py-0.5 transition-all print:border-b print:border-stone-400"
+                      />
+                    </div>
+                  )}
+                  {medShowEmergency && (
+                    <div>
+                      <label className="text-[10px] font-black uppercase tracking-wider text-stone-400 block mb-0.5">
+                        {t('Emergency Contact')}
+                      </label>
+                      <input
+                        type="text"
+                        value={editableMedChart.emergencyContact}
+                        onChange={(e) => setEditableMedChart(prev => ({ ...prev, emergencyContact: e.target.value }))}
+                        placeholder={t("e.g. Mom / Dad: 555-0123")}
+                        className="w-full text-xs font-bold text-stone-700 bg-transparent border-b border-stone-300 hover:border-dashed hover:border-stone-400 focus:border-rose-400 focus:bg-white focus:outline-none rounded-none px-1 py-0.5 transition-all print:border-b print:border-stone-400"
+                      />
+                    </div>
+                  )}
                 </div>
-                <div>
-                  <span>{t('Allergies / Special Notes:')} ___________________________</span>
-                </div>
-              </div>
+              )}
             </div>
           )}
 
