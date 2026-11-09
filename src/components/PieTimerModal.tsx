@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
+import { TimerAlertSound } from '../types';
 import { X, Play, Pause, RotateCcw, Plus, Minus, Volume2, VolumeX, Star, Clock, BellOff } from 'lucide-react';
 import { playChime, TIMER_ALERT_SOUNDS, playTimerAlertSound, stopTimerAlertLoop } from '../utils/audio';
 import { t } from '../services/translator';
@@ -51,6 +52,30 @@ export const PieTimerModal: React.FC = () => {
   }, []);
 
   const [localFallbackTotal, setLocalFallbackTotal] = useState(300);
+
+  // Timer alert preview state
+  const [previewingAlertSoundId, setPreviewingAlertSoundId] = useState<TimerAlertSound | null>(null);
+  const alertPreviewTimeoutRef = useRef<any>(null);
+
+  const handlePreviewAlertSound = (soundId: TimerAlertSound) => {
+    if (alertPreviewTimeoutRef.current) {
+      clearTimeout(alertPreviewTimeoutRef.current);
+    }
+    setPreviewingAlertSoundId(soundId);
+    playTimerAlertSound(soundId);
+    const dur = soundId === 'melody' || soundId === 'cosmic' ? 1600 : soundId === 'bell' ? 1400 : 1200;
+    alertPreviewTimeoutRef.current = setTimeout(() => {
+      setPreviewingAlertSoundId(null);
+    }, dur);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (alertPreviewTimeoutRef.current) {
+        clearTimeout(alertPreviewTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const totalSeconds = activeVisualTimer?.totalSeconds ?? localFallbackTotal;
   const secondsLeft = activeVisualTimer?.secondsLeft ?? localFallbackTotal;
@@ -669,13 +694,13 @@ export const PieTimerModal: React.FC = () => {
                       aria-label={`${t('Select')} ${t(snd.label)}`}
                       onClick={() => {
                         setVisualTimerAlertSound(snd.id);
-                        playTimerAlertSound(snd.id);
+                        handlePreviewAlertSound(snd.id);
                       }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
                           setVisualTimerAlertSound(snd.id);
-                          playTimerAlertSound(snd.id);
+                          handlePreviewAlertSound(snd.id);
                         }
                       }}
                       className={`p-2.5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between gap-1.5 text-left active:scale-[0.98] ${
@@ -706,13 +731,21 @@ export const PieTimerModal: React.FC = () => {
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            playTimerAlertSound(snd.id);
+                            handlePreviewAlertSound(snd.id);
                           }}
                           aria-label={`${t('Preview')} ${t(snd.label)}`}
                           title={t('Preview sound')}
-                          className="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 flex items-center justify-center shrink-0 cursor-pointer transition-all active:scale-90"
+                          className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 cursor-pointer transition-all active:scale-90 ${
+                            previewingAlertSoundId === snd.id
+                              ? 'bg-emerald-600 text-white border-emerald-600'
+                              : 'bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-700'
+                          }`}
                         >
-                          <Play className="w-2.5 h-2.5 fill-current ml-0.5" aria-hidden="true" />
+                          {previewingAlertSoundId === snd.id ? (
+                            <Volume2 className="w-2.5 h-2.5 animate-pulse" aria-hidden="true" />
+                          ) : (
+                            <Play className="w-2.5 h-2.5 fill-current ml-0.5" aria-hidden="true" />
+                          )}
                         </button>
                       </div>
                     </div>

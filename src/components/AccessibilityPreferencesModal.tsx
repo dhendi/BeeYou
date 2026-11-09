@@ -50,7 +50,7 @@ import {
   savePronunciationOverrides,
   applyPronunciationOverrides,
 } from '../utils/pronunciationOverrides';
-import { PronunciationOverride } from '../types';
+import { PronunciationOverride, TimerAlertSound } from '../types';
 import {
   loadScanningConfig,
   saveScanningConfig,
@@ -127,6 +127,30 @@ export const AccessibilityPreferencesModal: React.FC = () => {
   const [testDwellProgress, setTestDwellProgress] = useState<number>(0);
   const [testDwellStatus, setTestDwellStatus] = useState<string>('Rest pointer or hold here');
   const testDwellTimerRef = React.useRef<any>(null);
+
+  // Timer alert preview state
+  const [previewingAlertSoundId, setPreviewingAlertSoundId] = useState<TimerAlertSound | null>(null);
+  const alertPreviewTimeoutRef = React.useRef<any>(null);
+
+  const handlePreviewAlertSound = (soundId: TimerAlertSound) => {
+    if (alertPreviewTimeoutRef.current) {
+      clearTimeout(alertPreviewTimeoutRef.current);
+    }
+    setPreviewingAlertSoundId(soundId);
+    playTimerAlertSound(soundId);
+    const dur = soundId === 'melody' || soundId === 'cosmic' ? 1600 : soundId === 'bell' ? 1400 : 1200;
+    alertPreviewTimeoutRef.current = setTimeout(() => {
+      setPreviewingAlertSoundId(null);
+    }, dur);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (alertPreviewTimeoutRef.current) {
+        clearTimeout(alertPreviewTimeoutRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (showAccessibilityModal) {
@@ -1362,14 +1386,14 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                         onClick={() => {
                           updateSettings({ timerAlertSound: snd.id });
                           setVisualTimerAlertSound(snd.id);
-                          playTimerAlertSound(snd.id);
+                          handlePreviewAlertSound(snd.id);
                         }}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault();
                             updateSettings({ timerAlertSound: snd.id });
                             setVisualTimerAlertSound(snd.id);
-                            playTimerAlertSound(snd.id);
+                            handlePreviewAlertSound(snd.id);
                           }
                         }}
                         className={`p-3 rounded-2xl border-2 cursor-pointer transition-all flex items-center justify-between gap-3 text-left ${
@@ -1395,13 +1419,21 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              playTimerAlertSound(snd.id);
+                              handlePreviewAlertSound(snd.id);
                             }}
                             aria-label={`${t('Preview')} ${t(snd.label)}`}
                             title={t('Play sound preview')}
-                            className="w-8 h-8 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-[#5B8E7D] flex items-center justify-center transition-all active:scale-95 shadow-2xs"
+                            className={`w-8 h-8 rounded-xl border flex items-center justify-center transition-all active:scale-95 shadow-2xs ${
+                              previewingAlertSoundId === snd.id
+                                ? 'bg-[#5B8E7D] text-white border-[#5B8E7D] ring-2 ring-[#5B8E7D]/30'
+                                : 'bg-white hover:bg-slate-100 border-slate-200 text-[#5B8E7D]'
+                            }`}
                           >
-                            <Play className="w-3.5 h-3.5 fill-current ml-0.5" aria-hidden="true" />
+                            {previewingAlertSoundId === snd.id ? (
+                              <Volume2 className="w-3.5 h-3.5 animate-pulse" aria-hidden="true" />
+                            ) : (
+                              <Play className="w-3.5 h-3.5 fill-current ml-0.5" aria-hidden="true" />
+                            )}
                           </button>
                           {isSelected && (
                             <div className="w-5 h-5 rounded-full bg-[#5B8E7D] text-white flex items-center justify-center shrink-0">
