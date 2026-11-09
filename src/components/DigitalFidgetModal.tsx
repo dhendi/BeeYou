@@ -12,8 +12,7 @@ import {
   Keyboard,
   RotateCw,
   Box,
-  Waves,
-  Droplets
+  Waves
 } from 'lucide-react';
 import { t } from '../services/translator';
 import { 
@@ -27,14 +26,13 @@ import { getHapticIntensity, setHapticIntensity, HapticIntensity } from '../serv
 // Recommendation 1: Lazy-load individual toys with React.lazy (instant modal opening & minimal memory on mobile)
 const PopItToy = React.lazy(() => import('./fidgets/PopItToy').then((m) => ({ default: m.PopItToy })));
 const BubbleWrapToy = React.lazy(() => import('./fidgets/BubbleWrapToy').then((m) => ({ default: m.BubbleWrapToy })));
-const SquishySlimeToy = React.lazy(() => import('./fidgets/SquishySlimeToy').then((m) => ({ default: m.SquishySlimeToy })));
 const MechanicalClickerToy = React.lazy(() => import('./fidgets/MechanicalClickerToy').then((m) => ({ default: m.MechanicalClickerToy })));
 const PhysicsFidgetSpinnerToy = React.lazy(() => import('./fidgets/PhysicsFidgetSpinnerToy').then((m) => ({ default: m.PhysicsFidgetSpinnerToy })));
 const ToggleSwitchBoardToy = React.lazy(() => import('./fidgets/ToggleSwitchBoardToy').then((m) => ({ default: m.ToggleSwitchBoardToy })));
 const CalmingStarlightToy = React.lazy(() => import('./fidgets/CalmingStarlightToy').then((m) => ({ default: m.CalmingStarlightToy })));
 const FidgetCubeWorryStoneToy = React.lazy(() => import('./fidgets/FidgetCubeWorryStoneToy').then((m) => ({ default: m.FidgetCubeWorryStoneToy })));
 
-export type FidgetCategory = 'pop' | 'bubblewrap' | 'slime' | 'switches' | 'spinner' | 'toggles' | 'starlight' | 'cube';
+export type FidgetCategory = 'pop' | 'bubblewrap' | 'switches' | 'spinner' | 'toggles' | 'starlight' | 'cube';
 
 export const DigitalFidgetModal: React.FC = () => {
   const { showFidgetModal, setShowFidgetModal, setShowFluidSandboxModal, activeTheme } = useApp();
@@ -105,7 +103,6 @@ export const DigitalFidgetModal: React.FC = () => {
   const categories = [
     { id: 'pop' as const, label: 'Pop-It', icon: CircleDot, desc: '3D Silicone Pop-It' },
     { id: 'bubblewrap' as const, label: 'Bubble Wrap', icon: Grid, desc: 'Cellophane Air Sheet' },
-    { id: 'slime' as const, label: 'Slime', icon: Droplets, desc: 'Squishy Tactile Slime' },
     { id: 'switches' as const, label: 'Macro Pad', icon: Keyboard, desc: 'Mechanical Key Switches' },
     { id: 'spinner' as const, label: 'Spinner', icon: RotateCw, desc: 'Physics RPM Gyro' },
     { id: 'toggles' as const, label: 'Switches', icon: ToggleLeft, desc: 'Relays & Sliders' },
@@ -272,7 +269,6 @@ export const DigitalFidgetModal: React.FC = () => {
           >
             {activeFidget === 'pop' && <PopItToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
             {activeFidget === 'bubblewrap' && <BubbleWrapToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
-            {activeFidget === 'slime' && <SquishySlimeToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
             {activeFidget === 'switches' && <MechanicalClickerToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
             {activeFidget === 'spinner' && <PhysicsFidgetSpinnerToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
             {activeFidget === 'toggles' && <ToggleSwitchBoardToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
