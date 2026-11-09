@@ -830,16 +830,18 @@ export const AccessibilityPreferencesModal: React.FC = () => {
 
               {/* SmartFlow Dynamic Verb Conjugation */}
               <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-start sm:items-center justify-between gap-3 sm:gap-4">
-                <div className="space-y-0.5">
-                  <h4 className="font-black text-[#2D241E] text-sm sm:text-base flex items-center gap-1.5">
-                    <Type className="w-4 h-4 text-purple-600 stroke-[2.5]" />
-                    <span>{t("SmartFlow Dynamic Verb Conjugation")}</span>
-                  </h4>
+                <div className="space-y-1 min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <Type className="w-4 h-4 text-purple-600 stroke-[2.5] shrink-0" />
+                    <h4 className="font-black text-[#2D241E] text-sm sm:text-base">
+                      {t("SmartFlow Dynamic Verb Conjugation")}
+                    </h4>
+                  </div>
                   <p className="text-xs text-[#7A6C60] font-semibold">
                     {t("Live subject-verb agreement: verb buttons dynamically adapt to match active subjects (e.g. 'He' -> 'Wants', 'Goes', 'Eats').")}
                   </p>
                 </div>
-                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                <label className="relative inline-flex items-center cursor-pointer shrink-0 self-start sm:self-center mt-0.5 sm:mt-0">
                   <input
                     type="checkbox"
                     checked={settings.smartFlowDynamicConjugation ?? true}
@@ -861,16 +863,18 @@ export const AccessibilityPreferencesModal: React.FC = () => {
               {/* SmartFlow Adaptive Personal Frequency Learning */}
               <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-3">
                 <div className="flex items-start sm:items-center justify-between gap-3 sm:gap-4">
-                  <div className="space-y-0.5">
-                    <h4 className="font-black text-[#2D241E] text-sm sm:text-base flex items-center gap-1.5">
-                      <TrendingUp className="w-4 h-4 text-emerald-600 stroke-[2.5]" />
-                      <span>{t("SmartFlow Personal Phrase Learning")}</span>
-                    </h4>
+                  <div className="space-y-1 min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <TrendingUp className="w-4 h-4 text-emerald-600 stroke-[2.5] shrink-0" />
+                      <h4 className="font-black text-[#2D241E] text-sm sm:text-base">
+                        {t("SmartFlow Personal Phrase Learning")}
+                      </h4>
+                    </div>
                     <p className="text-xs text-[#7A6C60] font-semibold">
                       {t("Learns favorite phrase combinations completely on-device. Automatically floats the child's most spoken real-world words to candidate #1.")}
                     </p>
                   </div>
-                  <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <label className="relative inline-flex items-center cursor-pointer shrink-0 self-start sm:self-center mt-0.5 sm:mt-0">
                     <input
                       type="checkbox"
                       checked={settings.smartFlowFrequencyLearning ?? true}
@@ -889,16 +893,16 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                 </div>
 
                 {/* On-device frequency stats & reset control */}
-                <div className="pt-2 border-t border-[#E8DEC8] flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-2 text-[#7A6C60]">
-                    <span className="font-bold text-[#2D241E]">
+                <div className="pt-2.5 border-t border-[#E8DEC8] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                  <div className="flex items-center flex-wrap gap-x-2 gap-y-1 text-[#7A6C60]">
+                    <span className="font-bold text-[#2D241E] whitespace-nowrap">
                       {freqStats.distinctWordsCount} {t("distinct words")}
                     </span>
-                    <span>•</span>
-                    <span>
+                    <span className="hidden min-[380px]:inline text-slate-400">•</span>
+                    <span className="whitespace-nowrap">
                       {freqStats.totalWordsRecorded} {t("total uses recorded")}
                     </span>
-                    <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-1.5 py-0.5 rounded-full">
+                    <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
                       {t("100% On-Device")}
                     </span>
                   </div>
@@ -910,7 +914,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                       setFreqStats(getSmartFlowFrequencyStats());
                       playChime('clear');
                     }}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#EFE8DC] hover:bg-[#E2D8C6] active:scale-95 text-[#5A4D41] hover:text-[#2D241E] font-bold text-xs transition-all cursor-pointer shadow-xs"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EFE8DC] hover:bg-[#E2D8C6] active:scale-95 text-[#5A4D41] hover:text-[#2D241E] font-bold text-xs transition-all cursor-pointer shadow-2xs self-start sm:self-auto shrink-0"
                     title={t("Reset learned personal frequency cache")}
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
@@ -936,14 +940,18 @@ export const AccessibilityPreferencesModal: React.FC = () => {
               {/* Auditory Scanning & Switch Access (Clinical Motor Accessibility) */}
               <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-4">
                 <div className="flex items-start sm:items-center justify-between gap-3 sm:gap-4">
-                  <div className="space-y-0.5">
-                    <h4 className="font-black text-[#2D241E] text-sm sm:text-base flex items-center gap-1.5">
-                      <ToggleLeft className="w-4 h-4 text-amber-600 stroke-[2.5]" />
-                      <span>{t("Auditory Scanning & Switch Access")}</span>
-                      <span className="text-[10px] bg-amber-100 text-amber-900 font-extrabold px-1.5 py-0.5 rounded-full uppercase">
+                  <div className="space-y-1 min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <ToggleLeft className="w-4 h-4 text-amber-600 stroke-[2.5] shrink-0" />
+                        <h4 className="font-black text-[#2D241E] text-sm sm:text-base">
+                          {t("Auditory Scanning & Switch Access")}
+                        </h4>
+                      </div>
+                      <span className="text-[10px] bg-amber-100 text-amber-900 font-extrabold px-2 py-0.5 rounded-full uppercase whitespace-nowrap shrink-0">
                         {t("Motor Access")}
                       </span>
-                    </h4>
+                    </div>
                     <p className="text-xs text-[#7A6C60] font-semibold">
                       {t("Enable assistive switch hardware, keyboard triggers, or single-touch scanning with optional whispered auditory cues for users with motor or visual challenges.")}
                     </p>
@@ -1125,12 +1133,14 @@ export const AccessibilityPreferencesModal: React.FC = () => {
               </div>
 
               {/* AAC Vocabulary Backup & Cross-Device Sync */}
-              <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-start sm:items-center justify-between gap-3 sm:gap-4">
-                <div className="space-y-0.5">
-                  <h4 className="font-black text-[#2D241E] text-sm sm:text-base flex items-center gap-1.5">
-                    <FolderArchive className="w-4 h-4 text-indigo-600 stroke-[2.5]" />
-                    <span>{t("AAC Vocabulary Backup & Cross-Device Sync")}</span>
-                  </h4>
+              <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+                <div className="space-y-1 min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <FolderArchive className="w-4 h-4 text-indigo-600 stroke-[2.5] shrink-0" />
+                    <h4 className="font-black text-[#2D241E] text-sm sm:text-base">
+                      {t("AAC Vocabulary Backup & Cross-Device Sync")}
+                    </h4>
+                  </div>
                   <p className="text-xs text-[#7A6C60] font-semibold">
                     {t("Export or restore custom words, recordings, favorite phrases, and category folders as a portable .beeyou bundle file.")}
                   </p>
@@ -1141,7 +1151,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                     setShowBackupSyncModal(true);
                     playChime('tap');
                   }}
-                  className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs cursor-pointer active:scale-95 transition-all shadow-xs shrink-0 whitespace-nowrap"
+                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs cursor-pointer active:scale-95 transition-all shadow-xs self-start sm:self-auto shrink-0 whitespace-nowrap"
                 >
                   {t("Open Backup Studio")}
                 </button>
@@ -1150,14 +1160,18 @@ export const AccessibilityPreferencesModal: React.FC = () => {
               {/* Touch Ergonomics, Dwell Access & Guided Access Kiosk */}
               <div className="p-4 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-4">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-0.5">
-                    <h4 className="font-black text-[#2D241E] text-sm sm:text-base flex items-center gap-1.5">
-                      <Pointer className="w-4 h-4 text-amber-600 stroke-[2.5]" />
-                      <span>{t("Touch Ergonomics & Dwell Pointer Access")}</span>
-                      <span className="text-[10px] bg-amber-100 text-amber-900 font-extrabold px-1.5 py-0.5 rounded-full uppercase">
+                  <div className="space-y-1 min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <Pointer className="w-4 h-4 text-amber-600 stroke-[2.5] shrink-0" />
+                        <h4 className="font-black text-[#2D241E] text-sm sm:text-base">
+                          {t("Touch Ergonomics & Dwell Pointer Access")}
+                        </h4>
+                      </div>
+                      <span className="text-[10px] bg-amber-100 text-amber-900 font-extrabold px-2 py-0.5 rounded-full uppercase whitespace-nowrap shrink-0">
                         {t("Motor Access")}
                       </span>
-                    </h4>
+                    </div>
                     <p className="text-xs text-[#7A6C60] font-semibold">
                       {t("Configure dwell activation, release selection, and debounce timers for motor tremors, eye-gaze cameras, and head pointers.")}
                     </p>
@@ -1291,8 +1305,8 @@ export const AccessibilityPreferencesModal: React.FC = () => {
               </div>
 
               {/* Weather Temperature Unit */}
-              <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-start sm:items-center justify-between gap-3 sm:gap-4">
-                <div>
+              <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-center justify-between gap-3 sm:gap-4">
+                <div className="min-w-0 flex-1">
                   <h4 className="font-black text-[#2D241E] text-sm sm:text-base">
                     {t("Weather Temperature Unit")}
                   </h4>
