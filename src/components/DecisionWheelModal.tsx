@@ -13,6 +13,11 @@ import {
   Check,
   Flame,
   Award,
+  Utensils,
+  Gamepad2,
+  BookOpen,
+  HelpCircle,
+  Zap,
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { DecisionWheelOption } from '../types';
@@ -52,7 +57,7 @@ function playWheelTick(volume = 0.07) {
 interface WheelPreset {
   id: string;
   name: string;
-  icon: string;
+  IconComponent: React.ComponentType<{ className?: string }>;
   options: DecisionWheelOption[];
 }
 
@@ -60,76 +65,76 @@ const PRESETS: WheelPreset[] = [
   {
     id: 'food',
     name: 'What to Eat?',
-    icon: '🍕',
+    IconComponent: Utensils,
     options: [
-      { id: 'f-1', label: 'Crispy Pizza', emoji: '🍕', color: '#ef4444' },
-      { id: 'f-2', label: 'Mac & Cheese', emoji: '🧀', color: '#f59e0b' },
-      { id: 'f-3', label: 'Nuggets & Fries', emoji: '🍗', color: '#f97316' },
-      { id: 'f-4', label: 'Pasta Bowl', emoji: '🍝', color: '#8b5cf6' },
-      { id: 'f-5', label: 'Crunchy Tacos', emoji: '🌮', color: '#10b981' },
-      { id: 'f-6', label: 'Warm Soup', emoji: '🥣', color: '#06b6d4' },
+      { id: 'f-1', label: 'Crispy Pizza', emoji: '', color: '#ef4444' },
+      { id: 'f-2', label: 'Mac & Cheese', emoji: '', color: '#f59e0b' },
+      { id: 'f-3', label: 'Nuggets & Fries', emoji: '', color: '#f97316' },
+      { id: 'f-4', label: 'Pasta Bowl', emoji: '', color: '#8b5cf6' },
+      { id: 'f-5', label: 'Crunchy Tacos', emoji: '', color: '#10b981' },
+      { id: 'f-6', label: 'Warm Soup', emoji: '', color: '#06b6d4' },
     ],
   },
   {
     id: 'play',
     name: 'What to Play?',
-    icon: '🎲',
+    IconComponent: Gamepad2,
     options: [
-      { id: 'p-1', label: 'Lego Building', emoji: '🧱', color: '#3b82f6' },
-      { id: 'p-2', label: 'Board Game', emoji: '🎲', color: '#8b5cf6' },
-      { id: 'p-3', label: 'Video Game', emoji: '🎮', color: '#6366f1' },
-      { id: 'p-4', label: 'Drawing & Art', emoji: '🎨', color: '#ec4899' },
-      { id: 'p-5', label: 'Puzzle Time', emoji: '🧩', color: '#10b981' },
-      { id: 'p-6', label: 'Outdoor Play', emoji: '🌳', color: '#14b8a6' },
+      { id: 'p-1', label: 'Lego Building', emoji: '', color: '#3b82f6' },
+      { id: 'p-2', label: 'Board Game', emoji: '', color: '#8b5cf6' },
+      { id: 'p-3', label: 'Video Game', emoji: '', color: '#6366f1' },
+      { id: 'p-4', label: 'Drawing & Art', emoji: '', color: '#ec4899' },
+      { id: 'p-5', label: 'Puzzle Time', emoji: '', color: '#10b981' },
+      { id: 'p-6', label: 'Outdoor Play', emoji: '', color: '#14b8a6' },
     ],
   },
   {
     id: 'sensory',
     name: 'Sensory Reset',
-    icon: '🧘',
+    IconComponent: Sparkles,
     options: [
-      { id: 's-1', label: 'Deep Breaths', emoji: '🌬️', color: '#06b6d4' },
-      { id: 's-2', label: 'Weighted Blanket', emoji: '🛋️', color: '#6366f1' },
-      { id: 's-3', label: 'Squishy Fidget', emoji: '🧸', color: '#ec4899' },
-      { id: 's-4', label: 'Calm Music', emoji: '🎵', color: '#8b5cf6' },
-      { id: 's-5', label: 'Dim Lights', emoji: '💡', color: '#f59e0b' },
-      { id: 's-6', label: 'Gentle Stretch', emoji: '🧘', color: '#10b981' },
+      { id: 's-1', label: 'Deep Breaths', emoji: '', color: '#06b6d4' },
+      { id: 's-2', label: 'Weighted Blanket', emoji: '', color: '#6366f1' },
+      { id: 's-3', label: 'Squishy Fidget', emoji: '', color: '#ec4899' },
+      { id: 's-4', label: 'Calm Music', emoji: '', color: '#8b5cf6' },
+      { id: 's-5', label: 'Dim Lights', emoji: '', color: '#f59e0b' },
+      { id: 's-6', label: 'Gentle Stretch', emoji: '', color: '#10b981' },
     ],
   },
   {
     id: 'story',
     name: 'Bedtime Story',
-    icon: '📖',
+    IconComponent: BookOpen,
     options: [
-      { id: 'b-1', label: 'Space Voyage', emoji: '🚀', color: '#6366f1' },
-      { id: 'b-2', label: 'Dino Safari', emoji: '🦖', color: '#10b981' },
-      { id: 'b-3', label: 'Animal Tales', emoji: '🦁', color: '#f59e0b' },
-      { id: 'b-4', label: 'Magic Castle', emoji: '🏰', color: '#a855f7' },
-      { id: 'b-5', label: 'Deep Ocean', emoji: '🐋', color: '#06b6d4' },
-      { id: 'b-6', label: 'Friendly Dragon', emoji: '🐲', color: '#ef4444' },
+      { id: 'b-1', label: 'Space Voyage', emoji: '', color: '#6366f1' },
+      { id: 'b-2', label: 'Dino Safari', emoji: '', color: '#10b981' },
+      { id: 'b-3', label: 'Animal Tales', emoji: '', color: '#f59e0b' },
+      { id: 'b-4', label: 'Magic Castle', emoji: '', color: '#a855f7' },
+      { id: 'b-5', label: 'Deep Ocean', emoji: '', color: '#06b6d4' },
+      { id: 'b-6', label: 'Friendly Dragon', emoji: '', color: '#ef4444' },
     ],
   },
   {
     id: 'decision',
     name: 'Yes / No / Maybe',
-    icon: '🪙',
+    IconComponent: HelpCircle,
     options: [
-      { id: 'd-1', label: 'Yes! Do It!', emoji: '👍', color: '#10b981' },
-      { id: 'd-2', label: 'Not Right Now', emoji: '🛑', color: '#ef4444' },
-      { id: 'd-3', label: 'Maybe In 10m', emoji: '⏳', color: '#f59e0b' },
-      { id: 'd-4', label: 'Ask Grown-up', emoji: '🤝', color: '#6366f1' },
+      { id: 'd-1', label: 'Yes! Do It!', emoji: '', color: '#10b981' },
+      { id: 'd-2', label: 'Not Right Now', emoji: '', color: '#ef4444' },
+      { id: 'd-3', label: 'Maybe In 10m', emoji: '', color: '#f59e0b' },
+      { id: 'd-4', label: 'Ask Grown-up', emoji: '', color: '#6366f1' },
     ],
   },
   {
     id: 'movement',
     name: 'Movement Break',
-    icon: '⚡',
+    IconComponent: Zap,
     options: [
-      { id: 'm-1', label: '10 Star Jumps', emoji: '⚡', color: '#f59e0b' },
-      { id: 'm-2', label: 'Silly Dance', emoji: '💃', color: '#ec4899' },
-      { id: 'm-3', label: 'Wall Pushups', emoji: '🧱', color: '#3b82f6' },
-      { id: 'm-4', label: 'Bear Crawl', emoji: '🐻', color: '#10b981' },
-      { id: 'm-5', label: 'Shake Wiggles', emoji: '🪇', color: '#8b5cf6' },
+      { id: 'm-1', label: '10 Star Jumps', emoji: '', color: '#f59e0b' },
+      { id: 'm-2', label: 'Silly Dance', emoji: '', color: '#ec4899' },
+      { id: 'm-3', label: 'Wall Pushups', emoji: '', color: '#3b82f6' },
+      { id: 'm-4', label: 'Bear Crawl', emoji: '', color: '#10b981' },
+      { id: 'm-5', label: 'Shake Wiggles', emoji: '', color: '#8b5cf6' },
     ],
   },
 ];
@@ -138,8 +143,6 @@ const COLOR_PALETTE = [
   '#6366f1', '#10b981', '#f59e0b', '#3b82f6', '#ec4899', '#8b5cf6',
   '#14b8a6', '#f97316', '#06b6d4', '#e11d48', '#84cc16', '#a855f7'
 ];
-
-const SUGGESTED_EMOJIS = ['🍕', '🎲', '🎨', '📖', '🧘', '🧱', '🎮', '🌳', '🎵', '⭐', '🚀', '🦖'];
 
 export const DecisionWheelModal: React.FC = () => {
   const {
@@ -171,9 +174,8 @@ export const DecisionWheelModal: React.FC = () => {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [showConfetti, setShowConfetti] = useState(false);
 
-  // New option inputs
+  // New option inputs (NO emojis)
   const [newLabel, setNewLabel] = useState('');
-  const [newEmoji, setNewEmoji] = useState('⭐');
   const [newColor, setNewColor] = useState('#6366f1');
 
   const animRef = useRef<number | null>(null);
@@ -285,12 +287,11 @@ export const DecisionWheelModal: React.FC = () => {
     const newOpt: DecisionWheelOption = {
       id: `opt-${Date.now()}`,
       label: newLabel.trim(),
-      emoji: newEmoji.trim() || '⭐',
+      emoji: '',
       color: newColor,
     };
     updateDecisionWheelConfig({ options: [...options, newOpt] });
     setNewLabel('');
-    setNewEmoji('⭐');
     // Rotate to next palette color
     const nextColorIdx = (COLOR_PALETTE.indexOf(newColor) + 1) % COLOR_PALETTE.length;
     setNewColor(COLOR_PALETTE[nextColorIdx]);
@@ -431,7 +432,7 @@ export const DecisionWheelModal: React.FC = () => {
             </div>
           </div>
 
-          {/* Quick Choice Paralysis Presets Pill Scroller */}
+          {/* Quick Choice Paralysis Presets Pill Scroller (NO EMOJIS) */}
           {!editMode && (
             <div className="flex items-center gap-1.5 overflow-x-auto pt-2.5 pb-0.5 no-scrollbar">
               <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 shrink-0 mr-0.5">
@@ -439,18 +440,19 @@ export const DecisionWheelModal: React.FC = () => {
               </span>
               {PRESETS.map((preset) => {
                 const isActive = activePresetId === preset.id;
+                const Icon = preset.IconComponent;
                 return (
                   <button
                     key={preset.id}
                     type="button"
                     onClick={() => loadPreset(preset)}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold shrink-0 transition-all cursor-pointer border ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shrink-0 transition-all cursor-pointer border ${
                       isActive
                         ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs scale-102'
                         : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                     }`}
                   >
-                    <span>{preset.icon}</span>
+                    <Icon className="w-3.5 h-3.5" />
                     <span className="text-[11px] whitespace-nowrap">{t(preset.name)}</span>
                   </button>
                 );
@@ -491,7 +493,7 @@ export const DecisionWheelModal: React.FC = () => {
                 </div>
               )}
 
-              {/* 3D Wheel SVG Container */}
+              {/* 3D Wheel SVG Container - NO EMOJIS */}
               <div className="relative flex items-center justify-center my-1 select-none">
                 <svg
                   width={310}
@@ -586,7 +588,7 @@ export const DecisionWheelModal: React.FC = () => {
                     strokeWidth={1.5}
                   />
 
-                  {/* ROTATING ROTOR GROUP (Slices, Emojis, Labels & Boundary Pegs) */}
+                  {/* ROTATING ROTOR GROUP (Slices, Labels & Boundary Pegs - NO EMOJIS) */}
                   <g
                     id="wheel-rotor"
                     transform={`rotate(${rotation} ${cx} ${cy})`}
@@ -615,39 +617,27 @@ export const DecisionWheelModal: React.FC = () => {
                             strokeWidth={2}
                           />
 
-                          {/* Radial Content Ray */}
+                          {/* Radial Content Ray - Pure Crisp Typography */}
                           <g transform={`rotate(${midDeg} ${cx} ${cy})`}>
-                            {/* Option Emoji near rim */}
-                            <text
-                              x={cx + 112}
-                              y={cy + 1}
-                              textAnchor="middle"
-                              dominantBaseline="central"
-                              fontSize={count > 8 ? 17 : 21}
-                              filter="drop-shadow(0 1px 2px rgba(0,0,0,0.5))"
-                              transform={isUpsideDown ? `rotate(180 ${cx + 112} ${cy + 1})` : undefined}
-                              style={{ userSelect: 'none', pointerEvents: 'none' }}
-                            >
-                              {opt.emoji}
-                            </text>
-
-                            {/* Option Label along ray */}
                             {(() => {
                               const len = opt.label.length;
-                              const fontSize = count > 8 ? 8 : (len > 14 ? 8.5 : (len > 10 ? 9.5 : 11));
-                              const displayLabel = len > 17 ? `${opt.label.slice(0, 16)}…` : opt.label;
+                              // Generous font sizing utilizing full spoke length without emojis
+                              const fontSize = count > 8
+                                ? (len > 14 ? 8 : 9.5)
+                                : (len > 15 ? 10.5 : (len > 10 ? 12 : 13.5));
+                              const displayLabel = len > 22 ? `${opt.label.slice(0, 21)}…` : opt.label;
                               return (
                                 <text
-                                  x={cx + 68}
+                                  x={cx + 82}
                                   y={cy + 1}
                                   textAnchor="middle"
                                   dominantBaseline="central"
                                   fill="#ffffff"
                                   fontSize={fontSize}
                                   fontWeight="900"
-                                  letterSpacing="0.2px"
-                                  filter="drop-shadow(0 1px 3px rgba(0,0,0,0.8))"
-                                  transform={isUpsideDown ? `rotate(180 ${cx + 68} ${cy + 1})` : undefined}
+                                  letterSpacing="0.25px"
+                                  filter="drop-shadow(0 1px 3px rgba(0,0,0,0.85))"
+                                  transform={isUpsideDown ? `rotate(180 ${cx + 82} ${cy + 1})` : undefined}
                                   style={{ userSelect: 'none', pointerEvents: 'none' }}
                                 >
                                   {displayLabel}
@@ -754,7 +744,7 @@ export const DecisionWheelModal: React.FC = () => {
                 </svg>
               </div>
 
-              {/* Winner Reveal Card */}
+              {/* Winner Reveal Card - NO EMOJIS */}
               {winner && !spinning && (
                 <div
                   className={`text-center px-5 py-4 rounded-3xl ${
@@ -771,8 +761,7 @@ export const DecisionWheelModal: React.FC = () => {
                     <Award className="w-4 h-4 text-amber-600" />
                     <span>{t('The wheel chose!')}</span>
                   </div>
-                  <div className="flex items-center justify-center gap-3">
-                    <span className="text-3xl sm:text-4xl filter drop-shadow-sm">{winner.emoji}</span>
+                  <div className="flex items-center justify-center">
                     <h3 className="text-xl sm:text-2xl font-black text-slate-900">{t(winner.label)}</h3>
                   </div>
                   {/* Winner Quick Action Buttons */}
@@ -789,7 +778,7 @@ export const DecisionWheelModal: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => removeOption(winner.id)}
-                        className="px-3 py-1.5 rounded-xl bg-white hover:bg-red-50 text-red-600 text-xs font-bold border border-red-200 shadow-xs cursor-pointer flex items-center gap-1.5 active:scale-95 transition-all"
+                        className="px-3.5 py-1.5 rounded-xl bg-white hover:bg-red-50 text-red-600 text-xs font-bold border border-red-200 shadow-xs cursor-pointer flex items-center gap-1.5 active:scale-95 transition-all"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>{t('Pick Next / Remove')}</span>
@@ -819,7 +808,7 @@ export const DecisionWheelModal: React.FC = () => {
               </button>
             </>
           ) : (
-            /* Enhanced In-Place Edit Mode */
+            /* Enhanced In-Place Edit Mode - NO EMOJIS */
             <div className="w-full space-y-4">
               {/* Presets Grid */}
               <div className="space-y-1.5">
@@ -827,38 +816,38 @@ export const DecisionWheelModal: React.FC = () => {
                   {t('Quick Presets')}
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                  {PRESETS.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => loadPreset(p)}
-                      className={`p-2 rounded-2xl border text-left flex items-center gap-2 transition-all cursor-pointer ${
-                        activePresetId === p.id
-                          ? 'bg-indigo-50 border-indigo-400 text-indigo-900 shadow-xs'
-                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      <span className="text-lg">{p.icon}</span>
-                      <span className="text-xs font-bold truncate">{t(p.name)}</span>
-                    </button>
-                  ))}
+                  {PRESETS.map((p) => {
+                    const Icon = p.IconComponent;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => loadPreset(p)}
+                        className={`p-2.5 rounded-2xl border text-left flex items-center gap-2 transition-all cursor-pointer ${
+                          activePresetId === p.id
+                            ? 'bg-indigo-50 border-indigo-400 text-indigo-900 shadow-xs'
+                            : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4 text-indigo-600 shrink-0" />
+                        <span className="text-xs font-bold truncate">{t(p.name)}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Add New Option Bar */}
+              {/* Add New Option Bar - Clean Text Input (NO EMOJIS) */}
               <div className="space-y-2 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
                 <p className="text-xs font-black uppercase tracking-wider text-slate-500">
                   {t('Add New Option')}
                 </p>
                 <div className="flex gap-2">
-                  {/* Emoji selector */}
-                  <input
-                    type="text"
-                    value={newEmoji}
-                    onChange={(e) => setNewEmoji(e.target.value)}
-                    className="w-12 text-center border border-slate-300 rounded-xl px-2 py-2 text-base font-bold bg-white"
-                    placeholder="⭐"
-                    maxLength={2}
+                  {/* Color preview swatch */}
+                  <div
+                    style={{ backgroundColor: newColor }}
+                    title={t('Color')}
+                    className="w-10 h-10 rounded-xl shrink-0 shadow-xs border border-slate-300"
                   />
                   {/* Label */}
                   <input
@@ -866,7 +855,7 @@ export const DecisionWheelModal: React.FC = () => {
                     value={newLabel}
                     onChange={(e) => setNewLabel(e.target.value)}
                     placeholder={t('Option name (e.g. Play Outside)')}
-                    className="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold bg-white"
+                    className="flex-1 border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold bg-white"
                     onKeyDown={(e) => e.key === 'Enter' && addOption()}
                   />
                   {/* Add button */}
@@ -876,29 +865,12 @@ export const DecisionWheelModal: React.FC = () => {
                     className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm cursor-pointer transition-all flex items-center gap-1 active:scale-95"
                   >
                     <Plus className="w-4 h-4" />
-                    <span className="hidden sm:inline">{t('Add')}</span>
+                    <span>{t('Add')}</span>
                   </button>
-                </div>
-
-                {/* Quick Emoji Chips */}
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
-                  <span className="text-[10px] font-bold text-slate-400 shrink-0">{t('Suggestions')}:</span>
-                  {SUGGESTED_EMOJIS.map((em) => (
-                    <button
-                      key={em}
-                      type="button"
-                      onClick={() => setNewEmoji(em)}
-                      className={`w-7 h-7 rounded-lg text-sm flex items-center justify-center cursor-pointer transition-all ${
-                        newEmoji === em ? 'bg-indigo-100 scale-110 shadow-xs' : 'bg-white hover:bg-slate-200'
-                      }`}
-                    >
-                      {em}
-                    </button>
-                  ))}
                 </div>
               </div>
 
-              {/* Existing Options List */}
+              {/* Existing Options List (NO EMOJIS) */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-black uppercase tracking-wider text-slate-500">
@@ -936,7 +908,7 @@ export const DecisionWheelModal: React.FC = () => {
                   {options.map((opt, i) => (
                     <div
                       key={opt.id}
-                      className="flex items-center gap-2 p-2 rounded-2xl bg-white border border-slate-200 shadow-2xs hover:border-slate-300 transition-colors"
+                      className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-white border border-slate-200 shadow-2xs hover:border-slate-300 transition-colors"
                     >
                       {/* Color Swatch / Cycle */}
                       <button
@@ -952,19 +924,6 @@ export const DecisionWheelModal: React.FC = () => {
                         className="w-6 h-6 rounded-full shrink-0 shadow-xs cursor-pointer border border-white hover:scale-110 transition-transform"
                       />
 
-                      {/* Emoji Input */}
-                      <input
-                        type="text"
-                        value={opt.emoji}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          const updated = options.map((o) => (o.id === opt.id ? { ...o, emoji: val } : o));
-                          updateDecisionWheelConfig({ options: updated });
-                        }}
-                        className="w-8 text-center border border-slate-200 rounded-lg text-sm font-bold py-1 bg-slate-50"
-                        maxLength={2}
-                      />
-
                       {/* Label Input */}
                       <input
                         type="text"
@@ -974,7 +933,7 @@ export const DecisionWheelModal: React.FC = () => {
                           const updated = options.map((o) => (o.id === opt.id ? { ...o, label: val } : o));
                           updateDecisionWheelConfig({ options: updated });
                         }}
-                        className="flex-1 border border-slate-200 rounded-lg px-2.5 py-1 text-xs sm:text-sm font-bold text-slate-800 bg-slate-50"
+                        className="flex-1 border border-slate-200 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-bold text-slate-800 bg-slate-50"
                       />
 
                       {/* Trash Button */}
