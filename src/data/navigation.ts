@@ -110,6 +110,22 @@ export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
     category: 'sensory',
     enabled: false,
   },
+  {
+    id: 'caregiver_communication',
+    title: 'Caregiver Communication & Alerts',
+    emoji: 'message',
+    description: 'Instant messages, help alerts, and 1-tap contact with Support Hub',
+    category: 'support',
+    enabled: false,
+  },
+  {
+    id: 'device_widgets',
+    title: 'Device & Home Screen Widgets',
+    emoji: 'smartphone',
+    description: 'Design and customize widget cards for your device home screen',
+    category: 'support',
+    enabled: false,
+  },
 ];
 
 /**
@@ -128,6 +144,7 @@ export const WIDGET_FEATURE_GATE: Partial<Record<DashboardWidgetId, keyof Enable
   mood_journal: 'moodJournal',
   adventure_spotlight: 'socialStories',
   soundscape: 'sensoryBreathingPacer',
+  caregiver_communication: 'emergencyAlertSOS',
 };
 
 export const isWidgetAvailable = (id: DashboardWidgetId, features?: EnabledFeatures): boolean => {

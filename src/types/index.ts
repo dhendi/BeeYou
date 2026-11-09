@@ -1191,7 +1191,9 @@ export type DashboardWidgetId =
   | 'quick_aac'
   | 'mascot_companion'
   | 'adventure_spotlight'
-  | 'soundscape';
+  | 'soundscape'
+  | 'caregiver_communication'
+  | 'device_widgets';
 
 export interface DashboardWidgetConfig {
   id: DashboardWidgetId;

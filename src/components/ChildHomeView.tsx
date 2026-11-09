@@ -45,6 +45,8 @@ import {
 import { prewarmPhrases, prewarmCoreAudioVocabulary } from '../utils/audio/speech';
 import { getDefaultVoicePersonaForLanguage } from '../data/voicePersonasData';
 import { setActiveDeviceView } from '../services/authService';
+import { sendCaregiverAlert, sendCaregiverMessage, getPairingCode } from '../services/caregiverSync';
+import { triggerHaptic } from '../services/haptics';
 import { resolveAacImageUrl } from '../services/symbolService';
 import { DashboardWidgetId, AACItem, VisualScheduleStep, Routine } from '../types';
 import { isWidgetAvailable } from '../data/navigation';
@@ -97,6 +99,7 @@ export interface ChildHomeViewProps {
 
 export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) => {
   const [showMascotIconPicker, setShowMascotIconPicker] = useState(false);
+  const [sentCaregiverNotice, setSentCaregiverNotice] = useState<string | null>(null);
   const [showTabGuide, setShowTabGuide] = useState<boolean>(() => {
     try {
       if (typeof window === 'undefined') return false;
@@ -1153,6 +1156,165 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
             <SoundscapeWidget isFullWidth={isFullWidth} />
           </div>
         );
+
+      case 'caregiver_communication': {
+        return (
+          <div
+            key={widget.id}
+            className={`${isFullWidth ? 'col-span-1 md:col-span-2' : 'col-span-1'} ${themeStyles.card} flex flex-col justify-between gap-3 text-left p-3.5 sm:p-4 rounded-3xl transition-all hover:shadow-md`}
+          >
+            {/* Header: Title, Live Status & Full Hub Launcher */}
+            <div className="flex items-center justify-between w-full gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-10 h-10 rounded-2xl bg-rose-500/15 dark:bg-rose-400/20 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 shadow-2xs">
+                  <MessageSquare className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="font-black text-sm sm:text-base leading-snug truncate">
+                    {t('Caregiver Communication')}
+                  </h3>
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="text-[10px] sm:text-xs font-bold text-emerald-600 dark:text-emerald-400 truncate">
+                      {t('Support Hub Connected')}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCaregiverAlertModal(true);
+                  playChime('tap');
+                }}
+                className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-900 dark:text-amber-200 text-xs font-black transition-all active:scale-95 cursor-pointer shrink-0 flex items-center gap-1 shadow-2xs"
+                title={t('Open full messaging and alert history')}
+              >
+                <span>{t('Open Hub')}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {/* Quick 1-Tap Action Chips for fast communication */}
+            <div className="w-full">
+              <span className="text-[10.5px] font-bold text-stone-500 dark:text-stone-400 block mb-1.5">
+                {t('1-Tap Quick Messages')}:
+              </span>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    playChime('bell');
+                    triggerHaptic('warning', true);
+                    await sendCaregiverAlert('need_help', 'I need help right now!');
+                    setSentCaregiverNotice(t('Help alert sent to Support Hub!'));
+                    setTimeout(() => setSentCaregiverNotice(null), 3000);
+                  }}
+                  className="px-2 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-black flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer shadow-2xs"
+                  title={t('Send emergency SOS alert to caregiver')}
+                >
+                  <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                  <span className="truncate">{t('Need Help')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={async () => {
+                    playChime('tap');
+                    triggerHaptic('light', true);
+                    const code = getPairingCode();
+                    await sendCaregiverMessage(code, 'I need a quiet break.', childProfile?.name || 'Child', '☕');
+                    setSentCaregiverNotice(t('Break request sent to Support Hub!'));
+                    setTimeout(() => setSentCaregiverNotice(null), 3000);
+                  }}
+                  className="px-2 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-300 dark:border-purple-800 text-purple-700 dark:text-purple-300 text-xs font-black flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer shadow-2xs"
+                  title={t('Request a calming sensory break')}
+                >
+                  <Wind className="w-3.5 h-3.5 text-purple-600 shrink-0" />
+                  <span className="truncate">{t('Need Break')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={async () => {
+                    playChime('tap');
+                    triggerHaptic('success', true);
+                    const code = getPairingCode();
+                    await sendCaregiverMessage(code, 'All done with current task!', childProfile?.name || 'Child', '✅');
+                    setSentCaregiverNotice(t('Task complete notice sent!'));
+                    setTimeout(() => setSentCaregiverNotice(null), 3000);
+                  }}
+                  className="px-2 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-black flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer shadow-2xs"
+                  title={t('Notify that task is finished')}
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span className="truncate">{t('All Done')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={async () => {
+                    playChime('tap');
+                    triggerHaptic('light', true);
+                    const code = getPairingCode();
+                    await sendCaregiverMessage(code, 'Thinking of you! ❤️', childProfile?.name || 'Child', '❤️');
+                    setSentCaregiverNotice(t('Love note sent to Support Hub!'));
+                    setTimeout(() => setSentCaregiverNotice(null), 3000);
+                  }}
+                  className="px-2 py-2 rounded-xl bg-pink-500/15 hover:bg-pink-500/25 border border-pink-300 dark:border-pink-800 text-pink-700 dark:text-pink-300 text-xs font-black flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer shadow-2xs"
+                  title={t('Send a sweet check-in note')}
+                >
+                  <Heart className="w-3.5 h-3.5 text-pink-600 shrink-0" />
+                  <span className="truncate">{t('Love You')}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Confirmation Banner when sent */}
+            {sentCaregiverNotice && (
+              <div className="w-full py-1.5 px-3 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-800 dark:text-emerald-300 font-black text-xs flex items-center justify-center gap-1.5 animate-in fade-in duration-150">
+                <Check className="w-3.5 h-3.5 stroke-[3]" />
+                <span>{sentCaregiverNotice}</span>
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      case 'device_widgets': {
+        return (
+          <CaregiverLockShield
+            key={widget.id}
+            title="Home Screen Widgets"
+            onUnlocked={() => {
+              setShowWidgetStudioModal(true);
+              playChime('tap');
+            }}
+            className={isFullWidth ? 'col-span-1 md:col-span-2' : 'col-span-1'}
+          >
+            <button
+              type="button"
+              className={`${themeStyles.card} w-full text-left`}
+              title={userPersona === 'adult' ? t('Home Screen & Device Widgets') : t('Home Screen & Device Widgets (Protected)')}
+            >
+              <div className="min-w-0 flex-1">
+                <div className="font-bold text-sm sm:text-base leading-snug break-words">
+                  {t('Device & Home Screen Widgets')}
+                </div>
+                <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
+                  {t('Design and customize widget cards for your phone or tablet')}
+                </div>
+              </div>
+              <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
+                <div className="w-11 h-11 rounded-2xl bg-amber-500/15 dark:bg-amber-400/20 flex items-center justify-center text-amber-600 dark:text-amber-400 shadow-2xs">
+                  <Smartphone className="w-6 h-6" />
+                </div>
+              </div>
+            </button>
+          </CaregiverLockShield>
+        );
+      }
 
       default:
         return null;

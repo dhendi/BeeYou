@@ -18,7 +18,8 @@ export type WidgetModuleType =
   | 'spoon-budget'
   | 'mood-checkin'
   | 'haptic-fidget'
-  | 'pie-timer';
+  | 'pie-timer'
+  | 'caregiver-comm';
 
 export interface QuickAacTile {
   id: string;
@@ -174,6 +175,14 @@ export const AVAILABLE_MODULES: Record<WidgetModuleType, ModuleMetadata> = {
     description: 'Classic shrinking colored disk timer for pre-readers and visual focus.',
     badge: 'Focus',
     iconKey: 'timer',
+    allowedSizes: ['small', 'medium', 'large', 'tablet_xl'],
+  },
+  'caregiver-comm': {
+    type: 'caregiver-comm',
+    name: 'Caregiver Communication',
+    description: '1-tap quick messages and emergency alert to caregiver / Support Hub.',
+    badge: 'Support',
+    iconKey: 'heart',
     allowedSizes: ['small', 'medium', 'large', 'tablet_xl'],
   },
 };

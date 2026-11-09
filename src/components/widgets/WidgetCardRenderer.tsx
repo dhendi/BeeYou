@@ -19,6 +19,7 @@ import {
   Bell,
   ExternalLink,
   Maximize2,
+  MessageSquare,
 } from 'lucide-react';
 import {
   FavHelpSosSticker,
@@ -55,7 +56,7 @@ import {
 import { WidgetConfig, WidgetSlotConfig, DEFAULT_AAC_TILES } from '../../types/widgets';
 import { playChime, speakText } from '../../utils/audio';
 import { logCaregiverMoodCheckin, getChildName } from '../../services/caregiverDailyLog';
-import { sendCaregiverAlert } from '../../services/caregiverSync';
+import { sendCaregiverAlert, sendCaregiverMessage, getPairingCode } from '../../services/caregiverSync';
 
 interface WidgetCardRendererProps {
   widget: WidgetConfig;
@@ -186,6 +187,7 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
   const [slotSoundscapeTracks, setSlotSoundscapeTracks] = useState<Record<number, 'rain' | 'ocean' | 'brown-noise' | 'forest'>>({});
   const [slotSoundscapePlaying, setSlotSoundscapePlaying] = useState<Record<number, boolean>>({});
   const [slotActiveSpoons, setSlotActiveSpoons] = useState<Record<number, number>>({});
+  const [slotCommNotice, setSlotCommNotice] = useState<Record<number, string | null>>({});
 
   // Timer interval for pie timers
   useEffect(() => {
@@ -2545,6 +2547,182 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
         );
       }
 
+      // MODULE #11: Caregiver Communication & Quick Alerts
+      case 'caregiver-comm': {
+        const notice = slotCommNotice[slotIndex];
+
+        const handleSendQuickMsg = async (e: React.MouseEvent, text: string, label: string) => {
+          e.stopPropagation();
+          playChime('tap');
+          const code = getPairingCode();
+          const childName = getChildName();
+          await sendCaregiverMessage(code, text, childName, '💬');
+          setSlotCommNotice((prev) => ({ ...prev, [slotIndex]: `${label} Sent!` }));
+          setTimeout(() => {
+            setSlotCommNotice((prev) => ({ ...prev, [slotIndex]: null }));
+          }, 2500);
+        };
+
+        const handleSendHelp = async (e: React.MouseEvent) => {
+          e.stopPropagation();
+          playChime('bell');
+          await sendCaregiverAlert('need_help', 'Emergency alert from device widget');
+          setSlotCommNotice((prev) => ({ ...prev, [slotIndex]: 'SOS Alert Sent!' }));
+          setTimeout(() => {
+            setSlotCommNotice((prev) => ({ ...prev, [slotIndex]: null }));
+          }, 3000);
+        };
+
+        if (variant === 'wide') {
+          return (
+            <div className="w-full h-full flex flex-col justify-between p-3.5 gap-2">
+              <SlotHeader
+                icon={Heart}
+                title={slot.customTitle || 'Support Hub'}
+                badge="Caregiver"
+                tone="rose"
+                deepLink={{ label: 'Alerts', target: 'about-me', icon: 'maximize' }}
+                onDeepLink={handleDeepLink}
+              />
+
+              <div className="grid grid-cols-3 gap-2 my-auto w-full">
+                <button
+                  type="button"
+                  onClick={handleSendHelp}
+                  className="py-2.5 px-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 font-black text-xs flex flex-col items-center justify-center gap-1 active:scale-95 transition cursor-pointer shadow-2xs"
+                >
+                  <ShieldAlert className="w-4 h-4 text-rose-600" />
+                  <span>I Need Help</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={(e) => handleSendQuickMsg(e, 'I need a sensory break.', 'Break')}
+                  className="py-2.5 px-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-300 dark:border-purple-800 text-purple-700 dark:text-purple-300 font-black text-xs flex flex-col items-center justify-center gap-1 active:scale-95 transition cursor-pointer shadow-2xs"
+                >
+                  <Wind className="w-4 h-4 text-purple-600" />
+                  <span>Need Break</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={(e) => handleSendQuickMsg(e, 'Thinking of you! ❤️', 'Love')}
+                  className="py-2.5 px-2 rounded-xl bg-pink-500/15 hover:bg-pink-500/25 border border-pink-300 dark:border-pink-800 text-pink-700 dark:text-pink-300 font-black text-xs flex flex-col items-center justify-center gap-1 active:scale-95 transition cursor-pointer shadow-2xs"
+                >
+                  <Heart className="w-4 h-4 text-pink-600" />
+                  <span>Love You</span>
+                </button>
+              </div>
+
+              {notice ? (
+                <div className="w-full py-1 px-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 font-black text-[11px] flex items-center justify-center gap-1.5 shrink-0">
+                  <Check className="w-3.5 h-3.5" />
+                  <span>{notice}</span>
+                </div>
+              ) : (
+                <div className="w-full px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 font-bold text-[10px] flex items-center justify-between shrink-0">
+                  <span>1-tap instant messages to Support Hub</span>
+                  <span>Connected</span>
+                </div>
+              )}
+            </div>
+          );
+        }
+
+        if (variant === 'full-large') {
+          return (
+            <div className="w-full h-full flex flex-col justify-between p-5 gap-3.5">
+              <SlotHeader
+                icon={Heart}
+                title={slot.customTitle || 'Support Hub Communication'}
+                badge="Connected"
+                tone="rose"
+                deepLink={{ label: 'Full Hub', target: 'about-me', icon: 'maximize' }}
+                onDeepLink={handleDeepLink}
+              />
+
+              <div className="my-auto flex flex-col items-center justify-center text-center py-2 max-w-sm mx-auto w-full gap-3">
+                <div className="w-16 h-16 rounded-3xl bg-rose-500/15 dark:bg-rose-400/20 text-rose-600 dark:text-rose-400 flex items-center justify-center shadow-md">
+                  <MessageSquare className="w-8 h-8" />
+                </div>
+                <div>
+                  <h4 className="text-base font-black text-slate-900 dark:text-white">Direct Caregiver Chat & Alerts</h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                    Send 1-tap alerts and status check-ins directly to the caregiver dashboard.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5 w-full mt-1">
+                  <button
+                    type="button"
+                    onClick={handleSendHelp}
+                    className="py-3 px-3 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-black text-xs flex items-center justify-center gap-2 shadow-sm active:scale-95 transition cursor-pointer"
+                  >
+                    <ShieldAlert className="w-4 h-4" />
+                    <span>Send Help SOS</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={(e) => handleSendQuickMsg(e, 'Thinking of you! ❤️', 'Love')}
+                    className="py-3 px-3 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-black text-xs flex items-center justify-center gap-2 shadow-sm active:scale-95 transition cursor-pointer"
+                  >
+                    <Heart className="w-4 h-4" />
+                    <span>Send Love Note</span>
+                  </button>
+                </div>
+              </div>
+
+              {notice && (
+                <div className="w-full py-1.5 px-3 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 font-black text-xs flex items-center justify-center gap-1.5">
+                  <Check className="w-3.5 h-3.5" />
+                  <span>{notice}</span>
+                </div>
+              )}
+            </div>
+          );
+        }
+
+        return (
+          <div className="w-full h-full flex flex-col justify-between p-3 gap-2">
+            <SlotHeader
+              icon={Heart}
+              title={slot.customTitle || 'Caregiver'}
+              badge="Support"
+              tone="rose"
+            />
+
+            <div className="flex flex-col items-center justify-center text-center my-auto py-1 gap-1.5">
+              <button
+                type="button"
+                onClick={handleSendHelp}
+                className="w-full py-2 px-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-black text-xs flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer shadow-xs"
+              >
+                <ShieldAlert className="w-3.5 h-3.5" />
+                <span>Help SOS</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={(e) => handleSendQuickMsg(e, 'I need a sensory break.', 'Break')}
+                className="w-full py-2 px-2.5 rounded-xl bg-purple-100 dark:bg-purple-950/50 hover:bg-purple-200 text-purple-900 dark:text-purple-200 border border-purple-200 dark:border-purple-800 font-black text-xs flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer shadow-2xs"
+              >
+                <Wind className="w-3.5 h-3.5 text-purple-600" />
+                <span>Need Break</span>
+              </button>
+            </div>
+
+            {notice ? (
+              <div className="w-full py-1 px-2 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-black text-[10px] flex items-center justify-center gap-1">
+                <Check className="w-3 h-3" />
+                <span>{notice}</span>
+              </div>
+            ) : (
+              <div className="text-[10px] text-center text-slate-500 font-bold">1-tap contact</div>
+            )}
+          </div>
+        );
+      }
 
       default:
         return (

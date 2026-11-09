@@ -59,8 +59,8 @@ const CURATED_PRESETS: DashboardPreset[] = [
     badge: 'Non-Verbal & AAC',
     badgeClass: 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800',
     desc: 'Instant speech phrases, printable communication passport & mood check-in for fast, clear expression.',
-    widgetIds: ['quick_aac', 'communication_passport', 'mood_journal'],
-    featureGates: { aacCommunication: true, moodJournal: true },
+    widgetIds: ['quick_aac', 'caregiver_communication', 'communication_passport', 'mood_journal'],
+    featureGates: { aacCommunication: true, moodJournal: true, emergencyAlertSOS: true },
   },
   {
     id: 'focus_energy',
@@ -115,6 +115,8 @@ const WIDGET_SEARCH_KEYWORDS: Record<DashboardWidgetId, string[]> = {
   adventure_spotlight: ['adventure', 'social story', 'trip', 'practice', 'preparation', 'outing', 'skills'],
   soundscape: ['soundscape', 'sound', 'noise', 'audio', 'rain', 'waves', 'ocean', 'stream', 'brown noise', 'calm', 'sleep', 'relax'],
   mascot_companion: ['mascot', 'greeting', 'companion', 'welcome'],
+  caregiver_communication: ['caregiver', 'support', 'hub', 'help', 'sos', 'chat', 'message', 'alert', 'contact', 'family', 'call'],
+  device_widgets: ['device', 'widgets', 'studio', 'home screen', 'customize', 'layout', 'tiles', 'edit device', 'phone', 'tablet'],
 };
 
 export const DashboardCustomizerModal: React.FC = () => {

@@ -55,6 +55,7 @@ import {
   DecisionWheelSticker,
   MoodHappySticker,
   CountdownTimerSticker,
+  ConnectHeartSticker,
 } from '../icons/JournalStickers';
 
 interface WidgetStudioModalProps {
@@ -320,6 +321,7 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
       case 'mood-checkin': return <MoodHappySticker className="w-6 h-6 object-contain" />;
       case 'haptic-fidget': return <FidgetBubblesSticker className="w-6 h-6 object-contain" />;
       case 'pie-timer': return <CountdownTimerSticker className="w-6 h-6 object-contain" />;
+      case 'caregiver-comm': return <ConnectHeartSticker className="w-6 h-6 object-contain" />;
     }
   };
 
