@@ -71,7 +71,8 @@ import {
   setMasterSoundscapeVolume,
   subscribeToSoundscapePlayback,
   togglePauseSoundscapes,
-  isSoundscapesPausedState
+  isSoundscapesPausedState,
+  enableSilentModePlayback
 } from '../../utils/audio';
 import { SoundscapeId } from '../../types';
 import { t } from '../../services/translator';
@@ -1170,6 +1171,7 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
 
   const applyPreset = (preset: SoundscapePreset) => {
     triggerHaptic('medium');
+    enableSilentModePlayback();
     if (!isPremium) {
       if (onTriggerUpgrade) {
         onTriggerUpgrade(t('1-Tap Calming Soundscape Presets & Unlimited Soundscape Mixing are exclusive to BeeYou Plus!'));
@@ -1178,7 +1180,7 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
     }
     stopSoundscape();
     preset.soundIds.forEach((sid) => {
-      const vol = preset.volumes[sid] || 0.5;
+      const vol = Math.max(0.65, preset.volumes[sid] || 0.65);
       onVolumeChange(sid, vol);
       playSoundscape(sid, vol, true);
     });
@@ -1189,6 +1191,7 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
     if (activeSoundIds.includes(id)) {
       stopSoundscape(id);
     } else {
+      enableSilentModePlayback();
       if (!isPremium && !FREE_SOUNDSCAPE_IDS.includes(id)) {
         if (onTriggerUpgrade) {
           onTriggerUpgrade(t('Unlock all 35+ sensory room soundscapes, soothing frequencies, and ambient noise with BeeYou Plus!'));
@@ -1201,7 +1204,8 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
         }
         return;
       }
-      const vol = soundVolumes[id] ?? getSavedSoundscapeVolume(id);
+      const rawVol = soundVolumes[id] ?? getSavedSoundscapeVolume(id);
+      const vol = rawVol < 0.35 ? 0.65 : rawVol;
       playSoundscape(id, vol, isPremium);
     }
   };
@@ -1340,167 +1344,213 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
         /* Active Top Sound Mixer Console */
         <div className="mb-5 rounded-2xl p-3 sm:p-4 transition-all duration-300 border-2 bg-amber-500/10 dark:bg-white/5 border-amber-400/50 dark:border-amber-400/30 shadow-md">
           {/* Mixer Console Header */}
-          <div className="flex items-center justify-between gap-2.5 mb-3 pb-2.5 border-b border-amber-900/10 dark:border-white/10">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="relative flex h-2.5 w-2.5 shrink-0">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500" />
-              </span>
-              <div className="flex items-baseline gap-1.5 truncate">
-                <h3 className="text-xs sm:text-sm font-black tracking-wide uppercase text-amber-950 dark:text-amber-200">
-                  {t('Soundscape Mixer')}
-                </h3>
-                <span className="text-[11px] font-bold text-amber-800/80 dark:text-amber-300/80">
-                  {isPremium 
-                    ? `(${activeSoundIds.length} ${t('layers blended')} • ${t('Unlimited')})` 
-                    : `(1 ${t('sound active')} • ${t('Free')})`}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3 pb-2.5 border-b border-amber-900/10 dark:border-white/10">
+            {/* Top Row on mobile / Left side on desktop: Title + Primary Play/Pause & Stop on mobile */}
+            <div className="flex items-center justify-between gap-2 w-full sm:w-auto">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="relative flex h-2.5 w-2.5 shrink-0">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500" />
                 </span>
+                <div className="flex items-baseline gap-1.5 min-w-0">
+                  <h3 className="text-xs sm:text-sm font-black whitespace-nowrap text-amber-950 dark:text-amber-200 uppercase">
+                    {t('Soundscape Mixer')}
+                  </h3>
+                  <span className="hidden sm:inline text-[11px] font-bold text-amber-800/80 dark:text-amber-300/80">
+                    {isPremium 
+                      ? `(${activeSoundIds.length} ${t('layers')})` 
+                      : `(1 ${t('active')})`}
+                  </span>
+                </div>
+              </div>
+
+              {/* Mobile-only primary action buttons */}
+              <div className="flex sm:hidden items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('light');
+                    togglePauseSoundscapes();
+                  }}
+                  aria-label={isMixPaused ? t('Resume Sound Mix') : t('Pause Sound Mix')}
+                  className={`px-2.5 py-1.5 rounded-xl font-black text-xs cursor-pointer shadow-xs transition-all flex items-center gap-1 shrink-0 active:scale-95 ${
+                    isMixPaused
+                      ? 'bg-amber-500 hover:bg-amber-600 text-amber-950 ring-2 ring-amber-400/60 animate-pulse'
+                      : 'bg-white/90 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 border border-amber-900/15 dark:border-white/20 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  {isMixPaused ? (
+                    <>
+                      <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                      <span>{t('Resume')}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Pause className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                      <span>{t('Pause')}</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => stopSoundscape()}
+                  aria-label={t('Stop All Sounds')}
+                  className="px-2.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-black text-xs cursor-pointer shadow-xs transition-colors flex items-center gap-1 shrink-0 active:scale-95"
+                >
+                  <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                  <span>{t('Stop')}</span>
+                </button>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              {/* Save Blend Button */}
-              {activeSoundIds.length > 0 && (
-                <button
-                  type="button"
-                  onClick={handleOpenAddBlendModal}
-                  className="px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-950 dark:text-amber-200 shadow-2xs active:scale-95"
-                  title={t('Save this mix as a favorite blend')}
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">{t('Save Blend')}</span>
-                </button>
-              )}
-
-              {/* Active Sleep Timer & Countdown */}
-              <div className="relative shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setShowMixerTimerMenu((p) => !p)}
-                  className={`px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95 border ${
-                    sleepTimer.minutes !== null
-                      ? sleepTimer.isFading
-                        ? 'bg-purple-100 dark:bg-purple-950/50 text-purple-900 dark:text-purple-200 border-purple-400 animate-pulse'
-                        : 'bg-amber-100 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 border-amber-400 font-black'
-                      : 'bg-white/80 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 border-amber-900/15 dark:border-white/20 text-slate-700 dark:text-slate-200'
-                  }`}
-                  title={t('Automatic shut-off timer with gentle fade-out')}
-                  aria-label={t('Sleep timer')}
-                >
-                  <Clock className={`w-3.5 h-3.5 ${sleepTimer.minutes !== null ? 'animate-spin text-amber-600 dark:text-amber-400' : ''}`} style={sleepTimer.minutes !== null ? { animationDuration: '6s' } : undefined} />
-                  {sleepTimer.secondsLeft !== null ? (
-                    <span className="font-mono text-[11px] font-black tabular-nums">
-                      {sleepTimer.isFading ? t('Fading out...') : formatCountdown(sleepTimer.secondsLeft)}
-                    </span>
-                  ) : (
-                    <span className="hidden sm:inline">{t('Timer')}</span>
-                  )}
-                  <ChevronDown className="w-3 h-3 opacity-60" />
-                </button>
-
-                {showMixerTimerMenu && (
-                  <div 
-                    className="absolute right-0 top-full mt-1.5 z-40 bg-white dark:bg-[#1E1933] rounded-xl border border-amber-200 dark:border-white/15 shadow-xl p-1.5 flex flex-col min-w-[135px] animate-in fade-in zoom-in-95 duration-100"
-                    onClick={(e) => e.stopPropagation()}
+            {/* Controls Row: Save Blend, Timer, Theme (plus desktop Pause & Stop) */}
+            <div className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5">
+                {/* Save Blend Button */}
+                {activeSoundIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleOpenAddBlendModal}
+                    className="px-2.5 py-1 sm:py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-950 dark:text-amber-200 shadow-2xs active:scale-95"
+                    title={t('Save this mix as a favorite blend')}
                   >
-                    <div className="text-[10px] font-black uppercase text-amber-800/70 dark:text-amber-300/70 px-2 py-1">
-                      {t('Auto Stop & Fade')}
-                    </div>
-                    {[15, 30, 45, 60].map((mins) => {
-                      const isSelected = sleepTimer.minutes === mins;
-                      return (
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{t('Save Blend')}</span>
+                  </button>
+                )}
+
+                {/* Active Sleep Timer & Countdown */}
+                <div className="relative shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowMixerTimerMenu((p) => !p)}
+                    className={`px-2.5 py-1 sm:py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95 border ${
+                      sleepTimer.minutes !== null
+                        ? sleepTimer.isFading
+                          ? 'bg-purple-100 dark:bg-purple-950/50 text-purple-900 dark:text-purple-200 border-purple-400 animate-pulse'
+                          : 'bg-amber-100 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 border-amber-400 font-black'
+                        : 'bg-white/80 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 border-amber-900/15 dark:border-white/20 text-slate-700 dark:text-slate-200'
+                    }`}
+                    title={t('Automatic shut-off timer with gentle fade-out')}
+                    aria-label={t('Sleep timer')}
+                  >
+                    <Clock className={`w-3.5 h-3.5 ${sleepTimer.minutes !== null ? 'animate-spin text-amber-600 dark:text-amber-400' : ''}`} style={sleepTimer.minutes !== null ? { animationDuration: '6s' } : undefined} />
+                    {sleepTimer.secondsLeft !== null ? (
+                      <span className="font-mono text-[11px] font-black tabular-nums">
+                        {sleepTimer.isFading ? t('Fading...') : formatCountdown(sleepTimer.secondsLeft)}
+                      </span>
+                    ) : (
+                      <span>{t('Timer')}</span>
+                    )}
+                    <ChevronDown className="w-3 h-3 opacity-60" />
+                  </button>
+
+                  {showMixerTimerMenu && (
+                    <div 
+                      className="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 z-40 bg-white dark:bg-[#1E1933] rounded-xl border border-amber-200 dark:border-white/15 shadow-xl p-1.5 flex flex-col min-w-[135px] animate-in fade-in zoom-in-95 duration-100"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="text-[10px] font-black uppercase text-amber-800/70 dark:text-amber-300/70 px-2 py-1">
+                        {t('Auto Stop & Fade')}
+                      </div>
+                      {[15, 30, 45, 60].map((mins) => {
+                        const isSelected = sleepTimer.minutes === mins;
+                        return (
+                          <button
+                            key={mins}
+                            type="button"
+                            onClick={() => {
+                              setSoundscapeSleepTimer(isSelected ? null : mins);
+                              setShowMixerTimerMenu(false);
+                            }}
+                            className={`text-left text-xs font-bold px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center justify-between ${
+                              isSelected
+                                ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200 font-black'
+                                : 'hover:bg-amber-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200'
+                            }`}
+                          >
+                            <span>{mins} {t('mins')}</span>
+                            {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />}
+                          </button>
+                        );
+                      })}
+                      {sleepTimer.minutes !== null && (
                         <button
-                          key={mins}
                           type="button"
                           onClick={() => {
-                            setSoundscapeSleepTimer(isSelected ? null : mins);
+                            setSoundscapeSleepTimer(null);
                             setShowMixerTimerMenu(false);
                           }}
-                          className={`text-left text-xs font-bold px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center justify-between ${
-                            isSelected
-                              ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200 font-black'
-                              : 'hover:bg-amber-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200'
-                          }`}
+                          className="text-left text-xs font-bold px-2.5 py-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer border-t border-slate-100 dark:border-white/10 mt-1 pt-1.5"
                         >
-                          <span>{mins} {t('mins')}</span>
-                          {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />}
+                          {t('Turn Off Timer')}
                         </button>
-                      );
-                    })}
-                    {sleepTimer.minutes !== null && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSoundscapeSleepTimer(null);
-                          setShowMixerTimerMenu(false);
-                        }}
-                        className="text-left text-xs font-bold px-2.5 py-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer border-t border-slate-100 dark:border-white/10 mt-1 pt-1.5"
-                      >
-                        {t('Turn Off Timer')}
-                      </button>
-                    )}
-                  </div>
-                )}
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Theme Toggle */}
+                <button
+                  type="button"
+                  onClick={() => setIsNightMode(!isNightMode)}
+                  aria-label={isNightMode ? 'Switch to Warm Cream Day' : 'Switch to Midnight Sky'}
+                  className="px-2.5 py-1 sm:py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer bg-white/80 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 border border-amber-900/15 dark:border-white/20 text-slate-700 dark:text-slate-200 shadow-2xs"
+                >
+                  {isNightMode ? (
+                    <>
+                      <Sun className="w-3.5 h-3.5 text-amber-400" />
+                      <span className="hidden sm:inline">{t('Daylight')}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Moon className="w-3.5 h-3.5 text-indigo-500" />
+                      <span className="hidden sm:inline">{t('Night Sky')}</span>
+                    </>
+                  )}
+                </button>
               </div>
 
-              {/* Theme Toggle */}
-              <button
-                type="button"
-                onClick={() => setIsNightMode(!isNightMode)}
-                aria-label={isNightMode ? 'Switch to Warm Cream Day' : 'Switch to Midnight Sky'}
-                className="px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer bg-white/80 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 border border-amber-900/15 dark:border-white/20 text-slate-700 dark:text-slate-200 shadow-2xs"
-              >
-                {isNightMode ? (
-                  <>
-                    <Sun className="w-3.5 h-3.5 text-amber-400" />
-                    <span className="hidden sm:inline">{t('Daylight')}</span>
-                  </>
-                ) : (
-                  <>
-                    <Moon className="w-3.5 h-3.5 text-indigo-500" />
-                    <span className="hidden sm:inline">{t('Night Sky')}</span>
-                  </>
-                )}
-              </button>
+              {/* Desktop Pause & Stop All Buttons */}
+              <div className="hidden sm:flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('light');
+                    togglePauseSoundscapes();
+                  }}
+                  aria-label={isMixPaused ? t('Resume Sound Mix') : t('Pause Sound Mix')}
+                  className={`px-3 py-1.5 rounded-xl font-black text-xs cursor-pointer shadow-xs transition-all flex items-center gap-1.5 shrink-0 active:scale-95 ${
+                    isMixPaused
+                      ? 'bg-amber-500 hover:bg-amber-600 text-amber-950 ring-2 ring-amber-400/60 animate-pulse'
+                      : 'bg-white/80 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 border border-amber-900/15 dark:border-white/20 text-slate-700 dark:text-slate-200'
+                  }`}
+                  title={isMixPaused ? t('Resume playback of all active tracks') : t('Temporarily pause all tracks without clearing your mix')}
+                >
+                  {isMixPaused ? (
+                    <>
+                      <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                      <span>{t('Resume Mix')}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Pause className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                      <span>{t('Pause Mix')}</span>
+                    </>
+                  )}
+                </button>
 
-              {/* Pause / Resume Mix Button */}
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic('light');
-                  togglePauseSoundscapes();
-                }}
-                aria-label={isMixPaused ? t('Resume Sound Mix') : t('Pause Sound Mix')}
-                className={`px-3 py-1.5 rounded-xl font-black text-xs cursor-pointer shadow-xs transition-all flex items-center gap-1.5 shrink-0 active:scale-95 ${
-                  isMixPaused
-                    ? 'bg-amber-500 hover:bg-amber-600 text-amber-950 ring-2 ring-amber-400/60 animate-pulse'
-                    : 'bg-white/80 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 border border-amber-900/15 dark:border-white/20 text-slate-700 dark:text-slate-200'
-                }`}
-                title={isMixPaused ? t('Resume playback of all active tracks') : t('Temporarily pause all tracks without clearing your mix')}
-              >
-                {isMixPaused ? (
-                  <>
-                    <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-                    <span>{t('Resume Mix')}</span>
-                  </>
-                ) : (
-                  <>
-                    <Pause className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-                    <span>{t('Pause Mix')}</span>
-                  </>
-                )}
-              </button>
-
-              {/* Stop All Button */}
-              <button
-                type="button"
-                onClick={() => stopSoundscape()}
-                aria-label={t('Stop All Sounds')}
-                className="px-3 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-black text-xs cursor-pointer shadow-xs transition-colors flex items-center gap-1.5 shrink-0 active:scale-95"
-              >
-                <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-                <span>{t('Stop All')}</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => stopSoundscape()}
+                  aria-label={t('Stop All Sounds')}
+                  className="px-3 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-black text-xs cursor-pointer shadow-xs transition-colors flex items-center gap-1.5 shrink-0 active:scale-95"
+                >
+                  <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                  <span>{t('Stop All')}</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1923,6 +1973,9 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
           })
         )}
       </div>
+
+      {/* Bottom clearance spacer for safe mobile scrolling */}
+      <div className="h-16 sm:h-8 shrink-0 pointer-events-none" aria-hidden="true" />
 
       {/* ── CREATE / SAVE FAVORITE BLEND MODAL ── */}
       {isAddBlendModalOpen && (

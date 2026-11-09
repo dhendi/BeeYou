@@ -407,7 +407,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
         </div>
 
         {/* Tab Content */}
-        <div className="p-3.5 sm:p-6 overflow-y-auto flex-1 space-y-3.5 sm:space-y-4 bg-[#FAF7F2]">
+        <div id="accessibility-modal-scroll-container" className="p-3.5 sm:p-6 pb-28 sm:pb-16 overflow-y-auto flex-1 space-y-3.5 sm:space-y-4 bg-[#FAF7F2]">
           {activeTab === 'visuals' && (
             <div className="space-y-4 animate-in fade-in duration-150">
               {/* Color Coding Choice */}
@@ -1347,6 +1347,9 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                   </button>
                 </div>
               </div>
+
+              {/* Bottom scroll clearance spacer */}
+              <div className="h-16 sm:h-8 shrink-0 pointer-events-none" aria-hidden="true" />
             </div>
           )}
 
@@ -1522,6 +1525,9 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                   </div>
                 )}
               </div>
+
+              {/* Bottom scroll clearance spacer */}
+              <div className="h-16 sm:h-8 shrink-0 pointer-events-none" aria-hidden="true" />
             </div>
           )}
 
@@ -2013,6 +2019,8 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                 )}
               </div>
 
+              {/* Bottom scroll clearance spacer */}
+              <div className="h-16 sm:h-8 shrink-0 pointer-events-none" aria-hidden="true" />
             </div>
           )}
 
@@ -2112,6 +2120,9 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                   </section>
                 );
               })}
+
+              {/* Bottom scroll clearance spacer */}
+              <div className="h-16 sm:h-8 shrink-0 pointer-events-none" aria-hidden="true" />
             </div>
           )}
         </div>

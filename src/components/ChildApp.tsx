@@ -102,6 +102,7 @@ const ChildAppContent: React.FC = () => {
     showCycleTrackerModal,
     setShowCycleTrackerModal,
     showCopingToolkit,
+    openCopingToolkit,
     showPlansChangedModal,
     showMorningBrief,
     newlyAwardedSticker,
@@ -263,20 +264,26 @@ const ChildAppContent: React.FC = () => {
     const handleOpenAacPrompt = () => setShowAacExperiencePrompt(true);
     const handleMedOpen = () => setShowMedicationModal(true);
     const handleWheelOpen = () => setShowDecisionWheelModal(true);
+    const handleCopingOpen = (e: any) => {
+      const tab = e?.detail?.tab || 'breathing';
+      openCopingToolkit(tab);
+    };
 
     window.addEventListener('beeyou_replay_onboarding_tour', handleStartTour);
     window.addEventListener('beeyou_start_onboarding_tour', handleStartTour);
     window.addEventListener('beeyou_open_aac_prompt', handleOpenAacPrompt);
     window.addEventListener('beeyou_open_medication_modal', handleMedOpen);
     window.addEventListener('beeyou_open_decision_wheel', handleWheelOpen);
+    window.addEventListener('beeyou_open_coping_toolkit', handleCopingOpen);
     return () => {
       window.removeEventListener('beeyou_replay_onboarding_tour', handleStartTour);
       window.removeEventListener('beeyou_start_onboarding_tour', handleStartTour);
       window.removeEventListener('beeyou_open_aac_prompt', handleOpenAacPrompt);
       window.removeEventListener('beeyou_open_medication_modal', handleMedOpen);
       window.removeEventListener('beeyou_open_decision_wheel', handleWheelOpen);
+      window.removeEventListener('beeyou_open_coping_toolkit', handleCopingOpen);
     };
-  }, [setShowMedicationModal, setShowDecisionWheelModal]);
+  }, [setShowMedicationModal, setShowDecisionWheelModal, openCopingToolkit]);
 
   // When navigating to the AAC view for the very first time, show the "Do you know how AAC works?" prompt
   useEffect(() => {

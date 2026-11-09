@@ -407,7 +407,7 @@ export const CopingToolkitModal: React.FC = () => {
         )}
 
         {/* Tab Content */}
-        <div className="p-3.5 sm:p-6 overflow-y-auto flex-1 min-h-0 flex flex-col items-stretch justify-start text-left">
+        <div className="p-3.5 sm:p-6 pb-[max(5rem,calc(env(safe-area-inset-bottom,0px)+4.5rem))] overflow-y-auto flex-1 min-h-0 flex flex-col items-stretch justify-start text-left">
           {/* TAB 1: BREATHING */}
           {activeTab === 'breathing' && (
             <div className="flex flex-col items-center justify-center py-4 w-full">

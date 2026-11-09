@@ -195,7 +195,7 @@ function applyEffectiveVolumes(): void {
           }
           track.audioElement.volume = track.gainNode
             ? 1.0
-            : Math.max(0.01, Math.min(1.0, track.volume * Math.min(mult, 1.0) * masterSoundscapeVolume));
+            : Math.max(0.01, Math.min(1.0, track.volume * mult * masterSoundscapeVolume));
         }
       } catch (e) {}
     }
@@ -203,19 +203,23 @@ function applyEffectiveVolumes(): void {
 }
 
 export function getSavedSoundscapeVolume(id?: SoundscapeId | null): number {
-  if (typeof window === 'undefined') return 0.50;
+  if (typeof window === 'undefined') return 0.65;
   try {
     const raw = localStorage.getItem(SOUNDSCAPE_VOLUME_STORAGE_KEY);
-    if (!raw) return 0.50;
+    if (!raw) return 0.65;
     const map = JSON.parse(raw);
+    let val: number | undefined;
     if (id && typeof map[id] === 'number') {
-      return map[id];
+      val = map[id];
+    } else if (typeof map.global === 'number') {
+      val = map.global;
     }
-    if (typeof map.global === 'number') {
-      return map.global;
+    if (typeof val === 'number') {
+      // Migrate legacy low volumes (e.g. 0.06 or 0.24) to a clearly audible floor of 0.65
+      return val < 0.35 ? 0.65 : Math.max(0.05, Math.min(1.0, val));
     }
   } catch (e) {}
-  return 0.50;
+  return 0.65;
 }
 
 export function saveSoundscapeVolume(vol: number, id?: SoundscapeId | null): void {
@@ -622,7 +626,11 @@ function startHtmlAudioOrProcedural(
 
 export function playSoundscape(id: SoundscapeId, volume?: number, isPremiumUser = false): void {
   try {
-    const targetVolume = volume !== undefined ? volume : getSavedSoundscapeVolume(id);
+    enableSilentModePlayback();
+    const effectiveVolume = volume !== undefined
+      ? (volume < 0.35 ? 0.65 : volume)
+      : getSavedSoundscapeVolume(id);
+    const targetVolume = Math.max(0.05, Math.min(1.0, effectiveVolume));
 
     // If was paused, unpause so newly played sound is audible
     if (isSoundscapesPaused) {

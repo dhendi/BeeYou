@@ -373,14 +373,10 @@ export function playTimerAlertSound(soundType: TimerAlertSound = 'gentle_chime')
       };
 
       if (ctx.state === 'suspended') {
-        ctx.resume().then(() => {
-          playViaWebAudio();
-        }).catch(() => {
-          playViaWebAudio();
-        });
-      } else {
-        playViaWebAudio();
+        ctx.resume().catch(() => {});
       }
+      // Must schedule oscillators synchronously within the user-activation turn for iOS Safari
+      playViaWebAudio();
     }
   } catch (e) {
     console.warn('[TimerAlert] WebAudio initialization error:', e);

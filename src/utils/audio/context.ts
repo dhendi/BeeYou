@@ -12,47 +12,47 @@ export function isAppleIOS(): boolean {
   );
 }
 
+// Standard base64 1-second silent MP3 buffer to force iOS CoreAudio into AVAudioSessionCategoryPlayback
+const SILENT_MP3_DATA_URI =
+  'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU3LjgzLjEwMAAAAAAAAAAAAAAA//OEAAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAAEAAABhQACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA=';
+
 /**
  * Configure browser / WebKit audio session to 'playback' mode.
  * On iOS Safari & mobile devices, this prevents the hardware Ring/Silent switch
- * from muting the user's AAC speech and audio feedback.
+ * from muting AAC speech, timer chimes, and soundscapes.
  */
 export function enableSilentModePlayback(): void {
   if (typeof window === 'undefined') return;
 
-  // 1. Modern WebKit AudioSession API (iOS 15+ Safari, WebKit, PWA)
-  // Handles silent mode bypass natively without creating audio elements that compete with SpeechSynthesis
+  // 1. WebKit AudioSession API (iOS 15+ Safari, WebKit, PWA)
   if ('audioSession' in navigator) {
     try {
       (navigator as any).audioSession.type = 'playback';
-      silentAudioUnlocked = true;
-      return;
     } catch (e) {}
   }
 
-  // 2. Safe silent element for older WebKit silent-switch bypass
-  // Only lock flag after a successful play to allow user-gesture retry if called before activation
-  if (!silentAudioUnlocked) {
-    try {
-      const silenceWav = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAP8A/w==';
-      const audio = new Audio(silenceWav);
-      audio.preload = 'auto';
-      (audio as any).playsInline = true;
-      (audio as any).webkitPlaysInline = true;
-      audio.volume = 0.001;
-      const playPromise = audio.play();
-      if (playPromise !== undefined) {
-        playPromise
-          .then(() => {
-            silentAudioUnlocked = true;
-            silentAudioEl = audio;
-          })
-          .catch(() => {
-            // Keep silentAudioUnlocked false so the next user gesture can unlock it
-          });
+  // 2. Continuous silent media playback trick for iOS silent switch bypass
+  // Keeps iOS CoreAudio active in playback category so both Web Audio and HTMLAudioElement play aloud
+  try {
+    if (!silentAudioEl) {
+      silentAudioEl = new Audio(SILENT_MP3_DATA_URI);
+      silentAudioEl.loop = true;
+      silentAudioEl.volume = 0.001;
+      (silentAudioEl as any).playsInline = true;
+      (silentAudioEl as any).webkitPlaysInline = true;
+      silentAudioEl.setAttribute('x-webkit-airplay', 'deny');
+      silentAudioEl.setAttribute('disableRemotePlayback', 'true');
+    }
+
+    if (silentAudioEl.paused) {
+      const p = silentAudioEl.play();
+      if (p !== undefined) {
+        p.then(() => {
+          silentAudioUnlocked = true;
+        }).catch(() => {});
       }
-    } catch (e) {}
-  }
+    }
+  } catch (e) {}
 }
 
 /**
