@@ -15,8 +15,7 @@ import {
   Smile,
   Shield,
   Activity,
-  Pencil,
-  Sparkles
+  Pencil
 } from 'lucide-react';
 import { CalmCopingStrategy, BreathingPacerConfig } from '../types';
 import { playChime } from '../utils/audio';
@@ -368,7 +367,7 @@ export const EditCalmModal: React.FC = () => {
                 <div className="p-4 sm:p-5 rounded-3xl bg-[#FFF2D4]/90 border-2 border-amber-300 space-y-4 animate-in fade-in shadow-xs">
                   <div className="flex items-center justify-between border-b border-amber-200/80 pb-2.5">
                     <h3 className="text-xs font-black text-amber-950 uppercase tracking-wider flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                      <Heart className="w-3.5 h-3.5 text-amber-600" />
                       <span>{editingStrategyId ? t('Edit Calm Coping Strategy') : t('New Calm Coping Strategy')}</span>
                     </h3>
                     <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full border border-amber-300/60">

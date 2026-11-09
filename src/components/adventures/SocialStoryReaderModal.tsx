@@ -292,10 +292,10 @@ export const SocialStoryReaderModal: React.FC<SocialStoryReaderModalProps> = ({
       : 'text-2xl sm:text-3xl';
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex flex-col justify-between overflow-y-auto p-2 sm:p-4">
-      <div className="max-w-3xl w-full mx-auto my-auto flex flex-col">
+    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex flex-col justify-between overflow-y-auto p-0 sm:p-4">
+      <div className="max-w-3xl w-full mx-auto my-auto flex flex-col min-h-full sm:min-h-0 justify-between">
         {/* TOP NAVIGATION & CONTROLS BAR */}
-        <div className="bg-white rounded-2xl p-3 sm:p-4 mb-3 shadow-md border-2 border-slate-200/80 flex items-center justify-between gap-2 flex-wrap">
+        <div className="bg-white sm:rounded-2xl p-3 sm:p-4 mb-2 sm:mb-3 shadow-md border-b-2 sm:border-2 border-slate-200/80 flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2">
             <button
               onClick={() => {
@@ -440,9 +440,9 @@ export const SocialStoryReaderModal: React.FC<SocialStoryReaderModalProps> = ({
 
         {/* MAIN PICTURE BOOK STAGE */}
         <div
-          className={`bg-white rounded-3xl border-3 ${
+          className={`bg-white rounded-2xl sm:rounded-3xl border-2 sm:border-3 ${
             themePalette?.primaryBorder || 'border-amber-300'
-          } shadow-xl p-5 sm:p-8 flex flex-col items-center text-center relative overflow-hidden`}
+          } shadow-xl p-4 sm:p-8 flex flex-col items-center text-center relative overflow-hidden`}
         >
           {/* Subtle Ambient Theme Glow */}
           <div
@@ -516,7 +516,7 @@ export const SocialStoryReaderModal: React.FC<SocialStoryReaderModalProps> = ({
           </div>
 
           {/* AUDIO CONTROLS BAR: Play Full Page / Pause */}
-          <div className="flex items-center gap-3 mb-6">
+          <div className="flex items-center justify-center gap-2.5 sm:gap-3 mb-5 w-full flex-wrap">
             <button
               onClick={handleToggleFullPageRead}
               className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl font-black text-xs sm:text-sm shadow-xs transition-all cursor-pointer active:scale-95 ${
@@ -669,16 +669,16 @@ export const SocialStoryReaderModal: React.FC<SocialStoryReaderModalProps> = ({
                 )}
               </div>
 
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full">
                 {story.suggestedPhrases.map((phrase, idx) => (
                   <button
                     key={idx}
                     type="button"
                     onClick={() => handleSpeakAacPhrase(phrase)}
-                    className="flex items-center gap-1.5 py-2 px-3 rounded-xl bg-white hover:bg-amber-100/70 border border-amber-300/80 text-amber-950 font-bold text-xs shadow-2xs active:scale-95 transition-all cursor-pointer group"
+                    className="w-full flex items-center gap-2 py-2.5 px-3.5 rounded-xl bg-white hover:bg-amber-100/70 border border-amber-300/80 text-amber-950 font-bold text-xs shadow-2xs active:scale-95 transition-all cursor-pointer group text-left"
                   >
                     <Volume2 className="w-3.5 h-3.5 text-amber-500 group-hover:scale-110 transition-transform shrink-0" />
-                    <span>"{t(phrase)}"</span>
+                    <span className="truncate">"{t(phrase)}"</span>
                   </button>
                 ))}
               </div>
@@ -686,11 +686,11 @@ export const SocialStoryReaderModal: React.FC<SocialStoryReaderModalProps> = ({
           )}
 
           {/* BOTTOM NAVIGATION FOOTER: Previous & Next Page Controls */}
-          <div className="flex items-center justify-between w-full max-w-md gap-4 pt-2 border-t border-slate-100">
+          <div className="flex items-center justify-between w-full max-w-md mx-auto gap-3 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom,1.25rem))] border-t border-slate-100">
             <button
               onClick={goToPrevPage}
               disabled={isFirstPage}
-              className={`flex items-center gap-1.5 px-5 py-3 rounded-2xl font-black text-xs sm:text-sm transition-all cursor-pointer ${
+              className={`flex-1 flex items-center justify-center gap-1.5 px-4 py-3 rounded-2xl font-black text-xs sm:text-sm transition-all cursor-pointer ${
                 isFirstPage
                   ? 'bg-slate-100 text-slate-300 cursor-not-allowed'
                   : 'bg-slate-200 hover:bg-slate-300 text-slate-800 active:scale-95'
@@ -702,7 +702,7 @@ export const SocialStoryReaderModal: React.FC<SocialStoryReaderModalProps> = ({
 
             <button
               onClick={goToNextPage}
-              className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-black text-xs sm:text-sm ${
+              className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl font-black text-xs sm:text-sm ${
                 themePalette?.primaryBg || 'bg-amber-500'
               } ${
                 themePalette?.primaryHover || 'hover:bg-amber-600'

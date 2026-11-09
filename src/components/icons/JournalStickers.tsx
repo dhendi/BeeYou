@@ -532,7 +532,7 @@ export const ArtCraftsSticker = renderThemedStickerPng(
   '/assets/stickers/turtle_pebble_paint_palette.webp',
   'Art Crafts'
 );
-export const CalmSparklesSticker = renderStickerPng('/assets/stickers/calm_sparkles.webp', 'Calm Star');
+export const CalmSparklesSticker = renderThemedStickerPng('/assets/stickers/wind_breeze.webp', '/assets/stickers/turtle_lagoon_breeze_breath.webp', 'Calm Breeze');
 export const RewardTrophySticker = renderThemedStickerPng(
   '/assets/stickers/reward_trophy.webp',
   '/assets/stickers/turtle_lotus_trophy.webp',
@@ -3693,8 +3693,8 @@ export const RoutineStickerIcon: React.FC<{
   if (normEmoji === '📓' || normTitle.includes('homework') || normTitle.includes('study')) return <HomeworkStudySticker className={className} size={size} />;
   // 🎨 Art / crafts / drawing
   if (normEmoji === '🎨' || normEmoji === '🖍️' || normTitle.includes('art') || normTitle.includes('paint') || normTitle.includes('craft')) return <ArtCraftsSticker className={className} size={size} />;
-  // ⭐ Star / calm mindfulness
-  if (normTitle.includes('mindful') || normTitle.includes('reset')) return <CalmSparklesSticker className={className} size={size} />;
+  // 🍃 Calm mindfulness / sensory reset
+  if (normTitle.includes('mindful') || normTitle.includes('reset')) return <WindBreezeSticker className={className} size={size} />;
   // 🏆 Trophy / reward / milestone
   if (normEmoji === '🏆' || normEmoji === '🥇' || normEmoji === 'celebrate' || normTitle.includes('trophy') || normTitle.includes('reward') || normTitle.includes('win') || normTitle.includes('streak') || normTitle.includes('celebrat') || normTitle.includes('high five')) return <RewardTrophySticker className={className} size={size} />;
   // 🛁 Bath time / tub

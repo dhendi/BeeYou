@@ -1046,8 +1046,8 @@ export const AdventuresView: React.FC = () => {
               ? 'bg-white hover:bg-emerald-50/40 border-2 border-slate-200 hover:border-emerald-300'
               : `${themeStyles.card} !p-4 sm:!p-5 !rounded-3xl`;
             const iconBoxClass = isColorCoded
-              ? 'w-16 h-16 rounded-2xl flex items-center justify-center p-1.5 shrink-0 shadow-2xs bg-emerald-50 border border-emerald-200'
-              : `w-16 h-16 rounded-2xl flex items-center justify-center p-1.5 shrink-0 shadow-2xs ${activeTheme?.palette?.primaryLight || 'bg-amber-50'} border ${activeTheme?.palette?.primaryBorder || 'border-amber-200'}`;
+              ? 'w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center p-1.5 shrink-0 shadow-2xs bg-emerald-50 border border-emerald-200'
+              : `w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center p-1.5 shrink-0 shadow-2xs ${activeTheme?.palette?.primaryLight || 'bg-amber-50'} border ${activeTheme?.palette?.primaryBorder || 'border-amber-200'}`;
             const badgeClass = isColorCoded
               ? 'text-emerald-700 bg-emerald-50'
               : themeStyles.adventureTag;
@@ -1067,16 +1067,16 @@ export const AdventuresView: React.FC = () => {
                     setCurrentStepIndex(0);
                     playChime('tap');
                   }}
-                  className="w-full text-left cursor-pointer flex items-start gap-3.5 focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none"
+                  className="w-full text-left cursor-pointer flex items-start gap-3 sm:gap-3.5 focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none"
                 >
                   <div className={iconBoxClass} aria-hidden="true">
                     <RoutineStickerIcon
                       emoji={adventure.stickerSrc || getAdventureSticker(adventure.id) || adventure.emoji}
                       title={adventure.title}
-                      className="w-12 h-12 object-contain"
+                      className="w-10 h-10 sm:w-12 sm:h-12 object-contain"
                     />
                   </div>
-                  <div className="flex-1">
+                  <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md inline-block ${badgeClass}`}>
                         {t(adventure.category)}
@@ -1093,14 +1093,18 @@ export const AdventuresView: React.FC = () => {
                     <p className="text-xs text-slate-700 font-medium line-clamp-2 mt-1 leading-relaxed">
                       {t(adventure.summary)}
                     </p>
-                    <div className="flex items-center gap-3 mt-3 text-xs font-bold text-slate-400">
-                      <span className="text-slate-600 font-bold">{adventure.steps.length} {t('steps')}</span>
-                      <span>•</span>
-                      <span className={subtextClass}>{t('Sensory guide')}</span>
+                    <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mt-2.5 text-xs font-bold text-slate-400">
+                      <span className="text-slate-600 font-bold whitespace-nowrap">
+                        {adventure.steps.length} {t('steps')}
+                      </span>
+                      <span className="text-slate-300">•</span>
+                      <span className={`${subtextClass} whitespace-nowrap`}>
+                        {t('Sensory guide')}
+                      </span>
                       {adventure.completedCount ? (
                         <>
-                          <span>•</span>
-                          <span className={`font-black inline-flex items-center gap-1 ${themePalette?.textAccent || 'text-amber-700'}`}>
+                          <span className="text-slate-300">•</span>
+                          <span className={`font-black inline-flex items-center gap-1 ${themePalette?.textAccent || 'text-amber-700'} whitespace-nowrap`}>
                             <Star className={`w-3.5 h-3.5 fill-current ${themePalette?.textAccent || 'text-amber-500'} shrink-0`} />
                             <span>{t('Done')} {adventure.completedCount}x</span>
                           </span>

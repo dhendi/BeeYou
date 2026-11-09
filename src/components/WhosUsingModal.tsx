@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Plus, Shield, ArrowLeft, Check, Lock, Sparkles, User } from 'lucide-react';
+import { X, Plus, Shield, ArrowLeft, Check, Lock, User } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { playChime } from '../utils/audio';
 import { triggerHaptic } from '../services/haptics';

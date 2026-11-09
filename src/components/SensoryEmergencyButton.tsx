@@ -17,7 +17,7 @@ export const SensoryEmergencyButton: React.FC<SensoryEmergencyButtonProps> = ({
 
   return (
     <div
-      className={`fixed bottom-[max(5.75rem,calc(env(safe-area-inset-bottom,0px)+5.25rem))] right-2 sm:right-4 z-40 pointer-events-none transition-all duration-200 ${className}`}
+      className={`fixed bottom-[max(6.75rem,calc(env(safe-area-inset-bottom,0px)+6.25rem))] right-3 sm:right-6 z-40 pointer-events-none transition-all duration-200 ${className}`}
     >
       <button
         type="button"

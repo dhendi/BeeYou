@@ -36,7 +36,6 @@ import {
   ChevronRight,
   RotateCcw,
   Save,
-  Sparkles,
   SlidersHorizontal,
   Eye,
   EyeOff,
@@ -109,7 +108,7 @@ export const PRINTABLE_ROUTINE_TEMPLATES: PrintableRoutineTemplate[] = [
       { id: 'a-2', title: 'Healthy Snack & Water', emoji: 'apple', durationMin: 15, instruction: 'Crunchy or chewy sensory snack and cool water.' },
       { id: 'a-3', title: 'Sensory Decompression Break', emoji: 'headphones', durationMin: 20, instruction: 'Noise canceling headphones, dim lights, or fidget toy.' },
       { id: 'a-4', title: 'Homework or Learning Quest', emoji: 'pencil', durationMin: 25, instruction: 'Work one problem at a time with a gentle visual timer.' },
-      { id: 'a-5', title: 'Free Creative Play', emoji: 'sparkles', durationMin: 30, instruction: 'Play with favorite special interest toys.' },
+      { id: 'a-5', title: 'Free Creative Play', emoji: 'puzzle', durationMin: 30, instruction: 'Play with favorite special interest toys.' },
     ],
   },
   {
@@ -194,7 +193,7 @@ export const ROUTINE_ICON_OPTIONS: RoutineIconOption[] = [
   { id: 'dino', emoji: 'dino', label: 'Squishy Dino', category: 'sensory' },
   { id: 'turtle', emoji: 'turtle', label: 'Wise Turtle', category: 'sensory' },
   { id: 'heart', emoji: 'heart', label: 'Heart Hug', category: 'sensory' },
-  { id: 'sparkles', emoji: 'sparkles', label: 'Sparkles', category: 'sensory' },
+  { id: 'feather', emoji: 'calm', label: 'Feather Soft', category: 'sensory' },
   { id: 'star', emoji: 'star', label: 'Gold Star', category: 'sensory' },
 
   // Home & Sleep
@@ -5454,7 +5453,7 @@ export const PrintScheduleModal: React.FC = () => {
             <div className="flex items-center justify-between pb-3 border-b border-stone-100">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-900 flex items-center justify-center">
-                  <Sparkles className="w-4 h-4 text-amber-600" />
+                  <Smile className="w-4 h-4 text-amber-600" />
                 </div>
                 <div>
                   <h3 className="text-sm sm:text-base font-black text-stone-900">

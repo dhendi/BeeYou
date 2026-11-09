@@ -1818,16 +1818,20 @@ export const AccessibilityPreferencesModal: React.FC = () => {
 
               {/* Phonetic Pronunciation Overrides Dictionary */}
               <div className="p-4 sm:p-5 rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-3.5">
-                <div className="flex items-start sm:items-center justify-between gap-3">
-                  <div>
-                    <h4 className="font-black text-[#2D241E] text-sm sm:text-base flex items-center gap-2">
-                      <Volume1 className="w-4 h-4 text-amber-600 stroke-[2.5]" />
-                      <span>{t("Phonetic Pronunciation Dictionary")}</span>
-                      <span className="text-[10px] bg-amber-100 text-amber-900 font-extrabold px-1.5 py-0.5 rounded-full uppercase">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5">
+                        <Volume1 className="w-4 h-4 text-amber-600 stroke-[2.5] shrink-0" />
+                        <h4 className="font-black text-[#2D241E] text-sm sm:text-base">
+                          {t("Phonetic Pronunciation Dictionary")}
+                        </h4>
+                      </div>
+                      <span className="text-[10px] bg-amber-100 text-amber-900 font-extrabold px-2 py-0.5 rounded-full uppercase shrink-0">
                         {t("SLP / Parent Overrides")}
                       </span>
-                    </h4>
-                    <p className="text-xs text-[#7A6C60] font-semibold mt-0.5">
+                    </div>
+                    <p className="text-xs text-[#7A6C60] font-semibold mt-1">
                       {t("Teach BeeYou how to pronounce custom family nicknames, unusual names, local slang, or tricky AAC words.")}
                     </p>
                   </div>
@@ -1837,7 +1841,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                       setShowAddPronunciation(!showAddPronunciation);
                       playChime('tap');
                     }}
-                    className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-black transition-all cursor-pointer shadow-xs active:scale-95 shrink-0 flex items-center gap-1"
+                    className="self-start sm:self-auto px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-black transition-all cursor-pointer shadow-xs active:scale-95 shrink-0 flex items-center gap-1"
                   >
                     <Plus className="w-3.5 h-3.5 stroke-[3]" />
                     <span>{t("Add Word")}</span>
@@ -2099,11 +2103,11 @@ export const AccessibilityPreferencesModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-3 sm:px-6 sm:py-4 border-t border-[#E0D8CB] flex items-center justify-end bg-[#FCF9F2] shrink-0">
+        <div className="px-4 py-3 sm:px-6 sm:py-4 border-t border-[#E0D8CB] flex items-center justify-end bg-[#FCF9F2] shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))]">
           <button
             type="button"
             onClick={handleClose}
-            className="px-5 py-2 sm:px-6 sm:py-2.5 rounded-2xl bg-[#2D241E] hover:bg-[#1E1814] text-white font-black text-xs sm:text-sm cursor-pointer active:scale-95 transition-all shadow-md"
+            className="w-full sm:w-auto px-6 py-2.5 rounded-2xl bg-[#2D241E] hover:bg-[#1E1814] text-white font-black text-xs sm:text-sm cursor-pointer active:scale-95 transition-all shadow-md text-center"
           >
             {t("Done")}
           </button>

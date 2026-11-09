@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { MessageSquare, Send, CheckCheck, AlertTriangle, Trash2, Heart, Shield, Sparkles } from 'lucide-react';
+import { MessageSquare, Send, CheckCheck, AlertTriangle, Trash2, Heart, Shield } from 'lucide-react';
 import { 
   SupportChatFeedItem, 
   getSupportChatHistory, 
