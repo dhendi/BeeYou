@@ -87,15 +87,10 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
     const onWheel = (e: WheelEvent) => {
       if (el.scrollWidth <= el.clientWidth) return;
 
-      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      if (delta !== 0) {
-        const maxScroll = el.scrollWidth - el.clientWidth;
-        const canScroll = (delta > 0 && el.scrollLeft < maxScroll - 1) || (delta < 0 && el.scrollLeft > 1);
-
-        if (canScroll) {
-          e.preventDefault();
-        }
-        el.scrollLeft += delta;
+      const rawDelta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (rawDelta !== 0) {
+        e.preventDefault();
+        el.scrollLeft += rawDelta * 1.35;
         updateScrollState();
       }
     };
@@ -106,19 +101,34 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
     };
   }, [predictions, updateScrollState]);
 
-  // Global mouseup to cancel dragging even if released outside track
+  // Global mousemove & mouseup listeners for seamless drag scrolling across entire screen
   useEffect(() => {
+    const handleGlobalMouseMove = (e: MouseEvent) => {
+      if (!isDraggingRef.current || !trackRef.current) return;
+      const dx = e.pageX - startXRef.current;
+      if (Math.abs(dx) > 3) {
+        hasDraggedRef.current = true;
+      }
+      trackRef.current.scrollLeft = startScrollLeftRef.current - dx;
+      updateScrollState();
+    };
+
     const handleGlobalMouseUp = () => {
       if (isDraggingRef.current) {
         isDraggingRef.current = false;
         setTimeout(() => {
           hasDraggedRef.current = false;
-        }, 60);
+        }, 80);
       }
     };
+
+    window.addEventListener('mousemove', handleGlobalMouseMove, { passive: true });
     window.addEventListener('mouseup', handleGlobalMouseUp);
-    return () => window.removeEventListener('mouseup', handleGlobalMouseUp);
-  }, []);
+    return () => {
+      window.removeEventListener('mousemove', handleGlobalMouseMove);
+      window.removeEventListener('mouseup', handleGlobalMouseUp);
+    };
+  }, [updateScrollState]);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     const el = trackRef.current;
@@ -129,23 +139,32 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
     startScrollLeftRef.current = el.scrollLeft;
   };
 
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!isDraggingRef.current || !trackRef.current) return;
-    const dx = e.pageX - startXRef.current;
-    if (Math.abs(dx) > 3) {
+  const touchStartXRef = useRef(0);
+  const touchStartScrollRef = useRef(0);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    const el = trackRef.current;
+    if (!el || e.touches.length !== 1) return;
+    touchStartXRef.current = e.touches[0].pageX;
+    touchStartScrollRef.current = el.scrollLeft;
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    const el = trackRef.current;
+    if (!el || e.touches.length !== 1) return;
+    const dx = e.touches[0].pageX - touchStartXRef.current;
+    if (Math.abs(dx) > 5) {
       hasDraggedRef.current = true;
     }
-    trackRef.current.scrollLeft = startScrollLeftRef.current - dx;
+    trackRef.current.scrollLeft = touchStartScrollRef.current - dx;
     updateScrollState();
   };
 
-  const handleMouseUp = () => {
-    if (isDraggingRef.current) {
-      isDraggingRef.current = false;
-      setTimeout(() => {
-        hasDraggedRef.current = false;
-      }, 60);
-    }
+  const handleTouchEnd = () => {
+    setTimeout(() => {
+      hasDraggedRef.current = false;
+      updateScrollState();
+    }, 80);
   };
 
   const scrollByStep = (direction: 'left' | 'right') => {
@@ -253,17 +272,18 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
           <div
             ref={trackRef}
             onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
-            onMouseLeave={handleMouseUp}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
             onScroll={updateScrollState}
-            className="flex items-center gap-1.5 flex-1 min-w-0 overflow-x-auto scrollbar-none py-0.5 touch-pan-x overscroll-contain select-none cursor-grab active:cursor-grabbing scroll-smooth"
+            className="flex items-center gap-1.5 flex-1 min-w-0 overflow-x-auto scrollbar-none py-0.5 touch-pan-x overscroll-contain select-none cursor-grab active:cursor-grabbing"
             style={{ WebkitOverflowScrolling: 'touch' }}
           >
             {predictions.slice(0, 24).map((item, idx) => (
               <button
                 key={`pred-${item.id}-${idx}`}
                 type="button"
+                draggable={false}
                 onClick={() => {
                   if (hasDraggedRef.current) return;
                   onSelectPrediction(item);
@@ -277,12 +297,13 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
                 <img
                   src={resolveAacImageUrl(item)}
                   alt=""
-                  className="w-4 h-4 object-contain shrink-0 pointer-events-none"
+                  draggable={false}
+                  className="w-4 h-4 object-contain shrink-0 pointer-events-none select-none"
                   onError={(e) => {
                     (e.currentTarget as HTMLImageElement).src = getMulberrySymbolUrl('want_,_to');
                   }}
                 />
-                <span className="truncate max-w-[90px] font-black">{t(item.label)}</span>
+                <span className="truncate max-w-[90px] font-black select-none">{t(item.label)}</span>
               </button>
             ))}
           </div>

@@ -358,16 +358,16 @@ export const AdventuresView: React.FC = () => {
                         setPacerMode('focus');
                         playChime('tap');
                       }}
-                      className={`flex items-center justify-center min-w-[28px] h-7 sm:min-w-[32px] sm:h-8 px-1.5 rounded-xl text-xs font-black transition-all cursor-pointer shrink-0 active:scale-95 ${
+                      className={`inline-grid place-items-center w-7 h-7 sm:w-8 sm:h-8 p-0 rounded-xl text-xs font-black transition-all cursor-pointer shrink-0 active:scale-95 text-center ${
                         isCurrent
-                          ? `${activeTheme?.palette?.primaryBg || 'bg-amber-500'} text-white border-2 border-amber-300 ring-2 ring-amber-400/40 shadow-xs font-black`
+                          ? `${activeTheme?.palette?.primaryBg || 'bg-amber-500'} text-white border-2 border-amber-300 ring-2 ring-amber-400/40 shadow-xs`
                           : isDone
                           ? 'bg-emerald-100 text-emerald-800 border-2 border-emerald-300 hover:bg-emerald-200'
                           : 'bg-slate-100 text-slate-600 border-2 border-transparent hover:bg-slate-200 hover:border-slate-300/60'
                       }`}
                       title={`${t('Step')} ${idx + 1}: ${t(s.title)}`}
                     >
-                      <span className="leading-none flex items-center justify-center tabular-nums select-none">
+                      <span className="leading-none flex items-center justify-center select-none text-center tabular-nums">
                         {isDone ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : idx + 1}
                       </span>
                     </button>

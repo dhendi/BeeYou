@@ -486,20 +486,23 @@ export const MedicationRemindersModal: React.FC = () => {
                       <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                       <span>{t('Reminder Time')}</span>
                     </label>
-                    <input
-                      type="time"
-                      value={newMedTime}
-                      onChange={(e) => setNewMedTime(e.target.value)}
-                      className="w-full max-w-full min-w-0 h-10 px-3 rounded-xl border border-amber-300 text-sm bg-white font-bold text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none appearance-none box-border text-left"
-                      style={{
-                        WebkitAppearance: 'none',
-                        appearance: 'none',
-                        width: '100%',
-                        maxWidth: '100%',
-                        minWidth: 0,
-                        boxSizing: 'border-box'
-                      }}
-                    />
+                    <div className="w-full max-w-full h-10 px-3 rounded-xl border border-amber-300 bg-white flex items-center focus-within:ring-2 focus-within:ring-amber-400 focus-within:border-amber-400">
+                      <input
+                        type="time"
+                        value={newMedTime}
+                        onChange={(e) => setNewMedTime(e.target.value)}
+                        className="w-full h-full min-w-0 bg-transparent border-0 p-0 text-sm font-bold text-stone-900 focus:outline-none focus:ring-0 appearance-none text-left"
+                        style={{
+                          WebkitAppearance: 'none',
+                          appearance: 'none',
+                          width: '100%',
+                          maxWidth: '100%',
+                          minWidth: 0,
+                          margin: 0,
+                          padding: 0
+                        }}
+                      />
+                    </div>
                   </div>
                   <div className="min-w-0">
                     <label className="block text-[11px] font-black text-stone-700 uppercase tracking-wider mb-1 flex items-center gap-1.5">

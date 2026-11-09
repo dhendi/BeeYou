@@ -499,6 +499,547 @@ export const COMMON_MED_PRESETS: {
   }
 ];
 
+export interface EditableFirstThenCard {
+  id: string;
+  badge: string;
+  title: string;
+  emoji: string;
+  instruction: string;
+  durationMin: string | number;
+  rewardBadgeText: string;
+}
+
+export interface EditableFirstThenState {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  footerTip: string;
+  firstCard: EditableFirstThenCard;
+  thenCard: EditableFirstThenCard;
+  nextCard: EditableFirstThenCard;
+}
+
+export const FIRST_THEN_PRESETS: {
+  id: string;
+  label: string;
+  badge: string;
+  first: Partial<EditableFirstThenCard>;
+  then: Partial<EditableFirstThenCard>;
+  next?: Partial<EditableFirstThenCard>;
+}[] = [
+  {
+    id: 'homework-gaming',
+    label: 'Homework & Screen Time',
+    badge: 'Focus & Game',
+    first: {
+      badge: '1. FIRST',
+      title: 'Homework & Study',
+      emoji: 'pencil',
+      instruction: 'Complete 1 reading page and math worksheet',
+      durationMin: 20,
+    },
+    then: {
+      badge: '2. THEN',
+      title: 'Tablet & Video Games',
+      emoji: 'gamepad',
+      instruction: 'Enjoy favorite games or watching shows',
+      durationMin: 30,
+      rewardBadgeText: 'Reward / Free Play!',
+    },
+    next: {
+      badge: '3. CELEBRATE',
+      title: 'Family High-Five',
+      emoji: 'sparkles',
+      instruction: 'Share your high score with family',
+      durationMin: 5,
+      rewardBadgeText: 'Great Perseverance!',
+    }
+  },
+  {
+    id: 'morning-teeth-cartoon',
+    label: 'Morning Routine & Cartoon',
+    badge: 'Morning Win',
+    first: {
+      badge: '1. FIRST',
+      title: 'Brush Teeth & Dress',
+      emoji: 'toothbrush',
+      instruction: 'Brush 2 minutes and put on comfy clothes',
+      durationMin: 10,
+    },
+    then: {
+      badge: '2. THEN',
+      title: 'Morning Show & Cereal',
+      emoji: 'tv',
+      instruction: 'Watch favorite morning cartoon episode',
+      durationMin: 20,
+      rewardBadgeText: 'Fun Morning Break!',
+    },
+    next: {
+      badge: '3. READY',
+      title: 'Pack School Bag',
+      emoji: 'backpack',
+      instruction: 'Grab water bottle and lunchbox',
+      durationMin: 5,
+      rewardBadgeText: 'Ready for School!',
+    }
+  },
+  {
+    id: 'sensory-reset-park',
+    label: 'Calm Breathing & Playground',
+    badge: 'Sensory Reset',
+    first: {
+      badge: '1. FIRST',
+      title: 'Sensory Calm Reset',
+      emoji: 'calm',
+      instruction: 'Take 4 slow belly breaths with squishy toy',
+      durationMin: 5,
+    },
+    then: {
+      badge: '2. THEN',
+      title: 'Trip to the Park',
+      emoji: 'tree',
+      instruction: 'Swing, slide, and run outside on the grass',
+      durationMin: 45,
+      rewardBadgeText: 'Outdoor Adventure!',
+    },
+    next: {
+      badge: '3. RECHARGE',
+      title: 'Cool Water & Fruit',
+      emoji: 'apple',
+      instruction: 'Hydrate and enjoy a healthy snack',
+      durationMin: 10,
+      rewardBadgeText: 'Rest & Refresh!',
+    }
+  },
+  {
+    id: 'dinner-veggies-dessert',
+    label: 'Dinner Veggies & Dessert',
+    badge: 'Mealtime',
+    first: {
+      badge: '1. FIRST',
+      title: 'Eat Dinner & Greens',
+      emoji: 'apple',
+      instruction: 'Take 4 brave bites of dinner and sip water',
+      durationMin: 20,
+    },
+    then: {
+      badge: '2. THEN',
+      title: 'Warm Cookie & Milk',
+      emoji: 'cookie',
+      instruction: 'Enjoy a special sweet treat at the table',
+      durationMin: 10,
+      rewardBadgeText: 'Delicious Reward!',
+    },
+    next: {
+      badge: '3. CLEAN UP',
+      title: 'Dish to Sink',
+      emoji: 'soap',
+      instruction: 'Carry plate carefully to kitchen counter',
+      durationMin: 3,
+      rewardBadgeText: 'Super Helper!',
+    }
+  },
+  {
+    id: 'bedtime-pyjamas-story',
+    label: 'Pyjamas & Bedtime Stories',
+    badge: 'Night Sleep',
+    first: {
+      badge: '1. FIRST',
+      title: 'Put on Pyjamas & Tidy',
+      emoji: 'shirt',
+      instruction: 'Put toys in basket and change into soft pajamas',
+      durationMin: 10,
+    },
+    then: {
+      badge: '2. THEN',
+      title: 'Two Bedtime Stories',
+      emoji: 'book',
+      instruction: 'Snuggle up and read 2 favorite storybooks',
+      durationMin: 15,
+      rewardBadgeText: 'Cozy Storytime!',
+    },
+    next: {
+      badge: '3. SLEEP',
+      title: 'Dim Nightlight & Rest',
+      emoji: 'moon',
+      instruction: 'Turn on calm white noise and sleep soundly',
+      durationMin: 480,
+      rewardBadgeText: 'Sweet Dreams!',
+    }
+  },
+  {
+    id: 'doctor-dentist-sticker',
+    label: 'Clinic Visit & Toy / Sticker',
+    badge: 'Care Visit',
+    first: {
+      badge: '1. FIRST',
+      title: 'Gentle Clinic Checkup',
+      emoji: 'heart',
+      instruction: 'Hold caregiver hand and let doctor listen',
+      durationMin: 15,
+    },
+    then: {
+      badge: '2. THEN',
+      title: 'Prize Box & Ice Pop',
+      emoji: 'award',
+      instruction: 'Pick a shiny sticker and cool fruit ice pop',
+      durationMin: 15,
+      rewardBadgeText: 'Super Brave Reward!',
+    },
+    next: {
+      badge: '3. CELEBRATE',
+      title: 'Playground Fun',
+      emoji: 'sparkles',
+      instruction: 'Stop by favorite swing set on way home',
+      durationMin: 20,
+      rewardBadgeText: 'Celebration Trip!',
+    }
+  },
+];
+
+// ============================================================================
+// FULLY-EDITABLE PRINTABLE AAC BOARD TYPES & CLINICAL PRESETS
+// ============================================================================
+export interface EditableAacTile {
+  id: string;
+  label: string;
+  image?: string;
+  emoji?: string;
+  colorType: 'subject' | 'verb' | 'adjective' | 'social' | 'emergency' | 'object';
+  partOfSpeech?: string;
+}
+
+export interface EditableAacState {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  footerTip: string;
+  sentenceStarters: { id: string; label: string; color: string }[];
+  tiles: EditableAacTile[];
+}
+
+export const AAC_PRESETS: {
+  id: string;
+  label: string;
+  badge: string;
+  state: EditableAacState;
+}[] = [
+  {
+    id: 'core-starter',
+    label: 'High-Frequency Core Board (Clinical)',
+    badge: 'Core 24',
+    state: {
+      eyebrow: "Primary Profile's Printable AAC Communication Book",
+      title: 'Core Communication Board',
+      subtitle: 'Point to any symbol below to communicate words and build sentences anywhere.',
+      footerTip: 'Tip: Model words by pointing while speaking aloud ("Aided Language Stimulation"). Laminate for daily use!',
+      sentenceStarters: [
+        { id: 's1', label: 'I want', color: 'border-emerald-400 bg-emerald-50 text-emerald-950' },
+        { id: 's2', label: 'I feel', color: 'border-sky-400 bg-sky-50 text-sky-950' },
+        { id: 's3', label: 'Help please', color: 'border-rose-400 bg-rose-50 text-rose-950' },
+        { id: 's4', label: 'All done', color: 'border-amber-400 bg-amber-50 text-amber-950' },
+      ],
+      tiles: [
+        { id: 't1', label: 'I', emoji: 'child', colorType: 'subject', partOfSpeech: 'PRONOUN' },
+        { id: 't2', label: 'You', emoji: 'people', colorType: 'subject', partOfSpeech: 'PRONOUN' },
+        { id: 't3', label: 'We', emoji: 'family', colorType: 'subject', partOfSpeech: 'PRONOUN' },
+        { id: 't4', label: 'My', emoji: 'book', colorType: 'subject', partOfSpeech: 'PRONOUN' },
+        { id: 't5', label: 'Want', emoji: 'sparkles', colorType: 'verb', partOfSpeech: 'VERB' },
+        { id: 't6', label: 'Need', emoji: 'heart', colorType: 'verb', partOfSpeech: 'VERB' },
+        { id: 't7', label: 'Like', emoji: 'star', colorType: 'verb', partOfSpeech: 'VERB' },
+        { id: 't8', label: 'Go', emoji: 'rocket', colorType: 'verb', partOfSpeech: 'VERB' },
+        { id: 't9', label: 'See', emoji: 'sparkles', colorType: 'verb', partOfSpeech: 'VERB' },
+        { id: 't10', label: 'Feel', emoji: 'heart', colorType: 'verb', partOfSpeech: 'VERB' },
+        { id: 't11', label: 'Eat', emoji: 'apple', colorType: 'verb', partOfSpeech: 'VERB' },
+        { id: 't12', label: 'Drink', emoji: 'juice', colorType: 'verb', partOfSpeech: 'VERB' },
+        { id: 't13', label: 'More', emoji: 'plus', colorType: 'adjective', partOfSpeech: 'MODIFIER' },
+        { id: 't14', label: 'Stop', emoji: 'alert', colorType: 'emergency', partOfSpeech: 'DIRECTIVE' },
+        { id: 't15', label: 'Help', emoji: 'shield', colorType: 'emergency', partOfSpeech: 'DIRECTIVE' },
+        { id: 't16', label: 'Yes', emoji: 'check', colorType: 'social', partOfSpeech: 'SOCIAL' },
+        { id: 't17', label: 'No', emoji: 'cross', colorType: 'social', partOfSpeech: 'SOCIAL' },
+        { id: 't18', label: 'Bathroom', emoji: 'droplet', colorType: 'object', partOfSpeech: 'NOUN' },
+        { id: 't19', label: 'All Done', emoji: 'flag', colorType: 'social', partOfSpeech: 'SOCIAL' },
+        { id: 't20', label: 'Play', emoji: 'gamepad', colorType: 'verb', partOfSpeech: 'VERB' },
+        { id: 't21', label: 'Wait', emoji: 'clock', colorType: 'verb', partOfSpeech: 'VERB' },
+        { id: 't22', label: 'Quiet', emoji: 'headphones', colorType: 'adjective', partOfSpeech: 'MODIFIER' },
+        { id: 't23', label: 'Break', emoji: 'calm', colorType: 'adjective', partOfSpeech: 'MODIFIER' },
+        { id: 't24', label: 'Love You', emoji: 'heart', colorType: 'social', partOfSpeech: 'SOCIAL' },
+      ],
+    },
+  },
+  {
+    id: 'mealtime-eating',
+    label: 'Daily Needs & Mealtime (Snacks & Food)',
+    badge: 'Meals',
+    state: {
+      eyebrow: "Child's Visual Mealtime Communication",
+      title: 'Food, Drinks & Snack Board',
+      subtitle: 'Express hunger, thirst, food preferences, and portion requests at the table.',
+      footerTip: 'Tip: Keep at the dining table so the child can request second helpings independently.',
+      sentenceStarters: [
+        { id: 'ms1', label: 'I am hungry', color: 'border-amber-400 bg-amber-50 text-amber-950' },
+        { id: 'ms2', label: 'I am thirsty', color: 'border-sky-400 bg-sky-50 text-sky-950' },
+        { id: 'ms3', label: 'More please', color: 'border-emerald-400 bg-emerald-50 text-emerald-950' },
+        { id: 'ms4', label: 'All full / done', color: 'border-rose-400 bg-rose-50 text-rose-950' },
+      ],
+      tiles: [
+        { id: 'mt1', label: 'Water', emoji: 'water', colorType: 'object', partOfSpeech: 'DRINK' },
+        { id: 'mt2', label: 'Milk', emoji: 'milk', colorType: 'object', partOfSpeech: 'DRINK' },
+        { id: 'mt3', label: 'Juice', emoji: 'juice', colorType: 'object', partOfSpeech: 'DRINK' },
+        { id: 'mt4', label: 'Warm Food', emoji: 'soup', colorType: 'object', partOfSpeech: 'FOOD' },
+        { id: 'mt5', label: 'Fruit', emoji: 'apple', colorType: 'object', partOfSpeech: 'FOOD' },
+        { id: 'mt6', label: 'Vegetables', emoji: 'carrot', colorType: 'object', partOfSpeech: 'FOOD' },
+        { id: 'mt7', label: 'Snack', emoji: 'cookie', colorType: 'object', partOfSpeech: 'FOOD' },
+        { id: 'mt8', label: 'Bread', emoji: 'sandwich', colorType: 'object', partOfSpeech: 'FOOD' },
+        { id: 'mt9', label: 'Spoon', emoji: 'utensils', colorType: 'object', partOfSpeech: 'UTENSIL' },
+        { id: 'mt10', label: 'Fork', emoji: 'utensils', colorType: 'object', partOfSpeech: 'UTENSIL' },
+        { id: 'mt11', label: 'Cup', emoji: 'cup', colorType: 'object', partOfSpeech: 'UTENSIL' },
+        { id: 'mt12', label: 'Napkin', emoji: 'towel', colorType: 'object', partOfSpeech: 'UTENSIL' },
+        { id: 'mt13', label: 'Yummy', emoji: 'smile', colorType: 'adjective', partOfSpeech: 'TASTE' },
+        { id: 'mt14', label: 'Too Hot', emoji: 'fire', colorType: 'adjective', partOfSpeech: 'TEMP' },
+        { id: 'mt15', label: 'Too Cold', emoji: 'ice', colorType: 'adjective', partOfSpeech: 'TEMP' },
+        { id: 'mt16', label: "Don't Like", emoji: 'cross', colorType: 'social', partOfSpeech: 'PREF' },
+        { id: 'mt17', label: 'Open', emoji: 'key', colorType: 'verb', partOfSpeech: 'ACTION' },
+        { id: 'mt18', label: 'Cut up', emoji: 'scissors', colorType: 'verb', partOfSpeech: 'ACTION' },
+        { id: 'mt19', label: 'Wipe hands', emoji: 'soap', colorType: 'verb', partOfSpeech: 'ACTION' },
+        { id: 'mt20', label: 'All done', emoji: 'check', colorType: 'social', partOfSpeech: 'SOCIAL' },
+      ],
+    },
+  },
+  {
+    id: 'feelings-sensory',
+    label: 'Feelings & Sensory Regulation',
+    badge: 'Sensory',
+    state: {
+      eyebrow: 'Sensory & Emotional Self-Advocacy',
+      title: 'Feelings & Body Check-In Board',
+      subtitle: 'Identify inner physical sensations, emotions, and pick calming regulation tools.',
+      footerTip: 'Tip: Validate feelings immediately: "I see you pointed to Overwhelmed, let\'s take a quiet break."',
+      sentenceStarters: [
+        { id: 'fs1', label: 'I feel...', color: 'border-sky-400 bg-sky-50 text-sky-950' },
+        { id: 'fs2', label: 'My body is...', color: 'border-purple-400 bg-purple-50 text-purple-950' },
+        { id: 'fs3', label: 'I need a break', color: 'border-amber-400 bg-amber-50 text-amber-950' },
+        { id: 'fs4', label: 'Please help me', color: 'border-rose-400 bg-rose-50 text-rose-950' },
+      ],
+      tiles: [
+        { id: 'ft1', label: 'Happy', emoji: 'smile', colorType: 'social', partOfSpeech: 'EMOTION' },
+        { id: 'ft2', label: 'Calm', emoji: 'calm', colorType: 'social', partOfSpeech: 'EMOTION' },
+        { id: 'ft3', label: 'Sad', emoji: 'cloud-rain', colorType: 'social', partOfSpeech: 'EMOTION' },
+        { id: 'ft4', label: 'Mad / Angry', emoji: 'fire', colorType: 'emergency', partOfSpeech: 'EMOTION' },
+        { id: 'ft5', label: 'Scared / Worried', emoji: 'alert', colorType: 'social', partOfSpeech: 'EMOTION' },
+        { id: 'ft6', label: 'Tired', emoji: 'moon', colorType: 'adjective', partOfSpeech: 'BODY' },
+        { id: 'ft7', label: 'Hurt / Pain', emoji: 'heart', colorType: 'emergency', partOfSpeech: 'BODY' },
+        { id: 'ft8', label: 'Overwhelmed', emoji: 'zap', colorType: 'emergency', partOfSpeech: 'SENSORY' },
+        { id: 'ft9', label: 'Too Loud', emoji: 'volume-x', colorType: 'adjective', partOfSpeech: 'SENSORY' },
+        { id: 'ft10', label: 'Too Bright', emoji: 'sun', colorType: 'adjective', partOfSpeech: 'SENSORY' },
+        { id: 'ft11', label: 'Headphones', emoji: 'headphones', colorType: 'object', partOfSpeech: 'TOOL' },
+        { id: 'ft12', label: 'Deep Breath', emoji: 'wind', colorType: 'verb', partOfSpeech: 'ACTION' },
+        { id: 'ft13', label: 'Squishy Toy', emoji: 'sparkles', colorType: 'object', partOfSpeech: 'TOOL' },
+        { id: 'ft14', label: 'Weighted Blanket', emoji: 'heart', colorType: 'object', partOfSpeech: 'TOOL' },
+        { id: 'ft15', label: 'Quiet Corner', emoji: 'home', colorType: 'object', partOfSpeech: 'PLACE' },
+        { id: 'ft16', label: 'Hug', emoji: 'heart', colorType: 'verb', partOfSpeech: 'ACTION' },
+      ],
+    },
+  },
+  {
+    id: 'school-classroom',
+    label: 'School & Classroom Communication',
+    badge: 'Classroom',
+    state: {
+      eyebrow: 'School Day Independence & Participation',
+      title: 'Classroom Visual Communication Board',
+      subtitle: 'Ask questions, participate in circle time, and request assistance with schoolwork.',
+      footerTip: 'Tip: Laminate and tape directly to student desk or insert in their communication binder.',
+      sentenceStarters: [
+        { id: 'ss1', label: 'Teacher please', color: 'border-blue-400 bg-blue-50 text-blue-950' },
+        { id: 'ss2', label: 'I know the answer', color: 'border-emerald-400 bg-emerald-50 text-emerald-950' },
+        { id: 'ss3', label: 'Need help with work', color: 'border-rose-400 bg-rose-50 text-rose-950' },
+        { id: 'ss4', label: 'May I go to bathroom', color: 'border-amber-400 bg-amber-50 text-amber-950' },
+      ],
+      tiles: [
+        { id: 'st1', label: 'Teacher', emoji: 'people', colorType: 'subject', partOfSpeech: 'PEOPLE' },
+        { id: 'st2', label: 'Friend', emoji: 'child', colorType: 'subject', partOfSpeech: 'PEOPLE' },
+        { id: 'st3', label: 'Book', emoji: 'book', colorType: 'object', partOfSpeech: 'SUPPLY' },
+        { id: 'st4', label: 'Pencil', emoji: 'pencil', colorType: 'object', partOfSpeech: 'SUPPLY' },
+        { id: 'st5', label: 'Scissors', emoji: 'scissors', colorType: 'object', partOfSpeech: 'SUPPLY' },
+        { id: 'st6', label: 'Color / Draw', emoji: 'brush', colorType: 'verb', partOfSpeech: 'ACTION' },
+        { id: 'st7', label: 'Listen', emoji: 'headphones', colorType: 'verb', partOfSpeech: 'ACTION' },
+        { id: 'st8', label: 'Bathroom', emoji: 'droplet', colorType: 'object', partOfSpeech: 'PLACE' },
+        { id: 'st9', label: 'Recess', emoji: 'tree', colorType: 'object', partOfSpeech: 'ACTIVITY' },
+        { id: 'st10', label: 'Backpack', emoji: 'backpack', colorType: 'object', partOfSpeech: 'SUPPLY' },
+        { id: 'st11', label: 'Tablet / Computer', emoji: 'laptop', colorType: 'object', partOfSpeech: 'SUPPLY' },
+        { id: 'st12', label: 'Circle Time', emoji: 'users', colorType: 'object', partOfSpeech: 'ACTIVITY' },
+        { id: 'st13', label: 'Raise Hand', emoji: 'hand', colorType: 'verb', partOfSpeech: 'ACTION' },
+        { id: 'st14', label: 'Finished Work', emoji: 'check', colorType: 'social', partOfSpeech: 'SOCIAL' },
+        { id: 'st15', label: 'More Time', emoji: 'clock', colorType: 'adjective', partOfSpeech: 'MODIFIER' },
+        { id: 'st16', label: 'Line Up', emoji: 'arrow-right', colorType: 'verb', partOfSpeech: 'ACTION' },
+      ],
+    },
+  },
+  {
+    id: 'safety-urgent',
+    label: 'Health, Safety & Urgent Help',
+    badge: 'Urgent',
+    state: {
+      eyebrow: 'Emergency & Clinical Safety Communication',
+      title: 'Urgent Care & Safety Board',
+      subtitle: 'Critical safety phrases, body locations, and immediate emergency alerts.',
+      footerTip: 'Tip: Hang near entryways or keep in first aid kits for rapid access during emergencies.',
+      sentenceStarters: [
+        { id: 'us1', label: 'EMERGENCY HELP', color: 'border-rose-500 bg-rose-100 text-rose-950 font-black' },
+        { id: 'us2', label: 'I am hurt here', color: 'border-rose-400 bg-rose-50 text-rose-950' },
+        { id: 'us3', label: 'Need adult / doctor', color: 'border-amber-400 bg-amber-50 text-amber-950' },
+        { id: 'us4', label: 'I am safe now', color: 'border-emerald-400 bg-emerald-50 text-emerald-950' },
+      ],
+      tiles: [
+        { id: 'ut1', label: 'Help!', emoji: 'alert', colorType: 'emergency', partOfSpeech: 'URGENT' },
+        { id: 'ut2', label: 'Pain / Hurt', emoji: 'heart', colorType: 'emergency', partOfSpeech: 'URGENT' },
+        { id: 'ut3', label: 'Doctor', emoji: 'hospital', colorType: 'subject', partOfSpeech: 'PERSON' },
+        { id: 'ut4', label: 'Medicine', emoji: 'pill', colorType: 'object', partOfSpeech: 'CARE' },
+        { id: 'ut5', label: 'Bandage', emoji: 'shield', colorType: 'object', partOfSpeech: 'CARE' },
+        { id: 'ut6', label: 'Tummy', emoji: 'child', colorType: 'object', partOfSpeech: 'BODY' },
+        { id: 'ut7', label: 'Head', emoji: 'child', colorType: 'object', partOfSpeech: 'BODY' },
+        { id: 'ut8', label: 'Arm / Leg', emoji: 'child', colorType: 'object', partOfSpeech: 'BODY' },
+        { id: 'ut9', label: 'Dizzy / Sick', emoji: 'cloud-rain', colorType: 'emergency', partOfSpeech: 'STATE' },
+        { id: 'ut10', label: 'Hot / Fever', emoji: 'fire', colorType: 'emergency', partOfSpeech: 'STATE' },
+        { id: 'ut11', label: 'Call Mom', emoji: 'phone', colorType: 'verb', partOfSpeech: 'ACTION' },
+        { id: 'ut12', label: 'Call Dad', emoji: 'phone', colorType: 'verb', partOfSpeech: 'ACTION' },
+      ],
+    },
+  },
+];
+
+// ============================================================================
+// FULLY-EDITABLE DOCTOR / IEP REPORT TYPES & CLINICAL PRESETS
+// ============================================================================
+export interface EditableIepScorecard {
+  id: string;
+  label: string;
+  value: string;
+  subtext: string;
+  theme: 'emerald' | 'blue' | 'amber' | 'rose' | 'purple';
+}
+
+export interface EditableIepAccommodation {
+  id: string;
+  text: string;
+  category?: string;
+  checked: boolean;
+}
+
+export interface EditableIepState {
+  eyebrowBadge: string;
+  windowTag: string;
+  title: string;
+  subtitle: string;
+  childName: string;
+  reportDate: string;
+  loggedDays: string | number;
+  scorecards: EditableIepScorecard[];
+  calmCount: string;
+  highCount: string;
+  overstimCount: string;
+  lowCount: string;
+  sensoryTriggersText: string;
+  copingStrategiesText: string;
+  widgetMoodNotes: string;
+  accommodations: EditableIepAccommodation[];
+  speechGoalText: string;
+  executiveFunctionNotes: string;
+  caregiverSigner: string;
+  caregiverTitle: string;
+  clinicianSigner: string;
+  clinicianCredentials: string;
+}
+
+export const IEP_REPORT_PRESETS: {
+  id: string;
+  label: string;
+  badge: string;
+  state: Partial<EditableIepState>;
+}[] = [
+  {
+    id: 'annual-iep',
+    label: 'School IEP & Special Ed Annual Review',
+    badge: 'School IEP',
+    state: {
+      eyebrowBadge: 'BEEYOU CLINICAL IEP REVIEW',
+      windowTag: 'Annual Academic Evaluation Window',
+      title: 'School IEP & Special Education Progress Report',
+      subtitle: 'Comprehensive evidence-based developmental profile prepared for IEP meetings, teachers, and school psychologists.',
+      sensoryTriggersText: 'Auditory overload from school fire drill alarms, unexpected class schedule switches, fluorescent lighting flicker, open cafeteria noise.',
+      copingStrategiesText: 'Noise-canceling ear defenders, visual timer warning before transitions, 5-minute sensory break passes, chewy necklace fidget.',
+      widgetMoodNotes: 'Active home-screen self-advocacy check-ins logged daily during homework and morning prep.',
+      speechGoalText: 'Expands expressive language utterances from 2-word requests to 4-word spontaneous descriptive sentences using AAC.',
+      executiveFunctionNotes: 'Demonstrates 85% routine mastery with visual step pacer checklists; benefits from visual countdowns.',
+      caregiverSigner: 'Parent / Primary Caregiver',
+      caregiverTitle: 'Legal Guardian',
+      clinicianSigner: 'Special Education Case Manager',
+      clinicianCredentials: 'M.Ed., BCBA / SpEd Specialist',
+    },
+  },
+  {
+    id: 'pediatrician-neuro',
+    label: 'Pediatric Clinical & Neurodevelopmental Review',
+    badge: 'Pediatric',
+    state: {
+      eyebrowBadge: 'PEDIATRIC CLINICAL BRIEF',
+      windowTag: 'Quarterly Physician Follow-Up',
+      title: 'Pediatric Neurodevelopmental Clinical Summary',
+      subtitle: 'Physician briefing on sleep patterns, medication efficacy, sensory thresholds, and behavioral health indicators.',
+      sensoryTriggersText: 'Sensory tactile defensiveness with tight clothing seams, sleep onset delay without weighted blanket, noise sensitivity in crowded clinics.',
+      copingStrategiesText: 'Consistent 8:00 PM sleep wind-down routine, ambient rain white noise, slow paced diaphragmatic breathing with visual guide.',
+      widgetMoodNotes: 'Caregiver and child recorded calm regulation over 78% of tracked evenings.',
+      speechGoalText: 'Functional verbal and multimodal communication established across core functional needs (eat, drink, pain, stop).',
+      executiveFunctionNotes: 'Medication administration tracked with 96% adherence using scheduled reminder check-offs.',
+      caregiverSigner: 'Primary Caregiver',
+      caregiverTitle: 'Parent Advocate',
+      clinicianSigner: 'Attending Pediatrician',
+      clinicianCredentials: 'MD, FAAP Neurodevelopmental Pediatrics',
+    },
+  },
+  {
+    id: 'slp-aac',
+    label: 'Speech-Language Pathology (SLP) & AAC Evaluation',
+    badge: 'Speech & AAC',
+    state: {
+      eyebrowBadge: 'SPEECH & LANGUAGE CLINICAL SUMMARY',
+      windowTag: 'SLP Trimester Progress Assessment',
+      title: 'Speech-Language & AAC Communicative Autonomy Report',
+      subtitle: 'Clinical analysis of mean length of utterance (MLU), vocabulary diversity, communicative intents, and core word acquisition.',
+      sensoryTriggersText: 'Fatigue during late afternoon communication sessions; reduced vocal stamina when ambient room noise exceeds 65dB.',
+      copingStrategiesText: 'High-contrast visual symbol grid, partner-assisted scanning, core sentence builder strip, immediate auditory chime feedback.',
+      widgetMoodNotes: 'Child actively initiates communication using quick chat buttons and custom favorite tiles.',
+      speechGoalText: 'Mastered 34 core functional symbols; communicative intents include requesting (45%), comments (25%), and social high-fives (30%).',
+      executiveFunctionNotes: 'Independent device navigation across 6 topical folders with minimal caregiver prompting.',
+      caregiverSigner: 'Family Communication Partner',
+      caregiverTitle: 'Parent',
+      clinicianSigner: 'Speech-Language Pathologist',
+      clinicianCredentials: 'MS, CCC-SLP Speech Pathologist',
+    },
+  },
+  {
+    id: 'ot-sensory',
+    label: 'Occupational Therapy (OT) Sensory & Motor Review',
+    badge: 'OT & Sensory',
+    state: {
+      eyebrowBadge: 'OCCUPATIONAL THERAPY PROGRESS SUMMARY',
+      windowTag: 'Quarterly Sensory Integration Review',
+      title: 'Occupational Therapy Sensory & Motor Regulation Report',
+      subtitle: 'Comprehensive sensory diet efficacy report covering vestibular, proprioceptive, and fine motor routine milestones.',
+      sensoryTriggersText: 'Tactile aversion to messy food textures, vestibular discomfort during rapid visual transitions, auditory startle to school bell.',
+      copingStrategiesText: 'Deep pressure joint compressions, linear swinging prior to sit-down tasks, visual schedule pacer with tactile check-off stamps.',
+      widgetMoodNotes: 'Self-regulation score increased by 30% following implementation of sensory spoon budget pacing.',
+      speechGoalText: 'Utilizes pointing and physical PECS card exchange to request motor breaks independently.',
+      executiveFunctionNotes: 'Completes 4-step morning hygiene routine (brush teeth, wash face, dress) with visual checklist support.',
+      caregiverSigner: 'Parent / Caregiver',
+      caregiverTitle: 'Sensory Partner',
+      clinicianSigner: 'Occupational Therapist',
+      clinicianCredentials: 'OTR/L Sensory Integration Certified',
+    },
+  },
+];
+
 export const PrintScheduleModal: React.FC = () => {
   const {
     showPrintScheduleModal,
@@ -600,12 +1141,31 @@ export const PrintScheduleModal: React.FC = () => {
   const [showNotesFooter, setShowNotesFooter] = useState<boolean>(true);
 
   // Icon picker state
-  const [iconPickerTarget, setIconPickerTarget] = useState<{ type: 'header' } | { type: 'step'; index: number } | null>(null);
+  const [iconPickerTarget, setIconPickerTarget] = useState<
+    | { type: 'header' }
+    | { type: 'step'; index: number }
+    | { type: 'card'; index: number }
+    | { type: 'ft-first' }
+    | { type: 'ft-then' }
+    | { type: 'ft-next' }
+    | { type: 'aac-tile'; index: number }
+    | null
+  >(null);
   const [iconFilterCategory, setIconFilterCategory] = useState<'all' | 'hygiene' | 'meals' | 'school' | 'sensory' | 'home'>('all');
   const [customEmojiInput, setCustomEmojiInput] = useState<string>('');
   const [savedFeedback, setSavedFeedback] = useState<string | null>(null);
 
-  // First-Then custom step indices
+  // First-Then customization state
+  const [firstThenLayout, setFirstThenLayout] = useState<'side-by-side' | 'three-step' | 'vertical' | 'token-board'>('side-by-side');
+  const [firstThenThemeColor, setFirstThenThemeColor] = useState<ScheduleThemeColor>('emerald');
+  const [ftShowDuration, setFtShowDuration] = useState<boolean>(true);
+  const [ftShowInstruction, setFtShowInstruction] = useState<boolean>(true);
+  const [ftShowRewardBadge, setFtShowRewardBadge] = useState<boolean>(true);
+  const [ftShowVelcroDot, setFtShowVelcroDot] = useState<boolean>(true);
+  const [ftShowFooterTip, setFtShowFooterTip] = useState<boolean>(true);
+  const [ftTokensEarned, setFtTokensEarned] = useState<number>(0);
+
+  // First-Then custom step indices (legacy dropdown sync)
   const [firstStepIndex, setFirstStepIndex] = useState<number>(0);
   const [thenStepIndex, setThenStepIndex] = useState<number>(1);
 
@@ -674,6 +1234,169 @@ export const PrintScheduleModal: React.FC = () => {
     }));
   }, [selectedRoutineId, childProfile.name]);
 
+  // Fully Editable First-Then State
+  const [editableFirstThen, setEditableFirstThen] = useState<EditableFirstThenState>(() => {
+    const current = routines.find((r) => r.id === (printScheduleConfig.routineId || routines[0]?.id)) || fallbackRoutine;
+    const currentSteps = (current?.steps && current.steps.length > 0) ? current.steps : fallbackRoutine.steps;
+    const s1 = currentSteps[0] || { title: 'Homework & Study', emoji: 'pencil', instruction: 'Complete reading and worksheet', durationMin: 20 };
+    const s2 = currentSteps[1] || { title: 'Tablet & Video Games', emoji: 'gamepad', instruction: 'Enjoy favorite games or watching show', durationMin: 30 };
+    const s3 = currentSteps[2] || { title: 'Family High-Five', emoji: 'sparkles', instruction: 'Celebrate completing your steps!', durationMin: 5 };
+
+    return {
+      eyebrow: `${childProfile.name ? childProfile.name.toUpperCase() : 'PRIMARY PROFILE'}'S VISUAL PACER`,
+      title: 'FIRST → THEN Visual Guide',
+      subtitle: 'Complete step 1 first, then enjoy the rewarding step 2!',
+      footerTip: 'Tip: Laminate this board and attach Velcro coins to swap First and Then activities daily!',
+      firstCard: {
+        id: 'ft-first',
+        badge: '1. FIRST',
+        title: s1.title || 'Homework & Study',
+        emoji: s1.emoji || 'pencil',
+        instruction: s1.instruction || 'Complete reading and worksheet',
+        durationMin: s1.durationMin ?? 20,
+        rewardBadgeText: '',
+      },
+      thenCard: {
+        id: 'ft-then',
+        badge: '2. THEN',
+        title: s2.title || 'Tablet & Video Games',
+        emoji: s2.emoji || 'gamepad',
+        instruction: s2.instruction || 'Enjoy favorite games or watching show',
+        durationMin: s2.durationMin ?? 30,
+        rewardBadgeText: 'Reward / Next Activity!',
+      },
+      nextCard: {
+        id: 'ft-next',
+        badge: '3. CELEBRATE',
+        title: s3.title || 'Family High-Five',
+        emoji: s3.emoji || 'sparkles',
+        instruction: s3.instruction || 'Celebrate completing your steps!',
+        durationMin: s3.durationMin ?? 5,
+        rewardBadgeText: 'Super Perseverance!',
+      },
+    };
+  });
+
+  const handleUpdateFirstThenCard = (
+    role: 'first' | 'then' | 'next',
+    updates: Partial<EditableFirstThenCard>
+  ) => {
+    setEditableFirstThen((prev) => {
+      if (role === 'first') {
+        return { ...prev, firstCard: { ...prev.firstCard, ...updates } };
+      } else if (role === 'then') {
+        return { ...prev, thenCard: { ...prev.thenCard, ...updates } };
+      } else {
+        return { ...prev, nextCard: { ...prev.nextCard, ...updates } };
+      }
+    });
+  };
+
+  const handleApplyFirstThenPreset = (presetId: string) => {
+    playChime('tap');
+    const preset = FIRST_THEN_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    setEditableFirstThen((prev) => ({
+      ...prev,
+      firstCard: {
+        ...prev.firstCard,
+        ...preset.first,
+      },
+      thenCard: {
+        ...prev.thenCard,
+        ...preset.then,
+      },
+      nextCard: {
+        ...prev.nextCard,
+        ...(preset.next || {}),
+      },
+    }));
+    setSavedFeedback(`Applied "${preset.label}"!`);
+  };
+
+  const handleResetFirstThen = () => {
+    playChime('tap');
+    const current = routines.find((r) => r.id === selectedRoutineId) || fallbackRoutine;
+    const currentSteps = (current?.steps && current.steps.length > 0) ? current.steps : fallbackRoutine.steps;
+    const s1 = currentSteps[0] || { title: 'Homework & Study', emoji: 'pencil', instruction: 'Complete reading and worksheet', durationMin: 20 };
+    const s2 = currentSteps[1] || { title: 'Tablet & Video Games', emoji: 'gamepad', instruction: 'Enjoy favorite games or watching show', durationMin: 30 };
+    const s3 = currentSteps[2] || { title: 'Family High-Five', emoji: 'sparkles', instruction: 'Celebrate completing your steps!', durationMin: 5 };
+
+    setEditableFirstThen({
+      eyebrow: `${childProfile.name ? childProfile.name.toUpperCase() : 'PRIMARY PROFILE'}'S VISUAL PACER`,
+      title: 'FIRST → THEN Visual Guide',
+      subtitle: 'Complete step 1 first, then enjoy the rewarding step 2!',
+      footerTip: 'Tip: Laminate this board and attach Velcro coins to swap First and Then activities daily!',
+      firstCard: {
+        id: 'ft-first',
+        badge: '1. FIRST',
+        title: s1.title || 'Homework & Study',
+        emoji: s1.emoji || 'pencil',
+        instruction: s1.instruction || '',
+        durationMin: s1.durationMin ?? 20,
+        rewardBadgeText: '',
+      },
+      thenCard: {
+        id: 'ft-then',
+        badge: '2. THEN',
+        title: s2.title || 'Tablet & Video Games',
+        emoji: s2.emoji || 'gamepad',
+        instruction: s2.instruction || '',
+        durationMin: s2.durationMin ?? 30,
+        rewardBadgeText: 'Reward / Next Activity!',
+      },
+      nextCard: {
+        id: 'ft-next',
+        badge: '3. CELEBRATE',
+        title: s3.title || 'Family High-Five',
+        emoji: s3.emoji || 'sparkles',
+        instruction: s3.instruction || '',
+        durationMin: s3.durationMin ?? 5,
+        rewardBadgeText: 'Super Perseverance!',
+      },
+    });
+    setSavedFeedback(t('Reset FIRST → THEN guide to defaults'));
+  };
+
+  const handleSaveFirstThenToRoutines = () => {
+    playChime('chime');
+    if (!selectedRoutine) return;
+    const newSteps = [
+      {
+        id: `ft-step-1-${Date.now()}`,
+        title: editableFirstThen.firstCard.title,
+        emoji: editableFirstThen.firstCard.emoji,
+        instruction: editableFirstThen.firstCard.instruction,
+        durationMin: Number(editableFirstThen.firstCard.durationMin) || 15,
+        completed: false,
+      },
+      {
+        id: `ft-step-2-${Date.now() + 1}`,
+        title: editableFirstThen.thenCard.title,
+        emoji: editableFirstThen.thenCard.emoji,
+        instruction: editableFirstThen.thenCard.instruction,
+        durationMin: Number(editableFirstThen.thenCard.durationMin) || 20,
+        completed: false,
+      },
+    ];
+    if (firstThenLayout === 'three-step') {
+      newSteps.push({
+        id: `ft-step-3-${Date.now() + 2}`,
+        title: editableFirstThen.nextCard.title,
+        emoji: editableFirstThen.nextCard.emoji,
+        instruction: editableFirstThen.nextCard.instruction,
+        durationMin: Number(editableFirstThen.nextCard.durationMin) || 10,
+        completed: false,
+      });
+    }
+    const updated = {
+      ...selectedRoutine,
+      steps: [...(selectedRoutine.steps || []), ...newSteps],
+    };
+    saveRoutine(updated);
+    setSavedFeedback(t('Saved FIRST → THEN steps to routines!'));
+  };
+
   // Auto-dismiss saved feedback notification
   useEffect(() => {
     if (savedFeedback) {
@@ -681,6 +1404,236 @@ export const PrintScheduleModal: React.FC = () => {
       return () => clearTimeout(timer);
     }
   }, [savedFeedback]);
+
+  // ============================================================================
+  // FULLY EDITABLE AAC COMMUNICATION BOARD STATE & HANDLERS
+  // ============================================================================
+  const [aacDensity, setAacDensity] = useState<number>(24);
+  const [aacColorTheme, setAacColorTheme] = useState<'fitzgerald' | 'pastel' | 'high-contrast' | 'ink-saver'>('fitzgerald');
+  const [aacShowSentenceStrip, setAacShowSentenceStrip] = useState<boolean>(true);
+  const [aacShowVelcroDot, setAacShowVelcroDot] = useState<boolean>(true);
+  const [aacShowCutGuides, setAacShowCutGuides] = useState<boolean>(false);
+  const [aacShowPartBadges, setAacShowPartBadges] = useState<boolean>(true);
+  const [aacShowFooterTip, setAacShowFooterTip] = useState<boolean>(true);
+
+  const [editableAac, setEditableAac] = useState<EditableAacState>(() => {
+    const initialTiles: EditableAacTile[] = (aacItems && aacItems.length > 0)
+      ? aacItems.slice(0, 24).map((item, idx) => ({
+          id: item.id || `aac-${idx}`,
+          label: item.label,
+          image: item.image,
+          emoji: (item as any).emoji || 'sparkles',
+          colorType: (item.colorType as any) || 'subject',
+          partOfSpeech: item.colorType === 'subject' ? 'PRONOUN' : item.colorType === 'verb' ? 'VERB' : item.colorType === 'adjective' ? 'MODIFIER' : item.colorType === 'social' ? 'SOCIAL' : item.colorType === 'emergency' ? 'URGENT' : 'NOUN',
+        }))
+      : AAC_PRESETS[0].state.tiles;
+
+    return {
+      eyebrow: `${childProfile.name ? childProfile.name.toUpperCase() : 'PRIMARY PROFILE'}'S PRINTABLE AAC COMMUNICATION BOOK`,
+      title: 'Core Communication Board',
+      subtitle: 'Point to any symbol below to communicate words and build sentences anywhere.',
+      footerTip: 'Tip: Model words by pointing while speaking aloud ("Aided Language Stimulation"). Laminate for daily use!',
+      sentenceStarters: [
+        { id: 's1', label: 'I want', color: 'border-emerald-400 bg-emerald-50 text-emerald-950' },
+        { id: 's2', label: 'I feel', color: 'border-sky-400 bg-sky-50 text-sky-950' },
+        { id: 's3', label: 'Help please', color: 'border-rose-400 bg-rose-50 text-rose-950' },
+        { id: 's4', label: 'All done', color: 'border-amber-400 bg-amber-50 text-amber-950' },
+      ],
+      tiles: initialTiles,
+    };
+  });
+
+  const handleUpdateAacTile = (index: number, updates: Partial<EditableAacTile>) => {
+    setEditableAac((prev) => {
+      const nextTiles = [...prev.tiles];
+      if (nextTiles[index]) {
+        nextTiles[index] = { ...nextTiles[index], ...updates };
+      }
+      return { ...prev, tiles: nextTiles };
+    });
+  };
+
+  const handleAddAacTile = () => {
+    playChime('tap');
+    setEditableAac((prev) => ({
+      ...prev,
+      tiles: [
+        ...prev.tiles,
+        {
+          id: `custom-aac-${Date.now()}`,
+          label: 'New Word',
+          emoji: 'sparkles',
+          colorType: 'object',
+          partOfSpeech: 'NOUN',
+        },
+      ],
+    }));
+    setSavedFeedback(t('Added new custom word tile!'));
+  };
+
+  const handleRemoveAacTile = (index: number) => {
+    playChime('tap');
+    setEditableAac((prev) => ({
+      ...prev,
+      tiles: prev.tiles.filter((_, i) => i !== index),
+    }));
+  };
+
+  const handleMoveAacTile = (index: number, direction: 'prev' | 'next') => {
+    playChime('tap');
+    setEditableAac((prev) => {
+      const nextTiles = [...prev.tiles];
+      const targetIndex = direction === 'prev' ? index - 1 : index + 1;
+      if (targetIndex < 0 || targetIndex >= nextTiles.length) return prev;
+      const [moved] = nextTiles.splice(index, 1);
+      nextTiles.splice(targetIndex, 0, moved);
+      return { ...prev, tiles: nextTiles };
+    });
+  };
+
+  const handleApplyAacPreset = (presetId: string) => {
+    playChime('tap');
+    const preset = AAC_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    setEditableAac(JSON.parse(JSON.stringify(preset.state)));
+    setSavedFeedback(`Applied "${preset.label}"!`);
+  };
+
+  const handleResetAac = () => {
+    playChime('tap');
+    handleApplyAacPreset('core-starter');
+  };
+
+  // ============================================================================
+  // FULLY EDITABLE DOCTOR / IEP REPORT STATE & HANDLERS
+  // ============================================================================
+  const [iepThemeColor, setIepThemeColor] = useState<ScheduleThemeColor>('sky');
+  const [iepShowSignatureLines, setIepShowSignatureLines] = useState<boolean>(true);
+  const [iepShowWidgetLogs, setIepShowWidgetLogs] = useState<boolean>(true);
+  const [iepShowAccommodations, setIepShowAccommodations] = useState<boolean>(true);
+
+  const [editableIep, setEditableIep] = useState<EditableIepState>(() => {
+    return {
+      eyebrowBadge: 'BEEYOU PLUS CLINICAL ANALYTICS',
+      windowTag: '30-Day Evaluation Window',
+      title: 'School IEP & Special Education Progress Report',
+      subtitle: 'Confidential clinical summary prepared for physicians, therapists, and educational evaluation teams.',
+      childName: childProfile.name || 'Primary Profile',
+      reportDate: new Date().toLocaleDateString(dateLocale),
+      loggedDays: dailyRecollections?.length || 1,
+      scorecards: [
+        {
+          id: 'sc-1',
+          label: 'POSITIVE REGULATION',
+          value: '82%',
+          subtext: 'Days regulated without meltdowns',
+          theme: 'emerald',
+        },
+        {
+          id: 'sc-2',
+          label: 'SLEEP RESTFULNESS',
+          value: '88%',
+          subtext: 'Nights with restful sleep logged',
+          theme: 'blue',
+        },
+        {
+          id: 'sc-3',
+          label: 'SCHEDULE MASTERY',
+          value: '95%',
+          subtext: 'Routines completed independently',
+          theme: 'amber',
+        },
+        {
+          id: 'sc-4',
+          label: 'ACTIVE TREATMENTS',
+          value: `${medications.filter((m) => m.active).length || 2}`,
+          subtext: 'Scheduled daily care protocols',
+          theme: 'rose',
+        },
+      ],
+      calmCount: '18 (60%)',
+      highCount: '6 (20%)',
+      overstimCount: '4 (13%)',
+      lowCount: '2 (7%)',
+      sensoryTriggersText: 'Auditory overload from unexpected school fire alarms, fluorescent light flicker, sudden schedule changes without visual timer transition warnings.',
+      copingStrategiesText: 'Noise-canceling ear defenders, visual countdown timer warning, slow 4-4-4-4 box breathing with calming cloud toy, 5-minute sensory room reset.',
+      widgetMoodNotes: 'Child actively logs feelings and requests calm breaks directly from their mobile home screen widget.',
+      accommodations: [
+        { id: 'acc-1', text: 'Visual step schedule pacer with customizable countdown timers', checked: true },
+        { id: 'acc-2', text: 'Sensory quiet space & de-escalation toolkit access at all times', checked: true },
+        { id: 'acc-3', text: 'Continuous AAC speech device availability across all classroom settings', checked: true },
+        { id: 'acc-4', text: 'Advance notice & visual transition alerts before routine plan changes', checked: true },
+        { id: 'acc-5', text: 'Sensory fidget tools permitted during seated instruction', checked: true },
+        { id: 'acc-6', text: 'Preferential seating near natural lighting and away from noisy doors', checked: true },
+      ],
+      speechGoalText: 'Demonstrates functional communicative intent using multimodal AAC to request breaks, express choices, and interact with peers.',
+      executiveFunctionNotes: 'High task persistence observed when steps are broken down into visual First-Then cards with star token reinforcement.',
+      caregiverSigner: 'Parent / Primary Caregiver',
+      caregiverTitle: 'Legal Guardian',
+      clinicianSigner: 'Special Education Case Manager',
+      clinicianCredentials: 'M.Ed. / BCBA / SpEd Specialist',
+    };
+  });
+
+  const handleUpdateIepScorecard = (index: number, updates: Partial<EditableIepScorecard>) => {
+    setEditableIep((prev) => {
+      const nextCards = [...prev.scorecards];
+      if (nextCards[index]) {
+        nextCards[index] = { ...nextCards[index], ...updates };
+      }
+      return { ...prev, scorecards: nextCards };
+    });
+  };
+
+  const handleUpdateIepAccommodation = (index: number, updates: Partial<EditableIepAccommodation>) => {
+    setEditableIep((prev) => {
+      const nextAcc = [...prev.accommodations];
+      if (nextAcc[index]) {
+        nextAcc[index] = { ...nextAcc[index], ...updates };
+      }
+      return { ...prev, accommodations: nextAcc };
+    });
+  };
+
+  const handleAddIepAccommodation = () => {
+    playChime('tap');
+    setEditableIep((prev) => ({
+      ...prev,
+      accommodations: [
+        ...prev.accommodations,
+        {
+          id: `acc-${Date.now()}`,
+          text: 'New classroom accommodation or support strategy',
+          checked: true,
+        },
+      ],
+    }));
+    setSavedFeedback(t('Added accommodation to report!'));
+  };
+
+  const handleRemoveIepAccommodation = (index: number) => {
+    playChime('tap');
+    setEditableIep((prev) => ({
+      ...prev,
+      accommodations: prev.accommodations.filter((_, i) => i !== index),
+    }));
+  };
+
+  const handleApplyIepPreset = (presetId: string) => {
+    playChime('tap');
+    const preset = IEP_REPORT_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    setEditableIep((prev) => ({
+      ...prev,
+      ...preset.state,
+    }));
+    setSavedFeedback(`Applied "${preset.label}"!`);
+  };
+
+  const handleResetIep = () => {
+    playChime('tap');
+    handleApplyIepPreset('annual-iep');
+  };
 
   const handleApplyTemplate = (tpl: PrintableRoutineTemplate) => {
     playChime('tap');
@@ -1004,6 +1957,25 @@ export const PrintScheduleModal: React.FC = () => {
     if (!iconPickerTarget) return;
     if (iconPickerTarget.type === 'header') {
       setEditableSchedule((prev) => ({ ...prev, routineEmoji: selectedEmoji }));
+    } else if (iconPickerTarget.type === 'ft-first') {
+      setEditableFirstThen((prev) => ({
+        ...prev,
+        firstCard: { ...prev.firstCard, emoji: selectedEmoji },
+      }));
+    } else if (iconPickerTarget.type === 'ft-then') {
+      setEditableFirstThen((prev) => ({
+        ...prev,
+        thenCard: { ...prev.thenCard, emoji: selectedEmoji },
+      }));
+    } else if (iconPickerTarget.type === 'ft-next') {
+      setEditableFirstThen((prev) => ({
+        ...prev,
+        nextCard: { ...prev.nextCard, emoji: selectedEmoji },
+      }));
+    } else if (iconPickerTarget.type === 'aac-tile') {
+      handleUpdateAacTile(iconPickerTarget.index, { emoji: selectedEmoji, image: undefined });
+    } else if (iconPickerTarget.type === 'card') {
+      handleUpdateCard(iconPickerTarget.index, { emoji: selectedEmoji });
     } else {
       handleUpdateStep(iconPickerTarget.index, { emoji: selectedEmoji });
     }
@@ -1050,6 +2022,7 @@ export const PrintScheduleModal: React.FC = () => {
   const activeThemeConfig = THEME_COLOR_CONFIG[themeColor] || THEME_COLOR_CONFIG.amber;
   const activeMedTheme = THEME_COLOR_CONFIG[medThemeColor] || THEME_COLOR_CONFIG.rose;
   const activeCardTheme = THEME_COLOR_CONFIG[cardThemeColor] || THEME_COLOR_CONFIG.sky;
+  const activeFirstThenTheme = THEME_COLOR_CONFIG[firstThenThemeColor] || THEME_COLOR_CONFIG.emerald;
 
   const densitySpacingClass = 
     scheduleDensity === 'compact' ? 'space-y-4' : 
@@ -2157,6 +3130,478 @@ export const PrintScheduleModal: React.FC = () => {
             </div>
           </div>
         )}
+
+        {/* FIRST-THEN VISUAL PACER SUB-TOOLBAR */}
+        {activeMode === 'first-then' && (
+          <div className="border-t border-stone-200 bg-stone-50/95 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 flex-wrap text-xs font-semibold">
+            {/* Left: Quick Fill Presets, Theme Colors & Layout */}
+            <div className="flex items-center gap-3 flex-wrap">
+              {/* Presets Dropdown */}
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-black uppercase tracking-wider text-amber-700 mr-0.5">
+                  ⚡ {t('Pairs')}:
+                </span>
+                <select
+                  aria-label={t('First-Then Presets')}
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      handleApplyFirstThenPreset(e.target.value);
+                      e.target.value = '';
+                    }
+                  }}
+                  defaultValue=""
+                  className="bg-white border border-stone-300 hover:border-amber-400 rounded-xl px-2.5 py-1 text-xs font-bold text-stone-800 shadow-2xs cursor-pointer transition-colors focus:ring-1 focus:ring-amber-400 outline-hidden"
+                >
+                  <option value="" disabled>
+                    {t('⚡ Quick Fill Pairs...')}
+                  </option>
+                  {FIRST_THEN_PRESETS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label} ({p.badge})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Theme Color Picker */}
+              <div className="flex items-center gap-1.5 pl-2 border-l border-stone-200">
+                <span className="text-[11px] font-black uppercase tracking-wider text-stone-500 mr-0.5">
+                  {t('Color')}:
+                </span>
+                <div className="flex items-center gap-1">
+                  {(['emerald', 'sky', 'amber', 'purple', 'rose', 'slate'] as ScheduleThemeColor[]).map((clr) => {
+                    const cfg = THEME_COLOR_CONFIG[clr];
+                    const isSel = firstThenThemeColor === clr;
+                    return (
+                      <button
+                        key={clr}
+                        type="button"
+                        onClick={() => { setFirstThenThemeColor(clr); playChime('tap'); }}
+                        className={`w-6 h-6 rounded-full ${cfg.dotBg} transition-transform cursor-pointer flex items-center justify-center ${
+                          isSel ? 'ring-2 ring-stone-900 ring-offset-2 scale-110 shadow-xs' : 'opacity-70 hover:opacity-100 hover:scale-105'
+                        }`}
+                        title={cfg.name}
+                        aria-label={cfg.name}
+                      >
+                        {isSel && <Check className="w-3.5 h-3.5 text-white stroke-[3]" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Layout Choices (4 Layouts) */}
+              <div className="flex items-center gap-1 pl-2 border-l border-stone-200">
+                <span className="text-[11px] font-black uppercase tracking-wider text-stone-500 mr-0.5">
+                  {t('Layout')}:
+                </span>
+                <div className="flex items-center bg-stone-100 p-0.5 rounded-xl border border-stone-200">
+                  <button
+                    type="button"
+                    onClick={() => { setFirstThenLayout('side-by-side'); playChime('tap'); }}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                      firstThenLayout === 'side-by-side' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                    title={t('Classic 2-card Side by Side')}
+                  >
+                    {t('Side-by-Side')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setFirstThenLayout('three-step'); playChime('tap'); }}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                      firstThenLayout === 'three-step' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                    title={t('3-Step: First → Then → Next')}
+                  >
+                    {t('3-Step')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setFirstThenLayout('vertical'); playChime('tap'); }}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                      firstThenLayout === 'vertical' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                    title={t('Vertical Top-to-Bottom Flow')}
+                  >
+                    {t('Vertical')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setFirstThenLayout('token-board'); playChime('tap'); }}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                      firstThenLayout === 'token-board' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                    title={t('First Task + 5-Star Token Board + Then Reward')}
+                  >
+                    ★ {t('Token Board')}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Visibility Toggles, Save & Reset */}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[11px] font-black uppercase tracking-wider text-stone-500 mr-0.5">
+                {t('Show')}:
+              </span>
+              <button
+                type="button"
+                onClick={() => { setFtShowDuration((v) => !v); playChime('tap'); }}
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                  ftShowDuration ? 'bg-white border-stone-300 text-stone-800 shadow-2xs' : 'bg-transparent border-transparent text-stone-400 line-through'
+                }`}
+                title={t('Toggle activity durations')}
+              >
+                ⏱ {t('Duration')}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setFtShowInstruction((v) => !v); playChime('tap'); }}
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                  ftShowInstruction ? 'bg-white border-stone-300 text-stone-800 shadow-2xs' : 'bg-transparent border-transparent text-stone-400 line-through'
+                }`}
+                title={t('Toggle instructions / prompts')}
+              >
+                📝 {t('Prompts')}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setFtShowRewardBadge((v) => !v); playChime('tap'); }}
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                  ftShowRewardBadge ? 'bg-white border-stone-300 text-stone-800 shadow-2xs' : 'bg-transparent border-transparent text-stone-400 line-through'
+                }`}
+                title={t('Toggle reward banner')}
+              >
+                🏆 {t('Reward')}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setFtShowVelcroDot((v) => !v); playChime('tap'); }}
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                  ftShowVelcroDot ? 'bg-white border-stone-300 text-stone-800 shadow-2xs' : 'bg-transparent border-transparent text-stone-400 line-through'
+                }`}
+                title={t('Toggle velcro target dot')}
+              >
+                ◎ {t('Velcro')}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setFtShowFooterTip((v) => !v); playChime('tap'); }}
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                  ftShowFooterTip ? 'bg-white border-stone-300 text-stone-800 shadow-2xs' : 'bg-transparent border-transparent text-stone-400 line-through'
+                }`}
+                title={t('Toggle lamination tip footer')}
+              >
+                💡 {t('Tip')}
+              </button>
+
+              {/* Save to Routines Button */}
+              <button
+                type="button"
+                onClick={handleSaveFirstThenToRoutines}
+                className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center gap-1 cursor-pointer shadow-2xs active:scale-95 transition-all ml-1"
+                title={t('Save customized steps to app routines')}
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{t('Save to Routines')}</span>
+              </button>
+
+              {/* Reset Button */}
+              <button
+                type="button"
+                onClick={handleResetFirstThen}
+                className="p-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 hover:text-stone-900 cursor-pointer transition-colors"
+                title={t('Reset to defaults')}
+                aria-label={t('Reset')}
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* AAC BOARD SUB-TOOLBAR (Interactive Quick-Fill Presets, Layouts & Themes) */}
+        {activeMode === 'aac' && (
+          <div className="border-t border-stone-200 bg-stone-50/95 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 flex-wrap text-xs font-semibold">
+            {/* Left: Quick Fill Presets, Theme Colors & Layout */}
+            <div className="flex items-center gap-3 flex-wrap">
+              {/* Presets Dropdown */}
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-black uppercase tracking-wider text-stone-400">
+                  {t('Presets')}:
+                </span>
+                <select
+                  aria-label={t('Choose AAC vocabulary preset')}
+                  onChange={(e) => handleApplyAacPreset(e.target.value)}
+                  defaultValue="core-starter"
+                  className="bg-white border border-stone-300 rounded-xl px-2.5 py-1 text-xs font-bold text-stone-800 cursor-pointer hover:border-indigo-400 focus:ring-2 focus:ring-indigo-400"
+                >
+                  {AAC_PRESETS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      ⚡ {p.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Board Layout Style */}
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-black uppercase tracking-wider text-stone-400">
+                  {t('Layout')}:
+                </span>
+                <div className="flex items-center gap-1 bg-white p-0.5 rounded-xl border border-stone-200">
+                  {[
+                    { id: 'grid', label: t('Pointing Board') },
+                    { id: 'cards', label: t('Cut-Out Cards') },
+                  ].map((fmt) => (
+                    <button
+                      key={fmt.id}
+                      type="button"
+                      onClick={() => setAacLayoutStyle(fmt.id as any)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                        aacLayoutStyle === fmt.id
+                          ? 'bg-indigo-600 text-white shadow-2xs font-black'
+                          : 'text-stone-600 hover:text-stone-900'
+                      }`}
+                    >
+                      {fmt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Grid Density / Tile Count */}
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-black uppercase tracking-wider text-stone-400">
+                  {t('Grid')}:
+                </span>
+                <select
+                  aria-label={t('Grid tile count')}
+                  value={aacDensity}
+                  onChange={(e) => setAacDensity(Number(e.target.value))}
+                  className="bg-white border border-stone-300 rounded-xl px-2 py-1 text-xs font-bold text-stone-800 cursor-pointer hover:border-indigo-400 focus:ring-2 focus:ring-indigo-400"
+                >
+                  <option value={4}>4 {t('Cards (Extra Large)')}</option>
+                  <option value={8}>8 {t('Cards (Large)')}</option>
+                  <option value={12}>12 {t('Cards (Standard)')}</option>
+                  <option value={18}>18 {t('Cards (Expanded)')}</option>
+                  <option value={24}>24 {t('Cards (Full Core)')}</option>
+                </select>
+              </div>
+
+              {/* Color Coding Palette */}
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-black uppercase tracking-wider text-stone-400">
+                  {t('Theme')}:
+                </span>
+                <div className="flex items-center gap-1 bg-white p-0.5 rounded-xl border border-stone-200">
+                  {[
+                    { id: 'fitzgerald', label: 'Fitzgerald Key' },
+                    { id: 'pastel', label: 'Pastel' },
+                    { id: 'high-contrast', label: 'High Contrast' },
+                  ].map((thm) => (
+                    <button
+                      key={thm.id}
+                      type="button"
+                      onClick={() => setAacColorTheme(thm.id as any)}
+                      className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap ${
+                        aacColorTheme === thm.id
+                          ? 'bg-indigo-600 text-white shadow-2xs font-black'
+                          : 'text-stone-600 hover:text-stone-900'
+                      }`}
+                    >
+                      {t(thm.label)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Toggles, Add Tile & Reset */}
+            <div className="flex items-center gap-2 flex-wrap">
+              {/* Toggles */}
+              <label className="flex items-center gap-1 text-[11px] text-stone-600 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={aacShowSentenceStrip}
+                  onChange={(e) => setAacShowSentenceStrip(e.target.checked)}
+                  className="rounded text-indigo-600 focus:ring-indigo-400"
+                />
+                <span>{t('Sentence Strip')}</span>
+              </label>
+
+              <label className="flex items-center gap-1 text-[11px] text-stone-600 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={aacShowPartBadges}
+                  onChange={(e) => setAacShowPartBadges(e.target.checked)}
+                  className="rounded text-indigo-600 focus:ring-indigo-400"
+                />
+                <span>{t('Part of Speech')}</span>
+              </label>
+
+              <label className="flex items-center gap-1 text-[11px] text-stone-600 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={aacShowVelcroDot}
+                  onChange={(e) => setAacShowVelcroDot(e.target.checked)}
+                  className="rounded text-indigo-600 focus:ring-indigo-400"
+                />
+                <span>◎ {t('Velcro')}</span>
+              </label>
+
+              {/* Add Custom Word Tile */}
+              <button
+                type="button"
+                onClick={handleAddAacTile}
+                className="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs flex items-center gap-1 cursor-pointer shadow-2xs active:scale-95 transition-all ml-1"
+                title={t('Add custom word tile')}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{t('Add Word Tile')}</span>
+              </button>
+
+              {/* Reset Button */}
+              <button
+                type="button"
+                onClick={handleResetAac}
+                className="p-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 hover:text-stone-900 cursor-pointer transition-colors"
+                title={t('Reset to defaults')}
+                aria-label={t('Reset')}
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* DOCTOR / IEP REPORT SUB-TOOLBAR (Interactive Quick-Fill Presets & Formatting) */}
+        {activeMode === 'iep-report' && (
+          <div className="border-t border-stone-200 bg-stone-50/95 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 flex-wrap text-xs font-semibold">
+            {/* Left: Quick Fill Clinical Presets, Window & Focus */}
+            <div className="flex items-center gap-3 flex-wrap">
+              {/* Presets Dropdown */}
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-black uppercase tracking-wider text-stone-400">
+                  {t('Presets')}:
+                </span>
+                <select
+                  aria-label={t('Choose clinical report template')}
+                  onChange={(e) => handleApplyIepPreset(e.target.value)}
+                  defaultValue="annual-iep"
+                  className="bg-white border border-stone-300 rounded-xl px-2.5 py-1 text-xs font-bold text-stone-800 cursor-pointer hover:border-blue-500 focus:ring-2 focus:ring-blue-400"
+                >
+                  {IEP_REPORT_PRESETS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      ⚡ {p.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* 1-Page vs Full Report */}
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-black uppercase tracking-wider text-stone-400">
+                  {t('Format')}:
+                </span>
+                <div className="flex items-center gap-1 bg-white p-0.5 rounded-xl border border-stone-200">
+                  <button
+                    type="button"
+                    onClick={() => setIepFormat('brief')}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                      iepFormat === 'brief'
+                        ? 'bg-blue-600 text-white shadow-2xs font-black'
+                        : 'text-stone-600 hover:text-stone-900'
+                    }`}
+                  >
+                    {t('1-Page Brief')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIepFormat('full')}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                      iepFormat === 'full'
+                        ? 'bg-blue-600 text-white shadow-2xs font-black'
+                        : 'text-stone-600 hover:text-stone-900'
+                    }`}
+                  >
+                    {t('Full Report')}
+                  </button>
+                </div>
+              </div>
+
+              {/* Evaluation Window */}
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-black uppercase tracking-wider text-stone-400">
+                  {t('Window')}:
+                </span>
+                <select
+                  aria-label={t('Select clinical evaluation window')}
+                  value={iepPeriod}
+                  onChange={(e) => {
+                    const val = e.target.value as any;
+                    setIepPeriod(val);
+                    setEditableIep(prev => ({
+                      ...prev,
+                      windowTag: val === '30days' ? '30-Day Evaluation Window' : val === '90days' ? '90-Day Quarterly Window' : 'Annual / All-Time Window',
+                    }));
+                  }}
+                  className="bg-white border border-stone-300 rounded-xl px-2 py-1 text-xs font-bold text-stone-800 cursor-pointer hover:border-blue-500 focus:ring-2 focus:ring-blue-400"
+                >
+                  <option value="30days">{t('30-Day Window')}</option>
+                  <option value="90days">{t('90-Day Quarterly')}</option>
+                  <option value="all">{t('Annual / All-Time')}</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Right: Accommodations & Signatures Toggles + Reset */}
+            <div className="flex items-center gap-2 flex-wrap">
+              <label className="flex items-center gap-1 text-[11px] text-stone-600 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={iepShowAccommodations}
+                  onChange={(e) => setIepShowAccommodations(e.target.checked)}
+                  className="rounded text-blue-600 focus:ring-blue-400"
+                />
+                <span>{t('Accommodations')}</span>
+              </label>
+
+              <label className="flex items-center gap-1 text-[11px] text-stone-600 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={iepShowSignatureLines}
+                  onChange={(e) => setIepShowSignatureLines(e.target.checked)}
+                  className="rounded text-blue-600 focus:ring-blue-400"
+                />
+                <span>✍ {t('Signatures')}</span>
+              </label>
+
+              {/* Add Accommodation */}
+              <button
+                type="button"
+                onClick={handleAddIepAccommodation}
+                className="px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs flex items-center gap-1 cursor-pointer shadow-2xs active:scale-95 transition-all ml-1"
+                title={t('Add accommodation line')}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{t('Add Accommodation')}</span>
+              </button>
+
+              {/* Reset Button */}
+              <button
+                type="button"
+                onClick={handleResetIep}
+                className="p-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 hover:text-stone-900 cursor-pointer transition-colors"
+                title={t('Reset to defaults')}
+                aria-label={t('Reset')}
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
       </header>
 
       {/* PRINTABLE PREVIEW CANVAS (The exact sheet that gets printed) */}
@@ -2775,270 +4220,552 @@ export const PrintScheduleModal: React.FC = () => {
           )}
 
           {/* ============================================================== */}
-          {/* 3. FIRST - THEN VISUAL AID BOARD */}
+          {/* 3. FIRST - THEN VISUAL AID BOARD (Fully Editable & Choices) */}
           {/* ============================================================== */}
-          {activeMode === 'first-then' && (
-            <div className="space-y-6">
-              {/* Header */}
-              <div className="text-center border-b-2 border-stone-200 pb-3">
-                <span className="text-xs font-black uppercase tracking-wider text-amber-600 block">
-                  {t("{childName}'s Visual Pacer").replace('{childName}', childName)}
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-black text-stone-900">
-                  {t('FIRST → THEN Visual Guide')}
-                </h2>
-                <p className="text-xs text-stone-500 font-medium">
-                  {t('Complete step 1 first, then enjoy the rewarding step 2!')}
-                </p>
-              </div>
+          {activeMode === 'first-then' && (() => {
+            const getCardThemes = () => {
+              switch (firstThenThemeColor) {
+                case 'sky':
+                  return {
+                    first: { border: 'border-sky-500', bgGradient: 'from-sky-50 via-white to-sky-50', badgeBg: 'bg-sky-600', badgeText: 'text-white', iconBorder: 'border-sky-200' },
+                    then: { border: 'border-amber-500', bgGradient: 'from-amber-50 via-white to-amber-50', badgeBg: 'bg-amber-600', badgeText: 'text-white', iconBorder: 'border-amber-200' },
+                    next: { border: 'border-purple-500', bgGradient: 'from-purple-50 via-white to-purple-50', badgeBg: 'bg-purple-600', badgeText: 'text-white', iconBorder: 'border-purple-200' },
+                  };
+                case 'amber':
+                  return {
+                    first: { border: 'border-amber-500', bgGradient: 'from-amber-50 via-white to-amber-50', badgeBg: 'bg-amber-600', badgeText: 'text-white', iconBorder: 'border-amber-200' },
+                    then: { border: 'border-sky-500', bgGradient: 'from-sky-50 via-white to-sky-50', badgeBg: 'bg-sky-600', badgeText: 'text-white', iconBorder: 'border-sky-200' },
+                    next: { border: 'border-emerald-500', bgGradient: 'from-emerald-50 via-white to-emerald-50', badgeBg: 'bg-emerald-600', badgeText: 'text-white', iconBorder: 'border-emerald-200' },
+                  };
+                case 'purple':
+                  return {
+                    first: { border: 'border-purple-500', bgGradient: 'from-purple-50 via-white to-purple-50', badgeBg: 'bg-purple-600', badgeText: 'text-white', iconBorder: 'border-purple-200' },
+                    then: { border: 'border-pink-500', bgGradient: 'from-pink-50 via-white to-pink-50', badgeBg: 'bg-pink-600', badgeText: 'text-white', iconBorder: 'border-pink-200' },
+                    next: { border: 'border-sky-500', bgGradient: 'from-sky-50 via-white to-sky-50', badgeBg: 'bg-sky-600', badgeText: 'text-white', iconBorder: 'border-sky-200' },
+                  };
+                case 'rose':
+                  return {
+                    first: { border: 'border-rose-500', bgGradient: 'from-rose-50 via-white to-rose-50', badgeBg: 'bg-rose-600', badgeText: 'text-white', iconBorder: 'border-rose-200' },
+                    then: { border: 'border-amber-500', bgGradient: 'from-amber-50 via-white to-amber-50', badgeBg: 'bg-amber-600', badgeText: 'text-white', iconBorder: 'border-amber-200' },
+                    next: { border: 'border-purple-500', bgGradient: 'from-purple-50 via-white to-purple-50', badgeBg: 'bg-purple-600', badgeText: 'text-white', iconBorder: 'border-purple-200' },
+                  };
+                case 'slate':
+                  return {
+                    first: { border: 'border-stone-800', bgGradient: 'from-stone-50 via-white to-stone-50', badgeBg: 'bg-stone-800', badgeText: 'text-white', iconBorder: 'border-stone-300' },
+                    then: { border: 'border-stone-600', bgGradient: 'from-stone-50 via-white to-stone-50', badgeBg: 'bg-stone-600', badgeText: 'text-white', iconBorder: 'border-stone-300' },
+                    next: { border: 'border-stone-500', bgGradient: 'from-stone-50 via-white to-stone-50', badgeBg: 'bg-stone-500', badgeText: 'text-white', iconBorder: 'border-stone-300' },
+                  };
+                case 'emerald':
+                default:
+                  return {
+                    first: { border: 'border-emerald-500', bgGradient: 'from-emerald-50 via-white to-emerald-50', badgeBg: 'bg-emerald-600', badgeText: 'text-white', iconBorder: 'border-emerald-200' },
+                    then: { border: 'border-sky-500', bgGradient: 'from-sky-50 via-white to-sky-50', badgeBg: 'bg-sky-600', badgeText: 'text-white', iconBorder: 'border-sky-200' },
+                    next: { border: 'border-purple-500', bgGradient: 'from-purple-50 via-white to-purple-50', badgeBg: 'bg-purple-600', badgeText: 'text-white', iconBorder: 'border-purple-200' },
+                  };
+              }
+            };
+            const cardThemes = getCardThemes();
 
-              {/* Selector Bar in Preview (Hidden during print) */}
-              <div className="no-print bg-stone-50 p-3 rounded-2xl border border-stone-200 flex items-center justify-between gap-4 text-xs font-bold">
-                <div className="flex items-center gap-2">
-                  <span className="text-emerald-700">1. {t('First Activity:')}</span>
-                  <select
-                    aria-label={t('Select first activity')}
-                    value={firstStepIndex}
-                    onChange={(e) => setFirstStepIndex(Number(e.target.value))}
-                    className="bg-white border border-stone-300 rounded-lg px-2 py-1 text-xs"
-                  >
-                    {routineSteps.map((s, i) => (
-                      <option key={i} value={i}>
-                        {t(s.title)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="text-sky-700">2. {t('Then Activity:')}</span>
-                  <select
-                    aria-label={t('Select then activity')}
-                    value={thenStepIndex}
-                    onChange={(e) => setThenStepIndex(Number(e.target.value))}
-                    className="bg-white border border-stone-300 rounded-lg px-2 py-1 text-xs"
-                  >
-                    {routineSteps.map((s, i) => (
-                      <option key={i} value={i}>
-                        {t(s.title)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Large Printable First-Then Card Pair */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-                {/* FIRST Card */}
-                {(() => {
-                  const step1 = routineSteps[firstStepIndex] || routineSteps[0] || { id: 's1', title: 'First Activity', emoji: 'star' };
-                  return (
-                    <div className="border-4 border-emerald-500 rounded-3xl p-6 bg-gradient-to-b from-emerald-50 via-white to-emerald-50 text-center flex flex-col items-center justify-between min-h-[300px] shadow-md">
-                      <span className="px-5 py-1.5 rounded-full bg-emerald-600 text-white font-black text-base uppercase tracking-wider shadow-xs">
-                        {t('1. FIRST')}
-                      </span>
-
-                      <div className="w-28 h-28 rounded-3xl bg-white border-2 border-emerald-200 flex items-center justify-center p-3 shadow-md my-4">
-                        <RoutineStickerIcon
-                          emoji={step1.emoji || 'star'}
-                          title={step1.title}
-                          size={88}
-                          className="w-22 h-22 object-contain"
-                        />
-                      </div>
-
-                      <div>
-                        <h3 className="text-xl sm:text-2xl font-black text-stone-900 leading-tight">
-                          {t(step1.title)}
-                        </h3>
-                        {step1.instruction && (
-                          <p className="text-xs text-stone-600 font-semibold mt-1">
-                            {t(step1.instruction)}
-                          </p>
-                        )}
-                        {step1.durationMin && (
-                          <span className="text-xs font-bold text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full inline-block mt-2">
-                            <Clock className="w-3 h-3 inline mr-1" />{step1.durationMin} {t('Minutes')}
-                          </span>
-                        )}
-                      </div>
+            const renderCard = (
+              card: EditableFirstThenCard,
+              role: 'first' | 'then' | 'next',
+              themeClasses: { border: string; bgGradient: string; badgeBg: string; badgeText: string; iconBorder: string }
+            ) => {
+              return (
+                <div
+                  key={role}
+                  className={`border-4 ${themeClasses.border} rounded-3xl p-5 sm:p-6 bg-gradient-to-b ${themeClasses.bgGradient} text-center flex flex-col items-center justify-between min-h-[340px] shadow-md relative transition-all group/card`}
+                >
+                  {/* Optional Velcro Dot Target */}
+                  {ftShowVelcroDot && (
+                    <div
+                      className="absolute top-2.5 right-3 flex items-center gap-1 text-[10px] font-bold text-stone-400 no-print select-none"
+                      title={t('Cut guide for Velcro dot coin')}
+                    >
+                      <span className="w-3.5 h-3.5 rounded-full border border-dashed border-stone-400 inline-block" />
+                      <span className="text-[9px]">Velcro</span>
                     </div>
-                  );
-                })()}
+                  )}
 
-                {/* THEN Card */}
-                {(() => {
-                  const step2 = routineSteps[thenStepIndex] || routineSteps[1] || routineSteps[0] || { id: 's2', title: 'Then Activity', emoji: 'award' };
-                  return (
-                    <div className="border-4 border-sky-500 rounded-3xl p-6 bg-gradient-to-b from-sky-50 via-white to-sky-50 text-center flex flex-col items-center justify-between min-h-[300px] shadow-md">
-                      <span className="px-5 py-1.5 rounded-full bg-sky-600 text-white font-black text-base uppercase tracking-wider shadow-xs">
-                        {t('2. THEN')}
-                      </span>
+                  {/* Card Header Badge (In-Place Editable) */}
+                  <div className="w-full flex justify-center">
+                    <input
+                      type="text"
+                      value={card.badge}
+                      onChange={(e) => handleUpdateFirstThenCard(role, { badge: e.target.value })}
+                      placeholder={role === 'first' ? '1. FIRST' : role === 'then' ? '2. THEN' : '3. NEXT'}
+                      className={`px-4 py-1.5 rounded-full ${themeClasses.badgeBg} ${themeClasses.badgeText} font-black text-sm uppercase tracking-wider text-center border-none outline-hidden shadow-xs cursor-text hover:brightness-105 transition-all`}
+                      style={{ minWidth: '120px' }}
+                    />
+                  </div>
 
-                      <div className="w-28 h-28 rounded-3xl bg-white border-2 border-sky-200 flex items-center justify-center p-3 shadow-md my-4">
-                        <RoutineStickerIcon
-                          emoji={step2.emoji || 'star'}
-                          title={step2.title}
-                          size={88}
-                          className="w-22 h-22 object-contain"
+                  {/* Mascot / Routine Sticker Icon (Clickable to pick from sticker library) */}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setIconPickerTarget({
+                        type: role === 'first' ? 'ft-first' : role === 'then' ? 'ft-then' : 'ft-next',
+                      })
+                    }
+                    className={`relative group/icon w-28 h-28 rounded-3xl bg-white border-2 ${themeClasses.iconBorder} flex items-center justify-center p-3 shadow-md my-3.5 hover:scale-105 active:scale-95 transition-all cursor-pointer`}
+                    title={t('Click to change icon or sticker')}
+                  >
+                    <RoutineStickerIcon
+                      emoji={card.emoji || 'star'}
+                      title={card.title}
+                      size={88}
+                      className="w-22 h-22 object-contain"
+                    />
+                    <div className="no-print absolute inset-0 rounded-3xl bg-black/40 opacity-0 group-hover/icon:opacity-100 flex items-center justify-center text-white text-[11px] font-bold transition-opacity">
+                      <Pencil className="w-4 h-4 mr-1" /> {t('Change')}
+                    </div>
+                  </button>
+
+                  {/* Card Content: Title, Prompt, Duration, Reward */}
+                  <div className="w-full space-y-1.5 flex flex-col items-center">
+                    {/* Card Title (In-Place Editable) */}
+                    <input
+                      type="text"
+                      value={card.title}
+                      onChange={(e) => handleUpdateFirstThenCard(role, { title: e.target.value })}
+                      placeholder={t('Activity Title')}
+                      className="text-xl sm:text-2xl font-black text-stone-900 leading-tight w-full text-center bg-transparent hover:bg-white/60 focus:bg-white focus:ring-1 focus:ring-amber-400 rounded-lg px-2 py-1 border-none outline-hidden transition-colors"
+                    />
+
+                    {/* Card Prompt / Instruction (In-Place Editable) */}
+                    {ftShowInstruction && (
+                      <textarea
+                        rows={2}
+                        value={card.instruction}
+                        onChange={(e) => handleUpdateFirstThenCard(role, { instruction: e.target.value })}
+                        placeholder={t('Optional prompt e.g. "Complete math worksheet"')}
+                        className="text-xs text-stone-600 font-semibold w-full text-center bg-transparent hover:bg-white/60 focus:bg-white focus:ring-1 focus:ring-amber-400 rounded px-2 py-1 border-none outline-hidden resize-none transition-colors"
+                      />
+                    )}
+
+                    {/* Duration Pill (In-Place Editable) */}
+                    {ftShowDuration && (
+                      <div className="inline-flex items-center gap-1 text-xs font-bold text-stone-700 bg-white/95 border border-stone-200 px-3 py-1 rounded-full shadow-2xs mt-1">
+                        <Clock className="w-3 h-3 text-stone-500" />
+                        <input
+                          type="number"
+                          min="1"
+                          max="180"
+                          value={card.durationMin}
+                          onChange={(e) => handleUpdateFirstThenCard(role, { durationMin: e.target.value })}
+                          className="w-9 font-black text-center bg-transparent border-none outline-hidden p-0 tabular-nums"
                         />
+                        <span>{t('min')}</span>
                       </div>
+                    )}
 
-                      <div>
-                        <h3 className="text-xl sm:text-2xl font-black text-stone-900 leading-tight">
-                          {t(step2.title)}
-                        </h3>
-                        {step2.instruction && (
-                          <p className="text-xs text-stone-600 font-semibold mt-1">
-                            {t(step2.instruction)}
-                          </p>
-                        )}
-                        <span className="text-xs font-bold text-sky-800 bg-sky-100 px-3 py-1 rounded-full inline-block mt-2">
-                          <Award className="w-3.5 h-3.5 inline mr-1 text-amber-500" />{t('Reward / Next Activity!')}
+                    {/* Reward Badge (In-Place Editable) */}
+                    {ftShowRewardBadge && card.rewardBadgeText !== undefined && (
+                      <div className="mt-1.5 w-full flex justify-center">
+                        <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-900 bg-amber-100/90 border border-amber-300 px-3 py-1 rounded-full shadow-2xs">
+                          <Award className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                          <input
+                            type="text"
+                            value={card.rewardBadgeText}
+                            onChange={(e) => handleUpdateFirstThenCard(role, { rewardBadgeText: e.target.value })}
+                            placeholder={t('Reward Label')}
+                            className="bg-transparent border-none outline-hidden text-amber-900 font-black text-xs text-center p-0"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            };
+
+            return (
+              <div className="space-y-6">
+                {/* Header (In-Place Direct Editable) */}
+                <div className="text-center border-b-2 border-stone-200 pb-3">
+                  <input
+                    type="text"
+                    value={editableFirstThen.eyebrow}
+                    onChange={(e) => setEditableFirstThen((prev) => ({ ...prev, eyebrow: e.target.value }))}
+                    placeholder={t("PRIMARY PROFILE'S VISUAL PACER")}
+                    className={`text-xs font-black uppercase tracking-wider ${activeFirstThenTheme.eyebrow} bg-transparent hover:bg-stone-50 focus:bg-stone-50 focus:ring-1 ${activeFirstThenTheme.ring} rounded px-2 py-0.5 w-full text-center border-none transition-colors outline-hidden`}
+                  />
+                  <input
+                    type="text"
+                    value={editableFirstThen.title}
+                    onChange={(e) => setEditableFirstThen((prev) => ({ ...prev, title: e.target.value }))}
+                    placeholder={t('FIRST → THEN Visual Guide')}
+                    className="text-2xl sm:text-3xl font-black text-stone-900 bg-transparent hover:bg-stone-50 focus:bg-stone-50 focus:ring-1 rounded-lg px-2 py-0.5 w-full text-center border-none transition-colors outline-hidden mt-0.5"
+                  />
+                  <input
+                    type="text"
+                    value={editableFirstThen.subtitle}
+                    onChange={(e) => setEditableFirstThen((prev) => ({ ...prev, subtitle: e.target.value }))}
+                    placeholder={t('Complete step 1 first, then enjoy the rewarding step 2!')}
+                    className="text-xs text-stone-500 font-medium bg-transparent hover:bg-stone-50 focus:bg-stone-50 focus:ring-1 rounded px-2 py-0.5 w-full text-center border-none transition-colors outline-hidden"
+                  />
+                </div>
+
+                {/* 1. SIDE-BY-SIDE LAYOUT (Classic 2-card flow) */}
+                {firstThenLayout === 'side-by-side' && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center relative">
+                    {renderCard(editableFirstThen.firstCard, 'first', cardThemes.first)}
+
+                    {/* Connecting Arrow in Center */}
+                    <div className="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-12 h-12 rounded-full bg-white border-3 border-stone-300 shadow-lg items-center justify-center text-stone-700 font-black text-xl">
+                      ➔
+                    </div>
+
+                    {renderCard(editableFirstThen.thenCard, 'then', cardThemes.then)}
+                  </div>
+                )}
+
+                {/* 2. THREE-STEP LAYOUT (First → Then → Next) */}
+                {firstThenLayout === 'three-step' && (
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center relative">
+                    {renderCard(editableFirstThen.firstCard, 'first', cardThemes.first)}
+                    {renderCard(editableFirstThen.thenCard, 'then', cardThemes.then)}
+                    {renderCard(editableFirstThen.nextCard, 'next', cardThemes.next)}
+                  </div>
+                )}
+
+                {/* 3. VERTICAL LAYOUT (Top-to-Bottom Flow) */}
+                {firstThenLayout === 'vertical' && (
+                  <div className="flex flex-col gap-4 items-center max-w-lg mx-auto">
+                    <div className="w-full">
+                      {renderCard(editableFirstThen.firstCard, 'first', cardThemes.first)}
+                    </div>
+                    <div className="w-12 h-12 rounded-full bg-white border-3 border-stone-300 shadow-md flex items-center justify-center text-stone-700 font-black text-xl">
+                      ⬇
+                    </div>
+                    <div className="w-full">
+                      {renderCard(editableFirstThen.thenCard, 'then', cardThemes.then)}
+                    </div>
+                  </div>
+                )}
+
+                {/* 4. TOKEN BOARD LAYOUT (Task + 5-Star Progress + Reward) */}
+                {firstThenLayout === 'token-board' && (
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+                      {renderCard(editableFirstThen.firstCard, 'first', cardThemes.first)}
+                      {renderCard(editableFirstThen.thenCard, 'then', cardThemes.then)}
+                    </div>
+
+                    {/* 5-Star Token Board Bar */}
+                    <div className="rounded-3xl border-3 border-dashed border-amber-400 bg-amber-50/80 p-5 text-center shadow-sm">
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="text-xs font-black uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
+                          <Star className="w-4 h-4 fill-amber-500 text-amber-600" />
+                          {t('5-Star Token Board (Collect all 5 stars to earn reward!)')}
+                        </span>
+                        <span className="text-xs font-bold text-amber-700">
+                          {ftTokensEarned} / 5 {t('Earned')}
                         </span>
                       </div>
-                    </div>
-                  );
-                })()}
-              </div>
 
-              {/* Encouragement Footer */}
-              <div className="pt-4 text-center border-t-2 border-stone-200">
-                <p className="text-xs font-bold text-stone-500">
-                  {t('Tip: Laminate this board and attach Velcro coins to swap First and Then activities daily!')}
-                </p>
+                      <div className="flex items-center justify-around gap-2 py-2">
+                        {[1, 2, 3, 4, 5].map((slot) => {
+                          const isCollected = slot <= ftTokensEarned;
+                          return (
+                            <button
+                              key={slot}
+                              type="button"
+                              onClick={() => {
+                                setFtTokensEarned((prev) => (prev === slot ? slot - 1 : slot));
+                                playChime('chime');
+                              }}
+                              className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex flex-col items-center justify-center gap-0.5 border-3 transition-all cursor-pointer ${
+                                isCollected
+                                  ? 'bg-amber-400 border-amber-500 text-amber-950 shadow-md scale-105'
+                                  : 'bg-white border-dashed border-amber-300 text-amber-300 hover:border-amber-400 hover:bg-amber-50/50'
+                              }`}
+                              title={t('Click to toggle star token (or cut out laminated stars)')}
+                            >
+                              <Star
+                                className={`w-6 h-6 sm:w-7 sm:h-7 ${
+                                  isCollected ? 'fill-amber-950 text-amber-950' : 'fill-none stroke-current'
+                                }`}
+                              />
+                              <span className="text-[9px] font-black uppercase">
+                                {isCollected ? t('Earned!') : `★ ${slot}`}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <p className="text-[11px] font-semibold text-amber-800/80 mt-2">
+                        {t('Tip: Cut out 5 Velcro star tokens for child to place as they make progress!')}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Encouragement / Lamination Footer (In-Place Editable) */}
+                {ftShowFooterTip && (
+                  <div className="pt-4 text-center border-t-2 border-stone-200">
+                    <input
+                      type="text"
+                      value={editableFirstThen.footerTip}
+                      onChange={(e) => setEditableFirstThen((prev) => ({ ...prev, footerTip: e.target.value }))}
+                      placeholder={t('Tip: Laminate this board and attach Velcro coins to swap First and Then activities daily!')}
+                      className="text-xs font-bold text-stone-500 bg-transparent hover:bg-stone-50 focus:bg-stone-50 focus:ring-1 rounded px-2 py-1 w-full text-center border-none outline-hidden"
+                    />
+                  </div>
+                )}
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* ============================================================== */}
-          {/* 4. PRINTABLE AAC COMMUNICATION BOARD / BOOK */}
+          {/* 4. PRINTABLE AAC COMMUNICATION BOARD / BOOK (Fully Editable & Choices) */}
           {/* ============================================================== */}
           {activeMode === 'aac' && (() => {
-            const filteredAac = (aacItems || []).filter((item) => {
-              if (selectedAacCategory === 'all') return true;
-              if (selectedAacCategory === 'favorites') return Boolean(item.isFavorite);
-              return item.category === selectedAacCategory;
-            }).slice(0, aacLayoutStyle === 'cards' ? 12 : 24);
+            const displayedTiles = editableAac.tiles.slice(0, aacDensity);
 
-            const categoryTitle =
-              selectedAacCategory === 'core'
-                ? t('Core Communication Board')
-                : selectedAacCategory === 'all'
-                ? t('Complete Vocabulary Sheet')
-                : selectedAacCategory === 'favorites'
-                ? t('Favorite Words Board')
-                : t((aacFolders || []).find((f) => f.category === selectedAacCategory)?.label || selectedAacCategory);
-
-            const getFitzgeraldBorder = (colorType?: string) => {
-              switch (colorType) {
-                case 'subject': return 'border-amber-400 bg-amber-50/70';
-                case 'verb': return 'border-emerald-400 bg-emerald-50/70';
-                case 'adjective': return 'border-sky-400 bg-sky-50/70';
-                case 'social': return 'border-pink-400 bg-pink-50/70';
-                case 'emergency': return 'border-rose-500 bg-rose-50/80';
-                default: return 'border-orange-300 bg-orange-50/50';
+            const getTileColorStyle = (colorType: string) => {
+              if (aacColorTheme === 'high-contrast') {
+                return 'border-stone-900 bg-white text-stone-900';
               }
+              if (aacColorTheme === 'ink-saver') {
+                return 'border-stone-400 bg-stone-50/50 text-stone-900';
+              }
+              if (aacColorTheme === 'pastel') {
+                switch (colorType) {
+                  case 'subject': return 'border-amber-300 bg-amber-50/50 text-amber-950';
+                  case 'verb': return 'border-emerald-300 bg-emerald-50/50 text-emerald-950';
+                  case 'adjective': return 'border-sky-300 bg-sky-50/50 text-sky-950';
+                  case 'social': return 'border-pink-300 bg-pink-50/50 text-pink-950';
+                  case 'emergency': return 'border-rose-400 bg-rose-50/60 text-rose-950';
+                  default: return 'border-orange-300 bg-orange-50/40 text-orange-950';
+                }
+              }
+              // fitzgerald clinical default
+              switch (colorType) {
+                case 'subject': return 'border-amber-400 bg-amber-50/80 text-amber-950';
+                case 'verb': return 'border-emerald-400 bg-emerald-50/80 text-emerald-950';
+                case 'adjective': return 'border-sky-400 bg-sky-50/80 text-sky-950';
+                case 'social': return 'border-pink-400 bg-pink-50/80 text-pink-950';
+                case 'emergency': return 'border-rose-500 bg-rose-50/90 text-rose-950';
+                default: return 'border-orange-400 bg-orange-50/70 text-orange-950';
+              }
+            };
+
+            const getGridCols = () => {
+              if (aacLayoutStyle === 'cards') return 'grid-cols-2 sm:grid-cols-3';
+              if (aacDensity <= 4) return 'grid-cols-2';
+              if (aacDensity <= 8) return 'grid-cols-2 sm:grid-cols-4';
+              if (aacDensity <= 12) return 'grid-cols-3 sm:grid-cols-4';
+              if (aacDensity <= 18) return 'grid-cols-3 sm:grid-cols-6';
+              return 'grid-cols-4 sm:grid-cols-6';
             };
 
             return (
               <div className="space-y-5">
-                {/* Header */}
-                <div className="flex items-center justify-between border-b-4 border-indigo-500 pb-3">
-                  <div>
-                    <span className="text-[11px] font-black uppercase tracking-wider text-indigo-700 block">
-                      {t("{childName}'s Printable AAC Communication Book").replace('{childName}', childName)}
-                    </span>
-                    <h1 className="text-2xl sm:text-3xl font-black text-stone-900">
-                      {categoryTitle}
-                    </h1>
-                    <p className="text-xs text-stone-500 font-medium">
-                      {aacLayoutStyle === 'cards'
-                        ? t('Cut along dashed lines, laminate, and attach Velcro dots for physical PECS binders.')
-                        : t('Point to any symbol below to communicate words and build sentences anywhere.')}
-                    </p>
+                {/* Header (Fully Editable Inline) */}
+                <div className="flex items-start justify-between border-b-4 border-indigo-500 pb-3 gap-3">
+                  <div className="flex-1 min-w-0 pr-2">
+                    <input
+                      type="text"
+                      value={editableAac.eyebrow}
+                      onChange={(e) => setEditableAac(prev => ({ ...prev, eyebrow: e.target.value }))}
+                      placeholder={t("Primary Profile's Printable AAC Communication Book")}
+                      className="text-[11px] font-black uppercase tracking-wider text-indigo-700 block w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-indigo-400 rounded px-1 transition-all print:border-none print:p-0 print:m-0"
+                    />
+                    <input
+                      type="text"
+                      value={editableAac.title}
+                      onChange={(e) => setEditableAac(prev => ({ ...prev, title: e.target.value }))}
+                      placeholder={t("Core Communication Board")}
+                      className="text-2xl sm:text-3xl font-black text-stone-900 block w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-indigo-400 rounded px-1 transition-all print:border-none print:p-0 print:m-0"
+                    />
+                    <input
+                      type="text"
+                      value={editableAac.subtitle}
+                      onChange={(e) => setEditableAac(prev => ({ ...prev, subtitle: e.target.value }))}
+                      placeholder={t("Point to any symbol below to communicate words and build sentences anywhere.")}
+                      className="text-xs text-stone-500 font-medium block w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-indigo-400 rounded px-1 transition-all print:border-none print:p-0 print:m-0"
+                    />
                   </div>
-                  <div className="text-right">
+                  <div className="text-right shrink-0">
                     <div className="text-[11px] font-bold text-stone-400 uppercase tracking-widest">
                       {t('BeeYou AAC Board')}
                     </div>
                     <div className="text-xs font-black text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200 mt-1">
-                      {filteredAac.length} {t('Symbols')}
+                      {displayedTiles.length} {t('Symbols')}
                     </div>
                   </div>
                 </div>
 
-                {/* Quick Point Sentence Starter Strip */}
-                <div className="grid grid-cols-4 gap-2.5 p-3 rounded-2xl bg-stone-50 border-2 border-stone-300 print-avoid-break">
-                  {[
-                    { label: t('I want'), color: 'border-emerald-400 bg-emerald-50 text-emerald-950' },
-                    { label: t('I feel'), color: 'border-sky-400 bg-sky-50 text-sky-950' },
-                    { label: t('Help please'), color: 'border-rose-400 bg-rose-50 text-rose-950' },
-                    { label: t('All done'), color: 'border-amber-400 bg-amber-50 text-amber-950' },
-                  ].map((starter, i) => (
-                    <div
-                      key={i}
-                      className={`p-2 rounded-xl border-2 ${starter.color} text-center font-black text-xs sm:text-sm`}
-                    >
-                      {starter.label}
+                {/* Quick Point Sentence Starter Strip (Fully Editable) */}
+                {aacShowSentenceStrip && (
+                  <div className="space-y-1.5 print-avoid-break">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-stone-400">
+                        {t('Sentence Starters (Point or Read Aloud)')}
+                      </span>
                     </div>
-                  ))}
-                </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-2.5 sm:p-3 rounded-2xl bg-stone-50 border-2 border-stone-200">
+                      {editableAac.sentenceStarters.map((starter, sIdx) => (
+                        <div
+                          key={starter.id}
+                          className={`p-1.5 sm:p-2 rounded-xl border-2 ${starter.color} text-center font-black text-xs sm:text-sm flex items-center justify-center relative group/starter`}
+                        >
+                          <input
+                            type="text"
+                            value={starter.label}
+                            onChange={(e) => {
+                              const next = [...editableAac.sentenceStarters];
+                              next[sIdx] = { ...next[sIdx], label: e.target.value };
+                              setEditableAac(prev => ({ ...prev, sentenceStarters: next }));
+                            }}
+                            className="bg-transparent text-center font-black text-inherit w-full border border-transparent hover:border-dashed hover:border-stone-400 focus:border-indigo-400 focus:bg-white focus:outline-none rounded px-1 transition-all print:border-none print:p-0"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
-                {/* AAC Tiles Grid */}
-                <div
-                  className={`grid gap-3 ${
-                    aacLayoutStyle === 'cards'
-                      ? 'grid-cols-2 sm:grid-cols-3'
-                      : 'grid-cols-3 sm:grid-cols-4'
-                  }`}
-                >
-                  {filteredAac.map((item) => {
-                    const imgUrl = resolveAacImageUrl(item);
-                    const colorStyle = getFitzgeraldBorder(item.colorType);
+                {/* AAC Tiles Grid (Fully Editable In-Place) */}
+                <div className={`grid gap-3 ${getGridCols()}`}>
+                  {displayedTiles.map((tile, index) => {
+                    const colorStyle = getTileColorStyle(tile.colorType);
+                    const isCardMode = aacLayoutStyle === 'cards';
                     return (
                       <div
-                        key={item.id}
-                        className={`rounded-2xl p-3 flex flex-col items-center justify-between text-center print-avoid-break ${
-                          aacLayoutStyle === 'cards'
+                        key={tile.id || index}
+                        className={`rounded-2xl p-2.5 sm:p-3 flex flex-col items-center justify-between text-center print-avoid-break relative group/tile transition-all ${
+                          isCardMode
                             ? 'border-2 border-dashed border-stone-500 bg-white min-h-[155px]'
-                            : `border-3 ${colorStyle} min-h-[130px]`
+                            : `border-3 ${colorStyle} min-h-[125px]`
                         }`}
                       >
-                        {aacLayoutStyle === 'cards' && (
-                          <div className="w-3.5 h-3.5 rounded-full border border-stone-300 bg-stone-100 flex items-center justify-center text-[7px] text-stone-400 font-bold mb-1">
-                            +
-                          </div>
-                        )}
-                        <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-white border border-stone-200/80 flex items-center justify-center p-1.5 my-1">
-                          {imgUrl ? (
-                            <img
-                              src={imgUrl}
-                              alt={t(item.label)}
-                              className="w-full h-full object-contain"
-                            />
-                          ) : (
-                            <RoutineStickerIcon
-                              emoji={item.emoji || 'message'}
-                              title={item.label}
-                              size={44}
-                              className="w-11 h-11 object-contain"
-                            />
+                        {/* Top Bar on Tile: Reorder, Color Cycle & Delete (Hidden on Print) */}
+                        <div className="no-print absolute top-1 right-1 flex items-center gap-0.5 opacity-0 group-hover/tile:opacity-100 transition-opacity bg-white/90 rounded-lg px-1 py-0.5 shadow-2xs border border-stone-200 z-10">
+                          <button
+                            type="button"
+                            onClick={() => handleMoveAacTile(index, 'prev')}
+                            disabled={index === 0}
+                            className="p-0.5 hover:bg-stone-100 rounded text-stone-500 disabled:opacity-20 cursor-pointer"
+                            title={t('Move left')}
+                          >
+                            <ChevronLeft className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleMoveAacTile(index, 'next')}
+                            disabled={index === displayedTiles.length - 1}
+                            className="p-0.5 hover:bg-stone-100 rounded text-stone-500 disabled:opacity-20 cursor-pointer"
+                            title={t('Move right')}
+                          >
+                            <ChevronRight className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveAacTile(index)}
+                            className="p-0.5 hover:bg-rose-100 rounded text-rose-600 cursor-pointer"
+                            title={t('Delete tile')}
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
+
+                        {/* Top Cutting Velcro Dot & Part of Speech Badge */}
+                        <div className="w-full flex items-center justify-between mb-1 min-h-[16px]">
+                          {aacShowPartBadges ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const types: ('subject' | 'verb' | 'adjective' | 'social' | 'emergency' | 'object')[] = ['subject', 'verb', 'adjective', 'social', 'emergency', 'object'];
+                                const curIdx = types.indexOf(tile.colorType);
+                                const nextType = types[(curIdx + 1) % types.length];
+                                handleUpdateAacTile(index, {
+                                  colorType: nextType,
+                                  partOfSpeech: nextType === 'subject' ? 'PRONOUN' : nextType === 'verb' ? 'VERB' : nextType === 'adjective' ? 'MODIFIER' : nextType === 'social' ? 'SOCIAL' : nextType === 'emergency' ? 'URGENT' : 'NOUN',
+                                });
+                              }}
+                              className="text-[8.5px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded-md bg-white/70 border border-stone-200 text-stone-600 hover:bg-white cursor-pointer no-print"
+                              title={t('Click to cycle grammatical category')}
+                            >
+                              {tile.partOfSpeech || tile.colorType}
+                            </button>
+                          ) : <div />}
+                          {aacShowPartBadges && (
+                            <span className="text-[8.5px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded-md bg-stone-100 border border-stone-200 text-stone-600 print-only hidden print:inline">
+                              {tile.partOfSpeech || tile.colorType}
+                            </span>
+                          )}
+
+                          {aacShowVelcroDot && (
+                            <div
+                              className="w-4 h-4 rounded-full border border-dashed border-stone-400 bg-stone-100 flex items-center justify-center text-[7px] text-stone-400 font-bold shrink-0"
+                              title={t('Velcro dot attachment guide')}
+                            >
+                              ◎
+                            </div>
                           )}
                         </div>
-                        <span className="font-black text-xs sm:text-sm text-stone-900 leading-tight block w-full truncate mt-1">
-                          {t(item.label)}
-                        </span>
+
+                        {/* Symbol Icon Button (Click to swap icon) */}
+                        <button
+                          type="button"
+                          onClick={() => setIconPickerTarget({ type: 'aac-tile', index })}
+                          className="w-13 h-13 sm:w-16 sm:h-16 rounded-xl bg-white border border-stone-200/90 flex items-center justify-center p-1.5 my-1 hover:scale-105 transition-transform cursor-pointer shadow-2xs relative group/icon"
+                          title={t('Click to change symbol icon')}
+                        >
+                          {tile.image ? (
+                            <img src={tile.image} alt={tile.label} className="w-full h-full object-contain" />
+                          ) : (
+                            <RoutineStickerIcon
+                              emoji={tile.emoji || 'sparkles'}
+                              title={tile.label}
+                              size={44}
+                              className="w-10 h-10 sm:w-12 sm:h-12 object-contain"
+                            />
+                          )}
+                          <div className="no-print absolute inset-0 bg-indigo-900/40 rounded-xl opacity-0 group-hover/icon:opacity-100 flex items-center justify-center text-white text-[9px] font-black transition-opacity">
+                            {t('Change')}
+                          </div>
+                        </button>
+
+                        {/* Editable Tile Label */}
+                        <input
+                          type="text"
+                          value={tile.label}
+                          onChange={(e) => handleUpdateAacTile(index, { label: e.target.value })}
+                          placeholder={t('Word')}
+                          className="font-black text-xs sm:text-sm text-stone-900 text-center block w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-400 focus:border-indigo-400 focus:bg-white focus:outline-none rounded px-1 transition-all print:border-none print:p-0 print:m-0 truncate"
+                        />
                       </div>
                     );
                   })}
+
+                  {/* Add New Tile Button (Hidden on Print) */}
+                  <button
+                    type="button"
+                    onClick={handleAddAacTile}
+                    className="no-print rounded-2xl border-2 border-dashed border-indigo-300 hover:border-indigo-500 hover:bg-indigo-50/50 p-4 flex flex-col items-center justify-center gap-1.5 text-indigo-700 min-h-[125px] cursor-pointer transition-all active:scale-95"
+                    title={t('Add custom word tile to board')}
+                  >
+                    <Plus className="w-6 h-6 stroke-[2.5]" />
+                    <span className="text-xs font-black">{t('Add Word Tile')}</span>
+                  </button>
                 </div>
 
-                {/* Fitzgerald Color Key Footer */}
-                <div className="pt-3 border-t-2 border-dashed border-stone-300 flex items-center justify-between flex-wrap gap-2 text-[10px] font-bold text-stone-500">
-                  <span>{t('Fitzgerald Key: Yellow = People • Green = Actions • Orange = Things • Blue = Feelings • Pink = Social')}</span>
-                  <span>{t('Date')}: {new Date().toLocaleDateString(dateLocale)}</span>
-                </div>
+                {/* Footer Tip & Legend */}
+                {aacShowFooterTip && (
+                  <div className="pt-3 border-t-2 border-dashed border-stone-300 flex items-center justify-between flex-wrap gap-2 text-[10px] font-bold text-stone-500">
+                    <input
+                      type="text"
+                      value={editableAac.footerTip}
+                      onChange={(e) => setEditableAac(prev => ({ ...prev, footerTip: e.target.value }))}
+                      className="flex-1 min-w-[280px] bg-transparent border border-transparent hover:border-dashed hover:border-stone-400 focus:border-indigo-400 focus:bg-white focus:outline-none rounded px-1 transition-all print:border-none print:p-0"
+                    />
+                    <span>{t('Date')}: {new Date().toLocaleDateString(dateLocale)}</span>
+                  </div>
+                )}
               </div>
             );
           })()}
@@ -3367,406 +5094,116 @@ export const PrintScheduleModal: React.FC = () => {
           )}
 
           {/* ============================================================== */}
-          {/* 7. PRINTABLE DOCTOR / THERAPIST / IEP CLINICAL PROGRESS REPORT */}
+          {/* 7. PRINTABLE DOCTOR / THERAPIST / IEP CLINICAL PROGRESS REPORT (Fully Editable) */}
           {/* ============================================================== */}
           {activeMode === 'iep-report' && (() => {
-            const sorted = [...(dailyRecollections || [])].sort((a, b) => b.timestamp - a.timestamp);
-            const reportList = iepPeriod === '30days' 
-              ? sorted.slice(0, 30) 
-              : iepPeriod === '90days' 
-                ? sorted.slice(0, 90) 
-                : sorted;
-            const totalReportDays = reportList.length || 1;
-            const greatOrGood = reportList.filter(e => e.overallDay === 'great' || e.overallDay === 'good').length;
-            const posRatio = Math.round((greatOrGood / totalReportDays) * 100);
-            const wellSleep = reportList.filter(e => e.sleepQuality === 'slept_well').length;
-            const sleepRatio = Math.round((wellSleep / totalReportDays) * 100);
-
-            // Energy breakdown
-            const calmDays = reportList.filter(e => e.energyLevel === 'calm').length;
-            const highDays = reportList.filter(e => e.energyLevel === 'high').length;
-            const overstimDays = reportList.filter(e => e.energyLevel === 'overstimulated').length;
-            const lowDays = reportList.filter(e => e.energyLevel === 'low').length;
-
-            // Real-time widget mood logs
-            const widgetMoodCheckins = getCaregiverMoodCheckins();
-
-            // Challenges counts
-            const challengeMap: Record<string, number> = {};
-            reportList.forEach(e => {
-              if (e.mainChallenge && e.mainChallenge !== 'none') {
-                challengeMap[e.mainChallenge] = (challengeMap[e.mainChallenge] || 0) + 1;
-              }
-            });
-
-            // Wins counts
-            const winMap: Record<string, number> = {};
-            reportList.forEach(e => {
-              if (e.bestWin) {
-                winMap[e.bestWin] = (winMap[e.bestWin] || 0) + 1;
-              }
-            });
-
-            const completedRoutines = routines.filter(r => r.steps.length > 0 && r.steps.every(s => s.completed)).length;
-
-            const focusTitle = 
-              iepFocus === 'iep' ? 'School IEP & Special Education Progress Report' :
-              iepFocus === 'pediatrician' ? 'Pediatric Clinical & Neurodevelopmental Review' :
-              iepFocus === 'ot' ? 'Occupational Therapy Sensory & Motor Review' :
-              'Speech-Language Pathology & AAC Progress Review';
-
-            const aacReportMetrics = computeAacCommunicationMetrics(favoriteSentences || []);
-            const aacReportGoals = computeAacIepGoals(aacReportMetrics);
-
-            if (iepFormat === 'brief') {
-              return (
-                <div className="space-y-4 print-one-page text-stone-900">
-                  {/* Clinical 1-Page Header */}
-                  <div className="flex items-start justify-between border-b-2 border-blue-600 pb-2.5 gap-4">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-900 border border-blue-300 text-[9.5px] font-black uppercase tracking-wider">
-                          {t('Clinical Caregiver Brief')}
-                        </span>
-                        <span className="text-xs font-bold text-stone-500">
-                          {t('Confidential Evaluation Summary')} • {iepPeriod === '30days' ? t('30-Day Window') : iepPeriod === '90days' ? t('90-Day Quarterly') : t('All-Time Window')}
-                        </span>
-                      </div>
-                      <h1 className="text-xl sm:text-2xl font-black text-stone-900 mt-1 leading-tight">
-                        {t(focusTitle)}
-                      </h1>
-                    </div>
-                    <div className="text-right text-xs shrink-0">
-                      <div className="font-black text-stone-900 text-sm">{childProfile.name || 'Child'}</div>
-                      <div className="text-stone-500 font-bold">{t('Date')}: {new Date().toLocaleDateString(dateLocale)}</div>
-                      <div className="text-stone-500 font-bold">{t('Logged Days')}: {totalReportDays}</div>
-                    </div>
-                  </div>
-
-                  {/* Executive KPI Scorecards */}
-                  <div className="grid grid-cols-4 gap-2">
-                    <div className="p-2.5 rounded-xl border border-emerald-300 bg-emerald-50/50">
-                      <span className="text-[9px] font-black uppercase tracking-wider text-emerald-800 block">{t('Positive Regulation')}</span>
-                      <div className="text-xl font-black text-emerald-700 leading-tight mt-0.5">{posRatio}%</div>
-                      <span className="text-[9.5px] text-stone-500 font-medium">{greatOrGood} of {totalReportDays} days</span>
-                    </div>
-
-                    <div className="p-2.5 rounded-xl border border-teal-300 bg-teal-50/50">
-                      <span className="text-[9px] font-black uppercase tracking-wider text-teal-800 block">{t('Speech MLU')}</span>
-                      <div className="text-xl font-black text-teal-700 leading-tight mt-0.5">{aacReportMetrics.meanLengthOfUtterance}</div>
-                      <span className="text-[9.5px] text-stone-500 font-medium">{aacReportMetrics.totalUtterancesSpoken} {t('utterances')}</span>
-                    </div>
-
-                    <div className="p-2.5 rounded-xl border border-amber-300 bg-amber-50/50">
-                      <span className="text-[9px] font-black uppercase tracking-wider text-amber-800 block">{t('Routine Mastery')}</span>
-                      <div className="text-xl font-black text-amber-700 leading-tight mt-0.5">
-                        {routines.length > 0 ? Math.round((completedRoutines / routines.length) * 100) : 100}%
-                      </div>
-                      <span className="text-[9.5px] text-stone-500 font-medium">{completedRoutines} of {routines.length || 1} {t('routines')}</span>
-                    </div>
-
-                    <div className="p-2.5 rounded-xl border border-blue-300 bg-blue-50/50">
-                      <span className="text-[9px] font-black uppercase tracking-wider text-blue-800 block">{t('Sleep Restfulness')}</span>
-                      <div className="text-xl font-black text-blue-700 leading-tight mt-0.5">{sleepRatio}%</div>
-                      <span className="text-[9.5px] text-stone-500 font-medium">{wellSleep} of {totalReportDays} nights</span>
-                    </div>
-                  </div>
-
-                  {/* 4-Quadrant Clinical Matrix */}
-                  <div className="grid grid-cols-2 gap-3 text-xs">
-                    {/* Quad 1: AAC & Speech Milestones */}
-                    <div className="rounded-xl border border-stone-300 p-2.5 space-y-2 bg-white">
-                      <div className="flex items-center justify-between border-b border-stone-200 pb-1">
-                        <h3 className="text-[11px] font-black uppercase tracking-wider text-teal-900 flex items-center gap-1.5">
-                          <MessageSquare className="w-3.5 h-3.5 text-teal-700" />
-                          <span>1. {t('AAC & Expressive Communication')}</span>
-                        </h3>
-                        <span className="text-[9px] font-bold text-teal-700 bg-teal-50 px-1.5 py-0.2 rounded border border-teal-200">
-                          {aacReportMetrics.distinctWordsCount} {t('Words')} • {aacReportMetrics.vocabularyDiversityPercent}% {t('TTR')}
-                        </span>
-                      </div>
-
-                      {/* Communicative Intent Distribution */}
-                      <div className="grid grid-cols-5 gap-1 text-[9.5px] text-center">
-                        <div className="p-1 rounded bg-teal-50 border border-teal-200">
-                          <div className="text-stone-500">{t('Req')}</div>
-                          <div className="font-black text-teal-900">{aacReportMetrics.intentBreakdown.requestsPercent}%</div>
-                        </div>
-                        <div className="p-1 rounded bg-blue-50 border border-blue-200">
-                          <div className="text-stone-500">{t('Ques')}</div>
-                          <div className="font-black text-blue-900">{aacReportMetrics.intentBreakdown.questionsPercent}%</div>
-                        </div>
-                        <div className="p-1 rounded bg-purple-50 border border-purple-200">
-                          <div className="text-stone-500">{t('Social')}</div>
-                          <div className="font-black text-purple-900">{aacReportMetrics.intentBreakdown.socialPercent}%</div>
-                        </div>
-                        <div className="p-1 rounded bg-amber-50 border border-amber-200">
-                          <div className="text-stone-500">{t('Desc')}</div>
-                          <div className="font-black text-amber-900">{aacReportMetrics.intentBreakdown.commentsPercent}%</div>
-                        </div>
-                        <div className="p-1 rounded bg-rose-50 border border-rose-200">
-                          <div className="text-stone-500">{t('No')}</div>
-                          <div className="font-black text-rose-900">{aacReportMetrics.intentBreakdown.refusalsPercent}%</div>
-                        </div>
-                      </div>
-
-                      {/* Top Core Functional Expressions */}
-                      <div className="text-[10px]">
-                        <span className="font-black text-stone-700">{t('Top Expressions')}: </span>
-                        <span className="font-medium text-stone-800">
-                          {aacReportMetrics.topPhrases.length > 0 
-                            ? aacReportMetrics.topPhrases.slice(0, 4).map(p => `"${p.text}"`).join(', ')
-                            : t('Building baseline vocabulary')}
-                        </span>
-                      </div>
-
-                      {/* Speech IEP Benchmarks */}
-                      <div className="space-y-1">
-                        <div className="text-[9.5px] font-black uppercase text-stone-500 tracking-wider">
-                          {t('Speech IEP Goal Progression')}:
-                        </div>
-                        {aacReportGoals.slice(0, 3).map((goal) => (
-                          <div key={goal.id} className="flex items-center justify-between text-[10px] p-1 rounded bg-stone-50 border border-stone-200">
-                            <span className="font-bold text-stone-800 truncate pr-1">{t(goal.title)}</span>
-                            <span className={`px-1.5 py-0.2 rounded text-[8.5px] font-black uppercase shrink-0 ${
-                              goal.status === 'mastered' ? 'bg-emerald-100 text-emerald-900 border border-emerald-300' : 'bg-amber-100 text-amber-900 border border-amber-300'
-                            }`}>
-                              {goal.currentValue}/{goal.targetValue} {goal.unit}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Quad 2: Executive Functioning & Routines */}
-                    <div className="rounded-xl border border-stone-300 p-2.5 space-y-2 bg-white">
-                      <div className="flex items-center justify-between border-b border-stone-200 pb-1">
-                        <h3 className="text-[11px] font-black uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
-                          <Clock className="w-3.5 h-3.5 text-amber-700" />
-                          <span>2. {t('Executive Functioning & Routines')}</span>
-                        </h3>
-                        <span className="text-[9px] font-bold text-amber-800 bg-amber-50 px-1.5 py-0.2 rounded border border-amber-200">
-                          {routines.reduce((acc, r) => acc + (r.steps?.length || 0), 0)} {t('Total Steps')}
-                        </span>
-                      </div>
-
-                      <div className="space-y-1">
-                        {routines.slice(0, 3).map((routine) => {
-                          const total = routine.steps?.length || 1;
-                          const done = routine.steps?.filter(s => s.completed).length || 0;
-                          const pct = Math.round((done / total) * 100);
-                          return (
-                            <div key={routine.id} className="p-1 rounded bg-stone-50 border border-stone-200 flex items-center justify-between text-[10px]">
-                              <span className="font-bold text-stone-800 truncate">{t(routine.title)}</span>
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                <span className="font-mono font-black text-amber-900">{done}/{total}</span>
-                                <span className="text-[9px] px-1 rounded bg-amber-100 text-amber-950 font-bold">{pct}%</span>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      {/* Spoon Energy Budget Context */}
-                      <div className="p-1.5 rounded-lg bg-amber-50/70 border border-amber-200 text-[10px] space-y-0.5">
-                        <div className="font-black text-amber-950 flex items-center justify-between">
-                          <span>{t('Neurodivergent Spoon Budget')}:</span>
-                          <span className="font-bold text-amber-800">{t('Gentle Pacing Active')}</span>
-                        </div>
-                        <p className="text-[9.5px] text-stone-600">
-                          {t('Low-energy days filtered non-essential steps to conserve executive stamina and prevent transitions overwhelm.')}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Quad 3: Sensory & Emotional Patterns */}
-                    <div className="rounded-xl border border-stone-300 p-2.5 space-y-2 bg-white">
-                      <div className="flex items-center justify-between border-b border-stone-200 pb-1">
-                        <h3 className="text-[11px] font-black uppercase tracking-wider text-rose-900 flex items-center gap-1.5">
-                          <Activity className="w-3.5 h-3.5 text-rose-700" />
-                          <span>3. {t('Sensory & Emotional Patterns')}</span>
-                        </h3>
-                        <span className="text-[9px] font-bold text-rose-700 bg-rose-50 px-1.5 py-0.2 rounded border border-rose-200">
-                          {Object.keys(challengeMap).length} {t('Triggers')}
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-4 gap-1 text-[9px] text-center">
-                        <div className="p-1 rounded bg-emerald-50 border border-emerald-200">
-                          <div className="text-stone-500">{t('Calm')}</div>
-                          <div className="font-black text-emerald-800">{calmDays}d</div>
-                        </div>
-                        <div className="p-1 rounded bg-amber-50 border border-amber-200">
-                          <div className="text-stone-500">{t('High')}</div>
-                          <div className="font-black text-amber-800">{highDays}d</div>
-                        </div>
-                        <div className="p-1 rounded bg-rose-50 border border-rose-200">
-                          <div className="text-stone-500">{t('Overstim')}</div>
-                          <div className="font-black text-rose-800">{overstimDays}d</div>
-                        </div>
-                        <div className="p-1 rounded bg-indigo-50 border border-indigo-200">
-                          <div className="text-stone-500">{t('Low')}</div>
-                          <div className="font-black text-indigo-800">{lowDays}d</div>
-                        </div>
-                      </div>
-
-                      <div className="space-y-1 text-[10px]">
-                        <div className="flex items-start gap-1">
-                          <span className="font-black text-stone-700 shrink-0">{t('Primary Triggers')}:</span>
-                          <span className="text-stone-700 truncate">
-                            {Object.keys(challengeMap).length > 0 
-                              ? Object.keys(challengeMap).slice(0, 3).map(k => k.replace(/_/g, ' ')).join(', ') 
-                              : t('None persistent')}
-                          </span>
-                        </div>
-                        <div className="flex items-start gap-1">
-                          <span className="font-black text-stone-700 shrink-0">{t('Effective Coping')}:</span>
-                          <span className="text-emerald-800 font-semibold truncate">
-                            {Object.keys(winMap).length > 0 
-                              ? Object.keys(winMap).slice(0, 3).map(k => k.replace(/_/g, ' ')).join(', ') 
-                              : t('Visual pacing & ambient soundscapes')}
-                          </span>
-                        </div>
-
-                        {/* Real-time Widget Mood Log Snippet */}
-                        <div className="pt-1 border-t border-stone-200">
-                          <div className="text-[9.5px] font-black uppercase text-amber-800 tracking-wider flex items-center justify-between">
-                            <span className="flex items-center gap-1">
-                              <Smartphone className="w-3 h-3 text-amber-700" />
-                              <span>{t('Widget Mood Check-Ins')}:</span>
-                            </span>
-                            <span className="text-[8.5px] font-bold text-stone-500 font-mono">
-                              {widgetMoodCheckins.length} {t('logged')}
-                            </span>
-                          </div>
-                          <div className="text-[9px] text-stone-700 font-medium truncate mt-0.5">
-                            {widgetMoodCheckins.length > 0 
-                              ? widgetMoodCheckins.slice(0, 2).map(w => w.formattedText).join(' • ')
-                              : t('Regular daily self-regulation tracked on home screen')}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Quad 4: Accommodations, Medical & Sign-Off */}
-                    <div className="rounded-xl border border-stone-300 p-2.5 space-y-2 bg-white">
-                      <div className="flex items-center justify-between border-b border-stone-200 pb-1">
-                        <h3 className="text-[11px] font-black uppercase tracking-wider text-blue-900 flex items-center gap-1.5">
-                          <Award className="w-3.5 h-3.5 text-blue-700" />
-                          <span>4. {t('IEP Accommodations & Review')}</span>
-                        </h3>
-                        <span className="text-[9px] font-bold text-blue-700 bg-blue-50 px-1.5 py-0.2 rounded border border-blue-200">
-                          {medications.filter(m => m.active).length} {t('Active Meds')}
-                        </span>
-                      </div>
-
-                      <div className="space-y-1 text-[9.5px]">
-                        <div className="flex items-center gap-1.5 p-1 rounded bg-stone-50 border border-stone-200">
-                          <Check className="w-3 h-3 text-blue-600 shrink-0 stroke-[3]" />
-                          <span className="truncate">{t('Visual step schedule pacer with customizable countdowns')}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5 p-1 rounded bg-stone-50 border border-stone-200">
-                          <Check className="w-3 h-3 text-blue-600 shrink-0 stroke-[3]" />
-                          <span className="truncate">{t('Sensory quiet space & de-escalation toolkit access')}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5 p-1 rounded bg-stone-50 border border-stone-200">
-                          <Check className="w-3 h-3 text-blue-600 shrink-0 stroke-[3]" />
-                          <span className="truncate">{t('Continuous AAC speech device access in all settings')}</span>
-                        </div>
-                      </div>
-
-                      {medications.filter(m => m.active).length > 0 && (
-                        <div className="text-[9px] text-stone-500 pt-0.5 truncate">
-                          <span className="font-bold text-stone-700">{t('Medications')}: </span>
-                          {medications.filter(m => m.active).map(m => m.name).join(', ')}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Signature Section */}
-                  <div className="border-t-2 border-stone-200 pt-2 grid grid-cols-2 gap-6 text-[10px]">
-                    <div>
-                      <div className="text-stone-500 font-semibold mb-3">
-                        {t('Prepared by Caregiver / Educational Team')}:
-                      </div>
-                      <div className="border-b border-stone-400 pb-0.5 flex justify-between text-stone-600">
-                        <span>{t('Caregiver Signature')}</span>
-                        <span>{t('Date')}</span>
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-stone-500 font-semibold mb-3">
-                        {t('Reviewed by SLP / OT / Clinical Evaluator')}:
-                      </div>
-                      <div className="border-b border-stone-400 pb-0.5 flex justify-between text-stone-600">
-                        <span>{t('Clinician Signature')}</span>
-                        <span>{t('Credentials')}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            }
-
             return (
-              <div className="space-y-6">
-                {/* Clinical Header */}
-                <div className="flex items-start justify-between border-b-4 border-blue-600 pb-4 gap-4">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 border border-blue-300 text-[10px] font-black uppercase tracking-wider">
-                        {t('BeeYou Plus Clinical Analytics')}
-                      </span>
-                      <span className="text-xs font-bold text-stone-500">
-                        {iepPeriod === '30days' ? t('30-Day Evaluation Window') : iepPeriod === '90days' ? t('90-Day Quarterly Window') : t('All-Time Evaluation Window')}
-                      </span>
+              <div className="space-y-5 text-stone-900">
+                {/* Clinical Header (Fully Editable) */}
+                <div className="flex items-start justify-between border-b-4 border-blue-600 pb-3 gap-4">
+                  <div className="flex-1 min-w-0 pr-2">
+                    <div className="flex items-center gap-2 flex-wrap mb-1">
+                      <input
+                        type="text"
+                        value={editableIep.eyebrowBadge}
+                        onChange={(e) => setEditableIep(prev => ({ ...prev, eyebrowBadge: e.target.value }))}
+                        className="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 border border-blue-300 text-[10px] font-black uppercase tracking-wider bg-transparent focus:bg-white focus:outline-none transition-all"
+                      />
+                      <input
+                        type="text"
+                        value={editableIep.windowTag}
+                        onChange={(e) => setEditableIep(prev => ({ ...prev, windowTag: e.target.value }))}
+                        className="text-xs font-bold text-stone-500 bg-transparent hover:border-dashed hover:border-stone-300 focus:border-blue-400 focus:bg-white focus:outline-none rounded px-1 transition-all"
+                      />
                     </div>
-                    <h1 className="text-2xl sm:text-3xl font-black text-stone-900 mt-1">
-                      {t(focusTitle)}
-                    </h1>
-                    <p className="text-xs text-stone-600 font-semibold mt-0.5">
-                      {t('Confidential clinical summary prepared for physicians, therapists, and educational evaluation teams.')}
-                    </p>
+                    <input
+                      type="text"
+                      value={editableIep.title}
+                      onChange={(e) => setEditableIep(prev => ({ ...prev, title: e.target.value }))}
+                      placeholder={t('Report Title')}
+                      className="text-2xl sm:text-3xl font-black text-stone-900 block w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-blue-400 focus:bg-white focus:outline-none rounded px-1 transition-all print:border-none print:p-0 print:m-0 leading-tight"
+                    />
+                    <input
+                      type="text"
+                      value={editableIep.subtitle}
+                      onChange={(e) => setEditableIep(prev => ({ ...prev, subtitle: e.target.value }))}
+                      placeholder={t('Subtitle')}
+                      className="text-xs text-stone-600 font-semibold block w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-blue-400 focus:bg-white focus:outline-none rounded px-1 transition-all print:border-none print:p-0 print:m-0 mt-0.5"
+                    />
                   </div>
-                  <div className="text-right text-xs shrink-0">
-                    <div className="font-black text-stone-900 text-sm">{childProfile.name || 'Child'}</div>
-                    <div className="text-stone-500 font-bold">{t('Date')}: {new Date().toLocaleDateString(dateLocale)}</div>
-                    <div className="text-stone-500 font-bold">{t('Recorded Days')}: {totalReportDays}</div>
+                  <div className="text-right text-xs shrink-0 space-y-0.5">
+                    <input
+                      type="text"
+                      value={editableIep.childName}
+                      onChange={(e) => setEditableIep(prev => ({ ...prev, childName: e.target.value }))}
+                      className="font-black text-stone-900 text-sm text-right bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-blue-400 focus:bg-white focus:outline-none rounded px-1 transition-all print:border-none"
+                    />
+                    <div className="text-stone-500 font-bold flex items-center justify-end gap-1">
+                      <span>{t('Date')}:</span>
+                      <input
+                        type="text"
+                        value={editableIep.reportDate}
+                        onChange={(e) => setEditableIep(prev => ({ ...prev, reportDate: e.target.value }))}
+                        className="w-24 text-right bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-blue-400 focus:bg-white focus:outline-none rounded px-1 transition-all print:border-none"
+                      />
+                    </div>
+                    <div className="text-stone-500 font-bold flex items-center justify-end gap-1">
+                      <span>{t('Recorded Days')}:</span>
+                      <input
+                        type="text"
+                        value={editableIep.loggedDays}
+                        onChange={(e) => setEditableIep(prev => ({ ...prev, loggedDays: e.target.value }))}
+                        className="w-16 text-right bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-blue-400 focus:bg-white focus:outline-none rounded px-1 transition-all print:border-none"
+                      />
+                    </div>
                   </div>
                 </div>
 
-                {/* Executive Scorecards Grid */}
+                {/* 4 Scorecard KPI Cards (Fully Editable) */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="p-3.5 rounded-2xl border-2 border-stone-200 bg-emerald-50/40">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 block">{t('Positive Regulation')}</span>
-                    <div className="text-2xl font-black text-emerald-700 mt-0.5">{posRatio}%</div>
-                    <span className="text-[10px] text-stone-500 font-bold">{greatOrGood} of {totalReportDays} days regulated</span>
-                  </div>
-
-                  <div className="p-3.5 rounded-2xl border-2 border-stone-200 bg-blue-50/40">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-blue-800 block">{t('Sleep Restfulness')}</span>
-                    <div className="text-2xl font-black text-blue-700 mt-0.5">{sleepRatio}%</div>
-                    <span className="text-[10px] text-stone-500 font-bold">{wellSleep} restful nights logged</span>
-                  </div>
-
-                  <div className="p-3.5 rounded-2xl border-2 border-stone-200 bg-amber-50/40">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 block">{t('Schedule Mastery')}</span>
-                    <div className="text-2xl font-black text-amber-700 mt-0.5">
-                      {routines.length > 0 ? Math.round((completedRoutines / routines.length) * 100) : 100}%
-                    </div>
-                    <span className="text-[10px] text-stone-500 font-bold">{completedRoutines} of {routines.length || 1} routines done</span>
-                  </div>
-
-                  <div className="p-3.5 rounded-2xl border-2 border-stone-200 bg-rose-50/40">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-rose-800 block">{t('Prescriptions')}</span>
-                    <div className="text-2xl font-black text-rose-700 mt-0.5">{medications.filter(m => m.active).length}</div>
-                    <span className="text-[10px] text-stone-500 font-bold">{t('Active medical treatments')}</span>
-                  </div>
+                  {editableIep.scorecards.map((card, cIdx) => {
+                    const themeClasses =
+                      card.theme === 'emerald' ? 'bg-emerald-50/50 border-emerald-300 text-emerald-800' :
+                      card.theme === 'blue' ? 'bg-blue-50/50 border-blue-300 text-blue-800' :
+                      card.theme === 'amber' ? 'bg-amber-50/50 border-amber-300 text-amber-800' :
+                      card.theme === 'purple' ? 'bg-purple-50/50 border-purple-300 text-purple-800' :
+                      'bg-rose-50/50 border-rose-300 text-rose-800';
+                    return (
+                      <div
+                        key={card.id || cIdx}
+                        className={`p-3 rounded-2xl border-2 ${themeClasses} space-y-1 bg-white print-avoid-break`}
+                      >
+                        <input
+                          type="text"
+                          value={card.label}
+                          onChange={(e) => handleUpdateIepScorecard(cIdx, { label: e.target.value })}
+                          className="text-[9.5px] font-black uppercase tracking-wider block w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:bg-white focus:outline-none rounded px-0.5 print:border-none"
+                        />
+                        <input
+                          type="text"
+                          value={card.value}
+                          onChange={(e) => handleUpdateIepScorecard(cIdx, { value: e.target.value })}
+                          className={`text-2xl font-black block w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:bg-white focus:outline-none rounded px-0.5 print:border-none ${
+                            card.theme === 'emerald' ? 'text-emerald-700' :
+                            card.theme === 'blue' ? 'text-blue-700' :
+                            card.theme === 'amber' ? 'text-amber-700' :
+                            card.theme === 'purple' ? 'text-purple-700' :
+                            'text-rose-700'
+                          }`}
+                        />
+                        <input
+                          type="text"
+                          value={card.subtext}
+                          onChange={(e) => handleUpdateIepScorecard(cIdx, { subtext: e.target.value })}
+                          className="text-[10px] text-stone-500 font-bold block w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:bg-white focus:outline-none rounded px-0.5 print:border-none"
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
 
-                {/* Section 1: Emotional & Sensory Regulation Distribution */}
-                <div className="rounded-2xl border-2 border-stone-200 p-4 space-y-3 bg-white print-avoid-break">
+                {/* Section 1: Sensory & Emotional State Distribution (Fully Editable) */}
+                <div className="rounded-2xl border-2 border-stone-200 p-4 space-y-2.5 bg-white print-avoid-break">
                   <h3 className="text-xs font-black uppercase tracking-wider text-stone-700 border-b border-stone-100 pb-1.5 flex items-center justify-between">
                     <span>1. {t('Sensory & Emotional State Distribution')}</span>
                     <span className="text-[10px] font-normal text-stone-400">{t('Based on daily check-ins')}</span>
@@ -3774,361 +5211,210 @@ export const PrintScheduleModal: React.FC = () => {
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                     <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
                       <div className="font-bold text-stone-600">{t('Calm & Regulated')}</div>
-                      <div className="text-lg font-black text-emerald-700">{calmDays} <span className="text-xs font-normal text-stone-500">({Math.round((calmDays / totalReportDays) * 100)}%)</span></div>
+                      <input
+                        type="text"
+                        value={editableIep.calmCount}
+                        onChange={(e) => setEditableIep(prev => ({ ...prev, calmCount: e.target.value }))}
+                        className="text-lg font-black text-emerald-700 w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:bg-white focus:outline-none rounded px-0.5 print:border-none"
+                      />
                     </div>
                     <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
                       <div className="font-bold text-stone-600">{t('High Energy / Seeking')}</div>
-                      <div className="text-lg font-black text-amber-700">{highDays} <span className="text-xs font-normal text-stone-500">({Math.round((highDays / totalReportDays) * 100)}%)</span></div>
+                      <input
+                        type="text"
+                        value={editableIep.highCount}
+                        onChange={(e) => setEditableIep(prev => ({ ...prev, highCount: e.target.value }))}
+                        className="text-lg font-black text-amber-700 w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:bg-white focus:outline-none rounded px-0.5 print:border-none"
+                      />
                     </div>
                     <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
                       <div className="font-bold text-stone-600">{t('Overstimulated / Overload')}</div>
-                      <div className="text-lg font-black text-rose-700">{overstimDays} <span className="text-xs font-normal text-stone-500">({Math.round((overstimDays / totalReportDays) * 100)}%)</span></div>
+                      <input
+                        type="text"
+                        value={editableIep.overstimCount}
+                        onChange={(e) => setEditableIep(prev => ({ ...prev, overstimCount: e.target.value }))}
+                        className="text-lg font-black text-rose-700 w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:bg-white focus:outline-none rounded px-0.5 print:border-none"
+                      />
                     </div>
                     <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
                       <div className="font-bold text-stone-600">{t('Low Energy / Fatigued')}</div>
-                      <div className="text-lg font-black text-indigo-700">{lowDays} <span className="text-xs font-normal text-stone-500">({Math.round((lowDays / totalReportDays) * 100)}%)</span></div>
+                      <input
+                        type="text"
+                        value={editableIep.lowCount}
+                        onChange={(e) => setEditableIep(prev => ({ ...prev, lowCount: e.target.value }))}
+                        className="text-lg font-black text-indigo-700 w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:bg-white focus:outline-none rounded px-0.5 print:border-none"
+                      />
                     </div>
                   </div>
                 </div>
 
-                {/* Section 2: Identified Sensory Triggers & Behavioral Patterns */}
+                {/* Section 2 & 3: Sensory Triggers & Coping Strategies (Side by Side & Fully Editable) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 print-avoid-break">
-                  <div className="rounded-2xl border-2 border-stone-200 p-4 space-y-2 bg-white">
-                    <h3 className="text-xs font-black uppercase tracking-wider text-stone-700 border-b border-stone-100 pb-1.5">
-                      2. {t('Identified Sensory Triggers')}
+                  <div className="rounded-2xl border-2 border-stone-200 p-4 space-y-2 bg-white flex flex-col">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-stone-700 border-b border-stone-100 pb-1.5 flex items-center gap-1.5">
+                      <Activity className="w-3.5 h-3.5 text-rose-600" />
+                      <span>2. {t('Identified Sensory Triggers')}</span>
                     </h3>
-                    {Object.keys(challengeMap).length === 0 ? (
-                      <p className="text-xs text-stone-500 italic py-2">{t('No persistent triggers logged during this period.')}</p>
-                    ) : (
-                      <div className="space-y-1.5 pt-1">
-                        {Object.entries(challengeMap).slice(0, 5).map(([trigger, count]) => (
-                          <div key={trigger} className="flex items-center justify-between text-xs py-1 px-2 rounded-lg bg-stone-50">
-                            <span className="font-bold text-stone-800 capitalize">{trigger.replace(/_/g, ' ')}</span>
-                            <span className="font-black text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">{count} {t('times')}</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                    <textarea
+                      rows={3}
+                      value={editableIep.sensoryTriggersText}
+                      onChange={(e) => setEditableIep(prev => ({ ...prev, sensoryTriggersText: e.target.value }))}
+                      placeholder={t('Type identified sensory triggers, noises, environments, or transitions...')}
+                      className="text-xs text-stone-700 font-medium leading-relaxed flex-1 w-full p-2 rounded-xl bg-stone-50/70 border border-transparent hover:border-dashed hover:border-stone-300 focus:border-rose-400 focus:bg-white focus:outline-none transition-all resize-none print:border-none print:p-0 print:bg-transparent"
+                    />
                   </div>
 
-                  <div className="rounded-2xl border-2 border-stone-200 p-4 space-y-2 bg-white">
-                    <h3 className="text-xs font-black uppercase tracking-wider text-stone-700 border-b border-stone-100 pb-1.5">
-                      3. {t('Effective Calming & Coping Strategies')}
+                  <div className="rounded-2xl border-2 border-stone-200 p-4 space-y-2 bg-white flex flex-col">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-stone-700 border-b border-stone-100 pb-1.5 flex items-center gap-1.5">
+                      <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[3]" />
+                      <span>3. {t('Effective Calming & Coping Strategies')}</span>
                     </h3>
-                    {Object.keys(winMap).length === 0 ? (
-                      <p className="text-xs text-stone-500 italic py-2">{t('Consistent progress recorded across visual schedules.')}</p>
-                    ) : (
-                      <div className="space-y-1.5 pt-1">
-                        {Object.entries(winMap).slice(0, 5).map(([win, count]) => (
-                          <div key={win} className="flex items-center justify-between text-xs py-1 px-2 rounded-lg bg-stone-50">
-                            <span className="font-bold text-stone-800 capitalize">{win.replace(/_/g, ' ')}</span>
-                            <span className="font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">{count} {t('times')}</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                    <textarea
+                      rows={3}
+                      value={editableIep.copingStrategiesText}
+                      onChange={(e) => setEditableIep(prev => ({ ...prev, copingStrategiesText: e.target.value }))}
+                      placeholder={t('Type calming strategies, breathing patterns, sensory tools, or pacing methods...')}
+                      className="text-xs text-stone-700 font-medium leading-relaxed flex-1 w-full p-2 rounded-xl bg-stone-50/70 border border-transparent hover:border-dashed hover:border-stone-300 focus:border-emerald-400 focus:bg-white focus:outline-none transition-all resize-none print:border-none print:p-0 print:bg-transparent"
+                    />
                   </div>
                 </div>
 
-                {/* Section 3b: Real-Time Widget Mood Check-Ins (Daily Clinical File Logs) */}
+                {/* Section 4: Recommended School IEP & Clinical Accommodations (Interactive Checkbox List + Add/Delete) */}
+                {iepShowAccommodations && (
+                  <div className="rounded-2xl border-2 border-stone-200 p-4 space-y-2.5 bg-white print-avoid-break">
+                    <div className="flex items-center justify-between border-b border-stone-100 pb-1.5">
+                      <h3 className="text-xs font-black uppercase tracking-wider text-stone-700 flex items-center gap-1.5">
+                        <Award className="w-3.5 h-3.5 text-blue-600" />
+                        <span>4. {t('Recommended School IEP & Clinical Accommodations')}</span>
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={handleAddIepAccommodation}
+                        className="no-print text-xs font-black text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>{t('Add Accommodation')}</span>
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-semibold text-stone-700">
+                      {editableIep.accommodations.map((acc, aIdx) => (
+                        <div
+                          key={acc.id || aIdx}
+                          className="flex items-center gap-2 p-2 rounded-xl bg-stone-50/80 border border-stone-200 group/acc relative"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateIepAccommodation(aIdx, { checked: !acc.checked })}
+                            className={`w-4 h-4 rounded border-2 flex items-center justify-center cursor-pointer transition-colors shrink-0 ${
+                              acc.checked
+                                ? 'border-blue-600 bg-blue-600 text-white'
+                                : 'border-stone-400 bg-white'
+                            }`}
+                          >
+                            {acc.checked && <Check className="w-3 h-3 stroke-[3]" />}
+                          </button>
+                          <input
+                            type="text"
+                            value={acc.text}
+                            onChange={(e) => handleUpdateIepAccommodation(aIdx, { text: e.target.value })}
+                            className="flex-1 bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-blue-400 focus:bg-white focus:outline-none rounded px-1 transition-all print:border-none print:p-0"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveIepAccommodation(aIdx)}
+                            className="no-print opacity-0 group-hover/acc:opacity-100 text-rose-500 hover:text-rose-700 p-0.5 rounded cursor-pointer transition-opacity"
+                            title={t('Remove')}
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Section 5: Communicative Autonomy & Executive Function Notes (Full Report or Brief) */}
                 <div className="rounded-2xl border-2 border-stone-200 p-4 space-y-3 bg-white print-avoid-break">
                   <div className="flex items-center justify-between border-b border-stone-100 pb-1.5">
                     <h3 className="text-xs font-black uppercase tracking-wider text-stone-700 flex items-center gap-1.5">
-                      <Smartphone className="w-3.5 h-3.5 text-amber-600" />
-                      <span>3b. {t('Real-Time Widget Mood Check-Ins (Daily Clinical File Logs)')}</span>
+                      <MessageSquare className="w-3.5 h-3.5 text-teal-600" />
+                      <span>5. {t('Communicative Autonomy & Routine Mastery Goals')}</span>
                     </h3>
-                    <span className="text-[10px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                      {t('In-Situ Self-Advocacy')}
-                    </span>
                   </div>
-                  <p className="text-xs text-stone-600">
-                    {t('Captured directly from the child’s mobile home screen widget, recording real-time emotional state check-ins throughout their daily routine:')}
-                  </p>
-                  {widgetMoodCheckins.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                      {widgetMoodCheckins.slice(0, 8).map((log) => (
-                        <div key={log.id} className="p-2.5 rounded-xl border border-stone-200 bg-stone-50/70 flex items-center justify-between text-xs">
-                          <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
-                            <div>
-                              <span className="font-bold text-stone-900">{log.formattedText}</span>
-                              <span className="text-[10px] text-stone-500 block">{log.date} at {log.time}</span>
-                            </div>
-                          </div>
-                          <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-white border border-stone-200 text-stone-700">
-                            {log.mood}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-xs text-stone-500 italic py-2">
-                      {t('No home screen widget mood check-ins logged yet.')}
-                    </p>
-                  )}
-                </div>
-
-                {/* Section 4: Recommended IEP Accommodations Checklist */}
-                <div className="rounded-2xl border-2 border-stone-200 p-4 space-y-3 bg-white print-avoid-break">
-                  <h3 className="text-xs font-black uppercase tracking-wider text-stone-700 border-b border-stone-100 pb-1.5">
-                    4. {t('Recommended School IEP & Clinical Accommodations')}
-                  </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-semibold text-stone-700">
-                    <label className="flex items-center gap-2 p-2 rounded-lg bg-stone-50/70 border border-stone-200">
-                      <div className="w-4 h-4 rounded border-2 border-blue-600 flex items-center justify-center text-blue-600"><Check className="w-3 h-3 stroke-[3]" /></div>
-                      <span>{t('Visual step schedule pacer with customizable countdowns')}</span>
-                    </label>
-                    <label className="flex items-center gap-2 p-2 rounded-lg bg-stone-50/70 border border-stone-200">
-                      <div className="w-4 h-4 rounded border-2 border-blue-600 flex items-center justify-center text-blue-600"><Check className="w-3 h-3 stroke-[3]" /></div>
-                      <span>{t('Sensory quiet space & de-escalation toolkit access')}</span>
-                    </label>
-                    <label className="flex items-center gap-2 p-2 rounded-lg bg-stone-50/70 border border-stone-200">
-                      <div className="w-4 h-4 rounded border-2 border-blue-600 flex items-center justify-center text-blue-600"><Check className="w-3 h-3 stroke-[3]" /></div>
-                      <span>{t('AAC Speech device availability across classroom settings')}</span>
-                    </label>
-                    <label className="flex items-center gap-2 p-2 rounded-lg bg-stone-50/70 border border-stone-200">
-                      <div className="w-4 h-4 rounded border-2 border-blue-600 flex items-center justify-center text-blue-600"><Check className="w-3 h-3 stroke-[3]" /></div>
-                      <span>{t('Advance notice & visual transition alerts before plan changes')}</span>
-                    </label>
-                  </div>
-                </div>
-
-                {/* Section 5: Communicative Autonomy & AAC Language Growth (SLP Metrics) */}
-                <div className="rounded-2xl border-2 border-stone-200 p-4 space-y-3 bg-white print-avoid-break">
-                  <div className="flex items-center justify-between border-b border-stone-100 pb-1.5">
-                    <h3 className="text-xs font-black uppercase tracking-wider text-stone-700">
-                      5. {t('Communicative Autonomy & AAC Language Growth (SLP Metrics)')}
-                    </h3>
-                    <span className="text-[10px] font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-200">
-                      {t('Speech-Language Pathology Evaluation')}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
-                      <div className="font-bold text-stone-600">{t('Mean Length of Utterance (MLU)')}</div>
-                      <div className="text-lg font-black text-teal-700">
-                        {aacReportMetrics.meanLengthOfUtterance} <span className="text-[10px] font-normal text-stone-500">words/phrase</span>
-                      </div>
-                    </div>
-                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
-                      <div className="font-bold text-stone-600">{t('Total Utterances Spoken')}</div>
-                      <div className="text-lg font-black text-indigo-700">
-                        {aacReportMetrics.totalUtterancesSpoken}
-                      </div>
-                    </div>
-                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
-                      <div className="font-bold text-stone-600">{t('Active Vocabulary')}</div>
-                      <div className="text-lg font-black text-amber-700">
-                        {aacReportMetrics.distinctWordsCount} <span className="text-[10px] font-normal text-stone-500">distinct words</span>
-                      </div>
-                    </div>
-                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
-                      <div className="font-bold text-stone-600">{t('Vocabulary Diversity')}</div>
-                      <div className="text-lg font-black text-purple-700">
-                        {aacReportMetrics.vocabularyDiversityPercent}% <span className="text-[10px] font-normal text-stone-500">TTR</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Communicative Intent Distribution */}
-                  <div className="pt-1">
-                    <div className="text-[11px] font-black uppercase text-stone-600 tracking-wider mb-1.5">
-                      {t('Communicative Function Distribution (Intent Diversity)')}:
-                    </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-[11px]">
-                      <div className="p-2 rounded-lg bg-teal-50 border border-teal-200 flex items-center justify-between">
-                        <span className="font-bold text-teal-900">{t('Requests')}</span>
-                        <span className="font-black text-teal-700">{aacReportMetrics.intentBreakdown.requestsPercent}%</span>
-                      </div>
-                      <div className="p-2 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-between">
-                        <span className="font-bold text-blue-900">{t('Questions')}</span>
-                        <span className="font-black text-blue-700">{aacReportMetrics.intentBreakdown.questionsPercent}%</span>
-                      </div>
-                      <div className="p-2 rounded-lg bg-purple-50 border border-purple-200 flex items-center justify-between">
-                        <span className="font-bold text-purple-900">{t('Social')}</span>
-                        <span className="font-black text-purple-700">{aacReportMetrics.intentBreakdown.socialPercent}%</span>
-                      </div>
-                      <div className="p-2 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-between">
-                        <span className="font-bold text-amber-900">{t('Comments')}</span>
-                        <span className="font-black text-amber-700">{aacReportMetrics.intentBreakdown.commentsPercent}%</span>
-                      </div>
-                      <div className="p-2 rounded-lg bg-rose-50 border border-rose-200 flex items-center justify-between col-span-2 sm:col-span-1">
-                        <span className="font-bold text-rose-900">{t('Refusals')}</span>
-                        <span className="font-black text-rose-700">{aacReportMetrics.intentBreakdown.refusalsPercent}%</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* High Frequency Phrases */}
-                  {aacReportMetrics.topPhrases.length > 0 && (
-                    <div className="pt-1 text-xs">
-                      <span className="font-bold text-stone-600">{t('Representative High-Frequency Expressions')}: </span>
-                      <span className="font-medium text-stone-800">
-                        {aacReportMetrics.topPhrases.map(p => `"${p.text}" (${p.count}×)`).join(', ')}
+                  <div className="space-y-2 text-xs">
+                    <div>
+                      <span className="text-[10px] font-black uppercase text-stone-500 tracking-wider block mb-1">
+                        {t('Speech-Language & AAC Expressive Milestones')}:
                       </span>
-                    </div>
-                  )}
-
-                  {/* IEP Goals Benchmarks Summary */}
-                  <div className="pt-2 border-t border-stone-100">
-                    <div className="text-[11px] font-black uppercase text-stone-600 tracking-wider mb-1.5 flex items-center justify-between">
-                      <span>{t('Speech-Language IEP Annual Goal Criteria & Mastery')}:</span>
-                      <span className="text-[9.5px] font-bold text-stone-400">{t('IDEA Part B Clinical Format')}</span>
-                    </div>
-                    <div className="space-y-1.5">
-                      {aacReportGoals.map((goal) => (
-                        <div key={goal.id} className="p-2 rounded-lg bg-stone-50 border border-stone-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                          <div className="min-w-0 flex-1">
-                            <span className="font-bold text-stone-900">{t(goal.title)}: </span>
-                            <span className="text-stone-600">{t(goal.clinicalObjective)}</span>
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
-                            <span className="font-bold text-stone-700">
-                              {goal.currentValue} / {goal.targetValue} {goal.unit}
-                            </span>
-                            <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider ${
-                              goal.status === 'mastered'
-                                ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
-                                : goal.status === 'emerging'
-                                ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                                : 'bg-stone-200 text-stone-700 border border-stone-300'
-                            }`}>
-                              {goal.status === 'mastered' ? t('Mastered') : goal.status === 'emerging' ? t('Emerging') : t('Developing')}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Section 6: Community Outings & Life Adventures (OT / CBI Metric) */}
-                <div className="rounded-2xl border-2 border-stone-200 p-4 space-y-3 bg-white print-avoid-break">
-                  <div className="flex items-center justify-between border-b border-stone-100 pb-1.5">
-                    <h3 className="text-xs font-black uppercase tracking-wider text-stone-700">
-                      6. {t('Community Independence & Life Adventures (OT / CBI Metric)')}
-                    </h3>
-                    <span className="text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
-                      {t('Community-Based Instruction (CBI)')}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
-                      <div className="font-bold text-stone-600">{t('Outings Practiced')}</div>
-                      <div className="text-lg font-black text-purple-700">
-                        {(adventures || []).filter(a => (a.completedCount || 0) > 0 || (a.steps && a.steps.some(s => s.completed))).length} / {(adventures || []).length}
-                      </div>
-                      <span className="text-[10px] text-stone-500 font-bold">{t('life scenarios')}</span>
-                    </div>
-
-                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
-                      <div className="font-bold text-stone-600">{t('Total Outings Completed')}</div>
-                      <div className="text-lg font-black text-emerald-700">
-                        {(adventures || []).reduce((sum, a) => sum + (a.completedCount || 0), 0)}
-                      </div>
-                      <span className="text-[10px] text-stone-500 font-bold">{t('successful visits')}</span>
-                    </div>
-
-                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
-                      <div className="font-bold text-stone-600">{t('Step Independence')}</div>
-                      <div className="text-lg font-black text-blue-700">
-                        {(() => {
-                          const allSteps = (adventures || []).flatMap(a => a.steps || []);
-                          const doneSteps = allSteps.filter(s => s.completed).length;
-                          return allSteps.length > 0 ? `${Math.round((doneSteps / allSteps.length) * 100)}%` : '100%';
-                        })()}
-                      </div>
-                      <span className="text-[10px] text-stone-500 font-bold">{t('steps navigated independently')}</span>
-                    </div>
-
-                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
-                      <div className="font-bold text-stone-600">{t('Sensory Adaptations')}</div>
-                      <div className="text-lg font-black text-amber-700">
-                        {(adventures || []).filter(a => a.sensoryGuide || a.sensoryPreview).length}
-                      </div>
-                      <span className="text-[10px] text-stone-500 font-bold">{t('environmental preps')}</span>
-                    </div>
-                  </div>
-
-                  {/* Outing Scenarios Detail Grid */}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 pt-1 text-xs">
-                    {(adventures || []).slice(0, 6).map((adv) => {
-                      const isMastered = (adv.completedCount || 0) > 0;
-                      return (
-                        <div key={adv.id} className="p-2 rounded-lg bg-stone-50 border border-stone-200 flex items-center justify-between">
-                          <span className="font-bold text-stone-800 truncate">{t(adv.title)}</span>
-                          <span className={`text-[10px] font-black px-1.5 py-0.5 rounded ${
-                            isMastered ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-600'
-                          }`}>
-                            {isMastered ? `${adv.completedCount}× done` : t('Practicing')}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Section 7: Sensory Coping Toolkit & De-Escalation Utilization */}
-                <div className="rounded-2xl border-2 border-stone-200 p-4 space-y-3 bg-white print-avoid-break">
-                  <div className="flex items-center justify-between border-b border-stone-100 pb-1.5">
-                    <h3 className="text-xs font-black uppercase tracking-wider text-stone-700">
-                      7. {t('Sensory Coping Toolkit & De-Escalation Utilization (OT Review)')}
-                    </h3>
-                    <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
-                      {t('Self-Regulation Strategies')}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
-                      <span className="font-bold text-stone-700 block">{t('Deep Pressure Lap Pad')}</span>
-                      <span className="text-[10px] text-stone-500 block">{t('Proprioceptive calming')}</span>
-                      <span className="text-xs font-black text-emerald-700 mt-1 block">{t('High Efficacy')}</span>
-                    </div>
-
-                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
-                      <span className="font-bold text-stone-700 block">{t('Sensory Retreat Pod')}</span>
-                      <span className="text-[10px] text-stone-500 block">{t('Sensory reduction')}</span>
-                      <span className="text-xs font-black text-emerald-700 mt-1 block">{t('De-escalation')}</span>
-                    </div>
-
-                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
-                      <span className="font-bold text-stone-700 block">{t('Silicone Chewelry')}</span>
-                      <span className="text-[10px] text-stone-500 block">{t('Oral-motor regulation')}</span>
-                      <span className="text-xs font-black text-emerald-700 mt-1 block">{t('Anxiety relief')}</span>
-                    </div>
-
-                    <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
-                      <span className="font-bold text-stone-700 block">{t('Visual Breath Pacer')}</span>
-                      <span className="text-[10px] text-stone-500 block">{t('Parasympathetic reset')}</span>
-                      <span className="text-xs font-black text-emerald-700 mt-1 block">{t('Transition support')}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Section 8: Clinician, Therapist & Caregiver Attestation & Signatures */}
-                <div className="rounded-2xl border-2 border-dashed border-stone-300 p-4 space-y-4 text-xs bg-stone-50/50 print-avoid-break">
-                  <div className="font-bold text-stone-700">
-                    {t('Clinician, Therapist & Evaluation Team Notes & Attestations:')}
-                  </div>
-                  <div className="h-10 border-b border-stone-300" />
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 font-bold text-stone-700">
-                    <div>
-                      <span>{t('Speech-Language Pathologist:')}</span>
-                      <div className="mt-3 border-b border-stone-400" />
+                      <textarea
+                        rows={2}
+                        value={editableIep.speechGoalText}
+                        onChange={(e) => setEditableIep(prev => ({ ...prev, speechGoalText: e.target.value }))}
+                        className="text-xs text-stone-700 font-medium leading-relaxed w-full p-2 rounded-xl bg-stone-50/70 border border-transparent hover:border-dashed hover:border-stone-300 focus:border-teal-400 focus:bg-white focus:outline-none transition-all resize-none print:border-none print:p-0 print:bg-transparent"
+                      />
                     </div>
                     <div>
-                      <span>{t('Occupational Therapist / Educator:')}</span>
-                      <div className="mt-3 border-b border-stone-400" />
-                    </div>
-                    <div>
-                      <span>{t('Parent / Legal Guardian:')}</span>
-                      <div className="mt-3 border-b border-stone-400" />
+                      <span className="text-[10px] font-black uppercase text-stone-500 tracking-wider block mb-1">
+                        {t('Executive Functioning & Visual Schedule Progress')}:
+                      </span>
+                      <textarea
+                        rows={2}
+                        value={editableIep.executiveFunctionNotes}
+                        onChange={(e) => setEditableIep(prev => ({ ...prev, executiveFunctionNotes: e.target.value }))}
+                        className="text-xs text-stone-700 font-medium leading-relaxed w-full p-2 rounded-xl bg-stone-50/70 border border-transparent hover:border-dashed hover:border-stone-300 focus:border-amber-400 focus:bg-white focus:outline-none transition-all resize-none print:border-none print:p-0 print:bg-transparent"
+                      />
                     </div>
                   </div>
                 </div>
+
+                {/* Section 6: Multidisciplinary Care Team Sign-Off Lines */}
+                {iepShowSignatureLines && (
+                  <div className="border-t-2 border-stone-300 pt-3 grid grid-cols-2 gap-6 text-[10px] print-avoid-break">
+                    <div className="space-y-2">
+                      <div className="text-stone-500 font-semibold">
+                        {t('Prepared by Caregiver / Educational Team')}:
+                      </div>
+                      <div className="border-b border-stone-400 pb-1 flex items-center justify-between gap-2">
+                        <input
+                          type="text"
+                          value={editableIep.caregiverSigner}
+                          onChange={(e) => setEditableIep(prev => ({ ...prev, caregiverSigner: e.target.value }))}
+                          placeholder={t('Signer Name')}
+                          className="bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:bg-white focus:outline-none rounded px-1 font-bold text-stone-800 flex-1 print:border-none"
+                        />
+                        <input
+                          type="text"
+                          value={editableIep.caregiverTitle}
+                          onChange={(e) => setEditableIep(prev => ({ ...prev, caregiverTitle: e.target.value }))}
+                          placeholder={t('Title / Relation')}
+                          className="bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:bg-white focus:outline-none rounded px-1 text-stone-500 text-right print:border-none"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <div className="text-stone-500 font-semibold">
+                        {t('Reviewed by SLP / OT / Clinical Evaluator')}:
+                      </div>
+                      <div className="border-b border-stone-400 pb-1 flex items-center justify-between gap-2">
+                        <input
+                          type="text"
+                          value={editableIep.clinicianSigner}
+                          onChange={(e) => setEditableIep(prev => ({ ...prev, clinicianSigner: e.target.value }))}
+                          placeholder={t('Clinician Name')}
+                          className="bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:bg-white focus:outline-none rounded px-1 font-bold text-stone-800 flex-1 print:border-none"
+                        />
+                        <input
+                          type="text"
+                          value={editableIep.clinicianCredentials}
+                          onChange={(e) => setEditableIep(prev => ({ ...prev, clinicianCredentials: e.target.value }))}
+                          placeholder={t('Credentials')}
+                          className="bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:bg-white focus:outline-none rounded px-1 text-stone-500 text-right print:border-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })()}

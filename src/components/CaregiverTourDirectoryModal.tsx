@@ -49,11 +49,11 @@ export const CaregiverTourDirectoryModal: React.FC<CaregiverTourDirectoryModalPr
         {/* Modal Header */}
         <div className="p-4 sm:p-5 bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-amber-500/15 border-b border-amber-200 dark:border-slate-800 flex items-start justify-between gap-3 shrink-0">
           <div className="flex-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5">
               <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight">
                 {t('Interactive Feature Guides')}
               </h2>
-              <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-amber-950 uppercase tracking-wider shrink-0 whitespace-nowrap shadow-2xs">
+              <span className="self-start inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-amber-950 uppercase tracking-wider shrink-0 whitespace-nowrap shadow-2xs">
                 {allTours.length} {t('Guides Available')}
               </span>
             </div>
