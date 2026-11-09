@@ -1,5 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { TextToSpeech, QueueStrategy, SpeechSynthesisVoice as NativeVoice } from '@capacitor-community/text-to-speech';
+import { PERSONA_SYSTEM_VOICE_PREFERENCES } from './voiceCatalog';
+import { getVoicePersonaById } from '../../data/voicePersonasData';
 
 let cachedNativeVoices: NativeVoice[] = [];
 let nativeVoicesLoaded = false;
@@ -93,13 +95,59 @@ export async function speakWithNativeTTS(
       await loadNativeVoices();
     }
 
-    if (cachedNativeVoices.length > 0 && options?.voiceURI) {
-      const q = options.voiceURI.toLowerCase();
-      const idx = cachedNativeVoices.findIndex(
-        (v) => (v.voiceURI && v.voiceURI.toLowerCase() === q) || (v.name && v.name.toLowerCase() === q)
-      );
-      if (idx >= 0) {
-        voiceIndex = idx;
+    if (cachedNativeVoices.length > 0) {
+      if (options?.voiceURI) {
+        const q = options.voiceURI.toLowerCase();
+        const idx = cachedNativeVoices.findIndex(
+          (v) => (v.voiceURI && v.voiceURI.toLowerCase() === q) || (v.name && v.name.toLowerCase() === q)
+        );
+        if (idx >= 0) {
+          voiceIndex = idx;
+        }
+      } else if (options?.voicePersona && options.voicePersona !== 'system') {
+        const personaPref = PERSONA_SYSTEM_VOICE_PREFERENCES[options.voicePersona];
+        const personaObj = getVoicePersonaById(options.voicePersona);
+        const isPreferFemale = personaObj?.gender === 'female' || personaObj?.gender === 'child';
+        const isPreferMale = personaObj?.gender === 'male';
+
+        const langPrefix = targetLang.substring(0, 2).toLowerCase();
+        const langCandidates = cachedNativeVoices
+          .map((v, idx) => ({ voice: v, index: idx }))
+          .filter(({ voice }) => !voice.lang || voice.lang.toLowerCase().startsWith(langPrefix));
+
+        const pool = langCandidates.length > 0 ? langCandidates : cachedNativeVoices.map((v, idx) => ({ voice: v, index: idx }));
+
+        let bestIndex = -1;
+        let bestScore = -9999;
+
+        for (const item of pool) {
+          const name = (item.voice.name || '').toLowerCase();
+          const uri = (item.voice.voiceURI || '').toLowerCase();
+          const combined = `${name} ${uri}`;
+          let s = 0;
+
+          if (personaPref) {
+            if (personaPref.preferred.some((k) => combined.includes(k))) s += 500;
+            if (personaPref.avoid && personaPref.avoid.some((k) => combined.includes(k))) s -= 500;
+          }
+
+          if (isPreferFemale) {
+            if (combined.includes('female') || combined.includes('woman') || combined.includes('girl') || combined.includes('sfg') || combined.includes('tpd') || combined.includes('ava') || combined.includes('samantha')) s += 300;
+            if (combined.includes('male') && !combined.includes('female')) s -= 300;
+          } else if (isPreferMale) {
+            if (combined.includes('male') || combined.includes('man') || combined.includes('boy') || combined.includes('iob') || combined.includes('iol') || combined.includes('daniel') || combined.includes('oliver')) s += 300;
+            if (combined.includes('female')) s -= 300;
+          }
+
+          if (s > bestScore) {
+            bestScore = s;
+            bestIndex = item.index;
+          }
+        }
+
+        if (bestIndex >= 0 && bestScore > 0) {
+          voiceIndex = bestIndex;
+        }
       }
     }
 

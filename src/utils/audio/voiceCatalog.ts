@@ -44,19 +44,9 @@ export const ROBOTIC_VOICE_NAMES = [
   'trinoids',
   'whisper',
   'zarvox',
-  'fred',
-  'junior',
-  'ralph',
   'jester',
   'organ',
   'wobble',
-  'david',
-  'zira',
-  'hazel',
-  'mark',
-  'desktop',
-  'compact',
-  'sam',
   'klatt',
 ];
 
@@ -135,8 +125,8 @@ export function isHighQualityVoice(voice: SpeechSynthesisVoice): boolean {
     }
   }
 
-  // 2. High-quality requirement: Has a positive naturalness score of at least 50
-  return rateVoiceNaturalness(voice) >= 50;
+  // 2. High-quality requirement: Has a positive naturalness score of at least 25
+  return rateVoiceNaturalness(voice) >= 25;
 }
 
 /**
@@ -187,6 +177,17 @@ export function rateVoiceNaturalness(voice: SpeechSynthesisVoice): number {
     score += 80;
   }
 
+  // Windows built-in voices (David, Zira, Mark, Linda, Richard)
+  if (
+    name.includes('david') ||
+    name.includes('zira') ||
+    name.includes('mark') ||
+    name.includes('linda') ||
+    name.includes('richard')
+  ) {
+    score += 70;
+  }
+
   if (
     name.includes('samantha') ||
     name.includes('ava') ||
@@ -206,10 +207,6 @@ export function rateVoiceNaturalness(voice: SpeechSynthesisVoice): number {
   if (name.includes('victoria') || name.includes('moira') || name.includes('fiona') || name.includes('tessa')) {
     score += 40;
   }
-
-  // Severe penalty for legacy desktop/compact tags
-  if (name.includes('desktop')) score -= 500;
-  if (name.includes('compact')) score -= 400;
 
   // Boost if on-device localService for 100% offline zero-latency guarantee
   if (voice.localService) {
@@ -291,26 +288,30 @@ export function getAvailableVoices(): SpeechSynthesisVoice[] {
  * authentic voice characteristics on iOS, Android, and Desktop on-device speech.
  */
 export const PERSONA_SYSTEM_VOICE_PREFERENCES: Record<string, { preferred: string[]; avoid?: string[] }> = {
-  // 5 Active Calibrated Native Personas (Top Priority)
+  // 5 Active Native Personas calibrated across Apple (iOS/macOS), Android (Google), and Windows
   system: {
-    preferred: ['natural', 'neural', 'siri', 'enhanced', 'premium', 'google', 'jenny', 'aria', 'guy', 'samantha', 'ava'],
-    avoid: ['desktop', 'compact', 'espeak', 'david', 'zira', 'mark', 'hazel', 'albert', 'fred', 'ralph']
+    preferred: ['natural', 'neural', 'siri', 'enhanced', 'premium', 'google', 'jenny', 'aria', 'guy', 'samantha', 'ava', 'david', 'zira'],
+    avoid: ['espeak', 'bad news', 'bells', 'boing', 'cellos', 'whisper', 'zarvox']
   },
   child_friendly: {
-    preferred: ['ana', 'child', 'kid', 'jenny', 'ava', 'zoe', 'samantha', 'natural', 'enhanced', 'google'],
-    avoid: ['desktop', 'compact', 'espeak', 'david', 'zira', 'mark', 'hazel', 'albert', 'fred', 'ralph', 'male']
+    // Warm Female / Gentle Child: Ava/Samantha/Allison (Apple), Google Female/tpd/sfg (Android), Zira/Linda/Jenny (Windows)
+    preferred: ['tpd', 'sfg', 'ava', 'zoe', 'samantha', 'allison', 'zira', 'linda', 'jenny', 'ana', 'child', 'kid', 'female', 'girl'],
+    avoid: ['male', 'david', 'mark', 'richard', 'daniel', 'oliver', 'guy', 'alex', 'espeak', 'bells', 'whisper']
   },
   youth_cadence: {
-    preferred: ['jenny', 'aria', 'zoe', 'ava', 'ryan', 'samantha', 'natural', 'enhanced', 'siri'],
-    avoid: ['desktop', 'compact', 'espeak', 'david', 'zira', 'mark', 'hazel', 'albert', 'fred', 'ralph']
+    // Lively Youth & Teen Male: Daniel/Oliver/Alex (Apple), Google Male/iob/iol (Android), Mark/Richard/David (Windows)
+    preferred: ['iob', 'iol', 'mark', 'richard', 'daniel', 'oliver', 'alex', 'ryan', 'guy', 'male', 'boy', 'youth', 'teen'],
+    avoid: ['female', 'zira', 'linda', 'samantha', 'ava', 'serena', 'allison', 'karen', 'espeak', 'bells', 'whisper']
   },
   calm_soothing: {
-    preferred: ['serena', 'ava', 'samantha', 'allison', 'aria', 'jenny', 'moira', 'natural', 'enhanced'],
-    avoid: ['desktop', 'compact', 'espeak', 'david', 'zira', 'mark', 'hazel', 'albert', 'fred', 'ralph']
+    // Calm & Soothing Female: Serena/Moira/Ava (Apple), Google Female/tpd (Android), Linda/Zira/Aria (Windows)
+    preferred: ['linda', 'zira', 'serena', 'ava', 'samantha', 'moira', 'allison', 'karen', 'aria', 'female', 'calm', 'soothing'],
+    avoid: ['male', 'david', 'mark', 'richard', 'daniel', 'oliver', 'alex', 'espeak', 'bells', 'whisper']
   },
   clear_narrator: {
-    preferred: ['guy', 'christopher', 'eric', 'serena', 'victoria', 'aria', 'natural', 'enhanced', 'siri'],
-    avoid: ['desktop', 'compact', 'espeak', 'david', 'zira', 'mark', 'hazel', 'albert', 'fred', 'ralph']
+    // Articulate Crisp Narrator: Daniel/Alex/Oliver (Apple), Google US Male (Android), David/Mark/Richard (Windows)
+    preferred: ['david', 'richard', 'daniel', 'oliver', 'alex', 'guy', 'christopher', 'eric', 'serena', 'victoria', 'male', 'articulate'],
+    avoid: ['espeak', 'bad news', 'bells', 'boing', 'whisper', 'zarvox']
   },
 
   // Legacy Persona Mappings
@@ -412,18 +413,18 @@ export function getBestSystemVoice(langPrefix = 'en', persona?: string): SpeechS
   const isChild = personaObj.gender === 'child';
 
   const femaleKeywords = [
-    'female', 'jenny', 'aria', 'samantha', 'ava', 'zoe', 'allison', 'karen', 'serena',
+    'female', 'woman', 'girl', 'zira', 'linda', 'jenny', 'aria', 'samantha', 'ava', 'zoe', 'allison', 'karen', 'serena',
     'victoria', 'moira', 'fiona', 'tessa', 'ana', 'susan', 'kate', 'lee', 'sonia',
     'libby', 'natasha', 'michelle', 'kyoko', 'haruka', 'yuna', 'xiaoxiao', 'hortense',
     'julie', 'monica', 'paulina', 'helena', 'laura', 'alice', 'federica', 'luciana',
-    'joana', 'irina', 'chara'
+    'joana', 'irina', 'chara', 'tpd', 'sfg'
   ];
   const maleKeywords = [
-    'male', 'guy', 'ryan', 'daniel', 'oliver', 'evan', 'tom', 'alex', 'george',
+    'male', 'man', 'boy', 'david', 'mark', 'richard', 'guy', 'ryan', 'daniel', 'oliver', 'evan', 'tom', 'alex', 'george',
     'christopher', 'eric', 'william', 'thorsten', 'stefan', 'hans', 'minjun',
-    'nam', 'minh', 'diego', 'carlos', 'miguel', 'luca', 'cosimo'
+    'nam', 'minh', 'diego', 'carlos', 'miguel', 'luca', 'cosimo', 'iob', 'iol'
   ];
-  const childKeywords = ['ana', 'child', 'kid', 'youth', 'ava', 'zoe', 'oliver'];
+  const childKeywords = ['ana', 'child', 'kid', 'youth', 'ava', 'zoe', 'oliver', 'zira', 'linda', 'tpd', 'sfg'];
 
   const scoreVoice = (v: SpeechSynthesisVoice): number => {
     let score = rateVoiceNaturalness(v);
@@ -469,39 +470,43 @@ export function getBestSystemVoice(langPrefix = 'en', persona?: string): SpeechS
 
 /**
  * Returns available voices ordered by naturalness and fluidity.
- * Strictly filters out robotic, mechanical, and low-quality voices so only good ones appear!
+ * Strictly filters out robotic, mechanical, and novelty voices so only genuine clean voices appear!
  */
 export function getOfflineCapableVoices(langPrefix = 'en'): SpeechSynthesisVoice[] {
   const all = getAvailableVoices();
+  const rawPrefix = (langPrefix || 'en').toLowerCase().replace('_', '-');
+  const targetPrefix = rawPrefix.split('-')[0];
+
   const filtered = all.filter((v) => {
-    return !langPrefix || v.lang.toLowerCase().startsWith(langPrefix.toLowerCase());
+    const l = v.lang.toLowerCase().replace('_', '-');
+    return !targetPrefix || l.startsWith(targetPrefix) || targetPrefix.startsWith(l.split('-')[0]);
   });
 
-  // 1. Primary Filter: Strictly high-quality, non-robotic voices
-  const highQuality = filtered.filter(isHighQualityVoice);
+  const candidates = filtered.length > 0 ? filtered : all;
+
+  // 1. Primary Filter: High-quality, non-robotic voices
+  const highQuality = candidates.filter(isHighQualityVoice);
   if (highQuality.length > 0) {
     return highQuality.sort((a, b) => rateVoiceNaturalness(b) - rateVoiceNaturalness(a));
   }
 
-  // 2. Secondary Filter: If no explicitly marked neural voices, keep only non-negative scoring voices
-  const nonRobotic = filtered.filter((v) => rateVoiceNaturalness(v) >= 0);
+  // 2. Secondary Filter: Non-negative scoring voices
+  const nonRobotic = candidates.filter((v) => rateVoiceNaturalness(v) >= 0);
   if (nonRobotic.length > 0) {
     return nonRobotic.sort((a, b) => rateVoiceNaturalness(b) - rateVoiceNaturalness(a));
   }
 
-  // 3. Absolute Fallback: Return at most 1 single default voice, NEVER a list of bad-sounding voices
-  const fallback = filtered.find((v) => (v as any).default) || filtered[0];
-  return fallback ? [fallback] : [];
+  return candidates;
 }
 
 export const PERSONA_ACOUSTIC_PROFILES: Record<string, { pitch: number; rate: number }> = {
   system: { pitch: 1.0, rate: 1.0 },
 
-  // 5 Active Calibrated Acoustic Profiles
-  child_friendly: { pitch: 1.08, rate: 0.94 }, // Gentle, natural child cadence with warm intonation
-  youth_cadence: { pitch: 1.04, rate: 1.02 },  // Lively teen pacing
-  calm_soothing: { pitch: 0.96, rate: 0.88 },  // Low-arousal sensory regulation pacing
-  clear_narrator: { pitch: 1.00, rate: 0.92 }, // Crisp, measured articulate articulation
+  // 5 Active Calibrated Acoustic Profiles (Pitch is strictly 1.0 natural across all personas)
+  child_friendly: { pitch: 1.0, rate: 0.96 }, // Gentle, natural warm pacing
+  youth_cadence: { pitch: 1.0, rate: 1.02 },  // Lively teen pacing
+  calm_soothing: { pitch: 1.0, rate: 0.88 },  // Low-arousal sensory regulation pacing
+  clear_narrator: { pitch: 1.0, rate: 0.94 }, // Crisp, measured articulate articulation
   // Fallbacks for legacy/pruned personas
   danny: { pitch: 1.04, rate: 0.96 },
   bryce: { pitch: 1.04, rate: 0.96 },

@@ -29,7 +29,7 @@ import { AACWordEditorModal } from '../AACWordEditorModal';
 import { AACQuickRecordModal } from '../aac/AACQuickRecordModal';
 import { RoutineStickerIcon } from '../icons/JournalStickers';
 // Clean minimalist accessible voice studio without redundant decorative icons
-import { playChime, playAudioUrl, prewarmCoreAudioVocabulary, stopSpeaking, isHighQualityVoice } from '../../utils/audio';
+import { playChime, playAudioUrl, prewarmCoreAudioVocabulary, stopSpeaking, isHighQualityVoice, getBestSystemVoice } from '../../utils/audio';
 import { triggerHaptic, setHapticsEnabled } from '../../services/haptics';
 import { VOICE_PERSONAS, VoicePersona, getVoicePersonaById, getVoicePersonasForLanguage } from '../../data/voicePersonasData';
 import { t } from '../../services/translator';
@@ -1280,6 +1280,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
             const effectiveVoicePersona = settings.voicePersona || 'system';
             const isSelected = effectiveVoicePersona === persona.id;
             const isPlaying = playingVoiceId === persona.id;
+            const matchedVoice = getBestSystemVoice(activeLanguage, persona.id);
 
             return (
               <div
@@ -1318,9 +1319,16 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
                     )}
                   </div>
 
-                  <p className="text-xs text-stone-600 font-medium leading-relaxed mb-3">
+                  <p className="text-xs text-stone-600 font-medium leading-relaxed mb-2.5">
                     {t(persona.description)}
                   </p>
+
+                  {matchedVoice && (
+                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800 bg-emerald-50/90 px-2.5 py-1 rounded-lg border border-emerald-200 mb-3">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                      <span className="truncate">{t('Matched Device Voice')}: <strong className="font-bold">{matchedVoice.name}</strong></span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-2 pt-2 border-t border-stone-200/60">
