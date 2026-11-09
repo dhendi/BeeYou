@@ -89,12 +89,23 @@ export const BubbleWrapToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEn
   const [isPointerDown, setIsPointerDown] = useState<boolean>(false);
 
   const sheetRef = useRef<HTMLDivElement>(null);
+  const rafMovePendingRef = useRef(false);
+  const lastPointerCoordsRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const lastPopTimeRef = useRef<Map<string, number>>(new Map());
+
   const cfg = BUBBLE_WRAP_CONFIG[sizeMode];
   const theme = TINT_THEMES[tint];
   const totalInSheet = cfg.rows * cfg.cols;
 
   const popBubble = useCallback((r: number, c: number) => {
     const key = `${r}-${c}`;
+    const now = performance.now();
+    const lastTime = lastPopTimeRef.current.get(key) || 0;
+    if (now - lastTime < 180) {
+      return;
+    }
+    lastPopTimeRef.current.set(key, now);
+
     if (popped.has(key)) {
       // Popped bubbles should not make a sound
       return;
@@ -116,19 +127,26 @@ export const BubbleWrapToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEn
     triggerHaptic(sizeMode === 'jumbo' ? 40 : 24, hapticEnabled);
   }, [popped, cfg, soundEnabled, hapticEnabled, sizeMode]);
 
-  // Pointer drag support: track dragging finger/cursor across bubbles
+  // Recommendation 3: Pointer drag support with RAF throttling (smooth on low-spec phones)
   const handlePointerMove = (e: React.PointerEvent) => {
     if (!isPointerDown) return;
-    const elem = document.elementFromPoint(e.clientX, e.clientY);
-    const bubbleBtn = elem?.closest('[data-bubble-key]');
-    if (bubbleBtn) {
-      const key = bubbleBtn.getAttribute('data-bubble-key');
-      if (key) {
-        const [r, c] = key.split('-').map(Number);
-        if (!isNaN(r) && !isNaN(c)) {
-          popBubble(r, c);
+    lastPointerCoordsRef.current = { x: e.clientX, y: e.clientY };
+    if (!rafMovePendingRef.current) {
+      rafMovePendingRef.current = true;
+      requestAnimationFrame(() => {
+        rafMovePendingRef.current = false;
+        const elem = document.elementFromPoint(lastPointerCoordsRef.current.x, lastPointerCoordsRef.current.y);
+        const bubbleBtn = elem?.closest('[data-bubble-key]');
+        if (bubbleBtn) {
+          const key = bubbleBtn.getAttribute('data-bubble-key');
+          if (key) {
+            const [r, c] = key.split('-').map(Number);
+            if (!isNaN(r) && !isNaN(c)) {
+              popBubble(r, c);
+            }
+          }
         }
-      }
+      });
     }
   };
 
@@ -254,7 +272,16 @@ export const BubbleWrapToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEn
                 <div
                   key={c}
                   data-bubble-key={key}
-                  className={`${cfg.bubbleClass} relative rounded-full transition-all duration-150 cursor-pointer flex items-center justify-center`}
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    setIsPointerDown(true);
+                    popBubble(r, c);
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    popBubble(r, c);
+                  }}
+                  className={`${cfg.bubbleClass} relative rounded-full transition-all duration-150 cursor-pointer flex items-center justify-center active:scale-95`}
                 >
                   {/* Outer Welded Heat Seal Rim */}
                   <div

@@ -21,19 +21,18 @@ import {
   DinoRexSticker, 
   FrogMascotSticker 
 } from './icons/JournalStickers';
-import { 
-  audioEngine, 
-  triggerHaptic,
-  PopItToy,
-  BubbleWrapToy,
-  SquishySlimeToy,
-  MechanicalClickerToy,
-  PhysicsFidgetSpinnerToy,
-  ToggleSwitchBoardToy,
-  CalmingStarlightToy,
-  FidgetCubeWorryStoneToy
-} from './fidgets';
+import { audioEngine, triggerHaptic } from './fidgets/FidgetAudioEngine';
 import { getHapticIntensity, setHapticIntensity, HapticIntensity } from '../services/haptics';
+
+// Recommendation 1: Lazy-load individual toys with React.lazy (instant modal opening & minimal memory on mobile)
+const PopItToy = React.lazy(() => import('./fidgets/PopItToy').then((m) => ({ default: m.PopItToy })));
+const BubbleWrapToy = React.lazy(() => import('./fidgets/BubbleWrapToy').then((m) => ({ default: m.BubbleWrapToy })));
+const SquishySlimeToy = React.lazy(() => import('./fidgets/SquishySlimeToy').then((m) => ({ default: m.SquishySlimeToy })));
+const MechanicalClickerToy = React.lazy(() => import('./fidgets/MechanicalClickerToy').then((m) => ({ default: m.MechanicalClickerToy })));
+const PhysicsFidgetSpinnerToy = React.lazy(() => import('./fidgets/PhysicsFidgetSpinnerToy').then((m) => ({ default: m.PhysicsFidgetSpinnerToy })));
+const ToggleSwitchBoardToy = React.lazy(() => import('./fidgets/ToggleSwitchBoardToy').then((m) => ({ default: m.ToggleSwitchBoardToy })));
+const CalmingStarlightToy = React.lazy(() => import('./fidgets/CalmingStarlightToy').then((m) => ({ default: m.CalmingStarlightToy })));
+const FidgetCubeWorryStoneToy = React.lazy(() => import('./fidgets/FidgetCubeWorryStoneToy').then((m) => ({ default: m.FidgetCubeWorryStoneToy })));
 
 export type FidgetCategory = 'pop' | 'bubblewrap' | 'slime' | 'switches' | 'spinner' | 'toggles' | 'starlight' | 'cube';
 
@@ -259,14 +258,27 @@ export const DigitalFidgetModal: React.FC = () => {
       {/* Main Expansive Playground Room */}
       <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-start overflow-y-auto overflow-x-hidden p-2 sm:p-6 pb-24 sm:pb-8">
         <div className="w-full max-w-4xl my-auto flex flex-col items-center justify-center animate-in zoom-in-95 duration-200">
-          {activeFidget === 'pop' && <PopItToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
-          {activeFidget === 'bubblewrap' && <BubbleWrapToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
-          {activeFidget === 'slime' && <SquishySlimeToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
-          {activeFidget === 'switches' && <MechanicalClickerToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
-          {activeFidget === 'spinner' && <PhysicsFidgetSpinnerToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
-          {activeFidget === 'toggles' && <ToggleSwitchBoardToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
-          {activeFidget === 'starlight' && <CalmingStarlightToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
-          {activeFidget === 'cube' && <FidgetCubeWorryStoneToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
+          <React.Suspense
+            fallback={
+              <div className="flex flex-col items-center justify-center p-8 text-center animate-in fade-in">
+                <div className="w-12 h-12 rounded-2xl bg-amber-400/20 border-2 border-amber-400/40 flex items-center justify-center mb-3 shadow-lg">
+                  <div className="w-6 h-6 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
+                </div>
+                <span className="text-xs font-black text-amber-300 uppercase tracking-wider">
+                  {t('Loading Sensory Toy...')}
+                </span>
+              </div>
+            }
+          >
+            {activeFidget === 'pop' && <PopItToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
+            {activeFidget === 'bubblewrap' && <BubbleWrapToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
+            {activeFidget === 'slime' && <SquishySlimeToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
+            {activeFidget === 'switches' && <MechanicalClickerToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
+            {activeFidget === 'spinner' && <PhysicsFidgetSpinnerToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
+            {activeFidget === 'toggles' && <ToggleSwitchBoardToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
+            {activeFidget === 'starlight' && <CalmingStarlightToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
+            {activeFidget === 'cube' && <FidgetCubeWorryStoneToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
+          </React.Suspense>
         </div>
       </main>
 

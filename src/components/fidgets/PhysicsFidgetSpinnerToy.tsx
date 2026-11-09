@@ -72,12 +72,17 @@ const BEARINGS: Record<BearingType, { label: string; friction: number }> = {
 };
 
 export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled }) => {
-  const [angle, setAngle] = useState<number>(0);
   const [rpm, setRpm] = useState<number>(0);
   const [maxRpm, setMaxRpm] = useState<number>(0);
   const [spinSeconds, setSpinSeconds] = useState<number>(0);
   const [skin, setSkin] = useState<SpinnerSkin>('brass');
   const [bearing, setBearing] = useState<BearingType>('ceramic');
+
+  // Recommendation 2: Direct DOM transform ref & angle ref (eliminates 60fps React re-renders)
+  const angleRef = useRef<number>(0);
+  const spinnerBladeRef = useRef<HTMLDivElement | null>(null);
+  const blurAuraRef = useRef<HTMLDivElement | null>(null);
+  const lastUiUpdateRef = useRef<number>(0);
 
   const velocityRef = useRef<number>(0);
   const lastAngleRef = useRef<number>(0);
@@ -90,11 +95,13 @@ export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled
   const currentSkin = SKINS[skin];
   const currentBearing = BEARINGS[bearing];
 
-  // Physics loop
+  // Physics loop with Direct DOM transforms
   useEffect(() => {
     let lastTickAngle = 0;
 
     const loop = () => {
+      const now = Date.now();
+
       if (!isDraggingRef.current) {
         // Apply bearing friction
         velocityRef.current *= currentBearing.friction;
@@ -102,30 +109,41 @@ export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled
         if (Math.abs(velocityRef.current) < 0.04) {
           velocityRef.current = 0;
           spinStartRef.current = null;
-        } else {
-          if (!spinStartRef.current) spinStartRef.current = Date.now();
-          setSpinSeconds(Math.floor((Date.now() - spinStartRef.current) / 1000));
         }
 
         if (velocityRef.current !== 0) {
-          setAngle((prev) => {
-            const next = (prev + velocityRef.current) % 360;
-            // Acoustic bearing tick on blade pass
-            if (Math.abs(next - lastTickAngle) >= 120 || (lastTickAngle > 300 && next < 60)) {
-              lastTickAngle = next;
-              audioEngine.playSpinnerTick(soundEnabled);
-              triggerHaptic(8, hapticEnabled);
-            }
-            return next;
-          });
+          angleRef.current = (angleRef.current + velocityRef.current) % 360;
+
+          // Acoustic bearing tick on blade pass
+          if (Math.abs(angleRef.current - lastTickAngle) >= 120 || (lastTickAngle > 300 && angleRef.current < 60)) {
+            lastTickAngle = angleRef.current;
+            audioEngine.playSpinnerTick(soundEnabled);
+            triggerHaptic(8, hapticEnabled);
+          }
+
+          // Direct DOM transform without triggering React state re-render
+          if (spinnerBladeRef.current) {
+            spinnerBladeRef.current.style.transform = `rotate(${angleRef.current}deg)`;
+          }
         }
       }
 
-      // Calculate live RPM
-      const currentRpm = Math.round((Math.abs(velocityRef.current) * 60) / 360 * 60);
-      setRpm((prev) => (prev !== currentRpm ? currentRpm : prev));
-      if (currentRpm > 0) {
-        setMaxRpm((prev) => (currentRpm > prev ? currentRpm : prev));
+      // Throttled UI stats update (every 120ms instead of every frame)
+      if (now - lastUiUpdateRef.current >= 120) {
+        lastUiUpdateRef.current = now;
+        const currentRpm = Math.round((Math.abs(velocityRef.current) * 60) / 360 * 60);
+        setRpm(currentRpm);
+        if (currentRpm > 0) {
+          setMaxRpm((prev) => Math.max(prev, currentRpm));
+        }
+        if (spinStartRef.current) {
+          setSpinSeconds(Math.floor((now - spinStartRef.current) / 1000));
+        }
+
+        // Direct opacity update for blur aura
+        if (blurAuraRef.current) {
+          blurAuraRef.current.style.opacity = String(Math.min(0.85, currentRpm / 450));
+        }
       }
 
       animRef.current = requestAnimationFrame(loop);
@@ -165,7 +183,10 @@ export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled
     touchHistoryRef.current.push({ angle: curAngle, time: now });
     if (touchHistoryRef.current.length > 5) touchHistoryRef.current.shift();
 
-    setAngle((prev) => (prev + diff) % 360);
+    angleRef.current = (angleRef.current + diff) % 360;
+    if (spinnerBladeRef.current) {
+      spinnerBladeRef.current.style.transform = `rotate(${angleRef.current}deg)`;
+    }
     lastAngleRef.current = curAngle;
   };
 
@@ -289,7 +310,8 @@ export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled
       >
         {/* Optical Speed Motion Blur Aura when spinning fast */}
         <div
-          className="absolute inset-4 rounded-full transition-opacity duration-150 pointer-events-none"
+          ref={blurAuraRef}
+          className="absolute inset-4 rounded-full pointer-events-none"
           style={{
             background: `radial-gradient(circle, transparent 40%, ${currentSkin.glowColor} 65%, transparent 75%)`,
             opacity: blurOpacity,
@@ -297,13 +319,14 @@ export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled
           }}
         />
 
-        {/* Revolving Spinner Tri-Blade Assembly */}
+        {/* Revolving Spinner Tri-Blade Assembly (Direct GPU Composited Transform) */}
         <div
+          ref={spinnerBladeRef}
           style={{
-            transform: `rotate(${angle}deg)`,
+            transform: `rotate(${angleRef.current}deg)`,
             filter: currentSkin.armShadow,
           }}
-          className="w-56 h-56 sm:w-64 sm:h-64 scale-[0.80] sm:scale-100 origin-center relative flex items-center justify-center pointer-events-none transition-transform"
+          className="w-56 h-56 sm:w-64 sm:h-64 scale-[0.80] sm:scale-100 origin-center relative flex items-center justify-center pointer-events-none will-change-transform"
         >
           {/* 3 Symmetric Weighted Arms at 0, 120, 240 deg */}
           {[0, 120, 240].map((deg) => (
@@ -357,7 +380,7 @@ export const PhysicsFidgetSpinnerToy: React.FC<FidgetToyProps> = ({ soundEnabled
           >
             {/* 8 Steel Ball Bearings Revolving around Center Ring */}
             {Array.from({ length: centerBallBearingCount }, (_, bIdx) => {
-              const bAngle = (bIdx * 2 * Math.PI) / centerBallBearingCount + (angle * Math.PI) / 180;
+              const bAngle = (bIdx * 2 * Math.PI) / centerBallBearingCount;
               const bx = Math.cos(bAngle) * 26;
               const by = Math.sin(bAngle) * 26;
 

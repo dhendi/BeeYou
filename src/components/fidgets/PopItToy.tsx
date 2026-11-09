@@ -143,6 +143,9 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
   const [isFlipped, setIsFlipped] = useState(false);
   const isPointerDownRef = useRef(false);
   const poppedInStrokeRef = useRef<Set<string>>(new Set());
+  const lastPopTimeRef = useRef<Map<string, number>>(new Map());
+  const rafMovePendingRef = useRef(false);
+  const lastPointerCoordsRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const trayRef = useRef<HTMLDivElement | null>(null);
 
   const pattern = SHAPE_PATTERNS[shape];
@@ -152,6 +155,15 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
 
   const handlePop = (r: number, c: number) => {
     const key = `${r}-${c}`;
+    const now = performance.now();
+    const lastTime = lastPopTimeRef.current.get(key) || 0;
+    // 180ms debounce: eliminates mobile synthetic click double-fire while keeping fast tapping responsive
+    if (now - lastTime < 180) {
+      return;
+    }
+    lastPopTimeRef.current.set(key, now);
+    poppedInStrokeRef.current.add(key);
+
     const isCurrentlyPopped = popped.has(key);
     const effectivePopped = isFlipped ? !isCurrentlyPopped : isCurrentlyPopped;
     const poppingIn = !effectivePopped;
@@ -180,7 +192,6 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
     const key = bubbleEl.getAttribute('data-pop-key');
     if (!key || poppedInStrokeRef.current.has(key)) return;
 
-    poppedInStrokeRef.current.add(key);
     const [rStr, cStr] = key.split('-');
     const r = parseInt(rStr, 10);
     const c = parseInt(cStr, 10);
@@ -192,23 +203,27 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
   const handlePointerDown = (e: React.PointerEvent) => {
     isPointerDownRef.current = true;
     poppedInStrokeRef.current.clear();
-    try {
-      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-    } catch {}
     popBubbleAtPoint(e.clientX, e.clientY);
   };
 
+  // Recommendation 3: RAF-throttled touch drag hit-testing (prevents 120fps layout recalcs on phones)
   const handlePointerMove = (e: React.PointerEvent) => {
     if (!isPointerDownRef.current) return;
-    popBubbleAtPoint(e.clientX, e.clientY);
+    lastPointerCoordsRef.current = { x: e.clientX, y: e.clientY };
+    if (!rafMovePendingRef.current) {
+      rafMovePendingRef.current = true;
+      requestAnimationFrame(() => {
+        rafMovePendingRef.current = false;
+        if (isPointerDownRef.current) {
+          popBubbleAtPoint(lastPointerCoordsRef.current.x, lastPointerCoordsRef.current.y);
+        }
+      });
+    }
   };
 
-  const handlePointerEnd = (e: React.PointerEvent) => {
+  const handlePointerEnd = () => {
     isPointerDownRef.current = false;
     poppedInStrokeRef.current.clear();
-    try {
-      (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
-    } catch {}
   };
 
   const handleFlip = () => {
@@ -345,10 +360,16 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
                   <div
                     key={c}
                     data-pop-key={key}
-                    className="relative w-9 h-9 sm:w-12 sm:h-12 rounded-full flex items-center justify-center cursor-pointer select-none pointer-events-auto touch-none"
+                    className="relative w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center cursor-pointer select-none pointer-events-auto touch-none active:scale-95 transition-transform"
                     style={{
                       background: 'radial-gradient(circle at 50% 50%, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.25) 100%)',
                       boxShadow: 'inset 0 3px 6px rgba(0,0,0,0.8), 0 1px 2px rgba(255,255,255,0.15)',
+                    }}
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      isPointerDownRef.current = true;
+                      poppedInStrokeRef.current.clear();
+                      handlePop(r, c);
                     }}
                     onClick={(e) => {
                       e.stopPropagation();

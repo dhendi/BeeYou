@@ -433,6 +433,12 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
   const [showFluidSandboxModal, setShowFluidSandboxModal] = useState<boolean>(false);
   const [showWidgetStudioModal, setShowWidgetStudioModal] = useState<boolean>(false);
 
+  useEffect(() => {
+    const handleOpenFidget = () => setShowFidgetModal(true);
+    window.addEventListener('beeyou_open_fidget_modal', handleOpenFidget);
+    return () => window.removeEventListener('beeyou_open_fidget_modal', handleOpenFidget);
+  }, []);
+
   return {
     emergencyMode,
     setEmergencyMode,
