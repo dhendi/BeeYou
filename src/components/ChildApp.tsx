@@ -133,6 +133,7 @@ const ChildAppContent: React.FC = () => {
     setShowScheduleSetupModal,
     showEditAlertsModal,
     showEditCalmModal,
+    setShowEditCalmModal,
     showPaywallModal,
     setShowPaywallModal,
     showParentalGateForPaywall,
@@ -148,6 +149,12 @@ const ChildAppContent: React.FC = () => {
   } = useApp();
 
   // Prefetch high-priority views during idle browser time
+  useEffect(() => {
+    const handler = () => setShowEditCalmModal(true);
+    window.addEventListener('beeyou_open_edit_calm', handler);
+    return () => window.removeEventListener('beeyou_open_edit_calm', handler);
+  }, [setShowEditCalmModal]);
+
   useEffect(() => {
     const timer = setTimeout(() => {
       import('./AACView');

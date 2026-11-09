@@ -27,7 +27,20 @@ import {
   Lightbulb,
   Award,
   Pin,
-  CheckCircle2
+  CheckCircle2,
+  Plus,
+  Trash2,
+  ChevronUp,
+  ChevronDown,
+  RotateCcw,
+  Save,
+  Sparkles,
+  SlidersHorizontal,
+  Eye,
+  EyeOff,
+  Pencil,
+  CheckCircle,
+  Search
 } from 'lucide-react';
 import { RoutineStickerIcon, HaircutAdventureSticker } from './icons/JournalStickers';
 import { resolveAacImageUrl } from '../services/symbolService';
@@ -35,6 +48,281 @@ import { Routine, VisualScheduleStep } from '../types';
 import { computeAacCommunicationMetrics, computeAacIepGoals } from '../utils/aacAnalytics';
 import { getCaregiverMoodCheckins } from '../services/caregiverDailyLog';
 import { Smartphone } from 'lucide-react';
+
+export interface PrintableRoutineTemplate {
+  id: string;
+  title: string;
+  emoji: string;
+  time: string;
+  category: 'morning' | 'bedtime' | 'school' | 'sensory' | 'health';
+  steps: {
+    id: string;
+    title: string;
+    emoji: string;
+    durationMin: number;
+    instruction?: string;
+    sensoryNote?: string;
+  }[];
+}
+
+export const PRINTABLE_ROUTINE_TEMPLATES: PrintableRoutineTemplate[] = [
+  {
+    id: 'tpl-morning',
+    title: 'Morning Routine',
+    emoji: 'sun',
+    time: 'Morning • Daily',
+    category: 'morning',
+    steps: [
+      { id: 'm-1', title: 'Wake Up & Stretch', emoji: 'sun', durationMin: 5, instruction: 'Take 3 gentle morning breaths and stretch arms up.' },
+      { id: 'm-2', title: 'Use the Bathroom', emoji: 'soap', durationMin: 5, instruction: 'Wash hands with warm water and soap.' },
+      { id: 'm-3', title: 'Brush Teeth', emoji: 'toothbrush', durationMin: 3, instruction: 'Brush gently for 2 full minutes.' },
+      { id: 'm-4', title: 'Breakfast', emoji: 'pancakes', durationMin: 20, instruction: 'Enjoy healthy breakfast and sip fresh water.' },
+      { id: 'm-5', title: 'Get Dressed', emoji: 'shirt', durationMin: 10, instruction: 'Pick soft comfortable sensory-friendly clothes.' },
+      { id: 'm-6', title: 'Pack Backpack', emoji: 'backpack', durationMin: 5, instruction: 'Check water bottle, communication device, and snack.' },
+    ],
+  },
+  {
+    id: 'tpl-bedtime',
+    title: 'Bedtime Calm Flow',
+    emoji: 'moon',
+    time: 'Evening • 7:30 PM',
+    category: 'bedtime',
+    steps: [
+      { id: 'b-1', title: 'Put on Pyjamas', emoji: 'shirt', durationMin: 5, instruction: 'Change into soft, cozy sleepwear.' },
+      { id: 'b-2', title: 'Brush Teeth', emoji: 'toothbrush', durationMin: 3, instruction: 'Brush top, bottom, and tongue gently.' },
+      { id: 'b-3', title: 'Quiet Reading or Audio', emoji: 'book', durationMin: 15, instruction: 'Read favorite story or listen to gentle chimes.' },
+      { id: 'b-4', title: 'Lights Dim & Deep Breaths', emoji: 'calm', durationMin: 5, instruction: 'Turn on nightlight and take 4 slow turtle breaths.' },
+      { id: 'b-5', title: 'Sleep Soundly', emoji: 'bed', durationMin: 480, instruction: 'Rest body and recharge for tomorrow.' },
+    ],
+  },
+  {
+    id: 'tpl-afterschool',
+    title: 'After School Wind-Down',
+    emoji: 'backpack',
+    time: 'After School • 3:30 PM',
+    category: 'school',
+    steps: [
+      { id: 'a-1', title: 'Unpack Backpack & Shoes', emoji: 'shoes', durationMin: 5, instruction: 'Hang up jacket and put shoes in their spot.' },
+      { id: 'a-2', title: 'Healthy Snack & Water', emoji: 'apple', durationMin: 15, instruction: 'Crunchy or chewy sensory snack and cool water.' },
+      { id: 'a-3', title: 'Sensory Decompression Break', emoji: 'headphones', durationMin: 20, instruction: 'Noise canceling headphones, dim lights, or fidget toy.' },
+      { id: 'a-4', title: 'Homework or Learning Quest', emoji: 'pencil', durationMin: 25, instruction: 'Work one problem at a time with a gentle visual timer.' },
+      { id: 'a-5', title: 'Free Creative Play', emoji: 'sparkles', durationMin: 30, instruction: 'Play with favorite special interest toys.' },
+    ],
+  },
+  {
+    id: 'tpl-sensory',
+    title: 'Sensory Reset Routine',
+    emoji: 'turtle',
+    time: 'As Needed • Anytime',
+    category: 'sensory',
+    steps: [
+      { id: 's-1', title: 'Move to Safe Calm Space', emoji: 'blanket', durationMin: 3, instruction: 'Go to calm corner, sensory tent, or quiet room.' },
+      { id: 's-2', title: 'Slow Deep Breathing', emoji: 'lungs', durationMin: 4, instruction: 'Inhale like smelling a flower, exhale blowing a candle.' },
+      { id: 's-3', title: 'Sensory Tool / Squishy Dino', emoji: 'dino', durationMin: 5, instruction: 'Squeeze, stretch, or tap favorite calming texture.' },
+      { id: 's-4', title: 'Drink Cold Water', emoji: 'water', durationMin: 3, instruction: 'Slow sips through a straw to activate oral sensory regulation.' },
+      { id: 's-5', title: 'Check In With Feelings', emoji: 'heart', durationMin: 5, instruction: 'Point to how body feels now on emotion scale.' },
+    ],
+  },
+  {
+    id: 'tpl-classroom',
+    title: 'Classroom & Study Steps',
+    emoji: 'book',
+    time: 'School Hours',
+    category: 'school',
+    steps: [
+      { id: 'c-1', title: 'Organize Desk Space', emoji: 'pencil', durationMin: 5, instruction: 'Pencil, paper, and communication tools ready.' },
+      { id: 'c-2', title: 'Focus Work Block 1', emoji: 'clock', durationMin: 20, instruction: 'Listen to instructions and complete current task.' },
+      { id: 'c-3', title: 'Sensory / Movement Break', emoji: 'shoes', durationMin: 5, instruction: 'Chair push-ups, wall stretch, or water break.' },
+      { id: 'c-4', title: 'Focus Work Block 2', emoji: 'book', durationMin: 20, instruction: 'Continue project or partner reading.' },
+      { id: 'c-5', title: 'Clean Up & Pack Bag', emoji: 'backpack', durationMin: 5, instruction: 'Tuck materials neatly into folder.' },
+    ],
+  },
+  {
+    id: 'tpl-hygiene',
+    title: 'Hygiene & Self-Care Flow',
+    emoji: 'soap',
+    time: 'Daily Care',
+    category: 'health',
+    steps: [
+      { id: 'h-1', title: 'Wash Face & Hands', emoji: 'soap', durationMin: 3, instruction: 'Warm water, gentle lather, pat dry.' },
+      { id: 'h-2', title: 'Brush & Floss Teeth', emoji: 'toothbrush', durationMin: 4, instruction: 'Gentle circular brushing with favorite toothpaste.' },
+      { id: 'h-3', title: 'Comb or Brush Hair', emoji: 'hair', durationMin: 3, instruction: 'Detangle gently from bottom to top.' },
+      { id: 'h-4', title: 'Put on Clean Clothes', emoji: 'shirt', durationMin: 5, instruction: 'Fresh socks and comfortable tagless clothing.' },
+      { id: 'h-5', title: 'Take Daily Medication', emoji: 'pill', durationMin: 2, instruction: 'Take vitamins or prescribed reminders with water.' },
+    ],
+  },
+];
+
+export interface RoutineIconOption {
+  id: string;
+  emoji: string;
+  label: string;
+  category: 'hygiene' | 'meals' | 'school' | 'sensory' | 'home';
+}
+
+export const ROUTINE_ICON_OPTIONS: RoutineIconOption[] = [
+  // Hygiene
+  { id: 'toothbrush', emoji: 'toothbrush', label: 'Toothbrush', category: 'hygiene' },
+  { id: 'soap', emoji: 'soap', label: 'Soap & Hands', category: 'hygiene' },
+  { id: 'bath', emoji: 'bath', label: 'Bath / Shower', category: 'hygiene' },
+  { id: 'hair', emoji: 'hair', label: 'Hairbrush', category: 'hygiene' },
+  { id: 'shirt', emoji: 'shirt', label: 'Clothes', category: 'hygiene' },
+  { id: 'shoes', emoji: 'shoes', label: 'Shoes', category: 'hygiene' },
+  { id: 'pill', emoji: 'pill', label: 'Medication', category: 'hygiene' },
+
+  // Meals & Food
+  { id: 'pancakes', emoji: 'pancakes', label: 'Pancakes / Breakfast', category: 'meals' },
+  { id: 'apple', emoji: 'apple', label: 'Apple / Snack', category: 'meals' },
+  { id: 'food', emoji: 'food', label: 'Meal / Dinner', category: 'meals' },
+  { id: 'water', emoji: 'water', label: 'Water Bottle', category: 'meals' },
+
+  // School & Learning
+  { id: 'backpack', emoji: 'backpack', label: 'Backpack', category: 'school' },
+  { id: 'bus', emoji: 'bus', label: 'School Bus', category: 'school' },
+  { id: 'book', emoji: 'book', label: 'Reading Book', category: 'school' },
+  { id: 'pencil', emoji: 'pencil', label: 'Pencil / Homework', category: 'school' },
+  { id: 'clock', emoji: 'clock', label: 'Clock / Timer', category: 'school' },
+  { id: 'computer', emoji: 'computer', label: 'Tablet / Computer', category: 'school' },
+
+  // Sensory & Calm
+  { id: 'headphones', emoji: 'headphones', label: 'Headphones', category: 'sensory' },
+  { id: 'calm', emoji: 'calm', label: 'Belly Breathing', category: 'sensory' },
+  { id: 'blanket', emoji: 'blanket', label: 'Cozy Blanket', category: 'sensory' },
+  { id: 'dino', emoji: 'dino', label: 'Squishy Dino', category: 'sensory' },
+  { id: 'turtle', emoji: 'turtle', label: 'Wise Turtle', category: 'sensory' },
+  { id: 'heart', emoji: 'heart', label: 'Heart Hug', category: 'sensory' },
+  { id: 'sparkles', emoji: 'sparkles', label: 'Sparkles', category: 'sensory' },
+  { id: 'star', emoji: 'star', label: 'Gold Star', category: 'sensory' },
+
+  // Home & Sleep
+  { id: 'sun', emoji: 'sun', label: 'Morning Sun', category: 'home' },
+  { id: 'moon', emoji: 'moon', label: 'Night Moon', category: 'home' },
+  { id: 'bed', emoji: 'bed', label: 'Bed / Sleep', category: 'home' },
+  { id: 'toy', emoji: 'puzzle', label: 'Toys / Play', category: 'home' },
+  { id: 'music', emoji: 'music', label: 'Music / Chimes', category: 'home' },
+];
+
+export type ScheduleThemeColor = 'amber' | 'emerald' | 'sky' | 'purple' | 'rose' | 'slate';
+
+export const THEME_COLOR_CONFIG: Record<
+  ScheduleThemeColor,
+  {
+    name: string;
+    border: string;
+    eyebrow: string;
+    iconBg: string;
+    iconBorder: string;
+    badgeBg: string;
+    badgeText: string;
+    badgeBorder: string;
+    awardIcon: string;
+    ring: string;
+    dotBg: string;
+  }
+> = {
+  amber: {
+    name: 'Honey Amber',
+    border: 'border-amber-400',
+    eyebrow: 'text-amber-700',
+    iconBg: 'bg-amber-100',
+    iconBorder: 'border-amber-300',
+    badgeBg: 'bg-amber-50',
+    badgeText: 'text-amber-700',
+    badgeBorder: 'border-amber-200',
+    awardIcon: 'text-amber-500',
+    ring: 'focus:ring-amber-400',
+    dotBg: 'bg-amber-400',
+  },
+  emerald: {
+    name: 'Forest Emerald',
+    border: 'border-emerald-500',
+    eyebrow: 'text-emerald-700',
+    iconBg: 'bg-emerald-100',
+    iconBorder: 'border-emerald-300',
+    badgeBg: 'bg-emerald-50',
+    badgeText: 'text-emerald-700',
+    badgeBorder: 'border-emerald-200',
+    awardIcon: 'text-emerald-600',
+    ring: 'focus:ring-emerald-400',
+    dotBg: 'bg-emerald-500',
+  },
+  sky: {
+    name: 'Ocean Sky',
+    border: 'border-sky-500',
+    eyebrow: 'text-sky-700',
+    iconBg: 'bg-sky-100',
+    iconBorder: 'border-sky-300',
+    badgeBg: 'bg-sky-50',
+    badgeText: 'text-sky-700',
+    badgeBorder: 'border-sky-200',
+    awardIcon: 'text-sky-500',
+    ring: 'focus:ring-sky-400',
+    dotBg: 'bg-sky-500',
+  },
+  purple: {
+    name: 'Cosmic Lavender',
+    border: 'border-purple-500',
+    eyebrow: 'text-purple-700',
+    iconBg: 'bg-purple-100',
+    iconBorder: 'border-purple-300',
+    badgeBg: 'bg-purple-50',
+    badgeText: 'text-purple-700',
+    badgeBorder: 'border-purple-200',
+    awardIcon: 'text-purple-500',
+    ring: 'focus:ring-purple-400',
+    dotBg: 'bg-purple-500',
+  },
+  rose: {
+    name: 'Coral Rose',
+    border: 'border-rose-400',
+    eyebrow: 'text-rose-700',
+    iconBg: 'bg-rose-100',
+    iconBorder: 'border-rose-300',
+    badgeBg: 'bg-rose-50',
+    badgeText: 'text-rose-700',
+    badgeBorder: 'border-rose-200',
+    awardIcon: 'text-rose-500',
+    ring: 'focus:ring-rose-400',
+    dotBg: 'bg-rose-400',
+  },
+  slate: {
+    name: 'Minimal Slate',
+    border: 'border-stone-500',
+    eyebrow: 'text-stone-700',
+    iconBg: 'bg-stone-100',
+    iconBorder: 'border-stone-300',
+    badgeBg: 'bg-stone-50',
+    badgeText: 'text-stone-700',
+    badgeBorder: 'border-stone-200',
+    awardIcon: 'text-stone-500',
+    ring: 'focus:ring-stone-400',
+    dotBg: 'bg-stone-500',
+  },
+};
+
+export type ChecklistCheckStyle = 'circle' | 'square' | 'star' | 'smiley' | 'timestamp';
+export type ScheduleDensity = 'standard' | 'spacious' | 'compact';
+
+export interface EditableVisualStep {
+  id: string;
+  title: string;
+  emoji: string;
+  durationMin?: number | '';
+  instruction?: string;
+  sensoryNote?: string;
+}
+
+export interface EditableScheduleState {
+  eyebrow: string;
+  title: string;
+  scheduledTime: string;
+  badgeLabel: string;
+  routineEmoji: string;
+  steps: EditableVisualStep[];
+  completionRewardTitle: string;
+  completionRewardText: string;
+  notesLabel: string;
+}
 
 export const PrintScheduleModal: React.FC = () => {
   const {
@@ -54,6 +342,8 @@ export const PrintScheduleModal: React.FC = () => {
     triggerUpgrade,
     favoriteSentences,
     adventures,
+    addRoutine,
+    updateRoutine,
   } = useApp();
 
   // Re-render when language changes
@@ -110,8 +400,21 @@ export const PrintScheduleModal: React.FC = () => {
   // PECS card layout: 'standard' (6 cards/page) vs 'compact' (8 cards/page)
   const [cardDensity, setCardDensity] = useState<'standard' | 'compact'>('standard');
 
-  // Checklist checkmark style
-  const [checkStyle, setCheckStyle] = useState<'circle' | 'square' | 'star'>('circle');
+  // Checklist checkmark style & choices
+  const [checkStyle, setCheckStyle] = useState<ChecklistCheckStyle>('circle');
+  const [themeColor, setThemeColor] = useState<ScheduleThemeColor>('amber');
+  const [scheduleDensity, setScheduleDensity] = useState<ScheduleDensity>('standard');
+  const [showNumbers, setShowNumbers] = useState<boolean>(true);
+  const [showDurations, setShowDurations] = useState<boolean>(true);
+  const [showInstructions, setShowInstructions] = useState<boolean>(true);
+  const [showRewardFooter, setShowRewardFooter] = useState<boolean>(true);
+  const [showNotesFooter, setShowNotesFooter] = useState<boolean>(true);
+
+  // Icon picker state
+  const [iconPickerTarget, setIconPickerTarget] = useState<{ type: 'header' } | { type: 'step'; index: number } | null>(null);
+  const [iconFilterCategory, setIconFilterCategory] = useState<'all' | 'hygiene' | 'meals' | 'school' | 'sensory' | 'home'>('all');
+  const [customEmojiInput, setCustomEmojiInput] = useState<string>('');
+  const [savedFeedback, setSavedFeedback] = useState<string | null>(null);
 
   // First-Then custom step indices
   const [firstStepIndex, setFirstStepIndex] = useState<number>(0);
@@ -135,7 +438,274 @@ export const PrintScheduleModal: React.FC = () => {
   }), []);
 
   const selectedRoutine: Routine = routines.find((r) => r.id === selectedRoutineId) || routines[0] || fallbackRoutine;
-  const routineSteps = (selectedRoutine?.steps && selectedRoutine.steps.length > 0)
+
+  // Fully Editable Schedule State
+  const childName = childProfile.name?.trim() || t('Child');
+  const [editableSchedule, setEditableSchedule] = useState<EditableScheduleState>(() => {
+    const current = routines.find((r) => r.id === (printScheduleConfig.routineId || routines[0]?.id)) || fallbackRoutine;
+    const currentSteps = (current?.steps && current.steps.length > 0) ? current.steps : fallbackRoutine.steps;
+    return {
+      eyebrow: `${childProfile.name ? childProfile.name.toUpperCase() : 'PRIMARY PROFILE'}'S VISUAL DAILY SCHEDULE`,
+      title: current.title || 'Daily Routine',
+      scheduledTime: current.time ? `Scheduled for: ${current.time} • One step at a time!` : 'Scheduled for: Daily • One step at a time!',
+      badgeLabel: 'BeeYou Daily Schedule',
+      routineEmoji: current.emoji || 'sun',
+      steps: currentSteps.map((st, i) => ({
+        id: st.id || `step-${i}-${Date.now()}`,
+        title: st.title,
+        emoji: st.emoji || 'star',
+        durationMin: st.durationMin ?? '',
+        instruction: st.instruction || '',
+        sensoryNote: st.sensoryNote || '',
+      })),
+      completionRewardTitle: 'When all steps are completed:',
+      completionRewardText: 'Great perseverance! Celebrate with your caregiver or take a calm sensory break.',
+      notesLabel: 'Parent / Teacher Notes: ______________________',
+    };
+  });
+
+  // Keep editable schedule in sync when selected routine or child name changes
+  useEffect(() => {
+    const current = routines.find((r) => r.id === selectedRoutineId) || fallbackRoutine;
+    const currentSteps = (current?.steps && current.steps.length > 0) ? current.steps : fallbackRoutine.steps;
+    setEditableSchedule((prev) => ({
+      ...prev,
+      eyebrow: `${childProfile.name ? childProfile.name.toUpperCase() : 'PRIMARY PROFILE'}'S VISUAL DAILY SCHEDULE`,
+      title: current.title || 'Daily Routine',
+      scheduledTime: current.time ? `Scheduled for: ${current.time} • One step at a time!` : 'Scheduled for: Daily • One step at a time!',
+      routineEmoji: current.emoji || 'sun',
+      steps: currentSteps.map((st, i) => ({
+        id: st.id || `step-${i}-${Date.now()}`,
+        title: st.title,
+        emoji: st.emoji || 'star',
+        durationMin: st.durationMin ?? '',
+        instruction: st.instruction || '',
+        sensoryNote: st.sensoryNote || '',
+      })),
+    }));
+  }, [selectedRoutineId, childProfile.name]);
+
+  // Auto-dismiss saved feedback notification
+  useEffect(() => {
+    if (savedFeedback) {
+      const timer = setTimeout(() => setSavedFeedback(null), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [savedFeedback]);
+
+  const handleApplyTemplate = (tpl: PrintableRoutineTemplate) => {
+    playChime('tap');
+    setEditableSchedule((prev) => ({
+      ...prev,
+      title: tpl.title,
+      routineEmoji: tpl.emoji,
+      scheduledTime: `Scheduled for: ${tpl.time} • One step at a time!`,
+      steps: tpl.steps.map((st, i) => ({
+        id: `${st.id}-${Date.now()}-${i}`,
+        title: st.title,
+        emoji: st.emoji,
+        durationMin: st.durationMin,
+        instruction: st.instruction || '',
+        sensoryNote: st.sensoryNote || '',
+      })),
+    }));
+    setSavedFeedback(`Applied "${tpl.title}" template!`);
+  };
+
+  const handleAddStep = () => {
+    playChime('tap');
+    setEditableSchedule((prev) => ({
+      ...prev,
+      steps: [
+        ...prev.steps,
+        {
+          id: `step-${Date.now()}-${prev.steps.length + 1}`,
+          title: `Step ${prev.steps.length + 1}`,
+          emoji: 'star',
+          durationMin: 10,
+          instruction: '',
+          sensoryNote: '',
+        },
+      ],
+    }));
+  };
+
+  const handleDeleteStep = (index: number) => {
+    playChime('tap');
+    setEditableSchedule((prev) => ({
+      ...prev,
+      steps: prev.steps.filter((_, i) => i !== index),
+    }));
+  };
+
+  const handleMoveStep = (index: number, direction: 'up' | 'down') => {
+    playChime('tap');
+    setEditableSchedule((prev) => {
+      const newSteps = [...prev.steps];
+      const targetIdx = direction === 'up' ? index - 1 : index + 1;
+      if (targetIdx < 0 || targetIdx >= newSteps.length) return prev;
+      const temp = newSteps[index];
+      newSteps[index] = newSteps[targetIdx];
+      newSteps[targetIdx] = temp;
+      return { ...prev, steps: newSteps };
+    });
+  };
+
+  const handleUpdateStep = (index: number, updates: Partial<EditableVisualStep>) => {
+    setEditableSchedule((prev) => {
+      const newSteps = [...prev.steps];
+      newSteps[index] = { ...newSteps[index], ...updates };
+      return { ...prev, steps: newSteps };
+    });
+  };
+
+  const handleResetToOriginal = () => {
+    playChime('tap');
+    const current = routines.find((r) => r.id === selectedRoutineId) || fallbackRoutine;
+    const currentSteps = (current?.steps && current.steps.length > 0) ? current.steps : fallbackRoutine.steps;
+    setEditableSchedule({
+      eyebrow: `${childProfile.name ? childProfile.name.toUpperCase() : 'PRIMARY PROFILE'}'S VISUAL DAILY SCHEDULE`,
+      title: current.title || 'Daily Routine',
+      scheduledTime: current.time ? `Scheduled for: ${current.time} • One step at a time!` : 'Scheduled for: Daily • One step at a time!',
+      badgeLabel: 'BeeYou Daily Schedule',
+      routineEmoji: current.emoji || 'sun',
+      steps: currentSteps.map((st, i) => ({
+        id: st.id || `step-${i}-${Date.now()}`,
+        title: st.title,
+        emoji: st.emoji || 'star',
+        durationMin: st.durationMin ?? '',
+        instruction: st.instruction || '',
+        sensoryNote: st.sensoryNote || '',
+      })),
+      completionRewardTitle: 'When all steps are completed:',
+      completionRewardText: 'Great perseverance! Celebrate with your caregiver or take a calm sensory break.',
+      notesLabel: 'Parent / Teacher Notes: ______________________',
+    });
+    setSavedFeedback(t('Reset schedule to original defaults'));
+  };
+
+  const handleSaveToAppRoutines = () => {
+    const convertedSteps: VisualScheduleStep[] = editableSchedule.steps.map((st, i) => ({
+      id: st.id || `step-${i}`,
+      title: st.title.trim() || `Step ${i + 1}`,
+      emoji: st.emoji || 'star',
+      durationMin: typeof st.durationMin === 'number' ? st.durationMin : (parseInt(String(st.durationMin)) || 5),
+      instruction: st.instruction?.trim() || undefined,
+      sensoryNote: st.sensoryNote?.trim() || undefined,
+    }));
+
+    const existing = routines.find((r) => r.id === selectedRoutineId);
+    if (existing) {
+      updateRoutine({
+        ...existing,
+        title: editableSchedule.title.trim() || existing.title,
+        emoji: editableSchedule.routineEmoji || existing.emoji,
+        steps: convertedSteps,
+      });
+      playChime('complete');
+      setSavedFeedback(t('Updated routine in your app!'));
+    } else {
+      const created = addRoutine({
+        title: editableSchedule.title.trim() || 'Visual Daily Routine',
+        category: 'morning',
+        emoji: editableSchedule.routineEmoji || 'sun',
+        time: 'Daily',
+        steps: convertedSteps,
+      });
+      setSelectedRoutineId(created.id);
+      playChime('complete');
+      setSavedFeedback(t('Created new routine in your app!'));
+    }
+  };
+
+  const handleSelectIcon = (selectedEmoji: string) => {
+    playChime('tap');
+    if (!iconPickerTarget) return;
+    if (iconPickerTarget.type === 'header') {
+      setEditableSchedule((prev) => ({ ...prev, routineEmoji: selectedEmoji }));
+    } else {
+      handleUpdateStep(iconPickerTarget.index, { emoji: selectedEmoji });
+    }
+    setIconPickerTarget(null);
+  };
+
+  const renderCheckStyleBox = (style: ChecklistCheckStyle) => {
+    switch (style) {
+      case 'square':
+        return (
+          <div className="w-8 h-8 rounded-xl border-3 border-stone-400 bg-white flex items-center justify-center shrink-0">
+            <Check className="w-3.5 h-3.5 text-stone-300 stroke-[3]" />
+          </div>
+        );
+      case 'star':
+        return (
+          <div className="w-8 h-8 rounded-xl border-2 border-dashed border-amber-300 bg-amber-50/60 flex items-center justify-center shrink-0">
+            <Star className="w-4 h-4 text-amber-400 fill-amber-100" />
+          </div>
+        );
+      case 'smiley':
+        return (
+          <div className="w-8 h-8 rounded-full border-2 border-dashed border-amber-400 bg-amber-50/50 flex items-center justify-center shrink-0">
+            <Smile className="w-4.5 h-4.5 text-amber-500" />
+          </div>
+        );
+      case 'timestamp':
+        return (
+          <div className="px-2.5 py-1 rounded-xl border-2 border-stone-300 bg-stone-50 flex items-center gap-1 text-[11px] font-mono text-stone-400 shrink-0">
+            <Clock className="w-3 h-3 text-stone-400" />
+            <span>__:__</span>
+          </div>
+        );
+      case 'circle':
+      default:
+        return (
+          <div className="w-8 h-8 rounded-full border-3 border-stone-400 bg-white flex items-center justify-center shrink-0">
+            <Check className="w-3.5 h-3.5 text-stone-300 stroke-[3]" />
+          </div>
+        );
+    }
+  };
+
+  const activeThemeConfig = THEME_COLOR_CONFIG[themeColor] || THEME_COLOR_CONFIG.amber;
+
+  const densitySpacingClass = 
+    scheduleDensity === 'compact' ? 'space-y-4' : 
+    scheduleDensity === 'spacious' ? 'space-y-8' : 
+    'space-y-6';
+
+  const densityPaddingClass = 
+    scheduleDensity === 'compact' ? 'py-2' : 
+    scheduleDensity === 'spacious' ? 'py-5' : 
+    'py-3.5';
+
+  const densityIconSize = 
+    scheduleDensity === 'compact' ? 32 : 
+    scheduleDensity === 'spacious' ? 46 : 
+    38;
+
+  const densityIconClass = 
+    scheduleDensity === 'compact' ? 'w-8 h-8' : 
+    scheduleDensity === 'spacious' ? 'w-12 h-12' : 
+    'w-9 h-9';
+
+  const densityIconContainerClass = 
+    scheduleDensity === 'compact' ? 'w-10 h-10' : 
+    scheduleDensity === 'spacious' ? 'w-14 h-14' : 
+    'w-12 h-12';
+
+  const densityTitleClass = 
+    scheduleDensity === 'compact' ? 'text-sm sm:text-base' : 
+    scheduleDensity === 'spacious' ? 'text-lg sm:text-xl font-black' : 
+    'text-base sm:text-lg font-black';
+
+  const filteredIcons = ROUTINE_ICON_OPTIONS.filter((ic) => {
+    if (iconFilterCategory === 'all') return true;
+    return ic.category === iconFilterCategory;
+  });
+
+  const routineSteps = (editableSchedule.steps && editableSchedule.steps.length > 0)
+    ? editableSchedule.steps
+    : (selectedRoutine?.steps && selectedRoutine.steps.length > 0)
     ? selectedRoutine.steps
     : fallbackRoutine.steps;
 
@@ -226,8 +796,6 @@ export const PrintScheduleModal: React.FC = () => {
       window.print();
     }
   };
-
-  const childName = childProfile.name?.trim() || t('Child');
 
   return (
     <div 
@@ -552,6 +1120,247 @@ export const PrintScheduleModal: React.FC = () => {
             )}
           </div>
         </div>
+
+        {/* CHECKLIST FULLY-EDITABLE & CHOICES SUB-TOOLBAR (Interactive bar) */}
+        {activeMode === 'checklist' && (
+          <div className="pt-2.5 border-t border-stone-200 flex flex-wrap items-center justify-between gap-2.5">
+            {/* Left: Routine Presets & Quick Fill Templates */}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[11px] font-black uppercase tracking-wider text-stone-500">
+                {t('Template')}:
+              </span>
+              <select
+                aria-label={t('Select routine template')}
+                onChange={(e) => {
+                  const tpl = PRINTABLE_ROUTINE_TEMPLATES.find((tpl) => tpl.id === e.target.value);
+                  if (tpl) handleApplyTemplate(tpl);
+                }}
+                defaultValue=""
+                className="bg-amber-50 border border-amber-300 rounded-xl px-2.5 py-1 text-xs font-bold text-amber-950 cursor-pointer focus:ring-2 focus:ring-amber-400"
+              >
+                <option value="" disabled>{t('⚡ Quick Fill Template...')}</option>
+                {PRINTABLE_ROUTINE_TEMPLATES.map((tpl) => (
+                  <option key={tpl.id} value={tpl.id}>
+                    {tpl.title} ({tpl.steps.length} {t('steps')})
+                  </option>
+                ))}
+              </select>
+
+              {/* Theme Color Picker */}
+              <div className="flex items-center gap-1 pl-2 border-l border-stone-200">
+                <span className="text-[11px] font-black uppercase tracking-wider text-stone-500 mr-0.5">
+                  {t('Color')}:
+                </span>
+                {(['amber', 'emerald', 'sky', 'purple', 'rose', 'slate'] as ScheduleThemeColor[]).map((clr) => {
+                  const cfg = THEME_COLOR_CONFIG[clr];
+                  const isSel = themeColor === clr;
+                  return (
+                    <button
+                      key={clr}
+                      type="button"
+                      onClick={() => {
+                        setThemeColor(clr);
+                        playChime('tap');
+                      }}
+                      title={cfg.name}
+                      aria-label={cfg.name}
+                      className={`w-6 h-6 rounded-full ${cfg.dotBg} transition-transform cursor-pointer flex items-center justify-center ${
+                        isSel ? 'ring-2 ring-stone-900 ring-offset-1 scale-110 shadow-xs' : 'opacity-70 hover:opacity-100 hover:scale-105'
+                      }`}
+                    >
+                      {isSel && <Check className="w-3.5 h-3.5 text-white stroke-[3]" />}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Checkbox Style Picker */}
+              <div className="flex items-center gap-1 pl-2 border-l border-stone-200">
+                <span className="text-[11px] font-black uppercase tracking-wider text-stone-500 mr-0.5">
+                  {t('Box')}:
+                </span>
+                <div className="flex items-center bg-stone-100 p-0.5 rounded-xl border border-stone-200">
+                  <button
+                    type="button"
+                    onClick={() => { setCheckStyle('circle'); playChime('tap'); }}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                      checkStyle === 'circle' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                    title={t('Circle Checkbox')}
+                  >
+                    ◯ {t('Circle')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setCheckStyle('square'); playChime('tap'); }}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                      checkStyle === 'square' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                    title={t('Square Checkbox')}
+                  >
+                    ▢ {t('Square')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setCheckStyle('star'); playChime('tap'); }}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                      checkStyle === 'star' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                    title={t('Reward Star')}
+                  >
+                    ⭐ {t('Star')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setCheckStyle('smiley'); playChime('tap'); }}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                      checkStyle === 'smiley' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                    title={t('Sensory Smiley')}
+                  >
+                    😊 {t('Smiley')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setCheckStyle('timestamp'); playChime('tap'); }}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                      checkStyle === 'timestamp' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                    title={t('Time Completed Line')}
+                  >
+                    ⏱️ {t('Time')}
+                  </button>
+                </div>
+              </div>
+
+              {/* Density Picker */}
+              <div className="flex items-center gap-1 pl-2 border-l border-stone-200">
+                <span className="text-[11px] font-black uppercase tracking-wider text-stone-500 mr-0.5">
+                  {t('Size')}:
+                </span>
+                <div className="flex items-center bg-stone-100 p-0.5 rounded-xl border border-stone-200">
+                  <button
+                    type="button"
+                    onClick={() => { setScheduleDensity('compact'); playChime('tap'); }}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                      scheduleDensity === 'compact' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                  >
+                    {t('Compact')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setScheduleDensity('standard'); playChime('tap'); }}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                      scheduleDensity === 'standard' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                  >
+                    {t('Standard')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setScheduleDensity('spacious'); playChime('tap'); }}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                      scheduleDensity === 'spacious' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                  >
+                    {t('Spacious')}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Visibility Toggles & Save / Reset Actions */}
+            <div className="flex items-center gap-1.5 flex-wrap ml-auto">
+              {/* Element Visibility Toggles */}
+              <div className="flex items-center gap-1 bg-stone-100 p-0.5 rounded-xl border border-stone-200">
+                <button
+                  type="button"
+                  onClick={() => setShowNumbers(!showNumbers)}
+                  className={`px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-all ${
+                    showNumbers ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-400 line-through'
+                  }`}
+                  title={t('Toggle step numbers')}
+                >
+                  # {t('Numbers')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowDurations(!showDurations)}
+                  className={`px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-all ${
+                    showDurations ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-400 line-through'
+                  }`}
+                  title={t('Toggle step duration times')}
+                >
+                  ⏱️ {t('Times')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowInstructions(!showInstructions)}
+                  className={`px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-all ${
+                    showInstructions ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-400 line-through'
+                  }`}
+                  title={t('Toggle step instructions & sensory tips')}
+                >
+                  💡 {t('Tips')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowRewardFooter(!showRewardFooter)}
+                  className={`px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-all ${
+                    showRewardFooter ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-400 line-through'
+                  }`}
+                  title={t('Toggle completion reward')}
+                >
+                  🏆 {t('Reward')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowNotesFooter(!showNotesFooter)}
+                  className={`px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-all ${
+                    showNotesFooter ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-400 line-through'
+                  }`}
+                  title={t('Toggle parent/teacher notes line')}
+                >
+                  ✍️ {t('Notes')}
+                </button>
+              </div>
+
+              {/* Add Step Button */}
+              <button
+                type="button"
+                onClick={handleAddStep}
+                className="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs flex items-center gap-1 cursor-pointer shadow-2xs active:scale-95 transition-all"
+                title={t('Add another visual step to the sheet')}
+              >
+                <Plus className="w-3.5 h-3.5 stroke-[3]" />
+                <span>{t('Add Step')}</span>
+              </button>
+
+              {/* Save to App Routines Button */}
+              <button
+                type="button"
+                onClick={handleSaveToAppRoutines}
+                className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center gap-1 cursor-pointer shadow-2xs active:scale-95 transition-all"
+                title={t('Save this customized schedule back into your app routines')}
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{t('Save to Routines')}</span>
+              </button>
+
+              {/* Reset to Original Routine */}
+              <button
+                type="button"
+                onClick={handleResetToOriginal}
+                className="p-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 hover:text-stone-900 cursor-pointer transition-colors"
+                title={t('Reset to routine default')}
+                aria-label={t('Reset')}
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
       </header>
 
       {/* PRINTABLE PREVIEW CANVAS (The exact sheet that gets printed) */}
@@ -567,120 +1376,306 @@ export const PrintScheduleModal: React.FC = () => {
           }}
         >
           {/* ============================================================== */}
-          {/* 1. CHECKLIST STRIP FORMAT */}
+          {/* 1. CHECKLIST STRIP FORMAT (Fully Editable with Live Choices) */}
           {/* ============================================================== */}
           {activeMode === 'checklist' && (
-            <div className="space-y-6">
+            <div className={densitySpacingClass}>
               {/* Header */}
-              <div className="flex items-center justify-between border-b-4 border-amber-400 pb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-14 h-14 rounded-2xl bg-amber-100 border-2 border-amber-300 flex items-center justify-center shrink-0">
+              <div className={`flex items-center justify-between border-b-4 ${activeThemeConfig.border} pb-4`}>
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  {/* Routine Sticker Icon Button (Click to pick icon) */}
+                  <button
+                    type="button"
+                    onClick={() => setIconPickerTarget({ type: 'header' })}
+                    className={`relative group/hdr ${activeThemeConfig.iconBg} border-2 ${activeThemeConfig.iconBorder} w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 cursor-pointer hover:scale-105 transition-all shadow-xs`}
+                    title={t('Click to change schedule mascot icon')}
+                    aria-label={t('Click to change schedule mascot icon')}
+                  >
                     <RoutineStickerIcon
-                      emoji={selectedRoutine?.emoji || 'star'}
-                      title={selectedRoutine?.title || 'Daily Routine'}
+                      emoji={editableSchedule.routineEmoji || 'star'}
+                      title={editableSchedule.title || 'Daily Routine'}
                       size={44}
                       className="w-11 h-11 object-contain"
                     />
-                  </div>
-                  <div>
-                    <span className="text-[11px] font-black uppercase tracking-wider text-amber-700 block">
-                      {t("{childName}'s Visual Daily Schedule").replace('{childName}', childName)}
-                    </span>
-                    <h1 className="text-2xl sm:text-3xl font-black text-stone-900">
-                      {t(selectedRoutine?.title || 'Daily Routine')}
-                    </h1>
-                    <p className="text-xs text-stone-500 font-medium">
-                      {t('Scheduled for')}: <strong>{t(selectedRoutine?.time || 'Daily')}</strong> • {t('One step at a time!')}
-                    </p>
+                    <div className="no-print absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-stone-900 text-white flex items-center justify-center opacity-0 group-hover/hdr:opacity-100 transition-opacity shadow-xs">
+                      <Pencil className="w-2.5 h-2.5" />
+                    </div>
+                  </button>
+
+                  <div className="min-w-0 flex-1">
+                    {/* Eyebrow Label */}
+                    <input
+                      type="text"
+                      value={editableSchedule.eyebrow}
+                      onChange={(e) => setEditableSchedule((prev) => ({ ...prev, eyebrow: e.target.value }))}
+                      placeholder={t("PRIMARY PROFILE'S VISUAL DAILY SCHEDULE")}
+                      className={`text-[11px] font-black uppercase tracking-wider ${activeThemeConfig.eyebrow} block w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-amber-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-400 rounded px-1 transition-all print:border-none print:p-0 print:m-0`}
+                      aria-label="Schedule eyebrow header"
+                    />
+
+                    {/* Main Title */}
+                    <input
+                      type="text"
+                      value={editableSchedule.title}
+                      onChange={(e) => setEditableSchedule((prev) => ({ ...prev, title: e.target.value }))}
+                      placeholder={t('Daily Routine')}
+                      className="text-2xl sm:text-3xl font-black text-stone-900 block w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-amber-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-400 rounded px-1 transition-all print:border-none print:p-0 print:m-0"
+                      aria-label="Schedule routine title"
+                    />
+
+                    {/* Scheduled For / Subtitle */}
+                    <input
+                      type="text"
+                      value={editableSchedule.scheduledTime}
+                      onChange={(e) => setEditableSchedule((prev) => ({ ...prev, scheduledTime: e.target.value }))}
+                      placeholder={t('Scheduled for: Daily • One step at a time!')}
+                      className="text-xs text-stone-500 font-medium block w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-amber-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-400 rounded px-1 transition-all print:border-none print:p-0 print:m-0"
+                      aria-label="Schedule timing subtitle"
+                    />
                   </div>
                 </div>
 
-                <div className="text-right">
-                  <div className="text-[11px] font-bold text-stone-400 uppercase tracking-widest">
-                    {t('BeeYou Daily Schedule')}
-                  </div>
-                  <div className="text-xs font-black text-amber-600 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200 mt-1">
-                    {routineSteps.length} {t('Steps Total')}
+                <div className="text-right shrink-0 ml-3">
+                  <input
+                    type="text"
+                    value={editableSchedule.badgeLabel}
+                    onChange={(e) => setEditableSchedule((prev) => ({ ...prev, badgeLabel: e.target.value }))}
+                    placeholder={t('BeeYou Daily Schedule')}
+                    className="text-[11px] font-bold text-stone-400 uppercase tracking-widest text-right block bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-amber-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-400 rounded px-1 transition-all print:border-none print:p-0"
+                    aria-label="Schedule top right label"
+                  />
+                  <div className={`text-xs font-black ${activeThemeConfig.badgeText} ${activeThemeConfig.badgeBg} px-2.5 py-1 rounded-lg border ${activeThemeConfig.badgeBorder} mt-1 inline-block`}>
+                    {editableSchedule.steps.length} {t('Steps Total')}
                   </div>
                 </div>
               </div>
 
               {/* Checklist Items */}
               <div className="divide-y-2 divide-stone-100">
-                {routineSteps.map((step, idx) => (
+                {editableSchedule.steps.map((step, idx) => (
                   <div
                     key={step.id || idx}
-                    className="py-3.5 flex items-center justify-between gap-4 print-avoid-break"
+                    className={`group/step ${densityPaddingClass} flex items-center justify-between gap-3 sm:gap-4 print-avoid-break transition-colors hover:bg-stone-50/70 rounded-xl px-1 sm:px-2`}
                   >
-                    <div className="flex items-center gap-3.5">
+                    <div className="flex items-center gap-3 sm:gap-3.5 min-w-0 flex-1">
                       {/* Step Number Circle */}
-                      <span className="w-7 h-7 rounded-full bg-stone-100 border-2 border-stone-300 font-black text-xs text-stone-700 flex items-center justify-center shrink-0">
-                        {idx + 1}
-                      </span>
+                      {showNumbers && (
+                        <span className="w-7 h-7 rounded-full bg-stone-100 border-2 border-stone-300 font-black text-xs text-stone-700 flex items-center justify-center shrink-0 select-none">
+                          {idx + 1}
+                        </span>
+                      )}
 
-                      {/* Icon */}
-                      <div className="w-12 h-12 rounded-xl bg-amber-50/70 border border-amber-200/80 flex items-center justify-center shrink-0 p-1">
+                      {/* Icon Button (Click to change icon) */}
+                      <button
+                        type="button"
+                        onClick={() => setIconPickerTarget({ type: 'step', index: idx })}
+                        className={`relative group/icon ${densityIconContainerClass} rounded-xl ${activeThemeConfig.iconBg}/70 border ${activeThemeConfig.iconBorder}/80 flex items-center justify-center shrink-0 p-1 cursor-pointer hover:scale-105 transition-transform`}
+                        title={t('Click to change step icon')}
+                        aria-label={t('Click to change step icon')}
+                      >
                         <RoutineStickerIcon
                           emoji={step.emoji || 'star'}
                           title={step.title}
-                          size={38}
-                          className="w-9 h-9 object-contain"
+                          size={densityIconSize}
+                          className={`${densityIconClass} object-contain`}
                         />
-                      </div>
+                        <div className="no-print absolute -top-1 -right-1 w-4 h-4 rounded-full bg-stone-900 text-white flex items-center justify-center opacity-0 group-hover/icon:opacity-100 transition-opacity shadow-xs">
+                          <Pencil className="w-2 h-2" />
+                        </div>
+                      </button>
 
                       {/* Title & Description */}
-                      <div>
-                        <h3 className="text-base sm:text-lg font-black text-stone-900 leading-tight">
-                          {t(step.title)}
-                        </h3>
-                        {step.instruction && (
-                          <p className="text-xs text-stone-500 font-medium mt-0.5 leading-snug">
-                            {t(step.instruction)}
-                          </p>
-                        )}
-                        {step.sensoryNote && (
-                          <p className="text-[11px] text-amber-700 font-semibold mt-0.5">
-                            <Lightbulb className="w-3 h-3 inline mr-1 text-amber-500" />{t('Sensory tip')}: {t(step.sensoryNote)}
-                          </p>
+                      <div className="min-w-0 flex-1">
+                        <input
+                          type="text"
+                          value={step.title}
+                          onChange={(e) => handleUpdateStep(idx, { title: e.target.value })}
+                          className={`${densityTitleClass} text-stone-900 leading-tight block w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-amber-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-400 rounded px-1 transition-all print:border-none print:p-0 print:m-0`}
+                          placeholder={t('Step title...')}
+                          aria-label={`Step ${idx + 1} title`}
+                        />
+
+                        {showInstructions && (
+                          <>
+                            {step.instruction !== undefined && step.instruction !== '' ? (
+                              <div className="flex items-center gap-1.5 mt-0.5">
+                                <input
+                                  type="text"
+                                  value={step.instruction}
+                                  onChange={(e) => handleUpdateStep(idx, { instruction: e.target.value })}
+                                  className="text-xs text-stone-500 font-medium leading-snug block w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-amber-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-400 rounded px-1 transition-all print:border-none print:p-0 print:m-0"
+                                  placeholder={t('Gentle instruction or prompt...')}
+                                  aria-label={`Step ${idx + 1} instruction`}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdateStep(idx, { instruction: '' })}
+                                  className="no-print text-stone-300 hover:text-rose-500 opacity-0 group-hover/step:opacity-100 transition-opacity p-0.5 cursor-pointer"
+                                  title={t('Remove instruction')}
+                                >
+                                  <X className="w-3 h-3" />
+                                </button>
+                              </div>
+                            ) : null}
+
+                            {step.sensoryNote !== undefined && step.sensoryNote !== '' ? (
+                              <div className="flex items-center gap-1.5 mt-0.5">
+                                <div className={`text-[11px] ${activeThemeConfig.eyebrow} font-semibold flex items-center gap-1 flex-1 min-w-0`}>
+                                  <Lightbulb className={`w-3 h-3 inline shrink-0 ${activeThemeConfig.awardIcon}`} />
+                                  <span className="shrink-0">{t('Sensory tip')}:</span>
+                                  <input
+                                    type="text"
+                                    value={step.sensoryNote}
+                                    onChange={(e) => handleUpdateStep(idx, { sensoryNote: e.target.value })}
+                                    className="text-[11px] font-semibold text-stone-700 bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-amber-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-400 rounded px-1 transition-all w-full print:border-none print:p-0 print:m-0"
+                                    placeholder={t('Sensory calming tip...')}
+                                    aria-label={`Step ${idx + 1} sensory tip`}
+                                  />
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdateStep(idx, { sensoryNote: '' })}
+                                  className="no-print text-stone-300 hover:text-rose-500 opacity-0 group-hover/step:opacity-100 transition-opacity p-0.5 cursor-pointer"
+                                  title={t('Remove sensory tip')}
+                                >
+                                  <X className="w-3 h-3" />
+                                </button>
+                              </div>
+                            ) : null}
+
+                            {/* Quick Add Prompt / Sensory Tip pills on hover (hidden on print) */}
+                            <div className="no-print flex items-center gap-2 mt-1 opacity-0 group-hover/step:opacity-100 transition-opacity">
+                              {(!step.instruction || step.instruction === '') && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdateStep(idx, { instruction: 'Gentle step instruction' })}
+                                  className="text-[10px] font-bold text-amber-600 hover:text-amber-700 hover:underline cursor-pointer"
+                                >
+                                  + {t('Add prompt')}
+                                </button>
+                              )}
+                              {(!step.sensoryNote || step.sensoryNote === '') && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdateStep(idx, { sensoryNote: 'Take deep breaths if needed' })}
+                                  className="text-[10px] font-bold text-emerald-600 hover:text-emerald-700 hover:underline cursor-pointer"
+                                >
+                                  + {t('Add sensory tip')}
+                                </button>
+                              )}
+                            </div>
+                          </>
                         )}
                       </div>
                     </div>
 
-                    {/* Right side: Duration + Physical Checkbox Box */}
-                    <div className="flex items-center gap-4 shrink-0">
-                      {step.durationMin && (
-                        <span className="text-xs font-bold text-stone-400 flex items-center gap-1">
-                          <Clock className="w-3.5 h-3.5" />
-                          <span>{step.durationMin}{t('m')}</span>
-                        </span>
+                    {/* Right side: Duration + Physical Checkbox Box + Reorder/Delete Toolbar */}
+                    <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                      {showDurations && (
+                        <div className="flex items-center gap-1 text-xs font-bold text-stone-400">
+                          <Clock className="w-3.5 h-3.5 shrink-0" />
+                          <input
+                            type="text"
+                            value={step.durationMin !== '' && step.durationMin !== undefined ? step.durationMin : ''}
+                            onChange={(e) => {
+                              const val = e.target.value.replace(/[^0-9]/g, '');
+                              handleUpdateStep(idx, { durationMin: val === '' ? '' : parseInt(val) });
+                            }}
+                            className="w-8 text-center text-xs font-bold text-stone-600 bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-amber-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-400 rounded px-0.5 print:border-none print:w-auto"
+                            placeholder="5"
+                            aria-label={`Step ${idx + 1} duration in minutes`}
+                          />
+                          <span>{t('m')}</span>
+                        </div>
                       )}
 
-                      {/* Large dry-erase checkbox for laminating */}
-                      <div className="w-8 h-8 rounded-xl border-3 border-stone-400 bg-white flex items-center justify-center hover:border-amber-500 transition-colors">
-                        <Check className="w-3.5 h-3.5 text-stone-300 stroke-[3]" />
+                      {/* Selected Checkbox Box */}
+                      {renderCheckStyleBox(checkStyle)}
+
+                      {/* Reorder and Delete Controls (hidden on physical print) */}
+                      <div className="no-print flex items-center gap-0.5 opacity-0 group-hover/step:opacity-100 transition-opacity bg-stone-100 p-0.5 rounded-lg border border-stone-200">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => handleMoveStep(idx, 'up')}
+                          className="w-6 h-6 rounded flex items-center justify-center text-stone-500 hover:text-stone-900 hover:bg-white disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer transition-colors"
+                          title={t('Move step up')}
+                          aria-label={t('Move step up')}
+                        >
+                          <ChevronUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === editableSchedule.steps.length - 1}
+                          onClick={() => handleMoveStep(idx, 'down')}
+                          className="w-6 h-6 rounded flex items-center justify-center text-stone-500 hover:text-stone-900 hover:bg-white disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer transition-colors"
+                          title={t('Move step down')}
+                          aria-label={t('Move step down')}
+                        >
+                          <ChevronDown className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteStep(idx)}
+                          className="w-6 h-6 rounded flex items-center justify-center text-stone-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer transition-colors"
+                          title={t('Delete step')}
+                          aria-label={t('Delete step')}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     </div>
                   </div>
                 ))}
               </div>
 
+              {/* + Add Step Button (hidden on physical print) */}
+              <div className="no-print pt-2">
+                <button
+                  type="button"
+                  onClick={handleAddStep}
+                  className="w-full py-2.5 rounded-xl border-2 border-dashed border-amber-300 hover:border-amber-500 bg-amber-50/40 hover:bg-amber-50 text-amber-900 font-black text-xs flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-98 shadow-2xs"
+                >
+                  <Plus className="w-4 h-4 text-amber-600 stroke-[2.5]" />
+                  <span>{t('+ Add Another Visual Step')}</span>
+                </button>
+              </div>
+
               {/* Completion Reward & Footer */}
               <div className="mt-6 pt-4 border-t-2 border-dashed border-stone-300 flex items-center justify-between flex-wrap gap-3">
-                <div className="flex items-center gap-2">
-                  <Award className="w-6 h-6 text-amber-500" />
-                  <div>
-                    <span className="text-xs font-black text-stone-900 block">
-                      {t('When all steps are completed:')}
-                    </span>
-                    <span className="text-[11px] text-stone-500 font-medium">
-                      {t('Great perseverance! Celebrate with your caregiver or take a calm sensory break.')}
-                    </span>
+                {showRewardFooter && (
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <Award className={`w-6 h-6 ${activeThemeConfig.awardIcon} shrink-0`} />
+                    <div className="min-w-0 flex-1">
+                      <input
+                        type="text"
+                        value={editableSchedule.completionRewardTitle}
+                        onChange={(e) => setEditableSchedule((prev) => ({ ...prev, completionRewardTitle: e.target.value }))}
+                        className="text-xs font-black text-stone-900 block w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-amber-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-400 rounded px-1 transition-all print:border-none print:p-0"
+                        aria-label="Completion reward title"
+                      />
+                      <input
+                        type="text"
+                        value={editableSchedule.completionRewardText}
+                        onChange={(e) => setEditableSchedule((prev) => ({ ...prev, completionRewardText: e.target.value }))}
+                        className="text-[11px] text-stone-500 font-medium block w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-amber-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-400 rounded px-1 transition-all print:border-none print:p-0"
+                        aria-label="Completion reward text"
+                      />
+                    </div>
                   </div>
-                </div>
+                )}
 
-                <div className="flex items-center gap-4 text-xs font-bold text-stone-400">
-                  <span>{t('Parent / Teacher Notes:')} ______________________</span>
-                </div>
+                {showNotesFooter && (
+                  <div className="flex items-center gap-2 text-xs font-bold text-stone-400 ml-auto">
+                    <input
+                      type="text"
+                      value={editableSchedule.notesLabel}
+                      onChange={(e) => setEditableSchedule((prev) => ({ ...prev, notesLabel: e.target.value }))}
+                      className="text-xs font-bold text-stone-400 bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-amber-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-400 rounded px-1 transition-all w-72 text-right print:border-none print:p-0"
+                      aria-label="Parent or teacher notes line"
+                    />
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -1948,6 +2943,122 @@ export const PrintScheduleModal: React.FC = () => {
           </div>
         </div>
       </main>
+
+      {/* Toast Notification (hidden on physical print) */}
+      {savedFeedback && (
+        <div className="no-print fixed bottom-6 left-1/2 -translate-x-1/2 z-[250] px-4 py-2.5 rounded-2xl bg-stone-900/95 text-white text-xs font-bold shadow-xl border border-white/10 flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2 duration-150">
+          <CheckCircle className="w-4 h-4 text-emerald-400" />
+          <span>{savedFeedback}</span>
+        </div>
+      )}
+
+      {/* Routine Icon Picker Modal (hidden on physical print) */}
+      {iconPickerTarget && (
+        <div
+          className="no-print fixed inset-0 z-[260] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150"
+          onClick={() => setIconPickerTarget(null)}
+        >
+          <div
+            className="bg-white rounded-3xl shadow-2xl border border-stone-200 w-full max-w-lg p-5 flex flex-col max-h-[85vh] animate-in zoom-in-95 duration-150"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-900 flex items-center justify-center">
+                  <Sparkles className="w-4 h-4 text-amber-600" />
+                </div>
+                <div>
+                  <h3 className="text-sm sm:text-base font-black text-stone-900">
+                    {iconPickerTarget.type === 'header' ? t('Choose Mascot Header Icon') : t('Choose Step Icon')}
+                  </h3>
+                  <p className="text-[11px] text-stone-500 font-medium">
+                    {t('Select an illustrated routine sticker or enter any custom emoji')}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIconPickerTarget(null)}
+                className="w-8 h-8 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center cursor-pointer transition-colors"
+                aria-label={t('Close')}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Category filter pills */}
+            <div className="flex items-center gap-1 overflow-x-auto py-2.5 scrollbar-none">
+              {(['all', 'hygiene', 'meals', 'school', 'sensory', 'home'] as const).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => {
+                    setIconFilterCategory(cat);
+                    playChime('tap');
+                  }}
+                  className={`px-3 py-1 rounded-full text-xs font-bold capitalize transition-all cursor-pointer whitespace-nowrap ${
+                    iconFilterCategory === cat
+                      ? 'bg-amber-500 text-white shadow-2xs'
+                      : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                  }`}
+                >
+                  {t(cat === 'all' ? 'All Icons' : cat)}
+                </button>
+              ))}
+            </div>
+
+            {/* Grid of icons */}
+            <div className="grid grid-cols-4 sm:grid-cols-6 gap-2.5 overflow-y-auto p-1 flex-1 max-h-[320px] scrollbar-thin">
+              {filteredIcons.map((ic) => (
+                <button
+                  key={ic.id}
+                  type="button"
+                  onClick={() => handleSelectIcon(ic.emoji)}
+                  className="p-2 rounded-2xl border border-stone-200 hover:border-amber-400 bg-stone-50/60 hover:bg-amber-50/60 flex flex-col items-center justify-center gap-1 group cursor-pointer transition-all active:scale-95"
+                  title={ic.label}
+                  aria-label={ic.label}
+                >
+                  <div className="w-10 h-10 flex items-center justify-center">
+                    <RoutineStickerIcon
+                      emoji={ic.emoji}
+                      title={ic.label}
+                      size={36}
+                      className="w-9 h-9 object-contain group-hover:scale-110 transition-transform"
+                    />
+                  </div>
+                  <span className="text-[9.5px] font-bold text-stone-600 group-hover:text-amber-950 truncate max-w-full block">
+                    {ic.label}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            {/* Custom Emoji Input */}
+            <div className="pt-3 border-t border-stone-100 mt-2 flex items-center gap-2">
+              <input
+                type="text"
+                value={customEmojiInput}
+                onChange={(e) => setCustomEmojiInput(e.target.value)}
+                placeholder={t('Or type any custom emoji (e.g. 🎒, 🥪, 🐶)')}
+                className="flex-1 px-3 py-2 rounded-xl border border-stone-300 text-xs text-stone-800 outline-none focus:ring-2 focus:ring-amber-400 bg-stone-50"
+              />
+              <button
+                type="button"
+                disabled={!customEmojiInput.trim()}
+                onClick={() => {
+                  if (customEmojiInput.trim()) {
+                    handleSelectIcon(customEmojiInput.trim());
+                    setCustomEmojiInput('');
+                  }
+                }}
+                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white font-black text-xs cursor-pointer shadow-xs active:scale-95 transition-all"
+              >
+                {t('Apply')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
