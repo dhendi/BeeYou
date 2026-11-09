@@ -70,12 +70,12 @@ const DEFAULT_FIVE_POINT_LEVELS: FivePointLevelConfig[] = [
 ];
 
 const DEFAULT_WHEEL_OPTIONS: DecisionWheelOption[] = [
-  { id: 'opt-1', label: 'Watch a Movie', emoji: '1', color: '#818cf8' },
-  { id: 'opt-2', label: 'Play Outside', emoji: '2', color: '#34d399' },
-  { id: 'opt-3', label: 'Draw or Paint', emoji: '3', color: '#fb923c' },
-  { id: 'opt-4', label: 'Read a Book', emoji: '4', color: '#60a5fa' },
-  { id: 'opt-5', label: 'Build with Legos', emoji: '5', color: '#f87171' },
-  { id: 'opt-6', label: 'Listen to Music', emoji: '6', color: '#a78bfa' },
+  { id: 'opt-1', label: 'Watch Movie', emoji: '🎬', color: '#6366f1' },
+  { id: 'opt-2', label: 'Play Outside', emoji: '🌳', color: '#10b981' },
+  { id: 'opt-3', label: 'Draw & Paint', emoji: '🎨', color: '#f59e0b' },
+  { id: 'opt-4', label: 'Read a Book', emoji: '📖', color: '#3b82f6' },
+  { id: 'opt-5', label: 'Build Legos', emoji: '🧱', color: '#ec4899' },
+  { id: 'opt-6', label: 'Listen Music', emoji: '🎵', color: '#8b5cf6' },
 ];
 
 export function useSensoryToolsState({ childName, soundEffects }: UseSensoryToolsStateProps) {
@@ -227,7 +227,7 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
         if (parsed && Array.isArray(parsed.options)) {
           parsed.options = parsed.options.map((opt: DecisionWheelOption, idx: number) => {
             const def = DEFAULT_WHEEL_OPTIONS[idx] || DEFAULT_WHEEL_OPTIONS[0];
-            const isCorrupted = !opt.emoji || opt.emoji.includes('\u00f0') || opt.emoji.includes('dY');
+            const isCorrupted = !opt.emoji || opt.emoji.includes('\u00f0') || opt.emoji.includes('dY') || /^[0-9]+$/.test(opt.emoji);
             return {
               ...opt,
               emoji: isCorrupted ? def.emoji : opt.emoji,
