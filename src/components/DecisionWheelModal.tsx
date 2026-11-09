@@ -5,7 +5,8 @@ import {
   RotateCcw,
   Plus,
   Trash2,
-  Sparkles,
+  Wind,
+  Disc3,
   Shuffle,
   Volume2,
   VolumeX,
@@ -91,7 +92,7 @@ const PRESETS: WheelPreset[] = [
   {
     id: 'sensory',
     name: 'Sensory Reset',
-    IconComponent: Sparkles,
+    IconComponent: Wind,
     options: [
       { id: 's-1', label: 'Deep Breaths', emoji: '', color: '#06b6d4' },
       { id: 's-2', label: 'Weighted Blanket', emoji: '', color: '#6366f1' },
@@ -172,7 +173,6 @@ export const DecisionWheelModal: React.FC = () => {
   const [winner, setWinner] = useState<DecisionWheelOption | null>(null);
   const [editMode, setEditMode] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [showConfetti, setShowConfetti] = useState(false);
 
   // New option inputs (NO emojis)
   const [newLabel, setNewLabel] = useState('');
@@ -205,15 +205,14 @@ export const DecisionWheelModal: React.FC = () => {
     setWinner(null);
     setRotation(0);
     updateDecisionWheelConfig({ options: preset.options });
-    playChime('star');
+    playChime('tap');
   };
 
   const spin = useCallback(() => {
     if (spinning || count < 2) return;
     setWinner(null);
-    setShowConfetti(false);
     setSpinning(true);
-    playChime('star');
+    playChime('tap');
 
     // 5 to 9 full spins + random offset avoiding boundaries
     const extraSpins = 5 + Math.floor(Math.random() * 4);
@@ -265,7 +264,6 @@ export const DecisionWheelModal: React.FC = () => {
         const winnerOption = options[winnerIdx];
         if (winnerOption) {
           setWinner(winnerOption);
-          setShowConfetti(true);
           const chosenText = `${t('The wheel chose!')} ${t(winnerOption.label)}`;
           announce(chosenText);
           speak(winnerOption.label);
@@ -364,8 +362,8 @@ export const DecisionWheelModal: React.FC = () => {
                 </div>
               )}
               {!isTurtleTheme && !isDinoTheme && !isFrogTheme && (
-                <div className="w-9 h-9 rounded-2xl bg-amber-100 border border-amber-300 text-amber-700 flex items-center justify-center shadow-xs shrink-0 font-black">
-                  <Sparkles className="w-5 h-5 text-amber-600" />
+                <div className="w-9 h-9 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center shadow-xs shrink-0 font-black">
+                  <Disc3 className="w-5 h-5 text-indigo-600" />
                 </div>
               )}
               <div className="min-w-0 flex-1">
@@ -465,34 +463,6 @@ export const DecisionWheelModal: React.FC = () => {
         <div className="p-4 sm:p-5 overflow-y-auto flex-1 min-h-0 flex flex-col items-center gap-4">
           {!editMode ? (
             <>
-              {/* Confetti Sparkles Burst Overlay */}
-              {showConfetti && (
-                <div className="absolute inset-0 pointer-events-none overflow-hidden z-20 flex items-center justify-center">
-                  {[...Array(24)].map((_, i) => {
-                    const angle = (i * 360) / 24;
-                    const dist = 90 + (i % 3) * 35;
-                    const color = COLOR_PALETTE[i % COLOR_PALETTE.length];
-                    const delay = (i % 6) * 0.05;
-                    const size = 6 + (i % 4) * 3;
-                    return (
-                      <div
-                        key={i}
-                        className="absolute rounded-full animate-ping"
-                        style={{
-                          width: `${size}px`,
-                          height: `${size}px`,
-                          backgroundColor: color,
-                          transform: `rotate(${angle}deg) translate(${dist}px)`,
-                          animationDuration: '1.2s',
-                          animationDelay: `${delay}s`,
-                          opacity: 0.85,
-                        }}
-                      />
-                    );
-                  })}
-                </div>
-              )}
-
               {/* 3D Wheel SVG Container - NO EMOJIS */}
               <div className="relative flex items-center justify-center my-1 select-none">
                 <svg
@@ -706,10 +676,13 @@ export const DecisionWheelModal: React.FC = () => {
                         <FrogMascotSticker className="w-6.5 h-6.5 object-contain" />
                       </g>
                     ) : (
-                      <path
-                        d={`M ${cx} ${cy - 9} L ${cx + 2.8} ${cy - 2.8} L ${cx + 9} ${cy - 2.8} L ${cx + 4.5} ${cy + 1.8} L ${cx + 6.3} ${cy + 8} L ${cx} ${cy + 4.5} L ${cx - 6.3} ${cy + 8} L ${cx - 4.5} ${cy + 1.8} L ${cx - 9} ${cy - 2.8} L ${cx - 2.8} ${cy - 2.8} Z`}
-                        fill="#fef08a"
-                        filter="drop-shadow(0 1px 2px rgba(0,0,0,0.5))"
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r={8}
+                        fill="#4f46e5"
+                        stroke="#818cf8"
+                        strokeWidth={2}
                       />
                     )}
                     {/* Center Chrome Dot */}
