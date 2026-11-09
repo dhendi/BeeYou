@@ -68,8 +68,6 @@ export interface AACTileGridProps {
   guidedTargetId?: string;
   guidedStepLabel?: string;
   scannedTargetId?: string | null;
-  bilingualModeEnabled?: boolean;
-  bilingualSecondaryLanguage?: string;
   dwellMode?: DwellMode;
   dwellDurationMs?: number;
   dwellRestPauseMs?: number;
@@ -114,8 +112,6 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
   guidedTargetId,
   guidedStepLabel,
   scannedTargetId,
-  bilingualModeEnabled,
-  bilingualSecondaryLanguage,
   dwellMode = 'direct',
   dwellDurationMs = 1000,
   dwellRestPauseMs = 400,
@@ -623,17 +619,6 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                 {t(folder.label)}
               </span>
 
-              {/* Bilingual Dual-Label Subtitle for Folder */}
-              {bilingualModeEnabled && bilingualSecondaryLanguage && (() => {
-                const secLabel = t(folder.label, bilingualSecondaryLanguage);
-                if (!secLabel || secLabel.toLowerCase() === t(folder.label).toLowerCase()) return null;
-                return (
-                  <span className={`relative z-10 font-bold tracking-tight text-center truncate w-full ${isCviTheme ? 'text-[#FFD600]/80' : isNightTheme ? 'text-sky-300' : 'text-slate-500'} ${gridStage >= 4 ? 'text-[7px]' : 'text-[8.5px]'} mt-0.5`}>
-                    {secLabel}
-                  </span>
-                );
-              })()}
-
               {/* Dwell Progress Ring for Folder */}
               {activeDwellId === folder.id && (
                 <div className="absolute inset-0 bg-amber-500/20 pointer-events-none z-30 flex items-center justify-center backdrop-blur-[0.5px]">
@@ -872,17 +857,6 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
               >
                 {t(item.label)}
               </span>
-
-              {/* Bilingual Dual-Label Subtitle for Item */}
-              {bilingualModeEnabled && bilingualSecondaryLanguage && (() => {
-                const secLabel = t(item.label, bilingualSecondaryLanguage);
-                if (!secLabel || secLabel.toLowerCase() === t(item.label).toLowerCase()) return null;
-                return (
-                  <span className={`relative z-10 font-bold tracking-tight text-center truncate w-full ${isCviTheme ? 'text-[#FFD600]/80' : isNightTheme ? 'text-sky-300' : 'text-slate-500'} ${gridStage >= 4 ? 'text-[7px]' : 'text-[8.5px]'} mt-0.5`}>
-                    {secLabel}
-                  </span>
-                );
-              })()}
 
               {/* Fitzgerald Key Category Tag (Differentiate Without Color Alone) */}
               <span

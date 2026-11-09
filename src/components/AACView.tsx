@@ -1546,8 +1546,6 @@ export const AACView: React.FC = () => {
             guidedTargetId={guidedState?.targetId}
             guidedStepLabel={guidedState?.stepLabel}
             scannedTargetId={scanning.focusedId}
-            bilingualModeEnabled={settings.bilingualModeEnabled}
-            bilingualSecondaryLanguage={settings.bilingualSecondaryLanguage || 'es'}
             dwellMode={dwellMode}
             dwellDurationMs={dwellDurationMs}
             dwellRestPauseMs={dwellRestPauseMs}

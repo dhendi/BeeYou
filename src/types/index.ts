@@ -693,8 +693,6 @@ export interface AppSettings {
   textSize?: 'standard' | 'large' | 'extra_large';
   dyslexiaFont?: boolean;
   pronunciationOverrides?: PronunciationOverride[];
-  bilingualModeEnabled?: boolean;
-  bilingualSecondaryLanguage?: string;
   aacKioskEnabled?: boolean;
   aacKioskPin?: string;
   dwellMode?: 'direct' | 'dwell' | 'release';

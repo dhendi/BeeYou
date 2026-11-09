@@ -35,7 +35,6 @@ import {
   RotateCcw,
   ToggleLeft,
   FolderArchive,
-  Languages,
   Moon,
   Contrast,
   Plus,
@@ -534,86 +533,6 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                   />
                   <div className="w-12 h-7 bg-[#E0D8CB] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all after:shadow-xs peer-checked:bg-[#E28743]"></div>
                 </label>
-              </div>
-
-              {/* AAC Bilingual Dual-Label Communication */}
-              <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-3.5">
-                <div className="flex items-start sm:items-center justify-between gap-3 sm:gap-4">
-                  <div className="space-y-0.5">
-                    <h4 className="font-black text-[#2D241E] text-sm sm:text-base flex items-center gap-1.5">
-                      <Languages className="w-4 h-4 text-indigo-600 stroke-[2.5]" />
-                      <span>{t("Bilingual Dual-Label Tiles")}</span>
-                      <span className="text-[10px] bg-indigo-100 text-indigo-900 font-extrabold px-1.5 py-0.5 rounded-full uppercase">
-                        {t("Dual-Language")}
-                      </span>
-                    </h4>
-                    <p className="text-xs text-[#7A6C60] font-semibold">
-                      {t("Display simultaneous primary and secondary language labels on AAC cards to support bilingual families, multicultural classrooms, and language bridging.")}
-                    </p>
-                  </div>
-                  <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                    <input
-                      type="checkbox"
-                      checked={settings.bilingualModeEnabled || false}
-                      onChange={(e) => {
-                        const enabled = e.target.checked;
-                        updateSettings({ bilingualModeEnabled: enabled });
-                        try {
-                          localStorage.setItem('beeyou_bilingual_mode', String(enabled));
-                        } catch {}
-                        playChime('tap');
-                      }}
-                      className="sr-only peer"
-                    />
-                    <div className="w-12 h-7 bg-[#E0D8CB] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all after:shadow-xs peer-checked:bg-indigo-600"></div>
-                  </label>
-                </div>
-
-                {settings.bilingualModeEnabled && (
-                  <div className="space-y-2.5 pt-2 border-t border-[#E8DEC8] animate-in fade-in duration-150">
-                    <label className="block text-xs font-bold text-[#5A4D41]">
-                      {t("Secondary Translation Subtitle Language:")}
-                    </label>
-                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
-                      {[
-                        { code: 'es', label: 'Español (Spanish)' },
-                        { code: 'fr', label: 'Français (French)' },
-                        { code: 'de', label: 'Deutsch (German)' },
-                        { code: 'tl', label: 'Tagalog (Filipino)' },
-                        { code: 'zh', label: '中文 (Chinese)' },
-                        { code: 'ar', label: 'العربية (Arabic)' },
-                        { code: 'pt', label: 'Português (Portuguese)' },
-                        { code: 'vi', label: 'Tiếng Việt (Vietnamese)' },
-                        { code: 'it', label: 'Italiano (Italian)' },
-                      ].map((langOpt) => {
-                        const isSel = (settings.bilingualSecondaryLanguage || 'es') === langOpt.code;
-                        return (
-                          <button
-                            key={langOpt.code}
-                            type="button"
-                            onClick={() => {
-                              updateSettings({ bilingualSecondaryLanguage: langOpt.code });
-                              try {
-                                localStorage.setItem('beeyou_bilingual_lang', langOpt.code);
-                              } catch {}
-                              playChime('tap');
-                            }}
-                            className={`p-2 rounded-xl border text-center transition-all cursor-pointer ${
-                              isSel
-                                ? 'bg-indigo-600 text-white font-black border-indigo-700 shadow-2xs'
-                                : 'bg-white text-stone-700 border-[#E0D8CB] hover:bg-stone-50 font-semibold'
-                            }`}
-                          >
-                            <span className="text-xs block truncate">{langOpt.label.split(' ')[0]}</span>
-                            <span className={`text-[9.5px] block truncate mt-0.5 ${isSel ? 'text-indigo-200' : 'text-slate-500'}`}>
-                              {langOpt.label.match(/\((.*?)\)/)?.[1] || ''}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
               </div>
 
               {/* Reduce Motion */}
