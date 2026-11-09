@@ -526,7 +526,7 @@ export const CaregiverLiveHubTab: React.FC<CaregiverLiveHubTabProps> = ({
               {openPrintSchedule && (
                 <button
                   type="button"
-                  onClick={() => openPrintSchedule('one-page')}
+                  onClick={() => openPrintSchedule({ mode: 'iep-report', iepFormat: 'brief' })}
                   className="self-start sm:self-center px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 font-black text-xs flex items-center gap-1.5 shadow-2xs transition active:scale-95 cursor-pointer"
                 >
                   <FileText className="w-3.5 h-3.5" />

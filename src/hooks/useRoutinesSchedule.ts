@@ -5,6 +5,7 @@ import { playChime, playTimerAlertSound, startTimerAlertLoop, stopTimerAlertLoop
 import { triggerHaptic } from '../services/haptics';
 import { pushFamilyStateUpdate } from '../services/familySync';
 import { updateWatchSyncState, subscribeToWatchActions } from '../services/smartwatchSyncService';
+import { getLocalDateKey } from '../utils/dateHelper';
 
 interface UseRoutinesScheduleProps {
   soundEffects: boolean;

@@ -13,7 +13,7 @@ interface ActiveReminder {
 }
 
 export const RoutineReminderBanner: React.FC = () => {
-  const { routines, activeTheme, setChildView, setSelectedRoutineId, isSafeModeActive } = useApp();
+  const { routines, activeTheme, setChildView, isSafeModeActive } = useApp();
   const [activeReminder, setActiveReminder] = useState<ActiveReminder | null>(null);
   const dismissedKeysRef = useRef<Set<string>>(new Set());
 
@@ -52,7 +52,7 @@ export const RoutineReminderBanner: React.FC = () => {
       if (activeReminder?.snoozedUntil && Date.now() >= activeReminder.snoozedUntil) {
         // Trigger snoozed reminder
         setActiveReminder((prev) => (prev ? { ...prev, snoozedUntil: undefined } : null));
-        playChime('bell');
+        playChime('alert');
         return;
       }
 
@@ -91,7 +91,7 @@ export const RoutineReminderBanner: React.FC = () => {
               routine,
               formattedTime: routine.time,
             });
-            playChime('bell');
+            playChime('alert');
           }
         }
       });
@@ -109,7 +109,10 @@ export const RoutineReminderBanner: React.FC = () => {
 
   const handleStartRoutine = () => {
     playChime('tap');
-    if (setSelectedRoutineId) setSelectedRoutineId(routine.id);
+    try {
+      sessionStorage.setItem('beeyou_selected_routine_id', routine.id);
+      window.dispatchEvent(new CustomEvent('beeyou_select_routine', { detail: { routineId: routine.id } }));
+    } catch {}
     setChildView('my-routine');
     setActiveReminder(null);
   };
@@ -121,7 +124,7 @@ export const RoutineReminderBanner: React.FC = () => {
   };
 
   const handleDone = () => {
-    playChime('celebrate');
+    playChime('complete');
     setActiveReminder(null);
   };
 

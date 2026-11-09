@@ -779,15 +779,15 @@ export const MoodJournalModal: React.FC = () => {
 
                       {/* Tags row */}
                       <div className="flex flex-wrap items-center gap-1 pt-1">
-                        {entry.triggers.map((t) => {
-                          const trigObj = triggerOptions.find((o) => o.id === t);
+                        {entry.triggers.map((trigId) => {
+                          const trigObj = triggerOptions.find((o) => o.id === trigId);
                           return (
                             <span
-                              key={t}
+                              key={trigId}
                               className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-rose-50 text-rose-800 border border-rose-200 inline-flex items-center gap-1"
                             >
                               <RoutineStickerIcon emoji={trigObj?.emoji || 'lightning'} className="w-3 h-3 object-contain inline-block" />
-                              {trigObj ? t(trigObj.label) : t}
+                              {trigObj ? t(trigObj.label) : trigId}
                             </span>
                           );
                         })}

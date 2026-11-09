@@ -128,7 +128,7 @@ export function createBlankWidget(size: WidgetSize, themeId: string = 'theme-cla
       return {
         slotId: `slot-${i}`,
         moduleType: 'soundscape' as const,
-        soundscapeTrack: 'rain',
+        soundscapeTrack: 'rain' as const,
       };
     }
     return {

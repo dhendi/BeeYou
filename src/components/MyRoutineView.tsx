@@ -82,6 +82,24 @@ export const MyRoutineView: React.FC = () => {
     }
   }, [selectedCalendarDate, routines]);
 
+  // Listen for external routine selection (e.g. from reminder banner or deep links)
+  React.useEffect(() => {
+    const handleSelect = (e: any) => {
+      if (e?.detail?.routineId) {
+        setSelectedRoutineId(e.detail.routineId);
+      }
+    };
+    window.addEventListener('beeyou_select_routine', handleSelect);
+    try {
+      const stored = sessionStorage.getItem('beeyou_selected_routine_id');
+      if (stored) {
+        setSelectedRoutineId(stored);
+        sessionStorage.removeItem('beeyou_selected_routine_id');
+      }
+    } catch {}
+    return () => window.removeEventListener('beeyou_select_routine', handleSelect);
+  }, []);
+
   // Parent edit mode unlocked state
   const [isParentMode, setIsParentMode] = useState<boolean>(false);
 
@@ -275,7 +293,7 @@ export const MyRoutineView: React.FC = () => {
           </button>
         </div>
 
-        <div className="w-16 h-16 opacity-15 pointer-events-none absolute right-2 -bottom-1">
+        <div className="w-14 h-14 opacity-10 pointer-events-none absolute right-24 sm:right-28 -bottom-1 hidden xs:block">
           <BeeMascotSticker className="w-full h-full object-contain" />
         </div>
       </div>

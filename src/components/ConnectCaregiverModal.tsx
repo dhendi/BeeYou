@@ -28,7 +28,8 @@ import {
   Bell,
   Crown,
   CheckCircle2,
-  CheckSquare
+  CheckSquare,
+  Square
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { 

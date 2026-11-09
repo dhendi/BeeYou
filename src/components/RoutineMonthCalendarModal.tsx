@@ -299,9 +299,9 @@ export const RoutineMonthCalendarModal: React.FC<RoutineMonthCalendarModalProps>
               className="font-black text-stone-900 bg-white border border-[#E8DFC2] rounded-xl px-2.5 py-1.5 text-xs sm:text-sm cursor-pointer shadow-2xs focus:outline-none focus:ring-2 focus:ring-amber-500"
               aria-label={t('Select month')}
             >
-              {monthNames.map((name, idx) => (
-                <option key={name} value={idx}>
-                  {t(name)}
+              {monthList.map((m) => (
+                <option key={m.idx} value={m.idx}>
+                  {t(m.name)}
                 </option>
               ))}
             </select>

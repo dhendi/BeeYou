@@ -58,6 +58,8 @@ import { playChime, speakText } from '../../utils/audio';
 import { logCaregiverMoodCheckin, getChildName } from '../../services/caregiverDailyLog';
 import { sendCaregiverAlert, sendCaregiverMessage, getPairingCode } from '../../services/caregiverSync';
 
+export type SlotLayoutVariant = 'standard' | 'wide' | 'full-large';
+
 interface WidgetCardRendererProps {
   widget: WidgetConfig;
   activeSlotIndex?: number;
@@ -209,7 +211,7 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
               running: newSec > 0,
             };
             if (newSec === 0) {
-              playChime('celebration');
+              playChime('complete');
             }
           }
         });
@@ -254,7 +256,7 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
   const handleAdvanceRoutine = (e: React.MouseEvent, slotIndex: number) => {
     e.stopPropagation();
     if (!interactive) return;
-    playChime('celebration');
+    playChime('complete');
     setSlotRoutineState((prev) => {
       const current = prev[slotIndex] || { stepIndex: 0, completed: false };
       if (current.stepIndex >= ROUTINE_PRESET_STEPS.length - 1) {
@@ -283,7 +285,7 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
   const handleToggleFirstDone = (e: React.MouseEvent, slotIndex: number) => {
     e.stopPropagation();
     if (!interactive) return;
-    playChime('celebration');
+    playChime('complete');
     setSlotFirstThenDone((prev) => ({
       ...prev,
       [slotIndex]: !prev[slotIndex],
@@ -322,7 +324,7 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
     }));
   };
 
-  const handleActionClick = (e: React.MouseEvent, chime: 'celebration' | 'tap' = 'tap') => {
+  const handleActionClick = (e: React.MouseEvent, chime: 'complete' | 'tap' = 'tap') => {
     e.stopPropagation();
     if (!interactive) return;
     playChime(chime);
@@ -345,7 +347,7 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
   const handleSendCaregiverAlert = async (e: React.MouseEvent, slotIndex: number) => {
     e.stopPropagation();
     if (!interactive) return;
-    playChime('celebration');
+    playChime('complete');
     speakText('Caregiver alert sent.');
     setSlotAlertSent((prev) => ({ ...prev, [slotIndex]: true }));
 
@@ -353,6 +355,8 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
       await sendCaregiverAlert({
         childName: getChildName(),
         emotion: 'need_help',
+        label: 'Need Help',
+        emoji: 'sos',
         note: 'Emergency Safety ID SOS Alert triggered from widget',
       });
     } catch (err) {
@@ -387,7 +391,7 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
     if (!interactive) return;
     setSlotSoundscapePlaying((prev) => {
       const willPlay = !prev[slotIndex];
-      playChime(willPlay ? 'celebration' : 'tap');
+      playChime(willPlay ? 'complete' : 'tap');
       speakText(willPlay ? `Playing ${trackName}` : 'Paused soundscape');
       return { ...prev, [slotIndex]: willPlay };
     });
@@ -409,7 +413,7 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
           try { navigator.vibrate(15); } catch {}
         }
         if (currentSet.size === totalBubbles) {
-          playChime('celebration');
+          playChime('complete');
         }
       }
       return {
@@ -1639,7 +1643,7 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
               <button
                 type="button"
                 onClick={(e) => {
-                  handleActionClick(e, 'celebration');
+                  handleActionClick(e, 'complete');
                   speakText('Breathe in gently... and release.');
                 }}
                 className="w-full h-12 px-4 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-black text-sm flex items-center justify-center gap-2 shadow-sm active:scale-95 transition cursor-pointer shrink-0"
@@ -1840,7 +1844,7 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
                   onClick={(e) => {
                     e.stopPropagation();
                     if (!interactive) return;
-                    playChime('celebration');
+                    playChime('complete');
                     setSlotActiveSpoons((prev) => ({ ...prev, [slotIndex]: total }));
                   }}
                   className="h-12 px-4 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 font-black text-xs flex items-center justify-center gap-1 active:scale-95 transition cursor-pointer"
@@ -2565,8 +2569,14 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
 
         const handleSendHelp = async (e: React.MouseEvent) => {
           e.stopPropagation();
-          playChime('bell');
-          await sendCaregiverAlert('need_help', 'Emergency alert from device widget');
+          playChime('alert');
+          await sendCaregiverAlert({
+            childName: getChildName(),
+            emotion: 'need_help',
+            label: 'Need Help',
+            emoji: 'sos',
+            note: 'Emergency alert from device widget',
+          });
           setSlotCommNotice((prev) => ({ ...prev, [slotIndex]: 'SOS Alert Sent!' }));
           setTimeout(() => {
             setSlotCommNotice((prev) => ({ ...prev, [slotIndex]: null }));

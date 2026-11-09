@@ -245,7 +245,7 @@ export const CaregiverMainApp: React.FC = () => {
         if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
           try {
             const notif = new Notification(`Emergency SOS: ${alert.childName || childProfile?.name || 'Child'}`, {
-              body: `${alert.label || 'SOS Alert'}${alert.notes ? ` - ${alert.notes}` : ' - Immediate assistance requested'}`,
+              body: `${alert.label || 'SOS Alert'}${alert.note ? ` - ${alert.note}` : ' - Immediate assistance requested'}`,
               icon: '/favicon.ico',
               tag: alert.id,
             });
@@ -442,13 +442,13 @@ export const CaregiverMainApp: React.FC = () => {
     'All steps completed';
   const isRoutineLiveSynced = Boolean(liveSession?.routineProgress);
 
-  const displaySpoonsRemaining = liveSession?.spoonsRemaining ?? todaySpoons?.spoonsRemaining ?? 8;
-  const displayTotalSpoons = liveSession?.totalSpoons ?? todaySpoons?.totalSpoonsAllocated ?? 12;
+  const displaySpoonsRemaining = liveSession?.spoonsRemaining ?? (todaySpoons ? Math.max(0, todaySpoons.totalSpoons - todaySpoons.usedSpoons) : 8);
+  const displayTotalSpoons = liveSession?.totalSpoons ?? todaySpoons?.totalSpoons ?? 12;
   const isSpoonsLiveSynced = liveSession?.spoonsRemaining !== undefined;
   const spoonPct = Math.round((displaySpoonsRemaining / Math.max(1, displayTotalSpoons)) * 100);
 
   const latestMood = moodJournalEntries && moodJournalEntries.length > 0 ? moodJournalEntries[0] : null;
-  const displayMood = liveSession?.currentMood || latestMood?.mood || 'Calm & Happy';
+  const displayMood = liveSession?.currentMood || latestMood?.customMood || latestMood?.primaryMood || 'Calm & Happy';
   const isMoodLiveSynced = Boolean(liveSession?.currentMood);
 
   // Health and medication adherence stats (Phase 2 Step 4)
@@ -486,7 +486,6 @@ export const CaregiverMainApp: React.FC = () => {
       id: `step-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       title: newStepTitle.trim(),
       durationMin: Number(newStepDuration) || 10,
-      durationMinutes: Number(newStepDuration) || 10,
       completed: false,
       emoji: '',
     };
@@ -511,10 +510,10 @@ export const CaregiverMainApp: React.FC = () => {
       category: 'morning',
       emoji: '',
       steps: [
-        { id: `step-${Date.now()}-1`, title: 'Morning stretch & wake up', durationMin: 5, durationMinutes: 5, completed: true, emoji: '' },
-        { id: `step-${Date.now()}-2`, title: 'Brush teeth & wash face', durationMin: 5, durationMinutes: 5, completed: true, emoji: '' },
-        { id: `step-${Date.now()}-3`, title: 'Sensory quiet break', durationMin: 10, durationMinutes: 10, completed: false, emoji: '' },
-        { id: `step-${Date.now()}-4`, title: 'Pack school backpack', durationMin: 10, durationMinutes: 10, completed: false, emoji: '' },
+        { id: `step-${Date.now()}-1`, title: 'Morning stretch & wake up', durationMin: 5, completed: true, emoji: '' },
+        { id: `step-${Date.now()}-2`, title: 'Brush teeth & wash face', durationMin: 5, completed: true, emoji: '' },
+        { id: `step-${Date.now()}-3`, title: 'Sensory quiet break', durationMin: 10, completed: false, emoji: '' },
+        { id: `step-${Date.now()}-4`, title: 'Pack school backpack', durationMin: 10, completed: false, emoji: '' },
       ],
     };
     updateRoutine(starterRoutine);
@@ -634,7 +633,7 @@ export const CaregiverMainApp: React.FC = () => {
     playChime('complete');
     triggerHaptic(20);
     const childName = childProfile?.name || 'Dee';
-    const age = childProfile?.age || 8;
+    const age = (childProfile as any)?.age || 8;
     const dateStr = new Date().toLocaleDateString(undefined, {
       weekday: 'long',
       year: 'numeric',
@@ -1240,7 +1239,7 @@ export const CaregiverMainApp: React.FC = () => {
             {/* Live Support Hub Messaging & Activity Inbox */}
             <SupportHubMessagingInbox
               childName={childProfile?.name || 'Child'}
-              profileId={activeProfileId || childProfile?.id || 'default'}
+              profileId={activeProfileId || (childProfile as any)?.id || 'default'}
               pairingCode={pairingCode}
               isSendingMsg={isSendingMsg}
               onSendMessage={async (text) => {
@@ -1691,7 +1690,7 @@ export const CaregiverMainApp: React.FC = () => {
                       : '30-Day Longitudinal IEP Evaluation'}
                   </h1>
                   <p className="text-xs text-stone-600 mt-0.5 font-medium">
-                    Student / Profile: <strong className="text-slate-900">{childProfile?.name || 'Dee'}</strong> (Age {childProfile?.age || 8}) • Generated: {new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} at {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    Student / Profile: <strong className="text-slate-900">{childProfile?.name || 'Dee'}</strong> (Age {(childProfile as any)?.age || 8}) • Generated: {new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} at {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </p>
                 </div>
                 <div className="text-right">
@@ -1875,7 +1874,7 @@ export const CaregiverMainApp: React.FC = () => {
                     <div className="text-stone-400 font-bold pb-1 border-b border-stone-100 dark:border-slate-800">
                       --- LUMINA CLINICAL & IEP DAILY SUMMARY ---
                     </div>
-                    <div><span className="text-stone-500">Profile:</span> <span className="font-bold">{childProfile?.name || 'Dee'}</span> (Age {childProfile?.age || 8})</div>
+                    <div><span className="text-stone-500">Profile:</span> <span className="font-bold">{childProfile?.name || 'Dee'}</span> (Age {(childProfile as any)?.age || 8})</div>
                     <div><span className="text-stone-500">Date:</span> {new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</div>
                     <div className="pt-1"><span className="text-stone-500">1. Routine Independence:</span> {displayRoutinePct}% ({displayCompletedSteps}/{displayTotalSteps} steps completed) — {displayRoutinePct >= 80 ? 'High autonomy demonstrated' : 'Supported schedule in progress'}.</div>
                     <div><span className="text-stone-500">2. Sensory Energy:</span> {displaySpoonsRemaining}/{displayTotalSpoons} spoons remaining ({spoonPct}% capacity) — {displaySpoonsRemaining <= 3 ? 'Recovery break required' : 'Optimal regulation maintained'}.</div>
@@ -2375,7 +2374,7 @@ export const CaregiverMainApp: React.FC = () => {
                     <div className="text-stone-400 font-bold pb-1 border-b border-stone-100 dark:border-slate-800">
                       --- LUMINA 7-DAY CLINICAL & IEP TREND REPORT ---
                     </div>
-                    <div><span className="text-stone-500">Profile:</span> <span className="font-bold">{childProfile?.name || 'Dee'}</span> (Age {childProfile?.age || 8})</div>
+                    <div><span className="text-stone-500">Profile:</span> <span className="font-bold">{childProfile?.name || 'Dee'}</span> (Age {(childProfile as any)?.age || 8})</div>
                     <div><span className="text-stone-500">Evaluation Period:</span> Last 7 Days</div>
                     <div className="pt-1"><span className="text-stone-500">1. Routine Independence:</span> 91% overall rate (41/45 milestones completed). Breakdown: Mon 88%, Tue 92%, Wed 85%, Thu 96%, Fri 80%, Sat 100%, Sun 94%.</div>
                     <div><span className="text-stone-500">2. Sensory Pacing:</span> Morning 94% capacity, Midday 78%, Afternoon Dip 44%, Evening 72%.</div>
@@ -2561,7 +2560,7 @@ export const CaregiverMainApp: React.FC = () => {
                     <div className="text-stone-400 font-bold pb-1 border-b border-stone-100 dark:border-slate-800">
                       --- LUMINA 30-DAY COMPREHENSIVE IEP & THERAPY EVALUATION ---
                     </div>
-                    <div><span className="text-stone-500">Profile:</span> <span className="font-bold">{childProfile?.name || 'Dee'}</span> (Age {childProfile?.age || 8})</div>
+                    <div><span className="text-stone-500">Profile:</span> <span className="font-bold">{childProfile?.name || 'Dee'}</span> (Age {(childProfile as any)?.age || 8})</div>
                     <div><span className="text-stone-500">Evaluation Period:</span> 30-Day Longitudinal Review</div>
                     <div className="pt-1"><span className="text-stone-500">1. Autonomy:</span> 89% average routine independence (182/204 tasks finished with minimal prompting). Upward trajectory: W1 86% to W4 93%.</div>
                     <div><span className="text-stone-500">2. Sensory Profile:</span> 26 of 30 days regulated in comfort zone. Identified vulnerability window at 1:15 PM post-recess.</div>
@@ -2955,7 +2954,7 @@ export const CaregiverMainApp: React.FC = () => {
                     Active Profile & App Switch
                   </h3>
                   <p className="text-xs text-stone-500 dark:text-slate-400 mt-1">
-                    Currently supporting: <strong className="text-slate-900 dark:text-white">{childProfile?.name || 'Dee'}</strong> (Age {childProfile?.age || 8})
+                    Currently supporting: <strong className="text-slate-900 dark:text-white">{childProfile?.name || 'Dee'}</strong> (Age {(childProfile as any)?.age || 8})
                   </p>
                 </div>
 

@@ -18,7 +18,7 @@ export const FirstThenBoard: React.FC<FirstThenBoardProps> = ({
   onToggleStep,
   className = '',
 }) => {
-  const { activeTheme, soundEffects } = useApp();
+  const { activeTheme } = useApp();
 
   // Determine First and Then steps dynamically
   // 1. Current active incomplete step is FIRST
@@ -67,9 +67,7 @@ export const FirstThenBoard: React.FC<FirstThenBoardProps> = ({
       onToggleStep(firstStep.id);
     } else {
       triggerHaptic('light');
-      if (soundEffects) {
-        playChime(!isFirstCompleted ? 'star' : 'tap');
-      }
+      playChime(!isFirstCompleted ? 'star' : 'tap');
     }
   };
 
@@ -78,9 +76,7 @@ export const FirstThenBoard: React.FC<FirstThenBoardProps> = ({
       onToggleStep(thenStep.id);
     } else {
       triggerHaptic('light');
-      if (soundEffects) {
-        playChime(!isThenCompleted ? 'star' : 'tap');
-      }
+      playChime(!isThenCompleted ? 'star' : 'tap');
     }
   };
 

@@ -279,7 +279,7 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
 
   // Move from Step 3 to Step 4 (Accept & Show Outside App)
   const handleAcceptWidget = () => {
-    playChime('celebration');
+    playChime('complete');
     const finalWidget = {
       ...currentWidget,
       themeId: activeThemeId,
@@ -293,7 +293,7 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
 
   // 1-Tap Preset Loader (shortcut)
   const handleApplyPreset = (preset: CuratedWidgetPreset) => {
-    playChime('celebration');
+    playChime('complete');
     setSelectedSize(preset.size);
     setActiveThemeId(preset.themeId);
     setSelectedFeatures(preset.slots.map((s) => s.moduleType));

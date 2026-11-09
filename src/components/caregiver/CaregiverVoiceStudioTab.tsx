@@ -304,8 +304,8 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
     if (voiceCategoryFilter === 'free') return p.category === 'system';
     if (voiceCategoryFilter === 'kids') return p.category === 'kids';
     if (voiceCategoryFilter === 'teens') return p.category === 'teens';
-    if (voiceCategoryFilter === 'caring') return p.category === 'caring_women' || p.category === 'caring_men';
-    if (voiceCategoryFilter === 'pro') return p.category === 'pro_women' || p.category === 'pro_men';
+    if (voiceCategoryFilter === 'caring') return p.category === 'caring' || (p.category as any) === 'caring_women' || (p.category as any) === 'caring_men';
+    if (voiceCategoryFilter === 'pro') return p.category === 'pro' || (p.category as any) === 'pro_women' || (p.category as any) === 'pro_men';
     return true;
   });
 
@@ -1674,7 +1674,7 @@ export const CaregiverVoiceStudioTab: React.FC<CaregiverVoiceStudioTabProps> = (
                   speechText: quickRecordPromptTarget.phrase,
                   emoji: quickRecordPromptTarget.emoji,
                   category: 'core',
-                  isCore: true,
+                  colorType: 'social',
                   audioDataUrl,
                   audioRecordedBy: recordedBy,
                   audioRecordedAt: new Date().toISOString(),

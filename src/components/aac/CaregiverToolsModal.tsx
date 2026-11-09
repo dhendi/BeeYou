@@ -19,7 +19,7 @@ import {
   Unlock,
 } from 'lucide-react';
 import { AACButtonSize, GridStage } from '../../types';
-import { playAudioChime } from '../../utils/audio';
+import { playChime as playAudioChime } from '../../utils/audio';
 import { t } from '../../services/translator';
 
 export interface CaregiverToolsModalProps {

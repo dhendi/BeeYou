@@ -254,7 +254,7 @@ export const SensoryNoiseMeterModal: React.FC = () => {
             if (soundAlerts) playChime('tap');
             if (announce) announce(t('Noise Alert: Sound level is very high. Consider ear defenders.'));
           } else if (currentZone === 'calm' && (lastZoneRef.current === 'loud' || lastZoneRef.current === 'overload')) {
-            if (soundAlerts) playChime('chime');
+            if (soundAlerts) playChime('complete');
           }
           lastZoneRef.current = currentZone;
         }

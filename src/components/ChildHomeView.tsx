@@ -451,7 +451,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     currentRoutine!.steps.every((s) => s.completed);
 
   const handleCreateStarterRoutine = () => {
-    playChime('celebration');
+    playChime('complete');
     if (addRoutine) {
       addRoutine({
         title: 'Morning Routine',
@@ -1515,7 +1515,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
             <button
               type="button"
               aria-label="Design and customize device widgets"
-              className={`px-3.5 sm:px-4 py-2.5 min-h-[44px] rounded-xl ${themeStyles.headerButton} border ${themeStyles.cardBorder} font-black text-xs sm:text-sm flex items-center gap-2 shadow-xs active:scale-95 cursor-pointer transition-all shrink-0 focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none`}
+              className={`px-3.5 sm:px-4 py-2.5 min-h-[44px] rounded-xl ${themeStyles.headerButton} border border-amber-300/60 font-black text-xs sm:text-sm flex items-center gap-2 shadow-xs active:scale-95 cursor-pointer transition-all shrink-0 focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none`}
               title={userPersona === 'adult' ? t('Home Screen & Device Widgets') : t('Home Screen & Device Widgets (Protected)')}
             >
               <Smartphone className="w-4 h-4 text-amber-700 dark:text-amber-300 opacity-90" aria-hidden="true" />

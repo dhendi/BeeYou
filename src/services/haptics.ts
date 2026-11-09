@@ -96,7 +96,7 @@ export function getHapticMultiplier(intensity?: HapticIntensity): number {
  * If haptics are disabled and `force` is not set, this is a zero-latency no-op.
  */
 export async function triggerHaptic(
-  type: HapticFeedbackType = 'light',
+  type: HapticFeedbackType | number = 'light',
   force = false
 ): Promise<void> {
   const intensity = getHapticIntensity();
@@ -107,26 +107,31 @@ export async function triggerHaptic(
   const enabled = force || isHapticsEnabled();
   if (!enabled) return;
 
+  const resolvedType: HapticFeedbackType = 
+    typeof type === 'number'
+      ? (type >= 40 ? 'warning' : type >= 25 ? 'medium' : 'light')
+      : type;
+
   // 1. Primary: Native Capacitor Haptics (iOS Taptic Engine & Android Vibration Motor)
   try {
     // Gentle mode down-steps heavier feedback styles for sensory sensitivity
     if (intensity === 'gentle') {
-      if (type === 'medium') {
+      if (resolvedType === 'medium') {
         await Haptics.impact({ style: ImpactStyle.Light });
         return;
       }
     } else if (intensity === 'strong') {
-      if (type === 'light') {
+      if (resolvedType === 'light') {
         await Haptics.impact({ style: ImpactStyle.Medium });
         return;
       }
-      if (type === 'medium') {
+      if (resolvedType === 'medium') {
         await Haptics.impact({ style: ImpactStyle.Heavy });
         return;
       }
     }
 
-    switch (type) {
+    switch (resolvedType) {
       case 'selection':
         await Haptics.selectionChanged();
         return;
@@ -155,7 +160,11 @@ export async function triggerHaptic(
   try {
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator && typeof navigator.vibrate === 'function') {
       const scale = (val: number) => Math.max(5, Math.round(val * mult));
-      switch (type) {
+      if (typeof type === 'number') {
+        navigator.vibrate(scale(type));
+        return;
+      }
+      switch (resolvedType) {
         case 'selection':
           navigator.vibrate(scale(10));
           break;

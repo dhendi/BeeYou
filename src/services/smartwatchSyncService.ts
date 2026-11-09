@@ -42,6 +42,20 @@ if (typeof window !== 'undefined' && Capacitor.isNativePlatform()) {
   }
 }
 
+export type WatchDeviceFrame = 'circular' | 'squircle';
+
+export type WatchConceptId =
+  | 'aac_4tile'
+  | 'aac_2tile'
+  | 'routine_ring'
+  | 'routine_first_then'
+  | 'routine_checklist'
+  | 'sensory_mood'
+  | 'sensory_pebble'
+  | 'sensory_noise';
+
+export type AacPalette = 'everyday' | 'school' | 'needs';
+
 export interface WatchAacTile {
   id: string;
   label: string;

@@ -121,14 +121,13 @@ const TIMER_OPTIONS = [
 export const SoundscapeWidget: React.FC<SoundscapeWidgetProps> = ({ isFullWidth = false }) => {
   const { 
     activeTheme, 
-    previewTheme, 
     isPremium, 
     triggerUpgrade, 
     setShowCopingToolkit, 
     setCopingToolkitTab 
   } = useApp();
 
-  const currentTheme = previewTheme || activeTheme;
+  const currentTheme = activeTheme;
   const isTurtleTheme = currentTheme?.category === 'turtle' || currentTheme?.id === 'theme-turtle';
   const isDinoTheme = currentTheme?.category === 'dinosaur' || currentTheme?.id === 'theme-dino';
   const isFrogTheme = currentTheme?.category === 'frog' || currentTheme?.id === 'theme-frog';

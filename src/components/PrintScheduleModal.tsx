@@ -32,6 +32,8 @@ import {
   Trash2,
   ChevronUp,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   RotateCcw,
   Save,
   Sparkles,
@@ -1179,10 +1181,10 @@ export const PrintScheduleModal: React.FC = () => {
     emoji: 'sun',
     time: 'Daily',
     steps: [
-      { id: 'step-1', title: 'Morning Routine', emoji: 'sun', durationMin: 15 },
-      { id: 'step-2', title: 'Brush Teeth', emoji: 'sparkles', durationMin: 3 },
-      { id: 'step-3', title: 'Breakfast', emoji: 'apple', durationMin: 20 },
-      { id: 'step-4', title: 'Get Dressed', emoji: 'shirt', durationMin: 10 },
+      { id: 'step-1', title: 'Morning Routine', emoji: 'sun', durationMin: 15, completed: false },
+      { id: 'step-2', title: 'Brush Teeth', emoji: 'sparkles', durationMin: 3, completed: false },
+      { id: 'step-3', title: 'Breakfast', emoji: 'apple', durationMin: 20, completed: false },
+      { id: 'step-4', title: 'Get Dressed', emoji: 'shirt', durationMin: 10, completed: false },
     ]
   }), []);
 
@@ -1359,7 +1361,7 @@ export const PrintScheduleModal: React.FC = () => {
   };
 
   const handleSaveFirstThenToRoutines = () => {
-    playChime('chime');
+    playChime('complete');
     if (!selectedRoutine) return;
     const newSteps = [
       {
@@ -1393,7 +1395,7 @@ export const PrintScheduleModal: React.FC = () => {
       ...selectedRoutine,
       steps: [...(selectedRoutine.steps || []), ...newSteps],
     };
-    saveRoutine(updated);
+    updateRoutine(updated);
     setSavedFeedback(t('Saved FIRST → THEN steps to routines!'));
   };
 
@@ -1421,7 +1423,7 @@ export const PrintScheduleModal: React.FC = () => {
       ? aacItems.slice(0, 24).map((item, idx) => ({
           id: item.id || `aac-${idx}`,
           label: item.label,
-          image: item.image,
+          image: (item as any).image,
           emoji: (item as any).emoji || 'sparkles',
           colorType: (item.colorType as any) || 'subject',
           partOfSpeech: item.colorType === 'subject' ? 'PRONOUN' : item.colorType === 'verb' ? 'VERB' : item.colorType === 'adjective' ? 'MODIFIER' : item.colorType === 'social' ? 'SOCIAL' : item.colorType === 'emergency' ? 'URGENT' : 'NOUN',
@@ -1734,6 +1736,7 @@ export const PrintScheduleModal: React.FC = () => {
       durationMin: typeof st.durationMin === 'number' ? st.durationMin : (parseInt(String(st.durationMin)) || 5),
       instruction: st.instruction?.trim() || undefined,
       sensoryNote: st.sensoryNote?.trim() || undefined,
+      completed: false,
     }));
 
     const existing = routines.find((r) => r.id === selectedRoutineId);
@@ -1898,8 +1901,7 @@ export const PrintScheduleModal: React.FC = () => {
       const parsedTimes = item.times.split(',').map((s) => s.trim()).filter(Boolean);
       const existing = (medications || []).find((m) => m.id === item.id || m.name.toLowerCase() === item.name.toLowerCase().trim());
       if (existing) {
-        updateMedication({
-          ...existing,
+        updateMedication(existing.id, {
           name: item.name.trim(),
           dosage: parseFloat(item.dosage) || existing.dosage || 1,
           unit: item.unit || existing.unit || 'tablet',
@@ -1974,8 +1976,6 @@ export const PrintScheduleModal: React.FC = () => {
       }));
     } else if (iconPickerTarget.type === 'aac-tile') {
       handleUpdateAacTile(iconPickerTarget.index, { emoji: selectedEmoji, image: undefined });
-    } else if (iconPickerTarget.type === 'card') {
-      handleUpdateCard(iconPickerTarget.index, { emoji: selectedEmoji });
     } else {
       handleUpdateStep(iconPickerTarget.index, { emoji: selectedEmoji });
     }
@@ -4473,7 +4473,7 @@ export const PrintScheduleModal: React.FC = () => {
                               type="button"
                               onClick={() => {
                                 setFtTokensEarned((prev) => (prev === slot ? slot - 1 : slot));
-                                playChime('chime');
+                                playChime('star');
                               }}
                               className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex flex-col items-center justify-center gap-0.5 border-3 transition-all cursor-pointer ${
                                 isCollected

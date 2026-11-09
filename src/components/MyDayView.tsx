@@ -358,7 +358,7 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto pt-2">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-xs sm:max-w-md mx-auto pt-2 px-2">
             <button
               type="button"
               onClick={() => {
@@ -922,8 +922,8 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
         );
       })}
 
-      {/* Quick link to Pre-Built Routine Templates */}
-      {onOpenTemplatesLibrary && (
+      {/* Quick link to Pre-Built Routine Templates (shown when routines exist) */}
+      {onOpenTemplatesLibrary && validRoutines.length > 0 && (
         <div className="pt-2 text-center">
           <button
             type="button"

@@ -281,10 +281,10 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
     updateSettings({
       voicePersona: 'system',
       features: {
-        ...settings?.features,
+        ...(settings?.features || {}),
         aacCommunication: needsAac,
         aac: needsAac,
-      },
+      } as any,
     });
 
     const finalName = name.trim() || childProfile.name || 'Primary Profile';

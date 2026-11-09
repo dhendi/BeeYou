@@ -93,9 +93,8 @@ export const EditCalmModal: React.FC = () => {
   const handleSaveStrategy = () => {
     if (!strategyForm.title.trim()) return;
     if (editingStrategyId) {
-      updateCalmStrategy({
+      updateCalmStrategy(editingStrategyId, {
         ...strategyForm,
-        id: editingStrategyId,
         instruction: strategyForm.instruction.trim() || strategyForm.title,
       });
       playChime('complete');

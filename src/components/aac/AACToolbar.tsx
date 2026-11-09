@@ -153,7 +153,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
             <span className="text-stone-300 font-bold">/</span>
             <div className="flex items-center gap-1.5">
               <span className="font-extrabold text-sm text-stone-900">
-                {currentFolder ? t(currentFolder.name) : activeCategory === 'all' ? t('All Words') : activeCategory === 'favorite_sentences' ? t('Favorite Sentences') : t('Favorites')}
+                {currentFolder ? t((currentFolder as any).name || currentFolder.label) : activeCategory === 'all' ? t('All Words') : activeCategory === 'favorite_sentences' ? t('Favorite Sentences') : t('Favorites')}
               </span>
             </div>
           </div>

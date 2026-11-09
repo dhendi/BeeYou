@@ -36,7 +36,7 @@ export const CaregiverChatWidget: React.FC<CaregiverChatWidgetProps> = ({
 }) => {
   const { childProfile, incomingCaregiverMessage } = useApp();
 
-  const profileId = childProfile?.id || 'default';
+  const profileId = (childProfile as any)?.id || 'default';
   const childName = childProfile?.name || 'Child';
 
   // Load chat history or seed with reassuring initial messages
@@ -91,7 +91,7 @@ export const CaregiverChatWidget: React.FC<CaregiverChatWidgetProps> = ({
   const handleSendAlert = async (
     alertType: 'need_help' | 'need_break' | 'all_done' | 'love_you',
     messageText: string,
-    sound: 'bell' | 'tap' | 'complete' = 'tap'
+    sound: 'alert' | 'tap' | 'complete' = 'tap'
   ) => {
     const timeStr = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     const code = getPairingCode();
@@ -239,7 +239,7 @@ export const CaregiverChatWidget: React.FC<CaregiverChatWidgetProps> = ({
           {/* 1. Need Help (Urgent SOS) */}
           <button
             type="button"
-            onClick={() => handleSendAlert('need_help', 'I need help right now!', 'bell')}
+            onClick={() => handleSendAlert('need_help', 'I need help right now!', 'alert')}
             className="px-2.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-black flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer shadow-2xs"
             title={t('Send emergency SOS alert to caregiver')}
           >

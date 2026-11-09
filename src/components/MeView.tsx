@@ -336,7 +336,7 @@ export const MeView: React.FC = () => {
           </button>
         </div>
 
-        <div className="w-16 h-16 opacity-20 pointer-events-none absolute right-2 -bottom-1">
+        <div className="w-14 h-14 opacity-10 pointer-events-none absolute right-24 sm:right-28 -bottom-1 hidden xs:block">
           <BeeMascotSticker className="w-full h-full object-contain" />
         </div>
       </div>

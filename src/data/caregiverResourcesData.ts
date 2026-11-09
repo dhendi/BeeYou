@@ -904,9 +904,10 @@ export function filterResources(
       if (cleanQuery) {
         const matchTitle = item.title.toLowerCase().includes(cleanQuery);
         const matchOrg = item.organization.toLowerCase().includes(cleanQuery);
-        const matchDesc = item.description.toLowerCase().includes(cleanQuery);
-        const matchTags = item.tags.some((t) => t.toLowerCase().includes(cleanQuery));
-        return matchTitle || matchOrg || matchDesc || matchTags;
+        const matchSummary = item.summary ? item.summary.toLowerCase().includes(cleanQuery) : false;
+        const matchNotes = item.detailedNotes ? item.detailedNotes.toLowerCase().includes(cleanQuery) : false;
+        const matchBadges = item.badges ? item.badges.some((b: string) => b.toLowerCase().includes(cleanQuery)) : false;
+        return matchTitle || matchOrg || matchSummary || matchNotes || matchBadges;
       }
       return true;
     }
@@ -930,10 +931,8 @@ export function filterResources(
       // scope === 'global' items pass through to all active regions
     }
 
-    // 2. Category / Saved Filter
-    if (categoryFilter === 'saved') {
-      if (!bookmarkedIds.has(item.id)) return false;
-    } else if (categoryFilter !== 'all') {
+    // 2. Category Filter
+    if (categoryFilter !== 'all') {
       if (item.category !== categoryFilter) return false;
     }
 

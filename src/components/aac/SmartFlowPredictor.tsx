@@ -156,7 +156,7 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
     if (Math.abs(dx) > 5) {
       hasDraggedRef.current = true;
     }
-    trackRef.current.scrollLeft = touchStartScrollRef.current - dx;
+    el.scrollLeft = touchStartScrollRef.current - dx;
     updateScrollState();
   };
 

@@ -102,7 +102,7 @@ export const SupportHubMessagingInbox: React.FC<SupportHubMessagingInboxProps> =
           type: 'alert',
           senderRole: 'child',
           senderName: alert.childName || childName,
-          text: `${alert.label || 'SOS Alert'}${alert.notes ? ` — ${alert.notes}` : ''}`,
+          text: `${alert.label || 'SOS Alert'}${alert.note ? ` — ${alert.note}` : ''}`,
           alertId: alert.id,
           alertStatus: alert.status || 'active',
           timestamp: alert.timestamp || new Date().toISOString(),

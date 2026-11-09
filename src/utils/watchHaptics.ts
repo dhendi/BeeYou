@@ -42,7 +42,7 @@ export async function triggerWatchFeedback(type: WatchFeedbackType): Promise<voi
         } catch {
           if (hasVibrate) navigator.vibrate([70, 50, 120]);
         }
-        playChime('star').catch(() => {});
+        playChime('star');
         break;
 
       case 'timer_tick':
@@ -61,7 +61,7 @@ export async function triggerWatchFeedback(type: WatchFeedbackType): Promise<voi
         } catch {
           if (hasVibrate) navigator.vibrate([40, 30, 40]);
         }
-        playChime('tap').catch(() => {});
+        playChime('tap');
         break;
 
       case 'partner_flip':
@@ -109,7 +109,7 @@ export async function triggerWatchFeedback(type: WatchFeedbackType): Promise<voi
         } catch {
           if (hasVibrate) navigator.vibrate([100, 60, 150]);
         }
-        playChime('alert').catch(() => {});
+        playChime('alert');
         break;
 
       case 'mode_switch':

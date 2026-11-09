@@ -162,7 +162,7 @@ app.use((req, res, next) => {
 // Proxy Piper neural voice models from Hugging Face with open CORS
 app.get('/api/piper-model/*', async (req, res) => {
   try {
-    const modelPath = req.params[0];
+    const modelPath = (req.params as any)[0];
     const hfUrl = `https://huggingface.co/diffusionstudio/piper-voices/resolve/main/${modelPath}`;
     const upstream = await fetch(hfUrl);
     if (!upstream.ok) {

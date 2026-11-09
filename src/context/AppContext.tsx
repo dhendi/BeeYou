@@ -276,8 +276,8 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
           totalSteps: totSteps,
           currentStepTitle: nextStep?.title || 'Completed',
         } : null,
-        spoonsRemaining: todaySp?.spoonsRemaining,
-        totalSpoons: todaySp?.totalSpoonsAllocated,
+        spoonsRemaining: todaySp ? Math.max(0, todaySp.totalSpoons - todaySp.usedSpoons) : undefined,
+        totalSpoons: todaySp?.totalSpoons,
         currentActivity: `In ${
           nav.childView === 'my-day'
             ? 'Visual Schedule'

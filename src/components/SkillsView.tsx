@@ -16,7 +16,7 @@ import {
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
 import { getThemeWidgetStyles } from '../utils/themeWidgetHelper';
-import { RoutineStickerIcon, GoldStarSticker } from './icons/JournalStickers';
+import { RoutineStickerIcon, GoldStarSticker, getThemeTrophySticker } from './icons/JournalStickers';
 
 const getSkillSticker = (id: string, emoji?: string): string | undefined => {
   if (id === 'skill-teeth' || emoji === 'tooth' || emoji === 'toothbrush') return '/assets/stickers/toothbrush.webp';
