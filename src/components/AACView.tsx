@@ -646,7 +646,7 @@ export const AACView: React.FC = () => {
   const smartFlowPredictions = React.useMemo(() => {
     return getSmartFlowPredictions(sentence, aacItems, {
       language: settings.language,
-      limit: 8,
+      limit: 24,
       intentMode: smartFlowIntent,
       enableFrequencyLearning: settings.smartFlowFrequencyLearning !== false,
     });

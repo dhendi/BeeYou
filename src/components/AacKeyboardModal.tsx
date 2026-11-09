@@ -322,7 +322,14 @@ export const AacKeyboardModal: React.FC = () => {
       </div>
 
       {/* Predictive / Suggestion Text Bar */}
-      <div className="flex items-center gap-1.5 overflow-x-auto px-4 py-2 scrollbar-thin bg-slate-800/80 border-y border-slate-700/80 shrink-0">
+      <div 
+        onWheel={(e) => {
+          if (e.deltaY !== 0) {
+            e.currentTarget.scrollLeft += e.deltaY;
+          }
+        }}
+        className="flex items-center gap-1.5 overflow-x-auto px-4 py-2 scrollbar-thin bg-slate-800/80 border-y border-slate-700/80 shrink-0 touch-pan-x overscroll-contain"
+      >
         <div className="flex items-center gap-1 text-[10px] font-black uppercase text-amber-400 shrink-0 pr-1">
           <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
           <span className="hidden sm:inline">SmartFlow:</span>

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Compass, Lightbulb, MessageSquare, HelpCircle, Ban, Zap, ChevronDown, ChevronUp } from 'lucide-react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
+import { Compass, Lightbulb, MessageSquare, HelpCircle, Ban, Zap, ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react';
 import { AACItem } from '../../types';
 import { resolveAacImageUrl, getMulberrySymbolUrl } from '../../services/symbolService';
 import { t } from '../../services/translator';
@@ -41,6 +41,124 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
   onPlayChime,
 }) => {
   const [showIntentMenu, setShowIntentMenu] = useState(false);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const isDraggingRef = useRef(false);
+  const startXRef = useRef(0);
+  const startScrollLeftRef = useRef(0);
+  const hasDraggedRef = useRef(false);
+
+  // Measure track scroll bounds and overflow
+  const updateScrollState = useCallback(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    const hasOverflow = maxScroll > 2;
+    setCanScrollLeft(hasOverflow && el.scrollLeft > 4);
+    setCanScrollRight(hasOverflow && el.scrollLeft < maxScroll - 4);
+  }, []);
+
+  // Update bounds on mount, predictions change, or resize
+  useEffect(() => {
+    updateScrollState();
+    const timer = setTimeout(updateScrollState, 80);
+
+    let ro: ResizeObserver | null = null;
+    if (trackRef.current && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => updateScrollState());
+      ro.observe(trackRef.current);
+    }
+
+    window.addEventListener('resize', updateScrollState);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('resize', updateScrollState);
+      if (ro) ro.disconnect();
+    };
+  }, [predictions, updateScrollState]);
+
+  // Translate vertical mouse wheel scrolling into horizontal scrolling
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+
+    const onWheel = (e: WheelEvent) => {
+      if (el.scrollWidth <= el.clientWidth) return;
+
+      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (delta !== 0) {
+        const maxScroll = el.scrollWidth - el.clientWidth;
+        const canScroll = (delta > 0 && el.scrollLeft < maxScroll - 1) || (delta < 0 && el.scrollLeft > 1);
+
+        if (canScroll) {
+          e.preventDefault();
+        }
+        el.scrollLeft += delta;
+        updateScrollState();
+      }
+    };
+
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+    };
+  }, [predictions, updateScrollState]);
+
+  // Global mouseup to cancel dragging even if released outside track
+  useEffect(() => {
+    const handleGlobalMouseUp = () => {
+      if (isDraggingRef.current) {
+        isDraggingRef.current = false;
+        setTimeout(() => {
+          hasDraggedRef.current = false;
+        }, 60);
+      }
+    };
+    window.addEventListener('mouseup', handleGlobalMouseUp);
+    return () => window.removeEventListener('mouseup', handleGlobalMouseUp);
+  }, []);
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    const el = trackRef.current;
+    if (!el || e.button !== 0) return;
+    isDraggingRef.current = true;
+    hasDraggedRef.current = false;
+    startXRef.current = e.pageX;
+    startScrollLeftRef.current = el.scrollLeft;
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isDraggingRef.current || !trackRef.current) return;
+    const dx = e.pageX - startXRef.current;
+    if (Math.abs(dx) > 3) {
+      hasDraggedRef.current = true;
+    }
+    trackRef.current.scrollLeft = startScrollLeftRef.current - dx;
+    updateScrollState();
+  };
+
+  const handleMouseUp = () => {
+    if (isDraggingRef.current) {
+      isDraggingRef.current = false;
+      setTimeout(() => {
+        hasDraggedRef.current = false;
+      }, 60);
+    }
+  };
+
+  const scrollByStep = (direction: 'left' | 'right') => {
+    const el = trackRef.current;
+    if (!el) return;
+    const shift = Math.max(160, Math.floor(el.clientWidth * 0.7));
+    el.scrollBy({
+      left: direction === 'left' ? -shift : shift,
+      behavior: 'smooth',
+    });
+    setTimeout(updateScrollState, 200);
+    setTimeout(updateScrollState, 450);
+  };
 
   if (!predictions || predictions.length === 0) return null;
 
@@ -115,32 +233,74 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
           <span className="hidden xs:inline">{isSentenceEmpty ? t('Starters') : t('Predict')}:</span>
         </div>
 
-        {/* Predictive Word Chips Track */}
-        <div className="flex items-center gap-1.5 flex-1 min-w-0 overflow-x-auto scrollbar-none py-0.5">
-          {predictions.slice(0, 10).map((item, idx) => (
-            <button
-              key={`pred-${item.id}-${idx}`}
-              type="button"
-              onClick={() => {
-                onSelectPrediction(item);
-                onPlayChime?.();
-              }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 text-xs font-black shrink-0 shadow-2xs active:scale-95 transition-all cursor-pointer touch-manipulation hover:scale-102 ${getColorStyles(
-                item.colorType
-              )}`}
-              title={`${t(item.label)} (${item.colorType})`}
-            >
-              <img
-                src={resolveAacImageUrl(item)}
-                alt=""
-                className="w-4 h-4 object-contain shrink-0 pointer-events-none"
-                onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).src = getMulberrySymbolUrl('want_,_to');
+        {/* Predictive Word Chips Track with smooth scroll and edge controls */}
+        <div className="relative flex-1 min-w-0 flex items-center">
+          {/* Left Scroll Chevron Overlay */}
+          {canScrollLeft && (
+            <div className="absolute left-0 inset-y-0 flex items-center pr-2 bg-gradient-to-r from-indigo-50 dark:from-slate-800 via-indigo-50/90 dark:via-slate-800/90 to-transparent z-10 pointer-events-none">
+              <button
+                type="button"
+                onClick={() => scrollByStep('left')}
+                className="p-1 rounded-xl bg-white/95 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-700 shadow-2xs hover:bg-indigo-100/90 active:scale-90 transition pointer-events-auto cursor-pointer"
+                title={t('Scroll left')}
+                aria-label={t('Scroll left')}
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          <div
+            ref={trackRef}
+            onMouseDown={handleMouseDown}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+            onMouseLeave={handleMouseUp}
+            onScroll={updateScrollState}
+            className="flex items-center gap-1.5 flex-1 min-w-0 overflow-x-auto scrollbar-none py-0.5 touch-pan-x overscroll-contain select-none cursor-grab active:cursor-grabbing scroll-smooth"
+            style={{ WebkitOverflowScrolling: 'touch' }}
+          >
+            {predictions.slice(0, 24).map((item, idx) => (
+              <button
+                key={`pred-${item.id}-${idx}`}
+                type="button"
+                onClick={() => {
+                  if (hasDraggedRef.current) return;
+                  onSelectPrediction(item);
+                  onPlayChime?.();
                 }}
-              />
-              <span className="truncate max-w-[90px] font-black">{t(item.label)}</span>
-            </button>
-          ))}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 text-xs font-black shrink-0 shadow-2xs active:scale-95 transition-all cursor-pointer touch-manipulation hover:scale-102 ${getColorStyles(
+                  item.colorType
+                )}`}
+                title={`${t(item.label)} (${item.colorType})`}
+              >
+                <img
+                  src={resolveAacImageUrl(item)}
+                  alt=""
+                  className="w-4 h-4 object-contain shrink-0 pointer-events-none"
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).src = getMulberrySymbolUrl('want_,_to');
+                  }}
+                />
+                <span className="truncate max-w-[90px] font-black">{t(item.label)}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* Right Scroll Chevron Overlay */}
+          {canScrollRight && (
+            <div className="absolute right-0 inset-y-0 flex items-center pl-2 bg-gradient-to-l from-amber-50 dark:from-slate-800 via-amber-50/90 dark:via-slate-800/90 to-transparent z-10 pointer-events-none">
+              <button
+                type="button"
+                onClick={() => scrollByStep('right')}
+                className="p-1 rounded-xl bg-white/95 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-700 shadow-2xs hover:bg-indigo-100/90 active:scale-90 transition pointer-events-auto cursor-pointer"
+                title={t('Scroll right')}
+                aria-label={t('Scroll right')}
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Right Action Tools: Intent Selector & Spotlight */}
@@ -222,7 +382,7 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
             aria-label={t('Toggle Spotlight Focus')}
           >
             <Lightbulb className={`w-3.5 h-3.5 ${isSpotlightEnabled ? 'fill-amber-950 text-amber-950' : 'text-slate-400'}`} />
-            <span>{isSpotlightEnabled ? t('Spotlight ON') : t('Spotlight')}</span>
+            <span className="hidden sm:inline">{isSpotlightEnabled ? t('Spotlight ON') : t('Spotlight')}</span>
           </button>
 
           {/* Collapse Ribbon Button */}
