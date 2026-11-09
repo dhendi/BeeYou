@@ -58,7 +58,8 @@ import {
   X,
   RotateCcw,
   Camera,
-  QrCode
+  QrCode,
+  Compass
 } from 'lucide-react';
 import { hashPin, verifyPin } from '../../utils/security';
 import { getSyncSecureCaregiverPin, saveSecureCaregiverPin } from '../../services/secureStorageService';
@@ -81,6 +82,7 @@ import { PairingScannerModal } from './PairingScannerModal';
 import { PracticeDrillModal } from './PracticeDrillModal';
 import { SupportHubMessagingInbox } from './SupportHubMessagingInbox';
 import { CaregiverResourcesTab } from './CaregiverResourcesTab';
+import { CaregiverTourDirectoryModal } from '../CaregiverTourDirectoryModal';
 import { CaregiverAlert, CaregiverChildStatus, Routine, VisualScheduleStep } from '../../types';
 
 export type CaregiverTabType = 'home' | 'alerts' | 'reports' | 'resources' | 'settings';
@@ -139,6 +141,13 @@ export const CaregiverMainApp: React.FC = () => {
   const [showQrModal, setShowQrModal] = useState(false);
   const [showScannerModal, setShowScannerModal] = useState(false);
   const [showPracticeDrill, setShowPracticeDrill] = useState(false);
+  const [showTourDirectoryModal, setShowTourDirectoryModal] = useState(false);
+
+  useEffect(() => {
+    const handleOpenTourDirectory = () => setShowTourDirectoryModal(true);
+    window.addEventListener('beeyou_open_tour_directory', handleOpenTourDirectory);
+    return () => window.removeEventListener('beeyou_open_tour_directory', handleOpenTourDirectory);
+  }, []);
   const [hasCompletedDrill, setHasCompletedDrill] = useState<boolean>(() => {
     try {
       return localStorage.getItem('beeyou_practice_drill_completed') === 'true';
@@ -954,8 +963,22 @@ export const CaregiverMainApp: React.FC = () => {
             </button>
           </nav>
 
-          {/* Right: Return to Main App Button */}
+          {/* Right: Guides Directory & Return to Main App Button */}
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                playChime('tap');
+                setShowTourDirectoryModal(true);
+              }}
+              className="flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-2xl bg-white dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-slate-700 active:scale-95 text-amber-950 dark:text-amber-200 font-extrabold text-xs sm:text-sm border border-amber-300 dark:border-amber-700 shadow-xs transition-all cursor-pointer"
+              title={t('Interactive Feature Guides')}
+              aria-label={t('Interactive Feature Guides')}
+            >
+              <Compass className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              <span className="hidden sm:inline">{t('Guides')}</span>
+            </button>
+
             <button
               type="button"
               onClick={handleReturnToChild}
@@ -2592,6 +2615,7 @@ export const CaregiverMainApp: React.FC = () => {
                 setSuccessBanner(msg);
                 setTimeout(() => setSuccessBanner(null), 3000);
               }}
+              onStartTour={() => setShowTourDirectoryModal(true)}
             />
           </div>
         )}
@@ -3327,6 +3351,12 @@ export const CaregiverMainApp: React.FC = () => {
 
       {/* Netflix-Style Profile Switcher Modal */}
       {showWhosUsingModal && <WhosUsingModal />}
+
+      {/* Interactive Feature Guides Directory Modal */}
+      <CaregiverTourDirectoryModal
+        isOpen={showTourDirectoryModal}
+        onClose={() => setShowTourDirectoryModal(false)}
+      />
     </div>
   );
 };

@@ -2,6 +2,7 @@ import React from 'react';
 import { X } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { SECTION_TOURS, TourSectionId } from '../data/caregiverTourData';
+import { t } from '../services/translator';
 
 interface CaregiverTourDirectoryModalProps {
   isOpen: boolean;
@@ -46,18 +47,18 @@ export const CaregiverTourDirectoryModal: React.FC<CaregiverTourDirectoryModalPr
     <div className="fixed inset-0 z-[9990] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 animate-in fade-in duration-200">
       <div className="bg-white dark:bg-slate-900 border-2 border-amber-300 dark:border-amber-700/80 rounded-3xl w-full max-w-3xl max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95">
         {/* Modal Header */}
-        <div className="p-4 sm:p-5 bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-amber-500/15 border-b border-amber-200 dark:border-slate-800 flex items-center justify-between shrink-0">
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                Interactive Feature Guides
+        <div className="p-4 sm:p-5 bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-amber-500/15 border-b border-amber-200 dark:border-slate-800 flex items-start justify-between gap-3 shrink-0">
+          <div className="flex-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight">
+                {t('Interactive Feature Guides')}
               </h2>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-amber-950 uppercase tracking-wide">
-                {allTours.length} Guides Available
+              <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-amber-950 uppercase tracking-wider shrink-0 whitespace-nowrap shadow-2xs">
+                {allTours.length} {t('Guides Available')}
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-300 font-medium mt-0.5">
-              Choose any section below to launch its interactive step-by-step spotlight guide.
+            <p className="text-xs text-slate-600 dark:text-slate-300 font-medium mt-1 leading-normal">
+              {t('Choose any section below to launch its interactive step-by-step spotlight guide.')}
             </p>
           </div>
 
@@ -67,8 +68,9 @@ export const CaregiverTourDirectoryModal: React.FC<CaregiverTourDirectoryModalPr
               playChime('tap');
               onClose();
             }}
-            className="p-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 text-slate-500 transition cursor-pointer border border-slate-200 dark:border-slate-700"
-            title="Close"
+            className="p-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 transition cursor-pointer border border-slate-200 dark:border-slate-700 shrink-0 mt-0.5"
+            title={t('Close')}
+            aria-label={t('Close')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -80,13 +82,13 @@ export const CaregiverTourDirectoryModal: React.FC<CaregiverTourDirectoryModalPr
           <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-white font-black text-[10px] uppercase tracking-wider">
-                Recommended for First Time Caregivers
+                {t('Recommended for First Time Caregivers')}
               </span>
               <h3 className="text-base sm:text-lg font-black">
-                <span>Complete Caregiver Hub Tour</span>
+                <span>{t('Complete Caregiver Hub Tour')}</span>
               </h3>
               <p className="text-xs text-amber-100 max-w-xl font-medium">
-                Walk through all key features step-by-step to learn how everything connects.
+                {t('Walk through all key features step-by-step to learn how everything connects.')}
               </p>
             </div>
 
@@ -95,7 +97,7 @@ export const CaregiverTourDirectoryModal: React.FC<CaregiverTourDirectoryModalPr
               onClick={() => handlePick('fullApp')}
               className="px-4 py-2.5 rounded-xl bg-white hover:bg-amber-50 text-slate-900 font-black text-xs shadow-md flex items-center justify-center cursor-pointer active:scale-95 transition shrink-0"
             >
-              <span>Start Full Tour</span>
+              <span>{t('Start Full Tour')}</span>
             </button>
           </div>
 
@@ -103,13 +105,13 @@ export const CaregiverTourDirectoryModal: React.FC<CaregiverTourDirectoryModalPr
           <div className="space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <h4 className="text-xs font-black uppercase tracking-wider text-slate-500">
-                Or pick an individual section guide:
+                {t('Or pick an individual section guide:')}
               </h4>
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search guides..."
+                placeholder={t('Search guides...')}
                 className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold w-full sm:w-56"
               />
             </div>
@@ -131,7 +133,7 @@ export const CaregiverTourDirectoryModal: React.FC<CaregiverTourDirectoryModalPr
                       {sec.description}
                     </p>
                     <span className="inline-block text-[10px] font-bold text-amber-600 dark:text-amber-400 pt-1">
-                      {sec.steps.length} interactive steps
+                      {sec.steps.length} {t('interactive steps')}
                     </span>
                   </div>
                 </button>
