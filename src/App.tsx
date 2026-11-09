@@ -99,7 +99,7 @@ export default function App() {
   }, [isReady]);
 
   return (
-    <div className="visible animate-fade-in">
+    <div className="visible animate-fade-in h-full w-full">
       <Suspense fallback={<div className="fixed inset-0 bg-[#FAF7EE] dark:bg-slate-900" />}>
         {role === 'watch' ? (
           <UniversalWristView />

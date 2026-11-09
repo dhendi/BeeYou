@@ -82,7 +82,7 @@ const CaregiverAppContent: React.FC = () => {
   }
 
   return (
-    <div className={`min-h-screen w-full ${activeTheme?.palette?.appBg || 'bg-[#FEF9F1]'} text-slate-900 font-sans selection:bg-amber-400 selection:text-slate-950 transition-colors duration-300 relative support-hub-root print:bg-white print:min-h-0 print:overflow-visible`}>
+    <div className={`h-[100dvh] max-h-[100dvh] w-full ${activeTheme?.palette?.appBg || 'bg-[#FEF9F1]'} text-slate-900 font-sans selection:bg-amber-400 selection:text-slate-950 transition-colors duration-300 relative support-hub-root print:bg-white print:min-h-0 print:overflow-visible overflow-hidden`}>
       <div className="no-print print:hidden">
         <ThemeWallpaperArt
           themeId={activeTheme?.id}
@@ -91,7 +91,7 @@ const CaregiverAppContent: React.FC = () => {
           wallpaperUrl={activeTheme?.palette?.wallpaperUrl}
         />
       </div>
-      <div className="relative z-10 print:static print:z-auto print:overflow-visible">
+      <div className="relative z-10 h-full w-full print:static print:z-auto print:overflow-visible">
         <Suspense fallback={
           <div className={`h-screen w-screen ${activeTheme?.palette?.appBg || 'bg-[#FEF9F1]'}`} />
         }>

@@ -381,7 +381,7 @@ const ChildAppContent: React.FC = () => {
       data-high-contrast={settings.highContrast ? 'true' : 'false'}
       data-text-size={settings.textSize || 'standard'}
       data-reduce-motion={settings.reduceMotion ? 'true' : 'false'}
-      className={`w-full ${isParentMode ? 'min-h-screen bg-slate-950 text-slate-100 support-hub-root print:min-h-0 print:overflow-visible print:bg-white print:text-slate-900' : `h-[100dvh] max-h-[100dvh] ${activeTheme?.palette?.appBg || 'bg-amber-50/40'} ${a11yClasses} text-slate-800 flex flex-col`} font-sans selection:bg-amber-200 overflow-hidden relative transition-colors duration-500`}
+      className={`w-full ${isParentMode ? 'h-[100dvh] max-h-[100dvh] bg-slate-950 text-slate-100 support-hub-root print:min-h-0 print:overflow-visible print:bg-white print:text-slate-900' : `h-[100dvh] max-h-[100dvh] ${activeTheme?.palette?.appBg || 'bg-amber-50/40'} ${a11yClasses} text-slate-800 flex flex-col`} font-sans selection:bg-amber-200 overflow-hidden relative transition-colors duration-500`}
     >
       {isParentMode ? (
         <Suspense fallback={<div className="h-screen w-screen bg-slate-950" />}>
