@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { Star, Award, ArrowRight, X, BookOpen } from 'lucide-react';
+import { Star, Award, ArrowRight, X, Check } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { RoutineStickerIcon, TurtleLotusTrophySticker } from './icons/JournalStickers';
 
@@ -27,16 +27,10 @@ export const RoutineStickerCelebrationModal: React.FC = () => {
     dismissStickerCelebration();
   };
 
-  const handleGoToScrapbook = () => {
-    dismissStickerCelebration();
-    setChildView('scrapbook');
-    playChime('star');
-  };
-
   const handleGoToRewards = () => {
     dismissStickerCelebration();
     setChildView('rewards');
-    playChime('tap');
+    playChime('star');
   };
 
   return (
@@ -130,7 +124,7 @@ export const RoutineStickerCelebrationModal: React.FC = () => {
         {/* Action Buttons */}
         <div className="space-y-2 pt-2">
           <button
-            onClick={handleGoToScrapbook}
+            onClick={handleGoToRewards}
             className={`w-full py-3.5 px-4 font-black text-sm sm:text-base rounded-2xl shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-2 ${
               isFrogTheme
                 ? 'bg-gradient-to-r from-lime-600 via-emerald-600 to-teal-600 hover:from-lime-700 hover:to-teal-700 text-white shadow-lime-300/50'
@@ -141,8 +135,8 @@ export const RoutineStickerCelebrationModal: React.FC = () => {
                   : 'bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-amber-950'
             }`}
           >
-            <BookOpen className={`w-4 h-4 ${isTurtleTheme || isDinoTheme || isFrogTheme ? 'text-white' : 'text-amber-900'}`} />
-            <span>Place in Sticker Scrapbook</span>
+            <Award className={`w-4 h-4 ${isTurtleTheme || isDinoTheme || isFrogTheme ? 'text-white' : 'text-amber-900'}`} />
+            <span>View in Rewards Album</span>
           </button>
 
           <button
@@ -167,12 +161,11 @@ export const RoutineStickerCelebrationModal: React.FC = () => {
           </button>
 
           <button
-            onClick={handleGoToRewards}
+            onClick={dismissStickerCelebration}
             className="w-full py-2 text-slate-500 hover:text-slate-800 text-xs font-semibold transition-colors flex items-center justify-center gap-1"
           >
-            <Award className="w-3.5 h-3.5" />
-            <span>View Rewards Album</span>
-            <ArrowRight className="w-3 h-3" />
+            <Check className="w-3.5 h-3.5" />
+            <span>Keep Going</span>
           </button>
         </div>
       </div>

@@ -1149,7 +1149,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     showEditCalmModal: customTools.showEditCalmModal,
     setShowEditCalmModal: customTools.setShowEditCalmModal,
 
-    // Printable Schedules & Scrapbook
+    // Printable Schedules
     showPrintScheduleModal: nav.showPrintScheduleModal,
     setShowPrintScheduleModal: nav.setShowPrintScheduleModal,
     printScheduleConfig: nav.printScheduleConfig,

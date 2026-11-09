@@ -66,8 +66,7 @@ export type ChildViewType =
   | 'adventures'
   | 'skills'
   | 'feelings'
-  | 'rewards'
-  | 'scrapbook';
+  | 'rewards';
 
 export interface AppContextType {
   // Navigation & Views
@@ -502,7 +501,7 @@ export interface AppContextType {
   showEditCalmModal: boolean;
   setShowEditCalmModal: (val: boolean) => void;
 
-  // Printable Schedules & Scrapbook
+  // Printable Schedules
   showPrintScheduleModal: boolean;
   setShowPrintScheduleModal: (val: boolean) => void;
   printScheduleConfig: {

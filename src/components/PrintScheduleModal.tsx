@@ -69,7 +69,7 @@ export const PrintScheduleModal: React.FC = () => {
 
   // Active print mode: 'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'iep-report'
   const [activeMode, setActiveMode] = useState<'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'iep-report'>(
-    (printScheduleConfig.mode && (printScheduleConfig.mode as any) !== 'scrapbook') ? printScheduleConfig.mode : 'checklist'
+    printScheduleConfig.mode ? printScheduleConfig.mode : 'checklist'
   );
 
   // IEP Report Filters & Customization
@@ -84,7 +84,7 @@ export const PrintScheduleModal: React.FC = () => {
   const [aacLayoutStyle, setAacLayoutStyle] = useState<'grid' | 'cards'>('grid');
 
   useEffect(() => {
-    if (printScheduleConfig.mode && (printScheduleConfig.mode as any) !== 'scrapbook') {
+    if (printScheduleConfig.mode) {
       setActiveMode(printScheduleConfig.mode);
     }
     if (printScheduleConfig.iepFormat) {

@@ -7,7 +7,7 @@ export function useAppNavigationModals(initialRole?: 'caregiver' | 'child') {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const v = params.get('view');
-      if (v && ['home', 'aac', 'me', 'my-routine', 'tools', 'my-day', 'adventures', 'skills', 'feelings', 'rewards', 'scrapbook'].includes(v)) {
+      if (v && ['home', 'aac', 'me', 'my-routine', 'tools', 'my-day', 'adventures', 'skills', 'feelings', 'rewards'].includes(v)) {
         return v as ChildViewType;
       }
     }
@@ -38,7 +38,7 @@ export function useAppNavigationModals(initialRole?: 'caregiver' | 'child') {
     setShowCopingToolkit(true);
   }, []);
 
-  // Printable Schedules & Scrapbook Studio State
+  // Printable Schedules State
   const [showPrintScheduleModal, setShowPrintScheduleModal] = useState<boolean>(false);
   const [printScheduleConfig, setPrintScheduleConfig] = useState<{
     mode: 'checklist' | 'cards' | 'first-then' | 'aac' | 'medications' | 'iep-report';

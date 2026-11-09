@@ -769,7 +769,7 @@ export const SocialStoryReaderModal: React.FC<SocialStoryReaderModalProps> = ({
               } font-black text-sm mb-5 shadow-xs`}
             >
               <Star className="w-5 h-5 fill-amber-400 text-amber-500" />
-              <span>{t('+3 Stars Added to Your Scrapbook!')}</span>
+              <span>{t('+3 Stars Added to Your Rewards!')}</span>
             </div>
 
             {/* KEY TAKEAWAYS RECAP CARDS */}

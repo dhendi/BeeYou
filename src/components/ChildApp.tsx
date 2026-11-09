@@ -76,7 +76,6 @@ const EditCalmModal = lazy(() => import('./EditCalmModal').then(m => ({ default:
 const FamilyAuthModal = lazy(() => import('./FamilyAuthModal').then(m => ({ default: m.FamilyAuthModal })));
 const CaregiverMainApp = lazy(() => import('./caregiver/CaregiverMainApp').then(m => ({ default: m.CaregiverMainApp })));
 const Rewards = lazy(() => import('./Rewards').then(m => ({ default: m.Rewards })));
-const StickerScrapbookView = lazy(() => import('./StickerScrapbookView').then(m => ({ default: m.StickerScrapbookView })));
 const PrintScheduleModal = lazy(() => import('./PrintScheduleModal').then(m => ({ default: m.PrintScheduleModal })));
 const ThemeCustomizerModal = lazy(() => import('./ThemeCustomizerModal').then(m => ({ default: m.ThemeCustomizerModal })));
 const ScheduleSetupModal = lazy(() => import('./ScheduleSetupModal').then(m => ({ default: m.ScheduleSetupModal })));
@@ -417,7 +416,6 @@ const ChildAppContent: React.FC = () => {
               {childView === 'skills' && <SkillsView />}
               {childView === 'feelings' && <FeelingsView />}
               {childView === 'rewards' && <Rewards />}
-              {childView === 'scrapbook' && <StickerScrapbookView />}
             </Suspense>
           </main>
 
