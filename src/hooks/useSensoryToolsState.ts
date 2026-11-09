@@ -435,8 +435,13 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
 
   useEffect(() => {
     const handleOpenFidget = () => setShowFidgetModal(true);
+    const handleOpenCalmPaint = () => setShowCalmPaintModal(true);
     window.addEventListener('beeyou_open_fidget_modal', handleOpenFidget);
-    return () => window.removeEventListener('beeyou_open_fidget_modal', handleOpenFidget);
+    window.addEventListener('beeyou_open_calm_paint', handleOpenCalmPaint);
+    return () => {
+      window.removeEventListener('beeyou_open_fidget_modal', handleOpenFidget);
+      window.removeEventListener('beeyou_open_calm_paint', handleOpenCalmPaint);
+    };
   }, []);
 
   return {

@@ -20,6 +20,10 @@ import {
   CircleDot,
   Palette,
   Droplets,
+  Sliders,
+  Minus,
+  Plus,
+  X,
 } from 'lucide-react';
 import { t } from '../services/translator';
 import { ArtCraftsSticker } from './icons/JournalStickers';
@@ -97,6 +101,7 @@ export const CalmPaintModal: React.FC = () => {
   const [activeTool, setActiveTool] = useState<PaintToolType>('crayon');
   const [selectedColor, setSelectedColor] = useState<string>('#3B82F6');
   const [brushSize, setBrushSize] = useState<number>(12);
+  const [showBrushSizePopover, setShowBrushSizePopover] = useState<boolean>(false);
   const [activeStamp, setActiveStamp] = useState<StampShape>('heart');
   const [paperBg, setPaperBg] = useState<PaperBackground>(PAPER_BACKGROUNDS[0]);
 
@@ -544,6 +549,9 @@ export const CalmPaintModal: React.FC = () => {
   // Pointer event handlers with smooth Bezier curve interpolation
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     e.preventDefault();
+    if (showBrushSizePopover) {
+      setShowBrushSizePopover(false);
+    }
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -838,6 +846,12 @@ export const CalmPaintModal: React.FC = () => {
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerCancel}
+          onWheel={(e) => {
+            if (!isDrawingRef.current) {
+              const delta = e.deltaY < 0 ? 2 : -2;
+              setBrushSize((prev) => Math.min(64, Math.max(2, prev + delta)));
+            }
+          }}
           style={{
             touchAction: 'none',
             backgroundColor: paperBg.color,
@@ -899,7 +913,7 @@ export const CalmPaintModal: React.FC = () => {
               }`}
             >
               <Paintbrush className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">{t('Crayon')}</span>
+              <span className="hidden xl:inline">{t('Crayon')}</span>
             </button>
 
             {/* Marker */}
@@ -918,7 +932,7 @@ export const CalmPaintModal: React.FC = () => {
               }`}
             >
               <Paintbrush className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">{t('Marker')}</span>
+              <span className="hidden xl:inline">{t('Marker')}</span>
             </button>
 
             {/* Fine Pen */}
@@ -937,7 +951,7 @@ export const CalmPaintModal: React.FC = () => {
               }`}
             >
               <PenLine className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">{t('Pen')}</span>
+              <span className="hidden xl:inline">{t('Pen')}</span>
             </button>
 
             {/* Watercolor Wash */}
@@ -956,7 +970,7 @@ export const CalmPaintModal: React.FC = () => {
               }`}
             >
               <Droplets className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">{t('Watercolor')}</span>
+              <span className="hidden xl:inline">{t('Watercolor')}</span>
             </button>
 
             {/* Rainbow Brush */}
@@ -975,7 +989,7 @@ export const CalmPaintModal: React.FC = () => {
               }`}
             >
               <Palette className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">{t('Rainbow')}</span>
+              <span className="hidden xl:inline">{t('Rainbow')}</span>
             </button>
 
             {/* Paint Bucket Fill */}
@@ -994,7 +1008,7 @@ export const CalmPaintModal: React.FC = () => {
               }`}
             >
               <PaintBucket className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">{t('Fill')}</span>
+              <span className="hidden xl:inline">{t('Fill')}</span>
             </button>
 
             {/* Eraser */}
@@ -1013,7 +1027,7 @@ export const CalmPaintModal: React.FC = () => {
               }`}
             >
               <Eraser className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">{t('Eraser')}</span>
+              <span className="hidden xl:inline">{t('Eraser')}</span>
             </button>
 
             {/* Stamps */}
@@ -1032,12 +1046,21 @@ export const CalmPaintModal: React.FC = () => {
               }`}
             >
               <Stamp className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">{t('Stamp')}</span>
+              <span className="hidden xl:inline">{t('Stamp')}</span>
             </button>
           </div>
 
-          {/* Stroke Size Selector */}
-          <div className="flex items-center gap-1 bg-white/5 p-1 rounded-2xl border border-white/10 shrink-0">
+          {/* Stroke Size Selector & Clickable Popover Trigger */}
+          <div
+            className="flex items-center gap-1 bg-white/5 p-1 rounded-2xl border border-white/10 shrink-0"
+            onWheel={(e) => {
+              e.preventDefault();
+              const delta = e.deltaY < 0 ? 2 : -2;
+              setBrushSize((prev) => Math.min(64, Math.max(2, prev + delta)));
+              triggerHaptic('selection');
+            }}
+          >
+            {/* Preset Clickable Buttons */}
             {BRUSH_SIZES.map((b) => (
               <button
                 key={b.id}
@@ -1047,19 +1070,43 @@ export const CalmPaintModal: React.FC = () => {
                   playChime('tap');
                   triggerHaptic('selection');
                 }}
-                title={`${b.label} size`}
-                className={`w-7 h-7 rounded-xl flex items-center justify-center transition-all cursor-pointer ${
+                title={`${t(b.label)} (${b.size}px)`}
+                aria-label={`${t(b.label)} (${b.size}px)`}
+                className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center transition-all cursor-pointer active:scale-95 ${
                   brushSize === b.size
-                    ? 'bg-white text-slate-900 shadow-sm font-black'
-                    : 'text-slate-400 hover:text-white hover:bg-white/10'
+                    ? 'bg-amber-400 text-slate-950 shadow-md font-black scale-105'
+                    : 'text-slate-300 hover:text-white hover:bg-white/10'
                 }`}
               >
                 <div
                   className="rounded-full bg-current transition-all"
-                  style={{ width: `${Math.min(18, Math.max(4, b.size * 0.4))}px`, height: `${Math.min(18, Math.max(4, b.size * 0.4))}px` }}
+                  style={{
+                    width: `${Math.min(18, Math.max(4, b.size * 0.4))}px`,
+                    height: `${Math.min(18, Math.max(4, b.size * 0.4))}px`,
+                  }}
                 />
               </button>
             ))}
+
+            {/* Slider / Popover Toggle Button */}
+            <button
+              type="button"
+              onClick={() => {
+                setShowBrushSizePopover((prev) => !prev);
+                playChime('tap');
+                triggerHaptic('selection');
+              }}
+              title={t('Adjust Brush Size')}
+              aria-label={t('Adjust Brush Size')}
+              className={`flex items-center gap-1 px-2 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer active:scale-95 ${
+                showBrushSizePopover
+                  ? 'bg-white text-slate-950 font-black shadow-sm'
+                  : 'text-slate-300 hover:text-white hover:bg-white/10'
+              }`}
+            >
+              <Sliders className="w-3.5 h-3.5" />
+              <span className="text-[11px] font-mono font-bold">{brushSize}px</span>
+            </button>
           </div>
 
           {/* Paper Background Swatches */}
@@ -1078,6 +1125,134 @@ export const CalmPaintModal: React.FC = () => {
             ))}
           </div>
         </div>
+
+        {/* Floating Brush Size Popover (placed at footer root to escape overflow-x-auto) */}
+        {showBrushSizePopover && (
+          <>
+            {/* Click outside to dismiss brush size popover */}
+            <div
+              className="fixed inset-0 z-40"
+              onClick={() => setShowBrushSizePopover(false)}
+            />
+
+            <div
+              className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 w-72 sm:w-80 p-3.5 rounded-2xl bg-slate-900/95 border-2 border-white/20 shadow-2xl backdrop-blur-xl z-50 animate-in fade-in zoom-in-95 duration-150"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-white/10">
+                <div className="flex items-center gap-2">
+                  <Sliders className="w-4 h-4 text-amber-400" />
+                  <span className="text-xs font-black text-white uppercase tracking-wider">
+                    {t('Brush Size')}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-black font-mono">
+                    {brushSize}px
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowBrushSizePopover(false)}
+                    className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* 4 Clickable Preset Cards */}
+              <div className="grid grid-cols-4 gap-1.5 mb-3">
+                {BRUSH_SIZES.map((b) => {
+                  const isSel = brushSize === b.size;
+                  return (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => {
+                        setBrushSize(b.size);
+                        playChime('tap');
+                        triggerHaptic('selection');
+                      }}
+                      className={`py-2 px-1 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer active:scale-95 ${
+                        isSel
+                          ? 'bg-amber-400 text-slate-950 border-amber-300 font-black shadow-md scale-102'
+                          : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10 hover:border-white/20'
+                      }`}
+                    >
+                      <div
+                        className="rounded-full bg-current transition-all"
+                        style={{
+                          width: `${Math.min(20, Math.max(5, b.size * 0.45))}px`,
+                          height: `${Math.min(20, Math.max(5, b.size * 0.45))}px`,
+                        }}
+                      />
+                      <span className="text-[10px] font-bold leading-tight">{t(b.label)}</span>
+                      <span className="text-[9px] opacity-75 font-mono">{b.size}px</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Interactive Range Slider with Minus / Plus */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] text-slate-400 font-medium">
+                  <span>{t('Fine (2px)')}</span>
+                  <span>{t('Jumbo (64px)')}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBrushSize((prev) => Math.max(2, prev - 2));
+                      triggerHaptic('selection');
+                    }}
+                    className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer active:scale-90"
+                    title={t('Decrease size')}
+                  >
+                    <Minus className="w-3.5 h-3.5" />
+                  </button>
+                  <input
+                    type="range"
+                    min="2"
+                    max="64"
+                    value={brushSize}
+                    onChange={(e) => {
+                      setBrushSize(Number(e.target.value));
+                      triggerHaptic('selection');
+                    }}
+                    className="flex-1 h-2 bg-white/20 rounded-lg appearance-none cursor-pointer accent-amber-400"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBrushSize((prev) => Math.min(64, prev + 2));
+                      triggerHaptic('selection');
+                    }}
+                    className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer active:scale-90"
+                    title={t('Increase size')}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Live Stroke Preview Dot with Current Color */}
+              <div className="mt-3 pt-2 border-t border-white/10 flex items-center justify-between">
+                <span className="text-[10px] text-slate-400 font-medium">{t('Live Stroke Preview')}</span>
+                <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-white/5 border border-white/10">
+                  <div
+                    className="rounded-full shadow-xs transition-all"
+                    style={{
+                      width: `${Math.min(36, Math.max(3, brushSize * 0.65))}px`,
+                      height: `${Math.min(36, Math.max(3, brushSize * 0.65))}px`,
+                      backgroundColor: activeTool === 'eraser' ? '#FDA4AF' : selectedColor,
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          </>
+        )}
 
         {/* Row 2: Active Tool Sub-Bar (Stamps or Colors) */}
         {activeTool === 'stamp' ? (
@@ -1120,26 +1295,43 @@ export const CalmPaintModal: React.FC = () => {
             })}
           </div>
         ) : (
-          /* Palette Color Swatches */
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
-            {PALETTE_COLORS.map((c) => (
-              <button
-                key={c.hex}
-                type="button"
-                onClick={() => {
-                  setSelectedColor(c.hex);
-                  playChime('tap');
-                  triggerHaptic('selection');
-                }}
-                title={c.label}
-                style={{ backgroundColor: c.hex }}
-                className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 transition-transform cursor-pointer shrink-0 shadow-sm ${
-                  selectedColor.toLowerCase() === c.hex.toLowerCase()
-                    ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-950 scale-110 border-white'
-                    : 'border-white/20 hover:scale-105'
-                }`}
-              />
-            ))}
+          /* Palette Color Swatches - Strictly Concentric & Horizontally Aligned */
+          <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar py-1">
+            {PALETTE_COLORS.map((c) => {
+              const isSelected = selectedColor.toLowerCase() === c.hex.toLowerCase();
+              return (
+                <button
+                  key={c.hex}
+                  type="button"
+                  onClick={() => {
+                    setSelectedColor(c.hex);
+                    playChime('tap');
+                    triggerHaptic('selection');
+                  }}
+                  title={c.label}
+                  aria-label={c.label}
+                  className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer group active:scale-95 transition-transform"
+                >
+                  {/* Concentric Selection Outer Ring */}
+                  {isSelected && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-full border-2 border-white pointer-events-none shadow-sm animate-in zoom-in-75 duration-100"
+                    />
+                  )}
+                  {/* Inner Color Swatch Circle */}
+                  <span
+                    aria-hidden="true"
+                    style={{ backgroundColor: c.hex }}
+                    className={`rounded-full transition-all shrink-0 ${
+                      isSelected
+                        ? 'w-5.5 h-5.5 sm:w-6 sm:h-6 border border-black/25 shadow-xs'
+                        : 'w-7 h-7 sm:w-8 sm:h-8 border border-white/20 group-hover:scale-105 shadow-xs'
+                    }`}
+                  />
+                </button>
+              );
+            })}
           </div>
         )}
       </footer>
