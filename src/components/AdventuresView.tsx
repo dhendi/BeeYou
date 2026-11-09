@@ -345,7 +345,7 @@ export const AdventuresView: React.FC = () => {
               </div>
 
               {/* Quick Jump Step Dots */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-0.5 scrollbar-none">
+              <div className="flex items-center gap-1.5 overflow-x-auto py-1.5 px-0.5 scrollbar-none">
                 {selectedAdventure.steps.map((s, idx) => {
                   const isCurrent = idx === currentStepIndex && pacerMode === 'focus';
                   const isDone = !!s.completed;
@@ -358,16 +358,18 @@ export const AdventuresView: React.FC = () => {
                         setPacerMode('focus');
                         playChime('tap');
                       }}
-                      className={`flex items-center justify-center min-w-[28px] h-7 px-1.5 rounded-lg text-xs font-black transition-all cursor-pointer shrink-0 ${
+                      className={`flex items-center justify-center min-w-[28px] h-7 sm:min-w-[32px] sm:h-8 px-1.5 rounded-xl text-xs font-black transition-all cursor-pointer shrink-0 active:scale-95 ${
                         isCurrent
-                          ? `${activeTheme?.palette?.primaryBg || 'bg-amber-500'} text-white ring-2 ring-amber-400 ring-offset-1 shadow-xs`
+                          ? `${activeTheme?.palette?.primaryBg || 'bg-amber-500'} text-white border-2 border-amber-300 ring-2 ring-amber-400/40 shadow-xs font-black`
                           : isDone
-                          ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                          ? 'bg-emerald-100 text-emerald-800 border-2 border-emerald-300 hover:bg-emerald-200'
+                          : 'bg-slate-100 text-slate-600 border-2 border-transparent hover:bg-slate-200 hover:border-slate-300/60'
                       }`}
                       title={`${t('Step')} ${idx + 1}: ${t(s.title)}`}
                     >
-                      {isDone ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : idx + 1}
+                      <span className="leading-none flex items-center justify-center tabular-nums select-none">
+                        {isDone ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : idx + 1}
+                      </span>
                     </button>
                   );
                 })}
@@ -531,7 +533,7 @@ export const AdventuresView: React.FC = () => {
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {selectedAdventure.thingsICanSay.slice(0, 4).map((phrase, idx) => (
+                    {(selectedAdventure.thingsICanSay || []).slice(0, 4).map((phrase, idx) => (
                       <button
                         key={idx}
                         type="button"
@@ -792,7 +794,7 @@ export const AdventuresView: React.FC = () => {
                 {t('Things I Can Ask For:')}
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {selectedAdventure.thingsICanAskFor.map((ask, idx) => (
+                {(selectedAdventure.thingsICanAskFor || []).map((ask, idx) => (
                   <button
                     key={idx}
                     onClick={() => speak(t(ask))}
