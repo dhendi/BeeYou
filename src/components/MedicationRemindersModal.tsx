@@ -412,16 +412,17 @@ export const MedicationRemindersModal: React.FC = () => {
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
           {/* New Medication Form Drawer */}
           {isAddingMed && (
-            <form onSubmit={handleCreateMedication} className="bg-amber-50/80 border-2 border-amber-300 rounded-2xl p-4 space-y-3 animate-in fade-in">
+            <form onSubmit={handleCreateMedication} className="bg-amber-50/80 border-2 border-amber-300 rounded-2xl p-4 space-y-3 animate-in fade-in overflow-hidden">
               <div className="flex items-center justify-between border-b border-amber-200 pb-2">
                 <div className="flex items-center gap-2">
                   <Pill className="w-4 h-4 text-amber-700" />
-                  <h4 className="font-black text-sm text-amber-950">Add New Medication</h4>
+                  <h4 className="font-black text-sm text-amber-950">{t('Add New Medication')}</h4>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsAddingMed(false)}
                   className="text-stone-400 hover:text-stone-700 p-1 cursor-pointer"
+                  aria-label={t('Close add medication form')}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -432,15 +433,15 @@ export const MedicationRemindersModal: React.FC = () => {
                 <div>
                   <label className="block text-[11px] font-black text-stone-700 uppercase tracking-wider mb-1 flex items-center gap-1.5">
                     <Pill className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                    <span>Medication Name</span>
+                    <span>{t('Medication Name')}</span>
                   </label>
                   <input
                     type="text"
                     required
                     value={newMedName}
                     onChange={(e) => setNewMedName(e.target.value)}
-                    placeholder="e.g. Morning Multivitamin, Melatonin"
-                    className="w-full h-10 px-3 rounded-xl border border-amber-300 text-sm bg-white font-semibold text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                    placeholder={t('e.g. Morning Multivitamin, Melatonin')}
+                    className="w-full max-w-full min-w-0 h-10 px-3 rounded-xl border border-amber-300 text-sm bg-white font-semibold text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none box-border"
                   />
                 </div>
 
@@ -448,7 +449,7 @@ export const MedicationRemindersModal: React.FC = () => {
                 <div className="grid grid-cols-2 gap-3">
                   <div className="min-w-0">
                     <label className="block text-[11px] font-black text-stone-700 uppercase tracking-wider mb-1">
-                      Dosage
+                      {t('Dosage')}
                     </label>
                     <input
                       type="number"
@@ -456,54 +457,68 @@ export const MedicationRemindersModal: React.FC = () => {
                       step="0.5"
                       value={newMedDosage}
                       onChange={(e) => setNewMedDosage(e.target.value)}
-                      className="w-full h-10 px-3 rounded-xl border border-amber-300 text-sm bg-white font-bold text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                      className="w-full max-w-full min-w-0 h-10 px-3 rounded-xl border border-amber-300 text-sm bg-white font-bold text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none box-border"
                     />
                   </div>
                   <div className="min-w-0">
                     <label className="block text-[11px] font-black text-stone-700 uppercase tracking-wider mb-1">
-                      Unit
+                      {t('Unit')}
                     </label>
                     <select
                       value={newMedUnit}
                       onChange={(e) => setNewMedUnit(e.target.value)}
-                      className="w-full h-10 px-3 rounded-xl border border-amber-300 text-sm bg-white font-bold text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none cursor-pointer"
+                      className="w-full max-w-full min-w-0 h-10 px-3 rounded-xl border border-amber-300 text-sm bg-white font-bold text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none cursor-pointer box-border"
                     >
-                      <option value="tablet">tablet</option>
-                      <option value="pill">pill</option>
-                      <option value="gummy">gummy</option>
-                      <option value="puff">puff</option>
-                      <option value="ml">ml</option>
-                      <option value="drop">drop</option>
+                      <option value="tablet">{t('tablet')}</option>
+                      <option value="pill">{t('pill')}</option>
+                      <option value="gummy">{t('gummy')}</option>
+                      <option value="puff">{t('puff')}</option>
+                      <option value="ml">{t('ml')}</option>
+                      <option value="drop">{t('drop')}</option>
                     </select>
                   </div>
                 </div>
 
-                {/* 3. Reminder Time & Total Supply (Dedicated Spacious Grid - Never Collides) */}
+                {/* 3. Reminder Time & Total Supply (Dedicated Responsive Grid - Aligned & Constrained) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="min-w-0">
                     <label className="block text-[11px] font-black text-stone-700 uppercase tracking-wider mb-1 flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                      <span>Reminder Time</span>
+                      <span>{t('Reminder Time')}</span>
                     </label>
                     <input
                       type="time"
                       value={newMedTime}
                       onChange={(e) => setNewMedTime(e.target.value)}
-                      className="w-full h-10 px-3 rounded-xl border border-amber-300 text-sm bg-white font-bold text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                      className="w-full max-w-full min-w-0 h-10 px-3 rounded-xl border border-amber-300 text-sm bg-white font-bold text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none appearance-none box-border text-left"
+                      style={{
+                        WebkitAppearance: 'none',
+                        appearance: 'none',
+                        width: '100%',
+                        maxWidth: '100%',
+                        minWidth: 0,
+                        boxSizing: 'border-box'
+                      }}
                     />
                   </div>
                   <div className="min-w-0">
                     <label className="block text-[11px] font-black text-stone-700 uppercase tracking-wider mb-1 flex items-center gap-1.5">
                       <Package className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                      <span>Total Supply (In Stock)</span>
+                      <span>{t('Total Supply (In Stock)')}</span>
                     </label>
                     <input
                       type="number"
                       min="1"
                       value={newMedQuantity}
                       onChange={(e) => setNewMedQuantity(e.target.value)}
-                      placeholder="e.g. 30"
-                      className="w-full h-10 px-3 rounded-xl border border-amber-300 text-sm bg-white font-bold text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                      placeholder={t('e.g. 30')}
+                      className="w-full max-w-full min-w-0 h-10 px-3 rounded-xl border border-amber-300 text-sm bg-white font-bold text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none box-border"
+                      style={{
+                        width: '100%',
+                        maxWidth: '100%',
+                        minWidth: 0,
+                        boxSizing: 'border-box'
+                      }}
                     />
                   </div>
                 </div>
@@ -511,14 +526,14 @@ export const MedicationRemindersModal: React.FC = () => {
                 {/* 4. Instructions */}
                 <div>
                   <label className="block text-[11px] font-black text-stone-700 uppercase tracking-wider mb-1">
-                    Instructions (Optional)
+                    {t('Instructions (Optional)')}
                   </label>
                   <input
                     type="text"
                     value={newMedInstructions}
                     onChange={(e) => setNewMedInstructions(e.target.value)}
-                    placeholder="e.g. Take with breakfast and water"
-                    className="w-full h-10 px-3 rounded-xl border border-amber-300 text-sm bg-white font-medium text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                    placeholder={t('e.g. Take with breakfast and water')}
+                    className="w-full max-w-full min-w-0 h-10 px-3 rounded-xl border border-amber-300 text-sm bg-white font-medium text-stone-900 focus:ring-2 focus:ring-amber-400 focus:outline-none box-border"
                   />
                 </div>
               </div>
@@ -529,13 +544,13 @@ export const MedicationRemindersModal: React.FC = () => {
                   onClick={() => setIsAddingMed(false)}
                   className="px-3.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs cursor-pointer"
                 >
-                  Cancel
+                  {t('Cancel')}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs cursor-pointer shadow-xs active:scale-95 transition-all"
                 >
-                  Save Medication
+                  {t('Save Medication')}
                 </button>
               </div>
             </form>

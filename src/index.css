@@ -45,6 +45,22 @@
     font-family: 'Bricolage Grotesque', 'Sora', sans-serif;
     overflow-wrap: break-word;
   }
+
+  /* Fix iOS Safari / WebKit native date & time input overflow and value alignment */
+  input[type="time"],
+  input[type="date"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  input[type="time"]::-webkit-date-and-time-value,
+  input[type="date"]::-webkit-date-and-time-value {
+    text-align: left;
+    min-height: 1.5em;
+  }
 }
 
 /* Utility to hide scrollbars while allowing smooth horizontal or vertical scrolling */
