@@ -574,8 +574,20 @@ export const PrintScheduleModal: React.FC = () => {
   // Color mode: 'color' vs 'bw' (ink saver)
   const [colorMode, setColorMode] = useState<'color' | 'bw'>('color');
 
-  // PECS card layout: 'standard' (6 cards/page) vs 'compact' (8 cards/page)
-  const [cardDensity, setCardDensity] = useState<'standard' | 'compact'>('standard');
+  // PECS card layout & choices
+  const [cardDensity, setCardDensity] = useState<'standard' | 'compact' | 'mini'>('standard');
+  const [cardBorderStyle, setCardBorderStyle] = useState<'dashed' | 'solid' | 'polaroid'>('dashed');
+  const [cardThemeColor, setCardThemeColor] = useState<ScheduleThemeColor>('sky');
+  const [cardShowVelcroDot, setCardShowVelcroDot] = useState<boolean>(true);
+  const [cardShowDuration, setCardShowDuration] = useState<boolean>(true);
+  const [cardShowInstruction, setCardShowInstruction] = useState<boolean>(false);
+  const [holderBoardStyle, setHolderBoardStyle] = useState<'todo-done' | 'first-then-next' | 'strip'>('todo-done');
+  const [holderBoardTodoLabel, setHolderBoardTodoLabel] = useState<string>('TO DO');
+  const [holderBoardDoneLabel, setHolderBoardDoneLabel] = useState<string>('ALL DONE!');
+  const [holderBoardNextLabel, setHolderBoardNextLabel] = useState<string>('NEXT');
+  const [cuttingInstructionText, setCuttingInstructionText] = useState<string>(
+    'Cut along dashed lines. Laminate and add a Velcro dot to the top circle.'
+  );
 
   // Checklist checkmark style & choices
   const [checkStyle, setCheckStyle] = useState<ChecklistCheckStyle>('circle');
@@ -1037,6 +1049,7 @@ export const PrintScheduleModal: React.FC = () => {
 
   const activeThemeConfig = THEME_COLOR_CONFIG[themeColor] || THEME_COLOR_CONFIG.amber;
   const activeMedTheme = THEME_COLOR_CONFIG[medThemeColor] || THEME_COLOR_CONFIG.rose;
+  const activeCardTheme = THEME_COLOR_CONFIG[cardThemeColor] || THEME_COLOR_CONFIG.sky;
 
   const densitySpacingClass = 
     scheduleDensity === 'compact' ? 'space-y-4' : 
@@ -1462,32 +1475,6 @@ export const PrintScheduleModal: React.FC = () => {
                 <FileText className="w-3.5 h-3.5 inline mr-1" />{t('Ink-Saver B&W')}
               </button>
             </div>
-
-            {/* Card Density Toggle (when in PECS mode) */}
-            {activeMode === 'cards' && (
-              <div className="flex items-center gap-1 bg-stone-100 p-0.5 rounded-xl border border-stone-200 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setCardDensity('standard')}
-                  className={`px-2 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                    cardDensity === 'standard' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500'
-                  }`}
-                  title={t('6 Large Cards per page')}
-                >
-                  6 {t('Cards')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCardDensity('compact')}
-                  className={`px-2 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                    cardDensity === 'compact' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500'
-                  }`}
-                  title={t('8 Pocket Cards per page')}
-                >
-                  8 {t('Cards')}
-                </button>
-              </div>
-            )}
           </div>
         </div>
 
@@ -1919,6 +1906,257 @@ export const PrintScheduleModal: React.FC = () => {
             </div>
           </div>
         )}
+
+        {/* PECS FLASHCARDS FULLY-EDITABLE & CHOICES SUB-TOOLBAR */}
+        {activeMode === 'cards' && (
+          <div className="pt-2.5 border-t border-stone-200 flex flex-wrap items-center justify-between gap-2.5">
+            {/* Left: Quick Fill Templates, Card Theme Colors, Card Size, Border Style */}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[11px] font-black uppercase tracking-wider text-stone-500">
+                {t('Template')}:
+              </span>
+              <select
+                aria-label={t('Select flashcards template')}
+                onChange={(e) => {
+                  const tpl = PRINTABLE_ROUTINE_TEMPLATES.find((tpl) => tpl.id === e.target.value);
+                  if (tpl) handleApplyTemplate(tpl);
+                  e.target.value = '';
+                }}
+                defaultValue=""
+                className="bg-sky-50 border border-sky-300 rounded-xl px-2.5 py-1 text-xs font-bold text-sky-950 cursor-pointer focus:ring-2 focus:ring-sky-400"
+              >
+                <option value="" disabled>{t('⚡ Quick Fill Cards...')}</option>
+                {PRINTABLE_ROUTINE_TEMPLATES.map((tpl) => (
+                  <option key={tpl.id} value={tpl.id}>
+                    {tpl.title} ({tpl.steps.length} {t('cards')})
+                  </option>
+                ))}
+              </select>
+
+              {/* Theme Color Picker */}
+              <div className="flex items-center gap-1 pl-2 border-l border-stone-200">
+                <span className="text-[11px] font-black uppercase tracking-wider text-stone-500 mr-0.5">
+                  {t('Color')}:
+                </span>
+                {(['sky', 'amber', 'emerald', 'purple', 'rose', 'slate'] as ScheduleThemeColor[]).map((clr) => {
+                  const cfg = THEME_COLOR_CONFIG[clr];
+                  const isSel = cardThemeColor === clr;
+                  return (
+                    <button
+                      key={clr}
+                      type="button"
+                      onClick={() => {
+                        setCardThemeColor(clr);
+                        playChime('tap');
+                      }}
+                      title={cfg.name}
+                      aria-label={cfg.name}
+                      className={`w-6 h-6 rounded-full ${cfg.dotBg} transition-transform cursor-pointer flex items-center justify-center ${
+                        isSel ? 'ring-2 ring-stone-900 ring-offset-1 scale-110 shadow-xs' : 'opacity-70 hover:opacity-100 hover:scale-105'
+                      }`}
+                    >
+                      {isSel && <Check className="w-3.5 h-3.5 text-white stroke-[3]" />}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Size / Density Picker */}
+              <div className="flex items-center gap-1 pl-2 border-l border-stone-200">
+                <span className="text-[11px] font-black uppercase tracking-wider text-stone-500 mr-0.5">
+                  {t('Size')}:
+                </span>
+                <div className="flex items-center bg-stone-100 p-0.5 rounded-xl border border-stone-200">
+                  <button
+                    type="button"
+                    onClick={() => { setCardDensity('standard'); playChime('tap'); }}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                      cardDensity === 'standard' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                    title={t('6 Large Cards per page')}
+                  >
+                    {t('Large (6)')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setCardDensity('compact'); playChime('tap'); }}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                      cardDensity === 'compact' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                    title={t('8 Pocket Cards per page')}
+                  >
+                    {t('Medium (8)')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setCardDensity('mini'); playChime('tap'); }}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                      cardDensity === 'mini' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                    title={t('12 Mini Cards for PECS binders')}
+                  >
+                    {t('Mini (12)')}
+                  </button>
+                </div>
+              </div>
+
+              {/* Border Cut Style */}
+              <div className="flex items-center gap-1 pl-2 border-l border-stone-200">
+                <span className="text-[11px] font-black uppercase tracking-wider text-stone-500 mr-0.5">
+                  {t('Cut')}:
+                </span>
+                <div className="flex items-center bg-stone-100 p-0.5 rounded-xl border border-stone-200">
+                  <button
+                    type="button"
+                    onClick={() => { setCardBorderStyle('dashed'); playChime('tap'); }}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                      cardBorderStyle === 'dashed' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                    title={t('Dashed cut lines')}
+                  >
+                    ✂ {t('Dashed')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setCardBorderStyle('solid'); playChime('tap'); }}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                      cardBorderStyle === 'solid' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                    title={t('Solid round card border')}
+                  >
+                    ▢ {t('Solid')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setCardBorderStyle('polaroid'); playChime('tap'); }}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                      cardBorderStyle === 'polaroid' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                    title={t('Polaroid photo style')}
+                  >
+                    🖼 {t('Polaroid')}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Visibility Toggles, Add Card & Save/Reset */}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[11px] font-black uppercase tracking-wider text-stone-500 mr-0.5">
+                {t('Show')}:
+              </span>
+              <button
+                type="button"
+                onClick={() => { setCardShowVelcroDot((v) => !v); playChime('tap'); }}
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                  cardShowVelcroDot ? 'bg-white border-stone-300 text-stone-800 shadow-2xs' : 'bg-transparent border-transparent text-stone-400 line-through'
+                }`}
+                title={t('Toggle velcro target dot')}
+              >
+                ◎ {t('Velcro')}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setCardShowDuration((v) => !v); playChime('tap'); }}
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                  cardShowDuration ? 'bg-white border-stone-300 text-stone-800 shadow-2xs' : 'bg-transparent border-transparent text-stone-400 line-through'
+                }`}
+                title={t('Toggle duration badge')}
+              >
+                ⏱️ {t('Duration')}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setCardShowInstruction((v) => !v); playChime('tap'); }}
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                  cardShowInstruction ? 'bg-white border-stone-300 text-stone-800 shadow-2xs' : 'bg-transparent border-transparent text-stone-400 line-through'
+                }`}
+                title={t('Toggle step prompt')}
+              >
+                📝 {t('Prompt')}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setIncludeHolderBoard((v) => !v); playChime('tap'); }}
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                  includeHolderBoard ? 'bg-white border-stone-300 text-stone-800 shadow-2xs' : 'bg-transparent border-transparent text-stone-400 line-through'
+                }`}
+                title={t('Toggle holder board')}
+              >
+                📋 {t('Holder Board')}
+              </button>
+
+              {/* Holder Board Format Selector (when holder board is enabled) */}
+              {includeHolderBoard && (
+                <div className="flex items-center bg-stone-100 p-0.5 rounded-xl border border-stone-200">
+                  <button
+                    type="button"
+                    onClick={() => { setHolderBoardStyle('todo-done'); playChime('tap'); }}
+                    className={`px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-all ${
+                      holderBoardStyle === 'todo-done' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                    title={t('2-Box: TO DO / ALL DONE')}
+                  >
+                    2-Box
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setHolderBoardStyle('first-then-next'); playChime('tap'); }}
+                    className={`px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-all ${
+                      holderBoardStyle === 'first-then-next' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                    title={t('3-Box: FIRST / THEN / NEXT')}
+                  >
+                    3-Box
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setHolderBoardStyle('strip'); playChime('tap'); }}
+                    className={`px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-all ${
+                      holderBoardStyle === 'strip' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                    title={t('5-Slot Schedule Strip')}
+                  >
+                    Strip
+                  </button>
+                </div>
+              )}
+
+              {/* Add Card Button */}
+              <button
+                type="button"
+                onClick={handleAddStep}
+                className="px-2.5 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-black text-xs flex items-center gap-1 cursor-pointer shadow-2xs active:scale-95 transition-all"
+                title={t('Add another card')}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{t('Add Card')}</span>
+              </button>
+
+              {/* Save to Routines Button */}
+              <button
+                type="button"
+                onClick={handleSaveToAppRoutines}
+                className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center gap-1 cursor-pointer shadow-2xs active:scale-95 transition-all"
+                title={t('Save customized cards back to app routines')}
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{t('Save to Routines')}</span>
+              </button>
+
+              {/* Reset to Original Routine */}
+              <button
+                type="button"
+                onClick={handleResetToOriginal}
+                className="p-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 hover:text-stone-900 cursor-pointer transition-colors"
+                title={t('Reset to routine default')}
+                aria-label={t('Reset')}
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
       </header>
 
       {/* PRINTABLE PREVIEW CANVAS (The exact sheet that gets printed) */}
@@ -2239,70 +2477,182 @@ export const PrintScheduleModal: React.FC = () => {
           )}
 
           {/* ============================================================== */}
-          {/* 2. PECS FLASHCARDS FORMAT (Cut along dashed lines) */}
+          {/* 2. PECS FLASHCARDS FORMAT (Cut along dashed lines, Fully Editable) */}
           {/* ============================================================== */}
           {activeMode === 'cards' && (
             <div className="space-y-6">
               {/* Cutting Instructions Banner */}
-              <div className="flex items-center justify-between border-b-2 border-stone-200 pb-2">
-                <div className="flex items-center gap-2 text-stone-600 text-xs font-bold">
-                  <Scissors className="w-4 h-4 text-stone-400" />
-                  <span>
-                    <Scissors className="w-3.5 h-3.5 inline mr-1 text-stone-500" />{t('Cut along dashed lines. Laminate and add a Velcro dot to the top circle.')}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b-2 border-stone-200 pb-2.5 gap-2">
+                <div className="flex items-center gap-2 text-stone-600 text-xs font-bold flex-1 min-w-0">
+                  <Scissors className="w-4 h-4 text-stone-400 shrink-0" />
+                  <input
+                    type="text"
+                    value={cuttingInstructionText}
+                    onChange={(e) => setCuttingInstructionText(e.target.value)}
+                    placeholder={t("Cut along dashed lines. Laminate and add a Velcro dot to the top circle.")}
+                    className="text-xs font-bold text-stone-600 bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-amber-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-400 rounded px-1 flex-1 min-w-[200px] print:border-none print:p-0"
+                  />
+                </div>
+                <div className="flex items-center gap-1 shrink-0 text-right">
+                  <input
+                    type="text"
+                    value={editableSchedule.title}
+                    onChange={(e) => setEditableSchedule(prev => ({ ...prev, title: e.target.value }))}
+                    className="text-[10px] font-black uppercase tracking-wider text-stone-600 bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-amber-400 focus:bg-white focus:outline-none rounded px-1 text-left sm:text-right w-36 print:border-none print:p-0"
+                    placeholder="Routine"
+                  />
+                  <span className="text-[10px] font-black uppercase tracking-wider text-stone-400">
+                    • {routineSteps.length} {t('Cards')}
                   </span>
                 </div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-stone-400">
-                  {t(selectedRoutine?.title || 'Routine')} • {routineSteps.length} {t('Cards')}
-                </span>
               </div>
 
               {/* Grid of PECS Cards */}
               <div
-                className={`grid gap-4 ${
-                  cardDensity === 'compact'
-                    ? 'grid-cols-2 sm:grid-cols-4'
-                    : 'grid-cols-2 sm:grid-cols-3'
+                className={`grid ${
+                  cardDensity === 'mini'
+                    ? 'grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5'
+                    : cardDensity === 'compact'
+                    ? 'grid-cols-2 sm:grid-cols-4 gap-3'
+                    : 'grid-cols-2 sm:grid-cols-3 gap-4'
                 }`}
               >
-                {routineSteps.map((step, idx) => (
-                  <div
-                    key={step.id || idx}
-                    className="border-2 border-dashed border-stone-400 rounded-3xl p-4 flex flex-col items-center justify-between text-center bg-white min-h-[170px] relative shadow-2xs print-avoid-break"
-                  >
-                    {/* Velcro Dot Target Marker */}
-                    <div className="w-4 h-4 rounded-full border border-stone-300 bg-stone-100 flex items-center justify-center text-[7px] text-stone-400 font-bold mb-1">
-                      ◎
-                    </div>
+                {routineSteps.map((step, idx) => {
+                  const cardBorderClasses =
+                    cardBorderStyle === 'solid'
+                      ? `border-2 border-solid ${activeCardTheme.border} rounded-2xl bg-white shadow-2xs`
+                      : cardBorderStyle === 'polaroid'
+                      ? 'border border-stone-300 rounded-xl bg-white shadow-xs border-b-8 border-b-stone-200'
+                      : 'border-2 border-dashed border-stone-400 rounded-3xl bg-white shadow-2xs';
 
-                    {/* Step Icon */}
-                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-50 to-yellow-50 border border-stone-200 flex items-center justify-center p-2 shadow-xs my-1">
-                      <RoutineStickerIcon
-                        emoji={step.emoji || 'star'}
-                        title={step.title}
-                        size={52}
-                        className="w-13 h-13 object-contain drop-shadow-2xs"
-                      />
-                    </div>
+                  return (
+                    <div
+                      key={step.id || idx}
+                      className={`${cardBorderClasses} p-3 sm:p-4 flex flex-col items-center justify-between text-center min-h-[175px] relative group/card print-avoid-break transition-all`}
+                    >
+                      {/* Floating Card Controls (Hidden in Physical Print) */}
+                      <div className="no-print absolute top-2 right-2 flex items-center gap-0.5 opacity-30 group-hover/card:opacity-100 transition-opacity z-10 bg-white/90 rounded-lg p-0.5 shadow-2xs">
+                        <button
+                          type="button"
+                          onClick={() => handleMoveStep(idx, 'up')}
+                          disabled={idx === 0}
+                          className="p-1 rounded hover:bg-stone-100 text-stone-500 disabled:opacity-20 cursor-pointer"
+                          title={t('Move card earlier')}
+                          aria-label={t('Move card earlier')}
+                        >
+                          <ChevronUp className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleMoveStep(idx, 'down')}
+                          disabled={idx === routineSteps.length - 1}
+                          className="p-1 rounded hover:bg-stone-100 text-stone-500 disabled:opacity-20 cursor-pointer"
+                          title={t('Move card later')}
+                          aria-label={t('Move card later')}
+                        >
+                          <ChevronDown className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteStep(idx)}
+                          className="p-1 rounded hover:bg-rose-50 text-stone-400 hover:text-rose-600 cursor-pointer"
+                          title={t('Delete card')}
+                          aria-label={t('Delete card')}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
 
-                    {/* Step Title & Duration */}
-                    <div className="w-full">
-                      <span className="font-black text-xs sm:text-sm text-stone-900 block leading-tight truncate">
-                        {t(step.title)}
-                      </span>
-                      {step.durationMin && (
-                        <span className="text-[10px] font-bold text-stone-400 block mt-0.5">
-                          <Clock className="w-3 h-3 inline mr-1" />{step.durationMin} {t('min')}
-                        </span>
+                      {/* Velcro Dot Target Marker */}
+                      {cardShowVelcroDot && (
+                        <div
+                          className="w-4 h-4 rounded-full border border-stone-300 bg-stone-100 flex items-center justify-center text-[7px] text-stone-400 font-bold mb-1 shrink-0"
+                          title={t('Velcro dot target')}
+                        >
+                          ◎
+                        </div>
                       )}
+
+                      {/* Step Mascot / Sticker Icon (Click to open icon picker) */}
+                      <button
+                        type="button"
+                        onClick={() => setIconPickerTarget({ type: 'step', index: idx })}
+                        className={`relative group/icon ${
+                          cardDensity === 'mini' ? 'w-12 h-12' : cardDensity === 'compact' ? 'w-14 h-14' : 'w-16 h-16'
+                        } rounded-2xl bg-gradient-to-tr from-amber-50 to-yellow-50 border border-stone-200 flex items-center justify-center p-2 shadow-xs my-1 cursor-pointer hover:scale-105 transition-all`}
+                        title={t('Click to change sticker icon')}
+                        aria-label={t('Click to change sticker icon')}
+                      >
+                        <RoutineStickerIcon
+                          emoji={step.emoji || 'star'}
+                          title={step.title}
+                          size={cardDensity === 'mini' ? 36 : cardDensity === 'compact' ? 44 : 52}
+                          className={`${
+                            cardDensity === 'mini' ? 'w-9 h-9' : cardDensity === 'compact' ? 'w-11 h-11' : 'w-13 h-13'
+                          } object-contain drop-shadow-2xs`}
+                        />
+                        <div className="no-print absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-stone-900 text-white flex items-center justify-center opacity-0 group-hover/icon:opacity-100 transition-opacity shadow-xs">
+                          <Pencil className="w-2 h-2" />
+                        </div>
+                      </button>
+
+                      {/* Step Title & Details */}
+                      <div className="w-full mt-1">
+                        <input
+                          type="text"
+                          value={step.title}
+                          onChange={(e) => handleUpdateStep(idx, { title: e.target.value })}
+                          placeholder={t("Step title...")}
+                          className={`font-black ${
+                            cardDensity === 'mini' ? 'text-xs' : 'text-xs sm:text-sm'
+                          } text-stone-900 block leading-tight text-center w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-amber-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-400 rounded px-1 transition-all print:border-none print:p-0`}
+                        />
+
+                        {cardShowDuration && (
+                          <div className="flex items-center justify-center gap-1 mt-0.5 text-[10px] font-bold text-stone-400">
+                            <Clock className="w-3 h-3 inline text-stone-400" />
+                            <input
+                              type="text"
+                              value={step.durationMin ?? ''}
+                              onChange={(e) => handleUpdateStep(idx, { durationMin: parseInt(e.target.value) || '' })}
+                              placeholder="5"
+                              className="w-6 text-center font-bold text-stone-500 bg-transparent border-b border-stone-200 focus:border-amber-400 focus:outline-none print:border-none"
+                            />
+                            <span>{t('min')}</span>
+                          </div>
+                        )}
+
+                        {cardShowInstruction && (
+                          <input
+                            type="text"
+                            value={step.instruction || ''}
+                            onChange={(e) => handleUpdateStep(idx, { instruction: e.target.value })}
+                            placeholder={t("Gentle prompt...")}
+                            className="text-[10px] text-stone-500 font-medium block leading-snug text-center w-full bg-transparent border border-transparent hover:border-dashed hover:border-stone-300 focus:border-amber-400 focus:bg-white focus:outline-none rounded px-0.5 mt-1 transition-all print:border-none print:p-0"
+                          />
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
+              </div>
+
+              {/* Add Another Card Button on Sheet (Hidden in Print) */}
+              <div className="no-print pt-2 flex justify-center">
+                <button
+                  type="button"
+                  onClick={handleAddStep}
+                  className="px-4 py-2 rounded-xl border-2 border-dashed border-stone-300 hover:border-sky-400 hover:bg-sky-50/50 text-stone-600 hover:text-sky-700 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>{t('+ Add Another Card to Sheet')}</span>
+                </button>
               </div>
 
               {/* Optional Schedule Holder Board Strip */}
               {includeHolderBoard && (
                 <div className="mt-8 pt-6 border-t-3 border-stone-300 print-avoid-break">
-                  <div className="flex items-center justify-between text-xs font-black text-stone-500 mb-2 uppercase tracking-wider">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs font-black text-stone-500 mb-2 uppercase tracking-wider gap-1">
                     <span className="flex items-center gap-1.5">
                       <HaircutAdventureSticker className="w-4 h-4 object-contain inline-block shrink-0" />
                       <span>{t('Cut-Out Daily Schedule Holder Board (Attach Velcro strip below)')}</span>
@@ -2310,43 +2660,115 @@ export const PrintScheduleModal: React.FC = () => {
                     <span>{t('BeeYou PECS Board')}</span>
                   </div>
 
-                  <div className="border-3 border-stone-800 rounded-3xl p-4 bg-stone-50 grid grid-cols-2 gap-4">
-                    {/* Left: TO DO */}
-                    <div className="bg-amber-100/70 border-2 border-dashed border-amber-400 rounded-2xl p-4 text-center min-h-[110px] flex flex-col justify-between">
-                      <span className="text-sm font-black text-amber-950 uppercase tracking-wider flex items-center justify-center gap-1.5">
-                        <span className="flex items-center gap-1.5"><Pin className="w-3.5 h-3.5 inline" />{t('TO DO')}</span>
-                      </span>
-                      <div className="flex items-center justify-center gap-3">
-                        <div className="w-8 h-8 rounded-full border-2 border-dashed border-amber-500 bg-white flex items-center justify-center text-[9px] text-amber-600 font-bold">
-                          {t('Velcro')}
+                  {/* Holder Board Style 1: 2-Box (TO DO / ALL DONE!) */}
+                  {holderBoardStyle === 'todo-done' && (
+                    <div className="border-3 border-stone-800 rounded-3xl p-4 bg-stone-50 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {/* Left: TO DO */}
+                      <div className="bg-amber-100/70 border-2 border-dashed border-amber-400 rounded-2xl p-4 text-center min-h-[110px] flex flex-col justify-between">
+                        <div className="flex items-center justify-center gap-1.5 text-sm font-black text-amber-950 uppercase tracking-wider">
+                          <Pin className="w-3.5 h-3.5 inline text-amber-700" />
+                          <input
+                            type="text"
+                            value={holderBoardTodoLabel}
+                            onChange={(e) => setHolderBoardTodoLabel(e.target.value)}
+                            placeholder="TO DO"
+                            className="text-center font-black text-amber-950 uppercase bg-transparent border-b border-amber-300 focus:border-amber-500 focus:outline-none w-28 print:border-none"
+                          />
                         </div>
-                        <div className="w-8 h-8 rounded-full border-2 border-dashed border-amber-500 bg-white flex items-center justify-center text-[9px] text-amber-600 font-bold">
-                          {t('Velcro')}
-                        </div>
-                        <div className="w-8 h-8 rounded-full border-2 border-dashed border-amber-500 bg-white flex items-center justify-center text-[9px] text-amber-600 font-bold">
-                          {t('Velcro')}
+                        <div className="flex items-center justify-center gap-3 mt-2 flex-wrap">
+                          {[1, 2, 3, 4].map((dot) => (
+                            <div
+                              key={dot}
+                              className="w-8 h-8 rounded-full border-2 border-dashed border-amber-500 bg-white flex items-center justify-center text-[9px] text-amber-600 font-bold"
+                            >
+                              {t('Velcro')}
+                            </div>
+                          ))}
                         </div>
                       </div>
-                    </div>
 
-                    {/* Right: ALL DONE */}
-                    <div className="bg-emerald-100/70 border-2 border-dashed border-emerald-400 rounded-2xl p-4 text-center min-h-[110px] flex flex-col justify-between">
-                      <span className="text-sm font-black text-emerald-950 uppercase tracking-wider flex items-center justify-center gap-1.5">
-                        <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 inline text-emerald-600" />{t('ALL DONE!')}</span>
-                      </span>
-                      <div className="flex items-center justify-center gap-3">
-                        <div className="w-8 h-8 rounded-full border-2 border-dashed border-emerald-500 bg-white flex items-center justify-center text-[9px] text-emerald-600 font-bold">
-                          {t('Velcro')}
+                      {/* Right: ALL DONE! */}
+                      <div className="bg-emerald-100/70 border-2 border-dashed border-emerald-400 rounded-2xl p-4 text-center min-h-[110px] flex flex-col justify-between">
+                        <div className="flex items-center justify-center gap-1.5 text-sm font-black text-emerald-950 uppercase tracking-wider">
+                          <CheckCircle2 className="w-3.5 h-3.5 inline text-emerald-600" />
+                          <input
+                            type="text"
+                            value={holderBoardDoneLabel}
+                            onChange={(e) => setHolderBoardDoneLabel(e.target.value)}
+                            placeholder="ALL DONE!"
+                            className="text-center font-black text-emerald-950 uppercase bg-transparent border-b border-emerald-300 focus:border-emerald-500 focus:outline-none w-28 print:border-none"
+                          />
                         </div>
-                        <div className="w-8 h-8 rounded-full border-2 border-dashed border-emerald-500 bg-white flex items-center justify-center text-[9px] text-emerald-600 font-bold">
-                          {t('Velcro')}
-                        </div>
-                        <div className="w-8 h-8 rounded-full border-2 border-dashed border-emerald-500 bg-white flex items-center justify-center text-[9px] text-emerald-600 font-bold">
-                          {t('Velcro')}
+                        <div className="flex items-center justify-center gap-3 mt-2 flex-wrap">
+                          {[1, 2, 3, 4].map((dot) => (
+                            <div
+                              key={dot}
+                              className="w-8 h-8 rounded-full border-2 border-dashed border-emerald-500 bg-white flex items-center justify-center text-[9px] text-emerald-600 font-bold"
+                            >
+                              {t('Velcro')}
+                            </div>
+                          ))}
                         </div>
                       </div>
                     </div>
-                  </div>
+                  )}
+
+                  {/* Holder Board Style 2: 3-Box (1. FIRST / 2. THEN / 3. NEXT) */}
+                  {holderBoardStyle === 'first-then-next' && (
+                    <div className="border-3 border-stone-800 rounded-3xl p-4 bg-stone-50 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="bg-amber-100/70 border-2 border-dashed border-amber-400 rounded-2xl p-3 text-center min-h-[105px] flex flex-col justify-between">
+                        <span className="text-xs font-black text-amber-950 uppercase tracking-wider">
+                          1. {t('FIRST')}
+                        </span>
+                        <div className="flex items-center justify-center my-2">
+                          <div className="w-9 h-9 rounded-full border-2 border-dashed border-amber-500 bg-white flex items-center justify-center text-[9px] text-amber-600 font-bold">
+                            {t('Velcro')}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="bg-sky-100/70 border-2 border-dashed border-sky-400 rounded-2xl p-3 text-center min-h-[105px] flex flex-col justify-between">
+                        <span className="text-xs font-black text-sky-950 uppercase tracking-wider">
+                          2. {t('THEN')}
+                        </span>
+                        <div className="flex items-center justify-center my-2">
+                          <div className="w-9 h-9 rounded-full border-2 border-dashed border-sky-500 bg-white flex items-center justify-center text-[9px] text-sky-600 font-bold">
+                            {t('Velcro')}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="bg-emerald-100/70 border-2 border-dashed border-emerald-400 rounded-2xl p-3 text-center min-h-[105px] flex flex-col justify-between">
+                        <span className="text-xs font-black text-emerald-950 uppercase tracking-wider">
+                          3. {t('NEXT')}
+                        </span>
+                        <div className="flex items-center justify-center my-2">
+                          <div className="w-9 h-9 rounded-full border-2 border-dashed border-emerald-500 bg-white flex items-center justify-center text-[9px] text-emerald-600 font-bold">
+                            {t('Velcro')}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Holder Board Style 3: 5-Slot Sequential Strip */}
+                  {holderBoardStyle === 'strip' && (
+                    <div className="border-3 border-stone-800 rounded-2xl p-3 bg-stone-50">
+                      <div className="grid grid-cols-5 gap-2">
+                        {[1, 2, 3, 4, 5].map((slot) => (
+                          <div
+                            key={slot}
+                            className="bg-white border-2 border-dashed border-stone-400 rounded-xl p-2.5 flex flex-col items-center justify-between min-h-[90px]"
+                          >
+                            <span className="text-[10px] font-black text-stone-500">
+                              {t('Step')} {slot}
+                            </span>
+                            <div className="w-8 h-8 rounded-full border-2 border-dashed border-stone-400 bg-stone-50 flex items-center justify-center text-[8px] text-stone-500 font-bold my-1">
+                              {t('Velcro')}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
