@@ -477,6 +477,22 @@ export function subscribeToCloudChannel(code: string): void {
         handleIncomingSyncEnvelope(ev);
       })
     );
+
+    // Send immediate presence heartbeat and maintain a 15-second heartbeat interval via Firebase Realtime DB
+    sendFirebaseHeartbeat({
+      code: safeCode,
+      role: isCaregiver ? 'caregiver' : 'child_device',
+      name: isCaregiver ? 'Caregiver' : 'Child',
+    });
+
+    const heartbeatInterval = setInterval(() => {
+      sendFirebaseHeartbeat({
+        code: safeCode,
+        role: isCurrentDeviceCaregiver() ? 'caregiver' : 'child_device',
+        name: isCurrentDeviceCaregiver() ? 'Caregiver' : 'Child',
+      });
+    }, 15000);
+    firebaseUnsubs.push(() => clearInterval(heartbeatInterval));
   } catch (e) {
     console.warn('Firebase cloud channel setup error:', e);
   }

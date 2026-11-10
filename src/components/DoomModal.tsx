@@ -476,60 +476,63 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
       </header>
 
       {/* Main Fullscreen Game Screen */}
-      <main className="relative flex-1 w-full min-h-0 flex items-center justify-center bg-black overflow-hidden pt-12 pb-36 sm:pt-14 sm:pb-4 sm:px-6">
-        {engineMode === 'wasm' ? (
-          <>
-            {/* Loading / Error Screen */}
-            {!isLoaded && (
-              <div className="absolute inset-0 z-20 bg-stone-950 flex flex-col items-center justify-center gap-3 p-4 text-center">
-                {loadError ? (
-                  <div className="space-y-3 max-w-sm">
-                    <p className="text-red-400 font-mono text-sm font-bold">{loadError}</p>
-                    <button
-                      type="button"
-                      onClick={() => setEngineMode('dosbox')}
-                      className="px-4 py-2 rounded-xl bg-red-700 hover:bg-red-600 text-white font-bold text-xs cursor-pointer"
-                    >
-                      Try Classic DOSBox Mode Instead
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <div className="w-12 h-12 border-4 border-red-600/30 border-t-red-500 rounded-full animate-spin" />
-                    <p className="text-xs font-mono font-bold text-red-400 tracking-wider">
-                      {loadingStatus}
-                    </p>
-                    <p className="text-[11px] text-stone-400 max-w-xs font-mono">
-                      Fast streaming WebAssembly engine with real-time audio synth!
-                    </p>
-                  </>
-                )}
-              </div>
-            )}
+      <main className="relative flex-1 w-full min-h-0 flex flex-col landscape:flex-row items-center justify-between bg-black overflow-hidden pt-12 landscape:pt-0 pb-1 landscape:pb-0">
+        {/* Game Screen Container */}
+        <div className="relative w-full landscape:w-auto h-full flex-1 min-h-0 max-h-[46dvh] landscape:max-h-full flex items-center justify-center overflow-hidden">
+          {engineMode === 'wasm' ? (
+            <>
+              {/* Loading / Error Screen */}
+              {!isLoaded && (
+                <div className="absolute inset-0 z-20 bg-stone-950 flex flex-col items-center justify-center gap-3 p-4 text-center">
+                  {loadError ? (
+                    <div className="space-y-3 max-w-sm">
+                      <p className="text-red-400 font-mono text-sm font-bold">{loadError}</p>
+                      <button
+                        type="button"
+                        onClick={() => setEngineMode('dosbox')}
+                        className="px-4 py-2 rounded-xl bg-red-700 hover:bg-red-600 text-white font-bold text-xs cursor-pointer"
+                      >
+                        Try Classic DOSBox Mode Instead
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="w-12 h-12 border-4 border-red-600/30 border-t-red-500 rounded-full animate-spin" />
+                      <p className="text-xs font-mono font-bold text-red-400 tracking-wider">
+                        {loadingStatus}
+                      </p>
+                      <p className="text-[11px] text-stone-400 max-w-xs font-mono">
+                        Fast streaming WebAssembly engine with real-time audio synth!
+                      </p>
+                    </>
+                  )}
+                </div>
+              )}
 
-            {/* Native Fullscreen Canvas */}
-            <canvas
-              ref={canvasRef}
-              tabIndex={0}
-              className="w-full h-full max-w-full max-h-full object-contain cursor-crosshair focus:outline-none"
+              {/* Native Fullscreen Canvas */}
+              <canvas
+                ref={canvasRef}
+                tabIndex={0}
+                className="max-w-full max-h-full aspect-[4/3] object-contain cursor-crosshair focus:outline-none"
+              />
+            </>
+          ) : (
+            /* Classic DOSBox Mode (Features complete Sound Blaster 16 emulation) */
+            <iframe
+              src="https://js-dos.com/games/doom.exe.html"
+              title="DOOM Classic DOSBox"
+              className="w-full h-full aspect-[4/3] max-w-full max-h-full border-0 bg-black"
+              allow="autoplay; fullscreen; keyboard"
+              sandbox="allow-scripts allow-same-origin allow-pointer-lock"
             />
-          </>
-        ) : (
-          /* Classic DOSBox Mode (Features complete Sound Blaster 16 emulation) */
-          <iframe
-            src="https://js-dos.com/games/doom.exe.html"
-            title="DOOM Classic DOSBox"
-            className="w-full h-full border-0 bg-black"
-            allow="autoplay; fullscreen; keyboard"
-            sandbox="allow-scripts allow-same-origin allow-pointer-lock"
-          />
-        )}
+          )}
+        </div>
 
         {/* On-Screen Mobile Touch Controls Overlay */}
         {showTouchControls && (
-          <div className="absolute inset-x-0 bottom-0 z-30 px-2 sm:px-6 pb-[max(0.75rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))] flex flex-col gap-1.5 sm:gap-2 pointer-events-none">
+          <div className="w-full landscape:fixed landscape:inset-0 landscape:pointer-events-none z-30 px-2 sm:px-6 pb-[max(0.5rem,calc(env(safe-area-inset-bottom,0px)+0.25rem))] landscape:pb-0 flex flex-col gap-1.5 shrink-0">
             {/* Top Weapon Switcher Ribbon */}
-            <div className="self-center flex items-center gap-1 sm:gap-1.5 p-1 bg-black/80 backdrop-blur-md rounded-2xl border border-white/10 pointer-events-auto shadow-lg touch-manipulation">
+            <div className="self-center flex items-center gap-1 sm:gap-1.5 p-1 bg-black/85 backdrop-blur-md rounded-2xl border border-white/10 pointer-events-auto shadow-lg touch-manipulation landscape:fixed landscape:top-2 landscape:left-1/2 landscape:-translate-x-1/2 landscape:z-50">
               <span className="text-[9px] sm:text-[10px] font-mono font-bold text-stone-400 px-1 hidden xs:inline">
                 WEAPON:
               </span>
@@ -553,9 +556,9 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
             </div>
 
             {/* Bottom Controls Row: D-Pad & Actions */}
-            <div className="flex items-end justify-between w-full max-w-4xl mx-auto">
+            <div className="flex items-end justify-between w-full max-w-4xl mx-auto landscape:fixed landscape:inset-x-0 landscape:bottom-3 landscape:px-4 landscape:pointer-events-none">
               {/* Left Compact Ergonomic D-Pad */}
-              <div className="flex flex-col items-center bg-black/75 backdrop-blur-md p-1.5 rounded-2xl sm:rounded-3xl border border-white/15 pointer-events-auto shadow-2xl touch-manipulation">
+              <div className="flex flex-col items-center bg-black/80 backdrop-blur-md p-1.5 rounded-2xl sm:rounded-3xl border border-white/15 pointer-events-auto shadow-2xl touch-manipulation landscape:fixed landscape:bottom-3 landscape:left-3">
                 {/* Run sprint toggle chip */}
                 <button
                   type="button"
@@ -656,7 +659,7 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
               </div>
 
               {/* Right Tactile Action Cluster */}
-              <div className="flex flex-col items-end gap-1.5 bg-black/75 backdrop-blur-md p-1.5 sm:p-2 rounded-2xl sm:rounded-3xl border border-white/15 pointer-events-auto shadow-2xl touch-manipulation">
+              <div className="flex flex-col items-end gap-1.5 bg-black/80 backdrop-blur-md p-1.5 sm:p-2 rounded-2xl sm:rounded-3xl border border-white/15 pointer-events-auto shadow-2xl touch-manipulation landscape:fixed landscape:bottom-3 landscape:right-3">
                 {/* Secondary Row: In-Game Menu & Enter */}
                 <div className="flex items-center gap-1 sm:gap-1.5">
                   <button

@@ -289,14 +289,14 @@ export const CopingToolkitModal: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-label={t(headerInfo.title)}
-      className="fixed inset-0 z-[200] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 pb-[max(1rem,calc(env(safe-area-inset-bottom,0px)+3.5rem))] overflow-y-auto overscroll-contain animate-in fade-in duration-200"
+      className="fixed inset-0 z-[200] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 pb-[max(0.75rem,calc(env(safe-area-inset-bottom,0px)+3.75rem))] sm:pb-4 overflow-y-auto overscroll-contain animate-in fade-in duration-200"
       onClick={() => {
         stopTimerAlertLoop();
         setShowCopingToolkit(false);
       }}
     >
       <div
-        className={`bg-[#FFFDF7] dark:bg-slate-900 w-full ${activeTab === 'sound' ? 'max-w-4xl' : 'max-w-lg'} max-h-[min(84dvh,800px)] sm:max-h-[min(90dvh,850px)] rounded-3xl shadow-2xl border-2 ${
+        className={`bg-[#FFFDF7] dark:bg-slate-900 w-full ${activeTab === 'sound' ? 'max-w-4xl' : 'max-w-lg'} max-h-[calc(100dvh-max(1rem,calc(env(safe-area-inset-bottom,0px)+4.25rem))-1.5rem)] sm:max-h-[min(90dvh,850px)] rounded-3xl shadow-2xl border-2 ${
           isFrogTheme
             ? 'border-lime-400 dark:border-lime-500/60'
             : isTurtleTheme
@@ -407,7 +407,7 @@ export const CopingToolkitModal: React.FC = () => {
         )}
 
         {/* Tab Content */}
-        <div className="p-3.5 sm:p-6 pb-24 sm:pb-10 overflow-y-auto overscroll-contain flex-1 min-h-0 flex flex-col items-stretch justify-start text-left">
+        <div className={`p-2.5 sm:p-6 ${activeTab === 'sound' ? 'pb-32 sm:pb-12' : 'pb-24 sm:pb-10'} overflow-y-auto overscroll-contain flex-1 min-h-0 flex flex-col items-stretch justify-start text-left`}>
           {/* TAB 1: BREATHING */}
           {activeTab === 'breathing' && (
             <div className="flex flex-col items-center justify-center py-4 w-full">
@@ -729,7 +729,7 @@ export const CopingToolkitModal: React.FC = () => {
 
           {/* TAB 4: SENSORY ROOM SOUNDSCAPES */}
           {activeTab === 'sound' && (
-            <div className="w-full flex flex-col items-stretch py-1 text-left animate-in fade-in duration-200">
+            <div className="w-full flex flex-col items-stretch text-left animate-in fade-in duration-200">
               <SoundChimeGrid
                 activeSoundIds={activeSoundIds}
                 soundVolumes={soundVolumes}
@@ -738,6 +738,7 @@ export const CopingToolkitModal: React.FC = () => {
                 }}
                 isPremium={isPremium}
                 onTriggerUpgrade={triggerUpgrade}
+                embedded={true}
               />
             </div>
           )}

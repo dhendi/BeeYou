@@ -869,6 +869,7 @@ interface SoundChimeGridProps {
   isPremium?: boolean;
   onTriggerUpgrade?: (reason?: string) => void;
   themeCategory?: SoundPodThemeCategory;
+  embedded?: boolean;
 }
 
 export const FREE_SOUNDSCAPE_IDS: SoundscapeId[] = ['rain', 'ocean', 'stream', 'white_noise', 'kitten'];
@@ -972,6 +973,7 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
   isPremium = false,
   onTriggerUpgrade,
   themeCategory,
+  embedded = false,
 }) => {
   // Dynamic theme category from AppContext if not explicitly passed as prop
   let activeThemeCategory = themeCategory;
@@ -1224,10 +1226,12 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
 
   return (
     <div
-      className={`relative w-full rounded-3xl transition-colors duration-500 overflow-hidden flex flex-col p-4 sm:p-6 ${
-        isNightMode 
-          ? 'bg-[#151226] text-white shadow-2xl border border-indigo-900/40' 
-          : 'bg-[#FCF9F2] text-slate-800 border-2 border-[#E9E1D2] shadow-inner'
+      className={`relative w-full transition-colors duration-500 flex flex-col ${
+        embedded
+          ? 'p-0.5 sm:p-2 bg-transparent border-0 shadow-none'
+          : isNightMode 
+            ? 'rounded-3xl p-4 sm:p-6 bg-[#151226] text-white shadow-2xl border border-indigo-900/40 overflow-hidden' 
+            : 'rounded-3xl p-4 sm:p-6 bg-[#FCF9F2] text-slate-800 border-2 border-[#E9E1D2] shadow-inner overflow-hidden'
       }`}
     >
       {/* ── TOP SOUND MIXER & CONTROLS ── */}
@@ -1342,7 +1346,7 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
         </div>
       ) : (
         /* Active Top Sound Mixer Console */
-        <div className="mb-5 rounded-2xl p-3 sm:p-4 transition-all duration-300 border-2 bg-amber-500/10 dark:bg-white/5 border-amber-400/50 dark:border-amber-400/30 shadow-md">
+        <div className={`mb-3 sm:mb-5 rounded-2xl ${embedded ? 'p-2 sm:p-3.5' : 'p-3 sm:p-4'} transition-all duration-300 border-2 bg-amber-500/10 dark:bg-white/5 border-amber-400/50 dark:border-amber-400/30 shadow-xs`}>
           {/* Mixer Console Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3 pb-2.5 border-b border-amber-900/10 dark:border-white/10">
             {/* Top Row on mobile / Left side on desktop: Title + Primary Play/Pause & Stop on mobile */}

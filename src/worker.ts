@@ -1,3 +1,5 @@
+import { handleApiRequest } from './workerApi';
+
 export interface Env {
   ASSETS: {
     fetch: (request: Request) => Promise<Response>;
@@ -8,7 +10,12 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
-    // Handle CORS preflight
+    // Route all /api/* requests to native Worker API router
+    if (url.pathname.startsWith('/api/')) {
+      return handleApiRequest(request, env);
+    }
+
+    // Handle CORS preflight for non-API requests if any
     if (request.method === 'OPTIONS') {
       return new Response(null, {
         headers: {

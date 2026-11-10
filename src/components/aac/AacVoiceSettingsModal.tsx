@@ -189,22 +189,13 @@ export const AacVoiceSettingsModal: React.FC<AacVoiceSettingsModalProps> = ({
                       </div>
                     )}
                     <div>
-                      <div className="flex items-center gap-1.5 mb-1">
+                      <div className="flex items-center gap-1.5">
                         <User className="w-3.5 h-3.5 text-indigo-700 dark:text-indigo-400" />
                         <span className="text-xs font-black text-slate-900 dark:text-white truncate">
                           {persona.name}
                         </span>
                       </div>
-                      <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 block line-clamp-1">
-                        {persona.categoryLabel || 'Voice'}
-                      </span>
                     </div>
-
-                    {persona.tagline ? (
-                      <span className="text-[9.5px] font-medium text-indigo-900 dark:text-indigo-200 bg-indigo-100/60 dark:bg-indigo-900/40 px-1.5 py-0.5 rounded-md mt-2 block truncate">
-                        {persona.tagline.split('•')[0].trim()}
-                      </span>
-                    ) : null}
                   </button>
                 );
               })}
