@@ -177,7 +177,17 @@ export async function loginWithSharedEmail(
 
   // 2. Real Firebase Authentication
   try {
-    const userCredential = await signInWithEmailAndPassword(auth, cleanEmail, password);
+    let userCredential;
+    try {
+      userCredential = await signInWithEmailAndPassword(auth, cleanEmail, password);
+    } catch (firstErr: any) {
+      // If mobile keyboard appended an accidental trailing space or whitespace, retry with trimmed password
+      if (password !== password.trim()) {
+        userCredential = await signInWithEmailAndPassword(auth, cleanEmail, password.trim());
+      } else {
+        throw firstErr;
+      }
+    }
     firebaseUid = userCredential.user.uid;
     isEmailVerified = userCredential.user.emailVerified;
     idToken = await userCredential.user.getIdToken();

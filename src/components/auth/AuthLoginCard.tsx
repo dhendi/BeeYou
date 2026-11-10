@@ -61,6 +61,9 @@ export const AuthLoginCard: React.FC<AuthLoginCardProps> = ({
             name="username"
             type="email"
             autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck="false"
             value={loginEmail}
             onChange={(e) => setLoginEmail(e.target.value)}
             placeholder="e.g. family@gmail.com"
@@ -88,6 +91,9 @@ export const AuthLoginCard: React.FC<AuthLoginCardProps> = ({
               name="password"
               type={showLoginPassword ? 'text' : 'password'}
               autoComplete="current-password"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck="false"
               value={loginPassword}
               onChange={(e) => setLoginPassword(e.target.value)}
               placeholder="••••••••"
