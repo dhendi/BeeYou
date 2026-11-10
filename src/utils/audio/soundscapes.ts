@@ -669,15 +669,7 @@ export function playSoundscape(id: SoundscapeId, volume?: number, isPremiumUser 
     const targetVol = normalizeSoundscapeVolume(targetVolume);
     const soundFile = SOUNDSCAPE_AUDIO_FILES[id];
 
-    // For authentic audio files, use direct HTML5 audio streaming with MediaSession.
-    // This guarantees continuous, gapless background playback when the app is minimized,
-    // when other apps are opened, or when the mobile device screen is locked.
-    if (soundFile && typeof window !== 'undefined') {
-      startHtmlAudioOrProcedural(id, targetVolume, track, soundFile);
-      return;
-    }
-
-    // Direct procedural synthesis (for solfeggio frequencies 20Hz/396Hz/528Hz or when no audio file exists)
+    // Primary Player: Web Audio API (0ms procedural start + background AudioBuffer upgrade)
     const ctx = getAudioContext();
     if (ctx) {
       if (ctx.state === 'suspended') {
@@ -685,15 +677,52 @@ export function playSoundscape(id: SoundscapeId, volume?: number, isPremiumUser 
       }
       unlockAudioHardwareNode(ctx);
 
-      const mult = getProceduralLoudnessMultiplier(id);
+      const mult = soundFile 
+        ? getSoundscapeLoudnessMultiplier(id) 
+        : getProceduralLoudnessMultiplier(id);
       const gain = ctx.createGain();
-      gain.gain.value = targetVol * mult * masterSoundscapeVolume;
+      gain.gain.setValueAtTime(targetVol * mult * masterSoundscapeVolume, ctx.currentTime);
       const limiter = getMasterLimiter(ctx);
       gain.connect(limiter);
       track.gainNode = gain;
       track.nodes.push(gain);
+
+      // Start procedural track immediately for instant 0ms audio feedback
+      startProceduralTrack(id, targetVolume, track);
+
+      // If an authentic recorded audio file exists, load & decode in background
+      // and seamlessly transition to the high-fidelity AudioBufferSourceNode
+      if (soundFile) {
+        getOrLoadAudioBuffer(soundFile, ctx).then((buffer) => {
+          if (!buffer || !track.active || activeSoundTracks.get(id) !== track) return;
+
+          // Stop and clean up the temporary procedural nodes
+          const proceduralNodes = track.nodes.filter((n) => n !== track.gainNode);
+          proceduralNodes.forEach((n) => {
+            try { (n as any).stop?.(); n.disconnect(); } catch {}
+          });
+          track.timers.forEach((t) => clearInterval(t));
+          track.timers = [];
+          track.nodes = track.gainNode ? [track.gainNode] : [];
+
+          // Start the authentic looping audio buffer
+          const source = ctx.createBufferSource();
+          source.buffer = buffer;
+          source.loop = true;
+          source.connect(track.gainNode!);
+          source.start(0);
+          track.sourceNode = source;
+        }).catch(() => {
+          // If buffer loading/decoding fails, procedural audio keeps playing seamlessly
+        });
+      }
+      return;
     }
-    startProceduralTrack(id, targetVolume, track);
+
+    // Secondary fallback for legacy platforms without Web Audio API
+    if (soundFile && typeof window !== 'undefined') {
+      startHtmlAudioOrProcedural(id, targetVolume, track, soundFile);
+    }
   } catch (e) {
     console.error('Error playing soundscape:', e);
   }

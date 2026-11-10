@@ -1,7 +1,5 @@
 let audioCtx: AudioContext | null = null;
-let silentAudioEl: HTMLAudioElement | null = null;
 let hardwareUnlocked = false;
-let silentAudioUnlocked = false;
 
 export function isAppleIOS(): boolean {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
@@ -12,10 +10,6 @@ export function isAppleIOS(): boolean {
   );
 }
 
-// Standard base64 1-second silent MP3 buffer to force iOS CoreAudio into AVAudioSessionCategoryPlayback
-const SILENT_MP3_DATA_URI =
-  'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU3LjgzLjEwMAAAAAAAAAAAAAAA//OEAAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAAEAAABhQACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA=';
-
 /**
  * Configure browser / WebKit audio session to 'playback' mode.
  * On iOS Safari & mobile devices, this prevents the hardware Ring/Silent switch
@@ -24,35 +18,12 @@ const SILENT_MP3_DATA_URI =
 export function enableSilentModePlayback(): void {
   if (typeof window === 'undefined') return;
 
-  // 1. WebKit AudioSession API (iOS 15+ Safari, WebKit, PWA)
+  // WebKit AudioSession API (iOS 15+ Safari, WebKit, PWA)
   if ('audioSession' in navigator) {
     try {
       (navigator as any).audioSession.type = 'playback';
     } catch (e) {}
   }
-
-  // 2. Continuous silent media playback trick for iOS silent switch bypass
-  // Keeps iOS CoreAudio active in playback category so both Web Audio and HTMLAudioElement play aloud
-  try {
-    if (!silentAudioEl) {
-      silentAudioEl = new Audio(SILENT_MP3_DATA_URI);
-      silentAudioEl.loop = true;
-      silentAudioEl.volume = 0.001;
-      (silentAudioEl as any).playsInline = true;
-      (silentAudioEl as any).webkitPlaysInline = true;
-      silentAudioEl.setAttribute('x-webkit-airplay', 'deny');
-      silentAudioEl.setAttribute('disableRemotePlayback', 'true');
-    }
-
-    if (silentAudioEl.paused) {
-      const p = silentAudioEl.play();
-      if (p !== undefined) {
-        p.then(() => {
-          silentAudioUnlocked = true;
-        }).catch(() => {});
-      }
-    }
-  } catch (e) {}
 }
 
 /**

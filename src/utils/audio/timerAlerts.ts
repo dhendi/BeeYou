@@ -227,7 +227,8 @@ function getPooledAudioElement(soundType: TimerAlertSound): HTMLAudioElement | n
  * Synthesizes a single play of a sound pattern routed to a destination GainNode (Web Audio API fallback).
  */
 function playPattern(ctx: AudioContext, destination: AudioNode, soundType: TimerAlertSound): void {
-  const now = ctx.currentTime;
+  // Safe lead-time guarantees scheduled events never fall behind when AudioContext resumes
+  const baseTime = Math.max(ctx.currentTime, 0.02) + 0.03;
 
   if (soundType === 'gentle_chime') {
     const notes = [698.46, 880, 1046.5];
@@ -235,13 +236,14 @@ function playPattern(ctx: AudioContext, destination: AudioNode, soundType: Timer
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.18);
-      gain.gain.setValueAtTime(0.35, now + idx * 0.18);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.18 + 0.65);
+      const start = baseTime + idx * 0.18;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.35, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.65);
       osc.connect(gain);
       gain.connect(destination);
-      osc.start(now + idx * 0.18);
-      osc.stop(now + idx * 0.18 + 0.65);
+      osc.start(start);
+      osc.stop(start + 0.65);
       activeOscillators.push(osc);
       osc.onended = () => {
         const i = activeOscillators.indexOf(osc);
@@ -254,13 +256,14 @@ function playPattern(ctx: AudioContext, destination: AudioNode, soundType: Timer
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, now + offset + idx * 0.15);
-        gain.gain.setValueAtTime(0.35, now + offset + idx * 0.15);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + offset + idx * 0.15 + 0.55);
+        const start = baseTime + offset + idx * 0.15;
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.35, start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.55);
         osc.connect(gain);
         gain.connect(destination);
-        osc.start(now + offset + idx * 0.15);
-        osc.stop(now + offset + idx * 0.15 + 0.55);
+        osc.start(start);
+        osc.stop(start + 0.55);
         activeOscillators.push(osc);
         osc.onended = () => {
           const i = activeOscillators.indexOf(osc);
@@ -273,13 +276,14 @@ function playPattern(ctx: AudioContext, destination: AudioNode, soundType: Timer
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'square';
-      osc.frequency.setValueAtTime(987.77, now + timeOffset);
-      gain.gain.setValueAtTime(0.25, now + timeOffset);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + timeOffset + 0.08);
+      const start = baseTime + timeOffset;
+      osc.frequency.setValueAtTime(987.77, start);
+      gain.gain.setValueAtTime(0.25, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.08);
       osc.connect(gain);
       gain.connect(destination);
-      osc.start(now + timeOffset);
-      osc.stop(now + timeOffset + 0.08);
+      osc.start(start);
+      osc.stop(start + 0.08);
       activeOscillators.push(osc);
       osc.onended = () => {
         const i = activeOscillators.indexOf(osc);
@@ -292,7 +296,7 @@ function playPattern(ctx: AudioContext, destination: AudioNode, soundType: Timer
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
-      const start = now + idx * 0.1;
+      const start = baseTime + idx * 0.1;
       osc.frequency.setValueAtTime(freq, start);
       gain.gain.setValueAtTime(0.3, start);
       gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
@@ -312,7 +316,7 @@ function playPattern(ctx: AudioContext, destination: AudioNode, soundType: Timer
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
-      const start = now + idx * 0.12;
+      const start = baseTime + idx * 0.12;
       osc.frequency.setValueAtTime(freq, start);
       gain.gain.setValueAtTime(0.35, start);
       gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
@@ -332,7 +336,7 @@ function playPattern(ctx: AudioContext, destination: AudioNode, soundType: Timer
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'triangle';
-      const start = now + idx * 0.08;
+      const start = baseTime + idx * 0.08;
       osc.frequency.setValueAtTime(freq, start);
       gain.gain.setValueAtTime(0.28, start);
       gain.gain.exponentialRampToValueAtTime(0.001, start + 0.55);
@@ -351,7 +355,7 @@ function playPattern(ctx: AudioContext, destination: AudioNode, soundType: Timer
 
 /**
  * Plays a single one-shot preview of the chosen alert sound.
- * Uses dual-tier delivery (HTML5 Audio + Web Audio fallback) with iOS silent-mode bypass.
+ * Uses Web Audio API synthesis (0ms latency, pure harmonic tones) with HTML5 Audio fallback.
  */
 export function playTimerAlertSound(soundType: TimerAlertSound = 'gentle_chime') {
   triggerHaptic('success');
@@ -361,28 +365,22 @@ export function playTimerAlertSound(soundType: TimerAlertSound = 'gentle_chime')
   try {
     const ctx = getAudioContext();
     if (ctx) {
-      const playViaWebAudio = () => {
-        try {
-          const previewGain = ctx.createGain();
-          previewGain.gain.setValueAtTime(1.0, ctx.currentTime);
-          previewGain.connect(ctx.destination);
-          playPattern(ctx, previewGain, soundType);
-        } catch (err) {
-          console.warn('[TimerAlert] WebAudio play error:', err);
-        }
-      };
-
       if (ctx.state === 'suspended') {
         ctx.resume().catch(() => {});
       }
-      // Must schedule oscillators synchronously within the user-activation turn for iOS Safari
-      playViaWebAudio();
+      unlockAudioHardwareNode(ctx);
+
+      const previewGain = ctx.createGain();
+      previewGain.gain.setValueAtTime(1.0, ctx.currentTime);
+      previewGain.connect(ctx.destination);
+      playPattern(ctx, previewGain, soundType);
+      return;
     }
   } catch (e) {
     console.warn('[TimerAlert] WebAudio initialization error:', e);
   }
 
-  // 2. Secondary Player: HTML5 Audio Element as mobile platform backup
+  // 2. Secondary Player: HTML5 Audio Element if Web Audio is unavailable
   try {
     const audio = getPooledAudioElement(soundType);
     if (audio) {

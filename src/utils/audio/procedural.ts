@@ -26,9 +26,9 @@ export function startProceduralTrack(id: SoundscapeId, volume: number, track: Ac
       masterGain.connect(limiter);
       track.gainNode = masterGain;
       track.nodes.push(masterGain);
+      const targetVol = Math.max(0.0001, volume * mult);
+      masterGain.gain.setValueAtTime(targetVol, ctx.currentTime);
     }
-    const targetVol = Math.max(0.0001, volume * mult);
-    masterGain.gain.value = targetVol;
     track.active = true;
 
     if (playProceduralNoise(id, ctx, masterGain, volume, track, now)) return;
