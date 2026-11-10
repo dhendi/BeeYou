@@ -302,12 +302,13 @@ export async function sendFirebaseHeartbeat(params: {
   const roleKey = isCaregiver ? 'caregiver' : 'child';
 
   try {
-    const pingRef = ref(db, `beeyou/sessions/${code}/pings/${roleKey}`);
-    await set(pingRef, removeUndefined({
+    const pingData = removeUndefined({
       role: params.role,
       name: params.name,
       timestamp: Date.now(),
-    }));
+    });
+    const sessionPingRef = ref(db, `beeyou/sessions/${code}/pings/${roleKey}`);
+    await set(sessionPingRef, pingData);
 
     if (params.childStatus) {
       const statusRef = ref(db, `beeyou/sessions/${code}/childStatus`);
@@ -324,19 +325,22 @@ export async function sendFirebaseHeartbeat(params: {
 /**
  * Send SOS Emergency Alert from Child to Caregiver
  */
-export async function sendFirebaseAlert(alert: CaregiverAlert): Promise<void> {
+export async function sendFirebaseAlert(alert: CaregiverAlert): Promise<boolean> {
   const code = cleanCode(alert.pairingCode);
-  if (!code) return;
+  if (!code) return false;
   try {
-    const alertRef = ref(db, `beeyou/sessions/${code}/activeAlert`);
-    await set(alertRef, removeUndefined({
+    const payload = removeUndefined({
       ...alert,
       status: 'active',
       sentAt: Date.now(),
       timestamp: alert.timestamp || new Date().toISOString(),
-    }));
+    });
+    const sessionAlertRef = ref(db, `beeyou/sessions/${code}/activeAlert`);
+    await set(sessionAlertRef, payload);
+    return true;
   } catch (err) {
     console.warn('Firebase alert dispatch error:', err);
+    return false;
   }
 }
 
@@ -349,12 +353,11 @@ export async function acknowledgeFirebaseAlert(params: {
   acknowledgedBy: string;
   responseMessage?: string;
   responseId?: PredefinedCaregiverResponseId;
-}): Promise<void> {
+}): Promise<boolean> {
   const code = cleanCode(params.code);
-  if (!code) return;
+  if (!code) return false;
   try {
-    const alertRef = ref(db, `beeyou/sessions/${code}/activeAlert`);
-    await set(alertRef, removeUndefined({
+    const payload = removeUndefined({
       id: params.alertId,
       status: 'acknowledged',
       acknowledgedBy: params.acknowledgedBy,
@@ -362,32 +365,38 @@ export async function acknowledgeFirebaseAlert(params: {
       responseId: params.responseId || null,
       acknowledgedAt: new Date().toISOString(),
       sentAt: Date.now(),
-    }));
+    });
+    const sessionAlertRef = ref(db, `beeyou/sessions/${code}/activeAlert`);
+    await set(sessionAlertRef, payload);
+    return true;
   } catch (err) {
     console.warn('Firebase alert ACK error:', err);
+    return false;
   }
 }
 
 /**
  * Resolve/Clear Alert from Firebase
  */
-export async function resolveFirebaseAlert(code: string): Promise<void> {
+export async function resolveFirebaseAlert(code: string): Promise<boolean> {
   const c = cleanCode(code);
-  if (!c) return;
+  if (!c) return false;
   try {
-    const alertRef = ref(db, `beeyou/sessions/${c}/activeAlert`);
-    await set(alertRef, null);
+    const sessionAlertRef = ref(db, `beeyou/sessions/${c}/activeAlert`);
+    await set(sessionAlertRef, null);
+    return true;
   } catch (err) {
     console.warn('Firebase alert resolve error:', err);
+    return false;
   }
 }
 
 /**
  * Send instant reassurance note / nudge
  */
-export async function sendFirebaseMessage(code: string, message: CaregiverMessage): Promise<void> {
+export async function sendFirebaseMessage(code: string, message: CaregiverMessage): Promise<boolean> {
   const c = cleanCode(code);
-  if (!c) return;
+  if (!c) return false;
   try {
     const rawSender = message?.senderName || 'Caregiver';
     const rawText = message?.text || '';
@@ -398,11 +407,14 @@ export async function sendFirebaseMessage(code: string, message: CaregiverMessag
       ? { ...message, senderName: rawText, text: rawSender }
       : message;
 
-    const msgsRef = ref(db, `beeyou/sessions/${c}/messages`);
-    const newMsgRef = push(msgsRef);
-    await set(newMsgRef, removeUndefined(normalizedMessage));
+    const payload = removeUndefined(normalizedMessage);
+    const sessionMsgsRef = ref(db, `beeyou/sessions/${c}/messages`);
+    const newSessionMsgRef = push(sessionMsgsRef);
+    await set(newSessionMsgRef, payload);
+    return true;
   } catch (err) {
     console.warn('Firebase send message error:', err);
+    return false;
   }
 }
 

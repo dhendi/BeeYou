@@ -1,4 +1,4 @@
-import Peer, { type DataConnection } from 'peerjs';
+// Consolidate to Firebase Realtime Database primary WebSocket transport (PeerJS removed for reliability)
 import { 
   CaregiverAlert, 
   CaregiverMessage, 
@@ -45,8 +45,8 @@ if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
   }
 }
 
-let activePeer: Peer | null = null;
-let activePeerConn: DataConnection | null = null;
+let activePeer: any = null;
+let activePeerConn: any = null;
 let activeEventSource: EventSource | null = null;
 let activePollingInterval: any = null;
 let currentSubscribedCode: string | null = null;
@@ -525,86 +525,8 @@ export function subscribeToCloudChannel(code: string): void {
   currentSubscribedCode = safeCode;
   lastPollTimestamp = Date.now();
 
-  // 2. Setup Direct WebRTC Peer Connection (PeerJS with Circuit Breaker)
-  try {
-    const isCaregiver = isCurrentDeviceCaregiver();
-    const sanitized = safeCode.replace(/[^A-Z0-9]/g, '').toLowerCase() || 'demo';
-    const myPeerId = `by-${isCaregiver ? 'cg' : 'ch'}-${sanitized}`;
-    const remoteTargetPeerId = `by-${isCaregiver ? 'ch' : 'cg'}-${sanitized}`;
-
-    // Circuit Breaker: 4-second timeout to establish WebRTC connection.
-    const peerTimeoutId = setTimeout(() => {
-      if (!activePeerConn || !activePeerConn.open) {
-        if (activePeer && !activePeer.destroyed) {
-          try { activePeer.destroy(); } catch {}
-          activePeer = null;
-        }
-      }
-    }, 4000);
-
-    const peer = new Peer(myPeerId, {
-      debug: 0,
-      config: {
-        iceServers: [
-          { urls: 'stun:stun.l.google.com:19302' },
-          { urls: 'stun:global.stun.twilio.com:3478' }
-        ]
-      }
-    });
-    activePeer = peer;
-
-    const setupConnectionListeners = (conn: DataConnection) => {
-      activePeerConn = conn;
-      conn.on('open', () => {
-        clearTimeout(peerTimeoutId);
-        lastPeerPingTimestamp = Date.now();
-        lastPeerRole = isCaregiver ? 'child_device' : 'caregiver';
-        lastPeerName = isCaregiver ? 'Child Device' : 'Caregiver';
-        notifyConnectionStatus();
-
-        // Send handshake
-        conn.send({
-          type: isCaregiver ? 'CAREGIVER_HEARTBEAT' : 'CHILD_HEARTBEAT',
-          role: isCaregiver ? 'caregiver' : 'child_device',
-          name: isCaregiver ? 'Caregiver' : 'Child',
-          pairingCode: safeCode,
-          sentAt: Date.now(),
-        });
-      });
-
-      conn.on('data', (data) => {
-        handleIncomingSyncEnvelope(data);
-      });
-
-      conn.on('close', () => {
-        if (activePeerConn === conn) activePeerConn = null;
-      });
-    };
-
-    peer.on('open', () => {
-      try {
-        const conn = peer.connect(remoteTargetPeerId, { reliable: true });
-        setupConnectionListeners(conn);
-      } catch (e) {}
-    });
-
-    peer.on('connection', (conn) => {
-      clearTimeout(peerTimeoutId);
-      setupConnectionListeners(conn);
-    });
-
-    peer.on('error', (err: any) => {
-      if (err.type === 'unavailable-id' || err.type === 'server-error' || err.type === 'socket-error' || err.type === 'network') {
-        clearTimeout(peerTimeoutId);
-        if (activePeer && !activePeer.destroyed) {
-          try { activePeer.destroy(); } catch {}
-          activePeer = null;
-        }
-      }
-    });
-  } catch (e) {
-    // Non-blocking fail-safe: Firebase cloud sync handles live communication
-  }
+  // 2. Direct WebRTC Peer Connection disabled in favor of authoritative Firebase Realtime Database WebSockets.
+  // Firebase provides guaranteed global delivery across all NATs and cellular mobile networks.
 
   // 3. Live SSE Stream from App Server (/api/caregiver/events/:code)
   const connectSSE = async () => {
@@ -731,10 +653,10 @@ export function subscribeToCloudChannel(code: string): void {
     } catch (e) {}
   };
 
-  // Adaptive battery-saving polling: 2.5s during active emergency alerts, 8s during normal cloud sync
+  // Background watchdog: 5s during active emergency alerts, 15s during normal idle
   const scheduleNextAdaptivePoll = () => {
     if (activePollingInterval) clearTimeout(activePollingInterval);
-    const delay = lastPolledAlertSignature.includes('active') ? 2500 : 8000;
+    const delay = lastPolledAlertSignature.includes('active') ? 5000 : 15000;
     activePollingInterval = setTimeout(async () => {
       await pollServer();
       scheduleNextAdaptivePoll();

@@ -304,12 +304,23 @@ export async function sendCaregiverAlert(alertData: {
     return alert;
   }
 
-  // 1. Firebase Cloud & Multi-channel Relay
-  publishCloudEvent(code, {
-    type: 'CAREGIVER_ALERT',
-    alert,
-    pairingCode: code,
-  }).catch(() => {});
+  // 1. Primary: Direct Firebase Realtime Database Delivery
+  let fbSent = false;
+  try {
+    await publishCloudEvent(code, {
+      type: 'CAREGIVER_ALERT',
+      alert,
+      pairingCode: code,
+    });
+    fbSent = true;
+    alert.deliveryStatus = 'dispatched';
+    alert.dispatchedAt = new Date().toISOString();
+    try {
+      localStorage.setItem(ACTIVE_ALERT_KEY, JSON.stringify(alert));
+    } catch {}
+  } catch (fbErr) {
+    console.warn('Firebase publish alert notice:', fbErr);
+  }
 
   // 2. Direct Server fallback
   try {
@@ -339,7 +350,6 @@ export async function sendCaregiverAlert(alertData: {
         localStorage.setItem(ACTIVE_ALERT_KEY, JSON.stringify(alert));
       } catch {}
     } else if (res.status === 401 || res.status === 403) {
-      // Session / token expired or revoked: purge cached token, force re-authentication and retry
       clearClientAuthToken();
       const freshToken = await getClientAuthToken(code);
       if (freshToken) {
@@ -361,8 +371,8 @@ export async function sendCaregiverAlert(alertData: {
           } catch {}
         }
       }
-    } else {
-      // Upstream / network error: queue offline for retry
+    } else if (!fbSent) {
+      // Only queue offline if Firebase cloud also failed
       alert.deliveryStatus = 'queued_offline';
       queueOfflineAlert(alert);
       try {
@@ -370,12 +380,14 @@ export async function sendCaregiverAlert(alertData: {
       } catch {}
     }
   } catch (err) {
-    console.warn('Server alert sync error (queuing offline):', err);
-    alert.deliveryStatus = 'queued_offline';
-    queueOfflineAlert(alert);
-    try {
-      localStorage.setItem(ACTIVE_ALERT_KEY, JSON.stringify(alert));
-    } catch {}
+    if (!fbSent) {
+      console.warn('Server alert sync error (queuing offline):', err);
+      alert.deliveryStatus = 'queued_offline';
+      queueOfflineAlert(alert);
+      try {
+        localStorage.setItem(ACTIVE_ALERT_KEY, JSON.stringify(alert));
+      } catch {}
+    }
   }
 
   return alert;
