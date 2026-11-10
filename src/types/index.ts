@@ -604,6 +604,14 @@ export interface ChildProfile {
   aboutMe?: AboutMeCardData;
 }
 
+export interface SavedChildProfile {
+  id: string;
+  name: string;
+  avatarEmoji: string;
+  voicePersona?: string;
+  profileData: ChildProfile;
+}
+
 export interface RewardBadge {
   id: string;
   title: string;

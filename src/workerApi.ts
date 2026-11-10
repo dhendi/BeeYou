@@ -381,6 +381,22 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
     });
   }
 
+  // 15b. SHARED FAMILY STATE: GET & POST /api/family/state/:code
+  if (pathname.startsWith('/api/family/state/')) {
+    const code = decodeURIComponent(pathname.replace('/api/family/state/', '')).split('?')[0].trim().toUpperCase();
+    if (method === 'GET') {
+      const state = activeFamilyStates.get(code) || null;
+      return jsonResponse({ success: true, state });
+    }
+    if (method === 'POST') {
+      const body = await parseJson(request);
+      const existing = activeFamilyStates.get(code) || {};
+      const updated = { ...existing, ...body, familyCode: code, lastUpdated: Date.now() };
+      activeFamilyStates.set(code, updated);
+      return jsonResponse({ success: true, state: updated });
+    }
+  }
+
   // 16. SERVER-SENT EVENTS: GET /api/caregiver/events/:code
   if (pathname.startsWith('/api/caregiver/events/')) {
     return new Response(': keepalive\n\n', {

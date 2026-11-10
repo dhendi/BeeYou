@@ -24,6 +24,7 @@ import {
 } from '../data/voicePersonasData';
 import { STORAGE_KEY, SavedChildProfile } from './appContextTypes';
 import { playChime } from '../utils/audio';
+import { syncProfilesToCloud, getActiveFamilyCode, fetchFamilyState } from '../services/familySync';
 
 const SAVED_PROFILES_KEY = 'beeyou_saved_profiles_v1';
 const ACTIVE_PROFILE_ID_KEY = 'beeyou_active_profile_id_v1';
@@ -178,17 +179,101 @@ export function useAppProfileSettings({
     return 'profile-1';
   });
 
+  const syncRemoteProfiles = useCallback((remoteProfiles: SavedChildProfile[], remoteActiveId?: string) => {
+    if (!Array.isArray(remoteProfiles) || remoteProfiles.length === 0) return;
+
+    setSavedProfiles((localProfiles) => {
+      const isLocalOnlyDefault =
+        localProfiles.length === 1 &&
+        (localProfiles[0].id === 'profile-1' || localProfiles[0].name === 'Primary Profile' || !localProfiles[0].name.trim());
+
+      let merged: SavedChildProfile[];
+      if (isLocalOnlyDefault) {
+        merged = [...remoteProfiles];
+      } else {
+        const map = new Map<string, SavedChildProfile>();
+        localProfiles.forEach((p) => map.set(p.id, p));
+        remoteProfiles.forEach((p) => {
+          if (!map.has(p.id)) {
+            map.set(p.id, p);
+          } else {
+            const existing = map.get(p.id)!;
+            map.set(p.id, {
+              ...existing,
+              ...p,
+              profileData: {
+                ...existing.profileData,
+                ...p.profileData,
+              },
+            });
+          }
+        });
+        merged = Array.from(map.values());
+      }
+
+      try {
+        localStorage.setItem(SAVED_PROFILES_KEY, JSON.stringify(merged));
+      } catch {}
+      return merged;
+    });
+
+    if (remoteActiveId) {
+      setActiveProfileId(remoteActiveId);
+      try {
+        localStorage.setItem(ACTIVE_PROFILE_ID_KEY, remoteActiveId);
+      } catch {}
+    }
+
+    setChildProfile((currentChild) => {
+      const targetId = remoteActiveId;
+      const matched = remoteProfiles.find((p) => p.id === targetId) || remoteProfiles[0];
+      if (matched && (!currentChild.name || currentChild.name === 'Primary Profile' || currentChild.name === 'Child')) {
+        return matched.profileData;
+      }
+      return currentChild;
+    });
+  }, []);
+
   useEffect(() => {
     try {
       localStorage.setItem(SAVED_PROFILES_KEY, JSON.stringify(savedProfiles));
     } catch {}
-  }, [savedProfiles]);
+    if (savedProfiles && savedProfiles.length > 0) {
+      syncProfilesToCloud(savedProfiles, activeProfileId).catch(() => {});
+    }
+  }, [savedProfiles, activeProfileId]);
 
   useEffect(() => {
     try {
       localStorage.setItem(ACTIVE_PROFILE_ID_KEY, activeProfileId);
     } catch {}
   }, [activeProfileId]);
+
+  useEffect(() => {
+    const handleAccountSync = async () => {
+      const code = getActiveFamilyCode();
+      if (!code || code.length < 3) return;
+      try {
+        const state = await fetchFamilyState(code);
+        if (state?.savedProfiles && Array.isArray(state.savedProfiles) && state.savedProfiles.length > 0) {
+          syncRemoteProfiles(state.savedProfiles, state.activeProfileId);
+        } else if (savedProfiles && savedProfiles.length > 0) {
+          syncProfilesToCloud(savedProfiles, activeProfileId, code).catch(() => {});
+        }
+      } catch (err) {
+        console.warn('Initial profile sync error:', err);
+      }
+    };
+
+    window.addEventListener('beeyou_family_account_changed', handleAccountSync);
+    window.addEventListener('beeyou_pairing_code_changed', handleAccountSync);
+    handleAccountSync();
+
+    return () => {
+      window.removeEventListener('beeyou_family_account_changed', handleAccountSync);
+      window.removeEventListener('beeyou_pairing_code_changed', handleAccountSync);
+    };
+  }, [syncRemoteProfiles]);
 
   const switchChildProfile = (profileId: string) => {
     const target = savedProfiles.find((p) => p.id === profileId);
@@ -304,6 +389,7 @@ export function useAppProfileSettings({
     switchChildProfile,
     addChildProfile,
     deleteChildProfile,
+    syncRemoteProfiles,
     settings,
     setSettings,
     updateSettings,

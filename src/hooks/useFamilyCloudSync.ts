@@ -8,6 +8,7 @@ import {
   AACItem,
   PlansChangedState,
   EmotionType,
+  SavedChildProfile,
 } from '../types';
 import {
   ConnectionStatusInfo,
@@ -45,11 +46,14 @@ interface UseFamilyCloudSyncProps {
   socialStories?: any[];
   aacItems: AACItem[];
   plansChanged: PlansChangedState;
+  savedProfiles?: SavedChildProfile[];
+  activeProfileId?: string;
   onRemoteRoutinesSync: (remoteRoutines: Routine[]) => void;
   onRemoteAdventuresSync?: (remoteAdventures: any[]) => void;
   onRemoteSocialStoriesSync?: (remoteStories: any[]) => void;
   onRemoteAacSync: (remoteAac: AACItem[]) => void;
   onRemotePlansChangedSync: (plans: Partial<PlansChangedState>) => void;
+  onRemoteSavedProfilesSync?: (remoteProfiles: SavedChildProfile[], remoteActiveId?: string) => void;
   speak: (text: string) => Promise<void>;
 }
 
@@ -67,11 +71,14 @@ export function useFamilyCloudSync({
   socialStories,
   aacItems,
   plansChanged,
+  savedProfiles,
+  activeProfileId,
   onRemoteRoutinesSync,
   onRemoteAdventuresSync,
   onRemoteSocialStoriesSync,
   onRemoteAacSync,
   onRemotePlansChangedSync,
+  onRemoteSavedProfilesSync,
   speak,
 }: UseFamilyCloudSyncProps) {
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatusInfo>(
@@ -208,6 +215,10 @@ export function useFamilyCloudSync({
         onRemotePlansChangedSync(remoteState.plansChanged);
       }
 
+      if (Array.isArray(remoteState.savedProfiles) && remoteState.savedProfiles.length > 0 && onRemoteSavedProfilesSync) {
+        onRemoteSavedProfilesSync(remoteState.savedProfiles, remoteState.activeProfileId);
+      }
+
       setTimeout(() => {
         isSyncingFromRemoteRef.current = false;
       }, 600);
@@ -217,7 +228,7 @@ export function useFamilyCloudSync({
       unsubSync();
       unsubState();
     };
-  }, []);
+  }, [onRemoteSavedProfilesSync, onRemoteRoutinesSync, onRemoteAdventuresSync, onRemoteSocialStoriesSync, onRemoteAacSync, onRemotePlansChangedSync]);
 
   // Remote Push Debounce
   useEffect(() => {
@@ -229,6 +240,8 @@ export function useFamilyCloudSync({
         socialStories,
         aacItems,
         plansChanged,
+        savedProfiles,
+        activeProfileId,
         childProfile: {
           name: childName || 'Child',
           ageGroup: 'kid',
@@ -249,7 +262,7 @@ export function useFamilyCloudSync({
     }, 1200);
 
     return () => clearTimeout(timeout);
-  }, [routines, adventures, socialStories, aacItems, plansChanged, currentMood, childView, stars, habitsCompletedToday, totalHabits, childName]);
+  }, [routines, adventures, socialStories, aacItems, plansChanged, savedProfiles, activeProfileId, currentMood, childView, stars, habitsCompletedToday, totalHabits, childName]);
 
   // Caregiver Message & Heartbeat Listeners
   const liveChildStatusRef = useRef({

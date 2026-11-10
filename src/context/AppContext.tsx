@@ -214,11 +214,14 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     socialStories: gamification.socialStories,
     aacItems: aacComm.aacItems,
     plansChanged: routinesSchedule.plansChanged,
+    savedProfiles: profileSettings.savedProfiles,
+    activeProfileId: profileSettings.activeProfileId,
     onRemoteRoutinesSync: (remoteRoutines) => routinesSchedule.setRoutines((prev) => reconcileRoutines(prev, remoteRoutines)),
     onRemoteAdventuresSync: (remoteAdventures) => gamification.setAdventures(remoteAdventures),
     onRemoteSocialStoriesSync: (remoteStories) => gamification.setSocialStories(remoteStories),
     onRemoteAacSync: (remoteAac) => aacComm.setAacItems((prev) => reconcileAacItems(prev, remoteAac)),
     onRemotePlansChangedSync: (plans) => routinesSchedule.syncRemotePlansChanged(plans),
+    onRemoteSavedProfilesSync: profileSettings.syncRemoteProfiles,
     speak: speechEngine.speak,
   });
 
@@ -923,6 +926,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     switchChildProfile: handleSwitchChildProfile,
     addChildProfile: handleAddChildProfile,
     deleteChildProfile: handleDeleteChildProfile,
+    syncRemoteProfiles: profileSettings.syncRemoteProfiles,
     settings: profileSettings.settings,
     updateSettings: profileSettings.updateSettings,
     triggerVoicePreload: profileSettings.triggerVoicePreload,

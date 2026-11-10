@@ -6,7 +6,7 @@
  * 3. SSE Stream with Automatic Short-Polling Fallback
  */
 
-import { EmotionType, UserAgeGroup } from '../types';
+import { EmotionType, UserAgeGroup, SavedChildProfile } from '../types';
 import { db } from './firebaseSync';
 import { ref, get, set, update, onValue, push, Unsubscribe } from 'firebase/database';
 import { getClientAuthToken, getSyncClientAuthToken } from './authService';
@@ -80,6 +80,8 @@ export interface SharedFamilyState {
   caregiverRole: string;
   childProfile: RemoteChildProfile;
   childState: RemoteChildState;
+  savedProfiles?: SavedChildProfile[];
+  activeProfileId?: string;
   routines: any[];
   adventures?: any[];
   socialStories?: any[];
@@ -578,6 +580,31 @@ export async function syncRoutinesToCloud(
     });
   } catch (err) {
     console.warn('Firebase syncRoutinesToCloud error:', err);
+  }
+}
+
+/**
+ * Synchronize all saved child profiles & active profile ID to Firebase Cloud
+ */
+export async function syncProfilesToCloud(
+  savedProfiles: SavedChildProfile[],
+  activeProfileId?: string,
+  familyCode?: string
+): Promise<void> {
+  const code = (familyCode || getActiveFamilyCode()).trim().toUpperCase();
+  if (!code || code.length < 3) return;
+  try {
+    const payload: Record<string, any> = {
+      savedProfiles: cleanFirebaseObject(savedProfiles),
+      lastUpdated: Date.now(),
+    };
+    if (activeProfileId) {
+      payload.activeProfileId = activeProfileId;
+    }
+    const familyRef = ref(db, `beeyou/families/${code}`);
+    await update(familyRef, payload);
+  } catch (err) {
+    console.warn('Firebase syncProfilesToCloud error:', err);
   }
 }
 

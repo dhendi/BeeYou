@@ -252,6 +252,7 @@ export interface AppContextType {
   switchChildProfile: (profileId: string) => void;
   addChildProfile: (name: string, avatarEmoji?: string, persona?: UserPersona) => boolean;
   deleteChildProfile: (profileId: string) => void;
+  syncRemoteProfiles?: (remoteProfiles: SavedChildProfile[], remoteActiveId?: string) => void;
   settings: AppSettings;
   updateSettings: (settings: Partial<AppSettings>) => void;
   triggerVoicePreload: (persona?: string, lang?: string, force?: boolean) => Promise<void>;
