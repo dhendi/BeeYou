@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { setActiveDeviceView } from '../../services/authService';
+import { setActiveDeviceView, getStoredFamilyAccount } from '../../services/authService';
 import { playChime } from '../../utils/audio';
 import { triggerHaptic } from '../../services/haptics';
 import { t } from '../../services/translator';
@@ -112,6 +112,9 @@ export const CaregiverMainApp: React.FC = () => {
     switchChildProfile,
     openPrintSchedule,
   } = useApp();
+
+  const familyAccount = getStoredFamilyAccount();
+  const caregiverName = familyAccount?.caregiverName?.trim() || t('Caregiver');
 
   const [activeTab, setActiveTab] = useState<CaregiverTabType>('home');
   const [pairingCode, setCodeState] = useState<string>(() => {
@@ -408,7 +411,7 @@ export const CaregiverMainApp: React.FC = () => {
 
   const handleTriggerTestAlert = async () => {
     playChime('tap');
-    const targetName = childProfile?.name || 'Dee';
+    const targetName = childProfile?.name || t('Child');
     const test = await sendTestCaregiverAlert(pairingCode, targetName);
     setActiveAlerts((prev) => [test, ...prev.filter((a) => a.id !== test.id)]);
     showToast(`Simulated test alert received for ${targetName}`);
@@ -632,7 +635,7 @@ export const CaregiverMainApp: React.FC = () => {
   const handleCopyIEPReport = () => {
     playChime('complete');
     triggerHaptic(20);
-    const childName = childProfile?.name || 'Dee';
+    const childName = childProfile?.name || t('Primary Profile');
     const age = (childProfile as any)?.age || 8;
     const dateStr = new Date().toLocaleDateString(undefined, {
       weekday: 'long',
@@ -836,7 +839,7 @@ export const CaregiverMainApp: React.FC = () => {
             {/* Clean Monogram Avatar */}
             <div className="relative shrink-0">
               <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-amber-100 dark:bg-amber-950/60 border-2 border-amber-400/80 flex items-center justify-center text-base sm:text-lg font-black text-amber-900 dark:text-amber-200 shadow-2xs">
-                {(childProfile?.name || 'D').charAt(0).toUpperCase()}
+                {(childProfile?.name || 'P').charAt(0).toUpperCase()}
               </div>
               <span
                 className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900"
@@ -847,15 +850,15 @@ export const CaregiverMainApp: React.FC = () => {
             {/* Profile Info */}
             <div className="flex flex-col justify-center">
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
-                  {t('Supporting')}
+                <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 truncate max-w-[140px] sm:max-w-none">
+                  {caregiverName ? `${caregiverName} • ${t('Supporting')}` : t('Supporting')}
                 </span>
                 <span className="inline-flex items-center px-1.5 py-0.2 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[10px] font-black">
                   {t('Live')}
                 </span>
               </div>
               <h1 className="text-sm sm:text-base font-black tracking-tight text-slate-900 dark:text-white truncate max-w-[120px] sm:max-w-[200px]">
-                {childProfile?.name || 'Dee'}
+                {childProfile?.name || t('Primary Profile')}
               </h1>
             </div>
 
@@ -1318,7 +1321,7 @@ export const CaregiverMainApp: React.FC = () => {
                       </h4>
                     </div>
                     <p className="text-xs text-stone-600 dark:text-slate-300 leading-relaxed">
-                      Open Lumina on {childProfile?.name || 'Dee'}'s tablet. The pairing code is displayed in the top bar or under Caregiver PIN.
+                      Open Lumina on {childProfile?.name || t('Child')}'s tablet. The pairing code is displayed in the top bar or under Caregiver PIN.
                     </p>
                   </div>
 
@@ -1463,7 +1466,7 @@ export const CaregiverMainApp: React.FC = () => {
                       First Time? Run a 1-Minute Practice Drill
                     </h4>
                     <p className="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5">
-                      Rehearse an emergency alert with {childProfile?.name || 'Dee'} with zero stress so you both know what happens.
+                      Rehearse an emergency alert with {childProfile?.name || t('Child')} with zero stress so you both know what happens.
                     </p>
                   </div>
                 </div>
@@ -1619,7 +1622,7 @@ export const CaregiverMainApp: React.FC = () => {
                     : '30-Day Longitudinal IEP Evaluation'}
                 </h2>
                 <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
-                  Profile: {childProfile?.name || 'Dee'} • {reportTimeframe === 'daily'
+                  Profile: {childProfile?.name || t('Primary Profile')} • {reportTimeframe === 'daily'
                     ? new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
                     : reportTimeframe === '7day'
                     ? 'Last 7 Days (Comprehensive Schedule & Sensory Pacing)'
@@ -1690,7 +1693,7 @@ export const CaregiverMainApp: React.FC = () => {
                       : '30-Day Longitudinal IEP Evaluation'}
                   </h1>
                   <p className="text-xs text-stone-600 mt-0.5 font-medium">
-                    Student / Profile: <strong className="text-slate-900">{childProfile?.name || 'Dee'}</strong> (Age {(childProfile as any)?.age || 8}) • Generated: {new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} at {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    Student / Profile: <strong className="text-slate-900">{childProfile?.name || t('Primary Profile')}</strong> (Age {(childProfile as any)?.age || 8}) • Generated: {new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} at {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </p>
                 </div>
                 <div className="text-right">
@@ -1874,7 +1877,7 @@ export const CaregiverMainApp: React.FC = () => {
                     <div className="text-stone-400 font-bold pb-1 border-b border-stone-100 dark:border-slate-800">
                       --- LUMINA CLINICAL & IEP DAILY SUMMARY ---
                     </div>
-                    <div><span className="text-stone-500">Profile:</span> <span className="font-bold">{childProfile?.name || 'Dee'}</span> (Age {(childProfile as any)?.age || 8})</div>
+                    <div><span className="text-stone-500">Profile:</span> <span className="font-bold">{childProfile?.name || t('Primary Profile')}</span> (Age {(childProfile as any)?.age || 8})</div>
                     <div><span className="text-stone-500">Date:</span> {new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</div>
                     <div className="pt-1"><span className="text-stone-500">1. Routine Independence:</span> {displayRoutinePct}% ({displayCompletedSteps}/{displayTotalSteps} steps completed) — {displayRoutinePct >= 80 ? 'High autonomy demonstrated' : 'Supported schedule in progress'}.</div>
                     <div><span className="text-stone-500">2. Sensory Energy:</span> {displaySpoonsRemaining}/{displayTotalSpoons} spoons remaining ({spoonPct}% capacity) — {displaySpoonsRemaining <= 3 ? 'Recovery break required' : 'Optimal regulation maintained'}.</div>
@@ -2374,7 +2377,7 @@ export const CaregiverMainApp: React.FC = () => {
                     <div className="text-stone-400 font-bold pb-1 border-b border-stone-100 dark:border-slate-800">
                       --- LUMINA 7-DAY CLINICAL & IEP TREND REPORT ---
                     </div>
-                    <div><span className="text-stone-500">Profile:</span> <span className="font-bold">{childProfile?.name || 'Dee'}</span> (Age {(childProfile as any)?.age || 8})</div>
+                    <div><span className="text-stone-500">Profile:</span> <span className="font-bold">{childProfile?.name || t('Primary Profile')}</span> (Age {(childProfile as any)?.age || 8})</div>
                     <div><span className="text-stone-500">Evaluation Period:</span> Last 7 Days</div>
                     <div className="pt-1"><span className="text-stone-500">1. Routine Independence:</span> 91% overall rate (41/45 milestones completed). Breakdown: Mon 88%, Tue 92%, Wed 85%, Thu 96%, Fri 80%, Sat 100%, Sun 94%.</div>
                     <div><span className="text-stone-500">2. Sensory Pacing:</span> Morning 94% capacity, Midday 78%, Afternoon Dip 44%, Evening 72%.</div>
@@ -2560,7 +2563,7 @@ export const CaregiverMainApp: React.FC = () => {
                     <div className="text-stone-400 font-bold pb-1 border-b border-stone-100 dark:border-slate-800">
                       --- LUMINA 30-DAY COMPREHENSIVE IEP & THERAPY EVALUATION ---
                     </div>
-                    <div><span className="text-stone-500">Profile:</span> <span className="font-bold">{childProfile?.name || 'Dee'}</span> (Age {(childProfile as any)?.age || 8})</div>
+                    <div><span className="text-stone-500">Profile:</span> <span className="font-bold">{childProfile?.name || t('Primary Profile')}</span> (Age {(childProfile as any)?.age || 8})</div>
                     <div><span className="text-stone-500">Evaluation Period:</span> 30-Day Longitudinal Review</div>
                     <div className="pt-1"><span className="text-stone-500">1. Autonomy:</span> 89% average routine independence (182/204 tasks finished with minimal prompting). Upward trajectory: W1 86% to W4 93%.</div>
                     <div><span className="text-stone-500">2. Sensory Profile:</span> 26 of 30 days regulated in comfort zone. Identified vulnerability window at 1:15 PM post-recess.</div>
@@ -2953,9 +2956,14 @@ export const CaregiverMainApp: React.FC = () => {
                   <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
                     Active Profile & App Switch
                   </h3>
-                  <p className="text-xs text-stone-500 dark:text-slate-400 mt-1">
-                    Currently supporting: <strong className="text-slate-900 dark:text-white">{childProfile?.name || 'Dee'}</strong> (Age {(childProfile as any)?.age || 8})
-                  </p>
+                  <div className="text-xs text-stone-500 dark:text-slate-400 mt-1 space-y-1">
+                    <p>
+                      Caregiver Account: <strong className="text-slate-900 dark:text-white">{caregiverName}</strong> ({familyAccount?.email || 'Connected'})
+                    </p>
+                    <p>
+                      Currently supporting: <strong className="text-slate-900 dark:text-white">{childProfile?.name || t('Primary Profile')}</strong> (Age {(childProfile as any)?.age || 8})
+                    </p>
+                  </div>
                 </div>
 
                 <div className="space-y-2 pt-2 border-t border-stone-100 dark:border-slate-800">
@@ -3324,7 +3332,7 @@ export const CaregiverMainApp: React.FC = () => {
         isOpen={showQrModal}
         onClose={() => setShowQrModal(false)}
         pairingCode={pairingCode}
-        childName={childProfile?.name || 'Dee'}
+        childName={childProfile?.name || t('Child')}
       />
 
       {/* Camera QR Code Scanner Modal */}
@@ -3338,7 +3346,7 @@ export const CaregiverMainApp: React.FC = () => {
       <PracticeDrillModal
         isOpen={showPracticeDrill}
         onClose={() => setShowPracticeDrill(false)}
-        childName={childProfile?.name || 'Dee'}
+        childName={childProfile?.name || t('Child')}
         onDrillCompleted={() => {
           setHasCompletedDrill(true);
           try {

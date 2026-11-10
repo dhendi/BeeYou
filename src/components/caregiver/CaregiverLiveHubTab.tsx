@@ -14,6 +14,7 @@ import {
   resolveCaregiverAlert
 } from '../../services/caregiverSync';
 import { resolveEmergencyAlert } from '../../services/familySync';
+import { getStoredFamilyAccount } from '../../services/authService';
 import { CaregiverAlert } from '../../types';
 import { CaregiverProfileManagerCard } from './CaregiverProfileManagerCard';
 
@@ -141,9 +142,9 @@ export const CaregiverLiveHubTab: React.FC<CaregiverLiveHubTabProps> = ({
                 playChime('tap');
               }}
               className="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-2xs cursor-pointer active:scale-95 transition"
-              title={t("Shared Family Email & 1-Click Demo Testing")}
+              title={t("Family Account & Cloud Sync")}
             >
-              <span>{t("Family Demo")}</span>
+              <span>{getStoredFamilyAccount() ? t("Family Account") : t("Sign In / Demo")}</span>
             </button>
 
             <button

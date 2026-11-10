@@ -5,7 +5,7 @@ import { playChime } from '../utils/audio';
 import { triggerHaptic } from '../services/haptics';
 import { t } from '../services/translator';
 import { verifyPin } from '../utils/security';
-import { setActiveDeviceView, getActiveDeviceView } from '../services/authService';
+import { setActiveDeviceView, getActiveDeviceView, getStoredFamilyAccount } from '../services/authService';
 import { getProfileMascotIcon } from '../data/mascotOptions';
 import { TrialCrownSticker, BeeMascotSticker } from './icons/JournalStickers';
 import { isAdultUser } from '../utils/personaHelpers';
@@ -200,7 +200,7 @@ export const WhosUsingModal: React.FC = () => {
               <BeeMascotSticker className="w-4 h-4 object-contain inline-block" />
               <span>
                 {isSupportingMode
-                  ? t('Supporting Profiles')
+                  ? `${getStoredFamilyAccount()?.caregiverName || t('Caregiver')} • ${t('Family Profiles')}`
                   : isAdult
                   ? t('Account Profiles')
                   : t('Family Profiles')}
@@ -212,14 +212,61 @@ export const WhosUsingModal: React.FC = () => {
             </h2>
             <p className="text-xs sm:text-sm text-slate-400 text-center mb-6 sm:mb-8 max-w-sm font-medium">
               {isSupportingMode
-                ? t('Select a profile to switch who you are supporting, or add a new family profile.')
-                : t('Select your profile for instant access, or tap Support Hub to unlock with your PIN.')}
+                ? t('Switch which child you are supporting, or tap Caregiver Hub.')
+                : t('Select your profile for instant access, or tap Caregiver to unlock with your PIN.')}
             </p>
 
             {/* Profile Tiles Row / Grid */}
             <div className="flex flex-wrap items-center justify-center gap-3.5 sm:gap-5 w-full max-w-xl mb-6">
               
-              {/* User Profiles */}
+              {/* Caregiver Profile Tile (Always visible for primary account identity) */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (isSupportingMode) {
+                    playChime('tap');
+                    triggerHaptic(15, true);
+                    setShowWhosUsingModal(false);
+                  } else {
+                    handleSelectCaregiver();
+                  }
+                }}
+                className="group flex flex-col items-center gap-2 w-24 sm:w-28 p-2 rounded-3xl hover:bg-white/5 transition-all cursor-pointer active:scale-95 text-center shrink-0"
+                title={isSupportingMode ? `${getStoredFamilyAccount()?.caregiverName || t('Caregiver')} (${t('Active')})` : t('Caregiver • PIN')}
+              >
+                <div className={`relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br from-amber-600/30 via-slate-800 to-slate-900 border-2 transition-all shadow-xl flex items-center justify-center p-3 ${
+                  isSupportingMode
+                    ? 'border-amber-400 ring-4 ring-amber-400/30 scale-105'
+                    : 'border-amber-400/60 group-hover:border-amber-400 group-hover:scale-105'
+                }`}>
+                  <TrialCrownSticker className="w-10 h-10 object-contain drop-shadow-md" />
+                  <div className={`absolute -bottom-2 px-2 py-0.5 rounded-full font-black text-[9px] flex items-center gap-0.5 shadow-md uppercase tracking-wider ${
+                    isSupportingMode ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-slate-950'
+                  }`}>
+                    {isSupportingMode ? (
+                      <>
+                        <Check className="w-2.5 h-2.5" />
+                        <span>{t('Active')}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="w-2.5 h-2.5" />
+                        <span>PIN</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div className="w-full mt-1 px-1">
+                  <span className="text-[11px] sm:text-sm font-black text-amber-300 group-hover:text-amber-200 truncate block">
+                    {getStoredFamilyAccount()?.caregiverName || t('Caregiver')}
+                  </span>
+                  <span className="text-[8.5px] xs:text-[9.5px] sm:text-[10px] text-slate-400 font-bold block truncate">
+                    {isSupportingMode ? t('Caregiver Hub') : t('Caregiver • PIN')}
+                  </span>
+                </div>
+              </button>
+
+              {/* User / Child Profiles */}
               {displayedProfiles.map((p) => {
                 const isActive = p.id === activeProfileId;
                 const mascotSrc = getProfileMascotIcon(p.avatarEmoji || 'bee');
@@ -232,8 +279,10 @@ export const WhosUsingModal: React.FC = () => {
                     className="group flex flex-col items-center gap-2 w-24 sm:w-28 p-2 rounded-3xl hover:bg-white/5 transition-all cursor-pointer active:scale-95 text-center shrink-0"
                   >
                     <div className={`relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 border-2 transition-all shadow-xl flex items-center justify-center p-2.5 ${
-                      isActive
+                      isActive && !isSupportingMode
                         ? 'border-amber-300 ring-4 ring-amber-400/30 scale-105'
+                        : isActive && isSupportingMode
+                        ? 'border-emerald-400 ring-4 ring-emerald-400/30 scale-105'
                         : 'border-white/20 group-hover:border-amber-400 group-hover:scale-105'
                     }`}>
                       {mascotSrc ? (
@@ -264,31 +313,6 @@ export const WhosUsingModal: React.FC = () => {
                 );
               })}
 
-              {/* Support Hub Tile (Hidden when already supporting someone) */}
-              {!isSupportingMode && (
-                <button
-                  type="button"
-                  onClick={handleSelectCaregiver}
-                  className="group flex flex-col items-center gap-2 w-24 sm:w-28 p-2 rounded-3xl hover:bg-white/5 transition-all cursor-pointer active:scale-95 text-center shrink-0"
-                >
-                  <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br from-slate-700 via-slate-800 to-slate-900 border-2 border-amber-400/60 group-hover:border-amber-400 group-hover:scale-105 transition-all shadow-xl flex items-center justify-center p-3">
-                    <TrialCrownSticker className="w-10 h-10 object-contain drop-shadow-md" />
-                    <div className="absolute -bottom-2 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-black text-[9px] flex items-center gap-0.5 shadow-md uppercase tracking-wider">
-                      <Lock className="w-2.5 h-2.5" />
-                      <span>PIN</span>
-                    </div>
-                  </div>
-                  <div className="w-full mt-1 px-1">
-                    <span className="text-[11px] sm:text-sm font-black text-slate-200 group-hover:text-amber-300 truncate block">
-                      {t('Support Hub')}
-                    </span>
-                    <span className="text-[8.5px] xs:text-[9.5px] sm:text-[10px] text-slate-400 font-bold block truncate">
-                      {t('Alerts, Insights & Chat')}
-                    </span>
-                  </div>
-                </button>
-              )}
-
               {/* Add Profile Tile */}
               <button
                 type="button"
@@ -309,6 +333,26 @@ export const WhosUsingModal: React.FC = () => {
               </button>
 
             </div>
+
+            {/* Quick Switch to Main App when in Supporting Mode */}
+            {isSupportingMode && (
+              <div className="mt-3 text-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playChime('tap');
+                    triggerHaptic(20, true);
+                    setIsParentMode(false);
+                    setActiveDeviceView('child');
+                    setShowWhosUsingModal(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white text-xs font-bold transition active:scale-95 cursor-pointer border border-white/10"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>{t('Switch to Main Child App')}</span>
+                </button>
+              </div>
+            )}
           </div>
         )}
 
