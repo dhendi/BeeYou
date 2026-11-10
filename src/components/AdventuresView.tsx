@@ -28,7 +28,7 @@ import {
   Check
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
-import { RoutineStickerIcon, getAdventureTabSticker, getStoryTabSticker, getThemeTrophySticker } from './icons/JournalStickers';
+import { RoutineStickerIcon, getAdventureTabSticker, getStoryTabSticker } from './icons/JournalStickers';
 import { t } from '../services/translator';
 import { getThemeWidgetStyles } from '../utils/themeWidgetHelper';
 import { CreateAdventureModal } from './adventures/CreateAdventureModal';
@@ -56,21 +56,6 @@ const getStorySticker = (id: string): string | undefined => {
 };
 
 
-const getThemeMilestone = (category?: string | null) => {
-  switch (category) {
-    case 'turtle': return { badge: t('Turtle Sanctuary Milestone!'), title: t('Sanctuary Adventure Complete!') };
-    case 'dinosaur': return { badge: t('Jurassic Milestone!'), title: t('Prehistoric Expedition Complete!') };
-    case 'frog': return { badge: t('Lily Pad Milestone!'), title: t('Pond Adventure Complete!') };
-    case 'train': return { badge: t('Railway Milestone!'), title: t('Rail Journey Complete!') };
-    case 'space': return { badge: t('Cosmic Milestone!'), title: t('Space Mission Complete!') };
-    case 'ocean': return { badge: t('Deep Sea Milestone!'), title: t('Ocean Expedition Complete!') };
-    case 'fantasy':
-    case 'magic': return { badge: t('Enchanted Milestone!'), title: t('Fairytale Quest Complete!') };
-    case 'racing': return { badge: t('Victory Lap!'), title: t('Championship Adventure Complete!') };
-    default: return { badge: t('Adventure Milestone!'), title: t('Adventure Complete!') };
-  }
-};
-
 export const AdventuresView: React.FC = () => {
   const {
     childProfile,
@@ -94,15 +79,12 @@ export const AdventuresView: React.FC = () => {
 
   const themeStyles = getThemeWidgetStyles(activeTheme);
   const themePalette = activeTheme?.palette;
-  const milestone = getThemeMilestone(activeTheme?.category);
-  const trophySticker = getThemeTrophySticker(activeTheme?.category);
   const isColorCoded = settings?.colorCodedActionCards === true;
 
   const [activeTab, setActiveTab] = useState<'adventures' | 'stories'>('adventures');
   const [adventureSubTab, setAdventureSubTab] = useState<'steps' | 'sensory' | 'say' | 'practice'>('steps');
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [pacerMode, setPacerMode] = useState<'focus' | 'checklist'>('focus');
-  const [showCelebration, setShowCelebration] = useState(false);
   const [spokenPhraseToast, setSpokenPhraseToast] = useState<string | null>(null);
 
   const handleSayPhrase = (phrase: string) => {
@@ -473,7 +455,9 @@ export const AdventuresView: React.FC = () => {
                           playChime('tap');
                         } else {
                           completeAdventure(selectedAdventure.id);
-                          setShowCelebration(true);
+                          playChime('chime');
+                          setActiveAdventureId(null);
+                          setCurrentStepIndex(0);
                         }
                       }}
                       className={`w-full py-3.5 px-6 rounded-2xl font-black text-sm sm:text-base ${activeTheme?.palette?.primaryBg || 'bg-amber-500'} ${activeTheme?.palette?.primaryHover || 'hover:bg-amber-600'} text-white shadow-md active:scale-98 transition-all cursor-pointer flex items-center justify-center gap-2`}
@@ -873,74 +857,7 @@ export const AdventuresView: React.FC = () => {
           </div>
         )}
 
-        {/* CELEBRATION MODAL OVERLAY */}
-        {showCelebration && (
-          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
-            <div className={`bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl border-4 ${themePalette?.primaryBorder || 'border-amber-300'} relative animate-in zoom-in-95 overflow-hidden`}>
-              {/* Soft ambient theme glow behind trophy */}
-              <div className={`absolute -top-12 left-1/2 -translate-x-1/2 w-48 h-48 rounded-full ${themePalette?.badgeBg || 'bg-amber-200'} blur-3xl opacity-35 pointer-events-none`} />
 
-              <div className="w-24 h-24 sm:w-28 sm:h-28 mx-auto flex items-center justify-center mb-3 relative">
-                <RoutineStickerIcon
-                  emoji={trophySticker}
-                  title={t('Adventure Complete Trophy')}
-                  className="w-24 h-24 sm:w-28 sm:h-28 object-contain drop-shadow-md select-none animate-bounce"
-                />
-              </div>
-
-              <div className={`inline-block px-3 py-1 rounded-full ${themePalette?.badgeBg || 'bg-amber-100'} ${themePalette?.textAccent || 'text-amber-900'} font-black text-xs mb-2 border ${themePalette?.primaryBorder || 'border-amber-300/60'}`}>
-                {milestone.badge}
-              </div>
-
-              <h3 className="text-2xl font-black text-slate-800 mb-2">
-                {milestone.title}
-              </h3>
-
-              <p className="text-sm text-slate-600 font-medium mb-6">
-                {t('You navigated every step of')} <strong className="text-slate-800">{t(selectedAdventure.title)}</strong>! {t('Super proud of you!')}
-              </p>
-
-              {selectedAdventure.whatHappensAfter && (
-                <div className={`${themePalette?.primaryLight || 'bg-amber-50'} border-2 ${themePalette?.primaryBorder || 'border-amber-200'} rounded-2xl p-4 text-left mb-6`}>
-                  <span className={`text-[11px] font-black uppercase tracking-wider ${themePalette?.textAccent || 'text-amber-800'} block mb-1`}>
-                    {t('What happens now:')}
-                  </span>
-                  <p className={`text-xs sm:text-sm font-bold ${themePalette?.textAccent || 'text-amber-950'} leading-relaxed`}>
-                    {t(selectedAdventure.whatHappensAfter)}
-                  </p>
-                </div>
-              )}
-
-              <div className="flex flex-col sm:flex-row gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    resetAdventureSteps(selectedAdventure.id);
-                    setCurrentStepIndex(0);
-                    setShowCelebration(false);
-                  }}
-                  className="flex-1 py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                  <span>{t('Do Again / Reset')}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowCelebration(false);
-                    setActiveAdventureId(null);
-                    setCurrentStepIndex(0);
-                  }}
-                  className={`flex-1 py-3 px-4 rounded-2xl ${themePalette?.primaryBg || 'bg-amber-500'} ${themePalette?.primaryHover || 'hover:bg-amber-600'} text-white font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md cursor-pointer`}
-                >
-                  <Star className="w-4 h-4 fill-white text-white" />
-                  <span>{t('Back to Adventures')}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     );
   }
