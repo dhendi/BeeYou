@@ -243,7 +243,7 @@ export const AACExperiencePromptModal: React.FC<AACExperiencePromptModalProps> =
   onSelectNewToAAC,
   onClose,
 }) => {
-  const { activeTheme } = useApp();
+  const { activeTheme, settings } = useApp();
   const [, setLangTick] = useState(0);
 
   useEffect(() => {
