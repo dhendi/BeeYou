@@ -298,9 +298,9 @@ export const AccessibilityPreferencesModal: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-labelledby="accessibility-modal-title"
-      className="fixed inset-0 z-[150] flex items-center justify-center p-2.5 sm:p-5 pb-[calc(env(safe-area-inset-bottom,0px)+0.5rem)] bg-stone-900/60 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-[150] flex items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain bg-stone-900/60 backdrop-blur-xs animate-in fade-in duration-200"
     >
-      <div className="bg-[#FAF7F2] w-full max-w-2xl max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2.5rem)] rounded-[28px] sm:rounded-[36px] shadow-[0_20px_50px_rgba(0,0,0,0.15)] flex flex-col overflow-hidden border-2 border-[#E0D8CB] animate-in zoom-in-95 duration-200 text-[#2D241E]">
+      <div className="bg-[#FAF7F2] w-full max-w-2xl max-h-[min(88dvh,820px)] sm:max-h-[min(90dvh,850px)] rounded-[24px] sm:rounded-[36px] shadow-[0_20px_50px_rgba(0,0,0,0.15)] flex flex-col overflow-hidden border-2 border-[#E0D8CB] animate-in zoom-in-95 duration-200 text-[#2D241E]">
         
         {/* Modal Top Header */}
         <div className="px-4 py-3 sm:px-6 sm:py-5 border-b border-[#E0D8CB] flex items-center justify-between shrink-0 bg-[#FCF9F2]">
@@ -2128,7 +2128,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-3 sm:px-6 sm:py-4 border-t border-[#E0D8CB] flex items-center justify-end bg-[#FCF9F2] shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))]">
+        <div className="px-4 py-2.5 sm:px-6 sm:py-3.5 border-t border-[#E0D8CB] flex items-center justify-end bg-[#FCF9F2] shrink-0">
           <button
             type="button"
             onClick={handleClose}

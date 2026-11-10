@@ -1975,7 +1975,7 @@ export const SoundChimeGrid: React.FC<SoundChimeGridProps> = ({
       </div>
 
       {/* Bottom clearance spacer for safe mobile scrolling */}
-      <div className="h-16 sm:h-8 shrink-0 pointer-events-none" aria-hidden="true" />
+      <div className="h-28 sm:h-10 shrink-0 pointer-events-none" aria-hidden="true" />
 
       {/* ── CREATE / SAVE FAVORITE BLEND MODAL ── */}
       {isAddBlendModalOpen && (

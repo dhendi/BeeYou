@@ -292,8 +292,8 @@ export const SocialStoryReaderModal: React.FC<SocialStoryReaderModalProps> = ({
       : 'text-2xl sm:text-3xl';
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex flex-col overflow-y-auto p-0 sm:p-4 pb-[max(4.5rem,calc(env(safe-area-inset-bottom,0px)+4rem))]">
-      <div className="max-w-3xl w-full mx-auto flex flex-col min-h-full sm:min-h-0 justify-between">
+    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs overflow-y-auto overscroll-contain p-2.5 sm:p-4">
+      <div className="max-w-3xl w-full mx-auto flex flex-col space-y-2.5 sm:space-y-3 pb-32 sm:pb-16">
         {/* TOP NAVIGATION & CONTROLS BAR */}
         <div className="bg-white sm:rounded-2xl p-3 sm:p-4 mb-2 sm:mb-3 shadow-md border-b-2 sm:border-2 border-slate-200/80 flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2">
