@@ -103,6 +103,15 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
     }
   }
 
+  // 0. HEALTH CHECK: GET /api/caregiver/health or /api/health
+  if ((pathname === '/api/caregiver/health' || pathname === '/api/health') && method === 'GET') {
+    return jsonResponse({
+      status: 'ok',
+      service: 'beeyou-worker',
+      timestamp: new Date().toISOString(),
+    });
+  }
+
   // 1. FAMILY AUTH LOGIN: POST /api/caregiver/family/login
   if (pathname === '/api/caregiver/family/login' && method === 'POST') {
     const bearer = extractBearerToken(request);
@@ -363,6 +372,11 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
 
   // 14. SYNC & HEARTBEAT: POST /api/caregiver/sync
   if (pathname === '/api/caregiver/sync' && method === 'POST') {
+    const code = (body.pairingCode || body.familyCode || '').trim().toUpperCase();
+    if (code && body.data) {
+      const existing = activeFamilyStates.get(code) || {};
+      activeFamilyStates.set(code, { ...existing, ...body.data, familyCode: code, lastUpdated: Date.now() });
+    }
     return jsonResponse({
       success: true,
       syncedAt: Date.now(),
