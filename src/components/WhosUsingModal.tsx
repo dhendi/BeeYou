@@ -171,20 +171,26 @@ export const WhosUsingModal: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-labelledby="whos-using-title"
-      className="fixed inset-0 z-[250] bg-black/85 backdrop-blur-xl flex items-center justify-center p-3 sm:p-6 select-none animate-in fade-in duration-200"
+      className="fixed inset-0 z-[250] bg-black/85 backdrop-blur-xl flex items-center justify-center p-2.5 sm:p-4 md:p-6 animate-in fade-in duration-200 overflow-y-auto overscroll-contain"
     >
-      <div className="relative w-full max-w-2xl rounded-[2.5rem] bg-gradient-to-b from-[#1c1815] via-[#141210] to-[#0c0a09] border-2 border-white/15 p-5 sm:p-8 text-white shadow-2xl flex flex-col items-center">
+      <div className="relative w-full max-w-2xl max-h-[min(92dvh,820px)] rounded-[2rem] sm:rounded-[2.5rem] bg-gradient-to-b from-[#1c1815] via-[#141210] to-[#0c0a09] border-2 border-white/15 text-white shadow-2xl flex flex-col my-auto overflow-hidden">
         
         {/* Top Close Button */}
         <button
           type="button"
           onClick={handleClose}
-          className="absolute top-4 right-4 sm:top-6 sm:right-6 p-2 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition-all cursor-pointer active:scale-90"
+          className="absolute top-3.5 right-3.5 sm:top-5 sm:right-5 p-2 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition-all cursor-pointer active:scale-90 z-30"
           title={t('Close')}
           aria-label={t('Close')}
         >
           <X className="w-5 h-5" />
         </button>
+
+        {/* Scrollable Modal Body Container */}
+        <div
+          id="whos-using-scroll-container"
+          className="w-full flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-8 overscroll-contain flex flex-col items-center scrollbar-thin"
+        >
 
         {/* VIEW 1: PROFILES GRID (Netflix Style) */}
         {view === 'profiles' && (
@@ -396,7 +402,7 @@ export const WhosUsingModal: React.FC = () => {
         {view === 'add' && (
           <form onSubmit={handleCreateProfileSubmit} className="w-full max-w-md flex flex-col items-center animate-in zoom-in-95 duration-150">
             {/* Top Navigation Row */}
-            <div className="w-full flex items-center justify-between mb-2 pr-9 sm:pr-10">
+            <div className="w-full flex items-center justify-between mb-2 pr-10 sm:pr-12">
               <button
                 type="button"
                 onClick={() => {
@@ -465,7 +471,7 @@ export const WhosUsingModal: React.FC = () => {
                   value={newProfileName}
                   onChange={(e) => setNewProfileName(e.target.value)}
                   placeholder={selectedPersona === 'adult' ? t('e.g. Alex') : t('e.g. Maya')}
-                  className="w-full px-4 py-2.5 sm:py-3 rounded-2xl bg-white/10 border-2 border-white/20 text-white placeholder-slate-500 text-sm font-bold focus:outline-none focus:border-amber-400 focus:bg-white/15 transition-all"
+                  className="w-full px-4 py-2.5 sm:py-3 rounded-2xl bg-white/10 border-2 border-white/20 text-white placeholder-slate-500 text-base sm:text-sm font-bold focus:outline-none focus:border-amber-400 focus:bg-white/15 transition-all"
                   maxLength={24}
                 />
               </div>
@@ -551,14 +557,18 @@ export const WhosUsingModal: React.FC = () => {
 
             <button
               type="submit"
-              className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 hover:from-amber-300 hover:to-amber-500 active:scale-98 text-slate-950 font-black text-xs sm:text-sm shadow-lg shadow-amber-500/25 transition-all cursor-pointer flex items-center justify-center gap-2"
+              className="w-full py-3 sm:py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 hover:from-amber-300 hover:to-amber-500 active:scale-98 text-slate-950 font-black text-xs sm:text-sm shadow-lg shadow-amber-500/25 transition-all cursor-pointer flex items-center justify-center gap-2"
             >
               <Plus className="w-4 h-4 stroke-[3]" />
               <span>{t('Create Profile')}</span>
             </button>
+
+            {/* Bottom scroll clearance spacer */}
+            <div className="h-6 sm:h-3 shrink-0 pointer-events-none" aria-hidden="true" />
           </form>
         )}
 
+        </div>
       </div>
     </div>
   );
