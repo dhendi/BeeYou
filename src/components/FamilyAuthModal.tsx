@@ -56,7 +56,6 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
     setLinkedDeviceCode,
     setShowCaregiverModal,
     setShowPinModal,
-    speak,
     settings,
     updateSettings,
     subscription,
@@ -221,9 +220,6 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
           saveSecureCaregiverPin(account.childProfile.pin).catch(() => {});
         }
         setSuccessMessage(`Caregiver active! Linked with ${account.childProfile.name} (Code: ${account.familyCode}). Opening Caregiver Link...`);
-        try {
-          speak(`You are connected to ${account.childProfile.name}`);
-        } catch {}
 
         sendHeartbeat({
           role: 'caregiver',
@@ -253,9 +249,6 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
           userRole: 'self',
         });
         setSuccessMessage(`Logged in! Connected to ${account.caregiverName || 'Caregiver'}.`);
-        try {
-          speak(`${account.caregiverName || 'Caregiver'} is connected to your device`);
-        } catch {}
 
         sendHeartbeat({
           role: 'child_device',

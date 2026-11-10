@@ -294,12 +294,6 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
           pairingCode: evt.pairingCode,
         });
 
-        if (isCaregiverUser) {
-          speak(`You are connected to ${childName}`);
-        } else {
-          speak(`${caregiverName} is connected to your device`);
-        }
-
         setSentSuccess(isCaregiverUser ? `Connected to ${childName}!` : `${caregiverName} is connected to your device!`);
       } else if (evt.type === 'PAIRING_REJECTED') {
         setClaimWaitingApproval(false);
@@ -431,11 +425,6 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
           peerName: isCaregiverUser ? targetChildName : targetCaregiverName,
           pairingCode: cleanCode,
         });
-        if (isCaregiverUser) {
-          speak(`You are connected to ${targetChildName}`);
-        } else {
-          speak(`${targetCaregiverName} is connected to your device`);
-        }
         setSentSuccess(`Connected successfully to ${isCaregiverUser ? `${targetChildName}'s Tablet` : targetCaregiverName}!`);
       }
     } else {
@@ -764,7 +753,6 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
                             setTempSession((prev) => prev ? { ...prev, status: 'paired' } : null);
                             setIsConnected(true);
                             setSentSuccess('Pairing approved! Device connected.');
-                            speak('Pairing approved. Device connected.');
                           } else {
                             playChime('tap');
                             setSentSuccess(result.message || 'Pairing approval failed.');
