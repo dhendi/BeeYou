@@ -69,6 +69,17 @@ const CaregiverAppContent: React.FC = () => {
     }
   }, []);
 
+  // Listen for login/forgot password triggers from password reset flow
+  useEffect(() => {
+    const handleOpenAuth = () => setShowFamilyAuthModal(true);
+    window.addEventListener('beeyou_open_login', handleOpenAuth);
+    window.addEventListener('beeyou_open_forgot_password', handleOpenAuth);
+    return () => {
+      window.removeEventListener('beeyou_open_login', handleOpenAuth);
+      window.removeEventListener('beeyou_open_forgot_password', handleOpenAuth);
+    };
+  }, [setShowFamilyAuthModal]);
+
   if (showOnboardingModal) {
     return (
       <div className="fixed inset-0 bg-[#FAF7EE] dark:bg-slate-950 overflow-hidden z-[9000]">

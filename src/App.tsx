@@ -9,6 +9,7 @@ import { subscribeToLanguage } from './services/translator';
 
 import { CaregiverApp } from './components/CaregiverApp';
 import { ChildApp } from './components/ChildApp';
+import { ResetPasswordModal } from './components/auth/ResetPasswordModal';
 const UniversalWristView = lazy(() => import('./components/watch/UniversalWristView'));
 
 function getActiveRole(): 'caregiver' | 'child' | 'watch' {
@@ -55,6 +56,15 @@ export default function App() {
   const [role, setRole] = useState<'caregiver' | 'child' | 'watch'>(getActiveRole);
   // Mobile instant startup: open the app immediately without blocking on network assets
   const [isReady, setIsReady] = useState<boolean>(true);
+
+  // Dedicated in-app Password Reset Handler when launched via email security link
+  const [resetCode, setResetCode] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const p = new URLSearchParams(window.location.search);
+    const mode = p.get('mode');
+    const oob = p.get('oobCode');
+    return (mode === 'resetPassword' || Boolean(oob)) ? (oob || '') : null;
+  });
 
   const handleLoaded = useCallback(() => {
     markAppOpenedInSession();
@@ -109,6 +119,23 @@ export default function App() {
           <ChildApp key="child-root-app" />
         )}
       </Suspense>
+
+      {/* Dedicated Custom Password Reset Interface */}
+      {resetCode !== null && (
+        <ResetPasswordModal
+          isOpen={true}
+          oobCode={resetCode}
+          onClose={() => setResetCode(null)}
+          onSuccessLogin={(email) => {
+            setResetCode(null);
+            window.dispatchEvent(new CustomEvent('beeyou_open_login', { detail: { email } }));
+          }}
+          onRequestNewLink={() => {
+            setResetCode(null);
+            window.dispatchEvent(new CustomEvent('beeyou_open_forgot_password'));
+          }}
+        />
+      )}
     </div>
   );
 }

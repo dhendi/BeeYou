@@ -329,6 +329,17 @@ const ChildAppContent: React.FC = () => {
     return () => unsubPair();
   }, []);
 
+  // Listen for login/forgot password triggers from password reset flow
+  useEffect(() => {
+    const handleOpenAuth = () => setShowFamilyAuthModal(true);
+    window.addEventListener('beeyou_open_login', handleOpenAuth);
+    window.addEventListener('beeyou_open_forgot_password', handleOpenAuth);
+    return () => {
+      window.removeEventListener('beeyou_open_login', handleOpenAuth);
+      window.removeEventListener('beeyou_open_forgot_password', handleOpenAuth);
+    };
+  }, [setShowFamilyAuthModal]);
+
   // When tab changes, reset scroll smoothly to top
   useEffect(() => {
     if (mainScrollRef.current) {

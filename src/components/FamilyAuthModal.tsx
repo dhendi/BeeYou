@@ -151,6 +151,25 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
     };
   }, []);
 
+  // Listen for login/forgot password triggers from password reset flow
+  useEffect(() => {
+    const handleOpenLogin = (e: any) => {
+      setActiveTab('login');
+      if (e?.detail?.email) {
+        setLoginEmail(e.detail.email);
+      }
+    };
+    const handleOpenForgot = () => {
+      setActiveTab('forgot_password');
+    };
+    window.addEventListener('beeyou_open_login', handleOpenLogin);
+    window.addEventListener('beeyou_open_forgot_password', handleOpenForgot);
+    return () => {
+      window.removeEventListener('beeyou_open_login', handleOpenLogin);
+      window.removeEventListener('beeyou_open_forgot_password', handleOpenForgot);
+    };
+  }, []);
+
   if (!isOpen) return null;
 
   const applyAccountToContext = (account: FamilyAccount, asRole: 'child' | 'caregiver') => {

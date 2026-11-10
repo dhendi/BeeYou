@@ -2,6 +2,9 @@ import {
   sendEmailVerification,
   reload,
   sendPasswordResetEmail,
+  verifyPasswordResetCode as fbVerifyPasswordResetCode,
+  confirmPasswordReset as fbConfirmPasswordReset,
+  ActionCodeSettings,
 } from 'firebase/auth';
 import { auth } from './firebaseAuth';
 import {
@@ -154,7 +157,21 @@ export async function sendAccountPasswordResetEmail(
 
   // 2. Dispatch official Firebase password reset email to targetEmail
   try {
-    await sendPasswordResetEmail(auth, targetEmail);
+    const actionCodeSettings: ActionCodeSettings = {
+      url: typeof window !== 'undefined'
+        ? `${window.location.origin}/?mode=resetPassword`
+        : 'https://beeyou.dhendpanda.workers.dev/?mode=resetPassword',
+      handleCodeInApp: true,
+    };
+
+    try {
+      await sendPasswordResetEmail(auth, targetEmail, actionCodeSettings);
+    } catch (acErr: any) {
+      // Fallback: if continuing domain is not yet whitelisted in Firebase Console, dispatch standard reset
+      console.warn('sendPasswordResetEmail actionCodeSettings notice, falling back:', acErr?.code);
+      await sendPasswordResetEmail(auth, targetEmail);
+    }
+
     const msg = isBackupMatch
       ? `We found your family space linked to this backup email! Password reset link sent to your primary email (${targetEmail}).`
       : `Password reset link sent to ${clean}! Please check your inbox or spam folder.`;
@@ -181,6 +198,57 @@ export async function sendAccountPasswordResetEmail(
       success: false,
       message: err.message || 'Could not send reset link. Please verify the email address.',
     };
+  }
+}
+
+/**
+ * Verifies an out-of-band password reset code from email link
+ */
+export async function verifyResetCode(
+  oobCode: string
+): Promise<{ success: boolean; email?: string; error?: string }> {
+  try {
+    const email = await fbVerifyPasswordResetCode(auth, oobCode);
+    return { success: true, email };
+  } catch (err: any) {
+    console.warn('verifyPasswordResetCode error:', err?.code, err?.message);
+    let msg = 'This password reset link is invalid or has expired.';
+    if (err?.code === 'auth/expired-action-code') {
+      msg = 'This password reset link has expired. Please request a new one.';
+    } else if (err?.code === 'auth/invalid-action-code') {
+      msg = 'This password reset link has already been used or is invalid.';
+    } else if (err?.code === 'auth/user-disabled') {
+      msg = 'This user account has been disabled. Please contact support.';
+    }
+    return { success: false, error: msg };
+  }
+}
+
+/**
+ * Confirms and updates the user's password with the verified oobCode
+ */
+export async function confirmNewPassword(
+  oobCode: string,
+  newPass: string,
+  newPin?: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    await fbConfirmPasswordReset(auth, oobCode, newPass);
+    if (newPin && /^\d{4}$/.test(newPin.trim())) {
+      saveSecureCaregiverPin(newPin.trim());
+    }
+    return { success: true };
+  } catch (err: any) {
+    console.warn('confirmPasswordReset error:', err?.code, err?.message);
+    let msg = err?.message || 'Failed to update password. Please try again.';
+    if (err?.code === 'auth/weak-password') {
+      msg = 'Password is too weak. Please use at least 6 characters.';
+    } else if (err?.code === 'auth/expired-action-code') {
+      msg = 'This password reset link has expired. Please request a new one.';
+    } else if (err?.code === 'auth/invalid-action-code') {
+      msg = 'This password reset link is invalid or has already been used.';
+    }
+    return { success: false, error: msg };
   }
 }
 
