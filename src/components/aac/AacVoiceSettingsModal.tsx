@@ -200,9 +200,11 @@ export const AacVoiceSettingsModal: React.FC<AacVoiceSettingsModalProps> = ({
                       </span>
                     </div>
 
-                    <span className="text-[9.5px] font-medium text-indigo-900 dark:text-indigo-200 bg-indigo-100/60 dark:bg-indigo-900/40 px-1.5 py-0.5 rounded-md mt-2 block truncate">
-                      {persona.tagline.split('•')[0].trim()}
-                    </span>
+                    {persona.tagline ? (
+                      <span className="text-[9.5px] font-medium text-indigo-900 dark:text-indigo-200 bg-indigo-100/60 dark:bg-indigo-900/40 px-1.5 py-0.5 rounded-md mt-2 block truncate">
+                        {persona.tagline.split('•')[0].trim()}
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}

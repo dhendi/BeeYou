@@ -1577,13 +1577,10 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <h5 className="font-black text-[#2D241E] text-xs sm:text-sm">
-                                {t(persona.label)}
+                                {t(persona.name)}
                               </h5>
                               <span className="px-1.5 py-0.5 rounded-md bg-emerald-100 border border-emerald-300 text-emerald-950 text-[9px] font-black">
                                 {t("Native Speech")}
-                              </span>
-                              <span className="px-1.5 py-0.5 rounded-md bg-[#EFE9DF] text-[#7A6C60] text-[9px] font-bold">
-                                {t(persona.categoryLabel)}
                               </span>
                               {isSelected && (
                                 <span className="px-1.5 py-0.5 rounded-md bg-[#5B8E7D] text-white text-[9px] font-black flex items-center gap-1">
@@ -1592,9 +1589,6 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                                 </span>
                               )}
                             </div>
-                            <p className="text-[11px] text-[#7A6C60] font-semibold truncate mt-0.5">
-                              {t(persona.tagline)}
-                            </p>
                           </div>
 
                           <div className="flex items-center gap-2 shrink-0">
