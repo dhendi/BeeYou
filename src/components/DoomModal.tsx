@@ -373,11 +373,11 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
         left: 0,
         right: 0,
         bottom: 0,
-        width: '100vw',
-        height: '100vh',
+        width: '100%',
+        height: '100dvh',
         zIndex: 99999,
       }}
-      className="fixed inset-0 z-[99999] bg-black text-white w-screen h-screen flex flex-col justify-between overflow-hidden select-none animate-in fade-in duration-150"
+      className="fixed inset-0 z-[99999] bg-black text-white w-full h-[100dvh] max-h-[100dvh] flex flex-col justify-between overflow-hidden select-none animate-in fade-in duration-150"
     >
       {/* Floating HUD Header - Minimal & Functional */}
       <header className="absolute top-0 inset-x-0 z-40 p-2 sm:p-4 flex items-center justify-between pointer-events-none">
@@ -476,7 +476,7 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
       </header>
 
       {/* Main Fullscreen Game Screen */}
-      <main className="relative flex-1 w-full h-full flex items-center justify-center bg-black overflow-hidden">
+      <main className="relative flex-1 w-full min-h-0 flex items-center justify-center bg-black overflow-hidden pt-12 pb-36 sm:pt-14 sm:pb-4 sm:px-6">
         {engineMode === 'wasm' ? (
           <>
             {/* Loading / Error Screen */}
@@ -527,10 +527,10 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
 
         {/* On-Screen Mobile Touch Controls Overlay */}
         {showTouchControls && (
-          <div className="absolute inset-x-0 bottom-2 sm:bottom-4 z-30 px-2 sm:px-6 flex flex-col gap-2 pointer-events-none">
+          <div className="absolute inset-x-0 bottom-0 z-30 px-2 sm:px-6 pb-[max(0.75rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))] flex flex-col gap-1.5 sm:gap-2 pointer-events-none">
             {/* Top Weapon Switcher Ribbon */}
-            <div className="self-center flex items-center gap-1.5 p-1.5 bg-black/75 backdrop-blur-md rounded-2xl border border-white/10 pointer-events-auto shadow-lg touch-manipulation">
-              <span className="text-[10px] font-mono font-bold text-stone-400 px-1 hidden sm:inline">
+            <div className="self-center flex items-center gap-1 sm:gap-1.5 p-1 bg-black/80 backdrop-blur-md rounded-2xl border border-white/10 pointer-events-auto shadow-lg touch-manipulation">
+              <span className="text-[9px] sm:text-[10px] font-mono font-bold text-stone-400 px-1 hidden xs:inline">
                 WEAPON:
               </span>
               {[
@@ -545,7 +545,7 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
                   type="button"
                   onPointerDown={handlePointerDown(w.code, playItemPickupSound)}
                   onPointerUp={handlePointerUp(w.code)}
-                  className="px-2 sm:px-2.5 py-1 rounded-xl bg-white/10 hover:bg-amber-600/30 active:bg-amber-500 text-stone-300 active:text-white font-mono font-bold text-[10px] sm:text-xs border border-white/10 active:scale-95 transition cursor-pointer"
+                  className="px-2 py-0.5 sm:py-1 rounded-lg bg-white/10 hover:bg-amber-600/30 active:bg-amber-500 text-stone-300 active:text-white font-mono font-bold text-[9px] sm:text-xs border border-white/10 active:scale-95 transition cursor-pointer"
                 >
                   {w.label}
                 </button>
@@ -553,25 +553,27 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
             </div>
 
             {/* Bottom Controls Row: D-Pad & Actions */}
-            <div className="flex items-end justify-between w-full">
-              {/* Left Ergonomic D-Pad + Strafe Wings */}
-              <div className="flex flex-col items-center bg-black/70 backdrop-blur-md p-2 rounded-3xl border border-white/15 pointer-events-auto shadow-2xl touch-manipulation">
-                {/* Row 1: Forward (Up) */}
+            <div className="flex items-end justify-between w-full max-w-4xl mx-auto">
+              {/* Left Compact Ergonomic D-Pad */}
+              <div className="flex flex-col items-center bg-black/75 backdrop-blur-md p-1.5 rounded-2xl sm:rounded-3xl border border-white/15 pointer-events-auto shadow-2xl touch-manipulation">
+                {/* Run sprint toggle chip */}
                 <button
                   type="button"
-                  onPointerDown={handlePointerDown(173)}
-                  onPointerUp={handlePointerUp(173)}
-                  onPointerCancel={handlePointerUp(173)}
-                  onLostPointerCapture={handlePointerUp(173)}
-                  aria-label="Move Forward"
-                  className="w-14 h-14 rounded-2xl bg-white/15 active:bg-red-600 hover:bg-white/20 border border-white/20 flex items-center justify-center text-white active:scale-95 shadow-md transition"
+                  onClick={handleToggleSprint}
+                  aria-label="Toggle Sprint"
+                  title={isSprintActive ? 'Sprint ON' : 'Sprint OFF'}
+                  className={`w-full py-0.5 mb-1 rounded-lg border flex items-center justify-center gap-1 font-black active:scale-95 transition text-[9px] font-mono ${
+                    isSprintActive
+                      ? 'bg-red-600 text-white border-red-400 shadow-md animate-pulse'
+                      : 'bg-white/10 text-stone-400 border-white/15 hover:text-white'
+                  }`}
                 >
-                  <ArrowUp className="w-7 h-7" />
+                  <FastForward className="w-3 h-3" />
+                  <span>{isSprintActive ? 'SPRINT ON' : 'SPRINT'}</span>
                 </button>
 
-                {/* Row 2: Strafe Left, Turn Left, Run Toggle, Turn Right, Strafe Right */}
-                <div className="flex items-center gap-1.5 my-1.5">
-                  {/* Strafe Left (comma - 44) */}
+                {/* Row 1: Strafe Left, Move Up, Strafe Right */}
+                <div className="flex items-center gap-1 sm:gap-1.5">
                   <button
                     type="button"
                     onPointerDown={handlePointerDown(44)}
@@ -580,55 +582,24 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
                     onLostPointerCapture={handlePointerUp(44)}
                     aria-label="Strafe Left"
                     title="Strafe Left"
-                    className="w-11 h-12 rounded-xl bg-amber-600/25 active:bg-amber-500 border border-amber-500/40 flex flex-col items-center justify-center text-amber-200 active:text-white active:scale-95 shadow-xs transition"
+                    className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-amber-600/25 active:bg-amber-500 border border-amber-500/40 flex flex-col items-center justify-center text-amber-200 active:text-white active:scale-95 shadow-xs transition"
                   >
-                    <ChevronsLeft className="w-5 h-5" />
-                    <span className="text-[8px] font-black font-mono">STRAFE</span>
+                    <ChevronsLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <span className="text-[7px] sm:text-[8px] font-black font-mono">STRAFE</span>
                   </button>
 
-                  {/* Turn Left (172) */}
                   <button
                     type="button"
-                    onPointerDown={handlePointerDown(172)}
-                    onPointerUp={handlePointerUp(172)}
-                    onPointerCancel={handlePointerUp(172)}
-                    onLostPointerCapture={handlePointerUp(172)}
-                    aria-label="Turn Left"
-                    className="w-14 h-14 rounded-2xl bg-white/15 active:bg-red-600 hover:bg-white/20 border border-white/20 flex items-center justify-center text-white active:scale-95 shadow-md transition"
+                    onPointerDown={handlePointerDown(173)}
+                    onPointerUp={handlePointerUp(173)}
+                    onPointerCancel={handlePointerUp(173)}
+                    onLostPointerCapture={handlePointerUp(173)}
+                    aria-label="Move Forward"
+                    className="w-11 h-11 sm:w-13 sm:h-13 rounded-xl sm:rounded-2xl bg-white/15 active:bg-red-600 hover:bg-white/20 border border-white/20 flex items-center justify-center text-white active:scale-95 shadow-md transition"
                   >
-                    <ArrowLeft className="w-7 h-7" />
+                    <ArrowUp className="w-5 h-5 sm:w-6 sm:h-6" />
                   </button>
 
-                  {/* Center Sprint / Run Toggle (182 - Shift) */}
-                  <button
-                    type="button"
-                    onClick={handleToggleSprint}
-                    aria-label="Toggle Sprint"
-                    title={isSprintActive ? 'Sprint ON' : 'Sprint OFF'}
-                    className={`w-11 h-12 rounded-xl border flex flex-col items-center justify-center font-black active:scale-95 transition ${
-                      isSprintActive
-                        ? 'bg-red-600 text-white border-red-400 shadow-md animate-pulse'
-                        : 'bg-white/10 text-stone-400 border-white/15 hover:text-white'
-                    }`}
-                  >
-                    <FastForward className="w-4 h-4" />
-                    <span className="text-[8px] font-mono">RUN</span>
-                  </button>
-
-                  {/* Turn Right (174) */}
-                  <button
-                    type="button"
-                    onPointerDown={handlePointerDown(174)}
-                    onPointerUp={handlePointerUp(174)}
-                    onPointerCancel={handlePointerUp(174)}
-                    onLostPointerCapture={handlePointerUp(174)}
-                    aria-label="Turn Right"
-                    className="w-14 h-14 rounded-2xl bg-white/15 active:bg-red-600 hover:bg-white/20 border border-white/20 flex items-center justify-center text-white active:scale-95 shadow-md transition"
-                  >
-                    <ArrowRight className="w-7 h-7" />
-                  </button>
-
-                  {/* Strafe Right (period - 46) */}
                   <button
                     type="button"
                     onPointerDown={handlePointerDown(46)}
@@ -637,32 +608,57 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
                     onLostPointerCapture={handlePointerUp(46)}
                     aria-label="Strafe Right"
                     title="Strafe Right"
-                    className="w-11 h-12 rounded-xl bg-amber-600/25 active:bg-amber-500 border border-amber-500/40 flex flex-col items-center justify-center text-amber-200 active:text-white active:scale-95 shadow-xs transition"
+                    className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-amber-600/25 active:bg-amber-500 border border-amber-500/40 flex flex-col items-center justify-center text-amber-200 active:text-white active:scale-95 shadow-xs transition"
                   >
-                    <ChevronsRight className="w-5 h-5" />
-                    <span className="text-[8px] font-black font-mono">STRAFE</span>
+                    <ChevronsRight className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <span className="text-[7px] sm:text-[8px] font-black font-mono">STRAFE</span>
                   </button>
                 </div>
 
-                {/* Row 3: Backward (Down) */}
-                <button
-                  type="button"
-                  onPointerDown={handlePointerDown(175)}
-                  onPointerUp={handlePointerUp(175)}
-                  onPointerCancel={handlePointerUp(175)}
-                  onLostPointerCapture={handlePointerUp(175)}
-                  aria-label="Move Backward"
-                  className="w-14 h-14 rounded-2xl bg-white/15 active:bg-red-600 hover:bg-white/20 border border-white/20 flex items-center justify-center text-white active:scale-95 shadow-md transition"
-                >
-                  <ArrowDown className="w-7 h-7" />
-                </button>
+                {/* Row 2: Turn Left, Move Down, Turn Right */}
+                <div className="flex items-center gap-1 sm:gap-1.5 mt-1">
+                  <button
+                    type="button"
+                    onPointerDown={handlePointerDown(172)}
+                    onPointerUp={handlePointerUp(172)}
+                    onPointerCancel={handlePointerUp(172)}
+                    onLostPointerCapture={handlePointerUp(172)}
+                    aria-label="Turn Left"
+                    className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-white/15 active:bg-red-600 hover:bg-white/20 border border-white/20 flex items-center justify-center text-white active:scale-95 shadow-md transition"
+                  >
+                    <ArrowLeft className="w-5 h-5 sm:w-6 sm:h-6" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onPointerDown={handlePointerDown(175)}
+                    onPointerUp={handlePointerUp(175)}
+                    onPointerCancel={handlePointerUp(175)}
+                    onLostPointerCapture={handlePointerUp(175)}
+                    aria-label="Move Backward"
+                    className="w-11 h-11 sm:w-13 sm:h-13 rounded-xl sm:rounded-2xl bg-white/15 active:bg-red-600 hover:bg-white/20 border border-white/20 flex items-center justify-center text-white active:scale-95 shadow-md transition"
+                  >
+                    <ArrowDown className="w-5 h-5 sm:w-6 sm:h-6" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onPointerDown={handlePointerDown(174)}
+                    onPointerUp={handlePointerUp(174)}
+                    onPointerCancel={handlePointerUp(174)}
+                    onLostPointerCapture={handlePointerUp(174)}
+                    aria-label="Turn Right"
+                    className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-white/15 active:bg-red-600 hover:bg-white/20 border border-white/20 flex items-center justify-center text-white active:scale-95 shadow-md transition"
+                  >
+                    <ArrowRight className="w-5 h-5 sm:w-6 sm:h-6" />
+                  </button>
+                </div>
               </div>
 
               {/* Right Tactile Action Cluster */}
-              <div className="flex flex-col items-end gap-2 bg-black/70 backdrop-blur-md p-2.5 rounded-3xl border border-white/15 pointer-events-auto shadow-2xl touch-manipulation">
+              <div className="flex flex-col items-end gap-1.5 bg-black/75 backdrop-blur-md p-1.5 sm:p-2 rounded-2xl sm:rounded-3xl border border-white/15 pointer-events-auto shadow-2xl touch-manipulation">
                 {/* Secondary Row: In-Game Menu & Enter */}
-                <div className="flex items-center gap-2">
-                  {/* ESC / Menu (27) */}
+                <div className="flex items-center gap-1 sm:gap-1.5">
                   <button
                     type="button"
                     onPointerDown={handlePointerDown(27)}
@@ -671,13 +667,12 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
                     onLostPointerCapture={handlePointerUp(27)}
                     aria-label="Doom Menu"
                     title="In-Game Menu (Esc)"
-                    className="w-12 h-10 rounded-xl bg-stone-800 active:bg-stone-600 border border-stone-600 text-stone-300 active:text-white flex items-center justify-center gap-1 active:scale-95 transition shadow-xs"
+                    className="w-10 h-7 sm:w-12 sm:h-8 rounded-lg sm:rounded-xl bg-stone-800 active:bg-stone-600 border border-stone-600 text-stone-300 active:text-white flex items-center justify-center gap-1 active:scale-95 transition shadow-xs"
                   >
-                    <Menu className="w-4 h-4" />
-                    <span className="text-[9px] font-mono font-bold">MENU</span>
+                    <Menu className="w-3.5 h-3.5" />
+                    <span className="text-[8px] sm:text-[9px] font-mono font-bold">MENU</span>
                   </button>
 
-                  {/* Enter (13) */}
                   <button
                     type="button"
                     onPointerDown={handlePointerDown(13)}
@@ -686,16 +681,15 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
                     onLostPointerCapture={handlePointerUp(13)}
                     aria-label="Enter"
                     title="Enter / Confirm"
-                    className="w-12 h-10 rounded-xl bg-emerald-800 active:bg-emerald-600 border border-emerald-600 text-emerald-100 active:text-white flex items-center justify-center gap-1 active:scale-95 transition shadow-xs"
+                    className="w-10 h-7 sm:w-12 sm:h-8 rounded-lg sm:rounded-xl bg-emerald-800 active:bg-emerald-600 border border-emerald-600 text-emerald-100 active:text-white flex items-center justify-center gap-1 active:scale-95 transition shadow-xs"
                   >
-                    <CornerDownLeft className="w-4 h-4" />
-                    <span className="text-[9px] font-mono font-bold">ENTER</span>
+                    <CornerDownLeft className="w-3.5 h-3.5" />
+                    <span className="text-[8px] sm:text-[9px] font-mono font-bold">ENTER</span>
                   </button>
                 </div>
 
                 {/* Primary Action Buttons: USE & FIRE */}
-                <div className="flex items-center gap-3">
-                  {/* Open / Use (Space - 32) */}
+                <div className="flex items-center gap-2 sm:gap-2.5">
                   <button
                     type="button"
                     onPointerDown={handlePointerDown(32, playDoorSound)}
@@ -704,13 +698,12 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
                     onLostPointerCapture={handlePointerUp(32)}
                     aria-label="Use / Open Door"
                     title="Open Doors, Flip Switches (Space)"
-                    className="w-16 h-16 sm:w-18 sm:h-18 rounded-3xl bg-amber-600 active:bg-amber-500 hover:bg-amber-500 border-2 border-amber-400 text-white font-black flex flex-col items-center justify-center shadow-lg active:scale-95 transition"
+                    className="w-12 h-12 sm:w-15 sm:h-15 rounded-2xl sm:rounded-3xl bg-amber-600 active:bg-amber-500 hover:bg-amber-500 border-2 border-amber-400 text-white font-black flex flex-col items-center justify-center shadow-lg active:scale-95 transition"
                   >
-                    <KeyRound className="w-6 h-6 mb-0.5" />
-                    <span className="text-xs font-mono tracking-wider">USE</span>
+                    <KeyRound className="w-5 h-5 sm:w-6 sm:h-6 mb-0.5" />
+                    <span className="text-[10px] sm:text-xs font-mono tracking-wider">USE</span>
                   </button>
 
-                  {/* Primary FIRE Button (Ctrl - 157) */}
                   <button
                     type="button"
                     onPointerDown={handlePointerDown(157, playShotgunSound)}
@@ -719,10 +712,10 @@ export const DoomModal: React.FC<DoomModalProps> = ({ isOpen, onClose }) => {
                     onLostPointerCapture={handlePointerUp(157)}
                     aria-label="Fire Weapon"
                     title="Fire Weapon (Ctrl)"
-                    className="w-20 h-20 sm:w-22 sm:h-22 rounded-3xl bg-red-600 active:bg-red-500 hover:bg-red-500 border-2 border-red-400 text-white font-black flex flex-col items-center justify-center shadow-2xl active:scale-95 transition"
+                    className="w-14 h-14 sm:w-18 sm:h-18 rounded-2xl sm:rounded-3xl bg-red-600 active:bg-red-500 hover:bg-red-500 border-2 border-red-400 text-white font-black flex flex-col items-center justify-center shadow-2xl active:scale-95 transition"
                   >
-                    <Crosshair className="w-8 h-8 mb-0.5 animate-pulse" />
-                    <span className="text-xs sm:text-sm font-mono tracking-widest">FIRE</span>
+                    <Crosshair className="w-6 h-6 sm:w-7 sm:h-7 mb-0.5 animate-pulse" />
+                    <span className="text-[10px] sm:text-xs font-mono tracking-widest">FIRE</span>
                   </button>
                 </div>
               </div>
