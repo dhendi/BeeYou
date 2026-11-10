@@ -289,14 +289,14 @@ export const CopingToolkitModal: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-label={t(headerInfo.title)}
-      className="fixed inset-0 z-[200] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain animate-in fade-in duration-200"
+      className="fixed inset-0 z-[200] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 pb-[max(1rem,calc(env(safe-area-inset-bottom,0px)+3.5rem))] overflow-y-auto overscroll-contain animate-in fade-in duration-200"
       onClick={() => {
         stopTimerAlertLoop();
         setShowCopingToolkit(false);
       }}
     >
       <div
-        className={`bg-[#FFFDF7] dark:bg-slate-900 w-full ${activeTab === 'sound' ? 'max-w-4xl' : 'max-w-lg'} max-h-[min(88dvh,820px)] sm:max-h-[min(90dvh,850px)] rounded-3xl shadow-2xl border-2 ${
+        className={`bg-[#FFFDF7] dark:bg-slate-900 w-full ${activeTab === 'sound' ? 'max-w-4xl' : 'max-w-lg'} max-h-[min(84dvh,800px)] sm:max-h-[min(90dvh,850px)] rounded-3xl shadow-2xl border-2 ${
           isFrogTheme
             ? 'border-lime-400 dark:border-lime-500/60'
             : isTurtleTheme
