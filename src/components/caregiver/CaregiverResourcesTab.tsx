@@ -1,5 +1,4 @@
 import React, { useState, useMemo, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { 
   Compass, 
   MapPin, 
@@ -766,46 +765,7 @@ export const CaregiverResourcesTab: React.FC<CaregiverResourcesTabProps> = ({
         </span>
       </div>
 
-      {/* FLOATING QUICK-ACCESS BOOKMARK BUTTON (Rendered via portal to float above viewport) */}
-      {typeof document !== 'undefined' && createPortal(
-        <div className="fixed bottom-5 right-4 sm:bottom-6 sm:right-8 z-50 pointer-events-auto">
-          <button
-            type="button"
-            onClick={() => {
-              const nextCategory = selectedCategory === 'saved' ? 'all' : 'saved';
-              setSelectedCategory(nextCategory);
-              playChime('tap');
-              const container = document.querySelector('main');
-              if (container) {
-                container.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }
-            }}
-            className={`px-4 py-2.5 rounded-full font-black text-xs sm:text-sm border-2 shadow-xl flex items-center gap-2 cursor-pointer transition-all active:scale-95 duration-200 select-none ${
-              selectedCategory === 'saved'
-                ? 'bg-amber-400 hover:bg-amber-500 border-amber-500 text-amber-950 shadow-amber-500/30 ring-2 ring-amber-300'
-                : 'bg-white/95 hover:bg-amber-50/90 border-amber-300 text-amber-950 shadow-stone-800/20 backdrop-blur-md'
-            }`}
-            title={selectedCategory === 'saved' ? t('View all resources') : t('Easily access saved bookmarks')}
-          >
-            {selectedCategory === 'saved' ? (
-              <BookmarkCheck className="w-4 h-4 fill-amber-950 text-amber-950 shrink-0" />
-            ) : (
-              <Bookmark className={`w-4 h-4 shrink-0 ${bookmarkedIds.size > 0 ? 'text-amber-600 fill-amber-400' : 'text-stone-400'}`} />
-            )}
-            <span>{selectedCategory === 'saved' ? t('Viewing Saved') : t('Bookmarks')}</span>
-            <span className={`px-2 py-0.5 rounded-full text-xs font-black shrink-0 ${
-              selectedCategory === 'saved'
-                ? 'bg-amber-950 text-white'
-                : bookmarkedIds.size > 0
-                ? 'bg-amber-100 text-amber-950 border border-amber-300'
-                : 'bg-stone-100 text-stone-500'
-            }`}>
-              {bookmarkedIds.size}
-            </span>
-          </button>
-        </div>,
-        document.body
-      )}
+
 
       {/* DOOM (1993) Easter Egg Modal */}
       {showDoomModal && (
