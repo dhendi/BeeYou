@@ -476,6 +476,10 @@ export interface AppContextType {
   showDashboardCustomizer: boolean;
   setShowDashboardCustomizer: (val: boolean) => void;
 
+  // First-Time Guide Walkthroughs
+  isGuideSeen: (tabType: string) => boolean;
+  markGuideSeen: (tabType: string) => void;
+
   // Help Alerts & Caregiver Responses
   helpAlertPresets: HelpAlertPreset[];
   addHelpAlertPreset: (preset: Omit<HelpAlertPreset, 'id'>) => void;

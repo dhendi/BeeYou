@@ -157,7 +157,16 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     addAdventure,
     setActiveAdventureId,
     currentLanguage,
+    isGuideSeen,
+    markGuideSeen,
   } = useApp();
+
+  // First-time profile walkthrough: auto-opens only if this profile has never seen the home guide
+  useEffect(() => {
+    if (!isGuideSeen('home') && !showOnboardingModal) {
+      setShowTabGuide(true);
+    }
+  }, [isGuideSeen, showOnboardingModal]);
 
   const currentTheme = previewTheme || activeTheme;
   const themeStyles = getThemeWidgetStyles(currentTheme);
@@ -1894,9 +1903,16 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
       {/* Guide on how to add/customize home widgets */}
       <TabWidgetGuideModal
         isOpen={showTabGuide}
-        onClose={() => setShowTabGuide(false)}
+        onClose={() => {
+          setShowTabGuide(false);
+          markGuideSeen('home');
+        }}
         tabType="home"
-        onOpenCustomizer={() => setShowDashboardCustomizer(true)}
+        onOpenCustomizer={() => {
+          setShowTabGuide(false);
+          markGuideSeen('home');
+          setShowDashboardCustomizer(true);
+        }}
       />
     </div>
   );

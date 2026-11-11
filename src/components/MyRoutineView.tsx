@@ -52,7 +52,15 @@ export const MyRoutineView: React.FC = () => {
     setActiveSkillId,
     openPrintSchedule,
     activeTheme,
+    isGuideSeen,
+    markGuideSeen,
   } = useApp();
+
+  useEffect(() => {
+    if (!isGuideSeen('schedule')) {
+      setShowTabGuide(true);
+    }
+  }, [isGuideSeen]);
 
   const isAdult = userAgeGroup === 'adult';
 
@@ -526,9 +534,16 @@ export const MyRoutineView: React.FC = () => {
       {/* Guide on how to add/customize schedules & routines */}
       <TabWidgetGuideModal
         isOpen={showTabGuide}
-        onClose={() => setShowTabGuide(false)}
+        onClose={() => {
+          setShowTabGuide(false);
+          markGuideSeen('schedule');
+        }}
         tabType="schedule"
-        onOpenCustomizer={() => setShowScheduleSetupModal(true)}
+        onOpenCustomizer={() => {
+          setShowTabGuide(false);
+          markGuideSeen('schedule');
+          setShowScheduleSetupModal(true);
+        }}
       />
     </div>
   );

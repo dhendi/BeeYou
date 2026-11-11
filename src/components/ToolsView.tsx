@@ -48,7 +48,15 @@ export const ToolsView: React.FC = () => {
     setShowFluidSandboxModal,
     openCopingToolkit,
     updateEnabledFeatures,
+    isGuideSeen,
+    markGuideSeen,
   } = useApp();
+
+  useEffect(() => {
+    if (!isGuideSeen('tools')) {
+      setShowTabGuide(true);
+    }
+  }, [isGuideSeen]);
 
   const themeStyles = getThemeWidgetStyles(activeTheme);
   const isColorCoded = settings?.colorCodedActionCards === true;
@@ -495,9 +503,16 @@ export const ToolsView: React.FC = () => {
       {/* Guide on how to add/customize sensory tools */}
       <TabWidgetGuideModal
         isOpen={showTabGuide}
-        onClose={() => setShowTabGuide(false)}
+        onClose={() => {
+          setShowTabGuide(false);
+          markGuideSeen('tools');
+        }}
         tabType="tools"
-        onOpenCustomizer={() => setShowCustomizer(true)}
+        onOpenCustomizer={() => {
+          setShowTabGuide(false);
+          markGuideSeen('tools');
+          setShowCustomizer(true);
+        }}
       />
     </div>
   );

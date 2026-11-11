@@ -421,6 +421,57 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
   // Multi-Profile Isolation & Snapshot Coordination
   const isSwitchingProfileRef = useRef(false);
 
+  const [guidesSeen, setGuidesSeen] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('beeyou_guides_seen');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return [];
+  });
+
+  const isGuideSeen = useCallback(
+    (tabType: string) => {
+      if (guidesSeen.includes(tabType)) return true;
+      try {
+        if (localStorage.getItem(`beeyou_guide_seen_${tabType}`) === 'true') return true;
+        if (
+          profileSettings.activeProfileId &&
+          localStorage.getItem(`beeyou_guide_seen_${tabType}_${profileSettings.activeProfileId}`) === 'true'
+        ) {
+          return true;
+        }
+      } catch {}
+      return false;
+    },
+    [guidesSeen, profileSettings.activeProfileId]
+  );
+
+  const markGuideSeen = useCallback(
+    (tabType: string) => {
+      setGuidesSeen((prev) => {
+        if (prev.includes(tabType)) return prev;
+        const next = [...prev, tabType];
+        try {
+          localStorage.setItem('beeyou_guides_seen', JSON.stringify(next));
+          localStorage.setItem(`beeyou_guide_seen_${tabType}`, 'true');
+          if (profileSettings.activeProfileId) {
+            localStorage.setItem(`beeyou_guide_seen_${tabType}_${profileSettings.activeProfileId}`, 'true');
+            const snap = getProfileSnapshot(profileSettings.activeProfileId);
+            if (snap) {
+              snap.guidesSeen = next;
+              saveProfileSnapshot(profileSettings.activeProfileId, snap, true);
+            }
+          }
+        } catch {}
+        return next;
+      });
+    },
+    [profileSettings.activeProfileId]
+  );
+
   const takeCurrentSnapshot = useCallback(
     (profileId: string): ProfileSnapshot => {
       const targetProf = profileSettings.savedProfiles.find((p) => p.id === profileId);
@@ -455,6 +506,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
         socialStories: gamification.socialStories,
         dashboardWidgets: customTools.dashboardWidgets,
         onboardingCompleted: localStorage.getItem('beeyou_onboarding_completed') === 'true',
+        guidesSeen,
       };
     },
     [
@@ -484,6 +536,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       gamification.habits,
       gamification.socialStories,
       customTools.dashboardWidgets,
+      guidesSeen,
     ]
   );
 
@@ -513,6 +566,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       if (Array.isArray(snap.skills)) gamification.setSkills(snap.skills);
       if (Array.isArray(snap.habits)) gamification.setHabits(snap.habits);
       if (Array.isArray(snap.socialStories)) gamification.setSocialStories(snap.socialStories);
+      if (Array.isArray(snap.guidesSeen)) setGuidesSeen(snap.guidesSeen);
       if (Array.isArray(snap.dashboardWidgets)) {
         customTools.setDashboardWidgets(snap.dashboardWidgets);
         if (snap.dashboardWidgets.some((w) => w.enabled)) {
@@ -1189,6 +1243,10 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     resetDashboardWidgets: customTools.resetDashboardWidgets,
     showDashboardCustomizer: customTools.showDashboardCustomizer,
     setShowDashboardCustomizer: customTools.setShowDashboardCustomizer,
+
+    // First-Time Guide Walkthroughs
+    isGuideSeen,
+    markGuideSeen,
 
     // Help Alerts & Caregiver Responses
     helpAlertPresets: customTools.helpAlertPresets,

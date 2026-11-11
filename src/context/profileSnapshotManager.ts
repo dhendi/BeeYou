@@ -68,6 +68,7 @@ export interface ProfileSnapshot {
   socialStories: SocialStory[];
   dashboardWidgets?: DashboardWidgetConfig[];
   onboardingCompleted?: boolean;
+  guidesSeen?: string[];
 }
 
 export function getProfileSnapshot(profileId: string): ProfileSnapshot | null {
@@ -172,6 +173,7 @@ export function createDefaultProfileSnapshot(
     socialStories: [],
     dashboardWidgets: JSON.parse(JSON.stringify(DEFAULT_DASHBOARD_WIDGETS)),
     onboardingCompleted: false,
+    guidesSeen: [],
   };
 }
 
@@ -256,6 +258,13 @@ export function applySnapshotToLocalStorage(snapshot: ProfileSnapshot): void {
     }
     if (snapshot.onboardingCompleted !== undefined) {
       localStorage.setItem('beeyou_onboarding_completed', snapshot.onboardingCompleted ? 'true' : 'false');
+    }
+    if (Array.isArray(snapshot.guidesSeen)) {
+      localStorage.setItem('beeyou_guides_seen', JSON.stringify(snapshot.guidesSeen));
+      snapshot.guidesSeen.forEach((g) => {
+        localStorage.setItem(`beeyou_guide_seen_${g}`, 'true');
+        localStorage.setItem(`beeyou_guide_seen_${g}_${snapshot.id}`, 'true');
+      });
     }
     localStorage.setItem('beeyou_active_profile_id_v1', snapshot.id);
   } catch (e) {

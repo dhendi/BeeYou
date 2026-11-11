@@ -49,7 +49,15 @@ export const MeView: React.FC = () => {
     childProfile,
     activeTheme,
     updateEnabledFeatures,
+    isGuideSeen,
+    markGuideSeen,
   } = useApp();
+
+  useEffect(() => {
+    if (!isGuideSeen('me')) {
+      setShowTabGuide(true);
+    }
+  }, [isGuideSeen]);
 
   const themeStyles = getThemeWidgetStyles(activeTheme);
   const isColorCoded = settings?.colorCodedActionCards === true;
@@ -431,9 +439,16 @@ export const MeView: React.FC = () => {
       {/* Guide on how to add/customize wellbeing cards */}
       <TabWidgetGuideModal
         isOpen={showTabGuide}
-        onClose={() => setShowTabGuide(false)}
+        onClose={() => {
+          setShowTabGuide(false);
+          markGuideSeen('me');
+        }}
         tabType="me"
-        onOpenCustomizer={() => setShowCustomizer(true)}
+        onOpenCustomizer={() => {
+          setShowTabGuide(false);
+          markGuideSeen('me');
+          setShowCustomizer(true);
+        }}
       />
     </div>
   );
