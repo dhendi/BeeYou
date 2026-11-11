@@ -38,7 +38,7 @@ import {
 import {
   getForeverPremiumDemoSubscription,
   getPermanentPremiumSubscription,
-  isPermanentPremiumEmail,
+  fetchCloudFamilySubscription,
   saveSecureSubscription,
 } from '../subscriptionService';
 
@@ -250,38 +250,39 @@ export async function loginWithSharedEmail(
     caregiverRole: resolvedCaregiverRole,
     familyCode: resolvedFamilyCode,
     childProfile: resolvedChildProfile,
-    subscriptionTier: isPermanentPremiumEmail(cleanEmail) || isEmailVerified ? 'premium' : 'free',
-    emailVerified: isPermanentPremiumEmail(cleanEmail) || isEmailVerified,
+    subscriptionTier: serverAccount?.subscriptionTier || (isEmailVerified ? 'premium' : 'free'),
+    emailVerified: isEmailVerified,
     createdAt: serverAccount?.createdAt || (existingMatches ? existing.createdAt : new Date().toISOString()),
     lastSyncedAt: new Date().toISOString(),
   };
 
-  if (isPermanentPremiumEmail(cleanEmail)) {
-    saveSecureSubscription(getPermanentPremiumSubscription(cleanEmail)).catch(() => {});
-  }
-
   saveStoredFamilyAccount(account);
-  if (isPermanentPremiumEmail(email)) {
-    saveSecureSubscription(getPermanentPremiumSubscription(email)).catch(() => {});
-  }
   setPairingCode(account.familyCode);
   await syncUserFamilyMembership(firebaseUid, account.familyCode, serverAccount?.ownerUid === firebaseUid);
 
-  // Explicitly fetch family profiles from Firebase so cross-device state populates immediately on login
+  // Explicitly fetch family profiles & cloud subscription entitlement from Firebase
   try {
     const familySnapshot = await dbGet(dbRef(db, `beeyou/families/${account.familyCode}`));
     if (familySnapshot.exists()) {
       const familyData = familySnapshot.val();
+      if (familyData?.subscription && familyData.subscription.tier === 'premium') {
+        account.subscriptionTier = 'premium';
+        const cloudSub = getPermanentPremiumSubscription();
+        saveSecureSubscription(cloudSub).catch(() => {});
+        try {
+          localStorage.setItem('beeyou_subscription', JSON.stringify(cloudSub));
+        } catch {}
+      }
       if (familyData?.savedProfiles && Array.isArray(familyData.savedProfiles) && familyData.savedProfiles.length > 0) {
         account.savedProfiles = familyData.savedProfiles;
         if (familyData.activeProfileId) {
           account.activeProfileId = familyData.activeProfileId;
         }
-        saveStoredFamilyAccount(account);
       }
+      saveStoredFamilyAccount(account);
     }
   } catch (err) {
-    console.warn('Error fetching family profiles on login:', err);
+    console.warn('Error fetching family cloud state on login:', err);
   }
 
   // Send initial heartbeat
@@ -364,27 +365,32 @@ export async function processGoogleUser(user: FirebaseUser): Promise<{ success: 
   };
 
   saveStoredFamilyAccount(account);
-  if (isPermanentPremiumEmail(email)) {
-    saveSecureSubscription(getPermanentPremiumSubscription(email)).catch(() => {});
-  }
   setPairingCode(account.familyCode);
   await syncUserFamilyMembership(user.uid, account.familyCode, serverAccount?.ownerUid === user.uid);
 
-  // Explicitly fetch family profiles from Firebase so cross-device state populates immediately on login
+  // Explicitly fetch family profiles & cloud subscription entitlement from Firebase
   try {
     const familySnapshot = await dbGet(dbRef(db, `beeyou/families/${account.familyCode}`));
     if (familySnapshot.exists()) {
       const familyData = familySnapshot.val();
+      if (familyData?.subscription && familyData.subscription.tier === 'premium') {
+        account.subscriptionTier = 'premium';
+        const cloudSub = getPermanentPremiumSubscription();
+        saveSecureSubscription(cloudSub).catch(() => {});
+        try {
+          localStorage.setItem('beeyou_subscription', JSON.stringify(cloudSub));
+        } catch {}
+      }
       if (familyData?.savedProfiles && Array.isArray(familyData.savedProfiles) && familyData.savedProfiles.length > 0) {
         account.savedProfiles = familyData.savedProfiles;
         if (familyData.activeProfileId) {
           account.activeProfileId = familyData.activeProfileId;
         }
-        saveStoredFamilyAccount(account);
       }
+      saveStoredFamilyAccount(account);
     }
   } catch (err) {
-    console.warn('Error fetching family profiles on Google login:', err);
+    console.warn('Error fetching family cloud state on Google login:', err);
   }
 
   try {
@@ -568,16 +574,13 @@ export async function registerSharedFamilyAccount(params: {
     caregiverRole: effectiveCaregiverRole,
     familyCode: resolvedFamilyCode,
     childProfile: resolvedChildProfile,
-    subscriptionTier: isPermanentPremiumEmail(cleanEmail) ? 'premium' : 'free',
-    emailVerified: isPermanentPremiumEmail(cleanEmail),
+    subscriptionTier: serverAccount?.subscriptionTier || 'free',
+    emailVerified: false,
     createdAt: serverAccount?.createdAt || new Date().toISOString(),
     lastSyncedAt: new Date().toISOString(),
   };
 
   saveStoredFamilyAccount(newAccount);
-  if (isPermanentPremiumEmail(cleanEmail)) {
-    saveSecureSubscription(getPermanentPremiumSubscription(cleanEmail)).catch(() => {});
-  }
   setPairingCode(newAccount.familyCode);
   await syncUserFamilyMembership(firebaseUid, newAccount.familyCode, true);
 

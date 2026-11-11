@@ -92,6 +92,10 @@
 
           "plansChanged": {
             ".validate": "newData.val() === null || (newData.hasChildren(['active']) && newData.child('active').isBoolean())"
+          },
+
+          "subscription": {
+            ".validate": "newData.val() === null || (newData.hasChildren(['tier', 'status']) && (newData.child('tier').val() === 'premium' || newData.child('tier').val() === 'basic'))"
           }
         }
       },

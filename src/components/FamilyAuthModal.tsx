@@ -21,8 +21,8 @@ import {
   FamilyAccount
 } from '../services/authService';
 import {
-  isPermanentPremiumEmail,
   getPermanentPremiumSubscription,
+  fetchCloudFamilySubscription,
   saveSecureSubscription,
 } from '../services/subscriptionService';
 import { 
@@ -220,14 +220,21 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
         setShowOnboardingModal(false);
       }
 
-      if (account.email && isPermanentPremiumEmail(account.email)) {
+      if (account.subscriptionTier === 'premium') {
         if (setSubscriptionTier) setSubscriptionTier('premium');
-        const permSub = getPermanentPremiumSubscription(account.email);
+        const permSub = getPermanentPremiumSubscription();
         saveSecureSubscription(permSub).catch(() => {});
         try {
           localStorage.setItem('beeyou_subscription', JSON.stringify(permSub));
         } catch {}
         window.dispatchEvent(new CustomEvent('beeyou_subscription_updated', { detail: permSub }));
+      } else if (account.familyCode) {
+        fetchCloudFamilySubscription(account.familyCode).then((cloudSub) => {
+          if (cloudSub && cloudSub.tier === 'premium') {
+            if (setSubscriptionTier) setSubscriptionTier('premium');
+            window.dispatchEvent(new CustomEvent('beeyou_subscription_updated', { detail: cloudSub }));
+          }
+        }).catch(() => {});
       }
 
       if (asRole === 'caregiver') {
@@ -298,14 +305,21 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
       onClose();
       const safeCode = account.familyCode || '';
       if (typeof window !== 'undefined') {
-        if (account.email && isPermanentPremiumEmail(account.email)) {
+        if (account.subscriptionTier === 'premium') {
         if (setSubscriptionTier) setSubscriptionTier('premium');
-        const permSub = getPermanentPremiumSubscription(account.email);
+        const permSub = getPermanentPremiumSubscription();
         saveSecureSubscription(permSub).catch(() => {});
         try {
           localStorage.setItem('beeyou_subscription', JSON.stringify(permSub));
         } catch {}
         window.dispatchEvent(new CustomEvent('beeyou_subscription_updated', { detail: permSub }));
+      } else if (account.familyCode) {
+        fetchCloudFamilySubscription(account.familyCode).then((cloudSub) => {
+          if (cloudSub && cloudSub.tier === 'premium') {
+            if (setSubscriptionTier) setSubscriptionTier('premium');
+            window.dispatchEvent(new CustomEvent('beeyou_subscription_updated', { detail: cloudSub }));
+          }
+        }).catch(() => {});
       }
 
       if (asRole === 'caregiver') {

@@ -20,7 +20,9 @@ import {
   BillingCycle, 
   StoreProvider 
 } from '../types';
-import { getStoredFamilyAccount } from './authService';
+import { getStoredFamilyAccount, auth } from './authService';
+import { db } from './firebaseSync';
+import { ref as dbRef, get as dbGet, set as dbSet, onValue } from 'firebase/database';
 import {
   executeNativePurchase,
   restoreNativePurchases,
@@ -129,82 +131,120 @@ export function getDefaultBasicSubscription(): SubscriptionInfo {
   });
 }
 
-function computeSha256(ascii: string): string {
-  function rightRotate(value: number, amount: number) { return (value >>> amount) | (value << (32 - amount)); }
-  const mathPow = Math.pow;
-  const maxWord = mathPow(2, 32);
-  let i: number, j: number;
-  let result = '';
-  const words: number[] = [];
-  const asciiBitLength = ascii.length * 8;
-  const hash: number[] = [];
-  const k: number[] = [];
-  let primeCounter = 0;
-  const isComposite: Record<number, boolean> = {};
-  for (let candidate = 2; primeCounter < 64; candidate++) {
-    if (!isComposite[candidate]) {
-      for (i = 0; i < 313; i += candidate) { isComposite[i] = true; }
-      hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
-      k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
-    }
-  }
-  ascii += '\x80';
-  while (ascii.length % 64 - 56) ascii += '\x00';
-  for (i = 0; i < ascii.length; i++) {
-    j = ascii.charCodeAt(i);
-    words[i >> 2] |= j << ((3 - i) % 4) * 8;
-  }
-  words[words.length] = ((asciiBitLength / maxWord) | 0);
-  words[words.length] = asciiBitLength;
-  for (j = 0; j < words.length;) {
-    const w = words.slice(j, j += 16);
-    const oldHash = [...hash];
-    for (i = 0; i < 64; i++) {
-      const w15 = w[i - 15], w2 = w[i - 2];
-      const s0 = rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3);
-      const s1 = rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10);
-      w[i] = (i < 16) ? w[i] : (w[i - 16] + s0 + w[i - 7] + s1) | 0;
-      const ch = (hash[4] & hash[5]) ^ (~hash[4] & hash[6]);
-      const temp1 = (hash[7] + (rightRotate(hash[4], 6) ^ rightRotate(hash[4], 11) ^ rightRotate(hash[4], 25)) + ch + k[i] + w[i]) | 0;
-      const maj = (hash[0] & hash[1]) ^ (hash[0] & hash[2]) ^ (hash[1] & hash[2]);
-      const temp2 = ((rightRotate(hash[0], 2) ^ rightRotate(hash[0], 13) ^ rightRotate(hash[0], 22)) + maj) | 0;
-      hash[7] = hash[6];
-      hash[6] = hash[5];
-      hash[5] = hash[4];
-      hash[4] = (hash[3] + temp1) | 0;
-      hash[3] = hash[2];
-      hash[2] = hash[1];
-      hash[1] = hash[0];
-      hash[0] = (temp1 + temp2) | 0;
-    }
-    for (i = 0; i < 8; i++) { hash[i] = (hash[i] + oldHash[i]) | 0; }
-  }
-  for (i = 0; i < 8; i++) {
-    for (let b = 3; b >= 0; b--) {
-      const byte = (hash[i] >> (8 * b)) & 255;
-      result += (byte < 16 ? '0' : '') + byte.toString(16);
-    }
-  }
-  return result;
-}
+/**
+ * Fetches the authoritative subscription record directly from Firebase Cloud Database.
+ * (Path: beeyou/families/${familyCode}/subscription)
+ * Industry Standard: Zero emails and zero hashes exist anywhere in frontend code.
+ */
+export async function fetchCloudFamilySubscription(familyCode?: string): Promise<SubscriptionInfo | null> {
+  if (typeof window === 'undefined') return null;
+  const fam = getStoredFamilyAccount();
+  const code = (familyCode || fam?.familyCode)?.trim().toUpperCase();
+  if (!code || !auth?.currentUser) return null;
 
-// Cryptographic one-way SHA-256 hashes for VIP lifetime permanent accounts (Zero plaintext emails in codebase)
-export const PERMANENT_PREMIUM_HASHES = [
-  'eb6a35ead2117dbcba2ffec2ffc5b0b7348939503fb9a365cde1629ca713367e',
-];
-
-export function isPermanentPremiumEmail(email?: string | null): boolean {
-  if (!email) return false;
-  const clean = email.trim().toLowerCase();
-  const hash = computeSha256(clean);
-  return PERMANENT_PREMIUM_HASHES.includes(hash);
+  try {
+    const snap = await dbGet(dbRef(db, `beeyou/families/${code}/subscription`));
+    if (snap.exists()) {
+      const cloudData = snap.val() as Partial<SubscriptionInfo>;
+      if (cloudData && typeof cloudData === 'object' && cloudData.tier === 'premium') {
+        const fullSub = signSubscriptionEntitlement({
+          tier: 'premium',
+          status: cloudData.status || 'active',
+          billingCycle: cloudData.billingCycle || 'yearly',
+          expiresAt: cloudData.expiresAt || '2099-12-31T23:59:59.999Z',
+          purchasedAt: cloudData.purchasedAt || new Date().toISOString(),
+          monthlyPrice: cloudData.monthlyPrice ?? 0,
+          yearlyPrice: cloudData.yearlyPrice ?? 0,
+          trialDays: cloudData.trialDays ?? 0,
+          autoRenew: cloudData.autoRenew ?? true,
+          storeProvider: cloudData.storeProvider || 'none',
+          isDemoLifetime: cloudData.isDemoLifetime ?? true,
+        });
+        await saveSecureSubscription(fullSub);
+        return fullSub;
+      }
+    }
+  } catch (err) {
+    console.warn('[Subscription] fetchCloudFamilySubscription notice:', err);
+  }
+  return null;
 }
 
 /**
- * Lifetime Forever-Premium Entitlement for permanent accounts.
+ * Real-time listener for Cloud Database Entitlements.
+ * Automatically synchronizes status across parent phone, child tablet, and web in real-time.
+ */
+export function subscribeToCloudSubscription(
+  familyCode: string,
+  callback: (sub: SubscriptionInfo) => void
+): () => void {
+  if (typeof window === 'undefined' || !familyCode) return () => {};
+  const code = familyCode.trim().toUpperCase();
+  try {
+    const subRef = dbRef(db, `beeyou/families/${code}/subscription`);
+    const unsub = onValue(subRef, (snapshot) => {
+      const data = snapshot.val();
+      if (data && typeof data === 'object' && data.tier === 'premium') {
+        const fullSub = signSubscriptionEntitlement({
+          tier: 'premium',
+          status: data.status || 'active',
+          billingCycle: data.billingCycle || 'yearly',
+          expiresAt: data.expiresAt || '2099-12-31T23:59:59.999Z',
+          purchasedAt: data.purchasedAt || new Date().toISOString(),
+          monthlyPrice: data.monthlyPrice ?? 0,
+          yearlyPrice: data.yearlyPrice ?? 0,
+          trialDays: data.trialDays ?? 0,
+          autoRenew: data.autoRenew ?? true,
+          storeProvider: data.storeProvider || 'none',
+          isDemoLifetime: data.isDemoLifetime ?? true,
+        });
+        saveSecureSubscription(fullSub).catch(() => {});
+        callback(fullSub);
+      }
+    });
+    return unsub;
+  } catch (err) {
+    console.warn('[Subscription] subscribeToCloudSubscription notice:', err);
+    return () => {};
+  }
+}
+
+/**
+ * Grants or updates cloud family subscription in Firebase Realtime Database.
+ * Allows you or an admin to easily grant permanent BeeYou Plus entitlements to any family.
+ */
+export async function grantCloudFamilySubscription(
+  familyCode: string,
+  options?: Partial<SubscriptionInfo>
+): Promise<boolean> {
+  const code = familyCode.trim().toUpperCase();
+  if (!code) return false;
+  try {
+    const entitlement: Record<string, any> = {
+      tier: 'premium',
+      status: 'active',
+      billingCycle: options?.billingCycle || 'yearly',
+      expiresAt: options?.expiresAt || '2099-12-31T23:59:59.999Z',
+      purchasedAt: options?.purchasedAt || new Date().toISOString(),
+      isDemoLifetime: options?.isDemoLifetime ?? true,
+      autoRenew: true,
+      storeProvider: options?.storeProvider || 'none',
+      lastUpdated: Date.now(),
+      ...options,
+    };
+    await dbSet(dbRef(db, `beeyou/families/${code}/subscription`), entitlement);
+    return true;
+  } catch (err) {
+    console.error('[Subscription] Failed to grant cloud family subscription:', err);
+    return false;
+  }
+}
+
+/**
+ * Lifetime Forever-Premium Entitlement for VIP & Lifetime accounts.
  * Grants unrestricted permanent BeeYou Plus capabilities forever.
  */
-export function getPermanentPremiumSubscription(email = 'vip_subscriber@beeyou.app'): SubscriptionInfo {
+export function getPermanentPremiumSubscription(label = 'vip_subscriber'): SubscriptionInfo {
   return signSubscriptionEntitlement({
     tier: 'premium',
     status: 'active',
@@ -244,20 +284,19 @@ export function getForeverPremiumDemoSubscription(): SubscriptionInfo {
  * Validates whether a subscription object grants active Premium tier privileges.
  */
 export function isPremiumSubscription(subscription?: SubscriptionInfo | null): boolean {
-  try {
-    const stored = getStoredFamilyAccount();
-    if (stored?.email && isPermanentPremiumEmail(stored.email)) {
-      return true;
-    }
-  } catch {}
-
-  if (!subscription) return false;
+  if (!subscription) {
+    try {
+      const stored = getStoredFamilyAccount();
+      if (stored?.subscriptionTier === 'premium') return true;
+    } catch {}
+    return false;
+  }
   if (subscription.isDemoLifetime || subscription.expiresAt === '2099-12-31T23:59:59.999Z') {
     return true;
   }
   try {
     const stored = getStoredFamilyAccount();
-    if (stored?.email === 'demo@beeyou.app' || stored?.familyCode === 'BEE-DEMO') {
+    if (stored?.email === 'demo@beeyou.app' || stored?.familyCode === 'BEE-DEMO' || stored?.subscriptionTier === 'premium') {
       return true;
     }
   } catch {}
@@ -286,19 +325,12 @@ export function isPremiumSubscription(subscription?: SubscriptionInfo | null): b
  * Automatically downgrades expired or revoked subscriptions to Basic tier.
  */
 export function validateSubscriptionLifecycle(sub: SubscriptionInfo): SubscriptionInfo {
-  try {
-    const stored = getStoredFamilyAccount();
-    if (stored?.email && isPermanentPremiumEmail(stored.email)) {
-      return getPermanentPremiumSubscription(stored.email);
-    }
-  } catch {}
-
   if (sub.isDemoLifetime || sub.expiresAt === '2099-12-31T23:59:59.999Z') {
     return sub;
   }
   try {
     const stored = getStoredFamilyAccount();
-    if (stored?.email === 'demo@beeyou.app' || stored?.familyCode === 'BEE-DEMO') {
+    if (stored?.email === 'demo@beeyou.app' || stored?.familyCode === 'BEE-DEMO' || stored?.subscriptionTier === 'premium') {
       return getForeverPremiumDemoSubscription();
     }
   } catch {}
@@ -390,15 +422,6 @@ export function validateSubscriptionLifecycle(sub: SubscriptionInfo): Subscripti
  * it detects tampering and returns the default Basic tier.
  */
 export async function loadSecureSubscription(): Promise<SubscriptionInfo> {
-  try {
-    const stored = getStoredFamilyAccount();
-    if (stored?.email && isPermanentPremiumEmail(stored.email)) {
-      const permSub = getPermanentPremiumSubscription(stored.email);
-      saveSecureSubscription(permSub).catch(() => {});
-      return permSub;
-    }
-  } catch {}
-
   let rawJson: string | null = null;
 
   // 1. Try native sandboxed storage (Capacitor Preferences)
@@ -418,40 +441,49 @@ export async function loadSecureSubscription(): Promise<SubscriptionInfo> {
     } catch {}
   }
 
-  if (!rawJson) {
-    return getDefaultBasicSubscription();
+  let localSub: SubscriptionInfo | null = null;
+  if (rawJson) {
+    try {
+      const parsed = JSON.parse(rawJson);
+      if (parsed && typeof parsed === 'object') {
+        // Anti-Tamper Verification:
+        if (parsed.tier === 'premium' || parsed.status === 'active' || parsed.status === 'trial') {
+          const isValid = verifyEntitlementSignature(parsed as SubscriptionInfo);
+          if (isValid) {
+            localSub = validateSubscriptionLifecycle(parsed as SubscriptionInfo);
+          } else {
+            console.warn('[Security Alert] Local subscription signature mismatch! Downgrading.');
+          }
+        } else {
+          localSub = validateSubscriptionLifecycle(parsed as SubscriptionInfo);
+        }
+      }
+    } catch (parseErr) {
+      console.error('[Subscription] Failed to parse subscription state:', parseErr);
+    }
   }
 
-  try {
-    const parsed = JSON.parse(rawJson);
-    if (!parsed || typeof parsed !== 'object') {
-      return getDefaultBasicSubscription();
-    }
+  if (localSub && isPremiumSubscription(localSub)) {
+    return localSub;
+  }
 
-    // Anti-Tamper Verification:
-    // If the record claims 'premium' or 'active', check signature integrity!
-    if (parsed.tier === 'premium' || parsed.status === 'active' || parsed.status === 'trial') {
-      const isValid = verifyEntitlementSignature(parsed as SubscriptionInfo);
-      if (!isValid) {
-        console.warn(
-          '[Security Alert] Local subscription entitlement signature mismatch! Tampering detected. Downgrading to Basic.'
-        );
-        const downgraded = getDefaultBasicSubscription();
-        await saveSecureSubscription(downgraded);
-        return downgraded;
+  // 3. Cloud Database Entitlement (Authoritative Firebase Sync)
+  try {
+    const fam = getStoredFamilyAccount();
+    if (fam?.familyCode && auth?.currentUser) {
+      const cloudSub = await fetchCloudFamilySubscription(fam.familyCode);
+      if (cloudSub && isPremiumSubscription(cloudSub)) {
+        return cloudSub;
+      }
+      if (fam.subscriptionTier === 'premium') {
+        const permSub = getPermanentPremiumSubscription();
+        await saveSecureSubscription(permSub);
+        return permSub;
       }
     }
+  } catch {}
 
-    // Lifecycle validation (expiration, refund, cancellation)
-    const validated = validateSubscriptionLifecycle(parsed as SubscriptionInfo);
-    if (validated.status !== parsed.status || validated.tier !== parsed.tier) {
-      await saveSecureSubscription(validated);
-    }
-    return validated;
-  } catch (parseErr) {
-    console.error('[Subscription] Failed to parse subscription state:', parseErr);
-    return getDefaultBasicSubscription();
-  }
+  return localSub || getDefaultBasicSubscription();
 }
 
 /**

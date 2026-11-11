@@ -7,7 +7,7 @@ import {
   getDefaultBasicSubscription,
   getForeverPremiumDemoSubscription,
   getPermanentPremiumSubscription,
-  isPermanentPremiumEmail,
+  subscribeToCloudSubscription,
   executePurchase,
   restoreStorePurchases,
   validateSubscriptionLifecycle,
@@ -26,10 +26,7 @@ export function useSubscriptionState() {
     if (typeof localStorage !== 'undefined') {
       try {
         const storedAccount = getStoredFamilyAccount();
-        if (storedAccount?.email && isPermanentPremiumEmail(storedAccount.email)) {
-          return getPermanentPremiumSubscription(storedAccount.email);
-        }
-        if (storedAccount?.email === 'demo@beeyou.app' || storedAccount?.familyCode === 'BEE-DEMO') {
+        if (storedAccount?.email === 'demo@beeyou.app' || storedAccount?.familyCode === 'BEE-DEMO' || storedAccount?.subscriptionTier === 'premium') {
           return getForeverPremiumDemoSubscription();
         }
         const saved = localStorage.getItem('beeyou_subscription');
@@ -74,6 +71,17 @@ export function useSubscriptionState() {
       }
     });
 
+    // Real-time Cloud Database Entitlement Sync (Industry Standard)
+    const fam = getStoredFamilyAccount();
+    let unsubCloud: (() => void) | null = null;
+    if (fam?.familyCode) {
+      unsubCloud = subscribeToCloudSubscription(fam.familyCode, (cloudSub) => {
+        if (isMounted && isPremiumSubscription(cloudSub)) {
+          setSubscription(cloudSub);
+        }
+      });
+    }
+
     // Check lifecycle on focus/resume (e.g. app returning from background)
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
@@ -88,11 +96,7 @@ export function useSubscriptionState() {
     // Re-check when subscription or family account is updated
     const handleSubscriptionRefresh = () => {
       const storedAccount = getStoredFamilyAccount();
-      if (storedAccount?.email && isPermanentPremiumEmail(storedAccount.email)) {
-        if (isMounted) setSubscription(getPermanentPremiumSubscription(storedAccount.email));
-        return;
-      }
-      if (storedAccount?.email === 'demo@beeyou.app' || storedAccount?.familyCode === 'BEE-DEMO') {
+      if (storedAccount?.email === 'demo@beeyou.app' || storedAccount?.familyCode === 'BEE-DEMO' || storedAccount?.subscriptionTier === 'premium') {
         if (isMounted) setSubscription(getForeverPremiumDemoSubscription());
         return;
       }
@@ -108,6 +112,7 @@ export function useSubscriptionState() {
     window.addEventListener('beeyou_family_account_changed', handleSubscriptionRefresh);
     return () => {
       isMounted = false;
+      if (unsubCloud) unsubCloud();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('beeyou_subscription_updated', handleSubscriptionRefresh);
       window.removeEventListener('beeyou_family_account_changed', handleSubscriptionRefresh);
