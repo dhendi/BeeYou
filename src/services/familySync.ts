@@ -9,7 +9,7 @@
 import { EmotionType, UserAgeGroup, SavedChildProfile } from '../types';
 import { db } from './firebaseSync';
 import { ref, get, set, update, onValue, push, Unsubscribe } from 'firebase/database';
-import { getClientAuthToken, getSyncClientAuthToken } from './authService';
+import { getClientAuthToken, getSyncClientAuthToken, getStoredFamilyAccount, auth } from './authService';
 
 function cleanFirebaseObject<T>(obj: T): T {
   if (obj === null || obj === undefined) return null as any;
@@ -129,19 +129,9 @@ export function getTabId(): string {
 export function getActiveFamilyCode(): string {
   if (typeof window === 'undefined') return '';
   try {
-    const rawFam = localStorage.getItem('beeyou_family_account');
-    if (rawFam) {
-      const fam = JSON.parse(rawFam);
-      if (fam?.familyCode) return fam.familyCode.trim().toUpperCase();
-    }
-    const legacyCode = localStorage.getItem('beeyou_caregiver_pairing_code');
-    if (legacyCode) {
-      const safe = legacyCode.trim().toUpperCase();
-      if (safe === 'BEE-DEMO') {
-        const isDemo = rawFam && JSON.parse(rawFam)?.isDemoAccount;
-        if (!isDemo) return '';
-      }
-      return safe;
+    const fam = getStoredFamilyAccount();
+    if (fam?.familyCode && auth?.currentUser) {
+      return fam.familyCode.trim().toUpperCase();
     }
   } catch {}
   return '';
@@ -149,7 +139,8 @@ export function getActiveFamilyCode(): string {
 
 export function setActiveFamilyCode(code: string): void {
   if (typeof window === 'undefined' || !code) return;
-  const safe = code.trim().toUpperCase();
+  const fam = getStoredFamilyAccount();
+  const safe = fam?.familyCode ? fam.familyCode.trim().toUpperCase() : code.trim().toUpperCase();
   try {
     localStorage.setItem('beeyou_caregiver_pairing_code', safe);
     localStorage.setItem('beeyou_device_linked_code', safe);
@@ -268,8 +259,9 @@ export async function pushFamilyStateUpdate(
   partial: Partial<SharedFamilyState>,
   familyCode?: string
 ): Promise<{ success: boolean; state?: SharedFamilyState }> {
-  const code = (familyCode || getActiveFamilyCode()).trim().toUpperCase();
+  const fam = getStoredFamilyAccount();
   const cleanPartial = cleanFirebaseObject(partial);
+  const code = (fam && fam.familyCode && auth?.currentUser) ? fam.familyCode.trim().toUpperCase() : '';
 
   // Optimistic UI: update local state in 0ms so child checkmarks, stickers & animations never lag
   const updatedState: SharedFamilyState = lastKnownState 
@@ -290,8 +282,8 @@ export async function pushFamilyStateUpdate(
     } catch {}
   }
 
-  // If device is standalone / unpaired, local state is persisted and no network operations are required
-  if (!code || code.length < 3) {
+  // STRICT IN-ACCOUNT ENFORCEMENT: If device is not logged in to an authenticated family account, keep local only
+  if (!code || !auth?.currentUser) {
     return { success: true, state: updatedState };
   }
 
@@ -358,7 +350,13 @@ export async function sendEmergencyAlert(params: {
   note?: string;
   familyCode?: string;
 }): Promise<{ success: boolean; alert?: RemoteFamilyAlert; deliveryStatus: 'delivered' | 'failed' }> {
-  const code = (params.familyCode || getActiveFamilyCode()).trim().toUpperCase();
+  // STRICT IN-ACCOUNT ENFORCEMENT: Alerts strictly restricted to authenticated family members
+  const fam = getStoredFamilyAccount();
+  if (!fam || !fam.familyCode || !auth?.currentUser) {
+    console.warn('[Security] Blocked emergency alert: Device is not signed into a verified family account.');
+    return { success: false, deliveryStatus: 'failed' };
+  }
+  const code = fam.familyCode.trim().toUpperCase();
 
   // Deduplicate rapid button mashing / stimming within 1.5 seconds (ensures first tap fires in 0ms)
   const now = Date.now();
@@ -441,7 +439,10 @@ export async function ackEmergencyAlert(params: {
   alertId?: string;
   familyCode?: string;
 }): Promise<boolean> {
-  const code = (params.familyCode || getActiveFamilyCode()).trim().toUpperCase();
+  const fam = getStoredFamilyAccount();
+  if (!fam || !fam.familyCode || !auth?.currentUser) return false;
+  const code = fam.familyCode.trim().toUpperCase();
+
   const ackData = {
     status: 'acknowledged',
     acknowledgedBy: params.acknowledgedBy,
@@ -496,7 +497,9 @@ export async function ackEmergencyAlert(params: {
  * Caregiver marks alert as resolved / all clear
  */
 export async function resolveEmergencyAlert(alertId?: string, familyCode?: string): Promise<boolean> {
-  const code = (familyCode || getActiveFamilyCode()).trim().toUpperCase();
+  const fam = getStoredFamilyAccount();
+  if (!fam || !fam.familyCode || !auth?.currentUser) return false;
+  const code = fam.familyCode.trim().toUpperCase();
 
   // 1. Primary: Clear in Firebase Realtime Database
   try {
@@ -548,7 +551,9 @@ export async function syncAdventuresToCloud(
   socialStories?: any[],
   familyCode?: string
 ): Promise<void> {
-  const code = (familyCode || getActiveFamilyCode()).trim().toUpperCase();
+  const fam = getStoredFamilyAccount();
+  if (!fam || !fam.familyCode || !auth?.currentUser) return;
+  const code = fam.familyCode.trim().toUpperCase();
   try {
     const payload: Record<string, any> = {
       adventures: cleanFirebaseObject(adventures),
@@ -571,7 +576,9 @@ export async function syncRoutinesToCloud(
   routines: any[],
   familyCode?: string
 ): Promise<void> {
-  const code = (familyCode || getActiveFamilyCode()).trim().toUpperCase();
+  const fam = getStoredFamilyAccount();
+  if (!fam || !fam.familyCode || !auth?.currentUser) return;
+  const code = fam.familyCode.trim().toUpperCase();
   try {
     const familyRef = ref(db, `beeyou/families/${code}`);
     await update(familyRef, {
@@ -591,7 +598,9 @@ export async function syncProfilesToCloud(
   activeProfileId?: string,
   familyCode?: string
 ): Promise<void> {
-  const code = (familyCode || getActiveFamilyCode()).trim().toUpperCase();
+  const fam = getStoredFamilyAccount();
+  if (!fam || !fam.familyCode || !auth?.currentUser) return;
+  const code = fam.familyCode.trim().toUpperCase();
   if (!code || code.length < 3) return;
   try {
     const payload: Record<string, any> = {
@@ -619,7 +628,12 @@ export async function sendNudgeMessage(params: {
   responseId?: string;
   familyCode?: string;
 }): Promise<{ success: boolean; message?: RemoteFamilyMessage }> {
-  const code = (params.familyCode || getActiveFamilyCode()).trim().toUpperCase();
+  const fam = getStoredFamilyAccount();
+  if (!fam || !fam.familyCode || !auth?.currentUser) {
+    console.warn('[Security] Blocked sendNudgeMessage: Device is not signed in to a verified family account.');
+    return { success: false };
+  }
+  const code = fam.familyCode.trim().toUpperCase();
   const msgObj: RemoteFamilyMessage = {
     id: `msg-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
     text: params.text,
@@ -692,6 +706,15 @@ if (localBroadcastChannel) {
 function handleIncomingEvent(event: any): void {
   if (!event || typeof event !== 'object') return;
 
+  // STRICT IN-ACCOUNT VERIFICATION:
+  const fam = getStoredFamilyAccount();
+  if (!fam || !fam.familyCode || !auth?.currentUser) return;
+  const myFamilyCode = fam.familyCode.trim().toUpperCase();
+  if (event.familyCode && event.familyCode.trim().toUpperCase() !== myFamilyCode) {
+    console.warn('[Security] Dropped event from unauthorized outside channel:', event.familyCode);
+    return;
+  }
+
   // Echo suppression: Ignore if sent by the exact same tab
   const tabId = getTabId();
   if (event.senderTabId && event.senderTabId === tabId) return;
@@ -748,7 +771,12 @@ function updateLiveConnectionStatus(connected: boolean, mode: 'sse' | 'polling' 
  */
 export function startFamilyLiveSync(familyCode?: string): () => void {
   if (typeof window === 'undefined') return () => {};
-  const code = (familyCode || getActiveFamilyCode()).trim().toUpperCase();
+  const fam = getStoredFamilyAccount();
+  // STRICT IN-ACCOUNT ENFORCEMENT: Only authenticated family members can start live sync
+  if (!fam || !fam.familyCode || !auth?.currentUser) {
+    return () => {};
+  }
+  const code = fam.familyCode.trim().toUpperCase();
   if (!code || code.length < 3) {
     return () => {};
   }

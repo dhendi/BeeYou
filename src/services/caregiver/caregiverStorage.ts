@@ -195,13 +195,6 @@ export function launchNativeSms(phoneNumber: string, prefillMessage?: string): v
 export function getPairingCode(): string {
   if (typeof window === 'undefined') return '';
   try {
-    const params = new URLSearchParams(window.location.search);
-    const urlCode = params.get('code');
-    if (urlCode && urlCode.trim()) {
-      const safeUrlCode = urlCode.trim().toUpperCase();
-      localStorage.setItem(PAIRING_KEY, safeUrlCode);
-      return safeUrlCode;
-    }
     const rawFam = localStorage.getItem('beeyou_family_account');
     if (rawFam) {
       const fam = JSON.parse(rawFam);
@@ -210,20 +203,6 @@ export function getPairingCode(): string {
         localStorage.setItem(PAIRING_KEY, safeFam);
         return safeFam;
       }
-    }
-    const code = localStorage.getItem(PAIRING_KEY);
-    if (code) {
-      const safe = code.trim().toUpperCase();
-      // If legacy BEE-DEMO was stored on an unauthenticated device, clean it up
-      if (safe === 'BEE-DEMO') {
-        const famRaw = localStorage.getItem('beeyou_family_account');
-        const isDemo = famRaw && JSON.parse(famRaw)?.isDemoAccount;
-        if (!isDemo) {
-          localStorage.removeItem(PAIRING_KEY);
-          return '';
-        }
-      }
-      return safe;
     }
   } catch {}
   return '';

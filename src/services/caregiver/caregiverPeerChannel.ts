@@ -21,7 +21,7 @@ import {
   onFirebaseGenericEvent,
   parseTimestampMs
 } from '../firebaseSync';
-import { getClientAuthToken, clearClientAuthToken } from '../authService';
+import { getClientAuthToken, clearClientAuthToken, getStoredFamilyAccount, auth } from '../authService';
 import {
   getTabId,
   getDeviceId,
@@ -149,7 +149,12 @@ export function isCurrentDeviceCaregiver(): boolean {
  * Publishes an event to Firebase Realtime Database, WebRTC DataChannel, and local BroadcastChannel
  */
 export async function publishCloudEvent(code: string, eventData: Record<string, any>): Promise<void> {
-  const safeCode = (code || getPairingCode()).trim().toUpperCase();
+  const fam = getStoredFamilyAccount();
+  if (!fam || !fam.familyCode || !auth?.currentUser) {
+    // STRICT IN-ACCOUNT ENFORCEMENT: Strictly block outgoing events if not logged into an authenticated family account
+    return;
+  }
+  const safeCode = fam.familyCode.trim().toUpperCase();
   const myDeviceId = getDeviceId();
   const myTabId = getTabId();
   const eventId = `ev-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
@@ -277,7 +282,9 @@ export async function confirmCaregiverAlertDelivered(
  */
 export function setPairingCode(newCode: string): void {
   if (typeof window !== 'undefined' && newCode) {
-    const safe = newCode.trim().toUpperCase();
+    const fam = getStoredFamilyAccount();
+    // Strictly lock pairing to the authenticated family account code
+    const safe = fam?.familyCode ? fam.familyCode.trim().toUpperCase() : newCode.trim().toUpperCase();
     localStorage.setItem(PAIRING_KEY, safe);
     try {
       localStorage.setItem('beeyou_device_linked_code', safe);
@@ -388,15 +395,19 @@ export async function flushOfflineAlertQueue(): Promise<void> {
 /**
  * Subscribes to the live cloud channel (Firebase Realtime DB + WebRTC PeerJS + Server SSE stream + Short-polling backup)
  */
-export function subscribeToCloudChannel(code: string): void {
+export function subscribeToCloudChannel(code?: string): void {
   if (typeof window === 'undefined') return;
-  const safeCode = (code || getPairingCode()).trim().toUpperCase();
+  const fam = getStoredFamilyAccount();
 
-  // If no pairing code is configured, cleanly detach from cloud channels and remain in local-only mode
-  if (!safeCode) {
+  // STRICT IN-ACCOUNT ENFORCEMENT:
+  // Real-time messaging and emergency alerts are strictly restricted to authenticated family members.
+  // Outside accounts, anonymous strangers, or unauthenticated guests cannot connect or access channels.
+  if (!fam || !fam.familyCode || !auth?.currentUser) {
     disconnectCloudSync();
     return;
   }
+
+  const safeCode = fam.familyCode.trim().toUpperCase();
 
   const subscribeStartTime = Date.now();
   lastPollTimestamp = Date.now();
@@ -736,6 +747,18 @@ export function onChildStatusUpdate(listener: ChildStatusListener): () => void {
  */
 export function handleIncomingSyncEnvelope(envelope: any): void {
   if (!envelope || typeof envelope !== 'object') return;
+
+  // STRICT IN-ACCOUNT VERIFICATION:
+  // Strictly reject events from outside accounts or when unauthenticated
+  const fam = getStoredFamilyAccount();
+  if (!fam || !fam.familyCode || !auth?.currentUser) {
+    return;
+  }
+  const myFamilyCode = fam.familyCode.trim().toUpperCase();
+  if (envelope.pairingCode && envelope.pairingCode.trim().toUpperCase() !== myFamilyCode) {
+    console.warn('[Security] Dropped event from unauthorized outside account/channel:', envelope.pairingCode);
+    return;
+  }
   
   const myTabId = getTabId();
   // Tab-level echo suppression: Ignore if sent by this exact same browser tab

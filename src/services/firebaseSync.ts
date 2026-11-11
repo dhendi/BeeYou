@@ -16,6 +16,7 @@ import {
   Unsubscribe 
 } from 'firebase/database';
 import { CaregiverAlert, CaregiverChildStatus, CaregiverMessage, PredefinedCaregiverResponseId } from '../types';
+import { getStoredFamilyAccount } from './authService';
 
 export const firebaseConfig = {
   apiKey: (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_FIREBASE_API_KEY) || "AIzaSyBQ9VPr9uSiJrOHrybnT4K24INfP9BIYHg",
@@ -83,7 +84,22 @@ function cleanCode(code: string): string {
  * Subscribe this device to real-time Firebase channel
  */
 export function initFirebaseLiveChannel(rawCode: string, isCaregiver: boolean): void {
-  const code = cleanCode(rawCode);
+  const fam = getStoredFamilyAccount();
+
+  // STRICT IN-ACCOUNT ENFORCEMENT:
+  // Strictly require an authenticated Firebase user who belongs to this family account.
+  // Outside accounts, anonymous strangers, or unauthenticated guests cannot connect or access channels.
+  if (!fam || !fam.familyCode || !auth?.currentUser) {
+    if (activeAlertUnsub) { activeAlertUnsub(); activeAlertUnsub = null; }
+    if (activeMessagesUnsub) { activeMessagesUnsub(); activeMessagesUnsub = null; }
+    if (activePingsUnsub) { activePingsUnsub(); activePingsUnsub = null; }
+    if (activeStatusUnsub) { activeStatusUnsub(); activeStatusUnsub = null; }
+    if (activeEventUnsub) { activeEventUnsub(); activeEventUnsub = null; }
+    currentCode = '';
+    return;
+  }
+
+  const code = cleanCode(fam.familyCode);
 
   // If no pairing code, cleanly unsubscribe all active listeners and exit
   if (!code) {
@@ -337,11 +353,17 @@ export async function sendFirebaseHeartbeat(params: {
  * Send SOS Emergency Alert from Child to Caregiver
  */
 export async function sendFirebaseAlert(alert: CaregiverAlert): Promise<boolean> {
-  const code = cleanCode(alert.pairingCode);
+  const fam = getStoredFamilyAccount();
+  if (!fam || !fam.familyCode || !auth?.currentUser) {
+    console.warn('[Security] Blocked outgoing alert: Device is not signed in to a family account.');
+    return false;
+  }
+  const code = cleanCode(fam.familyCode);
   if (!code) return false;
   try {
     const payload = removeUndefined({
       ...alert,
+      pairingCode: code,
       status: 'active',
       sentAt: Date.now(),
       timestamp: alert.timestamp || new Date().toISOString(),
@@ -365,7 +387,11 @@ export async function acknowledgeFirebaseAlert(params: {
   responseMessage?: string;
   responseId?: PredefinedCaregiverResponseId;
 }): Promise<boolean> {
-  const code = cleanCode(params.code);
+  const fam = getStoredFamilyAccount();
+  if (!fam || !fam.familyCode || !auth?.currentUser) {
+    return false;
+  }
+  const code = cleanCode(fam.familyCode);
   if (!code) return false;
   try {
     const payload = removeUndefined({
@@ -390,7 +416,11 @@ export async function acknowledgeFirebaseAlert(params: {
  * Resolve/Clear Alert from Firebase
  */
 export async function resolveFirebaseAlert(code: string): Promise<boolean> {
-  const c = cleanCode(code);
+  const fam = getStoredFamilyAccount();
+  if (!fam || !fam.familyCode || !auth?.currentUser) {
+    return false;
+  }
+  const c = cleanCode(fam.familyCode);
   if (!c) return false;
   try {
     const sessionAlertRef = ref(db, `beeyou/sessions/${c}/activeAlert`);
@@ -406,7 +436,12 @@ export async function resolveFirebaseAlert(code: string): Promise<boolean> {
  * Send instant reassurance note / nudge
  */
 export async function sendFirebaseMessage(code: string, message: CaregiverMessage): Promise<boolean> {
-  const c = cleanCode(code);
+  const fam = getStoredFamilyAccount();
+  if (!fam || !fam.familyCode || !auth?.currentUser) {
+    console.warn('[Security] Blocked outgoing message: Device is not signed in to a family account.');
+    return false;
+  }
+  const c = cleanCode(fam.familyCode);
   if (!c) return false;
   try {
     const rawSender = message?.senderName || 'Caregiver';

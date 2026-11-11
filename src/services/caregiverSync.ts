@@ -13,7 +13,7 @@ import {
   PredefinedCaregiverResponseId
 } from '../types';
 import { resolveFirebaseAlert } from './firebaseSync';
-import { getClientAuthToken, clearClientAuthToken } from './authService';
+import { getClientAuthToken, clearClientAuthToken, getStoredFamilyAccount, auth } from './authService';
 import {
   getPairingCode,
   LOCAL_SESSION_KEY,
@@ -51,7 +51,11 @@ export async function sendHeartbeat(params: {
  * Sends child status update to caregiver in real-time
  */
 export async function syncChildStatusToCaregiver(status: Partial<CaregiverChildStatus>): Promise<void> {
-  const code = getPairingCode();
+  const fam = getStoredFamilyAccount();
+  if (!fam || !fam.familyCode || !auth?.currentUser) {
+    return;
+  }
+  const code = fam.familyCode.trim().toUpperCase();
   let recollections = status.dailyRecollections;
   if (!recollections && typeof window !== 'undefined') {
     try {
@@ -108,8 +112,12 @@ export async function syncChildStatusToCaregiver(status: Partial<CaregiverChildS
 /**
  * Caregiver fetches the live child status
  */
-export async function fetchCaregiverSession(code: string): Promise<CaregiverChildStatus | null> {
-  const safeCode = (code || getPairingCode()).trim().toUpperCase();
+export async function fetchCaregiverSession(code?: string): Promise<CaregiverChildStatus | null> {
+  const fam = getStoredFamilyAccount();
+  if (!fam || !fam.familyCode || !auth?.currentUser) {
+    return null;
+  }
+  const safeCode = fam.familyCode.trim().toUpperCase();
 
   // 1. Fetch live from server
   try {
@@ -165,8 +173,20 @@ export async function sendCaregiverMessage(
   responseId?: PredefinedCaregiverResponseId,
   senderRole?: 'caregiver' | 'child'
 ): Promise<CaregiverMessage> {
-  const realCode = getPairingCode();
-  const safeCode = (code && code !== 'BEE-4829' ? code : realCode || code || '').trim().toUpperCase();
+  const fam = getStoredFamilyAccount();
+  if (!fam || !fam.familyCode || !auth?.currentUser) {
+    console.warn('[Security] Blocked sendCaregiverMessage: Device is not signed in to a verified family account.');
+    return {
+      id: 'blocked-' + Date.now(),
+      senderName,
+      text,
+      emoji: emoji || '',
+      timestamp: new Date().toISOString(),
+      read: false,
+      senderRole: senderRole || 'caregiver',
+    };
+  }
+  const safeCode = fam.familyCode.trim().toUpperCase();
 
   // Defensive auto-healing: if caller passed swapped arguments
   let finalSender = senderName;
@@ -236,8 +256,12 @@ export async function sendCaregiverMessage(
 /**
  * Child fetches new messages from caregiver
  */
-export async function pollCaregiverMessages(code: string): Promise<CaregiverMessage[]> {
-  const safeCode = (code || getPairingCode()).trim().toUpperCase();
+export async function pollCaregiverMessages(code?: string): Promise<CaregiverMessage[]> {
+  const fam = getStoredFamilyAccount();
+  if (!fam || !fam.familyCode || !auth?.currentUser) {
+    return [];
+  }
+  const safeCode = fam.familyCode.trim().toUpperCase();
   try {
     const token = await getClientAuthToken(safeCode);
     const headers: Record<string, string> = {};
@@ -280,7 +304,21 @@ export async function sendCaregiverAlert(alertData: {
   id?: string;
   silent?: boolean;
 }): Promise<CaregiverAlert> {
-  const code = getPairingCode();
+  const fam = getStoredFamilyAccount();
+  if (!fam || !fam.familyCode || !auth?.currentUser) {
+    console.warn('[Security] Blocked alert: Device is not signed in to a verified family account.');
+    const alertUniqueId = alertData.id || ('alert-' + Date.now());
+    return {
+      id: alertUniqueId,
+      pairingCode: '',
+      timestamp: new Date().toISOString(),
+      status: 'active',
+      deliveryStatus: 'failed',
+      ...alertData,
+      silent: true,
+    };
+  }
+  const code = fam.familyCode.trim().toUpperCase();
 
   // Deduplicate rapid button mashing / stimming within 1.5 seconds (fires first tap in 0ms)
   const now = Date.now();
@@ -430,7 +468,9 @@ export async function acknowledgeCaregiverAlert(
   responseId?: PredefinedCaregiverResponseId,
   alertId?: string
 ): Promise<void> {
-  const safeCode = (code || getPairingCode()).trim().toUpperCase();
+  const fam = getStoredFamilyAccount();
+  if (!fam || !fam.familyCode || !auth?.currentUser) return;
+  const safeCode = fam.familyCode.trim().toUpperCase();
   const targetAlertId = alertId || safeCode;
 
   const ackData = {
@@ -473,7 +513,9 @@ export async function acknowledgeCaregiverAlert(
  * Caregiver resolves and clears an active alert
  */
 export async function resolveCaregiverAlert(code: string, alertId?: string): Promise<void> {
-  const safeCode = (code || getPairingCode()).trim().toUpperCase();
+  const fam = getStoredFamilyAccount();
+  if (!fam || !fam.familyCode || !auth?.currentUser) return;
+  const safeCode = fam.familyCode.trim().toUpperCase();
   resetPolledAlertSignature();
   await resolveFirebaseAlert(safeCode);
   await publishCloudEvent(safeCode, {
