@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   SlidersHorizontal,
   X,
@@ -6,6 +6,7 @@ import {
   ChevronDown,
   Check,
   RotateCcw,
+  GripVertical,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { playChime } from '../utils/audio';
@@ -207,6 +208,153 @@ export const ToolkitCustomizerModal: React.FC<ToolkitCustomizerModalProps> = ({
     playChime('tap');
   };
 
+  // Drag-and-drop state & refs
+  const [draggedToolId, setDraggedToolId] = useState<ToolCardId | null>(null);
+  const [dragOverToolId, setDragOverToolId] = useState<ToolCardId | null>(null);
+  const touchDragRef = useRef<{
+    id: ToolCardId;
+    startX: number;
+    startY: number;
+    currentTargetId: ToolCardId | null;
+    isDragging: boolean;
+  } | null>(null);
+  const isDraggingRef = useRef(false);
+  const justDroppedRef = useRef(false);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  const executeToolReorder = (sourceId: ToolCardId, targetId: ToolCardId) => {
+    const fromIdx = cardsConfig.findIndex((c) => c.id === sourceId);
+    const toIdx = cardsConfig.findIndex((c) => c.id === targetId);
+    if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
+    const updated = [...cardsConfig];
+    const [moved] = updated.splice(fromIdx, 1);
+    updated.splice(toIdx, 0, moved);
+    onChange(updated);
+    playChime('tap');
+  };
+
+  const handleDragStart = (e: React.DragEvent, id: ToolCardId) => {
+    e.dataTransfer.setData('text/plain', id);
+    e.dataTransfer.effectAllowed = 'move';
+    setDraggedToolId(id);
+    isDraggingRef.current = true;
+  };
+
+  const handleDragOver = (e: React.DragEvent, id: ToolCardId) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (draggedToolId && draggedToolId !== id) {
+      setDragOverToolId(id);
+    }
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    const related = e.relatedTarget as HTMLElement | null;
+    if (related && (e.currentTarget as HTMLElement).contains(related)) {
+      return;
+    }
+    setDragOverToolId(null);
+  };
+
+  const handleDrop = (e: React.DragEvent, targetId: ToolCardId) => {
+    e.preventDefault();
+    const sourceId = (e.dataTransfer.getData('text/plain') as ToolCardId) || draggedToolId;
+    if (sourceId && sourceId !== targetId) {
+      executeToolReorder(sourceId, targetId);
+    }
+    setDraggedToolId(null);
+    setDragOverToolId(null);
+    justDroppedRef.current = true;
+    setTimeout(() => {
+      justDroppedRef.current = false;
+      isDraggingRef.current = false;
+    }, 120);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedToolId(null);
+    setDragOverToolId(null);
+    setTimeout(() => {
+      isDraggingRef.current = false;
+    }, 120);
+  };
+
+  const handleTouchStart = (e: React.TouchEvent, id: ToolCardId) => {
+    const touch = e.touches[0];
+    touchDragRef.current = {
+      id,
+      startX: touch.clientX,
+      startY: touch.clientY,
+      currentTargetId: null,
+      isDragging: false,
+    };
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!touchDragRef.current) return;
+    const touch = e.touches[0];
+    const deltaX = Math.abs(touch.clientX - touchDragRef.current.startX);
+    const deltaY = Math.abs(touch.clientY - touchDragRef.current.startY);
+
+    if (!touchDragRef.current.isDragging && (deltaX > 4 || deltaY > 4)) {
+      touchDragRef.current.isDragging = true;
+      setDraggedToolId(touchDragRef.current.id);
+      isDraggingRef.current = true;
+      try {
+        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+          navigator.vibrate(20);
+        }
+      } catch (_) {}
+    }
+
+    if (!touchDragRef.current.isDragging) return;
+
+    if (e.cancelable) {
+      e.preventDefault();
+    }
+
+    if (scrollContainerRef.current) {
+      const rect = scrollContainerRef.current.getBoundingClientRect();
+      if (touch.clientY < rect.top + 45) {
+        scrollContainerRef.current.scrollTop -= 7;
+      } else if (touch.clientY > rect.bottom - 45) {
+        scrollContainerRef.current.scrollTop += 7;
+      }
+    }
+
+    const el = document.elementFromPoint(touch.clientX, touch.clientY);
+    const targetCard = el?.closest('[data-tool-id]') as HTMLElement | null;
+    const targetId = (targetCard?.dataset.toolId as ToolCardId) || null;
+
+    if (targetId && targetId !== touchDragRef.current.id) {
+      setDragOverToolId(targetId);
+      touchDragRef.current.currentTargetId = targetId;
+    } else {
+      setDragOverToolId(null);
+      touchDragRef.current.currentTargetId = null;
+    }
+  };
+
+  const handleTouchEnd = () => {
+    if (!touchDragRef.current) return;
+    const { id, currentTargetId, isDragging } = touchDragRef.current;
+    if (isDragging && currentTargetId && currentTargetId !== id) {
+      executeToolReorder(id, currentTargetId);
+      justDroppedRef.current = true;
+      setTimeout(() => {
+        justDroppedRef.current = false;
+        isDraggingRef.current = false;
+      }, 120);
+    } else {
+      setTimeout(() => {
+        isDraggingRef.current = false;
+      }, 120);
+    }
+    setDraggedToolId(null);
+    setDragOverToolId(null);
+    touchDragRef.current = null;
+  };
+
   const handleEnableAll = () => {
     const updated = cardsConfig.map((c) => ({ ...c, enabled: true }));
     onChange(updated);
@@ -361,25 +509,53 @@ export const ToolkitCustomizerModal: React.FC<ToolkitCustomizerModalProps> = ({
         </div>
 
         {/* Reorderable Tools List */}
-        <div className="p-3 sm:p-5 overflow-y-auto flex-1 space-y-2.5">
+        <div ref={scrollContainerRef} className="p-3 sm:p-5 overflow-y-auto flex-1 space-y-2.5">
           {filteredCards.map((tool) => {
             const actualIndex = cardsConfig.findIndex((c) => c.id === tool.id);
             const meta = toolMetaMap[tool.id];
             if (!meta) return null;
             const Sticker = meta.Sticker;
+            const isCurrentlyDragged = draggedToolId === tool.id;
+            const isDragTarget = dragOverToolId === tool.id && draggedToolId !== tool.id;
 
             return (
               <div
                 key={tool.id}
-                onClick={() => handleToggle(tool.id)}
+                data-tool-id={tool.id}
+                draggable={true}
+                onDragStart={(e) => handleDragStart(e, tool.id)}
+                onDragOver={(e) => handleDragOver(e, tool.id)}
+                onDragLeave={handleDragLeave}
+                onDrop={(e) => handleDrop(e, tool.id)}
+                onDragEnd={handleDragEnd}
+                onClick={() => {
+                  if (justDroppedRef.current || isDraggingRef.current) return;
+                  handleToggle(tool.id);
+                }}
                 className={`p-3 sm:p-3.5 rounded-2xl border-2 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer select-none ${
-                  tool.enabled
+                  isCurrentlyDragged
+                    ? 'opacity-40 scale-[0.98] border-dashed border-amber-500 bg-amber-50/50 shadow-none'
+                    : isDragTarget
+                    ? 'ring-2 ring-amber-400 border-amber-500 bg-amber-100/70 scale-[1.01] shadow-md z-10'
+                    : tool.enabled
                     ? 'bg-[#FCF9F2] border-[#E0D8CB] shadow-[0_3px_8px_rgba(0,0,0,0.04),inset_0_1.5px_0.5px_rgba(255,255,255,0.9)]'
                     : 'bg-[#F5EFE6]/60 border-[#E8DFC2] opacity-75 hover:opacity-90'
                 }`}
               >
-                {/* Left: Sticker & Full Readable Info */}
-                <div className="flex items-start sm:items-center gap-3 flex-1 min-w-0">
+                {/* Left: Drag Handle, Sticker & Full Readable Info */}
+                <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 flex-1 min-w-0">
+                  <div
+                    onTouchStart={(e) => handleTouchStart(e, tool.id)}
+                    onTouchMove={handleTouchMove}
+                    onTouchEnd={handleTouchEnd}
+                    className="p-1 -ml-1 text-[#8C7E72] hover:text-amber-600 cursor-grab active:cursor-grabbing touch-none select-none transition-colors shrink-0 flex items-center justify-center rounded-lg hover:bg-black/5"
+                    title={t('Drag to reorder')}
+                    aria-label={t('Drag to reorder')}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <GripVertical className="w-4 h-4 sm:w-5 sm:h-5" />
+                  </div>
+
                   <div
                     className={`w-11 h-11 p-1.5 rounded-2xl shrink-0 flex items-center justify-center border transition-colors ${
                       tool.enabled ? 'bg-amber-100/80 border-amber-300' : 'bg-[#EAE2D5] border-[#D8CEBA]'
