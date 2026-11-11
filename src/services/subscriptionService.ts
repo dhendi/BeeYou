@@ -129,6 +129,36 @@ export function getDefaultBasicSubscription(): SubscriptionInfo {
   });
 }
 
+export const PERMANENT_PREMIUM_EMAILS = [
+  'dhenpagdanganan@gmail.com',
+];
+
+export function isPermanentPremiumEmail(email?: string | null): boolean {
+  if (!email) return false;
+  const clean = email.trim().toLowerCase();
+  return PERMANENT_PREMIUM_EMAILS.includes(clean);
+}
+
+/**
+ * Lifetime Forever-Premium Entitlement for permanent accounts (e.g. dhenpagdanganan@gmail.com).
+ * Grants unrestricted permanent BeeYou Plus capabilities forever.
+ */
+export function getPermanentPremiumSubscription(email = 'dhenpagdanganan@gmail.com'): SubscriptionInfo {
+  return signSubscriptionEntitlement({
+    tier: 'premium',
+    status: 'active',
+    billingCycle: 'yearly',
+    expiresAt: '2099-12-31T23:59:59.999Z',
+    purchasedAt: '2026-01-01T00:00:00.000Z',
+    monthlyPrice: 0,
+    yearlyPrice: 0,
+    trialDays: 0,
+    autoRenew: true,
+    storeProvider: 'none',
+    isDemoLifetime: true,
+  });
+}
+
 /**
  * Lifetime Forever-Premium Entitlement for the Demo Account (demo@beeyou.app).
  * Grants unrestricted permanent BeeYou Plus capabilities for legitimate testing.
@@ -153,6 +183,13 @@ export function getForeverPremiumDemoSubscription(): SubscriptionInfo {
  * Validates whether a subscription object grants active Premium tier privileges.
  */
 export function isPremiumSubscription(subscription?: SubscriptionInfo | null): boolean {
+  try {
+    const stored = getStoredFamilyAccount();
+    if (stored?.email && isPermanentPremiumEmail(stored.email)) {
+      return true;
+    }
+  } catch {}
+
   if (!subscription) return false;
   if (subscription.isDemoLifetime || subscription.expiresAt === '2099-12-31T23:59:59.999Z') {
     return true;
@@ -188,6 +225,13 @@ export function isPremiumSubscription(subscription?: SubscriptionInfo | null): b
  * Automatically downgrades expired or revoked subscriptions to Basic tier.
  */
 export function validateSubscriptionLifecycle(sub: SubscriptionInfo): SubscriptionInfo {
+  try {
+    const stored = getStoredFamilyAccount();
+    if (stored?.email && isPermanentPremiumEmail(stored.email)) {
+      return getPermanentPremiumSubscription(stored.email);
+    }
+  } catch {}
+
   if (sub.isDemoLifetime || sub.expiresAt === '2099-12-31T23:59:59.999Z') {
     return sub;
   }
@@ -285,6 +329,15 @@ export function validateSubscriptionLifecycle(sub: SubscriptionInfo): Subscripti
  * it detects tampering and returns the default Basic tier.
  */
 export async function loadSecureSubscription(): Promise<SubscriptionInfo> {
+  try {
+    const stored = getStoredFamilyAccount();
+    if (stored?.email && isPermanentPremiumEmail(stored.email)) {
+      const permSub = getPermanentPremiumSubscription(stored.email);
+      saveSecureSubscription(permSub).catch(() => {});
+      return permSub;
+    }
+  } catch {}
+
   let rawJson: string | null = null;
 
   // 1. Try native sandboxed storage (Capacitor Preferences)

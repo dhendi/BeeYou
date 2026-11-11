@@ -144,7 +144,7 @@ export const CaregiverLiveHubTab: React.FC<CaregiverLiveHubTabProps> = ({
               className="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-2xs cursor-pointer active:scale-95 transition"
               title={t("Family Account & Cloud Sync")}
             >
-              <span>{getStoredFamilyAccount() ? t("Family Account") : t("Sign In / Demo")}</span>
+              <span>{getStoredFamilyAccount() ? t("Family Account") : t("Sign In")}</span>
             </button>
 
             <button

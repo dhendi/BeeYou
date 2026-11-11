@@ -37,6 +37,8 @@ import {
 } from './authTokens';
 import {
   getForeverPremiumDemoSubscription,
+  getPermanentPremiumSubscription,
+  isPermanentPremiumEmail,
   saveSecureSubscription,
 } from '../subscriptionService';
 
@@ -248,13 +250,20 @@ export async function loginWithSharedEmail(
     caregiverRole: resolvedCaregiverRole,
     familyCode: resolvedFamilyCode,
     childProfile: resolvedChildProfile,
-    subscriptionTier: isEmailVerified ? 'premium' : 'free',
-    emailVerified: isEmailVerified,
+    subscriptionTier: isPermanentPremiumEmail(cleanEmail) || isEmailVerified ? 'premium' : 'free',
+    emailVerified: isPermanentPremiumEmail(cleanEmail) || isEmailVerified,
     createdAt: serverAccount?.createdAt || (existingMatches ? existing.createdAt : new Date().toISOString()),
     lastSyncedAt: new Date().toISOString(),
   };
 
+  if (isPermanentPremiumEmail(cleanEmail)) {
+    saveSecureSubscription(getPermanentPremiumSubscription(cleanEmail)).catch(() => {});
+  }
+
   saveStoredFamilyAccount(account);
+  if (isPermanentPremiumEmail(email)) {
+    saveSecureSubscription(getPermanentPremiumSubscription(email)).catch(() => {});
+  }
   setPairingCode(account.familyCode);
   await syncUserFamilyMembership(firebaseUid, account.familyCode, serverAccount?.ownerUid === firebaseUid);
 
@@ -355,6 +364,9 @@ export async function processGoogleUser(user: FirebaseUser): Promise<{ success: 
   };
 
   saveStoredFamilyAccount(account);
+  if (isPermanentPremiumEmail(email)) {
+    saveSecureSubscription(getPermanentPremiumSubscription(email)).catch(() => {});
+  }
   setPairingCode(account.familyCode);
   await syncUserFamilyMembership(user.uid, account.familyCode, serverAccount?.ownerUid === user.uid);
 
@@ -556,13 +568,16 @@ export async function registerSharedFamilyAccount(params: {
     caregiverRole: effectiveCaregiverRole,
     familyCode: resolvedFamilyCode,
     childProfile: resolvedChildProfile,
-    subscriptionTier: 'free',
-    emailVerified: false,
+    subscriptionTier: isPermanentPremiumEmail(cleanEmail) ? 'premium' : 'free',
+    emailVerified: isPermanentPremiumEmail(cleanEmail),
     createdAt: serverAccount?.createdAt || new Date().toISOString(),
     lastSyncedAt: new Date().toISOString(),
   };
 
   saveStoredFamilyAccount(newAccount);
+  if (isPermanentPremiumEmail(cleanEmail)) {
+    saveSecureSubscription(getPermanentPremiumSubscription(cleanEmail)).catch(() => {});
+  }
   setPairingCode(newAccount.familyCode);
   await syncUserFamilyMembership(firebaseUid, newAccount.familyCode, true);
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Crown, Users } from 'lucide-react';
+import { Crown, Users } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { useApp } from '../context/AppContext';
 import { AppLanguage, UserAgeGroup } from '../types';
@@ -8,7 +8,6 @@ import {
   loginWithGoogle,
   checkGoogleRedirectResult,
   registerSharedFamilyAccount, 
-  launchDemoMode, 
   getStoredFamilyAccount,
   saveStoredFamilyAccount,
   logoutFamilyAccount,
@@ -21,6 +20,11 @@ import {
   saveSecureCaregiverPin,
   FamilyAccount
 } from '../services/authService';
+import {
+  isPermanentPremiumEmail,
+  getPermanentPremiumSubscription,
+  saveSecureSubscription,
+} from '../services/subscriptionService';
 import { 
   setPairingCode, 
   subscribeToCloudChannel, 
@@ -31,7 +35,6 @@ import { BeeMascot } from './BeeYouLogo';
 import { LegalModal } from './LegalModals';
 
 // Subcomponents
-import { AuthDemoCard } from './auth/AuthDemoCard';
 import { AuthLoginCard } from './auth/AuthLoginCard';
 import { AuthRegisterStep1 } from './auth/AuthRegisterStep1';
 import { AuthRegisterStep2 } from './auth/AuthRegisterStep2';
@@ -41,13 +44,13 @@ import { AccountDeletionModal } from './auth/AccountDeletionModal';
 interface FamilyAuthModalProps {
   isOpen: boolean;
   onClose: () => void;
-  initialTab?: 'demo' | 'login' | 'register' | 'forgot_password';
+  initialTab?: 'login' | 'register' | 'forgot_password';
 }
 
 export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
   isOpen,
   onClose,
-  initialTab = 'demo',
+  initialTab = 'login',
 }) => {
   const {
     updateChildProfile,
@@ -67,7 +70,13 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
     syncRemoteProfiles,
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<'demo' | 'login' | 'register' | 'forgot_password'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'login' | 'register' | 'forgot_password'>(initialTab);
+
+  useEffect(() => {
+    if (isOpen) {
+      setActiveTab(initialTab || 'login');
+    }
+  }, [isOpen, initialTab]);
   const [legalModalTab, setLegalModalTab] = useState<'privacy' | 'terms' | null>(null);
   const [currentAccount, setCurrentAccount] = useState<FamilyAccount | null>(() => getStoredFamilyAccount());
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -211,6 +220,16 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
         setShowOnboardingModal(false);
       }
 
+      if (account.email && isPermanentPremiumEmail(account.email)) {
+        if (setSubscriptionTier) setSubscriptionTier('premium');
+        const permSub = getPermanentPremiumSubscription(account.email);
+        saveSecureSubscription(permSub).catch(() => {});
+        try {
+          localStorage.setItem('beeyou_subscription', JSON.stringify(permSub));
+        } catch {}
+        window.dispatchEvent(new CustomEvent('beeyou_subscription_updated', { detail: permSub }));
+      }
+
       if (asRole === 'caregiver') {
         setActiveDeviceView('caregiver');
         try {
@@ -279,7 +298,17 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
       onClose();
       const safeCode = account.familyCode || '';
       if (typeof window !== 'undefined') {
-        if (asRole === 'caregiver') {
+        if (account.email && isPermanentPremiumEmail(account.email)) {
+        if (setSubscriptionTier) setSubscriptionTier('premium');
+        const permSub = getPermanentPremiumSubscription(account.email);
+        saveSecureSubscription(permSub).catch(() => {});
+        try {
+          localStorage.setItem('beeyou_subscription', JSON.stringify(permSub));
+        } catch {}
+        window.dispatchEvent(new CustomEvent('beeyou_subscription_updated', { detail: permSub }));
+      }
+
+      if (asRole === 'caregiver') {
           window.history.replaceState(null, '', `/?role=caregiver&code=${encodeURIComponent(safeCode)}`);
           window.dispatchEvent(new CustomEvent('beeyou_role_change', { detail: { role: 'caregiver' } }));
         } else {
@@ -299,18 +328,6 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
     }
   };
 
-  const handleLaunchDemo = async (role: 'child' | 'caregiver') => {
-    try {
-      setLoginLoading(true);
-      setLoginError(null);
-      const { account } = await launchDemoMode(role);
-      setLoginLoading(false);
-      applyAccountToContext(account, role);
-    } catch (err: any) {
-      setLoginLoading(false);
-      setLoginError(sanitizeAuthErrorMessage(err));
-    }
-  };
 
   const handleGoogleAuth = async (targetRole: 'child' | 'caregiver' = 'caregiver') => {
     const isRegister = activeTab === 'register';
@@ -668,34 +685,12 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
-            aria-label="Close"
-          >
-            <X className="w-4.5 h-4.5" />
-          </button>
+          {/* Removed X button as requested */}
         </div>
 
         {/* TAB SELECTOR */}
         <div className="p-2 sm:px-6 bg-amber-100/60 dark:bg-slate-800 border-b border-amber-200/80 dark:border-slate-700 flex shrink-0 text-xs font-bold">
           <div className="w-full max-w-2xl mx-auto flex gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('demo');
-                playChime('tap');
-              }}
-              className={`flex-1 py-2.5 px-3 rounded-2xl transition cursor-pointer flex items-center justify-center ${
-                activeTab === 'demo'
-                  ? 'bg-amber-500 text-white shadow-xs font-black'
-                  : 'bg-white/70 dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-white'
-              }`}
-            >
-              <span>1-Click Demo Account</span>
-            </button>
-
             <button
               type="button"
               onClick={() => {
@@ -747,15 +742,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
               </div>
             )}
 
-            {/* TAB 1: 1-CLICK DEMO ACCOUNT */}
-            {activeTab === 'demo' && (
-              <AuthDemoCard
-                onLaunchDemo={handleLaunchDemo}
-                loading={loginLoading}
-              />
-            )}
-
-            {/* TAB 2: SIGN IN WITH SHARED EMAIL / GOOGLE */}
+            {/* TAB: SIGN IN WITH SHARED EMAIL / GOOGLE */}
             {activeTab === 'login' && (
               <AuthLoginCard
                 loginEmail={loginEmail}
@@ -771,10 +758,6 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
                 googleAuthLoading={googleAuthLoading}
                 onSubmit={handleLoginSubmit}
                 onGoogleAuth={() => handleGoogleAuth(loginDeviceRole)}
-                onSelectDemo={() => {
-                  setActiveTab('demo');
-                  playChime('tap');
-                }}
                 onForgotPassword={() => {
                   setActiveTab('forgot_password');
                   setForgotError(null);
@@ -783,6 +766,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
                 }}
                 onOpenTerms={() => setLegalModalTab('terms')}
                 onOpenPrivacy={() => setLegalModalTab('privacy')}
+                onReturnToSetup={onClose}
               />
             )}
 

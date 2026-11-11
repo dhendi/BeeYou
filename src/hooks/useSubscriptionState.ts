@@ -6,6 +6,8 @@ import {
   signSubscriptionEntitlement,
   getDefaultBasicSubscription,
   getForeverPremiumDemoSubscription,
+  getPermanentPremiumSubscription,
+  isPermanentPremiumEmail,
   executePurchase,
   restoreStorePurchases,
   validateSubscriptionLifecycle,
@@ -24,6 +26,9 @@ export function useSubscriptionState() {
     if (typeof localStorage !== 'undefined') {
       try {
         const storedAccount = getStoredFamilyAccount();
+        if (storedAccount?.email && isPermanentPremiumEmail(storedAccount.email)) {
+          return getPermanentPremiumSubscription(storedAccount.email);
+        }
         if (storedAccount?.email === 'demo@beeyou.app' || storedAccount?.familyCode === 'BEE-DEMO') {
           return getForeverPremiumDemoSubscription();
         }
@@ -83,6 +88,10 @@ export function useSubscriptionState() {
     // Re-check when subscription or family account is updated
     const handleSubscriptionRefresh = () => {
       const storedAccount = getStoredFamilyAccount();
+      if (storedAccount?.email && isPermanentPremiumEmail(storedAccount.email)) {
+        if (isMounted) setSubscription(getPermanentPremiumSubscription(storedAccount.email));
+        return;
+      }
       if (storedAccount?.email === 'demo@beeyou.app' || storedAccount?.familyCode === 'BEE-DEMO') {
         if (isMounted) setSubscription(getForeverPremiumDemoSubscription());
         return;

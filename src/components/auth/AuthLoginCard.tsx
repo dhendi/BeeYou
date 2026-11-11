@@ -15,10 +15,10 @@ interface AuthLoginCardProps {
   googleAuthLoading: boolean;
   onSubmit: (e: React.FormEvent) => void;
   onGoogleAuth: () => void;
-  onSelectDemo: () => void;
   onForgotPassword: () => void;
   onOpenTerms: () => void;
   onOpenPrivacy: () => void;
+  onReturnToSetup?: () => void;
 }
 
 export const AuthLoginCard: React.FC<AuthLoginCardProps> = ({
@@ -35,10 +35,10 @@ export const AuthLoginCard: React.FC<AuthLoginCardProps> = ({
   googleAuthLoading,
   onSubmit,
   onGoogleAuth,
-  onSelectDemo,
   onForgotPassword,
   onOpenTerms,
   onOpenPrivacy,
+  onReturnToSetup,
 }) => {
   return (
     <form onSubmit={onSubmit} name="family_login" method="post" action="#" autoComplete="on" className="space-y-4 animate-in fade-in">
@@ -199,13 +199,15 @@ export const AuthLoginCard: React.FC<AuthLoginCardProps> = ({
         </button>
 
         <div className="flex flex-col items-center justify-center gap-2 pt-1">
-          <button
-            type="button"
-            onClick={onSelectDemo}
-            className="text-xs font-bold text-indigo-600 hover:text-indigo-800 underline cursor-pointer"
-          >
-            Just testing? Auto-fill demo credentials
-          </button>
+          {onReturnToSetup && (
+            <button
+              type="button"
+              onClick={onReturnToSetup}
+              className="text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 underline cursor-pointer"
+            >
+              ← Back to setup
+            </button>
+          )}
 
           <p className="text-[11px] text-center text-slate-500 dark:text-slate-400 font-medium">
             By signing in, you agree to BeeYou&apos;s{' '}
