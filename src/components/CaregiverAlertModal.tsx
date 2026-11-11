@@ -49,7 +49,9 @@ import {
   getOfflineAlertQueue,
   launchNativePhoneCall,
   launchNativeSms,
-  getPairingCode
+  getPairingCode,
+  saveSupportChatItem,
+  SupportChatFeedItem
 } from '../services/caregiverSync';
 import { playChime } from '../utils/audio';
 import { PredefinedAlertId, PredefinedCaregiverResponseId, HelpAlertPreset, AlertDeliveryStatus } from '../types';
@@ -336,6 +338,54 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
       silent: choice.id === 'sensory_overload',
     });
 
+    // Format chat message with location and emoji so 1-tap alert also appears in Caregiver Chat
+    const locationLabel = selectedLocation ? ` (📍 ${selectedLocation.charAt(0).toUpperCase() + selectedLocation.slice(1)})` : '';
+    const messageText = `${choice.label}${choice.sublabel ? `: ${choice.sublabel}` : ''}${locationLabel}`;
+    const emojiMap: Record<string, string> = {
+      need_help: '🚨',
+      sensory_overload: '⚡',
+      overwhelmed: '⚡',
+      need_break: '☕',
+      love_you: '❤️',
+      love_hug: '❤️',
+      send_love: '❤️',
+      pickup_home: '🚗',
+      pickup_ready: '🚗',
+      hunger_thirst: '🍽️',
+      hungry_thirsty: '🍽️',
+      restroom: '🚻',
+      task_done: '✅',
+      water: '💧',
+      bedtime: '🌙',
+      medicine: '💊',
+    };
+    const alertEmoji = emojiMap[choice.id] || '💬';
+
+    const code = getPairingCode();
+    const childName = childProfile.name || 'Child';
+    const profileId = (childProfile as any)?.id || 'default';
+
+    // Dispatch chat message to caregiver support hub
+    try {
+      await sendCaregiverMessage(code, messageText, childName, alertEmoji, undefined, 'child');
+    } catch (_) {}
+
+    // Save to local chat feed for instant display in child and caregiver widgets
+    const chatItem: SupportChatFeedItem = {
+      id: `chat-alert-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      type: 'alert',
+      senderRole: 'child',
+      senderName: childName,
+      text: `${alertEmoji} ${messageText}`,
+      timestamp: timeStr,
+      alertId: choice.id,
+    };
+    saveSupportChatItem(profileId, chatItem);
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('beeyou_support_chat_updated', { detail: chatItem }));
+    }
+
     if (result.deliveryStatus === 'queued_offline') {
       setDeliveryStage('queued_offline');
     } else {
@@ -366,6 +416,10 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
     playChime('complete');
     const timeStr = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     const code = getPairingCode();
+    const childName = childProfile.name || 'Child';
+    const profileId = (childProfile as any)?.id || 'default';
+    const locationLabel = selectedLocation ? ` (📍 ${selectedLocation.charAt(0).toUpperCase() + selectedLocation.slice(1)})` : '';
+    const formattedText = customText.trim() + locationLabel;
 
     setDeliveryStage('sending');
     setSecondsElapsed(0);
@@ -378,7 +432,22 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
       location: selectedLocation,
     });
 
-    await sendCaregiverMessage(code, customText.trim(), childProfile.name || 'Child', '', undefined, 'child');
+    await sendCaregiverMessage(code, formattedText, childName, '', undefined, 'child');
+
+    const chatItem: SupportChatFeedItem = {
+      id: `chat-msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      type: 'message',
+      senderRole: 'child',
+      senderName: childName,
+      text: formattedText,
+      timestamp: timeStr,
+    };
+    saveSupportChatItem(profileId, chatItem);
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('beeyou_support_chat_updated', { detail: chatItem }));
+    }
+
     setDeliveryStage('dispatched');
     setCustomText('');
   };

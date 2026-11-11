@@ -548,7 +548,7 @@ export const ToolkitCustomizerModal: React.FC<ToolkitCustomizerModalProps> = ({
                     onTouchStart={(e) => handleTouchStart(e, tool.id)}
                     onTouchMove={handleTouchMove}
                     onTouchEnd={handleTouchEnd}
-                    className="p-1 -ml-1 text-[#8C7E72] hover:text-amber-600 cursor-grab active:cursor-grabbing touch-none select-none transition-colors shrink-0 flex items-center justify-center rounded-lg hover:bg-black/5"
+                    className="p-1.5 sm:p-2 -ml-1 text-stone-500 hover:text-amber-800 bg-[#F5EFE6] hover:bg-amber-100/80 border border-[#E0D8CB] rounded-xl cursor-grab active:cursor-grabbing touch-none select-none transition-all shrink-0 flex items-center justify-center shadow-2xs active:scale-95"
                     title={t('Drag to reorder')}
                     aria-label={t('Drag to reorder')}
                     onClick={(e) => e.stopPropagation()}

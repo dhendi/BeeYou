@@ -18,6 +18,7 @@ import {
   getSupportChatHistory,
   saveSupportChatItem,
   onCaregiverMessage,
+  onCaregiverAlert,
   SupportChatFeedItem,
 } from '../services/caregiverSync';
 import { playChime } from '../utils/audio';
@@ -60,9 +61,9 @@ export const CaregiverChatWidget: React.FC<CaregiverChatWidgetProps> = ({
     }
   }, [chatFeed]);
 
-  // Sync incoming caregiver messages and cloud historical sync
+  // Sync incoming caregiver messages, alerts, and local events
   useEffect(() => {
-    const unsub = onCaregiverMessage((msg) => {
+    const unsubMsg = onCaregiverMessage((msg) => {
       if (!msg || !msg.text) return;
       const timeStr = msg.timestamp
         ? new Date(msg.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
@@ -83,8 +84,51 @@ export const CaregiverChatWidget: React.FC<CaregiverChatWidgetProps> = ({
       });
     });
 
-    return () => unsub();
-  }, [profileId]);
+    const unsubAlert = onCaregiverAlert((alert) => {
+      if (!alert) return;
+      const timeStr = alert.timestamp
+        ? new Date(alert.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+        : new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      const alertItem: SupportChatFeedItem = {
+        id: alert.id ? `alert-${alert.id}` : `alert-${Date.now()}`,
+        type: 'alert',
+        senderRole: 'child',
+        senderName: alert.childName || childName || 'Child',
+        text: `${alert.emoji ? alert.emoji + ' ' : '🚨 '}${alert.label || 'Help Alert'}${alert.location ? ` (📍 ${alert.location.charAt(0).toUpperCase() + alert.location.slice(1)})` : ''}`,
+        timestamp: timeStr,
+        alertId: alert.alertId || alert.id,
+        alertStatus: alert.status || 'active',
+      };
+      setChatFeed((prev) => {
+        if (prev.some((p) => p.id === alertItem.id || (p.alertId && p.alertId === alertItem.alertId && p.timestamp === alertItem.timestamp))) return prev;
+        const updated = [...prev, alertItem];
+        saveSupportChatItem(profileId, alertItem);
+        return updated;
+      });
+    });
+
+    const handleChatUpdated = (e: Event) => {
+      const customEvent = e as CustomEvent<SupportChatFeedItem>;
+      if (customEvent.detail) {
+        setChatFeed((prev) => {
+          if (prev.some((p) => p.id === customEvent.detail.id)) return prev;
+          return [...prev, customEvent.detail];
+        });
+      }
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('beeyou_support_chat_updated', handleChatUpdated);
+    }
+
+    return () => {
+      unsubMsg();
+      unsubAlert();
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('beeyou_support_chat_updated', handleChatUpdated);
+      }
+    };
+  }, [profileId, childName]);
 
   // Send 1-tap quick alert
   const handleSendAlert = async (
