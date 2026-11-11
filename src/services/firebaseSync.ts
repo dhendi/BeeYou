@@ -36,7 +36,7 @@ export const auth = getAuth(app);
 // Event Callbacks
 type AlertCallback = (alert: CaregiverAlert) => void;
 type AckCallback = (ack: { alertId: string; responseMessage?: string; responseId?: PredefinedCaregiverResponseId; by: string }) => void;
-type MessageCallback = (msg: CaregiverMessage) => void;
+type MessageCallback = (msg: CaregiverMessage, isInitialSync?: boolean) => void;
 type StatusCallback = (status: CaregiverChildStatus) => void;
 type PresenceCallback = (info: { isConnected: boolean; peerName: string; peerRole: 'caregiver' | 'child_device' | null; lastPingAgo: number }) => void;
 type ResolveCallback = (info: { pairingCode: string }) => void;
@@ -148,18 +148,20 @@ export function initFirebaseLiveChannel(rawCode: string, isCaregiver: boolean): 
 
     const eventTime = parseTimestampMs(data.sentAt || data.acknowledgedAt || data.timestamp);
     const now = Date.now();
-    // Alert considered recent if sent within the last 5 minutes
-    const isRecent = eventTime > 0 && (now - eventTime) < 300000;
+    // Alert considered fresh if sent within the last 3 minutes
+    const isRecent = eventTime > 0 && (now - eventTime) < 180000;
 
     if (data.status === 'active') {
-      lastKnownPeerPing = Date.now();
-      lastKnownPeerRole = 'child_device';
-      lastKnownPeerName = data.childName || 'Child';
-      notifyPresence();
-
-      // Fire alert if active and recent (<5m), or sent after connection established
-      if (isRecent || eventTime >= subscriptionStartTime || !initialAlertLoaded) {
+      // ONLY trigger active alert if it is fresh (< 3 mins) or arrived after subscription started
+      if (isRecent || eventTime >= subscriptionStartTime) {
+        lastKnownPeerPing = Date.now();
+        lastKnownPeerRole = 'child_device';
+        lastKnownPeerName = data.childName || 'Child';
+        notifyPresence();
         alertListeners.forEach((fn) => fn(data));
+      } else {
+        // Auto-heal stale alert from earlier session so it never persists across logins
+        resolveFirebaseAlert(code).catch(() => {});
       }
     } else if (data.status === 'acknowledged') {
       lastKnownPeerPing = Date.now();
@@ -171,7 +173,7 @@ export function initFirebaseLiveChannel(rawCode: string, isCaregiver: boolean): 
       const isRecentAck = ackTime > 0 && (now - ackTime) < 120000;
 
       // Only notify acks that are recent (<2m) or arrived after initial subscription
-      if (isRecentAck || ackTime >= subscriptionStartTime || initialAlertLoaded) {
+      if (isRecentAck || ackTime >= subscriptionStartTime) {
         ackListeners.forEach((fn) => fn({
           alertId: data.id || data.alertId || code,
           responseMessage: data.responseMessage,
@@ -185,7 +187,7 @@ export function initFirebaseLiveChannel(rawCode: string, isCaregiver: boolean): 
     console.warn('activeAlert subscription notice:', err?.message);
   });
 
-  // 2. Listen for Real-Time Messages
+  // 2. Listen for Real-Time Messages & Preserved Chat History
   const messagesRef = ref(db, `beeyou/sessions/${code}/messages`);
   const seenMessageKeys = new Set<string>();
   let initialMessagesLoaded = false;
@@ -197,22 +199,16 @@ export function initFirebaseLiveChannel(rawCode: string, isCaregiver: boolean): 
       return;
     }
 
-    const entries = Object.entries(val) as [string, CaregiverMessage][];
-    
-    if (!initialMessagesLoaded) {
-      const now = Date.now();
-      entries.forEach(([k, m]) => {
-        seenMessageKeys.add(k);
-        // If a message was sent within the last 15 seconds, deliver it even on initial mount
-        const msgTime = parseTimestampMs(m?.timestamp || (m as any)?.sentAt);
-        if (msgTime > 0 && (now - msgTime) < 15000) {
-          seenMessageKeys.delete(k);
-        }
-      });
-      initialMessagesLoaded = true;
-    }
+    const entries = (Object.entries(val) as [string, CaregiverMessage][]).sort((a, b) => {
+      const ta = parseTimestampMs(a[1]?.timestamp || (a[1] as any)?.sentAt);
+      const tb = parseTimestampMs(b[1]?.timestamp || (b[1] as any)?.sentAt);
+      return ta - tb;
+    });
 
-    // Process all newly added messages
+    const isFirstLoad = !initialMessagesLoaded;
+    initialMessagesLoaded = true;
+
+    // Process all messages in chronological order
     entries.forEach(([key, msg]) => {
       if (!seenMessageKeys.has(key)) {
         seenMessageKeys.add(key);
@@ -237,18 +233,21 @@ export function initFirebaseLiveChannel(rawCode: string, isCaregiver: boolean): 
         lastKnownPeerPing = Date.now();
         lastKnownPeerRole = isFromChild ? 'child_device' : 'caregiver';
         lastKnownPeerName = finalSender;
-        notifyPresence();
 
         const normalizedMsg: CaregiverMessage = {
           ...msg,
+          id: msg?.id || key,
           senderName: finalSender,
           text: finalText,
           senderRole: isFromChild ? 'child' : 'caregiver',
         };
 
-        messageListeners.forEach((fn) => fn(normalizedMsg));
+        // Deliver to listeners: isFirstLoad flag prevents chimes/notifications for past history
+        messageListeners.forEach((fn) => fn(normalizedMsg, isFirstLoad));
       }
     });
+
+    notifyPresence();
   }, (err) => {
     console.warn('messages subscription notice:', err?.message);
   });
@@ -499,6 +498,26 @@ export function onFirebaseStatus(listener: StatusCallback): () => void {
 export function onFirebaseGenericEvent(listener: GenericEventCallback): () => void {
   eventListeners.add(listener);
   return () => eventListeners.delete(listener);
+}
+
+/**
+ * Permanently clears all real-time chat messages for this family in Firebase.
+ */
+export async function clearFirebaseMessages(code: string): Promise<boolean> {
+  const fam = getStoredFamilyAccount();
+  if (!fam || !fam.familyCode || !auth?.currentUser) {
+    return false;
+  }
+  const c = cleanCode(fam.familyCode);
+  if (!c) return false;
+  try {
+    const sessionMsgsRef = ref(db, `beeyou/sessions/${c}/messages`);
+    await set(sessionMsgsRef, null);
+    return true;
+  } catch (err) {
+    console.warn('clearFirebaseMessages error:', err);
+    return false;
+  }
 }
 
 /**

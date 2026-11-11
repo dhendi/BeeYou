@@ -215,6 +215,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
 
       // Mark onboarding as fully completed upon authenticated family account login/registration
       try {
+        localStorage.removeItem('beeyou_active_caregiver_alert');
         localStorage.setItem('beeyou_onboarding_completed', 'true');
         sessionStorage.removeItem('beeyou_onboarding_current_step');
         sessionStorage.removeItem('beeyou_onboarding_name');

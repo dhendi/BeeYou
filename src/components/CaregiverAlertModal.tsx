@@ -192,7 +192,9 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
       const activeRaw = localStorage.getItem('beeyou_active_caregiver_alert');
       if (activeRaw) {
         const active = JSON.parse(activeRaw);
-        if (active && (active.status === 'active' || active.status === 'acknowledged')) {
+        const eventTime = active?.timestamp ? Date.parse(active.timestamp) : (active?.sentAt || 0);
+        const isFresh = eventTime > 0 && (Date.now() - eventTime) < 180000;
+        if (active && isFresh && (active.status === 'active' || active.status === 'acknowledged')) {
           const timeStr = active.timestamp ? new Date(active.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
           setSentAlert({
             alertId: active.alertId || active.id,
@@ -218,6 +220,8 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
           } else {
             setDeliveryStage('dispatched');
           }
+        } else {
+          localStorage.removeItem('beeyou_active_caregiver_alert');
         }
       }
     } catch {}

@@ -77,6 +77,7 @@ import {
   sendTestCaregiverAlert,
   extractPairingCodeFromScan
 } from '../../services/caregiverSync';
+import { parseTimestampMs } from '../../services/firebaseSync';
 import { PairingQrModal } from './PairingQrModal';
 import { PairingScannerModal } from './PairingScannerModal';
 import { PracticeDrillModal } from './PracticeDrillModal';
@@ -199,11 +200,18 @@ export const CaregiverMainApp: React.FC = () => {
   // Phase 4 Item 3: Clinical & IEP Trend Analytics Timeframe State
   const [reportTimeframe, setReportTimeframe] = useState<'daily' | '7day' | '30day'>('daily');
 
-  // Active remote alerts
+  // Active remote alerts (only restore if active and recent < 3 mins old)
   const [activeAlerts, setActiveAlerts] = useState<CaregiverAlert[]>(() => {
     try {
       const raw = localStorage.getItem('beeyou_active_caregiver_alert');
-      if (raw) return [JSON.parse(raw)];
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const eventTime = parseTimestampMs(parsed?.timestamp || parsed?.sentAt);
+        if (parsed?.status === 'active' && eventTime > 0 && (Date.now() - eventTime) < 180000) {
+          return [parsed];
+        }
+        localStorage.removeItem('beeyou_active_caregiver_alert');
+      }
     } catch {}
     return [];
   });
@@ -1060,16 +1068,25 @@ export const CaregiverMainApp: React.FC = () => {
               Alert: Live SOS from {activeAlerts[0].childName || childProfile?.name || 'Child'} — {activeAlerts[0].label}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              playChime('tap');
-              setActiveTab('alerts');
-            }}
-            className="px-3 py-1 bg-white text-rose-700 font-black rounded-xl text-xs shadow-xs hover:bg-rose-50 transition active:scale-95 shrink-0 cursor-pointer"
-          >
-            View Alert
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleResolveAlert(activeAlerts[0].id)}
+              className="px-2.5 py-1 bg-white/20 hover:bg-white/30 text-white font-bold rounded-xl text-xs transition active:scale-95 cursor-pointer"
+            >
+              {t('Dismiss')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playChime('tap');
+                setActiveTab('alerts');
+              }}
+              className="px-3 py-1 bg-white text-rose-700 font-black rounded-xl text-xs shadow-xs hover:bg-rose-50 transition active:scale-95 shrink-0 cursor-pointer"
+            >
+              View Alert
+            </button>
+          </div>
         </div>
       )}
 

@@ -65,13 +65,27 @@ export function getSupportChatHistory(profileId: string = 'default'): SupportCha
   if (typeof window === 'undefined') return [];
   try {
     const raw = localStorage.getItem(`${SUPPORT_CHAT_HISTORY_PREFIX}${profileId}`);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed: SupportChatFeedItem[] = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        // Strip legacy demo/placeholder seeds if previously persisted
+        const cleaned = parsed.filter(
+          (item) => item && item.id !== 'welcome-alert-1' && item.id !== 'welcome-msg-1' && item.id !== 'init-1'
+        );
+        if (cleaned.length !== parsed.length) {
+          localStorage.setItem(`${SUPPORT_CHAT_HISTORY_PREFIX}${profileId}`, JSON.stringify(cleaned));
+        }
+        return cleaned;
+      }
+    }
   } catch {}
   return [];
 }
 
 export function saveSupportChatItem(profileId: string = 'default', item: SupportChatFeedItem): void {
   if (typeof window === 'undefined' || !item) return;
+  // Never save legacy placeholder entries
+  if (item.id === 'welcome-alert-1' || item.id === 'welcome-msg-1' || item.id === 'init-1') return;
   try {
     const history = getSupportChatHistory(profileId);
     const exists = history.some((h) => h.id === item.id);

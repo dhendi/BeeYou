@@ -6,7 +6,7 @@ import {
   saveSupportChatItem, 
   clearSupportChatHistory 
 } from '../../services/caregiver/caregiverStorage';
-import { onCaregiverMessage, onCaregiverAlert } from '../../services/caregiver/caregiverPeerChannel';
+import { onCaregiverMessage, onCaregiverAlert, clearFirebaseMessages } from '../../services/caregiver/caregiverPeerChannel';
 import { CaregiverAlert } from '../../types';
 import { playChime } from '../../utils/audio';
 import { triggerHaptic } from '../../services/haptics';
@@ -47,32 +47,7 @@ export const SupportHubMessagingInbox: React.FC<SupportHubMessagingInboxProps> =
   // Load and sync chat history for this specific profile
   useEffect(() => {
     const history = getSupportChatHistory(profileId);
-    if (history.length > 0) {
-      setFeedItems(history);
-    } else {
-      // Seed initial welcoming entries if empty
-      const initialItems: SupportChatFeedItem[] = [
-        {
-          id: 'welcome-alert-1',
-          type: 'alert',
-          senderRole: 'child',
-          senderName: childName,
-          text: `${t('Checked in')}: ${t('Comfort Zone')}`,
-          timestamp: new Date(Date.now() - 3600000).toISOString(),
-          alertStatus: 'resolved',
-        },
-        {
-          id: 'welcome-msg-1',
-          type: 'message',
-          senderRole: 'caregiver',
-          senderName: t('Support Hub'),
-          text: t('Proud of you. Keep going.'),
-          timestamp: new Date(Date.now() - 3500000).toISOString(),
-        },
-      ];
-      setFeedItems(initialItems);
-      initialItems.forEach((it) => saveSupportChatItem(profileId, it));
-    }
+    setFeedItems(history);
   }, [profileId, childName]);
 
   // Listen for real-time incoming messages from the learner
@@ -156,11 +131,16 @@ export const SupportHubMessagingInbox: React.FC<SupportHubMessagingInboxProps> =
     handleSendText(inputVal);
   };
 
-  const handleClearHistory = () => {
+  const handleClearHistory = async () => {
     if (window.confirm(t('Are you sure you want to clear chat and alert history for this profile?'))) {
       clearSupportChatHistory(profileId);
       setFeedItems([]);
       playChime('clear');
+      try {
+        if (pairingCode) {
+          await clearFirebaseMessages(pairingCode);
+        }
+      } catch {}
     }
   };
 

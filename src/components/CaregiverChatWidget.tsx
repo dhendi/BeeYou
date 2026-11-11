@@ -17,6 +17,7 @@ import {
   getPairingCode,
   getSupportChatHistory,
   saveSupportChatItem,
+  onCaregiverMessage,
   SupportChatFeedItem,
 } from '../services/caregiverSync';
 import { playChime } from '../utils/audio';
@@ -39,22 +40,13 @@ export const CaregiverChatWidget: React.FC<CaregiverChatWidgetProps> = ({
   const profileId = (childProfile as any)?.id || 'default';
   const childName = childProfile?.name || 'Child';
 
-  // Load chat history or seed with reassuring initial messages
+  // Load chat history
   const [chatFeed, setChatFeed] = useState<SupportChatFeedItem[]>(() => {
     try {
       const history = getSupportChatHistory(profileId);
       if (history && history.length > 0) return history;
     } catch {}
-    return [
-      {
-        id: 'init-1',
-        type: 'message',
-        senderRole: 'caregiver',
-        senderName: 'Caregiver',
-        text: t("Hi there! I'm connected and listening right here."),
-        timestamp: t('Connected'),
-      },
-    ];
+    return [];
   });
 
   const [chatInput, setChatInput] = useState('');
@@ -68,24 +60,31 @@ export const CaregiverChatWidget: React.FC<CaregiverChatWidgetProps> = ({
     }
   }, [chatFeed]);
 
-  // Sync incoming caregiver messages
+  // Sync incoming caregiver messages and cloud historical sync
   useEffect(() => {
-    if (!incomingCaregiverMessage) return;
-    const newItem: SupportChatFeedItem = {
-      id: incomingCaregiverMessage.id || `msg-${Date.now()}`,
-      type: 'message',
-      senderRole: 'caregiver',
-      senderName: incomingCaregiverMessage.senderName || 'Caregiver',
-      text: incomingCaregiverMessage.text || 'Thinking of you!',
-      timestamp: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
-    };
-    setChatFeed((prev) => {
-      if (prev.some((p) => p.id === newItem.id)) return prev;
-      const updated = [...prev, newItem];
-      saveSupportChatItem(profileId, newItem);
-      return updated;
+    const unsub = onCaregiverMessage((msg) => {
+      if (!msg || !msg.text) return;
+      const timeStr = msg.timestamp
+        ? new Date(msg.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+        : new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      const newItem: SupportChatFeedItem = {
+        id: msg.id || `msg-${Date.now()}`,
+        type: 'message',
+        senderRole: msg.senderRole || 'caregiver',
+        senderName: msg.senderName || 'Caregiver',
+        text: msg.text,
+        timestamp: timeStr,
+      };
+      setChatFeed((prev) => {
+        if (prev.some((p) => p.id === newItem.id || (p.text === newItem.text && p.senderRole === newItem.senderRole))) return prev;
+        const updated = [...prev, newItem];
+        saveSupportChatItem(profileId, newItem);
+        return updated;
+      });
     });
-  }, [incomingCaregiverMessage, profileId]);
+
+    return () => unsub();
+  }, [profileId]);
 
   // Send 1-tap quick alert
   const handleSendAlert = async (
@@ -187,36 +186,42 @@ export const CaregiverChatWidget: React.FC<CaregiverChatWidgetProps> = ({
 
       {/* 2. Interactive Chat Stream (Feed) */}
       <div className="w-full bg-slate-100/70 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-2.5 sm:p-3 flex flex-col gap-2 max-h-[160px] overflow-y-auto no-scrollbar shadow-inner">
-        {chatFeed.slice(-10).map((msg) => {
-          const isCaregiver = msg.senderRole === 'caregiver' || msg.senderRole === 'system';
-          return (
-            <div
-              key={msg.id}
-              className={`flex flex-col max-w-[85%] ${
-                isCaregiver ? 'items-start self-start' : 'items-end self-end'
-              } animate-in fade-in duration-150`}
-            >
-              <span className="text-[9.5px] font-bold text-slate-400 dark:text-slate-500 mb-0.5 px-1">
-                {isCaregiver ? `${msg.senderName} • ${msg.timestamp}` : `${msg.timestamp} • ✓✓`}
-              </span>
+        {chatFeed.length === 0 ? (
+          <div className="py-4 text-center text-xs font-bold text-slate-400 dark:text-slate-500">
+            {t('No messages yet. Send a quick note below!')}
+          </div>
+        ) : (
+          chatFeed.slice(-10).map((msg) => {
+            const isCaregiver = msg.senderRole === 'caregiver' || msg.senderRole === 'system';
+            return (
               <div
-                className={`px-3 py-1.5 rounded-2xl text-xs font-bold shadow-2xs leading-relaxed ${
-                  isCaregiver
-                    ? 'rounded-tl-xs bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200/60 dark:border-slate-700/60'
-                    : msg.alertId === 'need_help'
-                    ? 'rounded-tr-xs bg-rose-600 text-white border border-rose-700 shadow-rose-200 dark:shadow-none'
-                    : msg.alertId === 'need_break'
-                    ? 'rounded-tr-xs bg-purple-600 text-white border border-purple-700'
-                    : msg.alertId === 'all_done'
-                    ? 'rounded-tr-xs bg-emerald-600 text-white border border-emerald-700'
-                    : 'rounded-tr-xs bg-indigo-600 text-white border border-indigo-700'
-                }`}
+                key={msg.id}
+                className={`flex flex-col max-w-[85%] ${
+                  isCaregiver ? 'items-start self-start' : 'items-end self-end'
+                } animate-in fade-in duration-150`}
               >
-                {t(msg.text)}
+                <span className="text-[9.5px] font-bold text-slate-400 dark:text-slate-500 mb-0.5 px-1">
+                  {isCaregiver ? `${msg.senderName} • ${msg.timestamp}` : `${msg.timestamp} • ✓✓`}
+                </span>
+                <div
+                  className={`px-3 py-1.5 rounded-2xl text-xs font-bold shadow-2xs leading-relaxed ${
+                    isCaregiver
+                      ? 'rounded-tl-xs bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200/60 dark:border-slate-700/60'
+                      : msg.alertId === 'need_help'
+                      ? 'rounded-tr-xs bg-rose-600 text-white border border-rose-700 shadow-rose-200 dark:shadow-none'
+                      : msg.alertId === 'need_break'
+                      ? 'rounded-tr-xs bg-purple-600 text-white border border-purple-700'
+                      : msg.alertId === 'all_done'
+                      ? 'rounded-tr-xs bg-emerald-600 text-white border border-emerald-700'
+                      : 'rounded-tr-xs bg-indigo-600 text-white border border-indigo-700'
+                  }`}
+                >
+                  {t(msg.text)}
+                </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })
+        )}
         <div ref={chatBottomRef} />
       </div>
 

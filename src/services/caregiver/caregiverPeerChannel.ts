@@ -12,6 +12,7 @@ import {
   acknowledgeFirebaseAlert,
   resolveFirebaseAlert,
   sendFirebaseMessage,
+  clearFirebaseMessages,
   onFirebasePresence,
   onFirebaseAlert,
   onFirebaseAck,
@@ -455,11 +456,12 @@ export function subscribeToCloudChannel(code?: string): void {
     );
 
     firebaseUnsubs.push(
-      onFirebaseMessage((msg) => {
+      onFirebaseMessage((msg, isInitialSync) => {
         handleIncomingSyncEnvelope({
           type: 'CAREGIVER_MESSAGE',
           message: msg,
           pairingCode: safeCode,
+          isInitialSync,
         });
       })
     );
@@ -681,7 +683,7 @@ export function subscribeToCloudChannel(code?: string): void {
 // Live Messaging & Broadcast Event Handlers
 // -------------------------------------------------------------
 
-export type MessageListener = (message: CaregiverMessage) => void;
+export type MessageListener = (message: CaregiverMessage, isInitialSync?: boolean) => void;
 const messageListeners: Set<MessageListener> = new Set();
 
 export function onCaregiverMessage(listener: MessageListener): () => void {
@@ -851,11 +853,11 @@ export function handleIncomingSyncEnvelope(envelope: any): void {
       senderRole: isFromChild ? 'child' : 'caregiver',
     };
 
-    messageListeners.forEach((fn) => fn(normalizedMessage));
+    messageListeners.forEach((fn) => fn(normalizedMessage, envelope.isInitialSync));
 
-    // Only notify if message is destined for this device role
+    // Only notify if message is destined for this device role AND is not an initial sync
     const isCaregiver = isCurrentDeviceCaregiver();
-    if ((isCaregiver && isFromChild) || (!isCaregiver && !isFromChild)) {
+    if (!envelope.isInitialSync && ((isCaregiver && isFromChild) || (!isCaregiver && !isFromChild))) {
       triggerWebNotification(
         isCaregiver ? `Reply from ${finalSender}` : `Message from ${finalSender}`,
         {
@@ -1042,3 +1044,5 @@ if (typeof window !== 'undefined') {
     flushOfflineAlertQueue().catch(() => {});
   });
 }
+
+export { clearFirebaseMessages } from '../firebaseSync';

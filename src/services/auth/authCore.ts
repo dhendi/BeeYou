@@ -287,6 +287,7 @@ export async function loginWithSharedEmail(
 
   // Send initial heartbeat
   try {
+    localStorage.removeItem('beeyou_active_caregiver_alert');
     await sendHeartbeat({
       role: 'caregiver',
       name: account.caregiverName,
@@ -397,6 +398,7 @@ export async function processSocialUser(
   }
 
   try {
+    localStorage.removeItem('beeyou_active_caregiver_alert');
     await sendHeartbeat({
       role: 'caregiver',
       name: account.caregiverName,
@@ -633,6 +635,7 @@ export async function registerSharedFamilyAccount(params: {
 
   // Send initial heartbeat & sync status
   try {
+    localStorage.removeItem('beeyou_active_caregiver_alert');
     await sendHeartbeat({
       role: 'caregiver',
       name: newAccount.caregiverName,
