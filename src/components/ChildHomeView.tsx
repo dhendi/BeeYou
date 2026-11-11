@@ -1455,7 +1455,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
       {/* ============================================================== */}
       <div className="block md:hidden w-full max-w-md mx-auto space-y-3.5 pb-28 pt-1">
         {/* 2. ACTION PILLS ROW */}
-        <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
+        <div className="grid grid-cols-3 gap-2">
           <CaregiverLockShield
             title="Customize Dashboard"
             onUnlocked={() => {
@@ -1464,26 +1464,10 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
           >
             <button
               type="button"
-              className={`w-full min-w-0 overflow-hidden ${currentTheme?.palette?.primaryBg || "bg-amber-400 dark:bg-amber-500"} ${currentTheme?.palette?.primaryHover || "hover:bg-amber-500"} text-white font-black text-[8.5px] xs:text-[9.5px] sm:text-[11px] py-2 px-0.5 sm:px-1 rounded-2xl flex flex-col items-center gap-1 shadow-sm active:translate-y-[2px] active:shadow-none transition-all cursor-pointer`}
+              className={`w-full min-w-0 overflow-hidden ${currentTheme?.palette?.primaryBg || "bg-amber-400 dark:bg-amber-500"} ${currentTheme?.palette?.primaryHover || "hover:bg-amber-500"} text-white font-black text-xs py-2 px-1 rounded-2xl flex flex-col items-center gap-1 shadow-sm active:translate-y-[2px] active:shadow-none transition-all cursor-pointer`}
             >
-              <SlidersHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4 opacity-90 shrink-0" />
+              <SlidersHorizontal className="w-4 h-4 opacity-90 shrink-0" />
               <span className="truncate max-w-full text-center leading-none px-0.5">{t('Customize')}</span>
-            </button>
-          </CaregiverLockShield>
-
-          <CaregiverLockShield
-            title="Home Screen Widgets"
-            onUnlocked={() => {
-              setShowWidgetStudioModal(true);
-              playChime('tap');
-            }}
-          >
-            <button
-              type="button"
-              className="w-full min-w-0 overflow-hidden bg-white dark:bg-slate-900 border border-[#E8DFC2] dark:border-slate-800 text-stone-700 dark:text-stone-200 font-bold text-[8.5px] xs:text-[9.5px] sm:text-[11px] py-2 px-0.5 sm:px-1 rounded-2xl flex flex-col items-center gap-1 shadow-[0_2px_0_#E2D7C3] active:translate-y-[2px] active:shadow-none transition-all hover:bg-stone-50 cursor-pointer"
-            >
-              <Smartphone className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-              <span className="truncate max-w-full text-center leading-none px-0.5">{t('Widgets')}</span>
             </button>
           </CaregiverLockShield>
 
@@ -1608,24 +1592,6 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
             </button>
           </CaregiverLockShield>
 
-          {/* HOME SCREEN & DEVICE WIDGETS STUDIO BUTTON */}
-          <CaregiverLockShield
-            title="Home Screen Widgets"
-            onUnlocked={() => {
-              setShowWidgetStudioModal(true);
-              playChime('tap');
-            }}
-          >
-            <button
-              type="button"
-              aria-label="Design and customize device widgets"
-              className={`px-3.5 sm:px-4 py-2.5 min-h-[44px] rounded-xl ${themeStyles.headerButton} border border-amber-300/60 font-black text-xs sm:text-sm flex items-center gap-2 shadow-xs active:scale-95 cursor-pointer transition-all shrink-0 focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none`}
-              title={userPersona === 'adult' ? t('Home Screen & Device Widgets') : t('Home Screen & Device Widgets (Protected)')}
-            >
-              <Smartphone className="w-4 h-4 text-amber-700 dark:text-amber-300 opacity-90" aria-hidden="true" />
-              <span>{t('Device Widgets')}</span>
-            </button>
-          </CaregiverLockShield>
 
           {/* Guide on how to add/customize widgets */}
           <button
@@ -1771,7 +1737,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
               })}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+            <div className="pt-2">
               <CaregiverLockShield
                 title="Dashboard Customization"
                 onUnlocked={() => setShowDashboardCustomizer(true)}
@@ -1783,23 +1749,6 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                 >
                   <SlidersHorizontal className={themeStyles.dashedIcon} />
                   <span>＋ {t('Customize Dashboard Widgets')}</span>
-                </button>
-              </CaregiverLockShield>
-
-              <CaregiverLockShield
-                title="Home Screen Widgets"
-                onUnlocked={() => {
-                  setShowWidgetStudioModal(true);
-                  playChime('tap');
-                }}
-                className="w-full"
-              >
-                <button
-                  type="button"
-                  className={`w-full py-3.5 px-4 rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98] shadow-2xs ${themeStyles.dashedButton}`}
-                >
-                  <Smartphone className={themeStyles.dashedIcon} />
-                  <span>📱 {t('Design Device Widgets')}</span>
                 </button>
               </CaregiverLockShield>
             </div>
