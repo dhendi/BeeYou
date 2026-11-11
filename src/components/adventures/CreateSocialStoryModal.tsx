@@ -439,7 +439,7 @@ export const CreateSocialStoryModal: React.FC<CreateSocialStoryModalProps> = ({
                         onClick={() => handleApplyTemplate(tmpl)}
                         className={`text-left p-2.5 rounded-xl bg-white hover:opacity-90 border ${activeTheme?.palette?.primaryBorder || 'border-amber-200'} transition text-xs font-bold text-slate-800 shadow-2xs active:scale-98 cursor-pointer flex items-center gap-2`}
                       >
-                        <span className="text-lg">{tmpl.emoji}</span>
+                        <RoutineStickerIcon emoji={tmpl.emoji} title={tmpl.title} className="w-6 h-6 shrink-0 object-contain" />
                         <span className="line-clamp-1">{tmpl.title}</span>
                       </button>
                     ))}
