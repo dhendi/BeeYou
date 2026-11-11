@@ -794,76 +794,10 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     );
   };
 
-  const renderDailyWelcomeGreeting = (isMobile = false) => {
-    const displayName = childProfile.name?.trim() ? childProfile.name.trim() : null;
-    return (
-      <div 
-        key="daily_welcome_greeting"
-        className={`${themeStyles.mascotBanner} flex items-center justify-between gap-3 transition-all w-full`}
-      >
-        <div className="flex items-center gap-3.5 min-w-0">
-          <button 
-            type="button"
-            onClick={() => {
-              setShowMascotIconPicker(true);
-              playChime('tap');
-            }}
-            className={`${themeStyles.mascotBadge} cursor-pointer hover:scale-105 active:scale-95 transition-all p-1`}
-            title={t("Change mascot companion icon from Icon Library")}
-            aria-label={t("Change mascot companion icon from Icon Library")}
-          >
-            {getThemeIcon(currentTheme) ? (
-              <img
-                src={getThemeIcon(currentTheme)}
-                alt={currentTheme?.mascotName || 'Mascot'}
-                className="w-8 h-8 sm:w-9 sm:h-9 object-contain drop-shadow-2xs select-none pointer-events-none"
-              />
-            ) : (
-              <RoutineStickerIcon
-                emoji={currentTheme?.mascotEmoji || ''}
-                title={currentTheme?.mascotName || 'Bee Mascot'}
-                className="w-8 h-8 sm:w-9 sm:h-9 object-contain drop-shadow-2xs"
-              />
-            )}
-          </button>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className={`text-xl sm:text-2xl font-black ${themeStyles.headerText} tracking-tight leading-none`}>
-                {displayName ? `${t('Hi')}, ${displayName}!` : `${t('Welcome to BeeYou')}!`}
-              </h2>
-              {isTurtleTheme && (
-                <TurtleWelcomeSignSticker size={28} className="w-7 h-7 shrink-0 object-contain drop-shadow-2xs" />
-              )}
-              {isDinoTheme && (
-                <DinoRexSticker size={28} className="w-7 h-7 shrink-0 object-contain drop-shadow-2xs" />
-              )}
-            </div>
-            <p className={`text-xs ${themeStyles.headerSubtext} font-medium mt-1 truncate`}>
-              {t('Have a wonderful, calm day!')}
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          aria-label="Edit and customize dashboard layout"
-          onClick={() => {
-            setShowDashboardCustomizer(true);
-            playChime('tap');
-          }}
-          className={themeStyles.mascotButton}
-          title="Edit & customize dashboard layout"
-        >
-          <SlidersHorizontal className="w-4 h-4" />
-        </button>
-      </div>
-    );
-  };
-
   const renderWidgetCard = (widget: (typeof enabledWidgets)[0], isFullWidth = false) => {
     switch (widget.id) {
       case 'mascot_companion': {
-        return renderDailyWelcomeGreeting(isFullWidth);
+        return null;
       }
 
       case 'quick_aac':
@@ -1606,9 +1540,6 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
           </button>
         )}
 
-        {/* Daily Welcome Greeting: Always ON on Mobile */}
-        {renderDailyWelcomeGreeting(true)}
-
         {enabledWidgets.filter((w) => w.id !== 'mascot_companion').length === 0 ? (
           renderEmptyDashboardCard()
         ) : (
@@ -1654,9 +1585,6 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                 {childProfile.name?.trim() ? `${t('Hi')}, ${childProfile.name.trim()}!` : t('Welcome!')}
               </h2>
             </div>
-            <p className={`text-xs ${themeStyles.headerSubtext} font-medium mt-0.5`}>
-              {t('Have a wonderful, calm day!')}
-            </p>
           </div>
         </div>
 
