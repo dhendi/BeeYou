@@ -22,6 +22,8 @@ import {
   applySnapshotToLocalStorage,
 } from './profileSnapshotManager';
 import { playChime } from '../utils/audio';
+import { UserPersona } from '../types';
+import { personaToAgeGroup } from '../utils/personaHelpers';
 
 import { setHapticsEnabled } from '../services/haptics';
 import { indexOfflineData } from '../utils/offlineStorage';
@@ -633,7 +635,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
   );
 
   const handleAddChildProfile = useCallback(
-    (name: string, avatarEmoji = 'bee'): boolean => {
+    (name: string, avatarEmoji = 'bee', persona: UserPersona = 'child'): boolean => {
       const cleanName = name.trim() || `Profile ${profileSettings.savedProfiles.length + 1}`;
       if (!subscriptionState.isPremium && profileSettings.savedProfiles.length >= 1) {
         subscriptionState.triggerUpgrade(
@@ -657,6 +659,9 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       const newId = `profile-${Date.now()}`;
       const newSnap = createDefaultProfileSnapshot(newId, cleanName, avatarEmoji);
       newSnap.onboardingCompleted = false;
+      if (persona) {
+        newSnap.userAgeGroup = personaToAgeGroup(persona);
+      }
       saveProfileSnapshot(newId, newSnap);
 
       // 3. Add to saved profiles list
@@ -673,11 +678,12 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       applySnapshot(newSnap);
       profileSettings.setActiveProfileId(newId);
 
-      // 5. Trigger fresh onboarding for the new profile
+      // 5. Trigger dedicated profile setup flow for the new profile
       try {
-        sessionStorage.removeItem('beeyou_onboarding_current_step');
-        sessionStorage.removeItem('beeyou_onboarding_name');
-        sessionStorage.removeItem('beeyou_onboarding_persona');
+        sessionStorage.setItem('beeyou_onboarding_mode', 'new_profile');
+        sessionStorage.setItem('beeyou_onboarding_current_step', '1');
+        sessionStorage.setItem('beeyou_onboarding_name', cleanName);
+        sessionStorage.setItem('beeyou_onboarding_persona', persona || 'child');
         sessionStorage.removeItem('beeyou_onboarding_pairing');
         localStorage.setItem('beeyou_onboarding_completed', 'false');
       } catch {}
