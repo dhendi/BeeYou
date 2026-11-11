@@ -160,7 +160,7 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
                   Help & Guide
                 </span>
                 <span className="text-xs font-semibold text-slate-400">
-                  How BeeYou Works
+                  How It Works • Quick Tour &amp; Feature Guide
                 </span>
               </div>
               <h2 id="help-guide-title" className="text-base sm:text-lg font-bold tracking-tight text-white mt-0.5">

@@ -14,6 +14,7 @@ export const ChildHeader: React.FC<ChildHeaderProps> = () => {
   const {
     setShowWhosUsingModal,
     setShowCaregiverModal,
+    setShowFamilyAuthModal,
     connectionStatus,
     isCaregiverConnected,
     plansChanged,
@@ -35,7 +36,11 @@ export const ChildHeader: React.FC<ChildHeaderProps> = () => {
               triggerUpgrade('Caregiver Remote Live Sync & Portal is a BeeYou Plus feature! Start your 15-day free trial.');
               return;
             }
-            setShowCaregiverModal(true);
+            if (setShowFamilyAuthModal) {
+              setShowFamilyAuthModal(true);
+            } else {
+              setShowCaregiverModal(true);
+            }
             playChime('tap');
           }}
           className={`px-3 sm:px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 sm:gap-2 active:scale-95 border-2 shadow-2xs shrink-0 ${

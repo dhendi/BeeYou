@@ -39,7 +39,6 @@ import { LegalModal } from './LegalModals';
 // Subcomponents
 import { AuthLoginCard } from './auth/AuthLoginCard';
 import { AuthRegisterStep1 } from './auth/AuthRegisterStep1';
-import { AuthRegisterStep2 } from './auth/AuthRegisterStep2';
 import { AuthForgotPasswordCard } from './auth/AuthForgotPasswordCard';
 import { AccountDeletionModal } from './auth/AccountDeletionModal';
 
@@ -55,6 +54,9 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
   initialTab = 'login',
 }) => {
   const {
+    childProfile,
+    userAgeGroup,
+    userRole,
     updateChildProfile,
     setUserRole,
     setUserAgeGroup,
@@ -117,8 +119,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
   const [forgotError, setForgotError] = useState<string | null>(null);
   const [forgotSuccess, setForgotSuccess] = useState<string | null>(null);
 
-  // Register form state (2-step progressive wizard)
-  const [regStep, setRegStep] = useState<1 | 2>(1);
+  // Register form state (Streamlined 1-step registration)
   const [regEmail, setRegEmail] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
@@ -127,14 +128,6 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
   const [regBackupEmail, setRegBackupEmail] = useState('');
   const [regCaregiverName, setRegCaregiverName] = useState('');
   const [regCaregiverRole, setRegCaregiverRole] = useState('Parent');
-  const [regChildName, setRegChildName] = useState('');
-  const [regChildAgeGroup, setRegChildAgeGroup] = useState<UserAgeGroup>('kid');
-  const [regLanguage, setRegLanguage] = useState<AppLanguage>(() => settings?.language || 'en');
-  const [regPin, setRegPin] = useState('');
-  const [regNeedsAac, setRegNeedsAac] = useState<boolean>(true);
-  const [pendingGoogleAccount, setPendingGoogleAccount] = useState<FamilyAccount | null>(null);
-  const [pendingSocialProvider, setPendingSocialProvider] = useState<'google' | 'apple' | null>(null);
-  const [regParentalConsent, setRegParentalConsent] = useState(false);
   const [regLoading, setRegLoading] = useState(false);
   const [regError, setRegError] = useState<string | null>(null);
   const [googleAuthLoading, setGoogleAuthLoading] = useState(false);
@@ -158,13 +151,10 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
   const [deleteResult, setDeleteResult] = useState<AccountDeletionResult | null>(null);
   const [acknowledgedSubNotice, setAcknowledgedSubNotice] = useState(false);
 
-  // Reset wizard to Step 1 whenever modal opens
+  // Reset form whenever modal opens
   useEffect(() => {
     if (isOpen) {
-      setRegStep(1);
       setRegError(null);
-      setPendingGoogleAccount(null);
-      setPendingSocialProvider(null);
     }
   }, [isOpen]);
 
@@ -391,23 +381,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
       }
 
       if (res.success && res.account) {
-        if (isRegister) {
-          // Phase 2 Quick-Finish: Preserve Google session, prefill details, advance to Step 2
-          setPendingGoogleAccount(res.account);
-          setPendingSocialProvider('google');
-          setRegEmail(res.account.email || '');
-          if (res.account.caregiverName) {
-            setRegCaregiverName(res.account.caregiverName);
-            setRegChildName(res.account.caregiverName);
-          }
-          setRegStep(2);
-          setRegError(null);
-          try {
-            playChime('tap');
-          } catch {}
-        } else {
-          applyAccountToContext(res.account, targetRole);
-        }
+        applyAccountToContext(res.account, targetRole);
       } else {
         const msg = res.message || 'Google sign-in was not completed.';
         if (isRegister) {
@@ -451,23 +425,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
       }
 
       if (res.success && res.account) {
-        if (isRegister) {
-          // Phase 2 Quick-Finish: Preserve Apple session, prefill details, advance to Step 2
-          setPendingGoogleAccount(res.account);
-          setPendingSocialProvider('apple');
-          setRegEmail(res.account.email || '');
-          if (res.account.caregiverName) {
-            setRegCaregiverName(res.account.caregiverName);
-            setRegChildName(res.account.caregiverName);
-          }
-          setRegStep(2);
-          setRegError(null);
-          try {
-            playChime('tap');
-          } catch {}
-        } else {
-          applyAccountToContext(res.account, targetRole);
-        }
+        applyAccountToContext(res.account, targetRole);
       } else {
         const msg = res.message || 'Apple sign-in was not completed.';
         if (isRegister) {
@@ -521,146 +479,50 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
     }
   };
 
-  const handleProceedToStep2 = () => {
-    const cleanEmail = regEmail.trim();
-    if (!cleanEmail || !cleanEmail.includes('@') || !cleanEmail.includes('.')) {
-      setRegError('Please enter a valid email address.');
-      return;
-    }
-    if (!regPassword || regPassword.length < 8) {
-      setRegError('Please choose a password with at least 8 characters to secure your account.');
-      return;
-    }
-    if (!regConfirmPassword) {
-      setRegError('Please re-enter your password in the Confirm Password field.');
-      return;
-    }
-    if (regPassword !== regConfirmPassword) {
-      setRegError('Passwords do not match. Please ensure both password fields are identical.');
-      return;
-    }
-    setRegError(null);
-    setRegStep(2);
+  const handleRegisterSubmit = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     try {
-      playChime('tap');
-    } catch {}
-  };
-
-  const handleRegisterSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const isAdult = regChildAgeGroup === 'adult';
-
-      if (!isAdult && !regCaregiverName.trim()) {
-        setRegError('Please enter the caregiver or guardian name.');
+      const cleanEmail = regEmail.trim();
+      if (!cleanEmail || !cleanEmail.includes('@') || !cleanEmail.includes('.')) {
+        setRegError('Please enter a valid email address.');
         return;
       }
 
-      if (!regChildName.trim()) {
-        setRegError(isAdult ? 'Please enter your name.' : "Please enter the child's name.");
+      if (!regPassword || regPassword.length < 8) {
+        setRegError('Please choose a password with at least 8 characters to secure your family space.');
         return;
       }
 
-      if (!regParentalConsent) {
-        setRegError(
-          isAdult
-            ? 'Please confirm that you are 18+ and agree to the terms of service.'
-            : 'Verified Parental Consent (COPPA / GDPR-K) is required to register and manage a child profile.'
-        );
+      if (!regConfirmPassword || regPassword !== regConfirmPassword) {
+        setRegError('Passwords do not match. Please ensure both password fields are identical.');
         return;
       }
 
       setRegLoading(true);
       setRegError(null);
 
-      if (updateSettings) {
-        updateSettings({ language: regLanguage });
-      }
-
-      if (updateEnabledFeatures) {
-        updateEnabledFeatures({
-          aacCommunication: regNeedsAac,
-          aac: regNeedsAac,
-        });
-      }
-      try {
-        localStorage.setItem('beeyou_aac_enabled', String(regNeedsAac));
-      } catch {}
-
-      // No PIN for Adults; user-provided PIN for minor child guardian protection
-      const chosenPin = isAdult ? '' : regPin.trim();
-      const effectiveCaregiverName = isAdult ? (regChildName.trim() || 'Self') : regCaregiverName.trim();
+      // Auto-derive names from existing local state or email
+      const isAdult = userAgeGroup === 'adult' || userRole === 'independent_adult';
+      const existingChildName = childProfile?.name?.trim() || (savedProfiles && savedProfiles[0]?.name) || 'My Child';
+      const emailPrefix = cleanEmail.split('@')[0];
+      const capitalizedPrefix = emailPrefix.charAt(0).toUpperCase() + emailPrefix.slice(1);
+      const effectiveCaregiverName = isAdult ? existingChildName : (regCaregiverName.trim() || capitalizedPrefix);
       const effectiveCaregiverRole = isAdult ? 'Self' : (regCaregiverRole.trim() || 'Parent / Caregiver');
 
-      // Google 1-Tap Quick-Finish Path
-      if (pendingGoogleAccount) {
-        const updatedAccount: FamilyAccount = {
-          ...pendingGoogleAccount,
-          caregiverName: effectiveCaregiverName,
-          caregiverRole: effectiveCaregiverRole,
-          childProfile: {
-            ...pendingGoogleAccount.childProfile,
-            name: regChildName.trim(),
-            ageGroup: regChildAgeGroup,
-            pin: chosenPin,
-          },
-        };
-
-        saveStoredFamilyAccount(updatedAccount);
-        if (chosenPin) {
-          await updateCaregiverPin(chosenPin);
-          if (updateSettings) {
-            updateSettings({ pin: chosenPin });
-          }
-        }
-        setRegLoading(false);
-        applyAccountToContext(updatedAccount, 'caregiver');
-        return;
-      }
-
-      // Standard Email/Password Registration Path
-      const cleanEmail = regEmail.trim();
-      if (!cleanEmail || !cleanEmail.includes('@') || !cleanEmail.includes('.')) {
-        setRegError('Please enter a valid email address.');
-        setRegStep(1);
-        setRegLoading(false);
-        return;
-      }
-
-      if (!regPassword || regPassword.length < 8) {
-        setRegError('Please choose a password with at least 8 characters to secure your space.');
-        setRegStep(1);
-        setRegLoading(false);
-        return;
-      }
-
-      if (!regConfirmPassword || regPassword !== regConfirmPassword) {
-        setRegError('Passwords do not match. Please verify both password fields on Step 1.');
-        setRegStep(1);
-        setRegLoading(false);
-        return;
-      }
-
       const res = await registerSharedFamilyAccount({
-        email: regEmail,
+        email: cleanEmail,
         password: regPassword,
-        backupEmail: regBackupEmail,
+        backupEmail: regBackupEmail.trim() || undefined,
         caregiverName: effectiveCaregiverName,
         caregiverRole: effectiveCaregiverRole,
-        childName: regChildName.trim(),
-        childAgeGroup: regChildAgeGroup,
-        pin: chosenPin,
+        childName: existingChildName,
+        childAgeGroup: (userAgeGroup as UserAgeGroup) || 'kid',
+        pin: settings?.pin || '',
       });
+
       setRegLoading(false);
 
       if (res.success && res.account) {
-        if (chosenPin) {
-          await updateCaregiverPin(chosenPin);
-          if (updateSettings) {
-            updateSettings({ pin: chosenPin });
-          }
-        }
-
         applyAccountToContext(res.account, 'caregiver');
       } else {
         setRegError(res.message || 'Registration failed. Please check fields.');
@@ -983,64 +845,29 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
 
             {/* TAB 3: REGISTER NEW FAMILY / ADULT SPACE */}
             {activeTab === 'register' && (
-              <>
-                {regStep === 1 ? (
-                  <AuthRegisterStep1
-                    regEmail={regEmail}
-                    setRegEmail={setRegEmail}
-                    regPassword={regPassword}
-                    setRegPassword={setRegPassword}
-                    regConfirmPassword={regConfirmPassword}
-                    setRegConfirmPassword={setRegConfirmPassword}
-                    showRegPassword={showRegPassword}
-                    setShowRegPassword={setShowRegPassword}
-                    showRegConfirmPassword={showRegConfirmPassword}
-                    setShowRegConfirmPassword={setShowRegConfirmPassword}
-                    regBackupEmail={regBackupEmail}
-                    setRegBackupEmail={setRegBackupEmail}
-                    regLoading={regLoading}
-                    regError={regError}
-                    googleAuthLoading={googleAuthLoading}
-                    appleAuthLoading={appleAuthLoading}
-                    onGoogleAuth={() => handleGoogleAuth('caregiver')}
-                    onAppleAuth={() => handleAppleAuth('caregiver')}
-                    onProceedToStep2={handleProceedToStep2}
-                    onOpenTerms={() => setLegalModalTab('terms')}
-                    onOpenPrivacy={() => setLegalModalTab('privacy')}
-                  />
-                ) : (
-                  <AuthRegisterStep2
-                    isGoogleSignup={Boolean(pendingGoogleAccount)}
-                    socialProvider={pendingSocialProvider || undefined}
-                    googleEmail={pendingGoogleAccount?.email || ''}
-                    regChildAgeGroup={regChildAgeGroup}
-                    setRegChildAgeGroup={setRegChildAgeGroup}
-                    regChildName={regChildName}
-                    setRegChildName={setRegChildName}
-                    regCaregiverName={regCaregiverName}
-                    setRegCaregiverName={setRegCaregiverName}
-                    regCaregiverRole={regCaregiverRole}
-                    setRegCaregiverRole={setRegCaregiverRole}
-                    regLanguage={regLanguage}
-                    setRegLanguage={setRegLanguage}
-                    regNeedsAac={regNeedsAac}
-                    setRegNeedsAac={setRegNeedsAac}
-                    regPin={regPin}
-                    setRegPin={setRegPin}
-                    regParentalConsent={regParentalConsent}
-                    setRegParentalConsent={setRegParentalConsent}
-                    regLoading={regLoading}
-                    regError={regError}
-                    onBackToStep1={() => {
-                      setPendingGoogleAccount(null);
-                      setPendingSocialProvider(null);
-                      setRegStep(1);
-                    }}
-                    onSubmit={handleRegisterSubmit}
-                    updateSettings={updateSettings}
-                  />
-                )}
-              </>
+              <AuthRegisterStep1
+                regEmail={regEmail}
+                setRegEmail={setRegEmail}
+                regPassword={regPassword}
+                setRegPassword={setRegPassword}
+                regConfirmPassword={regConfirmPassword}
+                setRegConfirmPassword={setRegConfirmPassword}
+                showRegPassword={showRegPassword}
+                setShowRegPassword={setShowRegPassword}
+                showRegConfirmPassword={showRegConfirmPassword}
+                setShowRegConfirmPassword={setShowRegConfirmPassword}
+                regBackupEmail={regBackupEmail}
+                setRegBackupEmail={setRegBackupEmail}
+                regLoading={regLoading}
+                regError={regError}
+                googleAuthLoading={googleAuthLoading}
+                appleAuthLoading={appleAuthLoading}
+                onGoogleAuth={() => handleGoogleAuth('caregiver')}
+                onAppleAuth={() => handleAppleAuth('caregiver')}
+                onSubmit={handleRegisterSubmit}
+                onOpenTerms={() => setLegalModalTab('terms')}
+                onOpenPrivacy={() => setLegalModalTab('privacy')}
+              />
             )}
 
             {/* TAB 4: FORGOT PASSWORD / PIN RECOVERY */}

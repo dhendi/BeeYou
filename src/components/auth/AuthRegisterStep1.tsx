@@ -5,8 +5,7 @@ import {
   Eye, 
   EyeOff, 
   Check, 
-  ArrowRight,
-  ChevronRight
+  ShieldCheck 
 } from 'lucide-react';
 
 interface AuthRegisterStep1Props {
@@ -28,7 +27,7 @@ interface AuthRegisterStep1Props {
   appleAuthLoading?: boolean;
   onGoogleAuth: () => void;
   onAppleAuth?: () => void;
-  onProceedToStep2: () => void;
+  onSubmit: (e?: React.FormEvent) => void;
   onOpenTerms: () => void;
   onOpenPrivacy: () => void;
 }
@@ -52,41 +51,29 @@ export const AuthRegisterStep1: React.FC<AuthRegisterStep1Props> = ({
   appleAuthLoading = false,
   onGoogleAuth,
   onAppleAuth,
-  onProceedToStep2,
+  onSubmit,
   onOpenTerms,
   onOpenPrivacy,
 }) => {
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSubmit(e);
+  };
+
   return (
-    <div className="space-y-4 animate-in fade-in">
-      {/* Step Progress Tracker */}
-      <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-slate-700">
+    <form onSubmit={handleSubmit} className="space-y-4 animate-in fade-in">
+      {/* Title & Explainer */}
+      <div className="space-y-1">
         <div className="flex items-center gap-2">
-          <span className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-black bg-amber-500 text-white shadow-xs">
-            1
+          <span className="w-7 h-7 rounded-xl bg-amber-100 dark:bg-amber-950/60 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+            <ShieldCheck className="w-4 h-4" />
           </span>
-          <span className="text-xs font-bold text-slate-900 dark:text-white">
-            Account
-          </span>
-          <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-          <span className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-black bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400">
-            2
-          </span>
-          <span className="text-xs font-bold text-slate-400 dark:text-slate-500">
-            Profile &amp; Setup
-          </span>
+          <h3 className="text-base font-black text-slate-900 dark:text-white">
+            Create Family Account
+          </h3>
         </div>
-
-        <span className="text-[11px] font-bold text-slate-400">
-          Step 1 of 2
-        </span>
-      </div>
-
-      <div>
-        <h3 className="text-base font-black text-slate-900 dark:text-white">
-          Create Your BeeYou Account
-        </h3>
-        <p className="text-xs text-slate-500 mt-0.5 font-medium">
-          Fast and secure. Use Google or your email to sync your schedules and routines.
+        <p className="text-xs text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
+          One account connects your child's tablet and caregiver phone permanently. Your child's profiles and routines sync automatically.
         </p>
       </div>
 
@@ -98,7 +85,7 @@ export const AuthRegisterStep1: React.FC<AuthRegisterStep1Props> = ({
             type="button"
             onClick={onAppleAuth}
             disabled={regLoading || googleAuthLoading || appleAuthLoading}
-            className="w-full py-3 rounded-2xl bg-black hover:bg-neutral-900 active:scale-95 text-white font-bold text-xs shadow-2xs transition cursor-pointer flex items-center justify-center gap-2.5"
+            className="w-full py-3 rounded-2xl bg-black hover:bg-neutral-900 active:scale-95 text-white font-bold text-xs shadow-2xs transition cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-50"
           >
             {appleAuthLoading ? (
               <RefreshCw className="w-4 h-4 animate-spin text-white" />
@@ -116,7 +103,7 @@ export const AuthRegisterStep1: React.FC<AuthRegisterStep1Props> = ({
           type="button"
           onClick={onGoogleAuth}
           disabled={regLoading || googleAuthLoading || appleAuthLoading}
-          className="w-full py-3 rounded-2xl bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 text-slate-800 dark:text-white font-bold text-xs border-2 border-stone-300 dark:border-slate-600 shadow-2xs transition active:scale-95 cursor-pointer flex items-center justify-center gap-2.5"
+          className="w-full py-3 rounded-2xl bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 text-slate-800 dark:text-white font-bold text-xs border-2 border-stone-300 dark:border-slate-600 shadow-2xs transition active:scale-95 cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-50"
         >
           {googleAuthLoading ? (
             <RefreshCw className="w-4 h-4 animate-spin text-amber-500" />
@@ -152,7 +139,7 @@ export const AuthRegisterStep1: React.FC<AuthRegisterStep1Props> = ({
 
       <div>
         <label htmlFor="reg-email" className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 block mb-1">
-          Email Address *
+          Family Email Address *
         </label>
         <input
           id="reg-email"
@@ -161,7 +148,7 @@ export const AuthRegisterStep1: React.FC<AuthRegisterStep1Props> = ({
           autoComplete="email"
           value={regEmail}
           onChange={(e) => setRegEmail(e.target.value)}
-          placeholder="e.g. name@example.com"
+          placeholder="e.g. family@example.com"
           className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold text-xs outline-none focus:border-amber-500"
           required
         />
@@ -272,13 +259,22 @@ export const AuthRegisterStep1: React.FC<AuthRegisterStep1Props> = ({
       )}
 
       <button
-        type="button"
+        type="submit"
         id="btn-step1-next"
-        onClick={onProceedToStep2}
-        className="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-black text-sm shadow-md transition cursor-pointer flex items-center justify-center gap-2"
+        disabled={regLoading || googleAuthLoading || appleAuthLoading}
+        className="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-black text-sm shadow-md transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
       >
-        <span>Continue to Profile &amp; Setup</span>
-        <ArrowRight className="w-4 h-4" />
+        {regLoading ? (
+          <>
+            <RefreshCw className="w-4 h-4 animate-spin text-white" />
+            <span>Creating Family Account...</span>
+          </>
+        ) : (
+          <>
+            <span>Create Family Account</span>
+            <Check className="w-4 h-4 stroke-[3]" />
+          </>
+        )}
       </button>
 
       <p className="text-[11px] text-center text-slate-500 dark:text-slate-400 font-medium pt-1">
@@ -299,6 +295,6 @@ export const AuthRegisterStep1: React.FC<AuthRegisterStep1Props> = ({
           Privacy Policy
         </button>.
       </p>
-    </div>
+    </form>
   );
 };

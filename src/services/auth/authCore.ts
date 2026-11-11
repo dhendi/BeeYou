@@ -280,8 +280,46 @@ export async function loginWithSharedEmail(
           account.activeProfileId = familyData.activeProfileId;
         }
       }
-      saveStoredFamilyAccount(account);
     }
+
+    // Auto-migrate local guest profiles if remote family has no profiles yet
+    if (!account.savedProfiles || account.savedProfiles.length === 0) {
+      let localSaved: any[] = [];
+      try {
+        const raw = localStorage.getItem('beeyou_saved_profiles');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) localSaved = parsed;
+        }
+      } catch {}
+
+      if (localSaved.length === 0) {
+        try {
+          const rawChild = localStorage.getItem('beeyou_child_profile');
+          if (rawChild) {
+            const childObj = JSON.parse(rawChild);
+            localSaved = [{
+              id: 'profile-1',
+              name: childObj.name || 'Primary Profile',
+              avatarEmoji: childObj.avatarEmoji || 'bee',
+              voicePersona: childObj.voicePersona || 'system',
+              profileData: childObj,
+            }];
+          }
+        } catch {}
+      }
+
+      if (localSaved.length > 0) {
+        account.savedProfiles = localSaved;
+        account.activeProfileId = localSaved[0].id;
+        account.childProfile = localSaved[0].profileData || account.childProfile;
+        try {
+          await dbSet(dbRef(db, `beeyou/families/${account.familyCode}/savedProfiles`), localSaved);
+          await dbSet(dbRef(db, `beeyou/families/${account.familyCode}/activeProfileId`), account.activeProfileId);
+        } catch {}
+      }
+    }
+    saveStoredFamilyAccount(account);
   } catch (err) {
     console.warn('Error fetching family cloud state on login:', err);
   }
@@ -399,8 +437,46 @@ export async function processSocialUser(
           account.activeProfileId = familyData.activeProfileId;
         }
       }
-      saveStoredFamilyAccount(account);
     }
+
+    // Auto-migrate local guest profiles if remote family has no profiles yet
+    if (!account.savedProfiles || account.savedProfiles.length === 0) {
+      let localSaved: any[] = [];
+      try {
+        const raw = localStorage.getItem('beeyou_saved_profiles');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) localSaved = parsed;
+        }
+      } catch {}
+
+      if (localSaved.length === 0) {
+        try {
+          const rawChild = localStorage.getItem('beeyou_child_profile');
+          if (rawChild) {
+            const childObj = JSON.parse(rawChild);
+            localSaved = [{
+              id: 'profile-1',
+              name: childObj.name || 'Primary Profile',
+              avatarEmoji: childObj.avatarEmoji || 'bee',
+              voicePersona: childObj.voicePersona || 'system',
+              profileData: childObj,
+            }];
+          }
+        } catch {}
+      }
+
+      if (localSaved.length > 0) {
+        account.savedProfiles = localSaved;
+        account.activeProfileId = localSaved[0].id;
+        account.childProfile = localSaved[0].profileData || account.childProfile;
+        try {
+          await dbSet(dbRef(db, `beeyou/families/${account.familyCode}/savedProfiles`), localSaved);
+          await dbSet(dbRef(db, `beeyou/families/${account.familyCode}/activeProfileId`), account.activeProfileId);
+        } catch {}
+      }
+    }
+    saveStoredFamilyAccount(account);
   } catch (err) {
     console.warn(`Error fetching family cloud state on ${provider} login:`, err);
   }
@@ -586,10 +662,31 @@ export async function registerSharedFamilyAccount(params: {
     };
   }
 
+  // Auto-migrate any existing local guest profiles on this device
+  let migratedSavedProfiles: any[] = [];
+  let localChildProfile: any = null;
+
+  try {
+    const rawSaved = localStorage.getItem('beeyou_saved_profiles');
+    if (rawSaved) {
+      const parsed = JSON.parse(rawSaved);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        migratedSavedProfiles = parsed;
+      }
+    }
+  } catch {}
+
+  try {
+    const rawChild = localStorage.getItem('beeyou_child_profile');
+    if (rawChild) {
+      localChildProfile = JSON.parse(rawChild);
+    }
+  } catch {}
+
   const isAdult = params.childAgeGroup === 'adult';
   const effectiveCaregiverName = (params.caregiverName || '').trim() || (isAdult ? (params.childName || 'Self') : 'Caregiver');
   const effectiveCaregiverRole = (params.caregiverRole || '').trim() || (isAdult ? 'Self' : 'Parent');
-  const effectiveChildName = (params.childName || '').trim() || (isAdult ? effectiveCaregiverName : 'Child');
+  const effectiveChildName = (localChildProfile?.name || params.childName || '').trim() || (isAdult ? effectiveCaregiverName : 'Child');
 
   // Register authoritatively with server
   let serverAccount: any = null;
@@ -622,13 +719,26 @@ export async function registerSharedFamilyAccount(params: {
 
   const hashedPin = isAdult || !params.pin ? '' : await hashPin(params.pin);
   const resolvedFamilyCode = serverAccount?.familyCode || deterministicCode;
-  const resolvedChildProfile = serverAccount?.childProfile || {
+  const resolvedChildProfile = localChildProfile || serverAccount?.childProfile || {
     name: effectiveChildName,
     ageGroup: params.childAgeGroup || 'kid',
     interests: [],
     pronouns: '',
     pin: hashedPin,
   };
+
+  // If the device had a child profile but no savedProfiles array yet, wrap it
+  if (migratedSavedProfiles.length === 0) {
+    migratedSavedProfiles = [
+      {
+        id: 'profile-1',
+        name: effectiveChildName,
+        avatarEmoji: resolvedChildProfile.avatarEmoji || 'bee',
+        voicePersona: resolvedChildProfile.voicePersona || 'system',
+        profileData: resolvedChildProfile,
+      },
+    ];
+  }
 
   let newAccount: FamilyAccount = {
     id: firebaseUid,
@@ -638,6 +748,8 @@ export async function registerSharedFamilyAccount(params: {
     caregiverRole: effectiveCaregiverRole,
     familyCode: resolvedFamilyCode,
     childProfile: resolvedChildProfile,
+    savedProfiles: migratedSavedProfiles,
+    activeProfileId: migratedSavedProfiles[0].id,
     subscriptionTier: serverAccount?.subscriptionTier || 'free',
     emailVerified: false,
     createdAt: serverAccount?.createdAt || new Date().toISOString(),
@@ -647,6 +759,16 @@ export async function registerSharedFamilyAccount(params: {
   saveStoredFamilyAccount(newAccount);
   setPairingCode(newAccount.familyCode);
   await syncUserFamilyMembership(firebaseUid, newAccount.familyCode, true);
+
+  // Sync initial profiles to Firebase Realtime Database immediately
+  try {
+    const profilesRef = dbRef(db, `beeyou/families/${newAccount.familyCode}/savedProfiles`);
+    await dbSet(profilesRef, migratedSavedProfiles);
+    const activeRef = dbRef(db, `beeyou/families/${newAccount.familyCode}/activeProfileId`);
+    await dbSet(activeRef, newAccount.activeProfileId);
+  } catch (err) {
+    console.warn('Error syncing initial profiles to RTDB:', err);
+  }
 
   // Send initial heartbeat & sync status
   try {

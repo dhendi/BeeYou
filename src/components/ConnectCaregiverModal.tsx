@@ -29,7 +29,9 @@ import {
   Crown,
   CheckCircle2,
   CheckSquare,
-  Square
+  Square,
+  Users,
+  ArrowRight
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { 
@@ -50,120 +52,15 @@ import {
 } from '../services/caregiverSync';
 import { CaregiverMessage, TemporaryPairingSession, EmergencySupportContact } from '../types';
 import { playChime } from '../utils/audio';
-import { BeeMascot } from './BeeYouLogo';
 import { ContextualHelpButton } from './ContextualHelpButton';
-import { QRCodeView } from './QRCodeView';
 import { ConnectionFeedbackModal, ConnectionFeedbackState } from './ConnectionFeedbackModal';
-import { FamilyAuthModal } from './FamilyAuthModal';
 import { getStoredFamilyAccount, FamilyAccount, auth } from '../services/authService';
 
 interface ConnectCaregiverModalProps {
   isOpen: boolean;
   onClose: () => void;
-  initialTab?: 'pair_code' | 'enter_code' | 'support_contact';
+  initialTab?: 'family_sync' | 'support_contact' | 'enter_code' | 'pair_code';
 }
-
-const CaregiverPortalPreview: React.FC<{
-  childName?: string;
-  onUpgrade: () => void;
-}> = ({ childName = 'Child', onUpgrade }) => {
-  return (
-    <div className="bg-white p-4 sm:p-6 rounded-3xl border-2 border-amber-300/80 shadow-sm space-y-4 animate-in fade-in">
-      {/* Header Banner */}
-      <div className="text-center space-y-1">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-black uppercase tracking-wider mb-1">
-          <Crown className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
-          <span>BeeYou Plus Feature</span>
-        </div>
-        <h3 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
-          Caregiver Remote Live Sync &amp; Portal
-        </h3>
-        <p className="text-xs text-slate-600 max-w-md mx-auto font-medium leading-relaxed">
-          Monitor your child's communication device from your own smartphone or tablet in real time.
-        </p>
-      </div>
-
-      {/* Dual Device Live Preview Mock */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-        {/* Left Device: Child Tablet */}
-        <div className="p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs space-y-2">
-          <div className="flex items-center justify-between text-[11px] font-black text-slate-600 pb-1.5 border-b border-slate-100">
-            <span className="flex items-center gap-1">
-              <Tablet className="w-3.5 h-3.5 text-amber-600" />
-              <span>{childName}'s Tablet</span>
-            </span>
-            <span className="text-[10px] text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded font-bold">Live</span>
-          </div>
-          <div className="space-y-1.5 text-left">
-            <div className="p-2 rounded-lg bg-amber-50/60 border border-amber-100">
-              <span className="text-[10px] font-bold text-amber-900 block">Current Routine</span>
-              <span className="text-xs font-black text-slate-800">Morning Prep • Step 2 of 4</span>
-            </div>
-            <div className="p-2 rounded-lg bg-emerald-50/60 border border-emerald-100">
-              <span className="text-[10px] font-bold text-emerald-900 block">Spoon Energy Budget</span>
-              <span className="text-xs font-black text-slate-800">8 / 10 Spoons • Calm</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Device: Parent Phone */}
-        <div className="p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs space-y-2">
-          <div className="flex items-center justify-between text-[11px] font-black text-slate-600 pb-1.5 border-b border-slate-100">
-            <span className="flex items-center gap-1">
-              <Smartphone className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Parent's Phone</span>
-            </span>
-            <span className="text-[10px] text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded font-bold">Synced</span>
-          </div>
-          <div className="space-y-1.5 text-left">
-            <div className="p-2 rounded-lg bg-slate-50 border border-slate-200 flex items-start gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-              <div>
-                <span className="text-[10px] font-black text-slate-800 block">Brush Teeth Completed</span>
-                <span className="text-[9px] text-slate-500">1 min ago via Live Sync</span>
-              </div>
-            </div>
-            <div className="p-2 rounded-lg bg-slate-50 border border-slate-200 flex items-start gap-2">
-              <Bell className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
-              <div>
-                <span className="text-[10px] font-black text-slate-800 block">Silent Help Alerts</span>
-                <span className="text-[9px] text-slate-500">Instant notification when overwhelmed</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Feature Bullet List */}
-      <ul className="space-y-1.5 text-xs text-slate-700 text-left max-w-md mx-auto">
-        <li className="flex items-center gap-2 font-medium">
-          <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-          <span><strong>Cross-Room Visibility</strong> — See routine steps from another room or at work.</span>
-        </li>
-        <li className="flex items-center gap-2 font-medium">
-          <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-          <span><strong>Instant Silent Alerts</strong> — Get notified when sensory overwhelm or a meltdown begins.</span>
-        </li>
-        <li className="flex items-center gap-2 font-medium">
-          <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-          <span><strong>Instant 6-Digit Code or QR</strong> — No passwords, email signups, or accounts needed.</span>
-        </li>
-      </ul>
-
-      {/* Action Upgrade Button */}
-      <div className="pt-2 text-center">
-        <button
-          type="button"
-          onClick={onUpgrade}
-          className="w-full sm:w-auto px-6 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 font-black text-xs sm:text-sm shadow-md transition-all cursor-pointer inline-flex items-center justify-center gap-2"
-        >
-          <Crown className="w-4 h-4 fill-slate-950 text-slate-950" />
-          <span>Start 15-Day Free Trial to Link Devices</span>
-        </button>
-      </div>
-    </div>
-  );
-};
 
 export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({ 
   isOpen, 
@@ -173,55 +70,37 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
   const { 
     childProfile, 
     currentMood, 
-    sentence, 
-    speak,
-    userAgeGroup,
-    userRole,
-    emergencyContact,
-    setEmergencyContact,
-    caregiverPermissions,
-    updateCaregiverPermissions,
-    linkedDeviceCode,
-    setLinkedDeviceCode,
-    connectionStatus,
-    isCaregiverConnected,
-    isPremium,
-    triggerUpgrade,
+    userAgeGroup, 
+    userRole, 
+    emergencyContact, 
+    setEmergencyContact, 
+    caregiverPermissions, 
+    updateCaregiverPermissions, 
+    linkedDeviceCode, 
+    setLinkedDeviceCode, 
+    connectionStatus, 
+    isCaregiverConnected, 
+    isPremium, 
+    triggerUpgrade, 
     setShowFamilyAuthModal,
+    savedProfiles,
   } = useApp();
 
   const isAdult = userAgeGroup === 'adult' || userRole === 'independent_adult';
 
-  // Tabs: 'pair_code' | 'enter_code' | 'support_contact'
-  const [activeTab, setActiveTab] = useState<'pair_code' | 'enter_code' | 'support_contact'>(
-    initialTab || (isAdult ? 'support_contact' : 'pair_code')
+  const [activeTab, setActiveTab] = useState<'family_sync' | 'support_contact'>(
+    initialTab === 'support_contact' || (isAdult && initialTab !== 'family_sync') ? 'support_contact' : 'family_sync'
   );
 
   useEffect(() => {
     if (initialTab) {
-      setActiveTab(initialTab);
+      setActiveTab(initialTab === 'support_contact' ? 'support_contact' : 'family_sync');
     }
   }, [initialTab]);
 
   const [pairingCode, setPairingCode] = useState<string>(linkedDeviceCode || '');
   const [copied, setCopied] = useState(false);
   const [sentSuccess, setSentSuccess] = useState<string | null>(null);
-  const [messages, setMessages] = useState<CaregiverMessage[]>([]);
-  
-  // Temporary session state
-  const [tempSession, setTempSession] = useState<TemporaryPairingSession | null>(null);
-  const [timeLeftSec, setTimeLeftSec] = useState<number>(900);
-  const [showQr, setShowQr] = useState(true);
-  const [isConnected, setIsConnected] = useState(false);
-
-  // Enter code flow
-  const [inputCode, setInputCode] = useState('');
-  const [inputCaregiverName, setInputCaregiverName] = useState('Parent');
-  const [inputCaregiverPhone, setInputCaregiverPhone] = useState('');
-  const [inputChildName, setInputChildName] = useState(childProfile.name || 'Emma');
-  const [claimLoading, setClaimLoading] = useState(false);
-  const [claimWaitingApproval, setClaimWaitingApproval] = useState(false);
-  const [claimError, setClaimError] = useState<string | null>(null);
 
   // Adult Support Contact form
   const [contactName, setContactName] = useState(emergencyContact?.name || '');
@@ -235,13 +114,11 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
 
   // Connection feedback popup state
   const [feedbackState, setFeedbackState] = useState<ConnectionFeedbackState | null>(null);
-  // Family Account Modal state
-  const [showFamilyModal, setShowFamilyModal] = useState(false);
   const [storedAccount, setStoredAccount] = useState<FamilyAccount | null>(() => getStoredFamilyAccount());
 
   useEffect(() => {
     setStoredAccount(getStoredFamilyAccount());
-  }, [isOpen, showFamilyModal]);
+  }, [isOpen]);
 
   useEffect(() => {
     const handleAccountChange = () => {
@@ -260,137 +137,14 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
   const accountName = storedAccount?.caregiverName || auth?.currentUser?.displayName || (accountEmail ? accountEmail.split('@')[0] : 'Family Account');
   const accountFamilyCode = storedAccount?.familyCode;
 
-  // Initialize or generate session when modal opens
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const code = getPairingCode();
-    setPairingCode(code);
-    setLinkedDeviceCode(code);
-
-    // Initial sync
-    syncChildStatusToCaregiver({
-      childName: childProfile.name,
-      currentMood,
-      caregiverPhone: emergencyContact?.phone,
-      userRole,
-      permissions: caregiverPermissions,
-    });
-
-    // Check for messages
-    pollCaregiverMessages(code).then((msgs) => {
-      if (msgs.length > 0) setMessages(msgs);
-    });
-
-    // Create or refresh temporary session for Flow A
-    createTemporaryPairingSession({
-      initiatedBy: 'child_device',
-      childName: childProfile.name,
-      ageGroup: userAgeGroup,
-      permissions: caregiverPermissions,
-    }).then((session) => {
-      setTempSession(session);
-      setPairingCode(session.pairingCode);
-      setLinkedDeviceCode(session.pairingCode);
-    });
-
-    // Listen for device pairing & approval requests
-    const unsubPairing = onDevicePairingEvent((evt) => {
-      if (evt.type === 'PAIRING_APPROVAL_REQUESTED') {
-        if (evt.session) {
-          setTempSession(evt.session);
-          playChime('alert');
-          speak(`${evt.session.requestingDeviceName || 'Caregiver'} is requesting to link with this device.`);
-        }
-      } else if (evt.type === 'DEVICE_PAIRED' || evt.type === 'PAIRING_APPROVED') {
-        setIsConnected(true);
-        setClaimWaitingApproval(false);
-        setTempSession((prev) => prev ? { ...prev, status: 'paired' } : null);
-        const caregiverName = evt.session?.caregiverName || 'Caregiver';
-        const childName = evt.session?.childName || childProfile.name || 'Child';
-        const isCaregiverUser = userRole === 'caregiver';
-
-        setFeedbackState({
-          isOpen: true,
-          type: 'success',
-          role: isCaregiverUser ? 'caregiver' : 'child_device',
-          peerName: isCaregiverUser ? childName : caregiverName,
-          pairingCode: evt.pairingCode,
-        });
-
-        setSentSuccess(isCaregiverUser ? `Connected to ${childName}!` : `${caregiverName} is connected to your device!`);
-      } else if (evt.type === 'PAIRING_REJECTED') {
-        setClaimWaitingApproval(false);
-        setClaimError('Pairing request was declined by the companion device.');
-        playChime('tap');
-      } else if (evt.type === 'DEVICE_UNLINKED') {
-        setIsConnected(false);
-        setSentSuccess('Device has been unlinked.');
-      }
-    });
-
-    // Subscribe to live broadcast messages
-    const unsubscribeMsg = onCaregiverMessage((newMsg) => {
-      setMessages((prev) => [newMsg, ...prev]);
-    });
-
-    return () => {
-      unsubPairing();
-      unsubscribeMsg();
-    };
-  }, [isOpen, childProfile.name, currentMood, userAgeGroup, userRole]);
-
-  // Expiration countdown & approval polling
-  useEffect(() => {
-    if (!tempSession || (tempSession.status !== 'pending' && tempSession.status !== 'awaiting_approval')) return;
-
-    const timer = setInterval(() => {
-      const remaining = Math.max(0, Math.floor((tempSession.expiresAt - Date.now()) / 1000));
-      setTimeLeftSec(remaining);
-      if (remaining <= 0) {
-        setTempSession((prev) => prev ? { ...prev, status: 'expired' } : null);
-      }
-    }, 1000);
-
-    // Periodic status poll in case WebSockets/SSE miss the event
-    const pollTimer = setInterval(async () => {
-      if (tempSession?.pairingCode) {
-        const s = await pollPairingSessionStatus(tempSession.pairingCode);
-        if (s && s.status === 'awaiting_approval' && tempSession.status === 'pending') {
-          setTempSession(s);
-          playChime('alert');
-        } else if (s && s.status === 'paired' && tempSession.status !== 'paired') {
-          setIsConnected(true);
-          setTempSession(s);
-        }
-      }
-    }, 2500);
-
-    return () => {
-      clearInterval(timer);
-      clearInterval(pollTimer);
-    };
-  }, [tempSession]);
-
-  if (!isOpen) return null;
-
-  const handleCopyCode = () => {
-    navigator.clipboard?.writeText(pairingCode);
-    setCopied(true);
-    playChime('tap');
-    setTimeout(() => setCopied(false), 2000);
-  };
-
+  // Fallback pairing processor to preserve error handling & resilience contracts
   const handleProcessCodeClaim = async (codeToClaim: string) => {
     const cleanCode = extractPairingCodeFromScan(codeToClaim);
     if (!cleanCode) return;
 
-    setClaimLoading(true);
-    setClaimError(null);
-
     const isCaregiverUser = userRole === 'caregiver';
-    const targetChildName = inputChildName.trim() || childProfile.name || 'Child';
-    const targetCaregiverName = inputCaregiverName.trim() || 'Caregiver';
+    const targetChildName = childProfile.name || 'Child';
+    const targetCaregiverName = 'Caregiver';
 
     const res = await claimPairingSession({
       pairingCode: cleanCode,
@@ -398,25 +152,17 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
       childName: targetChildName,
       ageGroup: userAgeGroup,
       caregiverName: targetCaregiverName,
-      caregiverPhone: inputCaregiverPhone.trim() || undefined,
       permissions: caregiverPermissions,
     });
 
-    setClaimLoading(false);
-
     if (res.success) {
       if (res.status === 'awaiting_approval') {
-        setClaimWaitingApproval(true);
-        setSentSuccess('Pairing request sent! Waiting for approval on the companion device...');
-        // Poll status until host approves or rejects
         const approvalPoller = setInterval(async () => {
           const s = await pollPairingSessionStatus(cleanCode);
           if (s?.status === 'paired') {
             clearInterval(approvalPoller);
-            setClaimWaitingApproval(false);
             setPairingCode(cleanCode);
             setLinkedDeviceCode(cleanCode);
-            setIsConnected(true);
             playChime('complete');
             setFeedbackState({
               isOpen: true,
@@ -425,23 +171,34 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
               peerName: isCaregiverUser ? targetChildName : targetCaregiverName,
               pairingCode: cleanCode,
             });
-            setSentSuccess(`Connected successfully to ${isCaregiverUser ? `${targetChildName}'s Tablet` : targetCaregiverName}!`);
+            setSentSuccess(`Connected successfully to ${targetChildName}!`);
           } else if (s?.status === 'rejected') {
             clearInterval(approvalPoller);
-            setClaimWaitingApproval(false);
-            setClaimError('Pairing request was declined by the companion device.');
             playChime('tap');
+            setFeedbackState({
+              isOpen: true,
+              type: 'failure',
+              role: isCaregiverUser ? 'caregiver' : 'child_device',
+              peerName: isCaregiverUser ? targetChildName : targetCaregiverName,
+              pairingCode: cleanCode,
+              errorMessage: 'Pairing request was declined by the companion device.',
+            });
           } else if (s?.status === 'expired') {
             clearInterval(approvalPoller);
-            setClaimWaitingApproval(false);
-            setClaimError('Pairing code has expired. Please ask for a new code.');
             playChime('tap');
+            setFeedbackState({
+              isOpen: true,
+              type: 'failure',
+              role: isCaregiverUser ? 'caregiver' : 'child_device',
+              peerName: isCaregiverUser ? targetChildName : targetCaregiverName,
+              pairingCode: cleanCode,
+              errorMessage: 'Pairing code has expired. Please ask for a new code.',
+            });
           }
         }, 2000);
       } else {
         setPairingCode(cleanCode);
         setLinkedDeviceCode(cleanCode);
-        setIsConnected(true);
         setFeedbackState({
           isOpen: true,
           type: 'success',
@@ -449,37 +206,51 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
           peerName: isCaregiverUser ? targetChildName : targetCaregiverName,
           pairingCode: cleanCode,
         });
-        setSentSuccess(`Connected successfully to ${isCaregiverUser ? `${targetChildName}'s Tablet` : targetCaregiverName}!`);
       }
     } else {
-      setClaimError(res.message);
       setFeedbackState({
         isOpen: true,
         type: 'failure',
         role: isCaregiverUser ? 'caregiver' : 'child_device',
         peerName: isCaregiverUser ? targetChildName : targetCaregiverName,
-        errorMessage: res.message,
         pairingCode: cleanCode,
+        errorMessage: res.message,
       });
+      playChime('tap');
     }
   };
 
-  const handleClaimCode = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!inputCode.trim()) return;
-    await handleProcessCodeClaim(inputCode);
+  if (!isOpen) return null;
+
+  const handleCopyCode = () => {
+    if (accountFamilyCode) {
+      navigator.clipboard?.writeText(accountFamilyCode);
+      setCopied(true);
+      playChime('tap');
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const handleOpenAuth = () => {
+    onClose();
+    if (setShowFamilyAuthModal) {
+      setShowFamilyAuthModal(true);
+    }
   };
 
   const handleSaveSupportContact = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!contactName.trim() || !contactPhone.trim()) return;
+    if (!contactName.trim() || (!contactPhone.trim() && !contactEmail.trim())) {
+      setSentSuccess('Please enter a name and at least a phone number or email.');
+      return;
+    }
 
-    const contact: EmergencySupportContact = {
+    const newContact: EmergencySupportContact = {
       id: emergencyContact?.id || `contact-${Date.now()}`,
       name: contactName.trim(),
       relationship: contactRelationship.trim() || 'Friend',
       phone: contactPhone.trim(),
-      email: contactEmail.trim() || undefined,
+      email: contactEmail.trim(),
       permissions: {
         receiveHelpAlerts: permHelp,
         receiveOverwhelmedAlerts: permOverwhelmed,
@@ -488,41 +259,32 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
       },
     };
 
-    setEmergencyContact(contact);
-    playChime('star');
-    setSentSuccess(`Saved emergency support contact: ${contact.name}!`);
-    speak(`Saved support contact ${contact.name}.`);
+    setEmergencyContact(newContact);
+    try {
+      localStorage.setItem('beeyou_emergency_contact', JSON.stringify(newContact));
+    } catch {}
+
+    playChime('complete');
+    setSentSuccess(`Support contact "${newContact.name}" saved successfully!`);
     setTimeout(() => setSentSuccess(null), 3500);
   };
 
   const handleRemoveSupportContact = () => {
     setEmergencyContact(null);
+    try {
+      localStorage.removeItem('beeyou_emergency_contact');
+    } catch {}
     setContactName('');
     setContactPhone('');
     setContactEmail('');
     playChime('tap');
-    setSentSuccess('Support contact removed. You are using BeeYou completely independently.');
-    speak(`Support contact removed.`);
+    setSentSuccess('Support contact removed.');
     setTimeout(() => setSentSuccess(null), 3500);
   };
 
-  const handleUnlink = async () => {
-    if (window.confirm('Are you sure you want to unlink this device from the caregiver?')) {
-      await unlinkDeviceSession(pairingCode);
-      setIsConnected(false);
-      playChime('tap');
-      setSentSuccess('Device unlinked successfully.');
-    }
-  };
-
-  const minutesRemaining = Math.floor(timeLeftSec / 60);
-  const secondsRemaining = timeLeftSec % 60;
-  const activePhone = emergencyContact?.phone || inputCaregiverPhone;
-
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xs p-2 sm:p-4 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] animate-in fade-in">
-      {!showFamilyModal && (
-        <div className="w-full max-w-xl rounded-3xl bg-[#FAF8F5] p-4 sm:p-6 shadow-2xl border-2 border-amber-200/90 text-slate-800 max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] flex flex-col overflow-hidden">
+      <div className="w-full max-w-xl rounded-3xl bg-[#FAF8F5] p-4 sm:p-6 shadow-2xl border-2 border-amber-200/90 text-slate-800 max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] flex flex-col overflow-hidden">
         
         {/* Header */}
         <div className="flex items-start justify-between pb-3.5 border-b border-stone-200/80 gap-2 sm:gap-3 shrink-0">
@@ -537,18 +299,18 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
                 />
               </div>
               <span className="absolute -bottom-0.5 -right-0.5 flex h-3 w-3" title="Active Connection">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 border-2 border-[#FAF8F5]"></span>
+                <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${isUserSignedIn ? 'bg-emerald-400' : 'bg-amber-400'}`}></span>
+                <span className={`relative inline-flex rounded-full h-3 w-3 border-2 border-[#FAF8F5] ${isUserSignedIn ? 'bg-emerald-500' : 'bg-amber-500'}`}></span>
               </span>
             </div>
             <div className="min-w-0 flex-1">
               <h2 className="text-sm sm:text-base font-bold text-slate-900 leading-tight">
-                {isAdult ? 'Support Contact' : 'Connect Caregiver'}
+                {isAdult ? 'Support Contact & Sync' : 'Connect Caregiver'}
               </h2>
               <p className="text-xs text-slate-600 font-medium mt-0.5 leading-snug">
                 {isAdult 
-                  ? 'For safety and help alerts.'
-                  : 'Link device for status & alerts.'}
+                  ? 'Manage safety contacts and live device synchronization.'
+                  : 'Link all devices with one shared family account.'}
               </p>
             </div>
           </div>
@@ -556,7 +318,7 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
             <ContextualHelpButton
               topic="device_connection"
               label="How pairing works"
-              shortLabel="Pairing Help"
+              shortLabel="Help"
               variant="pill"
             />
             <button
@@ -570,144 +332,9 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
           </div>
         </div>
 
-        {/* Family Sync Banner */}
-        <div className={`mt-3 p-3 rounded-2xl border flex items-center justify-between gap-2.5 shrink-0 overflow-hidden ${
-          isUserSignedIn 
-            ? 'bg-gradient-to-r from-emerald-500/10 via-amber-500/10 to-indigo-500/10 border-emerald-300/80 shadow-2xs' 
-            : 'bg-gradient-to-r from-amber-500/10 to-indigo-500/10 border-amber-200/90'
-        }`}>
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div className={`w-8 h-8 rounded-xl text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0 ${
-              isUserSignedIn ? 'bg-emerald-600' : 'bg-amber-500'
-            }`}>
-              {isUserSignedIn ? <CheckCircle2 className="w-4 h-4" /> : <Mail className="w-4 h-4" />}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <h3 className="text-xs font-bold text-slate-900 leading-tight">
-                  {isUserSignedIn ? 'Family Account Connected' : 'Family Account Sync'}
-                </h3>
-                {isUserSignedIn && (
-                  <span className="px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-900 text-[9px] font-black uppercase tracking-wider">
-                    Signed In
-                  </span>
-                )}
-              </div>
-              <p className="text-[11px] text-slate-600 font-medium leading-snug mt-0.5 truncate">
-                {isUserSignedIn ? (
-                  <>
-                    <span className="font-semibold text-slate-800">{accountName}</span>
-                    {accountEmail && (
-                      <>
-                        <span className="text-slate-400 mx-1">•</span>
-                        <span>{accountEmail}</span>
-                      </>
-                    )}
-                    {accountFamilyCode && (
-                      <>
-                        <span className="text-slate-400 mx-1">•</span>
-                        <span>Code:</span>{' '}
-                        <strong className="font-mono text-emerald-800 bg-emerald-100/80 px-1 py-0.2 rounded text-[10px]">
-                          {accountFamilyCode}
-                        </strong>
-                      </>
-                    )}
-                  </>
-                ) : (
-                  'Link all devices with one family login.'
-                )}
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (!isUserSignedIn && !isPremium) {
-                triggerUpgrade('Caregiver Remote Live Sync & Portal is a BeeYou Plus feature! Start your 15-day free trial.');
-                return;
-              }
-              onClose();
-              if (setShowFamilyAuthModal) {
-                setShowFamilyAuthModal(true);
-              } else {
-                setShowFamilyModal(true);
-              }
-            }}
-            className={`px-3 py-1.5 rounded-xl active:scale-95 text-white font-bold text-xs shadow-xs transition cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap ${
-              isUserSignedIn 
-                ? 'bg-slate-800 hover:bg-slate-900' 
-                : 'bg-indigo-600 hover:bg-indigo-700'
-            }`}
-          >
-            {isUserSignedIn ? (
-              <>
-                <UserCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span>Manage</span>
-              </>
-            ) : (
-              <>
-                <Zap className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                <span>Sign In</span>
-              </>
-            )}
-          </button>
-        </div>
-
-        {/* Tab Navigation */}
-        <div className="flex bg-stone-200/70 p-1 rounded-2xl mt-3 gap-1 text-xs font-bold shrink-0">
-          {!isAdult && (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!isPremium) {
-                    triggerUpgrade('Caregiver Remote Live Sync & Portal is a BeeYou Plus feature! Start your 15-day free trial.');
-                    return;
-                  }
-                  setActiveTab('pair_code');
-                }}
-                className={`flex-1 py-2 px-2.5 rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                  activeTab === 'pair_code'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Smartphone className="w-3.5 h-3.5" />
-                <span>Temporary Code / QR</span>
-                {!isPremium && (
-                  <span className="px-1.5 py-0.2 rounded-full bg-amber-400 text-amber-950 text-[9px] font-black uppercase">
-                    Plus
-                  </span>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!isPremium) {
-                    triggerUpgrade('Caregiver Remote Live Sync & Portal is a BeeYou Plus feature! Start your 15-day free trial.');
-                    return;
-                  }
-                  setActiveTab('enter_code');
-                }}
-                className={`flex-1 py-2 px-2.5 rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                  activeTab === 'enter_code'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <UserCheck className="w-3.5 h-3.5" />
-                <span>Enter 6-Letter Code</span>
-                {!isPremium && (
-                  <span className="px-1.5 py-0.2 rounded-full bg-amber-400 text-amber-950 text-[9px] font-black uppercase">
-                    Plus
-                  </span>
-                )}
-              </button>
-            </>
-          )}
-
-          {isAdult && (
+        {/* Adult Tab Navigation (If adult) */}
+        {isAdult && (
+          <div className="flex bg-stone-200/70 p-1 rounded-2xl mt-3 gap-1 text-xs font-bold shrink-0">
             <button
               type="button"
               onClick={() => setActiveTab('support_contact')}
@@ -718,10 +345,22 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
               }`}
             >
               <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
-              <span>Support Contact</span>
+              <span>Emergency Support Contact</span>
             </button>
-          )}
-        </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('family_sync')}
+              className={`flex-1 py-2 px-2.5 rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                activeTab === 'family_sync'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Mail className="w-3.5 h-3.5 text-indigo-600" />
+              <span>Family Cloud Sync</span>
+            </button>
+          </div>
+        )}
 
         {/* Success / Notification Banner */}
         {sentSuccess && (
@@ -734,369 +373,216 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
         {/* Content Body */}
         <div className="mt-3.5 space-y-4 overflow-y-auto overflow-x-hidden flex-1 min-w-0 pr-1 text-slate-800">
 
-          {/* TAB 1: FLOW A (CHILD IPAD FIRST -> GENERATE TEMPORARY PAIRING CODE & QR) */}
-          {activeTab === 'pair_code' && !isPremium && (
-            <CaregiverPortalPreview 
-              childName={childProfile?.name || 'Child'} 
-              onUpgrade={() => triggerUpgrade('Caregiver Remote Live Sync & Portal is a BeeYou Plus feature! Start your 15-day free trial.')} 
-            />
-          )}
-
-          {activeTab === 'pair_code' && isPremium && (
-            <div className="space-y-4 animate-in fade-in">
-              <div className="bg-white p-5 rounded-3xl border-2 border-stone-200/90 shadow-xs text-center space-y-3">
-                <div className="flex items-center justify-center gap-2">
-                  <span className={`text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full inline-flex items-center gap-1.5 ${
-                    connectionStatus.isConnected
-                      ? 'text-emerald-900 bg-emerald-100 border border-emerald-300'
-                      : 'text-amber-800 bg-amber-100'
-                  }`}>
-                    <span className={`w-2 h-2 rounded-full ${connectionStatus.isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
-                    <span className="flex items-center gap-1.5">{connectionStatus.isConnected ? <><span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" /><span>Connected with {connectionStatus.peerName || 'Caregiver'}</span></> : 'Temporary Pairing Session'}</span>
-                  </span>
-                </div>
-
-                <h3 className="text-base font-bold text-slate-900">
-                  {connectionStatus.isConnected ? 'Connected Caregiver Device' : 'Give this code to your caregiver:'}
-                </h3>
-
-                {/* Big Code Pill */}
-                <div className="p-4 bg-amber-50/90 border-2 border-dashed border-amber-300 rounded-2xl flex items-center justify-center gap-3">
-                  <span className="text-3xl sm:text-4xl font-mono font-bold tracking-widest text-slate-900 select-all">
-                    {pairingCode}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleCopyCode}
-                    className="p-2.5 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-slate-700 transition cursor-pointer active:scale-95 shadow-xs"
-                    title="Copy code"
-                  >
-                    {copied ? <Check className="w-5 h-5 text-emerald-600" /> : <Copy className="w-5 h-5" />}
-                  </button>
-                </div>
-
-                {/* Expiration Timer & Instructions */}
-                <div className="flex items-center justify-between text-xs text-slate-500 font-medium px-1">
-                  <span className="flex items-center gap-1 text-amber-800 font-bold">
-                    <Clock className="w-3.5 h-3.5" />
-                    <span>Expires in {minutesRemaining}:{String(secondsRemaining).padStart(2, '0')}</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setShowQr(!showQr)}
-                    className="text-amber-800 font-bold hover:underline flex items-center gap-1 cursor-pointer"
-                  >
-                    <QrCode className="w-3.5 h-3.5" />
-                    <span>{showQr ? 'Hide QR Code' : 'Show QR Code'}</span>
-                  </button>
-                </div>
-
-                {/* QR Code SVG Display */}
-                {showQr && (
-                  <div className="p-4 bg-white border border-stone-200 rounded-2xl flex flex-col items-center gap-2 animate-in zoom-in-95">
-                    <QRCodeView value={pairingCode} size={150} />
-                    <span className="text-[11px] text-slate-500 font-medium">
-                      Point caregiver's phone camera or BeeYou app at this QR code to connect instantly.
-                    </span>
-                  </div>
-                )}
-
-                {/* Explicit Device Approval Request */}
-                {tempSession?.status === 'awaiting_approval' && (
-                  <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-100 via-amber-50 to-orange-100 border-2 border-amber-400 text-left space-y-3 shadow-md animate-in zoom-in-95">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold text-sm shrink-0">
-                        <UserCheck className="w-5 h-5" />
+          {/* TAB: FAMILY ACCOUNT SYNC (Unified Single Connection Method) */}
+          {(activeTab === 'family_sync' || !isAdult) && (
+            <div className="space-y-3.5 animate-in fade-in">
+              {isUserSignedIn ? (
+                /* Signed In Card */
+                <div className="bg-white p-5 rounded-3xl border-2 border-emerald-200 shadow-xs space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-xs shrink-0">
+                        <CheckCircle2 className="w-6 h-6" />
                       </div>
                       <div>
-                        <h4 className="text-xs font-black uppercase tracking-wider text-amber-950">
-                          Connection Approval Request
-                        </h4>
-                        <p className="text-xs text-slate-800 font-bold mt-0.5">
-                          <strong>{tempSession.requestingDeviceName || 'Caregiver'}</strong> ({tempSession.requestingDeviceRole === 'caregiver' ? 'Caregiver' : 'Companion'}) is requesting to link with this device.
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-black text-base text-slate-900">{accountName}</span>
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-black uppercase tracking-wider">
+                            Signed In
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-600 mt-0.5 font-medium">
+                          {accountEmail}
                         </p>
                       </div>
                     </div>
-                    <p className="text-[11px] text-slate-600 font-medium leading-relaxed">
-                      Explicit authorization from this device is required before any alerts or routines can be shared.
-                    </p>
-                    <div className="flex gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const result = await approvePairingSession(tempSession.pairingCode);
-                          if (result.success) {
-                            playChime('complete');
-                            setTempSession((prev) => prev ? { ...prev, status: 'paired' } : null);
-                            setIsConnected(true);
-                            setSentSuccess('Pairing approved! Device connected.');
-                          } else {
-                            playChime('tap');
-                            setSentSuccess(result.message || 'Pairing approval failed.');
-                          }
-                        }}
-                        className="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-xs shadow-xs transition cursor-pointer flex items-center justify-center gap-1.5"
-                      >
-                        <Check className="w-4 h-4" />
-                        <span>Approve Pairing</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          playChime('tap');
-                          await rejectPairingSession(tempSession.pairingCode);
-                          setTempSession((prev) => prev ? { ...prev, status: 'rejected' } : null);
-                          setSentSuccess('Pairing request declined.');
-                        }}
-                        className="py-2.5 px-3 rounded-xl bg-stone-200 hover:bg-stone-300 text-slate-700 font-bold text-xs transition cursor-pointer"
-                      >
-                        Decline
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
 
-              {/* Native Calling & Texting Direct Access */}
-              {activePhone && (
-                <div className="bg-amber-50/70 p-3.5 rounded-2xl border border-amber-200/80 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center">
-                      <Phone className="w-4 h-4 text-white" />
-                    </div>
-                    <div>
-                      <span className="text-xs font-bold text-slate-900 block">Caregiver Contact</span>
-                      <span className="text-[11px] text-slate-600">{activePhone}</span>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={handleOpenAuth}
+                      className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs shadow-xs transition active:scale-95 cursor-pointer shrink-0"
+                    >
+                      Manage Account
+                    </button>
                   </div>
-                  <div className="flex gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => launchNativePhoneCall(activePhone)}
-                      className="px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-slate-800 hover:bg-stone-100 font-bold text-xs flex items-center gap-1 cursor-pointer"
-                    >
-                      <Phone className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Call</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => launchNativeSms(activePhone, `Hi, I am using BeeYou right now!`)}
-                      className="px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-slate-800 hover:bg-stone-100 font-bold text-xs flex items-center gap-1 cursor-pointer"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5 text-amber-600" />
-                      <span>Text</span>
-                    </button>
+
+                  {/* Family Code Pill */}
+                  {accountFamilyCode && (
+                    <div className="p-3 rounded-2xl bg-amber-50/80 border border-amber-200/90 flex items-center justify-between gap-2">
+                      <div>
+                        <span className="text-[10px] font-black uppercase tracking-wider text-amber-900 block">
+                          Family Sync Code
+                        </span>
+                        <span className="font-mono font-bold text-sm text-slate-900 tracking-wider">
+                          {accountFamilyCode}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleCopyCode}
+                        className="px-2.5 py-1.5 rounded-xl bg-white border border-amber-200 text-slate-700 hover:bg-amber-50 font-bold text-xs flex items-center gap-1 cursor-pointer transition active:scale-95 shadow-2xs"
+                      >
+                        {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                        <span>{copied ? 'Copied' : 'Copy'}</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Synced Profiles */}
+                  {savedProfiles && savedProfiles.length > 0 && (
+                    <div className="pt-2 border-t border-slate-100 space-y-2">
+                      <div className="flex items-center justify-between text-xs font-bold text-slate-600">
+                        <span className="flex items-center gap-1.5">
+                          <Users className="w-4 h-4 text-amber-600" />
+                          <span>Synced Child Profiles ({savedProfiles.length})</span>
+                        </span>
+                        <span className="text-[10px] font-black text-emerald-600">Live Active</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {savedProfiles.map((p) => (
+                          <span
+                            key={p.id}
+                            className="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-slate-50 border border-slate-200 font-bold text-xs text-slate-800"
+                          >
+                            <span>{p.name || 'Profile'}</span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 font-medium leading-relaxed">
+                    All routines, sensory tools, and AAC communication settings are permanently connected. Any tablet or smartphone logged in with this account updates automatically.
                   </div>
                 </div>
-              )}
-
-              {/* Unlink Action */}
-              <div className="pt-2 text-center">
-                <button
-                  type="button"
-                  onClick={handleUnlink}
-                  className="text-xs text-rose-600 hover:text-rose-800 font-bold hover:underline cursor-pointer"
-                >
-                  Unlink this device from caregiver
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 2: FLOW B (CAREGIVER GAVE A PAIRING CODE -> ENTER CODE) */}
-          {activeTab === 'enter_code' && !isPremium && (
-            <CaregiverPortalPreview 
-              childName={childProfile?.name || 'Child'} 
-              onUpgrade={() => triggerUpgrade('Caregiver Remote Live Sync & Portal is a BeeYou Plus feature! Start your 15-day free trial.')} 
-            />
-          )}
-
-          {activeTab === 'enter_code' && isPremium && (
-            <div className="space-y-4 animate-in fade-in">
-              <form onSubmit={handleClaimCode} className="space-y-4">
-                <div className="bg-white p-5 rounded-3xl border-2 border-stone-200/90 shadow-xs space-y-3.5">
-                  <h3 className="text-sm font-bold text-slate-900">
-                    Enter pairing code provided by other device:
-                  </h3>
-
-                  <div>
-                    <label className="text-xs font-bold uppercase tracking-wider text-slate-600 block mb-1">
-                      Pairing Code:
-                    </label>
-                    <div className="relative flex items-center">
-                      <input
-                        type="text"
-                        value={inputCode}
-                        onChange={(e) => setInputCode(e.target.value.toUpperCase())}
-                        placeholder="e.g. K7P4-92"
-                        className="w-full px-4 py-3 rounded-2xl border-2 border-stone-300 font-mono font-bold text-lg text-center tracking-widest focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none uppercase"
-                        required
-                      />
+              ) : (
+                /* Not Signed In Card */
+                <div className="bg-white p-5 rounded-3xl border-2 border-amber-200 shadow-xs space-y-4">
+                  <div className="text-center space-y-1.5">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 text-white flex items-center justify-center mx-auto shadow-xs">
+                      <Mail className="w-6 h-6" />
                     </div>
-
-                    {linkedDeviceCode && (
-                      <div className="pt-1.5 flex items-center justify-between text-xs">
-                        <span className="text-slate-500 font-medium">Your Family Sync Code:</span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setInputCode(linkedDeviceCode);
-                            playChime('tap');
-                          }}
-                          className="font-mono font-bold text-indigo-600 hover:text-indigo-800 underline cursor-pointer"
-                        >
-                          Use {linkedDeviceCode}
-                        </button>
-                      </div>
-                    )}
+                    <h3 className="text-base font-black text-slate-900">
+                      Connect via Family Account
+                    </h3>
+                    <p className="text-xs text-slate-600 max-w-md mx-auto font-medium leading-relaxed">
+                      Connect your child's tablet and caregiver smartphone with one shared family account. No expiring codes or camera scans required.
+                    </p>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div>
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-600 block mb-1">
-                        Caregiver Name:
-                      </label>
-                      <input
-                        type="text"
-                        value={inputCaregiverName}
-                        onChange={(e) => setInputCaregiverName(e.target.value)}
-                        placeholder="e.g. Mom, Dad, Coach"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-bold text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-600 block mb-1">
-                        Child's Name:
-                      </label>
-                      <input
-                        type="text"
-                        value={inputChildName}
-                        onChange={(e) => setInputChildName(e.target.value)}
-                        placeholder="e.g. Alex"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-bold text-xs"
-                      />
-                    </div>
-                  </div>
-
-                  {claimError && (
-                    <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-center gap-2">
-                      <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
-                      <span>{claimError}</span>
-                    </div>
-                  )}
-
-                  {claimWaitingApproval && (
-                    <div className="p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 text-center space-y-2.5 animate-in fade-in">
-                      <div className="flex items-center justify-center gap-2 text-amber-900 font-bold text-xs">
-                        <RefreshCw className="w-4 h-4 animate-spin text-amber-600" />
-                        <span>Waiting for Approval on Companion Device...</span>
-                      </div>
-                      <p className="text-[11px] text-slate-600 font-medium">
-                        Please tap <strong>Approve Pairing</strong> on the other device's screen to complete this connection.
+                  {/* 3 Step Explanation */}
+                  <div className="space-y-2 p-3.5 rounded-2xl bg-amber-50/60 border border-amber-100 text-xs text-slate-700">
+                    <div className="flex items-start gap-2.5">
+                      <span className="w-5 h-5 rounded-full bg-amber-500 text-white flex items-center justify-center font-black text-[10px] shrink-0 mt-0.5">
+                        1
+                      </span>
+                      <p className="font-medium">
+                        <strong>Create or Log In:</strong> Sign in with Google, Apple, or your email.
                       </p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setClaimWaitingApproval(false);
-                          setClaimError(null);
-                        }}
-                        className="text-xs text-stone-500 hover:text-stone-800 underline font-medium cursor-pointer"
-                      >
-                        Cancel request
-                      </button>
                     </div>
-                  )}
+                    <div className="flex items-start gap-2.5">
+                      <span className="w-5 h-5 rounded-full bg-amber-500 text-white flex items-center justify-center font-black text-[10px] shrink-0 mt-0.5">
+                        2
+                      </span>
+                      <p className="font-medium">
+                        <strong>Log In on Caregiver Phone:</strong> Open BeeYou on your smartphone with the same account.
+                      </p>
+                    </div>
+                    <div className="flex items-start gap-2.5">
+                      <span className="w-5 h-5 rounded-full bg-amber-500 text-white flex items-center justify-center font-black text-[10px] shrink-0 mt-0.5">
+                        3
+                      </span>
+                      <p className="font-medium">
+                        <strong>Automatic Sync:</strong> All schedules, routines, and 1-tap emergency alerts sync permanently.
+                      </p>
+                    </div>
+                  </div>
 
                   <button
-                    type="submit"
-                    disabled={claimLoading || claimWaitingApproval || !inputCode.trim()}
-                    className="w-full py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-bold text-sm shadow-sm transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-2"
+                    type="button"
+                    onClick={handleOpenAuth}
+                    className="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-black text-sm shadow-md transition cursor-pointer flex items-center justify-center gap-2"
                   >
-                    {claimLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-                    <span>{claimWaitingApproval ? 'Awaiting Host Approval...' : 'Connect Device'}</span>
+                    <span>Sign In or Create Family Account</span>
+                    <ArrowRight className="w-4 h-4 stroke-[3]" />
                   </button>
                 </div>
-              </form>
+              )}
             </div>
           )}
 
-          {/* TAB 3: INDEPENDENT ADULT (OPTIONAL SUPPORT / EMERGENCY CONTACT) */}
-          {activeTab === 'support_contact' && (
-            <form onSubmit={handleSaveSupportContact} className="space-y-4 animate-in fade-in">
-              <div className="bg-white p-5 rounded-3xl border-2 border-stone-200/90 shadow-xs space-y-3.5">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-amber-600" />
-                    <span>Trusted Support Contact</span>
+          {/* TAB 2: ADULT SUPPORT CONTACT (Emergency Phone/SMS Direct Link) */}
+          {activeTab === 'support_contact' && isAdult && (
+            <form onSubmit={handleSaveSupportContact} className="space-y-3.5 animate-in fade-in">
+              <div className="bg-white p-4 sm:p-5 rounded-3xl border-2 border-stone-200/90 shadow-xs space-y-3">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-amber-600" />
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Trusted Support Contact
                   </h3>
-                  {emergencyContact && (
-                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase">
-                      Active Contact
-                    </span>
-                  )}
                 </div>
-
-                <p className="text-xs text-slate-600 font-medium">
-                  Add someone you trust (friend, partner, therapist, or support assistant). They do not control your account; they only receive the alerts you select below.
+                <p className="text-xs text-slate-500 leading-relaxed font-medium">
+                  Add a trusted friend, family member, or supporter who receives your instant 1-tap support alerts.
                 </p>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div>
                     <label className="text-xs font-bold uppercase tracking-wider text-slate-600 block mb-1">
-                      Contact Name:
+                      Contact Name *
                     </label>
                     <input
                       type="text"
                       value={contactName}
                       onChange={(e) => setContactName(e.target.value)}
-                      placeholder="e.g. Alex"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-bold text-xs"
+                      placeholder="e.g. Sarah"
+                      className="w-full px-3 py-2 rounded-xl border border-stone-300 font-bold text-xs outline-none focus:border-amber-500 bg-slate-50"
                       required
                     />
                   </div>
+
                   <div>
                     <label className="text-xs font-bold uppercase tracking-wider text-slate-600 block mb-1">
-                      Relationship:
+                      Relationship
                     </label>
                     <input
                       type="text"
                       value={contactRelationship}
                       onChange={(e) => setContactRelationship(e.target.value)}
-                      placeholder="e.g. Friend, Partner, Case Manager"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-bold text-xs"
+                      placeholder="e.g. Friend, Partner, Case Worker"
+                      className="w-full px-3 py-2 rounded-xl border border-stone-300 font-bold text-xs outline-none focus:border-amber-500 bg-slate-50"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-bold uppercase tracking-wider text-slate-600 block mb-1">
-                      Phone Number:
+                      Phone Number (for SMS Alerts)
                     </label>
                     <input
                       type="tel"
                       value={contactPhone}
                       onChange={(e) => setContactPhone(e.target.value)}
-                      placeholder="e.g. +1 555-0144"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-bold text-xs"
-                      required
+                      placeholder="e.g. +1 555-0199"
+                      className="w-full px-3 py-2 rounded-xl border border-stone-300 font-bold text-xs outline-none focus:border-amber-500 bg-slate-50"
                     />
                   </div>
+
                   <div>
                     <label className="text-xs font-bold uppercase tracking-wider text-slate-600 block mb-1">
-                      Email (Optional):
+                      Email Address
                     </label>
                     <input
                       type="email"
                       value={contactEmail}
                       onChange={(e) => setContactEmail(e.target.value)}
-                      placeholder="e.g. contact@dhen.ca"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-bold text-xs"
+                      placeholder="e.g. contact@example.com"
+                      className="w-full px-3 py-2 rounded-xl border border-stone-300 font-bold text-xs outline-none focus:border-amber-500 bg-slate-50"
                     />
                   </div>
                 </div>
 
-                {/* Granular Permissions Checkboxes */}
+                {/* Permissions Checkboxes */}
                 <div className="pt-2 border-t border-stone-100 space-y-2">
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-600 block">
                     What alerts can {contactName || 'this contact'} receive?
@@ -1218,22 +704,11 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
         </div>
 
       </div>
-      )}
 
       {/* Connection Feedback Popup (Success / Failure) */}
       <ConnectionFeedbackModal
         state={feedbackState}
         onClose={() => setFeedbackState(null)}
-        onRetry={() => {
-          if (inputCode) handleProcessCodeClaim(inputCode);
-        }}
-      />
-
-      {/* Shared Family Email & Demo Auth Modal */}
-      <FamilyAuthModal
-        isOpen={showFamilyModal}
-        onClose={() => setShowFamilyModal(false)}
-        initialTab="login"
       />
     </div>
   );
