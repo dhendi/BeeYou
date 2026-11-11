@@ -61,6 +61,12 @@ export function useThemeState({
     } catch (e) {}
   }, [activeThemeId]);
 
+  const normalizeThemeId = (id: string): string => {
+    if (!id) return 'theme-classic';
+    if (id.startsWith('theme-')) return id;
+    return `theme-${id}`;
+  };
+
   // Free basic users only get the default theme (theme-classic).
   // All other themed worlds (Turtle, Dino, Frog, Cosmic, etc.) and custom themes require BeeYou Plus.
   const resolvedThemes = themes.map((t) => ({
@@ -69,14 +75,8 @@ export function useThemeState({
     costStars: 0,
   }));
 
-  const activeTheme = resolvedThemes.find((t) => t.id === activeThemeId) || resolvedThemes[0] || PRESET_THEMES[0];
-
-  // Auto-reset basic users to default theme if they are on another theme
-  useEffect(() => {
-    if (!isPremium && activeThemeId !== 'theme-classic') {
-      setActiveThemeId('theme-classic');
-    }
-  }, [isPremium, activeThemeId]);
+  const safeThemeId = normalizeThemeId(activeThemeId);
+  const activeTheme = resolvedThemes.find((t) => t.id === safeThemeId) || resolvedThemes.find((t) => t.id === 'theme-classic') || PRESET_THEMES[0];
 
   useEffect(() => {
     try {
@@ -94,7 +94,8 @@ export function useThemeState({
     } catch (e) {}
   }, [activeTheme]);
 
-  const setTheme = (id: string) => {
+  const setTheme = (rawId: string) => {
+    const id = normalizeThemeId(rawId);
     if (id !== 'theme-classic' && !isPremium) {
       triggerUpgrade('Themed worlds (Wise Turtle, Dino Kingdom, Ribbit Pond, etc.) are a BeeYou Plus feature! Start your 15-day free trial to unlock all themes.');
       return;

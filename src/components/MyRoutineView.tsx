@@ -109,20 +109,7 @@ export const MyRoutineView: React.FC = () => {
 
   // Toast feedback state
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  const [showTabGuide, setShowTabGuide] = useState<boolean>(() => {
-    try {
-      if (typeof window === 'undefined') return false;
-      const globalSeen = localStorage.getItem('beeyou_guide_seen_schedule');
-      if (globalSeen === 'true') return false;
-      const profileId = localStorage.getItem('beeyou_active_profile_id') || 'default';
-      const profileSeen = localStorage.getItem(`beeyou_guide_seen_schedule_${profileId}`);
-      if (profileSeen === 'true') return false;
-      if (localStorage.getItem('beeyou_onboarding_completed') !== 'true') return false;
-      return true;
-    } catch {}
-    return false;
-  });
+  const [showTabGuide, setShowTabGuide] = useState<boolean>(false);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);

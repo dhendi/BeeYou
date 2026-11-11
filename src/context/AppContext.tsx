@@ -447,7 +447,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
         cycleLogs: cycleTracker.cycleLogs,
         userAgeGroup: adaptability.userAgeGroup,
         enabledFeatures: adaptability.enabledFeatures,
-        activeThemeId: themeState.activeTheme?.id || 'classic',
+        activeThemeId: themeState.activeTheme?.id || 'theme-classic',
         earnedStickers: gamification.earnedStickers,
         adventures: gamification.adventures,
         skills: gamification.skills,

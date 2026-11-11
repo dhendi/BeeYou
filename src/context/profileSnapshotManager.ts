@@ -164,7 +164,7 @@ export function createDefaultProfileSnapshot(
     cycleLogs: [],
     userAgeGroup: 'kid',
     enabledFeatures: getDefaultFeaturesForAge('kid'),
-    activeThemeId: 'classic',
+    activeThemeId: 'theme-classic',
     earnedStickers: [],
     adventures: [],
     skills: [],
@@ -229,7 +229,8 @@ export function applySnapshotToLocalStorage(snapshot: ProfileSnapshot): void {
       localStorage.setItem('beeyou_enabled_features', JSON.stringify(snapshot.enabledFeatures));
     }
     if (snapshot.activeThemeId) {
-      localStorage.setItem('beeyou_active_theme_id', snapshot.activeThemeId);
+      const themeId = snapshot.activeThemeId === 'classic' ? 'theme-classic' : (snapshot.activeThemeId.startsWith('theme-') ? snapshot.activeThemeId : `theme-${snapshot.activeThemeId}`);
+      localStorage.setItem('beeyou_active_theme_id', themeId);
     }
     if (Array.isArray(snapshot.earnedStickers)) {
       localStorage.setItem('beeyou_earned_routine_stickers', JSON.stringify(snapshot.earnedStickers));

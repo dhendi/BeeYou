@@ -154,9 +154,11 @@ export const CaregiverMainApp: React.FC = () => {
   }, []);
   const [hasCompletedDrill, setHasCompletedDrill] = useState<boolean>(() => {
     try {
-      return localStorage.getItem('beeyou_practice_drill_completed') === 'true';
+      const stored = localStorage.getItem('beeyou_practice_drill_completed');
+      if (stored !== null) return stored === 'true';
+      return true;
     } catch {
-      return false;
+      return true;
     }
   });
 

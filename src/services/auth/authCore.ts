@@ -239,7 +239,7 @@ export async function loginWithSharedEmail(
     ageGroup: 'kid',
     interests: [],
     pronouns: '',
-    pin: '1234',
+    pin: '',
   });
   const resolvedCaregiverName = serverAccount?.caregiverName || (existingMatches ? existing.caregiverName : 'Caregiver');
   const resolvedCaregiverRole = serverAccount?.caregiverRole || (existingMatches ? existing.caregiverRole : 'Parent / Caregiver');
