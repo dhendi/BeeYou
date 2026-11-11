@@ -104,8 +104,6 @@ const PALETTES: Record<PaletteId, PaletteOption> = {
   },
 };
 
-// Gentle pentatonic chime frequencies (C major pentatonic: C, D, E, G, A)
-const PENTATONIC_FREQS = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
   const clean = hex.replace('#', '');
@@ -151,6 +149,16 @@ export const SensoryFluidSandboxModal: React.FC = () => {
   const audioCtxRef = useRef<AudioContext | null>(null);
   const lastSoundTimeRef = useRef<number>(0);
   const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+
+  const soundEnabledRef = useRef<boolean>(soundEnabled);
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+
+  const activeSandToolRef = useRef<SandTool>(activeSandTool);
+  useEffect(() => {
+    activeSandToolRef.current = activeSandTool;
+  }, [activeSandTool]);
 
   // Sand / 2D particles state
   const sandParticlesRef = useRef<Array<{
@@ -227,16 +235,11 @@ export const SensoryFluidSandboxModal: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [showFluidSandboxModal, isZenMode, handleClose]);
 
-  // Gentle pentatonic tone generator
-  const playHarmonicChime = useCallback((xRatio: number, yRatio: number) => {
-    if (!soundEnabled) return;
-    const now = Date.now();
-    if (now - lastSoundTimeRef.current < 80) return; // Rate limit tone triggers
-    lastSoundTimeRef.current = now;
-
+  // Audio context accessor
+  const getAudioContext = useCallback(() => {
     try {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AudioCtx) return;
+      if (!AudioCtx) return null;
       if (!audioCtxRef.current) {
         audioCtxRef.current = new AudioCtx();
       }
@@ -244,72 +247,322 @@ export const SensoryFluidSandboxModal: React.FC = () => {
       if (ctx.state === 'suspended') {
         ctx.resume().catch(() => {});
       }
+      return ctx;
+    } catch (e) {
+      return null;
+    }
+  }, []);
 
-      // Map X position to pentatonic note index (0 to 7)
-      const noteIdx = Math.max(0, Math.min(7, Math.floor(xRatio * PENTATONIC_FREQS.length)));
-      const freq = PENTATONIC_FREQS[noteIdx];
+  // Resonant water droplet & aquatic ripple synthesizer for 'fluid' mode
+  const playWaterSound = useCallback((xRatio = 0.5, yRatio = 0.5, intensity = 0.6) => {
+    if (!soundEnabledRef.current) return;
+    const now = Date.now();
+    if (now - lastSoundTimeRef.current < 65) return;
+    lastSoundTimeRef.current = now;
+
+    triggerHaptic(6);
+
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+
+      // Minnaert acoustic bubble pitch sweep (sweeps upward dynamically)
+      const baseFreq = 340 + xRatio * 280 + (Math.random() - 0.5) * 40;
+      const targetFreq = baseFreq * (1.75 + Math.random() * 0.35);
+
+      const osc = ctx.createOscillator();
+      const oscGain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(baseFreq, t);
+      osc.frequency.exponentialRampToValueAtTime(targetFreq, t + 0.065);
+
+      const oscVol = Math.min(0.045, 0.025 * intensity);
+      oscGain.gain.setValueAtTime(0.001, t);
+      oscGain.gain.linearRampToValueAtTime(oscVol, t + 0.005);
+      oscGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+
+      osc.connect(oscGain);
+      oscGain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.085);
+
+      // Secondary soft aquatic spray / surface ripple (bandpassed pink noise)
+      const bufLen = Math.floor(ctx.sampleRate * 0.09);
+      const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      let pink = 0;
+      for (let i = 0; i < bufLen; i++) {
+        const white = Math.random() * 2 - 1;
+        pink = (pink + 0.05 * white) / 1.05;
+        data[i] = pink * 2.0;
+      }
+
+      const noiseSource = ctx.createBufferSource();
+      noiseSource.buffer = buf;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(950 + xRatio * 450, t);
+      filter.Q.setValueAtTime(2.2, t);
+
+      const noiseGain = ctx.createGain();
+      const noiseVol = Math.min(0.03, 0.018 * intensity);
+      noiseGain.gain.setValueAtTime(noiseVol, t);
+      noiseGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.085);
+
+      noiseSource.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(ctx.destination);
+
+      noiseSource.start(t);
+    } catch (e) {}
+  }, [getAudioContext]);
+
+  // Tactile kinetic sand audio synthesizer with tool-specific granular acoustics
+  const playSandSound = useCallback((tool: SandTool = 'pour', intensity = 0.5) => {
+    if (!soundEnabledRef.current) return;
+    const now = Date.now();
+    if (now - lastSoundTimeRef.current < 55) return;
+    lastSoundTimeRef.current = now;
+
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+
+      if (tool === 'slice') {
+        // Crisp knife cutting / slicing through cohesive sand block
+        triggerHaptic(Math.round(14 + intensity * 10));
+        const bufLen = Math.floor(ctx.sampleRate * 0.06);
+        const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufLen; i++) {
+          data[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
+        }
+
+        const noise = ctx.createBufferSource();
+        noise.buffer = buf;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(2300 + Math.random() * 300, t);
+        filter.Q.setValueAtTime(1.8, t);
+
+        const gain = ctx.createGain();
+        const vol = Math.min(0.05, 0.025 * intensity);
+        gain.gain.setValueAtTime(vol, t);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.058);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(t);
+      } else if (tool === 'stamp') {
+        // Compacting squish thud + sand compression
+        triggerHaptic(Math.round(18 + intensity * 12));
+
+        const osc = ctx.createOscillator();
+        const oscGain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(140, t);
+        osc.frequency.exponentialRampToValueAtTime(55, t + 0.07);
+
+        oscGain.gain.setValueAtTime(0.04 * intensity, t);
+        oscGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+
+        osc.connect(oscGain);
+        oscGain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.08);
+
+        const bufLen = Math.floor(ctx.sampleRate * 0.07);
+        const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        let brown = 0;
+        for (let i = 0; i < bufLen; i++) {
+          const white = Math.random() * 2 - 1;
+          brown = (brown + 0.1 * white) / 1.1;
+          data[i] = brown * 3.5;
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buf;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(820, t);
+        filter.Q.setValueAtTime(1.5, t);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.035 * intensity, t);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.068);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(t);
+      } else if (tool === 'rake') {
+        // Gritty textured zen rake combed ridges
+        triggerHaptic(10);
+        const bufLen = Math.floor(ctx.sampleRate * 0.075);
+        const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufLen; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufLen) * Math.PI);
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buf;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1250 + Math.random() * 400, t);
+        filter.Q.setValueAtTime(2.4, t);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.03 * intensity, t);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.072);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(t);
+      } else if (tool === 'smooth') {
+        // Whispering soft sand buffing / velvet gliding
+        triggerHaptic(6);
+        const bufLen = Math.floor(ctx.sampleRate * 0.09);
+        const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        let smoothNoise = 0;
+        for (let i = 0; i < bufLen; i++) {
+          const white = Math.random() * 2 - 1;
+          smoothNoise = (smoothNoise + 0.03 * white) / 1.03;
+          data[i] = smoothNoise * 2.2;
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buf;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(500, t);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.02 * intensity, t);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.085);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(t);
+      } else {
+        // Default: 'pour' - silky granular sand trickle / streaming sand grains
+        triggerHaptic(Math.round(8 + intensity * 8));
+        const bufLen = Math.floor(ctx.sampleRate * 0.065);
+        const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        let sandState = 0;
+        for (let i = 0; i < bufLen; i++) {
+          const white = Math.random() * 2 - 1;
+          sandState = (sandState + 0.08 * white) / 1.08;
+          const grit = Math.random() < 0.15 ? 1.4 : 0.85;
+          data[i] = sandState * 2.8 * grit;
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buf;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(780 + Math.random() * 280, t);
+        filter.Q.setValueAtTime(1.6, t);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.032 * intensity, t);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.062);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(t);
+      }
+    } catch (e) {}
+  }, [getAudioContext]);
+
+  // Warm, viscous, deep gloopy lava bubble sound generator
+  const playLavaSound = useCallback((intensity = 0.7) => {
+    if (!soundEnabledRef.current) return;
+    const now = Date.now();
+    if (now - lastSoundTimeRef.current < 90) return;
+    lastSoundTimeRef.current = now;
+
+    triggerHaptic(12);
+
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+
+      // Pitch sweeps downward: 175Hz down to 70Hz over 110ms (thick liquid gloop)
+      const osc = ctx.createOscillator();
+      const oscGain = ctx.createGain();
+      osc.type = 'sine';
+      const startF = 175 + (Math.random() - 0.5) * 30;
+      const endF = 70 + (Math.random() - 0.5) * 15;
+      osc.frequency.setValueAtTime(startF, t);
+      osc.frequency.exponentialRampToValueAtTime(endF, t + 0.11);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(360, t);
+
+      const vol = Math.min(0.045, 0.028 * intensity);
+      oscGain.gain.setValueAtTime(0.001, t);
+      oscGain.gain.linearRampToValueAtTime(vol, t + 0.012);
+      oscGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+
+      osc.connect(filter);
+      filter.connect(oscGain);
+      oscGain.connect(ctx.destination);
+
+      osc.start(t);
+      osc.stop(t + 0.125);
+    } catch (e) {}
+  }, [getAudioContext]);
+
+  // Celestial stardust shimmer tone generator
+  const playCosmicSound = useCallback((xRatio = 0.5, yRatio = 0.5) => {
+    if (!soundEnabledRef.current) return;
+    const now = Date.now();
+    if (now - lastSoundTimeRef.current < 85) return;
+    lastSoundTimeRef.current = now;
+
+    triggerHaptic(5);
+
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+
+      const COSMIC_FREQS = [523.25, 659.25, 783.99, 1046.50, 1174.66, 1318.51, 1567.98];
+      const idx = Math.max(0, Math.min(COSMIC_FREQS.length - 1, Math.floor(xRatio * COSMIC_FREQS.length)));
+      const freq = COSMIC_FREQS[idx];
 
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      osc.frequency.setValueAtTime(freq, t);
 
-      // Volume inversely related to Y (higher on screen = slightly softer)
-      const volume = 0.035 + (1 - yRatio) * 0.02;
-      gain.gain.setValueAtTime(volume, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.45);
+      const vol = 0.025 + (1 - yRatio) * 0.015;
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(vol, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
 
       osc.connect(gain);
       gain.connect(ctx.destination);
 
-      osc.start();
-      osc.stop(ctx.currentTime + 0.48);
+      osc.start(t);
+      osc.stop(t + 0.4);
     } catch (e) {}
-  }, [soundEnabled]);
+  }, [getAudioContext]);
 
-  // Tactile kinetic sand crunch / squish audio synthesizer
-  const playKineticSandCrunch = useCallback((intensity = 0.5) => {
-    triggerHaptic(Math.round(10 + intensity * 14));
-    if (!soundEnabled) return;
-    try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AudioCtx) return;
-      if (!audioCtxRef.current) {
-        audioCtxRef.current = new AudioCtx();
-      }
-      const ctx = audioCtxRef.current;
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-
-      const bufferSize = Math.floor(ctx.sampleRate * 0.05);
-      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      let lastOut = 0.0;
-      for (let i = 0; i < bufferSize; i++) {
-        const white = Math.random() * 2 - 1;
-        lastOut = (lastOut + 0.02 * white) / 1.02;
-        data[i] = lastOut * 3.0;
-      }
-
-      const noise = ctx.createBufferSource();
-      noise.buffer = buffer;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.value = 650 + Math.random() * 350;
-      filter.Q.value = 1.4;
-
-      const gain = ctx.createGain();
-      const vol = Math.min(0.04, 0.015 * intensity);
-      gain.gain.setValueAtTime(vol, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.048);
-
-      noise.connect(filter);
-      filter.connect(gain);
-      gain.connect(ctx.destination);
-
-      noise.start();
-    } catch (e) {}
-  }, [soundEnabled]);
 
   // Synchronize dynamic tool and color choices to running sand engine
   useEffect(() => {
@@ -355,8 +608,11 @@ export const SensoryFluidSandboxModal: React.FC = () => {
       try {
         const engine = createFluidSimulation(canvas, {
           palette: palette.colors,
-          onSplat: () => {
-            playHarmonicChime(0.5, 0.5);
+          onSplat: (xR = 0.5, yR = 0.5) => {
+            playWaterSound(xR, yR, 0.7);
+          },
+          onMove: (xR = 0.5, yR = 0.5) => {
+            playWaterSound(xR, yR, 0.45);
           },
         });
         fluidEngineRef.current = engine;
@@ -387,15 +643,16 @@ export const SensoryFluidSandboxModal: React.FC = () => {
         let engine = sandEngineRef.current;
         if (!engine) {
           engine = new KineticSandEngine(canvas, {
-            onAudioCrunch: (intensity) => playKineticSandCrunch(intensity),
-            onAudioChime: (xR, yR) => playHarmonicChime(xR, yR),
+            onAudioCrunch: (intensity, tool) => {
+              playSandSound(tool || activeSandToolRef.current, intensity);
+            },
           });
           sandEngineRef.current = engine;
         } else {
           engine.resize();
         }
 
-        engine.activeTool = activeSandTool;
+        engine.activeTool = activeSandToolRef.current;
         engine.activeColor = activeSandColor;
         engine.isRainbowPour = isRainbowPour;
         engine.activeStamp = activeSandStamp;
@@ -582,7 +839,7 @@ export const SensoryFluidSandboxModal: React.FC = () => {
         animFrameRef.current = requestAnimationFrame(loop);
       }
     }
-  }, [cleanupSimulations, playHarmonicChime]);
+  }, [cleanupSimulations, playWaterSound, playSandSound]);
 
   // Sync mode and palette
   useEffect(() => {
@@ -629,10 +886,14 @@ export const SensoryFluidSandboxModal: React.FC = () => {
 
   // 2D Multi-Touch Action Handler for Sand, Lava, and Cosmic modes
   const handlePointerAction = useCallback((x: number, y: number, width: number, height: number) => {
-    playHarmonicChime(x / width, y / height);
+    const xRatio = width > 0 ? x / width : 0.5;
+    const yRatio = height > 0 ? y / height : 0.5;
 
-    if (activeMode === 'sand') {
+    if (activeMode === 'fluid') {
+      playWaterSound(xRatio, yRatio, 0.65);
+    } else if (activeMode === 'sand') {
       const engine = sandEngineRef.current;
+      playSandSound(engine?.activeTool || activeSandToolRef.current, 0.55);
       if (engine) {
         if (engine.activeTool === 'pour') {
           engine.pourAt(x, y);
@@ -647,6 +908,7 @@ export const SensoryFluidSandboxModal: React.FC = () => {
         }
       }
     } else if (activeMode === 'lava') {
+      playLavaSound(0.65);
       // Attract/push nearby blobs
       const blobs = lavaBlobsRef.current;
       for (let i = 0; i < blobs.length; i++) {
@@ -661,6 +923,7 @@ export const SensoryFluidSandboxModal: React.FC = () => {
         }
       }
     } else if (activeMode === 'cosmic') {
+      playCosmicSound(xRatio, yRatio);
       // Cosmic gravity vortex toward touch
       const particles = cosmicParticlesRef.current;
       for (let i = 0; i < particles.length; i++) {
@@ -675,7 +938,7 @@ export const SensoryFluidSandboxModal: React.FC = () => {
         }
       }
     }
-  }, [activeMode, activeSandStamp, playHarmonicChime]);
+  }, [activeMode, activeSandStamp, playWaterSound, playSandSound, playLavaSound, playCosmicSound]);
 
   // 2D Interaction handlers supporting multiple simultaneous touch points
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -714,7 +977,9 @@ export const SensoryFluidSandboxModal: React.FC = () => {
   };
 
   const handleClearCanvas = () => {
-    playChime('clear');
+    if (soundEnabledRef.current) {
+      playChime('clear');
+    }
     if (activeMode === 'fluid' && fluidEngineRef.current) {
       fluidEngineRef.current.clear();
     } else if (activeMode === 'sand' && sandEngineRef.current) {
@@ -726,13 +991,15 @@ export const SensoryFluidSandboxModal: React.FC = () => {
   };
 
   const handleSplatBurst = () => {
-    playChime('star');
     if (activeMode === 'fluid' && fluidEngineRef.current) {
+      playWaterSound(0.5, 0.5, 0.9);
       fluidEngineRef.current.splatRandom(5);
     } else if (activeMode === 'sand' && sandEngineRef.current) {
+      playSandSound('pour', 0.9);
       const palette = PALETTES[activePaletteId];
       sandEngineRef.current.showerBurst(palette.displayHex);
     } else if (activeMode === 'lava') {
+      playLavaSound(0.9);
       // Give all lava blobs a burst of kinetic energy
       const blobs = lavaBlobsRef.current;
       for (let i = 0; i < blobs.length; i++) {
@@ -741,6 +1008,7 @@ export const SensoryFluidSandboxModal: React.FC = () => {
         blobs[i].targetY = Math.random() * (canvas2dRef.current?.height || 500);
       }
     } else if (activeMode === 'cosmic') {
+      playCosmicSound(0.5, 0.5);
       // Explode star particles from center
       const canvas = canvas2dRef.current;
       if (!canvas) return;
@@ -798,20 +1066,19 @@ export const SensoryFluidSandboxModal: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Audio chimes toggle */}
+            {/* Audio sound toggle */}
             <button
               type="button"
               onClick={() => {
-                setSoundEnabled(!soundEnabled);
-                playChime('tap');
+                setSoundEnabled((prev) => !prev);
               }}
-              aria-label={soundEnabled ? t('Mute sensory chimes') : t('Unmute sensory chimes')}
+              aria-label={soundEnabled ? t('Mute sensory sound') : t('Unmute sensory sound')}
               className={`p-2 rounded-xl border transition-all cursor-pointer ${
                 soundEnabled
                   ? 'bg-indigo-950/60 border-indigo-700 text-indigo-300'
                   : 'bg-slate-800 border-slate-700 text-slate-400'
               }`}
-              title={soundEnabled ? 'Chimes ON' : 'Chimes Muted'}
+              title={soundEnabled ? t('Sound ON') : t('Sound Muted')}
             >
               {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
             </button>

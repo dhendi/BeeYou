@@ -12,7 +12,8 @@ export interface ColorRGB {
 }
 
 export interface FluidEngineOptions {
-  onSplat?: () => void;
+  onSplat?: (xRatio?: number, yRatio?: number) => void;
+  onMove?: (xRatio?: number, yRatio?: number) => void;
   palette?: ColorRGB[];
 }
 
@@ -1311,7 +1312,9 @@ export function createFluidSimulation(
       pointers.push(pointer);
     }
     updatePointerDownData(pointer, e.pointerId, posX, posY);
-    options?.onSplat?.();
+    const xRatio = rect.width > 0 ? (e.clientX - rect.left) / rect.width : 0.5;
+    const yRatio = rect.height > 0 ? (e.clientY - rect.top) / rect.height : 0.5;
+    options?.onSplat?.(xRatio, yRatio);
   };
 
   const onPointerMove = (e: PointerEvent) => {
@@ -1325,6 +1328,9 @@ export function createFluidSimulation(
     const posY = (e.clientY - rect.top) * scaleY;
 
     updatePointerMoveData(pointer, posX, posY);
+    const xRatio = rect.width > 0 ? (e.clientX - rect.left) / rect.width : 0.5;
+    const yRatio = rect.height > 0 ? (e.clientY - rect.top) / rect.height : 0.5;
+    options?.onMove?.(xRatio, yRatio);
   };
 
   const onPointerUp = (e: PointerEvent) => {

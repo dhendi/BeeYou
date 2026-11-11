@@ -45,7 +45,7 @@ export interface TumblingGrain {
 }
 
 export interface KineticSandEngineOptions {
-  onAudioCrunch?: (intensity: number) => void;
+  onAudioCrunch?: (intensity: number, tool?: SandTool) => void;
   onAudioChime?: (xRatio: number, yRatio: number) => void;
 }
 
@@ -440,10 +440,10 @@ export class KineticSandEngine {
    */
   private triggerCrunch(intensity = 0.5): void {
     const now = Date.now();
-    if (now - this.lastCrunchTime < 90) return;
+    if (now - this.lastCrunchTime < 75) return;
     this.lastCrunchTime = now;
     if (this.options.onAudioCrunch) {
-      this.options.onAudioCrunch(intensity);
+      this.options.onAudioCrunch(intensity, this.activeTool);
     }
   }
 
