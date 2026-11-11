@@ -59,7 +59,7 @@ import {
 import { AACBackupSyncModal } from './aac';
 import { playChime, prewarmCoreAudioVocabulary, stopSpeaking, TIMER_ALERT_SOUNDS, playTimerAlertSound } from '../utils/audio';
 import { triggerHaptic, setHapticsEnabled, getHapticIntensity, setHapticIntensity, HapticIntensity } from '../services/haptics';
-import { VOICE_PERSONAS, VoicePersona, getVoicePersonaById, getVoicePersonasForLanguage } from '../data/voicePersonasData';
+import { getVoicePersonaById } from '../data/voicePersonasData';
 import { t } from '../services/translator';
 import { getSmartFlowFrequencyStats, clearSmartFlowFrequencyData } from '../utils/smartFlowFrequency';
 
@@ -202,9 +202,16 @@ export const AccessibilityPreferencesModal: React.FC = () => {
   };
 
   const activeLanguage = (settings.language || 'en').toLowerCase().split(/[-_]/)[0];
-  const languageVoices = useMemo(() => {
-    return getVoicePersonasForLanguage(activeLanguage);
-  }, [activeLanguage]);
+  const activeVoiceName = useMemo(() => {
+    if (offlineVoices && offlineVoices.length > 0) {
+      const found = offlineVoices.find(
+        (v) => v.voiceURI === settings.selectedVoiceURI || v.name === settings.selectedVoiceURI
+      );
+      if (found) return found.name;
+      return offlineVoices[0].name;
+    }
+    return t("System Default");
+  }, [offlineVoices, settings.selectedVoiceURI, t]);
 
   const isSensoryNightActive = activeThemeId === 'theme-sensory-night' || settings.aacButtonColorMode === 'sensory_night';
   const isCviActive = activeThemeId === 'theme-high-contrast-yellow' || settings.aacButtonColorMode === 'high_contrast_yellow' || (Boolean(settings.highContrast) && !isSensoryNightActive);
@@ -1583,67 +1590,107 @@ export const AccessibilityPreferencesModal: React.FC = () => {
 
           {activeTab === 'voice' && (
             <div className="space-y-4 animate-in fade-in duration-150">
-              {/* Voice Studio: Dedicated Neural Personas & System Voice */}
-              <div className="p-4 sm:p-5 rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-4">
+              {/* Voices: Installed Device System Voices */}
+              <div className={`p-4 sm:p-5 rounded-[28px] border-2 shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-4 transition-colors ${
+                isSensoryNightActive
+                  ? 'bg-[#0E1726] border-slate-800 text-slate-100'
+                  : isCviActive
+                  ? 'bg-black border-2 border-[#FFD600] text-[#FFD600]'
+                  : 'bg-[#FCF9F2] border-[#E0D8CB] text-[#2D241E]'
+              }`}>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h4 className="font-black text-[#2D241E] text-sm sm:text-base">
-                      {t("Voice Studio")} ({languageVoices.length} {t("Personas")})
+                    <h4 className={`font-black text-sm sm:text-base ${
+                      isSensoryNightActive ? 'text-slate-100' : isCviActive ? 'text-[#FFD600]' : 'text-[#2D241E]'
+                    }`}>
+                      {t("Voices")} {offlineVoices && offlineVoices.length > 0 && `(${offlineVoices.length})`}
                     </h4>
-                    <p className="text-xs text-[#7A6C60] font-semibold mt-0.5">
-                      {t("Authentic, natural AAC speech voices. Choose your preferred on-device device voice or warm neural voice.")}
+                    <p className={`text-xs font-semibold mt-0.5 ${
+                      isSensoryNightActive ? 'text-slate-400' : isCviActive ? 'text-yellow-100/80' : 'text-[#7A6C60]'
+                    }`}>
+                      {t("Choose which voice speaks for you from your device's installed system voices.")}
                     </p>
                   </div>
 
                   {/* Active Voice Pill */}
-                  <div className="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-[#FDF4E7] border border-[#E2A44E] text-[#4A2F0F] text-xs font-black flex items-center gap-1.5 shrink-0 shadow-2xs">
+                  <div className={`self-start sm:self-auto px-3 py-1.5 rounded-xl border text-xs font-black flex items-center gap-1.5 shrink-0 shadow-2xs ${
+                    isSensoryNightActive
+                      ? 'bg-slate-900 border-sky-500/50 text-sky-300'
+                      : isCviActive
+                      ? 'bg-black border-[#FFD600] text-[#FFD600]'
+                      : 'bg-[#FDF4E7] border-[#E2A44E] text-[#4A2F0F]'
+                  }`}>
                     <span>{t("Active:")}</span>
-                    <span className="truncate max-w-[130px]">{t(getVoicePersonaById(settings.voicePersona || 'system').name)}</span>
+                    <span className="truncate max-w-[150px]">{activeVoiceName}</span>
                   </div>
                 </div>
 
-                {/* Voice Persona Cards List */}
-                <div className="max-h-72 overflow-y-auto pr-1 space-y-2.5 rounded-2xl">
-                  {languageVoices.map((persona) => {
-                    const effectiveVoicePersona = settings.voicePersona || 'system';
-                    const isSelected = effectiveVoicePersona.toLowerCase() === persona.id.toLowerCase();
-                    const targetLang = persona.language && persona.language !== 'all' ? persona.language : activeLanguage;
+                {/* Device Voices List */}
+                <div className="max-h-80 overflow-y-auto pr-1 space-y-2 rounded-2xl">
+                  {offlineVoices && offlineVoices.length > 0 ? (
+                    offlineVoices.map((v, index) => {
+                      const isDefaultVoice = index === 0;
+                      const isVoiceActive =
+                        settings.selectedVoiceURI === v.voiceURI ||
+                        settings.selectedVoiceURI === v.name ||
+                        (!settings.selectedVoiceURI && isDefaultVoice);
 
-                    return (
-                      <div
-                        key={persona.id}
-                        onClick={() => {
-                          stopSpeaking();
-                          updateSettings({ voicePersona: persona.id });
-                          playChime('tap');
-                        }}
-                        className={`p-3 sm:p-3.5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col gap-2.5 ${
-                          isSelected
-                            ? 'bg-[#FDF4E7] border-[#E2A44E] shadow-xs'
-                            : 'bg-white hover:bg-[#FAF7F2] border-[#E0D8CB]'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-3 w-full">
-                          <div className="min-w-0">
+                      return (
+                        <div
+                          key={v.voiceURI || `${v.name}-${index}`}
+                          onClick={() => {
+                            stopSpeaking();
+                            updateSettings({ voicePersona: 'system', selectedVoiceURI: v.voiceURI });
+                            playChime('tap');
+                          }}
+                          className={`p-3 sm:p-3.5 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                            isVoiceActive
+                              ? isSensoryNightActive
+                                ? 'bg-[#0B0F19] border-sky-400 text-sky-200 ring-1 ring-sky-400'
+                                : isCviActive
+                                ? 'bg-black border-2 border-[#FFD600] text-[#FFD600] ring-2 ring-[#FFD600]'
+                                : 'bg-[#FDF4E7] border-[#E2A44E] shadow-xs text-[#4A2F0F]'
+                              : isSensoryNightActive
+                              ? 'bg-slate-900/60 hover:bg-slate-800 border-slate-800 text-slate-300'
+                              : isCviActive
+                              ? 'bg-black hover:bg-zinc-900 border-zinc-800 text-zinc-300'
+                              : 'bg-white hover:bg-[#FAF7F2] border-[#E0D8CB] text-[#2D241E]'
+                          }`}
+                        >
+                          <div className="min-w-0 pr-2">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <h5 className="font-black text-[#2D241E] text-xs sm:text-sm">
-                                {t(persona.name)}
+                              <h5 className="font-black text-xs sm:text-sm truncate max-w-[220px] sm:max-w-xs">
+                                {v.name}
                               </h5>
-                              <span className="px-1.5 py-0.5 rounded-md bg-emerald-100 border border-emerald-300 text-emerald-950 text-[9px] font-black">
-                                {t("Native Speech")}
-                              </span>
-                              {isSelected && (
-                                <span className="px-1.5 py-0.5 rounded-md bg-[#5B8E7D] text-white text-[9px] font-black flex items-center gap-1">
+                              {isDefaultVoice && (
+                                <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-black shrink-0 ${
+                                  isSensoryNightActive
+                                    ? 'bg-sky-950 text-sky-300 border border-sky-800'
+                                    : isCviActive
+                                    ? 'bg-[#FFD600] text-black font-black'
+                                    : 'bg-emerald-100 border border-emerald-300 text-emerald-950'
+                                }`}>
+                                  {t("Native Default")}
+                                </span>
+                              )}
+                              {isVoiceActive && (
+                                <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-black flex items-center gap-1 shrink-0 ${
+                                  isSensoryNightActive
+                                    ? 'bg-sky-500 text-black'
+                                    : isCviActive
+                                    ? 'bg-[#FFD600] text-black'
+                                    : 'bg-[#5B8E7D] text-white'
+                                }`}>
                                   <Check className="w-2.5 h-2.5 stroke-[3]" />
                                   <span>{t("Active")}</span>
                                 </span>
                               )}
                             </div>
-                            {persona.style && (
-                              <p className="text-[11px] text-[#7A6C60] font-medium mt-0.5 capitalize">
-                                {persona.style}
-                              </p>
-                            )}
+                            <span className={`text-[11px] font-medium block mt-0.5 ${
+                              isSensoryNightActive ? 'text-slate-400' : isCviActive ? 'text-yellow-100/70' : 'text-[#7A6C60]'
+                            }`}>
+                              {v.lang || t("System Voice")}
+                            </span>
                           </div>
 
                           <div className="flex items-center gap-2 shrink-0">
@@ -1652,95 +1699,70 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                               onClick={(e) => {
                                 e.stopPropagation();
                                 playChime('tap');
-                                const sampleText = persona.category === 'system' ? t(persona.previewText) : persona.previewText;
-                                speak(sampleText, { voicePersona: persona.id, lang: targetLang, previewAudio: true, force: true });
+                                speak(t('Hello! This is your selected speaking voice.'), {
+                                  voiceURI: v.voiceURI,
+                                  voicePersona: 'system',
+                                  previewAudio: true,
+                                  force: true,
+                                });
                               }}
-                              className="px-3 py-1.5 rounded-xl bg-[#EFE9DF] hover:bg-[#E2A44E] hover:text-white text-[#4A2F0F] text-xs font-black transition-all cursor-pointer border border-[#E0D8CB] active:scale-95 shadow-2xs"
-                              title={`${t("Audition")} ${t(persona.name)}`}
+                              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer border active:scale-95 shadow-2xs ${
+                                isSensoryNightActive
+                                  ? 'bg-slate-800 hover:bg-sky-500 hover:text-black text-sky-300 border-slate-700'
+                                  : isCviActive
+                                  ? 'bg-black hover:bg-[#FFD600] hover:text-black text-[#FFD600] border-2 border-[#FFD600]'
+                                  : 'bg-[#EFE9DF] hover:bg-[#E2A44E] hover:text-white text-[#4A2F0F] border-[#E0D8CB]'
+                              }`}
+                              title={`${t("Audition")} ${v.name}`}
                             >
                               <span>{t("Audition")}</span>
                             </button>
                             <div
                               className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                                isSelected ? 'border-[#E2A44E] bg-[#E2A44E] text-white' : 'border-[#C8BFB3]'
+                                isVoiceActive
+                                  ? isSensoryNightActive
+                                    ? 'border-sky-400 bg-sky-400 text-black'
+                                    : isCviActive
+                                    ? 'border-[#FFD600] bg-[#FFD600] text-black font-black'
+                                    : 'border-[#E2A44E] bg-[#E2A44E] text-white'
+                                  : isSensoryNightActive
+                                  ? 'border-slate-700 bg-slate-800'
+                                  : isCviActive
+                                  ? 'border-zinc-700 bg-zinc-900'
+                                  : 'border-[#C8BFB3] bg-white'
                               }`}
                             >
-                              {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                              {isVoiceActive && <Check className="w-3 h-3 stroke-[3]" />}
                             </div>
                           </div>
                         </div>
-
-                        {/* On-Device System Voice Sub-Selector */}
-                        {persona.id === 'system' && isSelected && offlineVoices && offlineVoices.length > 0 && (
-                          <div className="pt-2.5 border-t border-[#E0D8CB]/80 space-y-1.5 w-full">
-                            <div className="flex items-center justify-between flex-wrap gap-1">
-                              <span className="text-[11px] font-black text-[#7A6C60]">
-                                {t("Installed Device Voices")}:
-                              </span>
-                              <span className="text-[10px] font-bold text-emerald-800">
-                                {`(${offlineVoices.length})`}
-                              </span>
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto pr-1">
-                              {offlineVoices.map((v, index) => {
-                                const isDefaultVoice = index === 0;
-                                const isVoiceActive =
-                                  settings.selectedVoiceURI === v.voiceURI ||
-                                  settings.selectedVoiceURI === v.name ||
-                                  (!settings.selectedVoiceURI && isDefaultVoice);
-
-                                return (
-                                  <div
-                                    key={v.voiceURI}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      updateSettings({ voicePersona: 'system', selectedVoiceURI: v.voiceURI });
-                                      playChime('tap');
-                                    }}
-                                    className={`p-2 rounded-xl border text-xs flex items-center justify-between gap-2 cursor-pointer transition-colors ${
-                                      isVoiceActive
-                                        ? 'bg-emerald-50 border-emerald-400 font-bold text-emerald-950'
-                                        : 'bg-white border-[#E0D8CB] text-[#2D241E] hover:bg-[#FAF7F2]'
-                                    }`}
-                                  >
-                                    <div className="min-w-0">
-                                      <div className="flex items-center gap-1 flex-wrap">
-                                        <span className="truncate block font-bold">{v.name}</span>
-                                        {isDefaultVoice && (
-                                          <span className="px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-950 text-[9px] font-black shrink-0">
-                                            {t("Native Default")}
-                                          </span>
-                                        )}
-                                      </div>
-                                      <span className="text-[10px] text-[#7A6C60] block">{v.lang}</span>
-                                    </div>
-                                    <div className="flex items-center gap-1 shrink-0">
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          speak(t('Hello! This is an on-device voice.'), {
-                                            voiceURI: v.voiceURI,
-                                            voicePersona: 'system',
-                                            previewAudio: true,
-                                            force: true,
-                                          });
-                                        }}
-                                        className="px-2 py-0.5 rounded-lg bg-[#EFE9DF] text-[#4A2F0F] text-[10px] font-bold cursor-pointer"
-                                      >
-                                        {t("Test")}
-                                      </button>
-                                      {isVoiceActive && <Check className="w-3 h-3 text-emerald-600 stroke-[3]" />}
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
+                      );
+                    })
+                  ) : (
+                    <div className={`p-4 rounded-2xl border text-center text-xs space-y-2 ${
+                      isSensoryNightActive
+                        ? 'bg-slate-900 border-slate-800 text-slate-300'
+                        : isCviActive
+                        ? 'bg-black border-[#FFD600] text-[#FFD600]'
+                        : 'bg-white border-[#E0D8CB] text-[#7A6C60]'
+                    }`}>
+                      <p className="font-bold">{t("System Default Voice Active")}</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playChime('tap');
+                          speak(t('Hello! This is your system voice.'), {
+                            voicePersona: 'system',
+                            previewAudio: true,
+                            force: true,
+                          });
+                        }}
+                        className="px-3.5 py-1.5 rounded-xl bg-[#EFE9DF] text-[#4A2F0F] font-bold text-xs cursor-pointer hover:bg-[#E2A44E] hover:text-white transition-all shadow-2xs"
+                      >
+                        {t("Audition System Voice")}
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1819,6 +1841,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                         const targetLang = pObj.language && pObj.language !== 'all' ? pObj.language : activeLanguage;
                         speak(t('Hello! This is your BeeYou communication voice.'), {
                           voicePersona: activePersona,
+                          voiceURI: settings.selectedVoiceURI || undefined,
                           lang: targetLang,
                           previewAudio: true,
                           force: true,
@@ -1956,6 +1979,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                           if (newPhonetic.trim()) {
                             speak(newPhonetic.trim(), {
                               voicePersona: settings.voicePersona || 'system',
+                              voiceURI: settings.selectedVoiceURI || undefined,
                               lang: activeLanguage,
                               previewAudio: true,
                               force: true,
@@ -2023,6 +2047,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                             onClick={() => {
                               speak(item.phoneticReplacement, {
                                 voicePersona: settings.voicePersona || 'system',
+                                voiceURI: settings.selectedVoiceURI || undefined,
                                 lang: activeLanguage,
                                 previewAudio: true,
                                 force: true,
