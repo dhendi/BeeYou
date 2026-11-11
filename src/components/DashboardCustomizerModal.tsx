@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { 
   X, 
@@ -14,6 +14,7 @@ import {
   Search,
   Layers,
   Sliders,
+  GripVertical,
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
@@ -142,7 +143,158 @@ export const DashboardCustomizerModal: React.FC = () => {
   const [viewMode, setViewMode] = useState<'customize' | 'preview'>('customize');
   const [showPresetsTray, setShowPresetsTray] = useState(false);
 
+  // Drag-and-drop state & refs
+  const [draggedWidgetId, setDraggedWidgetId] = useState<DashboardWidgetId | null>(null);
+  const [dragOverWidgetId, setDragOverWidgetId] = useState<DashboardWidgetId | null>(null);
+  const touchDragRef = useRef<{
+    id: DashboardWidgetId;
+    startX: number;
+    startY: number;
+    currentTargetId: DashboardWidgetId | null;
+    isDragging: boolean;
+  } | null>(null);
+  const isDraggingRef = useRef(false);
+  const justDroppedRef = useRef(false);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
   if (!showDashboardCustomizer) return null;
+
+  const executeWidgetReorder = (sourceId: DashboardWidgetId, targetId: DashboardWidgetId) => {
+    if (sourceId === targetId) return;
+    const fromIndex = dashboardWidgets.findIndex((w) => w.id === sourceId);
+    const toIndex = dashboardWidgets.findIndex((w) => w.id === targetId);
+    if (fromIndex === -1 || toIndex === -1 || fromIndex === toIndex) return;
+
+    reorderDashboardWidgets(fromIndex, toIndex);
+    try {
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        navigator.vibrate(25);
+      }
+    } catch (_) {}
+    playChime('tap');
+  };
+
+  const handleDragStart = (e: React.DragEvent, id: DashboardWidgetId) => {
+    e.dataTransfer.setData('text/plain', id);
+    e.dataTransfer.effectAllowed = 'move';
+    setDraggedWidgetId(id);
+    isDraggingRef.current = true;
+  };
+
+  const handleDragOver = (e: React.DragEvent, id: DashboardWidgetId) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (draggedWidgetId && draggedWidgetId !== id) {
+      setDragOverWidgetId(id);
+    }
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    const related = e.relatedTarget as HTMLElement | null;
+    if (related && (e.currentTarget as HTMLElement).contains(related)) {
+      return;
+    }
+    setDragOverWidgetId(null);
+  };
+
+  const handleDrop = (e: React.DragEvent, targetId: DashboardWidgetId) => {
+    e.preventDefault();
+    const sourceId = (e.dataTransfer.getData('text/plain') as DashboardWidgetId) || draggedWidgetId;
+    if (sourceId && sourceId !== targetId) {
+      executeWidgetReorder(sourceId, targetId);
+    }
+    setDraggedWidgetId(null);
+    setDragOverWidgetId(null);
+    justDroppedRef.current = true;
+    setTimeout(() => {
+      justDroppedRef.current = false;
+      isDraggingRef.current = false;
+    }, 120);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedWidgetId(null);
+    setDragOverWidgetId(null);
+    setTimeout(() => {
+      isDraggingRef.current = false;
+    }, 120);
+  };
+
+  const handleTouchStart = (e: React.TouchEvent, id: DashboardWidgetId) => {
+    const touch = e.touches[0];
+    touchDragRef.current = {
+      id,
+      startX: touch.clientX,
+      startY: touch.clientY,
+      currentTargetId: null,
+      isDragging: false,
+    };
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!touchDragRef.current) return;
+    const touch = e.touches[0];
+    const deltaX = Math.abs(touch.clientX - touchDragRef.current.startX);
+    const deltaY = Math.abs(touch.clientY - touchDragRef.current.startY);
+
+    if (!touchDragRef.current.isDragging && (deltaX > 4 || deltaY > 4)) {
+      touchDragRef.current.isDragging = true;
+      setDraggedWidgetId(touchDragRef.current.id);
+      isDraggingRef.current = true;
+      try {
+        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+          navigator.vibrate(20);
+        }
+      } catch (_) {}
+    }
+
+    if (!touchDragRef.current.isDragging) return;
+
+    if (e.cancelable) {
+      e.preventDefault();
+    }
+
+    if (scrollContainerRef.current) {
+      const rect = scrollContainerRef.current.getBoundingClientRect();
+      if (touch.clientY < rect.top + 45) {
+        scrollContainerRef.current.scrollTop -= 7;
+      } else if (touch.clientY > rect.bottom - 45) {
+        scrollContainerRef.current.scrollTop += 7;
+      }
+    }
+
+    const el = document.elementFromPoint(touch.clientX, touch.clientY);
+    const targetCard = el?.closest('[data-widget-id]') as HTMLElement | null;
+    const targetId = (targetCard?.dataset.widgetId as DashboardWidgetId) || null;
+
+    if (targetId && targetId !== touchDragRef.current.id) {
+      setDragOverWidgetId(targetId);
+      touchDragRef.current.currentTargetId = targetId;
+    } else {
+      setDragOverWidgetId(null);
+      touchDragRef.current.currentTargetId = null;
+    }
+  };
+
+  const handleTouchEnd = () => {
+    if (!touchDragRef.current) return;
+    const { id, currentTargetId, isDragging } = touchDragRef.current;
+    if (isDragging && currentTargetId && currentTargetId !== id) {
+      executeWidgetReorder(id, currentTargetId);
+      justDroppedRef.current = true;
+      setTimeout(() => {
+        justDroppedRef.current = false;
+        isDraggingRef.current = false;
+      }, 120);
+    } else {
+      setTimeout(() => {
+        isDraggingRef.current = false;
+      }, 120);
+    }
+    setDraggedWidgetId(null);
+    setDragOverWidgetId(null);
+    touchDragRef.current = null;
+  };
 
   const handleToggle = (id: DashboardWidgetId) => {
     toggleDashboardWidget(id);
@@ -426,6 +578,10 @@ export const DashboardCustomizerModal: React.FC = () => {
               <span className="inline-flex px-1.5 py-0.5 rounded-full text-[8.5px] sm:text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800 shrink-0">
                 {enabledWidgets.length}/{visibleWidgets.length} {t('Active')}
               </span>
+              <span className="hidden sm:inline-flex items-center gap-0.5 text-[9px] font-bold text-[#8C7E72] dark:text-stone-400 shrink-0 ml-1">
+                <GripVertical className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+                {t('Drag to reorder')}
+              </span>
             </div>
           </div>
 
@@ -641,7 +797,7 @@ export const DashboardCustomizerModal: React.FC = () => {
             )}
 
             {/* Maximized Choices Area (Bigger Space, Responsive Multi-Column Grid) */}
-            <div className="p-2 sm:p-3 overflow-y-auto flex-1">
+            <div ref={scrollContainerRef} className="p-2 sm:p-3 overflow-y-auto flex-1">
               {filteredWidgets.length === 0 ? (
                 <div className="text-center py-10 px-4">
                   <p className="text-xs sm:text-sm font-bold text-[#5D5045] dark:text-stone-300">
@@ -666,6 +822,8 @@ export const DashboardCustomizerModal: React.FC = () => {
                     const priorityIndex = enabledWidgets.findIndex((w) => w.id === widget.id);
                     const priorityNumber = priorityIndex !== -1 ? priorityIndex + 1 : null;
                     const catInfo = CATEGORY_META[widget.category] || { label: widget.category, badgeClass: 'bg-stone-100 text-stone-700 border-stone-200' };
+                    const isCurrentlyDragged = draggedWidgetId === widget.id;
+                    const isDragTarget = dragOverWidgetId === widget.id && draggedWidgetId !== widget.id;
 
                     return (
                       <div
@@ -673,19 +831,45 @@ export const DashboardCustomizerModal: React.FC = () => {
                         data-widget-id={widget.id}
                         tabIndex={0}
                         role="button"
+                        draggable={true}
+                        onDragStart={(e) => handleDragStart(e, widget.id)}
+                        onDragOver={(e) => handleDragOver(e, widget.id)}
+                        onDragLeave={handleDragLeave}
+                        onDrop={(e) => handleDrop(e, widget.id)}
+                        onDragEnd={handleDragEnd}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault();
                             handleToggle(widget.id);
                           }
                         }}
-                        onClick={() => handleToggle(widget.id)}
-                        className={`p-2 sm:p-2.5 rounded-xl border-2 transition-all flex items-center justify-between gap-2 cursor-pointer select-none active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-amber-400 ${
-                          isEnabled
+                        onClick={() => {
+                          if (justDroppedRef.current || isDraggingRef.current) return;
+                          handleToggle(widget.id);
+                        }}
+                        className={`p-2 sm:p-2.5 rounded-xl border-2 transition-all flex items-center justify-between gap-1.5 sm:gap-2 cursor-pointer select-none active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-amber-400 ${
+                          isCurrentlyDragged
+                            ? 'opacity-40 scale-[0.98] border-dashed border-amber-500 bg-amber-50/50 dark:bg-amber-950/30 shadow-none'
+                            : isDragTarget
+                            ? 'ring-2 ring-amber-400 border-amber-500 bg-amber-100/70 dark:bg-amber-950/60 scale-[1.02] shadow-md z-10'
+                            : isEnabled
                             ? 'bg-white dark:bg-stone-900/90 border-amber-300 dark:border-amber-600 shadow-2xs'
                             : 'bg-[#F5EFE6]/60 dark:bg-stone-800/40 border-[#E8DFC2] dark:border-stone-700/60 hover:bg-white/80 opacity-80 hover:opacity-100'
                         }`}
                       >
+                        {/* Drag Handle */}
+                        <div
+                          onTouchStart={(e) => handleTouchStart(e, widget.id)}
+                          onTouchMove={handleTouchMove}
+                          onTouchEnd={handleTouchEnd}
+                          className="p-1 -ml-1 text-[#8C7E72] dark:text-stone-400 hover:text-amber-600 dark:hover:text-amber-400 cursor-grab active:cursor-grabbing touch-none select-none transition-colors shrink-0 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/5"
+                          title={t('Drag to reorder')}
+                          aria-label={t('Drag to reorder')}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <GripVertical className="w-4 h-4" />
+                        </div>
+
                         {/* Left: Sticker Icon with Priority Badge */}
                         <div className="relative shrink-0">
                           <div className={`w-8 h-8 sm:w-9 sm:h-9 p-1 rounded-lg shrink-0 flex items-center justify-center border transition-colors ${
@@ -807,7 +991,7 @@ export const DashboardCustomizerModal: React.FC = () => {
           </>
         ) : (
           /* Live Order Preview View */
-          <div className="p-2.5 sm:p-4 overflow-y-auto flex-1 space-y-2">
+          <div ref={scrollContainerRef} className="p-2.5 sm:p-4 overflow-y-auto flex-1 space-y-2">
             <div className="bg-[#FAF3E8] dark:bg-stone-800/80 border border-[#E0D8CB] dark:border-stone-700 rounded-xl p-2.5 flex items-start gap-2">
               <span className="w-6 h-6 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0 border border-amber-300 dark:border-amber-700">
                 <Eye className="w-3.5 h-3.5" />
@@ -817,7 +1001,7 @@ export const DashboardCustomizerModal: React.FC = () => {
                   {t('Live Home Dashboard Sequence')}
                 </h4>
                 <p className="text-[10px] sm:text-[11px] text-[#7A6C60] dark:text-stone-400 font-medium mt-0.5">
-                  {t('This is the exact top-to-bottom layout of your home screen. Use the arrows to reorder items or hide any card.')}
+                  {t('This is the exact top-to-bottom layout of your home screen. Drag cards or use arrows to reorder items.')}
                 </p>
               </div>
             </div>
@@ -886,13 +1070,41 @@ export const DashboardCustomizerModal: React.FC = () => {
                 {enabledWidgets.map((widget, index) => {
                   const actualIndex = dashboardWidgets.findIndex((w) => w.id === widget.id);
                   const catInfo = CATEGORY_META[widget.category] || { label: widget.category, badgeClass: 'bg-stone-100 text-stone-700 border-stone-200' };
+                  const isCurrentlyDragged = draggedWidgetId === widget.id;
+                  const isDragTarget = dragOverWidgetId === widget.id && draggedWidgetId !== widget.id;
 
                   return (
                     <div
                       key={widget.id}
-                      className="p-2 sm:p-2.5 rounded-xl bg-white dark:bg-stone-900 border-2 border-amber-300 dark:border-amber-600 flex items-center justify-between gap-2 shadow-2xs hover:shadow-xs transition"
+                      data-widget-id={widget.id}
+                      draggable={true}
+                      onDragStart={(e) => handleDragStart(e, widget.id)}
+                      onDragOver={(e) => handleDragOver(e, widget.id)}
+                      onDragLeave={handleDragLeave}
+                      onDrop={(e) => handleDrop(e, widget.id)}
+                      onDragEnd={handleDragEnd}
+                      className={`p-2 sm:p-2.5 rounded-xl border-2 flex items-center justify-between gap-2 transition-all select-none ${
+                        isCurrentlyDragged
+                          ? 'opacity-40 scale-[0.98] border-dashed border-amber-500 bg-amber-50/50 dark:bg-amber-950/30 shadow-none'
+                          : isDragTarget
+                          ? 'ring-2 ring-amber-400 border-amber-500 bg-amber-100/70 dark:bg-amber-950/60 scale-[1.01] shadow-md z-10'
+                          : 'bg-white dark:bg-stone-900 border-amber-300 dark:border-amber-600 shadow-2xs hover:shadow-xs'
+                      }`}
                     >
-                      <div className="flex items-center gap-2 min-w-0">
+                      <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                        {/* Drag Handle */}
+                        <div
+                          onTouchStart={(e) => handleTouchStart(e, widget.id)}
+                          onTouchMove={handleTouchMove}
+                          onTouchEnd={handleTouchEnd}
+                          className="p-1 -ml-1 text-[#8C7E72] dark:text-stone-400 hover:text-amber-600 dark:hover:text-amber-400 cursor-grab active:cursor-grabbing touch-none select-none transition-colors shrink-0 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/5"
+                          title={t('Drag to reorder')}
+                          aria-label={t('Drag to reorder')}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <GripVertical className="w-4 h-4" />
+                        </div>
+
                         {/* Sequence Pill */}
                         <span className="w-5 h-5 rounded-md bg-amber-500 text-white font-black text-[10px] flex items-center justify-center shrink-0 shadow-2xs">
                           {index + 1}
