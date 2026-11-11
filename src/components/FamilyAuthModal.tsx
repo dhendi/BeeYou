@@ -6,7 +6,9 @@ import { AppLanguage, UserAgeGroup } from '../types';
 import { 
   loginWithSharedEmail, 
   loginWithGoogle,
+  loginWithApple,
   checkGoogleRedirectResult,
+  checkSocialRedirectResult,
   registerSharedFamilyAccount, 
   getStoredFamilyAccount,
   saveStoredFamilyAccount,
@@ -111,10 +113,12 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
   const [regPin, setRegPin] = useState('');
   const [regNeedsAac, setRegNeedsAac] = useState<boolean>(true);
   const [pendingGoogleAccount, setPendingGoogleAccount] = useState<FamilyAccount | null>(null);
+  const [pendingSocialProvider, setPendingSocialProvider] = useState<'google' | 'apple' | null>(null);
   const [regParentalConsent, setRegParentalConsent] = useState(false);
   const [regLoading, setRegLoading] = useState(false);
   const [regError, setRegError] = useState<string | null>(null);
   const [googleAuthLoading, setGoogleAuthLoading] = useState(false);
+  const [appleAuthLoading, setAppleAuthLoading] = useState(false);
 
   // Account deletion state
   const [showDeleteModal, setShowDeleteModal] = useState(() => {
@@ -140,13 +144,14 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
       setRegStep(1);
       setRegError(null);
       setPendingGoogleAccount(null);
+      setPendingSocialProvider(null);
     }
   }, [isOpen]);
 
-  // Check if returning from Google OAuth redirect (especially for mobile browsers/PWAs)
+  // Check if returning from Google / Apple OAuth redirect (especially for mobile browsers/PWAs)
   useEffect(() => {
     let isMounted = true;
-    checkGoogleRedirectResult()
+    checkSocialRedirectResult()
       .then((res) => {
         if (!isMounted || !res) return;
         if (res.success && res.account) {
@@ -368,6 +373,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
         if (isRegister) {
           // Phase 2 Quick-Finish: Preserve Google session, prefill details, advance to Step 2
           setPendingGoogleAccount(res.account);
+          setPendingSocialProvider('google');
           setRegEmail(res.account.email || '');
           if (res.account.caregiverName) {
             setRegCaregiverName(res.account.caregiverName);
@@ -391,6 +397,66 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
       }
     } catch (err: any) {
       setGoogleAuthLoading(false);
+      setRegLoading(false);
+      setLoginLoading(false);
+      const msg = sanitizeAuthErrorMessage(err);
+      if (isRegister) {
+        setRegError(msg);
+      } else {
+        setLoginError(msg);
+      }
+    }
+  };
+
+  const handleAppleAuth = async (targetRole: 'child' | 'caregiver' = 'caregiver') => {
+    const isRegister = activeTab === 'register';
+    try {
+      setAppleAuthLoading(true);
+      if (isRegister) {
+        setRegLoading(true);
+        setRegError(null);
+      } else {
+        setLoginLoading(true);
+        setLoginError(null);
+      }
+
+      const res = await loginWithApple();
+
+      setAppleAuthLoading(false);
+      if (isRegister) {
+        setRegLoading(false);
+      } else {
+        setLoginLoading(false);
+      }
+
+      if (res.success && res.account) {
+        if (isRegister) {
+          // Phase 2 Quick-Finish: Preserve Apple session, prefill details, advance to Step 2
+          setPendingGoogleAccount(res.account);
+          setPendingSocialProvider('apple');
+          setRegEmail(res.account.email || '');
+          if (res.account.caregiverName) {
+            setRegCaregiverName(res.account.caregiverName);
+            setRegChildName(res.account.caregiverName);
+          }
+          setRegStep(2);
+          setRegError(null);
+          try {
+            playChime('tap');
+          } catch {}
+        } else {
+          applyAccountToContext(res.account, targetRole);
+        }
+      } else {
+        const msg = res.message || 'Apple sign-in was not completed.';
+        if (isRegister) {
+          setRegError(msg);
+        } else {
+          setLoginError(msg);
+        }
+      }
+    } catch (err: any) {
+      setAppleAuthLoading(false);
       setRegLoading(false);
       setLoginLoading(false);
       const msg = sanitizeAuthErrorMessage(err);
@@ -756,7 +822,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
               </div>
             )}
 
-            {/* TAB: SIGN IN WITH SHARED EMAIL / GOOGLE */}
+            {/* TAB: SIGN IN WITH SHARED EMAIL / GOOGLE / APPLE */}
             {activeTab === 'login' && (
               <AuthLoginCard
                 loginEmail={loginEmail}
@@ -770,8 +836,10 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
                 loginLoading={loginLoading}
                 loginError={loginError}
                 googleAuthLoading={googleAuthLoading}
+                appleAuthLoading={appleAuthLoading}
                 onSubmit={handleLoginSubmit}
                 onGoogleAuth={() => handleGoogleAuth(loginDeviceRole)}
+                onAppleAuth={() => handleAppleAuth(loginDeviceRole)}
                 onForgotPassword={() => {
                   setActiveTab('forgot_password');
                   setForgotError(null);
@@ -804,7 +872,9 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
                     regLoading={regLoading}
                     regError={regError}
                     googleAuthLoading={googleAuthLoading}
+                    appleAuthLoading={appleAuthLoading}
                     onGoogleAuth={() => handleGoogleAuth('caregiver')}
+                    onAppleAuth={() => handleAppleAuth('caregiver')}
                     onProceedToStep2={handleProceedToStep2}
                     onOpenTerms={() => setLegalModalTab('terms')}
                     onOpenPrivacy={() => setLegalModalTab('privacy')}
@@ -812,6 +882,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
                 ) : (
                   <AuthRegisterStep2
                     isGoogleSignup={Boolean(pendingGoogleAccount)}
+                    socialProvider={pendingSocialProvider || undefined}
                     googleEmail={pendingGoogleAccount?.email || ''}
                     regChildAgeGroup={regChildAgeGroup}
                     setRegChildAgeGroup={setRegChildAgeGroup}
@@ -833,6 +904,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
                     regError={regError}
                     onBackToStep1={() => {
                       setPendingGoogleAccount(null);
+                      setPendingSocialProvider(null);
                       setRegStep(1);
                     }}
                     onSubmit={handleRegisterSubmit}

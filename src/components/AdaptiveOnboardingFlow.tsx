@@ -467,17 +467,6 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
             </div>
 
             <div className="flex items-center gap-2">
-              {showLoginOption && (
-                <button
-                  type="button"
-                  onClick={handleOpenLogin}
-                  className="px-2.5 sm:px-3 py-1 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300/70 dark:border-amber-700/50 font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
-                  title={t('Log In')}
-                >
-                  <LogIn className="w-3.5 h-3.5" />
-                  <span>{t('Log In')}</span>
-                </button>
-              )}
               {canDismiss && isProfileSetupMode && (
                 <button
                   type="button"

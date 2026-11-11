@@ -22,7 +22,7 @@ import {
   getSyncSecureAuthToken,
   getSecureAuthToken,
 } from '../secureStorageService';
-import { auth, googleProvider } from './firebaseAuth';
+import { auth, googleProvider, appleProvider } from './firebaseAuth';
 import {
   FamilyAccount,
   DEMO_FAMILY_ACCOUNT,
@@ -302,10 +302,13 @@ export async function loginWithSharedEmail(
 }
 
 /**
- * Internal helper to process authenticated Google Firebase user
+ * Internal helper to process authenticated Google / Apple Firebase user
  */
-export async function processGoogleUser(user: FirebaseUser): Promise<{ success: boolean; account?: FamilyAccount; message: string }> {
-  const email = user.email || `google-${user.uid.slice(0, 8)}@beeyou.app`;
+export async function processSocialUser(
+  user: FirebaseUser,
+  provider: 'google' | 'apple' = 'google'
+): Promise<{ success: boolean; account?: FamilyAccount; message: string }> {
+  const email = user.email || user.providerData?.[0]?.email || `${provider}-${user.uid.slice(0, 8)}@beeyou.app`;
   const deterministicCode = getDeterministicFamilyCode(email);
   let idToken = '';
   try {
@@ -337,11 +340,11 @@ export async function processGoogleUser(user: FirebaseUser): Promise<{ success: 
         };
       }
     } catch (e) {
-      console.warn('Google login server sync notice:', e);
+      console.warn(`${provider} login server sync notice:`, e);
     }
   }
 
-  const displayName = serverAccount?.caregiverName || user.displayName || 'Caregiver';
+  const displayName = serverAccount?.caregiverName || user.displayName || (provider === 'apple' ? 'Apple User' : 'Caregiver');
   const resolvedFamilyCode = serverAccount?.familyCode || deterministicCode;
   const resolvedChildProfile = serverAccount?.childProfile || {
     name: 'Child',
@@ -390,7 +393,7 @@ export async function processGoogleUser(user: FirebaseUser): Promise<{ success: 
       saveStoredFamilyAccount(account);
     }
   } catch (err) {
-    console.warn('Error fetching family cloud state on Google login:', err);
+    console.warn(`Error fetching family cloud state on ${provider} login:`, err);
   }
 
   try {
@@ -404,9 +407,12 @@ export async function processGoogleUser(user: FirebaseUser): Promise<{ success: 
   return {
     success: true,
     account,
-    message: `Signed in with Google as ${email}! Family sync code: ${account.familyCode}.`,
+    message: `Signed in with ${provider === 'apple' ? 'Apple' : 'Google'} as ${email}! Family sync code: ${account.familyCode}.`,
   };
 }
+
+export const processGoogleUser = (user: FirebaseUser) => processSocialUser(user, 'google');
+export const processAppleUser = (user: FirebaseUser) => processSocialUser(user, 'apple');
 
 /**
  * 1-Click Quick Login / Sign Up with Google
@@ -446,15 +452,53 @@ export async function loginWithGoogle(): Promise<{ success: boolean; account?: F
 }
 
 /**
- * Check if user returned from Google redirect authentication
+ * 1-Click Quick Login / Sign Up with Apple (Sign in with Apple)
  */
-export async function checkGoogleRedirectResult(): Promise<{ success: boolean; account?: FamilyAccount; message: string } | null> {
+export async function loginWithApple(): Promise<{ success: boolean; account?: FamilyAccount; message: string }> {
+  try {
+    let user: FirebaseUser | null = null;
+    try {
+      const result = await signInWithPopup(auth, appleProvider);
+      user = result.user;
+    } catch (popupErr: any) {
+      // If popup was blocked (common on mobile browsers/PWAs), attempt redirect fallback
+      if (popupErr?.code === 'auth/popup-blocked' && typeof window !== 'undefined') {
+        console.warn('Popup blocked, attempting signInWithRedirect fallback for Apple...');
+        sessionStorage.setItem('beeyou_auth_in_progress', 'apple');
+        await signInWithRedirect(auth, appleProvider);
+        return {
+          success: false,
+          message: 'Redirecting to Apple Sign-In...',
+        };
+      }
+      throw popupErr;
+    }
+
+    if (!user) {
+      return { success: false, message: 'Apple sign-in was not completed.' };
+    }
+
+    return await processAppleUser(user);
+  } catch (err: any) {
+    console.error('Apple Sign-In Error:', err);
+    return {
+      success: false,
+      message: sanitizeAuthErrorMessage(err),
+    };
+  }
+}
+
+/**
+ * Check if user returned from Google / Apple redirect authentication
+ */
+export async function checkSocialRedirectResult(): Promise<{ success: boolean; account?: FamilyAccount; message: string } | null> {
   if (typeof window === 'undefined') return null;
   try {
+    const authType = sessionStorage.getItem('beeyou_auth_in_progress') as 'google' | 'apple' | null;
     const redirectResult = await getRedirectResult(auth);
     if (redirectResult && redirectResult.user) {
       sessionStorage.removeItem('beeyou_auth_in_progress');
-      return await processGoogleUser(redirectResult.user);
+      return await processSocialUser(redirectResult.user, authType || 'google');
     }
   } catch (err: any) {
     console.warn('getRedirectResult notice:', err);
@@ -466,6 +510,9 @@ export async function checkGoogleRedirectResult(): Promise<{ success: boolean; a
   }
   return null;
 }
+
+export const checkGoogleRedirectResult = checkSocialRedirectResult;
+export const checkAppleRedirectResult = checkSocialRedirectResult;
 
 /**
  * Register a new Shared Family Account
