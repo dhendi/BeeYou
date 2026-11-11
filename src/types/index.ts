@@ -869,7 +869,8 @@ export type AlertDeliveryStatus =
   | 'dispatched'
   | 'delivered_to_device'
   | 'acknowledged'
-  | 'unacknowledged';
+  | 'unacknowledged'
+  | 'failed';
 
 export interface CaregiverAlert {
   id: string;

@@ -1155,7 +1155,7 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
       <FamilyAuthModal
         isOpen={showFamilyModal}
         onClose={() => setShowFamilyModal(false)}
-        initialTab="demo"
+        initialTab="login"
       />
     </div>
   );

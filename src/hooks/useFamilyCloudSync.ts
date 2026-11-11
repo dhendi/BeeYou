@@ -29,6 +29,9 @@ import {
 } from '../services/familySync';
 import { playChime } from '../utils/audio';
 
+const seenAlertKeys = new Set<string>();
+const seenAckKeys = new Set<string>();
+
 interface UseFamilyCloudSyncProps {
   userRole: UserAccountRole;
   isParentMode: boolean;
@@ -323,8 +326,8 @@ export function useFamilyCloudSync({
     const unsubAlert = onCaregiverAlert((alert) => {
       if (!isCaregiver) return;
       const alertKey = `${alert.id || alert.label}:${alert.status || 'active'}`;
-      if (spokenAlertKeys.has(alertKey)) return;
-      spokenAlertKeys.add(alertKey);
+      if (seenAlertKeys.has(alertKey)) return;
+      seenAlertKeys.add(alertKey);
 
       if (!alert.silent && alert.alertId !== 'sensory_overload' && alert.emotion !== 'sensory_overload') {
         playChime('star');
@@ -344,8 +347,8 @@ export function useFamilyCloudSync({
       if (isCaregiver) return;
       if (ack.responseMessage) {
         const ackKey = `${ack.alertId || ''}:${ack.responseMessage || ''}:${ack.by || ''}`;
-        if (spokenAckKeys.has(ackKey)) return;
-        spokenAckKeys.add(ackKey);
+        if (seenAckKeys.has(ackKey)) return;
+        seenAckKeys.add(ackKey);
 
         setIncomingCaregiverMessage({
           id: 'ack-' + Date.now(),

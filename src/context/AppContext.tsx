@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useCallback, useRef, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import {
   AppContextType,
   ChildViewType,
@@ -451,7 +451,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
 
   const markGuideSeen = useCallback(
     (tabType: string) => {
-      setGuidesSeen((prev) => {
+      setGuidesSeen((prev: string[]) => {
         if (prev.includes(tabType)) return prev;
         const next = [...prev, tabType];
         try {

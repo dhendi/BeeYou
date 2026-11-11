@@ -1,4 +1,4 @@
-import { getAudioContext, enableSilentModePlayback } from './context';
+import { getAudioContext, enableSilentModePlayback, unlockAudioHardwareNode } from './context';
 import { triggerHaptic } from '../../services/haptics';
 import { TimerAlertSound } from '../../types';
 

@@ -403,7 +403,7 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
       return jsonResponse({ success: true, state });
     }
     if (method === 'POST') {
-      const body = await parseJson(request);
+      const body: any = await request.json().catch(() => ({}));
       const existing = activeFamilyStates.get(code) || {};
       const updated = { ...existing, ...body, familyCode: code, lastUpdated: Date.now() };
       activeFamilyStates.set(code, updated);

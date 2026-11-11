@@ -455,7 +455,7 @@ export const AdventuresView: React.FC = () => {
                           playChime('tap');
                         } else {
                           completeAdventure(selectedAdventure.id);
-                          playChime('chime');
+                          playChime('complete');
                           setActiveAdventureId(null);
                           setCurrentStepIndex(0);
                         }
@@ -488,7 +488,9 @@ export const AdventuresView: React.FC = () => {
                           type="button"
                           onClick={() => {
                             completeAdventure(selectedAdventure.id);
-                            setShowCelebration(true);
+                            playChime('complete');
+                            setActiveAdventureId(null);
+                            setCurrentStepIndex(0);
                           }}
                           className={`py-3 px-5 rounded-2xl font-black text-xs sm:text-sm ${themePalette?.primaryBg || 'bg-amber-500'} text-white shadow-xs ${themePalette?.primaryHover || 'hover:bg-amber-600'} active:scale-95 transition-all cursor-pointer flex items-center gap-1`}
                         >
@@ -560,7 +562,9 @@ export const AdventuresView: React.FC = () => {
                         playChime('tap');
                       } else {
                         completeAdventure(selectedAdventure.id);
-                        setShowCelebration(true);
+                        playChime('complete');
+                        setActiveAdventureId(null);
+                        setCurrentStepIndex(0);
                       }
                     }}
                     className={`flex items-center gap-1 py-2.5 px-4 rounded-xl font-black text-xs sm:text-sm ${activeTheme?.palette?.primaryBg || 'bg-amber-500'} hover:opacity-90 text-white shadow-xs active:scale-95 transition-all cursor-pointer`}
@@ -584,7 +588,9 @@ export const AdventuresView: React.FC = () => {
                     type="button"
                     onClick={() => {
                       completeAdventure(selectedAdventure.id);
-                      setShowCelebration(true);
+                      playChime('complete');
+                      setActiveAdventureId(null);
+                      setCurrentStepIndex(0);
                     }}
                     className={`px-3 py-1.5 rounded-xl ${themePalette?.primaryBg || 'bg-amber-500'} ${themePalette?.primaryHover || 'hover:bg-amber-600'} text-white text-xs font-black shadow-xs flex items-center gap-1 cursor-pointer`}
                   >

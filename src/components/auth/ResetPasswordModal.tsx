@@ -123,7 +123,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
     const res = await confirmNewPassword(code, newPassword, pinToSave);
 
     if (res.success) {
-      playChime('chime');
+      playChime('complete');
       triggerHaptic('success');
       setStatus('success');
       cleanUrl();
@@ -151,7 +151,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
         <div className="bg-gradient-to-r from-amber-500 via-amber-600 to-yellow-500 p-4 sm:p-5 text-white flex items-center justify-between gap-2 shadow-xs">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-xs border border-white/30 flex items-center justify-center p-1.5 shadow-2xs shrink-0">
-              <BeeMascot emotion="happy" size={32} />
+              <BeeMascot pose="happy" size={32} />
             </div>
             <div className="min-w-0">
               <h2 className="text-base sm:text-lg font-black text-white leading-tight drop-shadow-2xs">
