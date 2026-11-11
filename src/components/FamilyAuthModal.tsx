@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Crown, Users } from 'lucide-react';
+import { Crown, Users, Check, X } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { useApp } from '../context/AppContext';
 import { AppLanguage, UserAgeGroup } from '../types';
@@ -81,7 +81,27 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
   }, [isOpen, initialTab]);
   const [legalModalTab, setLegalModalTab] = useState<'privacy' | 'terms' | null>(null);
   const [currentAccount, setCurrentAccount] = useState<FamilyAccount | null>(() => getStoredFamilyAccount());
+  const [showSwitchAccount, setShowSwitchAccount] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setCurrentAccount(getStoredFamilyAccount());
+      setShowSwitchAccount(false);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    const handleAccountChange = () => {
+      setCurrentAccount(getStoredFamilyAccount());
+    };
+    window.addEventListener('beeyou_family_account_changed', handleAccountChange);
+    window.addEventListener('beeyou_account_updated', handleAccountChange);
+    return () => {
+      window.removeEventListener('beeyou_family_account_changed', handleAccountChange);
+      window.removeEventListener('beeyou_account_updated', handleAccountChange);
+    };
+  }, []);
 
   // Login form state
   const [loginEmail, setLoginEmail] = useState('');
@@ -776,6 +796,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
               type="button"
               onClick={() => {
                 setActiveTab('login');
+                setShowSwitchAccount(false);
                 playChime('tap');
               }}
               className={`flex-1 py-2.5 px-3 rounded-2xl transition cursor-pointer flex items-center justify-center ${
@@ -784,7 +805,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
                   : 'bg-white/70 dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-white'
               }`}
             >
-              <span>Sign In with Email</span>
+              <span>{currentAccount ? 'Family Account' : 'Sign In with Email'}</span>
             </button>
 
             <button
@@ -823,35 +844,142 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
               </div>
             )}
 
-            {/* TAB: SIGN IN WITH SHARED EMAIL / GOOGLE / APPLE */}
-            {activeTab === 'login' && (
-              <AuthLoginCard
-                loginEmail={loginEmail}
-                setLoginEmail={setLoginEmail}
-                loginPassword={loginPassword}
-                setLoginPassword={setLoginPassword}
-                showLoginPassword={showLoginPassword}
-                setShowLoginPassword={setShowLoginPassword}
-                loginDeviceRole={loginDeviceRole}
-                setLoginDeviceRole={setLoginDeviceRole}
-                loginLoading={loginLoading}
-                loginError={loginError}
-                googleAuthLoading={googleAuthLoading}
-                appleAuthLoading={appleAuthLoading}
-                onSubmit={handleLoginSubmit}
-                onGoogleAuth={() => handleGoogleAuth(loginDeviceRole)}
-                onAppleAuth={() => handleAppleAuth(loginDeviceRole)}
-                onForgotPassword={() => {
-                  setActiveTab('forgot_password');
-                  setForgotError(null);
-                  setForgotSuccess(null);
-                  playChime('tap');
-                }}
-                onOpenTerms={() => setLegalModalTab('terms')}
-                onOpenPrivacy={() => setLegalModalTab('privacy')}
-                onReturnToSetup={onClose}
-              />
-            )}
+            {/* TAB: SIGN IN WITH SHARED EMAIL / GOOGLE / APPLE (OR ACTIVE FAMILY CARD) */}
+            {activeTab === 'login' && currentAccount && !showSwitchAccount ? (
+              <div className="p-5 rounded-3xl bg-amber-500/10 dark:bg-slate-800/90 border-2 border-amber-400/40 dark:border-slate-700 space-y-4 text-xs animate-in fade-in">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 border border-amber-300 flex items-center justify-center text-slate-950 shadow-md shrink-0">
+                      <Crown className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-black text-base text-slate-900 dark:text-white">
+                          {currentAccount.caregiverName || 'Caregiver'}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 dark:bg-emerald-950/80 dark:text-emerald-300 text-[10px] font-black uppercase tracking-wider">
+                          Signed In
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-amber-200 dark:bg-amber-950/80 text-amber-950 dark:text-amber-300 text-[10px] font-black uppercase tracking-wider">
+                          {currentAccount.caregiverRole || 'Account Owner'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 font-medium">
+                        {currentAccount.email} • Code: <strong className="font-mono text-amber-800 dark:text-amber-400 bg-amber-100 dark:bg-amber-900/40 px-1.5 py-0.5 rounded">{currentAccount.familyCode}</strong>
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-700 hover:bg-stone-100 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold border border-stone-200 dark:border-slate-600 transition cursor-pointer"
+                    >
+                      <span>Sign Out</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowDeleteModal(true);
+                        setDeletePassword('');
+                        setDeleteError(null);
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-600 dark:text-rose-400 font-bold border border-rose-200 dark:border-rose-900 transition cursor-pointer"
+                    >
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Synced Profiles Strip */}
+                {savedProfiles && savedProfiles.length > 0 && (
+                  <div className="pt-3 border-t border-amber-200/60 dark:border-slate-700/80 space-y-2">
+                    <div className="flex items-center justify-between text-xs font-bold text-stone-600 dark:text-slate-400">
+                      <span className="flex items-center gap-1.5">
+                        <Users className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                        <span>Synced Profiles ({savedProfiles.length})</span>
+                      </span>
+                      <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-black">Cloud Active</span>
+                    </div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {savedProfiles.map((p) => (
+                        <span
+                          key={p.id}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-700 font-black text-xs text-slate-800 dark:text-slate-200 shadow-2xs"
+                        >
+                          <span>{p.name || 'Profile'}</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="pt-3 border-t border-amber-200/60 dark:border-slate-700/80 flex flex-col sm:flex-row items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowSwitchAccount(true);
+                      playChime('tap');
+                    }}
+                    className="w-full sm:flex-1 py-2.5 rounded-xl border border-dashed border-stone-300 dark:border-slate-600 hover:bg-stone-50 dark:hover:bg-slate-800 text-stone-600 dark:text-slate-300 font-bold text-xs transition cursor-pointer text-center"
+                  >
+                    <span>Switch Account / Sign In with Another Email</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#5B8E7D] hover:bg-[#4E7D6D] text-white font-black text-xs shadow-xs transition active:scale-95 cursor-pointer flex items-center justify-center gap-1.5"
+                  >
+                    <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    <span>Done</span>
+                  </button>
+                </div>
+              </div>
+            ) : activeTab === 'login' ? (
+              <div className="space-y-3">
+                {currentAccount && showSwitchAccount && (
+                  <div className="flex items-center justify-between p-2.5 rounded-xl bg-amber-50 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 text-xs">
+                    <span className="font-medium text-slate-700 dark:text-slate-300">
+                      Currently signed in as: <strong className="font-bold">{currentAccount.email}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowSwitchAccount(false)}
+                      className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold border border-slate-200 dark:border-slate-600 hover:bg-slate-100"
+                    >
+                      Return to Active Account
+                    </button>
+                  </div>
+                )}
+                <AuthLoginCard
+                  loginEmail={loginEmail}
+                  setLoginEmail={setLoginEmail}
+                  loginPassword={loginPassword}
+                  setLoginPassword={setLoginPassword}
+                  showLoginPassword={showLoginPassword}
+                  setShowLoginPassword={setShowLoginPassword}
+                  loginDeviceRole={loginDeviceRole}
+                  setLoginDeviceRole={setLoginDeviceRole}
+                  loginLoading={loginLoading}
+                  loginError={loginError}
+                  googleAuthLoading={googleAuthLoading}
+                  appleAuthLoading={appleAuthLoading}
+                  onSubmit={handleLoginSubmit}
+                  onGoogleAuth={() => handleGoogleAuth(loginDeviceRole)}
+                  onAppleAuth={() => handleAppleAuth(loginDeviceRole)}
+                  onForgotPassword={() => {
+                    setActiveTab('forgot_password');
+                    setForgotError(null);
+                    setForgotSuccess(null);
+                    playChime('tap');
+                  }}
+                  onOpenTerms={() => setLegalModalTab('terms')}
+                  onOpenPrivacy={() => setLegalModalTab('privacy')}
+                  onReturnToSetup={onClose}
+                />
+              </div>
+            ) : null}
 
             {/* TAB 3: REGISTER NEW FAMILY / ADULT SPACE */}
             {activeTab === 'register' && (

@@ -356,9 +356,13 @@ export function saveStoredFamilyAccount(account: FamilyAccount | null): void {
       }
       setPairingCode(account.familyCode);
       subscribeToCloudChannel(account.familyCode);
+      window.dispatchEvent(new Event('beeyou_family_account_changed'));
+      window.dispatchEvent(new CustomEvent('beeyou_account_updated', { detail: sanitizedAccount }));
     } else {
       localStorage.removeItem(FAMILY_ACCOUNT_KEY);
       clearClientAuthToken();
+      window.dispatchEvent(new Event('beeyou_family_account_changed'));
+      window.dispatchEvent(new CustomEvent('beeyou_account_updated', { detail: null }));
     }
   } catch {}
 }

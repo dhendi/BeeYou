@@ -55,6 +55,7 @@ import { ContextualHelpButton } from './ContextualHelpButton';
 import { QRCodeView } from './QRCodeView';
 import { ConnectionFeedbackModal, ConnectionFeedbackState } from './ConnectionFeedbackModal';
 import { FamilyAuthModal } from './FamilyAuthModal';
+import { getStoredFamilyAccount, FamilyAccount, auth } from '../services/authService';
 
 interface ConnectCaregiverModalProps {
   isOpen: boolean;
@@ -235,6 +236,28 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
   const [feedbackState, setFeedbackState] = useState<ConnectionFeedbackState | null>(null);
   // Family Account Modal state
   const [showFamilyModal, setShowFamilyModal] = useState(false);
+  const [storedAccount, setStoredAccount] = useState<FamilyAccount | null>(() => getStoredFamilyAccount());
+
+  useEffect(() => {
+    setStoredAccount(getStoredFamilyAccount());
+  }, [isOpen, showFamilyModal]);
+
+  useEffect(() => {
+    const handleAccountChange = () => {
+      setStoredAccount(getStoredFamilyAccount());
+    };
+    window.addEventListener('beeyou_family_account_changed', handleAccountChange);
+    window.addEventListener('beeyou_account_updated', handleAccountChange);
+    return () => {
+      window.removeEventListener('beeyou_family_account_changed', handleAccountChange);
+      window.removeEventListener('beeyou_account_updated', handleAccountChange);
+    };
+  }, []);
+
+  const isUserSignedIn = Boolean(storedAccount || auth?.currentUser);
+  const accountEmail = storedAccount?.email || auth?.currentUser?.email;
+  const accountName = storedAccount?.caregiverName || auth?.currentUser?.displayName || (accountEmail ? accountEmail.split('@')[0] : 'Family Account');
+  const accountFamilyCode = storedAccount?.familyCode;
 
   // Initialize or generate session when modal opens
   useEffect(() => {
@@ -546,17 +569,51 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
         </div>
 
         {/* Family Sync Banner */}
-        <div className="mt-3 p-3 rounded-2xl bg-gradient-to-r from-amber-500/10 to-indigo-500/10 border border-amber-200/90 flex items-center justify-between gap-2.5 shrink-0 overflow-hidden">
+        <div className={`mt-3 p-3 rounded-2xl border flex items-center justify-between gap-2.5 shrink-0 overflow-hidden ${
+          isUserSignedIn 
+            ? 'bg-gradient-to-r from-emerald-500/10 via-amber-500/10 to-indigo-500/10 border-emerald-300/80 shadow-2xs' 
+            : 'bg-gradient-to-r from-amber-500/10 to-indigo-500/10 border-amber-200/90'
+        }`}>
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0">
-              <Mail className="w-4 h-4" />
+            <div className={`w-8 h-8 rounded-xl text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0 ${
+              isUserSignedIn ? 'bg-emerald-600' : 'bg-amber-500'
+            }`}>
+              {isUserSignedIn ? <CheckCircle2 className="w-4 h-4" /> : <Mail className="w-4 h-4" />}
             </div>
             <div className="min-w-0 flex-1">
-              <h3 className="text-xs font-bold text-slate-900 leading-tight">
-                Family Account Sync
-              </h3>
-              <p className="text-[11px] text-slate-600 font-medium leading-snug mt-0.5">
-                Link all devices with one family login.
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <h3 className="text-xs font-bold text-slate-900 leading-tight">
+                  {isUserSignedIn ? 'Family Account Connected' : 'Family Account Sync'}
+                </h3>
+                {isUserSignedIn && (
+                  <span className="px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-900 text-[9px] font-black uppercase tracking-wider">
+                    Signed In
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-slate-600 font-medium leading-snug mt-0.5 truncate">
+                {isUserSignedIn ? (
+                  <>
+                    <span className="font-semibold text-slate-800">{accountName}</span>
+                    {accountEmail && (
+                      <>
+                        <span className="text-slate-400 mx-1">•</span>
+                        <span>{accountEmail}</span>
+                      </>
+                    )}
+                    {accountFamilyCode && (
+                      <>
+                        <span className="text-slate-400 mx-1">•</span>
+                        <span>Code:</span>{' '}
+                        <strong className="font-mono text-emerald-800 bg-emerald-100/80 px-1 py-0.2 rounded text-[10px]">
+                          {accountFamilyCode}
+                        </strong>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  'Link all devices with one family login.'
+                )}
               </p>
             </div>
           </div>
@@ -564,16 +621,29 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
           <button
             type="button"
             onClick={() => {
-              if (!isPremium) {
+              if (!isUserSignedIn && !isPremium) {
                 triggerUpgrade('Caregiver Remote Live Sync & Portal is a BeeYou Plus feature! Start your 15-day free trial.');
                 return;
               }
               setShowFamilyModal(true);
             }}
-            className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-xs shadow-xs transition cursor-pointer flex items-center gap-1 shrink-0 whitespace-nowrap"
+            className={`px-3 py-1.5 rounded-xl active:scale-95 text-white font-bold text-xs shadow-xs transition cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap ${
+              isUserSignedIn 
+                ? 'bg-slate-800 hover:bg-slate-900' 
+                : 'bg-indigo-600 hover:bg-indigo-700'
+            }`}
           >
-            <Zap className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-            <span>Sign In</span>
+            {isUserSignedIn ? (
+              <>
+                <UserCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span>Manage</span>
+              </>
+            ) : (
+              <>
+                <Zap className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                <span>Sign In</span>
+              </>
+            )}
           </button>
         </div>
 
