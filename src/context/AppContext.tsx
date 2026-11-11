@@ -574,6 +574,11 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
             localStorage.setItem('beeyou_dashboard_customized', 'true');
             localStorage.setItem('beeyou_dashboard_setup_completed', 'true');
           } catch {}
+        } else {
+          try {
+            localStorage.removeItem('beeyou_dashboard_customized');
+            localStorage.removeItem('beeyou_dashboard_setup_completed');
+          } catch {}
         }
       }
 

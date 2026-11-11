@@ -171,7 +171,7 @@ export function createDefaultProfileSnapshot(
     skills: [],
     habits: [],
     socialStories: [],
-    dashboardWidgets: JSON.parse(JSON.stringify(DEFAULT_DASHBOARD_WIDGETS)),
+    dashboardWidgets: DEFAULT_DASHBOARD_WIDGETS.map((w) => ({ ...w, enabled: false })),
     onboardingCompleted: false,
     guidesSeen: [],
   };
@@ -254,6 +254,9 @@ export function applySnapshotToLocalStorage(snapshot: ProfileSnapshot): void {
       if (snapshot.dashboardWidgets.some((w) => w.enabled)) {
         localStorage.setItem('beeyou_dashboard_customized', 'true');
         localStorage.setItem('beeyou_dashboard_setup_completed', 'true');
+      } else {
+        localStorage.removeItem('beeyou_dashboard_customized');
+        localStorage.removeItem('beeyou_dashboard_setup_completed');
       }
     }
     if (snapshot.onboardingCompleted !== undefined) {

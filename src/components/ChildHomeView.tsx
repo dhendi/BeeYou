@@ -1654,6 +1654,9 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                 {childProfile.name?.trim() ? `${t('Hi')}, ${childProfile.name.trim()}!` : t('Welcome!')}
               </h2>
             </div>
+            <p className={`text-xs ${themeStyles.headerSubtext} font-medium mt-0.5`}>
+              {t('Have a wonderful, calm day!')}
+            </p>
           </div>
         </div>
 
@@ -1789,8 +1792,6 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
         </button>
       )}
 
-      {/* Daily Welcome Greeting: Always ON on Desktop */}
-      {renderDailyWelcomeGreeting(false)}
 
       {/* 2. MAIN WORKSPACE: 2-Column with Silicone AAC Tray OR Full-Width Bento Grid OR Empty State */}
       {(() => {

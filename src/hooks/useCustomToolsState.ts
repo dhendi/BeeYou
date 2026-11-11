@@ -68,7 +68,7 @@ export function useCustomToolsState({ userAgeGroup, soundEffects }: UseCustomToo
         }
       }
     } catch (e) {}
-    return getDefaultDashboardWidgets(userAgeGroup);
+    return getInitialEmptyDashboardWidgets();
   });
 
   const [showDashboardCustomizer, setShowDashboardCustomizer] = useState<boolean>(false);
