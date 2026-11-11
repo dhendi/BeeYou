@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { KeyRound, CheckCircle2, X, Lock, ShieldCheck, AlertCircle } from 'lucide-react';
+import { KeyRound, CheckCircle2, X, Lock, ShieldCheck, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
@@ -35,31 +35,36 @@ export const CreatePinModal: React.FC<CreatePinModalProps> = ({
   const [currentPin, setCurrentPin] = useState('');
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
+  const [showDigits, setShowDigits] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const currentPinRef = useRef('');
   const newPinRef = useRef('');
   const confirmPinRef = useRef('');
+  const prevIsOpenRef = useRef(false);
 
   useEffect(() => {
     if (isOpen && isAdult) {
       onClose();
       return;
     }
-    if (isOpen) {
+    // Only reset state when transitioning from closed to open
+    if (isOpen && !prevIsOpenRef.current) {
       const startStep: Step = requireCurrentPin && hasCurrentPin && !isParentMode ? 'verify_current' : 'enter_new';
       setStep(startStep);
       setCurrentPin('');
       setNewPin('');
       setConfirmPin('');
+      setShowDigits(false);
       setErrorMsg(null);
       setIsSubmitting(false);
       currentPinRef.current = '';
       newPinRef.current = '';
       confirmPinRef.current = '';
     }
-  }, [isOpen, isAdult, onClose, requireCurrentPin, isParentMode]);
+    prevIsOpenRef.current = isOpen;
+  }, [isOpen, isAdult, requireCurrentPin, hasCurrentPin, isParentMode]);
 
   useModalBackHandler(isOpen && !isAdult, onClose);
 
@@ -187,9 +192,15 @@ export const CreatePinModal: React.FC<CreatePinModalProps> = ({
       newPinRef.current = next;
       setNewPin(next);
     } else if (step === 'confirm_new') {
-      const next = confirmPinRef.current.slice(0, -1);
-      confirmPinRef.current = next;
-      setConfirmPin(next);
+      if (confirmPinRef.current.length > 0) {
+        const next = confirmPinRef.current.slice(0, -1);
+        confirmPinRef.current = next;
+        setConfirmPin(next);
+      } else {
+        setStep('enter_new');
+        newPinRef.current = newPinRef.current.slice(0, -1);
+        setNewPin(newPinRef.current);
+      }
     }
   };
 
@@ -256,42 +267,78 @@ export const CreatePinModal: React.FC<CreatePinModalProps> = ({
               <KeyRound className="w-7 h-7 stroke-[2.2]" />
             </div>
 
+            {/* Step Indicator Badges (Enter vs Confirm) */}
+            {(step === 'enter_new' || step === 'confirm_new') && (
+              <div className="flex items-center justify-center gap-2 mb-2">
+                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black transition-all ${
+                  step === 'enter_new'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+                }`}>
+                  {step === 'enter_new' ? t('1. Choose 4 Digits') : t('✓ Step 1 Set')}
+                </span>
+                <span className="text-stone-300 dark:text-slate-600 text-xs font-black">→</span>
+                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black transition-all ${
+                  step === 'confirm_new'
+                    ? 'bg-indigo-600 text-white shadow-xs ring-2 ring-indigo-400/50'
+                    : 'bg-stone-100 text-stone-400 dark:bg-slate-800 dark:text-slate-500'
+                }`}>
+                  {t('2. Confirm PIN')}
+                </span>
+              </div>
+            )}
+
             <h3 id="create-pin-title" className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight">
               {step === 'verify_current'
                 ? t('Enter Current PIN')
                 : step === 'enter_new'
                 ? t('Choose New 4-Digit PIN')
-                : t('Confirm New PIN')}
+                : t('Confirm Your 4-Digit PIN')}
             </h3>
 
-            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-1 mb-5 leading-snug">
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-1 mb-4 leading-snug">
               {step === 'verify_current'
                 ? t('Enter your current PIN to authorize this change.')
                 : step === 'enter_new'
                 ? t('Create a 4-digit PIN to secure Caregiver Hub, routines, and app settings.')
-                : t('Re-enter the 4 digits to confirm and prevent typos.')}
+                : t('Type the same 4 digits again to confirm and activate.')}
             </p>
 
-            {/* Visual Dots Indicator */}
-            <div className="flex justify-center gap-3.5 mb-5">
+            {/* Visual Passcode Boxes Indicator */}
+            <div className="flex justify-center items-center gap-3 mb-2">
               {[0, 1, 2, 3].map((index) => {
                 const filled = activeLength > index;
+                const char = getActiveDigits()[index];
                 return (
                   <div
                     key={index}
-                    className={`w-4 h-4 rounded-full transition-all duration-200 ${
+                    className={`w-10 h-12 rounded-2xl transition-all duration-200 flex items-center justify-center font-black text-xl ${
                       filled
-                        ? 'bg-indigo-600 dark:bg-indigo-500 scale-125 shadow-xs'
-                        : 'bg-stone-200 dark:bg-slate-700 border border-stone-300 dark:border-slate-600'
-                    } ${errorMsg ? 'bg-rose-500 dark:bg-rose-600 animate-shake' : ''}`}
-                  />
+                        ? 'bg-indigo-50 border-2 border-indigo-600 dark:bg-indigo-950/80 dark:border-indigo-400 text-indigo-950 dark:text-indigo-100 shadow-xs scale-105'
+                        : 'bg-stone-100 dark:bg-slate-800 border-2 border-dashed border-stone-300 dark:border-slate-600 text-transparent'
+                    } ${errorMsg ? 'border-rose-500 bg-rose-50 text-rose-700 animate-shake' : ''}`}
+                  >
+                    {filled ? (showDigits ? char : '•') : ''}
+                  </div>
                 );
               })}
             </div>
 
+            {/* Show / Hide Digits Toggle */}
+            <div className="flex justify-center mb-3">
+              <button
+                type="button"
+                onClick={() => setShowDigits((prev) => !prev)}
+                className="text-[11px] font-bold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+              >
+                {showDigits ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                <span>{showDigits ? t('Hide Digits') : t('Show Digits')}</span>
+              </button>
+            </div>
+
             {/* Error Message */}
             {errorMsg && (
-              <div className="mb-4 p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs font-bold flex items-center justify-center gap-1.5 animate-in fade-in">
+              <div className="mb-3 p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs font-bold flex items-center justify-center gap-1.5 animate-in fade-in">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>{errorMsg}</span>
               </div>
@@ -332,7 +379,7 @@ export const CreatePinModal: React.FC<CreatePinModalProps> = ({
               </button>
             </div>
 
-            {/* Back to previous step button */}
+            {/* Back to Step 1 button */}
             {step === 'confirm_new' && (
               <button
                 type="button"
@@ -344,9 +391,9 @@ export const CreatePinModal: React.FC<CreatePinModalProps> = ({
                   setNewPin('');
                   setErrorMsg(null);
                 }}
-                className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 font-bold underline cursor-pointer mt-1"
+                className="text-xs text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 font-bold underline cursor-pointer mt-1 inline-flex items-center gap-1"
               >
-                {t('Re-enter first PIN')}
+                ← {t('Change Chosen PIN')}
               </button>
             )}
 

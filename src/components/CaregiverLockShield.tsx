@@ -123,6 +123,7 @@ export const CaregiverLockShield: React.FC<CaregiverLockShieldProps> = ({
     // Intercept normal clicks and prompt for PIN modal if user simply clicks
     e.stopPropagation();
     e.preventDefault();
+    cancelHold();
     playChime('tap');
     if (!settings?.pin) {
       setShowCreatePinModal(true);
@@ -142,6 +143,7 @@ export const CaregiverLockShield: React.FC<CaregiverLockShieldProps> = ({
       if (next.length === 4) {
         const correctPin = settings?.pin;
         if (!correctPin) {
+          cancelHold();
           setShowPinModal(false);
           setShowCreatePinModal(true);
           return;
@@ -297,6 +299,7 @@ export const CaregiverLockShield: React.FC<CaregiverLockShieldProps> = ({
               <button
                 type="button"
                 onClick={() => {
+                  cancelHold();
                   setShowPinModal(false);
                   setShowCreatePinModal(true);
                   playChime('tap');
@@ -315,8 +318,12 @@ export const CaregiverLockShield: React.FC<CaregiverLockShieldProps> = ({
       {showCreatePinModal && (
         <CreatePinModal
           isOpen={showCreatePinModal}
-          onClose={() => setShowCreatePinModal(false)}
+          onClose={() => {
+            cancelHold();
+            setShowCreatePinModal(false);
+          }}
           onSuccess={() => {
+            cancelHold();
             triggerSuccess();
           }}
           requireCurrentPin={!!settings?.pin}
