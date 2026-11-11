@@ -871,9 +871,104 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
 
       case 'quick_aac':
         if (!isAacFeatureEnabled) return null;
-        return !isAacActive ? (
-          <div key={widget.id} className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 col-span-1">
+        if (isAacActive) {
+          return (
+            <div className="w-full flex flex-col space-y-3">
+              <div className="flex items-center justify-between px-1">
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" />
+                  <span className="text-xs font-bold text-amber-900/80 dark:text-amber-200/80">
+                    {t('AAC Sensory Board · Tap to Speak')}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setChildView('aac')}
+                  className={`text-xs font-black flex items-center gap-1 cursor-pointer px-3 py-1 rounded-xl transition-all ${themeStyles.headerButton}`}
+                >
+                  <span>{t('Full Vocabulary Board')}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {/* Recessed Silicone Tray Base */}
+              <div className="p-3 sm:p-5 rounded-[32px] bg-[#EFE9DF] dark:bg-stone-800/80 border border-[#E0D8CB] dark:border-stone-700 shadow-[inset_0_3px_8px_rgba(0,0,0,0.06),0_2px_12px_rgba(0,0,0,0.02)]">
+                <div className="grid grid-cols-3 gap-3 sm:gap-4">
+                  {TACTILE_AAC_TILES.map((tile) => (
+                    <div 
+                      key={tile.id}
+                      className="aspect-square rounded-[24px] bg-[#E4DDD0] dark:bg-stone-700 p-1 shadow-[inset_0_2px_5px_rgba(0,0,0,0.12)] flex items-center justify-center"
+                    >
+                      <AccessibleTile
+                        variant="aac"
+                        label={t(tile.label)}
+                        speechText={t(tile.speechText || tile.label)}
+                        category={getGrammaticalCategoryLabel(tile.colorType)}
+                        onClick={() => handleTactileTileClick(tile)}
+                        className="w-full h-full rounded-[22px] bg-[#FCF9F2] dark:bg-stone-800 hover:bg-white text-stone-900 dark:text-stone-100 flex flex-col items-center justify-between p-2 sm:p-2.5 transition-all cursor-pointer shadow-[0_5px_12px_rgba(0,0,0,0.06),inset_0_1.5px_0.5px_rgba(255,255,255,0.9)] active:shadow-[inset_0_2px_6px_rgba(0,0,0,0.18)] active:scale-95 border border-[#EBE3D5] dark:border-stone-700 group overflow-hidden"
+                        title={t(tile.speechText || tile.label)}
+                      >
+                        <div className="flex-1 min-h-0 w-full flex items-center justify-center p-0.5 group-hover:scale-105 transition-transform relative pointer-events-none">
+                          <img
+                            src={resolveAacImageUrl(tile)}
+                            alt=""
+                            aria-hidden="true"
+                            className="w-full h-full object-contain max-h-11 sm:max-h-16 pointer-events-none drop-shadow-2xs"
+                            loading="lazy"
+                            onError={(e) => {
+                              const target = e.currentTarget as HTMLElement;
+                              target.style.display = 'none';
+                              if (target.nextElementSibling) {
+                                (target.nextElementSibling as HTMLElement).style.display = 'flex';
+                              }
+                            }}
+                          />
+                          <div aria-hidden="true" className="hidden w-8 h-8 items-center justify-center select-none pointer-events-none">
+                            <RoutineStickerIcon emoji={tile.emoji} className="w-8 h-8 object-contain" />
+                          </div>
+                        </div>
+                        <span className="font-black text-[11px] sm:text-xs md:text-sm text-stone-900 dark:text-stone-100 tracking-tight text-center leading-tight line-clamp-2 px-0.5 shrink-0 mt-0.5">
+                          {t(tile.label)}
+                        </span>
+                      </AccessibleTile>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Quick Speak Feedback Strip */}
+              <div className={themeStyles.feedbackStrip}>
+                <div className="flex items-center gap-2 min-w-0">
+                  {lastSpokenPhrase ? (
+                    <span className="font-extrabold flex items-center gap-1.5 break-words">
+                      <span className="opacity-70 font-semibold">{t('Spoke')}:</span> &ldquo;{lastSpokenPhrase}&rdquo;
+                    </span>
+                  ) : (
+                    <span>{t('Instant Voice Output is active. Tap any tile above to speak aloud.')}</span>
+                  )}
+                </div>
+                {lastSpokenPhrase && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playChime('tap');
+                      speak(lastSpokenPhrase, { force: true });
+                    }}
+                    className={`text-[11px] font-black px-2.5 py-1 rounded-xl transition-all cursor-pointer shrink-0 ml-2 ${themeStyles.headerButton}`}
+                    title={t('Repeat phrase')}
+                  >
+                    <RotateCcw className="w-3 h-3 stroke-[2.5]" /> <span>{t('Repeat')}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        }
+
+        return (
+          <div key={widget.id} className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full">
             <button
+              type="button"
               onClick={() => {
                 setChildView('aac');
                 playChime('tap');
@@ -884,6 +979,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
               <span>{t('Talk')}</span>
             </button>
             <button
+              type="button"
               onClick={() => {
                 setShowCopingToolkit(true);
                 playChime('tap');
@@ -894,6 +990,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
               <span>{t('Calm down')}</span>
             </button>
             <button
+              type="button"
               onClick={() => {
                 setShowCaregiverAlertModal(true);
                 playChime('tap');
@@ -904,14 +1001,11 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
               <span>{t('I need help')}</span>
             </button>
           </div>
-        ) : null;
+        );
 
       case 'routine_schedule':
         return (
-          <div 
-            key={widget.id} 
-            className={isFullWidth ? 'col-span-1 md:col-span-2' : 'col-span-1'}
-          >
+          <div key={widget.id} className="w-full h-full flex flex-col">
             {renderRoutineScheduleCard(true)}
           </div>
         );
@@ -920,22 +1014,47 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
         return (
           <button
             key={widget.id}
+            type="button"
             onClick={() => {
               setShowPieTimerModal(true);
               playChime('tap');
             }}
-            className={themeStyles.card}
+            className={`${themeStyles.card} w-full h-full flex flex-col justify-between p-4 sm:p-5 rounded-3xl transition-all hover:shadow-md cursor-pointer group`}
           >
-            <div className="min-w-0 flex-1">
-              <div className="font-bold text-sm sm:text-base leading-snug break-words">
-                {t('Visual Pie Clock')}
+            <div className="flex items-start justify-between gap-3 w-full">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="font-black text-sm sm:text-base leading-snug text-stone-900 dark:text-stone-100">
+                    {t('Visual Pie Clock')}
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-sky-100 dark:bg-sky-950/60 text-sky-900 dark:text-sky-300 border border-sky-300 dark:border-sky-800">
+                    {t('Timer')}
+                  </span>
+                </div>
+                <p className={`text-xs ${themeStyles.headerSubtext} font-medium mt-0.5 line-clamp-1`}>
+                  {t('Time Timer analog visual countdown disk')}
+                </p>
               </div>
-              <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
-                {t('Time Timer analog visual countdown disk')}
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-sky-100/70 dark:bg-sky-950/60 border border-sky-300/60 dark:border-sky-800/60 p-2 shrink-0 flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs">
+                <CountdownTimerSticker className="w-full h-full object-contain" />
               </div>
             </div>
-            <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
-              <CountdownTimerSticker className="w-full h-full object-contain" />
+            <div className="w-full mt-3 pt-2.5 border-t border-black/5 dark:border-white/10 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                  5m
+                </span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                  10m
+                </span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                  15m
+                </span>
+              </div>
+              <span className="text-[10px] font-black text-stone-500 dark:text-stone-400 group-hover:text-sky-700 dark:group-hover:text-sky-300 transition-colors flex items-center gap-0.5">
+                <span>{t('Start timer')}</span>
+                <ArrowRight className="w-3 h-3" />
+              </span>
             </div>
           </button>
         );
@@ -944,22 +1063,43 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
         return (
           <button
             key={widget.id}
+            type="button"
             onClick={() => {
               setShowFivePointModal(true);
               playChime('tap');
             }}
-            className={themeStyles.card}
+            className={`${themeStyles.card} w-full h-full flex flex-col justify-between p-4 sm:p-5 rounded-3xl transition-all hover:shadow-md cursor-pointer group`}
           >
-            <div className="min-w-0 flex-1">
-              <div className="font-bold text-sm sm:text-base leading-snug break-words">
-                {t('5-Point Emotional Scale')}
+            <div className="flex items-start justify-between gap-3 w-full">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="font-black text-sm sm:text-base leading-snug text-stone-900 dark:text-stone-100">
+                    {t('5-Point Emotional Scale')}
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                    {t('Regulation')}
+                  </span>
+                </div>
+                <p className={`text-xs ${themeStyles.headerSubtext} font-medium mt-0.5 line-clamp-1`}>
+                  {t('Thermometer & calming regulation tools')}
+                </p>
               </div>
-              <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
-                {t('Thermometer & calming regulation tools')}
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-100/70 dark:bg-amber-950/60 border border-amber-300/60 dark:border-amber-800/60 p-2 shrink-0 flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs">
+                <ThermometerSticker className="w-full h-full object-contain" />
               </div>
             </div>
-            <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
-              <ThermometerSticker className="w-full h-full object-contain" />
+            <div className="w-full mt-3 pt-2.5 border-t border-black/5 dark:border-white/10 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1">
+                <span className="w-3.5 h-3.5 rounded-full bg-emerald-500 shadow-2xs" title="1 - Great" />
+                <span className="w-3.5 h-3.5 rounded-full bg-teal-500 shadow-2xs" title="2 - Good" />
+                <span className="w-3.5 h-3.5 rounded-full bg-amber-400 shadow-2xs" title="3 - Okay" />
+                <span className="w-3.5 h-3.5 rounded-full bg-orange-500 shadow-2xs" title="4 - Tough" />
+                <span className="w-3.5 h-3.5 rounded-full bg-rose-500 shadow-2xs" title="5 - Overload" />
+              </div>
+              <span className="text-[10px] font-black text-stone-500 dark:text-stone-400 group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors flex items-center gap-0.5">
+                <span>{t('Check in')}</span>
+                <ArrowRight className="w-3 h-3" />
+              </span>
             </div>
           </button>
         );
@@ -968,22 +1108,47 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
         return (
           <button
             key={widget.id}
+            type="button"
             onClick={() => {
               setShowFidgetModal(true);
               playChime('tap');
             }}
-            className={themeStyles.card}
+            className={`${themeStyles.card} w-full h-full flex flex-col justify-between p-4 sm:p-5 rounded-3xl transition-all hover:shadow-md cursor-pointer group`}
           >
-            <div className="min-w-0 flex-1">
-              <div className="font-bold text-sm sm:text-base leading-snug break-words">
-                {t('Fidget Corner & Stimming')}
+            <div className="flex items-start justify-between gap-3 w-full">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="font-black text-sm sm:text-base leading-snug text-stone-900 dark:text-stone-100">
+                    {t('Fidget Corner & Stimming')}
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-purple-100 dark:bg-purple-950/60 text-purple-900 dark:text-purple-300 border border-purple-300 dark:border-purple-800">
+                    {t('Sensory')}
+                  </span>
+                </div>
+                <p className={`text-xs ${themeStyles.headerSubtext} font-medium mt-0.5 line-clamp-1`}>
+                  {t('Bubble pop, sand ripple, marble & spinner')}
+                </p>
               </div>
-              <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
-                {t('Bubble pop, sand ripple & marble')}
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-purple-100/70 dark:bg-purple-950/60 border border-purple-300/60 dark:border-purple-800/60 p-2 shrink-0 flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs">
+                <FidgetBubblesSticker className="w-full h-full object-contain" />
               </div>
             </div>
-            <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
-              <FidgetBubblesSticker className="w-full h-full object-contain" />
+            <div className="w-full mt-3 pt-2.5 border-t border-black/5 dark:border-white/10 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                  🫧 {t('Pop It')}
+                </span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                  🌀 {t('Spinner')}
+                </span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                  🌊 {t('Sand')}
+                </span>
+              </div>
+              <span className="text-[10px] font-black text-stone-500 dark:text-stone-400 group-hover:text-purple-700 dark:group-hover:text-purple-300 transition-colors flex items-center gap-0.5">
+                <span>{t('Play toys')}</span>
+                <ArrowRight className="w-3 h-3" />
+              </span>
             </div>
           </button>
         );
@@ -992,22 +1157,44 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
         return (
           <button
             key={widget.id}
+            type="button"
             onClick={() => {
               setShowDecisionWheelModal(true);
               playChime('tap');
             }}
-            className={themeStyles.card}
+            className={`${themeStyles.card} w-full h-full flex flex-col justify-between p-4 sm:p-5 rounded-3xl transition-all hover:shadow-md cursor-pointer group`}
           >
-            <div className="min-w-0 flex-1">
-              <div className="font-bold text-sm sm:text-base leading-snug break-words">
-                {t('Decision Wheel')}
+            <div className="flex items-start justify-between gap-3 w-full">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="font-black text-sm sm:text-base leading-snug text-stone-900 dark:text-stone-100">
+                    {t('Decision Wheel')}
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-pink-100 dark:bg-pink-950/60 text-pink-900 dark:text-pink-300 border border-pink-300 dark:border-pink-800">
+                    {t('Choices')}
+                  </span>
+                </div>
+                <p className={`text-xs ${themeStyles.headerSubtext} font-medium mt-0.5 line-clamp-1`}>
+                  {t('Spin to break choice paralysis')}
+                </p>
               </div>
-              <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
-                {t('Spin to break choice paralysis')}
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-pink-100/70 dark:bg-pink-950/60 border border-pink-300/60 dark:border-pink-800/60 p-2 shrink-0 flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs">
+                <DecisionWheelSticker className="w-full h-full object-contain" />
               </div>
             </div>
-            <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
-              <DecisionWheelSticker className="w-full h-full object-contain" />
+            <div className="w-full mt-3 pt-2.5 border-t border-black/5 dark:border-white/10 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                  🎯 {t('Activity')}
+                </span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                  🍎 {t('Snack')}
+                </span>
+              </div>
+              <span className="text-[10px] font-black text-stone-500 dark:text-stone-400 group-hover:text-pink-700 dark:group-hover:text-pink-300 transition-colors flex items-center gap-0.5">
+                <span>{t('Spin wheel')}</span>
+                <ArrowRight className="w-3 h-3" />
+              </span>
             </div>
           </button>
         );
@@ -1016,22 +1203,41 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
         return (
           <button
             key={widget.id}
+            type="button"
             onClick={() => {
               setShowMedicationModal(true);
               playChime('tap');
             }}
-            className={themeStyles.card}
+            className={`${themeStyles.card} w-full h-full flex flex-col justify-between p-4 sm:p-5 rounded-3xl transition-all hover:shadow-md cursor-pointer group`}
           >
-            <div className="min-w-0 flex-1">
-              <div className="font-bold text-sm sm:text-base leading-snug break-words">
-                {t('Medication Reminders')}
+            <div className="flex items-start justify-between gap-3 w-full">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="font-black text-sm sm:text-base leading-snug text-stone-900 dark:text-stone-100">
+                    {t('Medication Reminders')}
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 dark:bg-rose-950/60 text-rose-900 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
+                    {medications.length} {t('Active')}
+                  </span>
+                </div>
+                <p className={`text-xs ${themeStyles.headerSubtext} font-medium mt-0.5 line-clamp-1`}>
+                  {t('Upcoming scheduled doses & supply tracking')}
+                </p>
               </div>
-              <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
-                {medications.length} {t('active prescriptions')}
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-rose-100/70 dark:bg-rose-950/60 border border-rose-300/60 dark:border-rose-800/60 p-2 shrink-0 flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs">
+                <MedicationSticker className="w-full h-full object-contain" />
               </div>
             </div>
-            <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
-              <MedicationSticker className="w-full h-full object-contain" />
+            <div className="w-full mt-3 pt-2.5 border-t border-black/5 dark:border-white/10 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-[10px] font-bold text-rose-800 dark:text-rose-300">
+                  💊 {medications.length === 0 ? t('No doses pending') : `${medications.length} ${t('scheduled')}`}
+                </span>
+              </div>
+              <span className="text-[10px] font-black text-stone-500 dark:text-stone-400 group-hover:text-rose-700 dark:group-hover:text-rose-300 transition-colors flex items-center gap-0.5">
+                <span>{t('View schedule')}</span>
+                <ArrowRight className="w-3 h-3" />
+              </span>
             </div>
           </button>
         );
@@ -1040,22 +1246,50 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
         return (
           <button
             key={widget.id}
+            type="button"
             onClick={() => {
               setShowSpoonModal(true);
               playChime('tap');
             }}
-            className={themeStyles.card}
+            className={`${themeStyles.card} w-full h-full flex flex-col justify-between p-4 sm:p-5 rounded-3xl transition-all hover:shadow-md cursor-pointer group`}
           >
-            <div className="min-w-0 flex-1">
-              <div className="font-bold text-sm sm:text-base leading-snug break-words">
-                {t('Spoon Energy Budget')}
+            <div className="flex items-start justify-between gap-3 w-full">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="font-black text-sm sm:text-base leading-snug text-stone-900 dark:text-stone-100">
+                    {t('Spoon Energy Budget')}
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                    {todaySpoonEntry ? `${todaySpoonEntry.totalSpoons - todaySpoonEntry.usedSpoons}/${todaySpoonEntry.totalSpoons}` : '8/12'} {t('Spoons')}
+                  </span>
+                </div>
+                <p className={`text-xs ${themeStyles.headerSubtext} font-medium mt-0.5 line-clamp-1`}>
+                  {todaySpoonEntry ? t('Morning stamina budget & pacing') : t('Track energy & prevent burnout')}
+                </p>
               </div>
-              <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
-                {todaySpoonEntry ? `${todaySpoonEntry.totalSpoons - todaySpoonEntry.usedSpoons} ${t('spoons left today')}` : t('Track energy & prevent burnout')}
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-emerald-100/70 dark:bg-emerald-950/60 border border-emerald-300/60 dark:border-emerald-800/60 p-2 shrink-0 flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs">
+                <SpoonSticker className="w-full h-full object-contain" />
               </div>
             </div>
-            <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
-              <SpoonSticker className="w-full h-full object-contain" />
+            <div className="w-full mt-3 pt-2.5 border-t border-black/5 dark:border-white/10 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {Array.from({ length: 8 }).map((_, i) => {
+                  const activeSpoons = todaySpoonEntry ? todaySpoonEntry.totalSpoons - todaySpoonEntry.usedSpoons : 6;
+                  const isActive = i < Math.min(8, activeSpoons);
+                  return (
+                    <span
+                      key={i}
+                      className={`w-4 h-2 rounded-full transition-colors ${
+                        isActive ? 'bg-emerald-500 shadow-2xs' : 'bg-stone-200 dark:bg-stone-700'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+              <span className="text-[10px] font-black text-stone-500 dark:text-stone-400 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors flex items-center gap-0.5">
+                <span>{t('Open budget')}</span>
+                <ArrowRight className="w-3 h-3" />
+              </span>
             </div>
           </button>
         );
@@ -1064,26 +1298,51 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
         return (
           <button
             key={widget.id}
+            type="button"
             onClick={() => {
               setShowMoodJournalModal(true);
               playChime('tap');
             }}
-            className={themeStyles.card}
+            className={`${themeStyles.card} w-full h-full flex flex-col justify-between p-4 sm:p-5 rounded-3xl transition-all hover:shadow-md cursor-pointer group`}
           >
-            <div className="min-w-0 flex-1">
-              <div className="font-bold text-sm sm:text-base leading-snug break-words">
-                {t('Mood Journal & Triggers')}
+            <div className="flex items-start justify-between gap-3 w-full">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="font-black text-sm sm:text-base leading-snug text-stone-900 dark:text-stone-100">
+                    {t('Mood Journal & Triggers')}
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                    {moodJournalEntries.length} {t('Entries')}
+                  </span>
+                </div>
+                <p className={`text-xs ${themeStyles.headerSubtext} font-medium mt-0.5 line-clamp-1`}>
+                  {t('Deep feelings, triggers & reflection diary')}
+                </p>
               </div>
-              <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
-                {moodJournalEntries.length} {t('reflections recorded')}
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-100/70 dark:bg-amber-950/60 border border-amber-300/60 dark:border-amber-800/60 p-2 shrink-0 flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs">
+                {isTurtleTheme ? (
+                  <TurtleSeedlingSticker className="w-full h-full object-contain" />
+                ) : (
+                  <MoodJournalSticker className="w-full h-full object-contain" />
+                )}
               </div>
             </div>
-            <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
-              {isTurtleTheme ? (
-                <TurtleSeedlingSticker className="w-full h-full object-contain" />
-              ) : (
-                <MoodJournalSticker className="w-full h-full object-contain" />
-              )}
+            <div className="w-full mt-3 pt-2.5 border-t border-black/5 dark:border-white/10 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                  😊 {t('Happy')}
+                </span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                  😌 {t('Calm')}
+                </span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                  ⚡ {t('Energy')}
+                </span>
+              </div>
+              <span className="text-[10px] font-black text-stone-500 dark:text-stone-400 group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors flex items-center gap-0.5">
+                <span>{t('Log mood')}</span>
+                <ArrowRight className="w-3 h-3" />
+              </span>
             </div>
           </button>
         );
@@ -1092,22 +1351,44 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
         return (
           <button
             key={widget.id}
+            type="button"
             onClick={() => {
               setShowPassportModal(true);
               playChime('tap');
             }}
-            className={themeStyles.card}
+            className={`${themeStyles.card} w-full h-full flex flex-col justify-between p-4 sm:p-5 rounded-3xl transition-all hover:shadow-md cursor-pointer group`}
           >
-            <div className="min-w-0 flex-1">
-              <div className="font-bold text-sm sm:text-base leading-snug break-words">
-                {t('Communication Passport')}
+            <div className="flex items-start justify-between gap-3 w-full">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="font-black text-sm sm:text-base leading-snug text-stone-900 dark:text-stone-100">
+                    {t('Communication Passport')}
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-100 dark:bg-blue-950/60 text-blue-900 dark:text-blue-300 border border-blue-300 dark:border-blue-800">
+                    {t('Support')}
+                  </span>
+                </div>
+                <p className={`text-xs ${themeStyles.headerSubtext} font-medium mt-0.5 line-clamp-1`}>
+                  {t('1-page summary for teachers, doctors & dentists')}
+                </p>
               </div>
-              <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
-                {t('1-page summary for teachers & dentists')}
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-blue-100/70 dark:bg-blue-950/60 border border-blue-300/60 dark:border-blue-800/60 p-2 shrink-0 flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs">
+                <IdCardSticker className="w-full h-full object-contain" />
               </div>
             </div>
-            <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
-              <IdCardSticker className="w-full h-full object-contain" />
+            <div className="w-full mt-3 pt-2.5 border-t border-black/5 dark:border-white/10 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                  📋 {t('Support Plan')}
+                </span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                  🖨️ {t('Printable')}
+                </span>
+              </div>
+              <span className="text-[10px] font-black text-stone-500 dark:text-stone-400 group-hover:text-blue-700 dark:group-hover:text-blue-300 transition-colors flex items-center gap-0.5">
+                <span>{t('View card')}</span>
+                <ArrowRight className="w-3 h-3" />
+              </span>
             </div>
           </button>
         );
@@ -1125,50 +1406,60 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
               setActiveAdventureId?.(todaysAdventure.id);
               setChildView('adventures');
             }}
-            className={themeStyles.card}
+            className={`${themeStyles.card} w-full h-full flex flex-col justify-between p-4 sm:p-5 rounded-3xl transition-all hover:shadow-md cursor-pointer group`}
           >
-            <div className="min-w-0 flex-1">
-              <span className={themeStyles.adventureTag}>
-                {t('Life Adventure Prep')}
-              </span>
-              <h4 className="font-bold text-sm sm:text-base leading-snug break-words">
-                {t(todaysAdventure.title)}
-              </h4>
-              <p className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
-                {todaysAdventure.summary ? t(todaysAdventure.summary) : t('Walkthrough, sensory guide & confidence tips.')}
-              </p>
+            <div className="flex items-start justify-between gap-3 w-full">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="font-black text-sm sm:text-base leading-snug text-stone-900 dark:text-stone-100">
+                    {t(todaysAdventure.title)}
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                    {t('Social Story')}
+                  </span>
+                </div>
+                <p className={`text-xs ${themeStyles.headerSubtext} font-medium mt-0.5 line-clamp-1`}>
+                  {todaysAdventure.summary ? t(todaysAdventure.summary) : t('Walkthrough, sensory guide & confidence tips.')}
+                </p>
+              </div>
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-100/70 dark:bg-amber-950/60 border border-amber-300/60 dark:border-amber-800/60 p-2 shrink-0 flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs">
+                <RoutineStickerIcon
+                  emoji={todaysAdventure.stickerSrc || todaysAdventure.emoji}
+                  title={todaysAdventure.title}
+                  className="w-full h-full object-contain drop-shadow-2xs"
+                />
+              </div>
             </div>
-            <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform p-1">
-              <RoutineStickerIcon
-                emoji={todaysAdventure.stickerSrc || todaysAdventure.emoji}
-                title={todaysAdventure.title}
-                className="w-full h-full object-contain drop-shadow-2xs"
-              />
+            <div className="w-full mt-3 pt-2.5 border-t border-black/5 dark:border-white/10 flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                ✨ {t('Practice social situations')}
+              </span>
+              <span className="text-[10px] font-black text-stone-500 dark:text-stone-400 group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors flex items-center gap-0.5">
+                <span>{t('Start prep')}</span>
+                <ArrowRight className="w-3 h-3" />
+              </span>
             </div>
           </button>
         );
 
       case 'soundscape':
         return (
-          <div 
-            key={widget.id} 
-            className={isFullWidth ? 'col-span-1 md:col-span-2' : 'col-span-1'}
-          >
+          <div key={widget.id} className="w-full h-full flex flex-col">
             <SoundscapeWidget isFullWidth={isFullWidth} />
           </div>
         );
 
       case 'caregiver_communication': {
         return (
-          <CaregiverChatWidget
-            key={widget.id}
-            isFullWidth={isFullWidth}
-            cardClass={themeStyles.card}
-            onOpenHub={() => {
-              setShowCaregiverAlertModal(true);
-              playChime('tap');
-            }}
-          />
+          <div key={widget.id} className="w-full h-full flex flex-col">
+            <CaregiverChatWidget
+              isFullWidth={isFullWidth}
+              onOpenHub={() => {
+                setShowCaregiverAlertModal(true);
+                playChime('tap');
+              }}
+            />
+          </div>
         );
       }
 
@@ -1181,25 +1472,39 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
               setShowWidgetStudioModal(true);
               playChime('tap');
             }}
-            className={isFullWidth ? 'col-span-1 md:col-span-2' : 'col-span-1'}
+            className="w-full h-full flex flex-col"
           >
             <button
               type="button"
-              className={`${themeStyles.card} w-full text-left`}
+              className={`${themeStyles.card} w-full h-full flex flex-col justify-between p-4 sm:p-5 rounded-3xl transition-all hover:shadow-md cursor-pointer group`}
               title={userPersona === 'adult' ? t('Home Screen & Device Widgets') : t('Home Screen & Device Widgets (Protected)')}
             >
-              <div className="min-w-0 flex-1">
-                <div className="font-bold text-sm sm:text-base leading-snug break-words">
-                  {t('Device & Home Screen Widgets')}
+              <div className="flex items-start justify-between gap-3 w-full">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="font-black text-sm sm:text-base leading-snug text-stone-900 dark:text-stone-100">
+                      {t('Device & Home Screen Widgets')}
+                    </h3>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 border border-stone-300 dark:border-stone-700">
+                      {t('Studio')}
+                    </span>
+                  </div>
+                  <p className={`text-xs ${themeStyles.headerSubtext} font-medium mt-0.5 line-clamp-1`}>
+                    {t('Design and customize widget cards for your phone or tablet')}
+                  </p>
                 </div>
-                <div className={`text-xs ${themeStyles.headerSubtext} font-medium leading-relaxed mt-0.5`}>
-                  {t('Design and customize widget cards for your phone or tablet')}
+                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-100/70 dark:bg-amber-950/60 border border-amber-300/60 dark:border-amber-800/60 p-2 shrink-0 flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs">
+                  <Smartphone className="w-6 h-6 text-amber-600 dark:text-amber-400" />
                 </div>
               </div>
-              <div className="w-13 h-13 sm:w-14 sm:h-14 flex items-center justify-center shrink-0 p-0.5 group-hover:scale-110 transition-transform">
-                <div className="w-11 h-11 rounded-2xl bg-amber-500/15 dark:bg-amber-400/20 flex items-center justify-center text-amber-600 dark:text-amber-400 shadow-2xs">
-                  <Smartphone className="w-6 h-6" />
-                </div>
+              <div className="w-full mt-3 pt-2.5 border-t border-black/5 dark:border-white/10 flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold text-stone-600 dark:text-stone-400">
+                  📱 {t('1-Tap Launcher Cards')}
+                </span>
+                <span className="text-[10px] font-black text-stone-500 dark:text-stone-400 group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors flex items-center gap-0.5">
+                  <span>{t('Open studio')}</span>
+                  <ArrowRight className="w-3 h-3" />
+                </span>
               </div>
             </button>
           </CaregiverLockShield>
@@ -1310,144 +1615,15 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
         {enabledWidgets.filter((w) => w.id !== 'mascot_companion').length === 0 ? (
           renderEmptyDashboardCard()
         ) : (
-          <>
-            {/* 3. TAP TO SPEAK (AAC Communication - if enabled) */}
-            {isAacActive && (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-lg bg-amber-100 dark:bg-amber-950/60 flex items-center justify-center text-amber-800 dark:text-amber-400">
-                      <MessageSquare className="w-3.5 h-3.5" />
-                    </div>
-                    <div>
-                      <h2 className="text-sm font-black text-stone-900 dark:text-stone-100 leading-none">{t('Tap to Speak')}</h2>
-                      <span className="text-[10px] text-stone-500 dark:text-stone-400 font-bold">{t('AAC communication')}</span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setChildView('aac');
-                      playChime('tap');
-                    }}
-                    className={`text-xs font-black ${navStyles.activeTextColor} flex items-center gap-1 px-2.5 py-1 rounded-full ${navStyles.badgeBg} border ${navStyles.cardBorder} cursor-pointer active:scale-95 transition-all`}
-                  >
-                    <span>{t('More words')}</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5">
-                  {mobileAacTiles.map((tile) => (
-                    <button
-                      key={tile.id}
-                      type="button"
-                      onClick={() => {
-                        playChime('tap');
-                        const tTap = performance.now();
-                        speak(tile.speechText, { force: true, gestureTime: tTap });
-                      }}
-                      className={`bg-white dark:bg-slate-900 border-2 border-[#EADFCB] dark:border-slate-800 ${tile.borderHover} p-4 rounded-3xl flex flex-col items-center justify-center text-center gap-2 shadow-xs active:scale-95 transition-all cursor-pointer group`}
-                    >
-                      <div className={`w-16 h-16 rounded-2xl ${tile.bgTone} p-2 flex items-center justify-center`}>
-                        <img src={tile.symbolUrl} alt={tile.label} className="w-full h-full object-contain" />
-                      </div>
-                      <span className="text-xs font-black text-stone-900 dark:text-stone-100 group-hover:text-amber-900 dark:group-hover:text-amber-400">
-                        {tile.label}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* 4. TODAY'S ROUTINE (if enabled) */}
-            {isWidgetEnabled('routine_schedule') && renderRoutineScheduleCard(false)}
-
-            {/* 5. QUICK TOOLS (if any of spoon, medication, pie timer are enabled) */}
-            {(() => {
-              const showSpoon = isWidgetEnabled('spoon_budget');
-              const showMed = isWidgetEnabled('medication_tracker');
-              const showTimer = isWidgetEnabled('pie_timer');
-              const activeQuickCount = (showSpoon ? 1 : 0) + (showMed ? 1 : 0) + (showTimer ? 1 : 0);
-              if (activeQuickCount === 0) return null;
-
-              const gridClass = activeQuickCount === 1 ? 'grid-cols-1' : activeQuickCount === 2 ? 'grid-cols-2' : 'grid-cols-3';
-
-              return (
-                <div className="space-y-2">
-                  <div>
-                    <h2 className="text-sm font-black text-stone-900 dark:text-stone-100 leading-none">{t('Quick tools')}</h2>
-                    <span className="text-[10px] text-stone-500 dark:text-stone-400 font-bold">{t('Helpful for daily support')}</span>
-                  </div>
-
-                  <div className={`grid ${gridClass} gap-2`}>
-                    {showSpoon && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowSpoonModal(true);
-                          playChime('tap');
-                        }}
-                        className={`bg-white dark:bg-slate-900 border-2 ${navStyles.cardBorder} p-2.5 rounded-2xl flex flex-col items-center text-center gap-1 shadow-2xs hover:border-current cursor-pointer active:scale-95 transition-all`}
-                      >
-                        <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 p-1 flex items-center justify-center">
-                          <SpoonSticker size={24} className="w-6 h-6 object-contain" />
-                        </div>
-                        <div className="text-[11px] font-black text-stone-900 dark:text-stone-100 leading-tight">{t('Spoon Energy')}</div>
-                        <div className="text-[9px] text-stone-500 dark:text-stone-400 font-bold">{t('Track energy')} &rsaquo;</div>
-                      </button>
-                    )}
-
-                    {showMed && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowMedicationModal(true);
-                          playChime('tap');
-                        }}
-                        className={`bg-white dark:bg-slate-900 border-2 ${navStyles.cardBorder} p-2.5 rounded-2xl flex flex-col items-center text-center gap-1 shadow-2xs hover:border-current cursor-pointer active:scale-95 transition-all`}
-                      >
-                        <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/60 p-1 flex items-center justify-center">
-                          <MedicationSticker size={24} className="w-6 h-6 object-contain" />
-                        </div>
-                        <div className="text-[11px] font-black text-stone-900 dark:text-stone-100 leading-tight">{t('Medication')}</div>
-                        <div className={`text-[9px] font-black ${navStyles.badgeBg} px-2 py-0.5 rounded-full whitespace-nowrap shrink-0`}>
-                          {medications?.length || 0} {t('active')} &rsaquo;
-                        </div>
-                      </button>
-                    )}
-
-                    {showTimer && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowPieTimerModal(true);
-                          playChime('tap');
-                        }}
-                        className={`bg-white dark:bg-slate-900 border-2 ${navStyles.cardBorder} p-2.5 rounded-2xl flex flex-col items-center text-center gap-1 shadow-2xs hover:border-current cursor-pointer active:scale-95 transition-all`}
-                      >
-                        <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/60 p-1 flex items-center justify-center">
-                          <CountdownTimerSticker size={24} className="w-6 h-6 object-contain" />
-                        </div>
-                        <div className="text-[11px] font-black text-stone-900 dark:text-stone-100 leading-tight">{t('Visual Timer')}</div>
-                        <div className="text-[9px] text-stone-500 dark:text-stone-400 font-bold">{t('Focus & calm')} &rsaquo;</div>
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })()}
-
-            {/* Other Enabled Widgets on Mobile */}
+          <div className="space-y-3.5">
             {enabledWidgets
-              .filter((w) => !['quick_aac', 'routine_schedule', 'mascot_companion', 'spoon_budget', 'medication_tracker', 'pie_timer'].includes(w.id))
+              .filter((w) => w.id !== 'mascot_companion')
               .map((w) => (
                 <div key={w.id} className="w-full">
                   {renderWidgetCard(w, true)}
                 </div>
               ))}
-          </>
+          </div>
         )}
 
         {/* 6. SENSORY SOS BUTTON REMOVED IN FAVOR OF FLOATING SENSORY SOS */}
@@ -1626,149 +1802,50 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
           return renderEmptyDashboardCard();
         }
 
-        if (isAacActive) {
-          // ── 2-COLUMN VIEW WITH TACTILE AAC BOARD ──
-          return (
-            <div className="grid grid-cols-1 min-[860px]:grid-cols-12 gap-4 sm:gap-6 items-start">
-              {/* Left Column (60% on Wide Desktop/Tablet): Tactile Silicone AAC Board */}
-              <div className="min-[860px]:col-span-7 flex flex-col space-y-3">
-                <div className="flex items-center justify-between px-1">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" />
-                    <span className="text-xs font-bold text-amber-900/80">
-                      {t('AAC Sensory Board · Tap to Speak')}
-                    </span>
-                  </div>
-                  <button
-                    onClick={() => setChildView('aac')}
-                    className={`text-xs font-black flex items-center gap-1 cursor-pointer px-3 py-1 rounded-xl transition-all ${themeStyles.headerButton}`}
-                  >
-                    <span>{t('Full Vocabulary Board')}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+        const isFeatureWidget = (id: string) => {
+          return ['routine_schedule', 'soundscape', 'caregiver_communication'].includes(id) || (id === 'quick_aac' && isAacActive);
+        };
 
-                {/* Recessed Silicone Tray Base */}
-                <div className="p-3 sm:p-5 rounded-[32px] bg-[#EFE9DF] border border-[#E0D8CB] shadow-[inset_0_3px_8px_rgba(0,0,0,0.06),0_2px_12px_rgba(0,0,0,0.02)]">
-                  <div className="grid grid-cols-3 gap-3 sm:gap-4">
-                    {TACTILE_AAC_TILES.map((tile) => (
-                      <div 
-                        key={tile.id}
-                        className="aspect-square rounded-[24px] bg-[#E4DDD0] p-1 shadow-[inset_0_2px_5px_rgba(0,0,0,0.12)] flex items-center justify-center"
-                      >
-                        <AccessibleTile
-                          variant="aac"
-                          label={t(tile.label)}
-                          speechText={t(tile.speechText || tile.label)}
-                          category={getGrammaticalCategoryLabel(tile.colorType)}
-                          onClick={() => handleTactileTileClick(tile)}
-                          className="w-full h-full rounded-[22px] bg-[#FCF9F2] hover:bg-white text-stone-900 flex flex-col items-center justify-between p-2 sm:p-2.5 transition-all cursor-pointer shadow-[0_5px_12px_rgba(0,0,0,0.06),inset_0_1.5px_0.5px_rgba(255,255,255,0.9)] active:shadow-[inset_0_2px_6px_rgba(0,0,0,0.18)] active:scale-95 border border-[#EBE3D5] group overflow-hidden"
-                          title={t(tile.speechText || tile.label)}
-                        >
-                          <div className="flex-1 min-h-0 w-full flex items-center justify-center p-0.5 group-hover:scale-105 transition-transform relative pointer-events-none">
-                            <img
-                              src={resolveAacImageUrl(tile)}
-                              alt=""
-                              aria-hidden="true"
-                              className="w-full h-full object-contain max-h-11 sm:max-h-16 pointer-events-none drop-shadow-2xs"
-                              loading="lazy"
-                              onError={(e) => {
-                                const target = e.currentTarget as HTMLElement;
-                                target.style.display = 'none';
-                                if (target.nextElementSibling) {
-                                  (target.nextElementSibling as HTMLElement).style.display = 'flex';
-                                }
-                              }}
-                            />
-                            <div aria-hidden="true" className="hidden w-8 h-8 items-center justify-center select-none pointer-events-none">
-                              <RoutineStickerIcon emoji={tile.emoji} className="w-8 h-8 object-contain" />
-                            </div>
-                          </div>
-                          <span className="font-black text-[11px] sm:text-xs md:text-sm text-stone-900 tracking-tight text-center leading-tight line-clamp-2 px-0.5 shrink-0 mt-0.5">
-                            {t(tile.label)}
-                          </span>
-                        </AccessibleTile>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+        const getWidgetSpanClass = (widgetId: string, index: number, allWidgets: typeof activeDesktopWidgets) => {
+          if (isFeatureWidget(widgetId)) {
+            return 'col-span-1 md:col-span-2';
+          }
 
-                {/* Quick Speak Feedback Strip */}
-                <div className={themeStyles.feedbackStrip}>
-                  <div className="flex items-center gap-2 min-w-0">
-                    {lastSpokenPhrase ? (
-                      <span className="font-extrabold flex items-center gap-1.5 break-words">
-                        <span className="opacity-70 font-semibold">{t('Spoke')}:</span> &ldquo;{lastSpokenPhrase}&rdquo;
-                      </span>
-                    ) : (
-                      <span>{t('Instant Voice Output is active. Tap any tile above to speak aloud.')}</span>
-                    )}
-                  </div>
-                  {lastSpokenPhrase && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playChime('tap');
-                        speak(lastSpokenPhrase, { force: true });
-                      }}
-                      className={`text-[11px] font-black px-2.5 py-1 rounded-xl transition-all cursor-pointer shrink-0 ml-2 ${themeStyles.headerButton}`}
-                      title={t('Repeat phrase')}
-                    >
-                      <RotateCcw className="w-3 h-3 stroke-[2.5]" /> <span>{t('Repeat')}</span>
-                    </button>
-                  )}
-                </div>
-              </div>
+          let blockStart = index;
+          while (blockStart > 0 && !isFeatureWidget(allWidgets[blockStart - 1].id)) {
+            blockStart--;
+          }
+          let blockEnd = index;
+          while (blockEnd < allWidgets.length - 1 && !isFeatureWidget(allWidgets[blockEnd + 1].id)) {
+            blockEnd++;
+          }
 
-              {/* Right Column (40% on Wide Desktop/Tablet): Dynamic Customizable Bento Column */}
-              <div className="min-[860px]:col-span-5 flex flex-col space-y-3.5">
-                {activeDesktopWidgets.filter((w) => w.id !== 'quick_aac').map((w) => renderWidgetCard(w, false))}
+          const blockLength = blockEnd - blockStart + 1;
+          const positionInBlock = index - blockStart;
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1">
-                  <CaregiverLockShield
-                    title="Dashboard Customization"
-                    onUnlocked={() => setShowDashboardCustomizer(true)}
-                    className="w-full"
-                  >
-                    <button
-                      type="button"
-                      className={`w-full py-3 px-3 rounded-2xl font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-[0.98] shadow-2xs ${themeStyles.dashedButton}`}
-                    >
-                      <SlidersHorizontal className={themeStyles.dashedIcon} />
-                      <span className="truncate">＋ {t('Customize')}</span>
-                    </button>
-                  </CaregiverLockShield>
+          // If odd-length block and this is the last one in the block, span 2 columns to fill row flush:
+          if (blockLength % 2 === 1 && positionInBlock === blockLength - 1) {
+            return 'col-span-1 md:col-span-2';
+          }
 
-                  <CaregiverLockShield
-                    title="Home Screen Widgets"
-                    onUnlocked={() => {
-                      setShowWidgetStudioModal(true);
-                      playChime('tap');
-                    }}
-                    className="w-full"
-                  >
-                    <button
-                      type="button"
-                      className={`w-full py-3 px-3 rounded-2xl font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-[0.98] shadow-2xs ${themeStyles.dashedButton}`}
-                    >
-                      <Smartphone className={themeStyles.dashedIcon} />
-                      <span className="truncate">📱 {t('Device Widgets')}</span>
-                    </button>
-                  </CaregiverLockShield>
-                </div>
-              </div>
-            </div>
-          );
-        }
+          return 'col-span-1';
+        };
 
-        // ── FULL-WIDTH BENTO GRID (AAC Disabled / Removed) ──
         return (
           <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 items-start">
-              {activeDesktopWidgets.map((w) => renderWidgetCard(w, true))}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-5 items-stretch">
+              {activeDesktopWidgets.map((w, index) => {
+                const spanClass = getWidgetSpanClass(w.id, index, activeDesktopWidgets);
+                const isFullWidth = spanClass.includes('md:col-span-2');
+                return (
+                  <div key={w.id} className={`${spanClass} h-full flex flex-col`}>
+                    {renderWidgetCard(w, isFullWidth)}
+                  </div>
+                );
+              })}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
               <CaregiverLockShield
                 title="Dashboard Customization"
                 onUnlocked={() => setShowDashboardCustomizer(true)}

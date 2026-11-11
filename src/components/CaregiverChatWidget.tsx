@@ -144,9 +144,7 @@ export const CaregiverChatWidget: React.FC<CaregiverChatWidgetProps> = ({
 
   return (
     <div
-      className={`${
-        isFullWidth ? 'col-span-1 md:col-span-2' : 'col-span-1'
-      } ${cardClass} flex flex-col justify-between gap-3 text-left p-3.5 sm:p-4 rounded-3xl transition-all hover:shadow-md overflow-hidden bg-white/90 dark:bg-slate-900/90`}
+      className={`w-full h-full ${cardClass} flex flex-col justify-between gap-3 text-left p-3.5 sm:p-4 rounded-3xl transition-all hover:shadow-md overflow-hidden bg-white/90 dark:bg-slate-900/90`}
     >
       {/* 1. Header: Chat Identity, Status & Full Hub Link */}
       <div className="flex items-center justify-between w-full gap-2">
