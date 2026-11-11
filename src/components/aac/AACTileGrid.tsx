@@ -369,7 +369,11 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
       className={`grid ${gridColsClass} ${
         buttonSize === 'small' ? 'gap-1.5 sm:gap-2.5' : buttonSize === 'large' ? 'gap-3.5 sm:gap-5' : 'gap-2.5 sm:gap-3.5'
       } pb-10 ${
-        isFrogTheme
+        isCviTheme
+          ? 'bg-black border-2 border-[#FFD600]'
+          : isNightTheme
+          ? 'bg-[#0B0F19] border-2 border-slate-800'
+          : isFrogTheme
           ? 'bg-lime-100/50 border-lime-300/70'
           : isDinoTheme
           ? 'bg-green-100/50 border-green-300/70'
@@ -490,7 +494,13 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                   ? 'ring-4 ring-amber-500 ring-offset-2 ring-offset-white shadow-2xl scale-[1.05] animate-pulse'
                   : ''
               } ${
-                isFrogTheme
+                isCviTheme
+                  ? 'bg-black hover:bg-neutral-900 border-2 border-[#FFD600] text-[#FFD600]'
+                  : isNightTheme
+                  ? 'bg-[#0E1726] hover:bg-[#152338] border-2 border-slate-700 text-sky-200'
+                  : aacButtonColorMode === 'neutral_monochrome'
+                  ? 'bg-white hover:bg-stone-50 border-2 border-stone-200 text-stone-900'
+                  : isFrogTheme
                   ? 'bg-lime-50/80 hover:bg-lime-50 border-lime-300 text-lime-950 shadow-[0_4px_10px_rgba(101,163,13,0.08)]'
                   : isDinoTheme
                   ? 'bg-green-50/80 hover:bg-green-50 border-green-300 text-green-950 shadow-[0_4px_10px_rgba(22,163,74,0.08)]'

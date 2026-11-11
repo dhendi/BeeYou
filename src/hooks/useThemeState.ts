@@ -67,11 +67,11 @@ export function useThemeState({
     return `theme-${id}`;
   };
 
-  // Free basic users only get the default theme (theme-classic).
+  // Free basic users get the default theme and accessible sensory themes.
   // All other themed worlds (Turtle, Dino, Frog, Cosmic, etc.) and custom themes require BeeYou Plus.
   const resolvedThemes = themes.map((t) => ({
     ...t,
-    isUnlocked: t.id === 'theme-classic' || isPremium,
+    isUnlocked: t.id === 'theme-classic' || t.id === 'theme-sensory-night' || t.id === 'theme-high-contrast-yellow' || isPremium,
     costStars: 0,
   }));
 
@@ -83,6 +83,12 @@ export function useThemeState({
       if (typeof document !== 'undefined' && activeTheme) {
         document.documentElement.dataset.themeId = activeTheme.id;
         document.documentElement.dataset.themeCategory = activeTheme.category || '';
+        const isDarkTheme = activeTheme.id === 'theme-sensory-night' || activeTheme.id === 'theme-high-contrast-yellow' || activeTheme.palette?.designStyle === 'twilight';
+        if (isDarkTheme) {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
       }
       if (typeof window !== 'undefined' && activeTheme) {
         window.dispatchEvent(
@@ -96,7 +102,8 @@ export function useThemeState({
 
   const setTheme = (rawId: string) => {
     const id = normalizeThemeId(rawId);
-    if (id !== 'theme-classic' && !isPremium) {
+    const isFreeAccessibleTheme = id === 'theme-classic' || id === 'theme-sensory-night' || id === 'theme-high-contrast-yellow';
+    if (!isFreeAccessibleTheme && !isPremium) {
       triggerUpgrade('Themed worlds (Wise Turtle, Dino Kingdom, Ribbit Pond, etc.) are a BeeYou Plus feature! Start your 15-day free trial to unlock all themes.');
       return;
     }

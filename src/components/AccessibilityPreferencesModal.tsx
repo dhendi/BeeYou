@@ -76,6 +76,8 @@ export const AccessibilityPreferencesModal: React.FC = () => {
     offlineVoices,
     visualTimerAlertSound,
     setVisualTimerAlertSound,
+    setTheme,
+    activeThemeId,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'visuals' | 'voice' | 'audio'>('visuals');
@@ -204,6 +206,11 @@ export const AccessibilityPreferencesModal: React.FC = () => {
     return getVoicePersonasForLanguage(activeLanguage);
   }, [activeLanguage]);
 
+  const isSensoryNightActive = activeThemeId === 'theme-sensory-night' || settings.aacButtonColorMode === 'sensory_night';
+  const isCviActive = activeThemeId === 'theme-high-contrast-yellow' || settings.aacButtonColorMode === 'high_contrast_yellow' || (Boolean(settings.highContrast) && !isSensoryNightActive);
+  const isNeutralActive = !isSensoryNightActive && !isCviActive && (settings.colorCodingEnabled === false || settings.aacButtonColorMode === 'neutral_monochrome');
+  const isFitzgeraldActive = !isSensoryNightActive && !isCviActive && !isNeutralActive;
+
   useEffect(() => {
     return () => {
       stopSpeaking();
@@ -225,20 +232,42 @@ export const AccessibilityPreferencesModal: React.FC = () => {
       aria-labelledby="accessibility-modal-title"
       className="fixed inset-0 z-[150] flex items-center justify-center p-2 sm:p-4 pb-[max(1rem,calc(env(safe-area-inset-bottom,0px)+3.5rem))] overflow-y-auto overscroll-contain bg-stone-900/60 backdrop-blur-xs animate-in fade-in duration-200"
     >
-      <div className="bg-[#FAF7F2] w-full max-w-2xl max-h-[min(84dvh,800px)] sm:max-h-[min(90dvh,850px)] rounded-[24px] sm:rounded-[36px] shadow-[0_20px_50px_rgba(0,0,0,0.15)] flex flex-col overflow-hidden border-2 border-[#E0D8CB] animate-in zoom-in-95 duration-200 text-[#2D241E]">
+      <div className={`w-full max-w-2xl max-h-[min(84dvh,800px)] sm:max-h-[min(90dvh,850px)] rounded-[24px] sm:rounded-[36px] shadow-[0_20px_50px_rgba(0,0,0,0.15)] flex flex-col overflow-hidden border-2 animate-in zoom-in-95 duration-200 transition-colors ${
+        isSensoryNightActive
+          ? 'bg-[#0B0F19] border-slate-800 text-slate-100 shadow-[0_20px_50px_rgba(0,0,0,0.5)]'
+          : isCviActive
+          ? 'bg-black border-2 border-[#FFD600] text-[#FFD600] shadow-[0_20px_50px_rgba(255,214,0,0.2)]'
+          : 'bg-[#FAF7F2] border-[#E0D8CB] text-[#2D241E]'
+      }`}>
         
         {/* Modal Top Header */}
-        <div className="px-4 py-3 sm:px-6 sm:py-5 border-b border-[#E0D8CB] flex items-center justify-between shrink-0 bg-[#FCF9F2]">
+        <div className={`px-4 py-3 sm:px-6 sm:py-5 border-b flex items-center justify-between shrink-0 transition-colors ${
+          isSensoryNightActive
+            ? 'bg-[#0E1726] border-slate-800 text-slate-100'
+            : isCviActive
+            ? 'bg-black border-b-2 border-[#FFD600] text-[#FFD600]'
+            : 'bg-[#FCF9F2] border-[#E0D8CB] text-[#2D241E]'
+        }`}>
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 pr-2">
-            <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-[#EFE9DF] text-[#4A2F0F] border border-[#E0D8CB] flex items-center justify-center shrink-0 shadow-2xs">
-              <SlidersHorizontal className="w-4 h-4 sm:w-5 sm:h-5 text-amber-800" />
+            <span className={`w-9 h-9 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center shrink-0 shadow-2xs ${
+              isSensoryNightActive
+                ? 'bg-slate-800 text-sky-300 border border-slate-700'
+                : isCviActive
+                ? 'bg-black text-[#FFD600] border-2 border-[#FFD600]'
+                : 'bg-[#EFE9DF] text-[#4A2F0F] border border-[#E0D8CB]'
+            }`}>
+              <SlidersHorizontal className={`w-4 h-4 sm:w-5 sm:h-5 ${isSensoryNightActive ? 'text-sky-300' : isCviActive ? 'text-[#FFD600]' : 'text-amber-800'}`} />
             </span>
             <div className="min-w-0">
-              <h2 id="accessibility-modal-title" className="font-black text-[#2D241E] text-sm sm:text-lg leading-tight line-clamp-1 sm:line-clamp-none">
+              <h2 id="accessibility-modal-title" className={`font-black text-sm sm:text-lg leading-tight line-clamp-1 sm:line-clamp-none ${
+                isSensoryNightActive ? 'text-slate-100' : isCviActive ? 'text-[#FFD600]' : 'text-[#2D241E]'
+              }`}>
                 <span className="sm:hidden">{t("Accessibility Preferences")}</span>
                 <span className="hidden sm:inline">{t("Accessibility & Sensory Preferences")}</span>
               </h2>
-              <p className="text-[11px] sm:text-xs text-[#7A6C60] font-semibold mt-0.5 line-clamp-1 sm:line-clamp-none">
+              <p className={`text-[11px] sm:text-xs font-semibold mt-0.5 line-clamp-1 sm:line-clamp-none ${
+                isSensoryNightActive ? 'text-slate-400' : isCviActive ? 'text-yellow-100/80' : 'text-[#7A6C60]'
+              }`}>
                 {t("Customize colors, sounds, voice narration, and visible tools")}
               </p>
             </div>
@@ -247,7 +276,13 @@ export const AccessibilityPreferencesModal: React.FC = () => {
           <button
             type="button"
             onClick={handleClose}
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#EFE9DF] hover:bg-[#E5DFD4] text-[#4A2F0F] flex items-center justify-center transition-all cursor-pointer border border-[#E0D8CB] active:scale-95 shrink-0 shadow-2xs"
+            className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0 shadow-2xs ${
+              isSensoryNightActive
+                ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'
+                : isCviActive
+                ? 'bg-black hover:bg-zinc-900 text-[#FFD600] border-2 border-[#FFD600]'
+                : 'bg-[#EFE9DF] hover:bg-[#E5DFD4] text-[#4A2F0F] border border-[#E0D8CB]'
+            }`}
             aria-label={t("Close modal")}
           >
             <X className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
@@ -255,8 +290,20 @@ export const AccessibilityPreferencesModal: React.FC = () => {
         </div>
 
         {/* Tab Navigation (Silicone Tray Style) */}
-        <div className="px-3 sm:px-6 pt-2.5 pb-2 bg-[#FCF9F2] border-b border-[#E0D8CB] shrink-0">
-          <div className="flex items-center gap-1.5 sm:gap-2 p-1 sm:p-1.5 bg-[#EFE9DF] rounded-2xl border border-[#E0D8CB]">
+        <div className={`px-3 sm:px-6 pt-2.5 pb-2 border-b shrink-0 transition-colors ${
+          isSensoryNightActive
+            ? 'bg-[#0E1726] border-slate-800'
+            : isCviActive
+            ? 'bg-black border-b-2 border-[#FFD600]'
+            : 'bg-[#FCF9F2] border-[#E0D8CB]'
+        }`}>
+          <div className={`flex items-center gap-1.5 sm:gap-2 p-1 sm:p-1.5 rounded-2xl border transition-colors ${
+            isSensoryNightActive
+              ? 'bg-slate-900 border-slate-800'
+              : isCviActive
+              ? 'bg-black border border-[#FFD600]'
+              : 'bg-[#EFE9DF] border-[#E0D8CB]'
+          }`}>
             <button
               type="button"
               data-tab="visuals"
@@ -266,7 +313,15 @@ export const AccessibilityPreferencesModal: React.FC = () => {
               }}
               className={`flex-1 min-w-0 py-2 sm:py-2.5 px-2 sm:px-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer text-center leading-tight ${
                 activeTab === 'visuals'
-                  ? 'bg-[#FCF9F2] text-[#2D241E] shadow-[0_2px_8px_rgba(0,0,0,0.06),inset_0_1px_0_rgba(255,255,255,0.9)] border border-[#E0D8CB]'
+                  ? isSensoryNightActive
+                    ? 'bg-[#0B0F19] text-sky-300 shadow-[0_2px_8px_rgba(0,0,0,0.4)] border border-slate-700'
+                    : isCviActive
+                    ? 'bg-black text-[#FFD600] shadow-[0_2px_8px_rgba(255,214,0,0.2)] border-2 border-[#FFD600]'
+                    : 'bg-[#FCF9F2] text-[#2D241E] shadow-[0_2px_8px_rgba(0,0,0,0.06),inset_0_1px_0_rgba(255,255,255,0.9)] border border-[#E0D8CB]'
+                  : isSensoryNightActive
+                  ? 'text-slate-400 hover:text-slate-200'
+                  : isCviActive
+                  ? 'text-zinc-400 hover:text-[#FFD600]'
                   : 'text-[#7A6C60] hover:text-[#2D241E]'
               }`}
             >
@@ -284,7 +339,15 @@ export const AccessibilityPreferencesModal: React.FC = () => {
               }}
               className={`flex-1 min-w-0 py-2 sm:py-2.5 px-2 sm:px-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer text-center leading-tight ${
                 activeTab === 'voice'
-                  ? 'bg-[#FCF9F2] text-[#2D241E] shadow-[0_2px_8px_rgba(0,0,0,0.06),inset_0_1px_0_rgba(255,255,255,0.9)] border border-[#E0D8CB]'
+                  ? isSensoryNightActive
+                    ? 'bg-[#0B0F19] text-sky-300 shadow-[0_2px_8px_rgba(0,0,0,0.4)] border border-slate-700'
+                    : isCviActive
+                    ? 'bg-black text-[#FFD600] shadow-[0_2px_8px_rgba(255,214,0,0.2)] border-2 border-[#FFD600]'
+                    : 'bg-[#FCF9F2] text-[#2D241E] shadow-[0_2px_8px_rgba(0,0,0,0.06),inset_0_1px_0_rgba(255,255,255,0.9)] border border-[#E0D8CB]'
+                  : isSensoryNightActive
+                  ? 'text-slate-400 hover:text-slate-200'
+                  : isCviActive
+                  ? 'text-zinc-400 hover:text-[#FFD600]'
                   : 'text-[#7A6C60] hover:text-[#2D241E]'
               }`}
             >
@@ -302,7 +365,15 @@ export const AccessibilityPreferencesModal: React.FC = () => {
               }}
               className={`flex-1 min-w-0 py-2 sm:py-2.5 px-2 sm:px-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer text-center leading-tight ${
                 activeTab === 'audio'
-                  ? 'bg-[#FCF9F2] text-[#2D241E] shadow-[0_2px_8px_rgba(0,0,0,0.06),inset_0_1px_0_rgba(255,255,255,0.9)] border border-[#E0D8CB]'
+                  ? isSensoryNightActive
+                    ? 'bg-[#0B0F19] text-sky-300 shadow-[0_2px_8px_rgba(0,0,0,0.4)] border border-slate-700'
+                    : isCviActive
+                    ? 'bg-black text-[#FFD600] shadow-[0_2px_8px_rgba(255,214,0,0.2)] border-2 border-[#FFD600]'
+                    : 'bg-[#FCF9F2] text-[#2D241E] shadow-[0_2px_8px_rgba(0,0,0,0.06),inset_0_1px_0_rgba(255,255,255,0.9)] border border-[#E0D8CB]'
+                  : isSensoryNightActive
+                  ? 'text-slate-400 hover:text-slate-200'
+                  : isCviActive
+                  ? 'text-zinc-400 hover:text-[#FFD600]'
                   : 'text-[#7A6C60] hover:text-[#2D241E]'
               }`}
             >
@@ -314,16 +385,32 @@ export const AccessibilityPreferencesModal: React.FC = () => {
         </div>
 
         {/* Tab Content */}
-        <div id="accessibility-modal-scroll-container" className="p-3.5 sm:p-6 pb-28 sm:pb-16 overflow-y-auto flex-1 space-y-3.5 sm:space-y-4 bg-[#FAF7F2]">
+        <div id="accessibility-modal-scroll-container" className={`p-3.5 sm:p-6 pb-28 sm:pb-16 overflow-y-auto flex-1 space-y-3.5 sm:space-y-4 transition-colors ${
+          isSensoryNightActive
+            ? 'bg-[#0B0F19] text-slate-100'
+            : isCviActive
+            ? 'bg-black text-[#FFD600]'
+            : 'bg-[#FAF7F2] text-[#2D241E]'
+        }`}>
           {activeTab === 'visuals' && (
             <div className="space-y-4 animate-in fade-in duration-150">
               {/* Color Coding Choice */}
-              <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-3">
+              <div className={`p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] border-2 shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-3 transition-colors ${
+                isSensoryNightActive
+                  ? 'bg-[#0E1726] border-slate-800 text-slate-100'
+                  : isCviActive
+                  ? 'bg-black border-2 border-[#FFD600] text-[#FFD600]'
+                  : 'bg-[#FCF9F2] border-[#E0D8CB] text-[#2D241E]'
+              }`}>
                 <div>
-                  <h3 className="font-black text-[#2D241E] text-sm sm:text-base">
+                  <h3 className={`font-black text-sm sm:text-base ${
+                    isSensoryNightActive ? 'text-slate-100' : isCviActive ? 'text-[#FFD600]' : 'text-[#2D241E]'
+                  }`}>
                     {t("Color-Coded Cards & Tiles")}
                   </h3>
-                  <p className="text-xs text-[#7A6C60] font-semibold mt-0.5 break-words">
+                  <p className={`text-xs font-semibold mt-0.5 break-words ${
+                    isSensoryNightActive ? 'text-slate-400' : isCviActive ? 'text-yellow-100/80' : 'text-[#7A6C60]'
+                  }`}>
                     {t("Choose whether buttons and categories have distinctive soft color tints or a neutral oat milk monochrome look.")}
                   </p>
                 </div>
@@ -336,21 +423,36 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                       updateSettings({
                         colorCodingEnabled: true,
                         aacButtonColorMode: 'fitzgerald',
+                        highContrast: false,
                       });
+                      if (setTheme) setTheme('theme-classic');
+                      if (typeof document !== 'undefined') document.documentElement.classList.remove('dark');
                       playChime('tap');
                     }}
                     className={`p-3 sm:p-3.5 rounded-2xl border-2 text-left flex items-start gap-2.5 sm:gap-3 transition-all cursor-pointer min-w-0 ${
-                      settings.colorCodingEnabled !== false && (settings.aacButtonColorMode === 'fitzgerald' || !settings.aacButtonColorMode)
+                      isFitzgeraldActive
                         ? 'border-[#E2A44E] bg-[#FDF4E7] shadow-[0_3px_10px_rgba(226,164,78,0.15)] text-[#4A2F0F] font-black'
+                        : isSensoryNightActive
+                        ? 'border-slate-800 bg-slate-900/60 hover:bg-slate-800 text-slate-400'
+                        : isCviActive
+                        ? 'border-zinc-800 bg-black hover:bg-zinc-900 text-zinc-400'
                         : 'border-[#E0D8CB] bg-[#FAF7F2] hover:bg-white text-[#6B5E52]'
                     }`}
                   >
-                    <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-amber-100/80 border border-amber-300 text-amber-800 flex items-center justify-center shrink-0">
+                    <span className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                      isSensoryNightActive
+                        ? 'bg-slate-800 border border-slate-700 text-amber-300'
+                        : isCviActive
+                        ? 'bg-zinc-900 border border-zinc-700 text-amber-300'
+                        : 'bg-amber-100/80 border border-amber-300 text-amber-800'
+                    }`}>
                       <Palette className="w-4 h-4 sm:w-5 sm:h-5" />
                     </span>
                     <div className="min-w-0">
                       <span className="font-black text-xs sm:text-sm block truncate">{t("Fitzgerald Color-Coded")}</span>
-                      <span className="text-[11px] text-[#7A6C60] font-semibold block leading-tight mt-0.5 break-words">
+                      <span className={`text-[11px] font-semibold block leading-tight mt-0.5 break-words ${
+                        isSensoryNightActive ? 'text-slate-400' : isCviActive ? 'text-zinc-400' : 'text-[#7A6C60]'
+                      }`}>
                         {t("SLP standard colors (yellow subjects, green verbs, orange nouns, blue adjectives).")}
                       </span>
                     </div>
@@ -363,12 +465,17 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                       updateSettings({
                         colorCodingEnabled: true,
                         aacButtonColorMode: 'high_contrast_yellow',
+                        highContrast: true,
                       });
+                      if (setTheme) setTheme('theme-high-contrast-yellow');
+                      if (typeof document !== 'undefined') document.documentElement.classList.add('dark');
                       playChime('tap');
                     }}
                     className={`p-3 sm:p-3.5 rounded-2xl border-2 text-left flex items-start gap-2.5 sm:gap-3 transition-all cursor-pointer min-w-0 ${
-                      settings.aacButtonColorMode === 'high_contrast_yellow'
-                        ? 'border-[#FFD600] bg-black text-[#FFD600] shadow-[0_3px_10px_rgba(255,214,0,0.25)] font-black'
+                      isCviActive
+                        ? 'border-[#FFD600] bg-black text-[#FFD600] shadow-[0_3px_10px_rgba(255,214,0,0.3)] ring-2 ring-[#FFD600] font-black'
+                        : isSensoryNightActive
+                        ? 'border-slate-800 bg-slate-900/60 hover:bg-slate-800 text-slate-400'
                         : 'border-[#E0D8CB] bg-[#FAF7F2] hover:bg-white text-[#6B5E52]'
                     }`}
                   >
@@ -380,7 +487,9 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                         <span>{t("High Contrast CVI Gold")}</span>
                         <span className="text-[9px] bg-[#FFD600] text-black px-1.5 py-0.2 rounded font-black">CVI</span>
                       </span>
-                      <span className="text-[11px] text-[#7A6C60] font-semibold block leading-tight mt-0.5 break-words">
+                      <span className={`text-[11px] font-semibold block leading-tight mt-0.5 break-words ${
+                        isCviActive ? 'text-yellow-100/90' : isSensoryNightActive ? 'text-slate-400' : 'text-[#7A6C60]'
+                      }`}>
                         {t("APH gold standard yellow-on-black for Cortical Visual Impairment & low vision.")}
                       </span>
                     </div>
@@ -393,24 +502,37 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                       updateSettings({
                         colorCodingEnabled: true,
                         aacButtonColorMode: 'sensory_night',
+                        highContrast: false,
                       });
+                      if (setTheme) setTheme('theme-sensory-night');
+                      if (typeof document !== 'undefined') document.documentElement.classList.add('dark');
                       playChime('tap');
                     }}
                     className={`p-3 sm:p-3.5 rounded-2xl border-2 text-left flex items-start gap-2.5 sm:gap-3 transition-all cursor-pointer min-w-0 ${
-                      settings.aacButtonColorMode === 'sensory_night'
-                        ? 'border-sky-500 bg-[#0E1726] text-sky-300 shadow-[0_3px_10px_rgba(56,189,248,0.2)] font-black'
+                      isSensoryNightActive
+                        ? 'border-sky-400 bg-[#0E1726] text-sky-300 shadow-[0_3px_10px_rgba(56,189,248,0.25)] ring-2 ring-sky-400 font-black'
+                        : isCviActive
+                        ? 'border-zinc-800 bg-black hover:bg-zinc-900 text-zinc-400'
                         : 'border-[#E0D8CB] bg-[#FAF7F2] hover:bg-white text-[#6B5E52]'
                     }`}
                   >
-                    <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#0B0F19] border border-slate-700 text-sky-300 flex items-center justify-center shrink-0">
+                    <span className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                      isSensoryNightActive
+                        ? 'bg-[#0B0F19] border border-sky-500/50 text-sky-300'
+                        : 'bg-[#0B0F19] border border-slate-700 text-sky-300'
+                    }`}>
                       <Moon className="w-4 h-4 sm:w-5 sm:h-5" />
                     </span>
                     <div className="min-w-0">
                       <span className="font-black text-xs sm:text-sm block truncate flex items-center gap-1.5">
                         <span>{t("Midnight Sensory Calming")}</span>
-                        <span className="text-[9px] bg-slate-800 text-sky-300 px-1.5 py-0.2 rounded font-black">Dark</span>
+                        <span className={`text-[9px] px-1.5 py-0.2 rounded font-black ${
+                          isSensoryNightActive ? 'bg-sky-500 text-black' : 'bg-slate-800 text-sky-300'
+                        }`}>Dark</span>
                       </span>
-                      <span className="text-[11px] text-[#7A6C60] font-semibold block leading-tight mt-0.5 break-words">
+                      <span className={`text-[11px] font-semibold block leading-tight mt-0.5 break-words ${
+                        isSensoryNightActive ? 'text-slate-300' : 'text-[#7A6C60]'
+                      }`}>
                         {t("Zero-glare deep navy/slate tiles for evening routines and sensory light sensitivity.")}
                       </span>
                     </div>
@@ -423,21 +545,42 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                       updateSettings({
                         colorCodingEnabled: false,
                         aacButtonColorMode: 'neutral_monochrome',
+                        highContrast: false,
                       });
+                      if (setTheme && (activeThemeId === 'theme-sensory-night' || activeThemeId === 'theme-high-contrast-yellow')) {
+                        setTheme('theme-classic');
+                      }
+                      if (typeof document !== 'undefined') document.documentElement.classList.remove('dark');
                       playChime('tap');
                     }}
                     className={`p-3 sm:p-3.5 rounded-2xl border-2 text-left flex items-start gap-2.5 sm:gap-3 transition-all cursor-pointer min-w-0 ${
-                      settings.colorCodingEnabled === false || settings.aacButtonColorMode === 'neutral_monochrome'
-                        ? 'border-[#E2A44E] bg-[#FDF4E7] shadow-[0_3px_10px_rgba(226,164,78,0.15)] text-[#4A2F0F] font-black'
+                      isNeutralActive
+                        ? isSensoryNightActive
+                          ? 'border-sky-400 bg-slate-900 text-slate-100 font-black'
+                          : isCviActive
+                          ? 'border-[#FFD600] bg-zinc-900 text-white font-black'
+                          : 'border-[#E2A44E] bg-[#FDF4E7] shadow-[0_3px_10px_rgba(226,164,78,0.15)] text-[#4A2F0F] font-black'
+                        : isSensoryNightActive
+                        ? 'border-slate-800 bg-slate-900/60 hover:bg-slate-800 text-slate-400'
+                        : isCviActive
+                        ? 'border-zinc-800 bg-black hover:bg-zinc-900 text-zinc-400'
                         : 'border-[#E0D8CB] bg-[#FAF7F2] hover:bg-white text-[#6B5E52]'
                     }`}
                   >
-                    <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-stone-100 border border-stone-300 text-stone-600 flex items-center justify-center shrink-0">
+                    <span className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                      isSensoryNightActive
+                        ? 'bg-slate-800 border border-slate-700 text-slate-300'
+                        : isCviActive
+                        ? 'bg-zinc-900 border border-zinc-700 text-zinc-300'
+                        : 'bg-stone-100 border border-stone-300 text-stone-600'
+                    }`}>
                       <Square className="w-4 h-4 sm:w-5 sm:h-5" />
                     </span>
                     <div className="min-w-0">
                       <span className="font-black text-xs sm:text-sm block truncate">{t("Neutral / Low-Stimulation")}</span>
-                      <span className="text-[11px] text-[#7A6C60] font-semibold block leading-tight mt-0.5 break-words">
+                      <span className={`text-[11px] font-semibold block leading-tight mt-0.5 break-words ${
+                        isSensoryNightActive ? 'text-slate-400' : isCviActive ? 'text-zinc-400' : 'text-[#7A6C60]'
+                      }`}>
                         {t("Clean, uniform silicone oat milk tiles without bright color fills.")}
                       </span>
                     </div>
@@ -1932,11 +2075,23 @@ export const AccessibilityPreferencesModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-2.5 sm:px-6 sm:py-3.5 border-t border-[#E0D8CB] flex items-center justify-end bg-[#FCF9F2] shrink-0">
+        <div className={`px-4 py-2.5 sm:px-6 sm:py-3.5 border-t flex items-center justify-end shrink-0 transition-colors ${
+          isSensoryNightActive
+            ? 'bg-[#0E1726] border-slate-800'
+            : isCviActive
+            ? 'bg-black border-t-2 border-[#FFD600]'
+            : 'bg-[#FCF9F2] border-[#E0D8CB]'
+        }`}>
           <button
             type="button"
             onClick={handleClose}
-            className="w-full sm:w-auto px-6 py-2.5 rounded-2xl bg-[#2D241E] hover:bg-[#1E1814] text-white font-black text-xs sm:text-sm cursor-pointer active:scale-95 transition-all shadow-md text-center"
+            className={`w-full sm:w-auto px-6 py-2.5 rounded-2xl font-black text-xs sm:text-sm cursor-pointer active:scale-95 transition-all shadow-md text-center ${
+              isSensoryNightActive
+                ? 'bg-sky-500 hover:bg-sky-400 text-black'
+                : isCviActive
+                ? 'bg-[#FFD600] hover:bg-[#FFE55B] text-black font-black'
+                : 'bg-[#2D241E] hover:bg-[#1E1814] text-white'
+            }`}
           >
             {t("Done")}
           </button>
