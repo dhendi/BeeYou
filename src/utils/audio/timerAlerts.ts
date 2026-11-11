@@ -172,18 +172,41 @@ function createTimerAlertWav(soundType: TimerAlertSound): ArrayBuffer {
   return buffer;
 }
 
+function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  if (typeof window === 'undefined' || typeof window.btoa !== 'function') return '';
+  const bytes = new Uint8Array(buffer);
+  const len = bytes.byteLength;
+  let binary = '';
+  const chunkSize = 4096;
+  for (let i = 0; i < len; i += chunkSize) {
+    const end = Math.min(i + chunkSize, len);
+    for (let j = i; j < end; j++) {
+      binary += String.fromCharCode(bytes[j]);
+    }
+  }
+  return window.btoa(binary);
+}
+
 /**
- * Retrieves the pre-synthesized Blob URL for the given alert sound.
+ * Retrieves the pre-synthesized audio source (Data URI or Blob URL) for the given alert sound.
  */
-function getTimerAlertBlobUrl(soundType: TimerAlertSound): string | null {
+function getTimerAlertAudioSrc(soundType: TimerAlertSound): string | null {
   if (typeof window === 'undefined') return null;
 
   let url = timerAlertBlobUrls.get(soundType);
   if (!url) {
     try {
       const buffer = createTimerAlertWav(soundType);
-      const blob = new Blob([buffer], { type: 'audio/wav' });
-      url = URL.createObjectURL(blob);
+      try {
+        const b64 = arrayBufferToBase64(buffer);
+        if (b64) {
+          url = `data:audio/wav;base64,${b64}`;
+        }
+      } catch {}
+      if (!url) {
+        const blob = new Blob([buffer], { type: 'audio/wav' });
+        url = URL.createObjectURL(blob);
+      }
       timerAlertBlobUrls.set(soundType, url);
     } catch {
       return null;
@@ -198,7 +221,7 @@ function getTimerAlertBlobUrl(soundType: TimerAlertSound): string | null {
 function getPooledAudioElement(soundType: TimerAlertSound): HTMLAudioElement | null {
   if (typeof window === 'undefined') return null;
 
-  const url = getTimerAlertBlobUrl(soundType);
+  const url = getTimerAlertAudioSrc(soundType);
   if (!url) return null;
 
   let pool = timerAlertAudioPool.get(soundType);
@@ -227,8 +250,8 @@ function getPooledAudioElement(soundType: TimerAlertSound): HTMLAudioElement | n
  * Synthesizes a single play of a sound pattern routed to a destination GainNode (Web Audio API fallback).
  */
 function playPattern(ctx: AudioContext, destination: AudioNode, soundType: TimerAlertSound): void {
-  // Safe lead-time guarantees scheduled events never fall behind when AudioContext resumes
-  const baseTime = Math.max(ctx.currentTime, 0.02) + 0.03;
+  // Use active currentTime from running context plus tiny lead delta
+  const baseTime = (ctx.state === 'running' ? ctx.currentTime : 0) + 0.02;
 
   if (soundType === 'gentle_chime') {
     const notes = [698.46, 880, 1046.5];
@@ -354,33 +377,56 @@ function playPattern(ctx: AudioContext, destination: AudioNode, soundType: Timer
 }
 
 /**
+ * Synthesizes sound pattern using Web Audio API (used as fallback or for alarms).
+ */
+function playWebAudioSynthesis(soundType: TimerAlertSound): void {
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    unlockAudioHardwareNode(ctx);
+
+    const runSynthesis = () => {
+      try {
+        if (!activeMasterGain) {
+          activeMasterGain = ctx.createGain();
+          activeMasterGain.gain.setValueAtTime(1.0, ctx.currentTime);
+          activeMasterGain.connect(ctx.destination);
+        }
+        playPattern(ctx, activeMasterGain, soundType);
+      } catch (err) {
+        console.warn('[TimerAlert] WebAudio playPattern error:', err);
+      }
+    };
+
+    if (ctx.state === 'suspended') {
+      ctx.resume().then(runSynthesis).catch(() => {});
+    } else {
+      runSynthesis();
+    }
+  } catch (e) {
+    console.warn('[TimerAlert] WebAudio initialization error:', e);
+  }
+}
+
+/**
  * Plays a single one-shot preview of the chosen alert sound.
- * Uses Web Audio API synthesis (0ms latency, pure harmonic tones) with HTML5 Audio fallback.
+ * Uses HTML5 Audio as primary (guarantees audible playback on iOS silent mode & mobile browsers)
+ * with instant Web Audio API fallback.
  */
 export function playTimerAlertSound(soundType: TimerAlertSound = 'gentle_chime') {
   triggerHaptic('success');
   enableSilentModePlayback();
 
-  // 1. Primary Player: Web Audio API synthesis (0ms latency, pure harmonic tones, bypasses iOS silent switch)
+  // Prime Web Audio hardware in background during user gesture for the end-of-timer alarm
   try {
     const ctx = getAudioContext();
-    if (ctx) {
-      if (ctx.state === 'suspended') {
-        ctx.resume().catch(() => {});
-      }
-      unlockAudioHardwareNode(ctx);
-
-      const previewGain = ctx.createGain();
-      previewGain.gain.setValueAtTime(1.0, ctx.currentTime);
-      previewGain.connect(ctx.destination);
-      playPattern(ctx, previewGain, soundType);
-      return;
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
     }
-  } catch (e) {
-    console.warn('[TimerAlert] WebAudio initialization error:', e);
-  }
+  } catch {}
 
-  // 2. Secondary Player: HTML5 Audio Element if Web Audio is unavailable
+  // 1. Primary Player: HTML5 Audio Element (guarantees audible playback on iOS silent mode & mobile browsers)
+  let htmlAudioStarted = false;
   try {
     const audio = getPooledAudioElement(soundType);
     if (audio) {
@@ -391,11 +437,29 @@ export function playTimerAlertSound(soundType: TimerAlertSound = 'gentle_chime')
         } catch {}
       }
       activeHtmlAudio = audio;
-      audio.currentTime = 0;
+      try {
+        audio.currentTime = 0;
+      } catch {}
       audio.volume = 1.0;
-      audio.play().catch(() => {});
+      const playPromise = audio.play();
+      if (playPromise !== undefined) {
+        htmlAudioStarted = true;
+        playPromise.catch((err) => {
+          console.warn('[TimerAlert] HTML5 Audio play rejected, falling back to WebAudio:', err);
+          playWebAudioSynthesis(soundType);
+        });
+      } else {
+        htmlAudioStarted = true;
+      }
     }
-  } catch (e) {}
+  } catch (e) {
+    console.warn('[TimerAlert] HTML5 Audio initialization error:', e);
+  }
+
+  // 2. Web Audio synthesis fallback if HTML5 Audio could not be initiated
+  if (!htmlAudioStarted) {
+    playWebAudioSynthesis(soundType);
+  }
 }
 
 /**
@@ -420,9 +484,14 @@ export function startTimerAlertLoop(soundType: TimerAlertSound = 'gentle_chime')
       const audio = getPooledAudioElement(soundType);
       if (audio) {
         activeHtmlAudio = audio;
-        audio.currentTime = 0;
+        try {
+          audio.currentTime = 0;
+        } catch {}
         audio.volume = 1.0;
-        audio.play().catch(() => {});
+        const playPromise = audio.play();
+        if (playPromise !== undefined) {
+          playPromise.catch(() => {});
+        }
       }
     } catch {}
 
@@ -430,15 +499,23 @@ export function startTimerAlertLoop(soundType: TimerAlertSound = 'gentle_chime')
     try {
       const ctx = getAudioContext();
       if (ctx) {
+        const runWebAudio = () => {
+          if (!isAlertLoopActive) return;
+          try {
+            if (!activeMasterGain) {
+              activeMasterGain = ctx.createGain();
+              activeMasterGain.gain.setValueAtTime(1.0, ctx.currentTime);
+              activeMasterGain.connect(ctx.destination);
+            }
+            playPattern(ctx, activeMasterGain, soundType);
+          } catch {}
+        };
+
         if (ctx.state === 'suspended') {
-          ctx.resume().catch(() => {});
+          ctx.resume().then(runWebAudio).catch(() => {});
+        } else {
+          runWebAudio();
         }
-        if (!activeMasterGain) {
-          activeMasterGain = ctx.createGain();
-          activeMasterGain.gain.setValueAtTime(1.0, ctx.currentTime);
-          activeMasterGain.connect(ctx.destination);
-        }
-        playPattern(ctx, activeMasterGain, soundType);
       }
     } catch {}
 
