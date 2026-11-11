@@ -52,7 +52,7 @@ export const AuthLoginCard: React.FC<AuthLoginCardProps> = ({
             Sign in to Your Family Space
           </h3>
           <p className="text-xs text-slate-500 mt-0.5 font-medium">
-            Use the same shared email on both phone and tablet to link them automatically.
+            Use the same shared email to link caregiver and user automatically.
           </p>
         </div>
 
@@ -115,25 +115,12 @@ export const AuthLoginCard: React.FC<AuthLoginCardProps> = ({
           </div>
         </div>
 
-        {/* Select Device Role */}
+        {/* Select Role */}
         <div>
           <label className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 block mb-1.5">
-            How are you using this device?
+            Are you a Caregiver or User?
           </label>
           <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setLoginDeviceRole('child')}
-              className={`p-3 rounded-2xl border-2 text-left transition cursor-pointer ${
-                loginDeviceRole === 'child'
-                  ? 'border-amber-500 bg-amber-50 dark:bg-slate-700 font-bold text-amber-950 dark:text-amber-200'
-                  : 'border-slate-200 dark:border-slate-700 opacity-70'
-              }`}
-            >
-              <span className="text-xs font-black block">Child's Tablet</span>
-              <span className="text-[10px] text-slate-500 block">Schedules &amp; AAC</span>
-            </button>
-
             <button
               type="button"
               onClick={() => setLoginDeviceRole('caregiver')}
@@ -143,8 +130,21 @@ export const AuthLoginCard: React.FC<AuthLoginCardProps> = ({
                   : 'border-slate-200 dark:border-slate-700 opacity-70'
               }`}
             >
-              <span className="text-xs font-black block">Caregiver's Phone</span>
+              <span className="text-xs font-black block">Caregiver</span>
               <span className="text-[10px] text-slate-500 block">Command Hub &amp; Alerts</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setLoginDeviceRole('child')}
+              className={`p-3 rounded-2xl border-2 text-left transition cursor-pointer ${
+                loginDeviceRole === 'child'
+                  ? 'border-amber-500 bg-amber-50 dark:bg-slate-700 font-bold text-amber-950 dark:text-amber-200'
+                  : 'border-slate-200 dark:border-slate-700 opacity-70'
+              }`}
+            >
+              <span className="text-xs font-black block">User</span>
+              <span className="text-[10px] text-slate-500 block">Schedules &amp; AAC</span>
             </button>
           </div>
         </div>

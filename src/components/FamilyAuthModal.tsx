@@ -760,7 +760,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
                 </span>
               </div>
               <h2 className="text-sm sm:text-base md:text-lg font-black text-white mt-0.5 tracking-tight leading-tight truncate sm:whitespace-normal">
-                Connect Parent Phone &amp; Child Tablet
+                Connect Caregiver &amp; User
               </h2>
             </div>
           </div>
@@ -942,7 +942,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
                 <div className="flex items-start gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 mt-1.5 shrink-0" />
                   <p className="text-slate-700 dark:text-slate-300 font-medium">
-                    <strong>Only 1 Email Needed:</strong> Children do not need their own email or password.
+                    <strong>Only 1 Email Needed:</strong> Users do not need their own email or password.
                   </p>
                 </div>
 
@@ -963,7 +963,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
                 <div className="flex items-start gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 mt-1.5 shrink-0" />
                   <p className="text-slate-700 dark:text-slate-300 font-medium">
-                    <strong>Real-Time Help SOS:</strong> Instant 1-tap alerts stream to the caregiver's phone from school or therapy.
+                    <strong>Real-Time Help SOS:</strong> Instant 1-tap alerts stream to the caregiver from school or therapy.
                   </p>
                 </div>
               </div>
