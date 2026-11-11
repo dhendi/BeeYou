@@ -522,19 +522,6 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                   </div>
                 </div>
               </div>
-
-              {/* Already have an account shortcut on Welcome Step */}
-              <div className="pt-2 flex items-center justify-center gap-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                <span>{t('Already have an account?')}</span>
-                <button
-                  type="button"
-                  onClick={handleOpenLogin}
-                  className="font-black text-amber-700 dark:text-amber-400 hover:underline cursor-pointer flex items-center gap-1"
-                >
-                  <span>{t('Log in here')}</span>
-                  <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
-                </button>
-              </div>
             </div>
           )}
 
@@ -548,31 +535,6 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                 <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 font-medium">
                   {t('We adapt colors, language, and sensory tools to match your exact developmental needs.')}
                 </p>
-              </div>
-
-              {/* Fast Login Shortcut for Existing Users */}
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-amber-500/10 dark:bg-amber-500/5 border-2 border-dashed border-amber-400/80 dark:border-amber-600/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0">
-                    <LogIn className="w-5 h-5 stroke-[2.5]" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                      {t('Already have an account?')}
-                    </h4>
-                    <p className="text-[12px] text-slate-600 dark:text-slate-400 font-medium leading-tight">
-                      {t('Skip onboarding setup and sign in directly to restore your family space.')}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleOpenLogin}
-                  className="w-full sm:w-auto px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 font-black text-xs sm:text-sm transition cursor-pointer shadow-xs flex items-center justify-center gap-1.5 shrink-0"
-                >
-                  <span>{t('Log in here')}</span>
-                  <ArrowRight className="w-4 h-4 stroke-[2.5]" />
-                </button>
               </div>
 
               {/* Language Selection Card */}
@@ -1101,9 +1063,10 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
               <button
                 type="button"
                 onClick={handleOpenLogin}
-                className="font-black text-amber-700 dark:text-amber-400 hover:underline cursor-pointer"
+                className="font-black text-amber-700 dark:text-amber-400 hover:underline cursor-pointer inline-flex items-center gap-1"
               >
-                {t('Log in here')}
+                <span>{t('Log in here')}</span>
+                <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
               </button>
             </div>
 
@@ -1154,9 +1117,10 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
             <button
               type="button"
               onClick={handleOpenLogin}
-              className="font-black text-amber-700 dark:text-amber-400 hover:underline cursor-pointer"
+              className="font-black text-amber-700 dark:text-amber-400 hover:underline cursor-pointer inline-flex items-center gap-1"
             >
-              {t('Log in here')}
+              <span>{t('Log in here')}</span>
+              <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
             </button>
           </div>
         </div>
