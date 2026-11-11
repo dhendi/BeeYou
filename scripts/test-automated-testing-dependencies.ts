@@ -128,11 +128,11 @@ async function runAutomatedTestingAndDependenciesSuite() {
   const coreModules = [
     'src/components/AACView.tsx',
     'src/components/MyDayView.tsx',
-    'src/components/ParentDashboard.tsx',
+    'src/components/caregiver/CaregiverMainApp.tsx',
     'src/components/FamilyAuthModal.tsx',
     'src/components/ConnectCaregiverModal.tsx',
     'src/components/ConnectionFeedbackModal.tsx',
-    'src/components/caregiver/CaregiverHelpHub.tsx',
+    'src/components/CaregiverApp.tsx',
     'src/services/authService.ts',
     'src/services/caregiverSync.ts',
     'src/utils/audio.ts',

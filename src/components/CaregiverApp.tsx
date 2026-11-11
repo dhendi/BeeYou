@@ -28,8 +28,6 @@ const CaregiverAppContent: React.FC = () => {
     setShowOnboardingModal,
     showFamilyAuthModal,
     setShowFamilyAuthModal,
-    showEmailVerificationModal,
-    setShowEmailVerificationModal,
     showAccessibilityModal,
     showPaywallModal,
     setShowPaywallModal,
@@ -46,7 +44,6 @@ const CaregiverAppContent: React.FC = () => {
   useModalBackHandler(showCaregiverModal, () => setShowCaregiverModal(false));
   useModalBackHandler(showOnboardingModal, () => setShowOnboardingModal(false));
   useModalBackHandler(showFamilyAuthModal, () => setShowFamilyAuthModal(false));
-  useModalBackHandler(showEmailVerificationModal, () => setShowEmailVerificationModal(false));
   useModalBackHandler(showAccessibilityModal, () => setShowAccessibilityModal(false));
   useModalBackHandler(showPaywallModal, () => setShowPaywallModal(false));
   useModalBackHandler(showPrintScheduleModal, () => setShowPrintScheduleModal(false));

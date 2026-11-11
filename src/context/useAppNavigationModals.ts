@@ -68,7 +68,6 @@ export function useAppNavigationModals(initialRole?: 'caregiver' | 'child') {
   const [showCaregiverModal, setShowCaregiverModal] = useState<boolean>(false);
   const [showCaregiverAlertModal, setShowCaregiverAlertModal] = useState<boolean>(false);
   const [showFamilyAuthModal, setShowFamilyAuthModal] = useState<boolean>(false);
-  const [showEmailVerificationModal, setShowEmailVerificationModal] = useState<boolean>(false);
   const [showAboutMeModal, setShowAboutMeModal] = useState<boolean>(false);
   const [activeContextTopic, setActiveContextTopic] = useState<string | null>(null);
 
@@ -109,8 +108,6 @@ export function useAppNavigationModals(initialRole?: 'caregiver' | 'child') {
     setShowCaregiverAlertModal,
     showFamilyAuthModal,
     setShowFamilyAuthModal,
-    showEmailVerificationModal,
-    setShowEmailVerificationModal,
     showAboutMeModal,
     setShowAboutMeModal,
     activeContextTopic,

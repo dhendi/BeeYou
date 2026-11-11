@@ -781,12 +781,14 @@ export const CaregiverMainApp: React.FC = () => {
 
     setIsSavingPin(true);
     try {
-      const stored = getSyncSecureCaregiverPin() || '1234';
-      const check = await verifyPin(currentPinInput, stored);
-      if (!check.valid) {
-        setPinError(check.error || 'Current PIN is incorrect.');
-        setIsSavingPin(false);
-        return;
+      const stored = getSyncSecureCaregiverPin();
+      if (stored) {
+        const check = await verifyPin(currentPinInput, stored);
+        if (!check.valid) {
+          setPinError(check.error || 'Current PIN is incorrect.');
+          setIsSavingPin(false);
+          return;
+        }
       }
 
       const hashed = await hashPin(newPinInput);

@@ -26,9 +26,10 @@ export const CreatePinModal: React.FC<CreatePinModalProps> = ({
 }) => {
   const { settings, updateSettings, isParentMode, userPersona, userAgeGroup, userRole } = useApp();
   const isAdult = isAdultUser(userPersona, userAgeGroup, userRole);
+  const hasCurrentPin = Boolean(settings?.pin && settings.pin.trim());
 
-  // If already in Caregiver mode (isParentMode), we don't need to ask for current PIN
-  const initialStep: Step = requireCurrentPin && !isParentMode ? 'verify_current' : 'enter_new';
+  // If already in Caregiver mode (isParentMode) or no PIN is set yet, we don't ask for current PIN
+  const initialStep: Step = requireCurrentPin && hasCurrentPin && !isParentMode ? 'verify_current' : 'enter_new';
   const [step, setStep] = useState<Step>(initialStep);
 
   const [currentPin, setCurrentPin] = useState('');
@@ -47,7 +48,7 @@ export const CreatePinModal: React.FC<CreatePinModalProps> = ({
       return;
     }
     if (isOpen) {
-      const startStep: Step = requireCurrentPin && !isParentMode ? 'verify_current' : 'enter_new';
+      const startStep: Step = requireCurrentPin && hasCurrentPin && !isParentMode ? 'verify_current' : 'enter_new';
       setStep(startStep);
       setCurrentPin('');
       setNewPin('');
@@ -108,7 +109,7 @@ export const CreatePinModal: React.FC<CreatePinModalProps> = ({
             playChime('complete');
             setStep('enter_new');
           } else {
-            setErrorMsg(t('Incorrect current PIN. Default is 1234.'));
+            setErrorMsg(t('Incorrect current PIN.'));
             playChime('clear');
             setTimeout(() => {
               currentPinRef.current = '';
@@ -265,7 +266,7 @@ export const CreatePinModal: React.FC<CreatePinModalProps> = ({
 
             <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-1 mb-5 leading-snug">
               {step === 'verify_current'
-                ? t('Enter your current PIN to authorize this change (default: 1234).')
+                ? t('Enter your current PIN to authorize this change.')
                 : step === 'enter_new'
                 ? t('Create a 4-digit PIN to secure Caregiver Hub, routines, and app settings.')
                 : t('Re-enter the 4 digits to confirm and prevent typos.')}
@@ -351,7 +352,7 @@ export const CreatePinModal: React.FC<CreatePinModalProps> = ({
 
             {step === 'verify_current' && (
               <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium pt-2 border-t border-slate-100 dark:border-slate-800">
-                {t('Tip: If you have never changed your PIN, the default is 1234.')}
+                {t('Enter your 4-digit caregiver PIN to proceed.')}
               </p>
             )}
           </>

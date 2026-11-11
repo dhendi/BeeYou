@@ -102,7 +102,7 @@ export default function App() {
   useEffect(() => {
     if (isReady && typeof window !== 'undefined') {
       const timer = setTimeout(() => {
-        import('./components/ParentDashboard').catch(() => {});
+        import('./components/caregiver/CaregiverMainApp').catch(() => {});
       }, 300);
       return () => clearTimeout(timer);
     }

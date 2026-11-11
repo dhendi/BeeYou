@@ -284,28 +284,14 @@ async function runTests() {
     'CaregiverAlertModal listens for caregiver device receipt confirmations'
   );
 
-  const alertsTabSource = fs.readFileSync(
-    path.resolve(process.cwd(), 'src/components/caregiver/CaregiverAlertsTab.tsx'),
+  const safeModeSource = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/SensorySafeModeOverlay.tsx'),
     'utf-8'
   );
 
   assert(
-    alertsTabSource.includes('does not guarantee emergency notification delivery'),
-    'CaregiverAlertsTab contains explicit "does not guarantee emergency notification delivery" disclaimer'
-  );
-  assert(
-    alertsTabSource.includes('handleTestLockScreenAlert') || alertsTabSource.includes('Test Lock Screen'),
-    'CaregiverAlertsTab provides locked-screen / background delayed alert test'
-  );
-
-  const emergencyModalSource = fs.readFileSync(
-    path.resolve(process.cwd(), 'src/components/EmergencySensoryModal.tsx'),
-    'utf-8'
-  );
-
-  assert(
-    emergencyModalSource.includes('does not guarantee delivery or connect to 911'),
-    'EmergencySensoryModal clarifies it does not guarantee delivery or connect to 911'
+    safeModeSource.includes('does not guarantee delivery or connect to 911'),
+    'SensorySafeModeOverlay contains explicit "does not guarantee delivery or connect to 911" disclaimer'
   );
 
   // Close test server

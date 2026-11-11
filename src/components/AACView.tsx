@@ -1985,9 +1985,9 @@ export const AACView: React.FC = () => {
         }}
         currentPin={(() => {
           try {
-            return localStorage.getItem(STORAGE_KEYS.AAC_KIOSK_PIN) || settings?.aacKioskPin || '1234';
+            return localStorage.getItem(STORAGE_KEYS.AAC_KIOSK_PIN) || settings?.aacKioskPin || settings?.pin || '';
           } catch {
-            return '1234';
+            return '';
           }
         })()}
         onUpdatePin={(newPin) => {

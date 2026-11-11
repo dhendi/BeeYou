@@ -82,7 +82,6 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
     updateSettings,
     startFreeTrial,
     setSubscriptionTier,
-    setShowEmailVerificationModal,
     setShowFamilyAuthModal,
     setShowOnboardingModal,
     isPremium,

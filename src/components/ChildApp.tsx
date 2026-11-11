@@ -57,7 +57,6 @@ const MedicationRemindersModal = lazy(() => import('./MedicationRemindersModal')
 const MoodJournalModal = lazy(() => import('./MoodJournalModal').then(m => ({ default: m.MoodJournalModal })));
 const CycleTrackerModal = lazy(() => import('./CycleTrackerModal').then(m => ({ default: m.CycleTrackerModal })));
 const DailyRecollectionModal = lazy(() => import('./DailyRecollectionModal').then(m => ({ default: m.DailyRecollectionModal })));
-const EmergencySensoryModal = lazy(() => import('./EmergencySensoryModal').then(m => ({ default: m.EmergencySensoryModal })));
 const FivePointScaleModal = lazy(() => import('./FivePointScaleModal').then(m => ({ default: m.FivePointScaleModal })));
 const DecisionWheelModal = lazy(() => import('./DecisionWheelModal').then(m => ({ default: m.DecisionWheelModal })));
 const CommunicationPassportModal = lazy(() => import('./CommunicationPassportModal').then(m => ({ default: m.CommunicationPassportModal })));
@@ -603,9 +602,6 @@ const ChildAppContent: React.FC = () => {
 
         {/* Daily Mood & Recollection Check-in Modal */}
         {showRecollectionModal && <DailyRecollectionModal />}
-
-        {/* Emergency Sensory Red Button Modal */}
-        {showEmergencyModal && <EmergencySensoryModal />}
 
         {/* Incredible 5-Point Scale Modal */}
         {showFivePointModal && <FivePointScaleModal />}

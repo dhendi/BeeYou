@@ -1055,7 +1055,7 @@ function createDefaultDemoFamilyState(): SharedFamilyState {
     childProfile: {
       name: 'Child',
       ageGroup: 'kid',
-      pin: 'sha256:2ff234ff7ffc2e0d5fd76242632098701dede4e4d6b695a58e48cd8ce10d0c00', // Salted SHA-256 hash of '1234'
+      pin: '',
       interests: [],
       pronouns: '',
     },

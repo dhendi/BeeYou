@@ -124,7 +124,11 @@ export const CaregiverLockShield: React.FC<CaregiverLockShieldProps> = ({
     e.stopPropagation();
     e.preventDefault();
     playChime('tap');
-    setShowPinModal(true);
+    if (!settings?.pin) {
+      setShowCreatePinModal(true);
+    } else {
+      setShowPinModal(true);
+    }
   };
 
   const handlePinDigit = async (digit: string) => {
@@ -136,7 +140,12 @@ export const CaregiverLockShield: React.FC<CaregiverLockShieldProps> = ({
       setPinError(false);
 
       if (next.length === 4) {
-        const correctPin = settings?.pin || '1234';
+        const correctPin = settings?.pin;
+        if (!correctPin) {
+          setShowPinModal(false);
+          setShowCreatePinModal(true);
+          return;
+        }
         const { valid, shouldUpgrade, upgradedHash } = await verifyPin(next, correctPin);
         if (valid) {
           if (shouldUpgrade && upgradedHash) {
@@ -310,7 +319,7 @@ export const CaregiverLockShield: React.FC<CaregiverLockShieldProps> = ({
           onSuccess={() => {
             triggerSuccess();
           }}
-          requireCurrentPin={true}
+          requireCurrentPin={!!settings?.pin}
         />
       )}
     </>

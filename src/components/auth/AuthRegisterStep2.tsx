@@ -350,11 +350,11 @@ export const AuthRegisterStep2: React.FC<AuthRegisterStep2Props> = ({
             data-form-type="other"
             value={regPin}
             onChange={(e) => setRegPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-            placeholder="Choose 4-digit PIN (default: 1234)"
+            placeholder="Choose 4-digit PIN (optional)"
             className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold text-sm tracking-widest font-mono text-slate-900 dark:text-white"
           />
           <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-1">
-            Used to unlock Caregiver Hub, routines setup, and exit guided access. Default is 1234.
+            Used to unlock Caregiver Hub, routines setup, and exit guided access.
           </p>
         </div>
       )}

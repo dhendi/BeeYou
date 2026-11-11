@@ -29,9 +29,6 @@ import {
 } from '../services/familySync';
 import { playChime } from '../utils/audio';
 
-const spokenAlertKeys = new Set<string>();
-const spokenAckKeys = new Set<string>();
-
 interface UseFamilyCloudSyncProps {
   userRole: UserAccountRole;
   isParentMode: boolean;
@@ -97,7 +94,6 @@ export function useFamilyCloudSync({
   const [showCaregiverModal, setShowCaregiverModal] = useState<boolean>(false);
   const [showCaregiverAlertModal, setShowCaregiverAlertModal] = useState<boolean>(false);
   const [showFamilyAuthModal, setShowFamilyAuthModal] = useState<boolean>(false);
-  const [showEmailVerificationModal, setShowEmailVerificationModal] = useState<boolean>(false);
 
   const [emergencyContact, setEmergencyContactState] =
     useState<EmergencySupportContact | null>(() => {
@@ -243,7 +239,7 @@ export function useFamilyCloudSync({
         childProfile: {
           name: childName || 'Child',
           ageGroup: 'kid',
-          pin: '1234',
+          pin: '',
           interests: [],
           pronouns: '',
         },
@@ -445,7 +441,5 @@ export function useFamilyCloudSync({
     setShowCaregiverAlertModal,
     showFamilyAuthModal,
     setShowFamilyAuthModal,
-    showEmailVerificationModal,
-    setShowEmailVerificationModal,
   };
 }

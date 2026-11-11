@@ -292,7 +292,11 @@ export async function verifyPin(
   options?: VerifyPinOptions
 ): Promise<VerifyPinResult> {
   const cleanInput = (inputPin || '').trim();
-  const effectiveStored = (storedPin || '1234').trim();
+  const effectiveStored = (storedPin || '').trim();
+
+  if (!effectiveStored) {
+    return { valid: false, shouldUpgrade: false };
+  }
 
   // 1. Rate limiting check (unless bypassed for internal self-test audits)
   if (!options?.bypassRateLimit) {

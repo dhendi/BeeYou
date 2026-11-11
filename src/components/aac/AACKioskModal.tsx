@@ -21,7 +21,7 @@ export const AACKioskModal: React.FC<AACKioskModalProps> = ({
   isCurrentlyLocked,
   onUnlockSuccess,
   onLockConfirm,
-  currentPin = '1234',
+  currentPin = '',
   onUpdatePin,
 }) => {
   const { userPersona, userAgeGroup, userRole } = useApp();
@@ -217,7 +217,7 @@ export const AACKioskModal: React.FC<AACKioskModalProps> = ({
               {/* Guidance text */}
               <p className="text-xs text-slate-600 text-center mb-3">
                 {isCurrentlyLocked
-                  ? t('Enter 4-digit caregiver PIN (default is 1234)')
+                  ? t('Enter 4-digit caregiver PIN')
                   : isChangingPin
                   ? t('Enter a new 4-digit PIN for future unlocking')
                   : t('Lock device to AAC board. Navigation bars & settings are locked.')}
@@ -300,7 +300,7 @@ export const AACKioskModal: React.FC<AACKioskModalProps> = ({
                       onClick={() => setIsChangingPin(!isChangingPin)}
                       className="text-slate-600 hover:text-slate-900 font-bold cursor-pointer"
                     >
-                      {isChangingPin ? t('Cancel Change') : t('Change PIN (Default 1234)')}
+                      {isChangingPin ? t('Cancel Change') : t('Change PIN')}
                     </button>
                     <button
                       type="button"

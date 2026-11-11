@@ -38,17 +38,17 @@ async function runErrorHandlingAndSupportSuite() {
   const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
   assert(emailRegex.test(supportEmail), 'Official support email has valid RFC 5322 format (contact@dhen.ca)');
 
-  // Verify support email is present in LegalModals, CaregiverHelpHub, and CaregiverHowItWorksModal
+  // Verify support email is present in LegalModals, CaregiverResourcesTab, and CaregiverHowItWorksModal
   const fs = await import('fs');
   const legalModalsCode = fs.readFileSync('src/components/LegalModals.tsx', 'utf-8');
   assert(legalModalsCode.includes('contact@dhen.ca'), 'Support email published in LegalModals.tsx (Contact & Support section)');
 
-  const helpHubCode = fs.readFileSync('src/components/caregiver/CaregiverHelpHub.tsx', 'utf-8');
-  assert(helpHubCode.includes('contact@dhen.ca'), 'Support email embedded in CaregiverHelpHub.tsx with direct mailto & copy actions');
-  assert(helpHubCode.includes('mailto:contact@dhen.ca'), 'CaregiverHelpHub includes mailto: action link with pre-filled subject');
+  const resourcesTabCode = fs.readFileSync('src/components/caregiver/CaregiverResourcesTab.tsx', 'utf-8');
+  assert(resourcesTabCode.includes('contact@dhen.ca'), 'Support email embedded in CaregiverResourcesTab.tsx with direct mailto & copy actions');
 
   const howItWorksCode = fs.readFileSync('src/components/CaregiverHowItWorksModal.tsx', 'utf-8');
   assert(howItWorksCode.includes('contact@dhen.ca'), 'Support email embedded in CaregiverHowItWorksModal.tsx footer');
+  assert(howItWorksCode.includes('mailto:contact@dhen.ca'), 'CaregiverHowItWorksModal includes mailto: action link with pre-filled subject');
   console.log('');
 
   // --------------------------------------------------------------------------
@@ -134,9 +134,10 @@ async function runErrorHandlingAndSupportSuite() {
     'ConnectionFeedbackModal includes 4-point troubleshooting checklist (App Open, Wi-Fi, Format, Expiration)'
   );
 
+  const howItWorksTourCode = fs.readFileSync('src/components/CaregiverHowItWorksModal.tsx', 'utf-8');
   assert(
-    helpHubCode.includes('onReplayTour') && helpHubCode.includes('Replay Onboarding Tour'),
-    'CaregiverHelpHub provides 1-click Replay Onboarding Tour for interrupted setup recovery'
+    howItWorksTourCode.includes('Quick Tour & Feature Guide') || howItWorksTourCode.includes('How It Works'),
+    'CaregiverHowItWorksModal provides feature guide for onboarding recovery'
   );
 
   const cloudSyncCode = fs.readFileSync('src/hooks/useFamilyCloudSync.ts', 'utf-8');

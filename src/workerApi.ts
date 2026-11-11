@@ -137,7 +137,7 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
           ageGroup: 'kid',
           interests: [],
           pronouns: '',
-          pin: '1234',
+          pin: '',
         },
         subscriptionTier: 'premium',
         emailVerified: true,

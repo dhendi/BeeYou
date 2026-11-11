@@ -101,8 +101,6 @@ export interface AppContextType {
   setShowCaregiverAlertModal: (val: boolean) => void;
   showFamilyAuthModal: boolean;
   setShowFamilyAuthModal: (val: boolean) => void;
-  showEmailVerificationModal: boolean;
-  setShowEmailVerificationModal: (val: boolean) => void;
   showAboutMeModal: boolean;
   setShowAboutMeModal: (val: boolean) => void;
   incomingCaregiverMessage: CaregiverMessage | null;

@@ -567,8 +567,8 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
         localStorage.setItem('beeyou_aac_enabled', String(regNeedsAac));
       } catch {}
 
-      // No PIN for Adults; default 1234 for minor child guardian protection
-      const chosenPin = isAdult ? '' : (regPin.trim() || '1234');
+      // No PIN for Adults; user-provided PIN for minor child guardian protection
+      const chosenPin = isAdult ? '' : regPin.trim();
       const effectiveCaregiverName = isAdult ? (regChildName.trim() || 'Self') : regCaregiverName.trim();
       const effectiveCaregiverRole = isAdult ? 'Self' : (regCaregiverRole.trim() || 'Parent / Caregiver');
 
@@ -629,7 +629,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
         caregiverRole: effectiveCaregiverRole,
         childName: regChildName.trim(),
         childAgeGroup: regChildAgeGroup,
-        pin: chosenPin || '1234',
+        pin: chosenPin,
       });
       setRegLoading(false);
 
