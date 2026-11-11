@@ -187,6 +187,7 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
     isCaregiverConnected,
     isPremium,
     triggerUpgrade,
+    setShowFamilyAuthModal,
   } = useApp();
 
   const isAdult = userAgeGroup === 'adult' || userRole === 'independent_adult';
@@ -520,7 +521,8 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xs p-2 sm:p-4 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] animate-in fade-in">
-      <div className="w-full max-w-xl rounded-3xl bg-[#FAF8F5] p-4 sm:p-6 shadow-2xl border-2 border-amber-200/90 text-slate-800 max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] flex flex-col overflow-hidden">
+      {!showFamilyModal && (
+        <div className="w-full max-w-xl rounded-3xl bg-[#FAF8F5] p-4 sm:p-6 shadow-2xl border-2 border-amber-200/90 text-slate-800 max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] flex flex-col overflow-hidden">
         
         {/* Header */}
         <div className="flex items-start justify-between pb-3.5 border-b border-stone-200/80 gap-2 sm:gap-3 shrink-0">
@@ -625,7 +627,12 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
                 triggerUpgrade('Caregiver Remote Live Sync & Portal is a BeeYou Plus feature! Start your 15-day free trial.');
                 return;
               }
-              setShowFamilyModal(true);
+              onClose();
+              if (setShowFamilyAuthModal) {
+                setShowFamilyAuthModal(true);
+              } else {
+                setShowFamilyModal(true);
+              }
             }}
             className={`px-3 py-1.5 rounded-xl active:scale-95 text-white font-bold text-xs shadow-xs transition cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap ${
               isUserSignedIn 
@@ -1211,6 +1218,7 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
         </div>
 
       </div>
+      )}
 
       {/* Connection Feedback Popup (Success / Failure) */}
       <ConnectionFeedbackModal

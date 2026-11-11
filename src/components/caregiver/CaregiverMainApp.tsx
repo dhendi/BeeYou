@@ -849,32 +849,32 @@ export const CaregiverMainApp: React.FC = () => {
       )}
 
       {/* TOP CAREGIVER COMPANION HEADER */}
-      <header className="no-print print:hidden sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-stone-200/80 dark:border-slate-800/80 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3 px-3 sm:px-6 transition-colors duration-300">
-        <div className="max-w-6xl mx-auto w-full flex items-center justify-between gap-2 sm:gap-4">
+      <header className="no-print print:hidden sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-stone-200/80 dark:border-slate-800/80 pt-[max(env(safe-area-inset-top),0.75rem)] pb-2.5 sm:pb-3 px-2.5 sm:px-6 transition-colors duration-300">
+        <div className="max-w-6xl mx-auto w-full flex items-center justify-between gap-1.5 sm:gap-4">
           {/* Left: Active Profile Indicator & Switcher */}
-          <div className="shrink-0 flex items-center gap-2 sm:gap-3">
+          <div className="min-w-0 flex items-center gap-1.5 sm:gap-3 flex-1">
             {/* Clean Monogram Avatar */}
             <div className="relative shrink-0">
-              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-amber-100 dark:bg-amber-950/60 border-2 border-amber-400/80 flex items-center justify-center text-base sm:text-lg font-black text-amber-900 dark:text-amber-200 shadow-2xs">
+              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-amber-100 dark:bg-amber-950/60 border-2 border-amber-400/80 flex items-center justify-center text-sm sm:text-lg font-black text-amber-900 dark:text-amber-200 shadow-2xs">
                 {(childProfile?.name || 'P').charAt(0).toUpperCase()}
               </div>
               <span
-                className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900"
+                className="absolute -bottom-0.5 -right-0.5 w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900"
                 title="Live Sync Active"
               />
             </div>
 
             {/* Profile Info */}
-            <div className="flex flex-col justify-center">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 truncate max-w-[140px] sm:max-w-none">
+            <div className="flex flex-col justify-center min-w-0">
+              <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
+                <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 truncate max-w-[85px] xs:max-w-[120px] sm:max-w-none">
                   {caregiverName ? `${caregiverName} • ${t('Supporting')}` : t('Supporting')}
                 </span>
-                <span className="inline-flex items-center px-1.5 py-0.2 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[10px] font-black">
+                <span className="inline-flex items-center px-1.5 py-0.2 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[9px] sm:text-[10px] font-black shrink-0">
                   {t('Live')}
                 </span>
               </div>
-              <h1 className="text-sm sm:text-base font-black tracking-tight text-slate-900 dark:text-white truncate max-w-[120px] sm:max-w-[200px]">
+              <h1 className="text-xs sm:text-base font-black tracking-tight text-slate-900 dark:text-white truncate max-w-[85px] xs:max-w-[120px] sm:max-w-[200px]">
                 {childProfile?.name || t('Primary Profile')}
               </h1>
             </div>
@@ -887,7 +887,7 @@ export const CaregiverMainApp: React.FC = () => {
                 triggerHaptic(15);
                 setShowWhosUsingModal(true);
               }}
-              className="ml-1 sm:ml-2 flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition active:scale-95 cursor-pointer border border-stone-200/80 dark:border-slate-700 shadow-2xs shrink-0"
+              className="ml-0.5 sm:ml-2 flex items-center gap-1 px-2 py-1.5 sm:px-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition active:scale-95 cursor-pointer border border-stone-200/80 dark:border-slate-700 shadow-2xs shrink-0"
               title={t('Switch active profile')}
               aria-label={t('Switch Profiles')}
             >
@@ -983,14 +983,14 @@ export const CaregiverMainApp: React.FC = () => {
           </nav>
 
           {/* Right: Guides Directory & Return to Main App Button */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => {
                 playChime('tap');
                 setShowTourDirectoryModal(true);
               }}
-              className="flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-2xl bg-white dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-slate-700 active:scale-95 text-amber-950 dark:text-amber-200 font-extrabold text-xs sm:text-sm border border-amber-300 dark:border-amber-700 shadow-xs transition-all cursor-pointer"
+              className="flex items-center gap-1 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-2xl bg-white dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-slate-700 active:scale-95 text-amber-950 dark:text-amber-200 font-extrabold text-xs sm:text-sm border border-amber-300 dark:border-amber-700 shadow-xs transition-all cursor-pointer shrink-0"
               title={t('Interactive Feature Guides')}
               aria-label={t('Interactive Feature Guides')}
             >
@@ -1001,12 +1001,13 @@ export const CaregiverMainApp: React.FC = () => {
             <button
               type="button"
               onClick={handleReturnToChild}
-              className="flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 font-black text-xs sm:text-sm shadow-md transition-all cursor-pointer"
+              className="flex items-center gap-1 px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 font-black text-xs sm:text-sm shadow-md transition-all cursor-pointer shrink-0"
               title={t('Return to Main App')}
               aria-label={t('Return to Main App')}
             >
               <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
-              <span>{t('Main App')}</span>
+              <span className="hidden sm:inline">{t('Main App')}</span>
+              <span className="inline sm:hidden font-black text-[11px]">{t('App')}</span>
             </button>
           </div>
         </div>
