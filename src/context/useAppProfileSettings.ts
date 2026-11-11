@@ -192,11 +192,30 @@ export function useAppProfileSettings({
     if (!Array.isArray(remoteProfiles) || remoteProfiles.length === 0) return;
     isSyncingFromRemoteRef.current = true;
 
-    setSavedProfiles(() => {
+    setSavedProfiles((localProfiles) => {
+      // Reconcile: merge any local profiles not yet present in remoteProfiles
+      const merged = [...remoteProfiles];
+      let hasLocalUnsynced = false;
+      for (const lp of localProfiles) {
+        if (!merged.some((rp) => rp.id === lp.id)) {
+          merged.push(lp);
+          hasLocalUnsynced = true;
+        }
+      }
+
       try {
-        localStorage.setItem(SAVED_PROFILES_KEY, JSON.stringify(remoteProfiles));
+        localStorage.setItem(SAVED_PROFILES_KEY, JSON.stringify(merged));
       } catch {}
-      return remoteProfiles;
+
+      // If local had newly created profiles not in remote yet, push merged list back to cloud
+      if (hasLocalUnsynced) {
+        const code = getActiveFamilyCode();
+        if (code) {
+          syncProfilesToCloud(merged, remoteActiveId || activeProfileId, code).catch(() => {});
+        }
+      }
+
+      return merged;
     });
 
     if (remoteActiveId) {
@@ -218,7 +237,7 @@ export function useAppProfileSettings({
     setTimeout(() => {
       isSyncingFromRemoteRef.current = false;
     }, 400);
-  }, []);
+  }, [activeProfileId]);
 
   useEffect(() => {
     try {
@@ -320,9 +339,7 @@ export function useAppProfileSettings({
       updateSettings({ voicePersona: target.voicePersona });
     }
     if (settings.soundEffects) playChime('tap');
-    if (isCloudReconciledRef.current) {
-      syncProfilesToCloud(savedProfiles, target.id).catch(() => {});
-    }
+    syncProfilesToCloud(savedProfiles, target.id).catch(() => {});
   };
 
   const addChildProfile = (name: string, avatarEmoji = 'bee', persona: UserPersona = 'child'): boolean => {
@@ -353,9 +370,7 @@ export function useAppProfileSettings({
     setActiveProfileId(newEntry.id);
     setChildProfile(newProfileObj);
     if (settings.soundEffects) playChime('star');
-    if (isCloudReconciledRef.current) {
-      syncProfilesToCloud(updated, newEntry.id).catch(() => {});
-    }
+    syncProfilesToCloud(updated, newEntry.id).catch(() => {});
     return true;
   };
 
@@ -370,9 +385,7 @@ export function useAppProfileSettings({
       setChildProfile(remaining[0].profileData);
     }
     if (settings.soundEffects) playChime('clear');
-    if (isCloudReconciledRef.current) {
-      syncProfilesToCloud(remaining, nextActive).catch(() => {});
-    }
+    syncProfilesToCloud(remaining, nextActive).catch(() => {});
   };
 
   const [voiceLoadingState, setVoiceLoadingState] = useState<{

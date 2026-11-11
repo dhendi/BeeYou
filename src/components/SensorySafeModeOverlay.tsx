@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, ShieldAlert, Volume2, VolumeX, Heart, MicOff, Hand, Moon, PhoneCall, Waves } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { playSoundscape, stopSoundscape, setSoundscapeVolume, playChime } from '../utils/audio';
+import { playSoundscape, stopSoundscape, setSoundscapeVolume, playChime, preloadSoundscapes } from '../utils/audio';
 import { enableSilentModePlayback } from '../utils/audio/context';
 import { SoundscapeId } from '../types';
 import { AccessibleTile } from './common/AccessibleTile';
@@ -90,6 +90,7 @@ export const SensorySafeModeOverlay: React.FC = () => {
     }
     stopSoundscape();
     setSoundOn(false);
+    preloadSoundscapes(['stream', 'ocean', 'rain', 'brown_noise', 'heartbeat_womb', 'fireplace', 'bilateral_stimulation', 'white_noise']);
   }, [isActive]);
 
   const handleClose = () => {

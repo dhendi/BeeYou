@@ -34,6 +34,7 @@ import { UserPersona, EnabledFeatures, getDefaultFeaturesForAge, BillingCycle } 
 import { getPersonaLabel, getPersonaTokens, personaToAgeGroup } from '../utils/personaHelpers';
 import { QRCodeView } from './QRCodeView';
 import { getPairingCode } from '../services/caregiverSync';
+import { syncProfilesToCloud } from '../services/familySync';
 import { getStoredFamilyAccount, auth } from '../services/authService';
 import { playChime } from '../utils/audio';
 import { LanguageDropdown } from './LanguageDropdown';
@@ -375,6 +376,9 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
         snap.activeThemeId = isPremium || withTrial ? themeToSet : 'theme-classic';
         saveProfileSnapshot(activeProfileId, snap);
       }
+      if (savedProfiles && savedProfiles.length > 0) {
+        syncProfilesToCloud(savedProfiles, activeProfileId).catch(() => {});
+      }
     }
 
     playChime('complete');
@@ -474,7 +478,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                   <span>{t('Log In')}</span>
                 </button>
               )}
-              {canDismiss && (
+              {canDismiss && isProfileSetupMode && (
                 <button
                   type="button"
                   onClick={handleDismiss}

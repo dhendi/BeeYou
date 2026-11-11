@@ -24,6 +24,7 @@ import {
 import { playChime } from '../utils/audio';
 import { UserPersona } from '../types';
 import { personaToAgeGroup } from '../utils/personaHelpers';
+import { syncProfilesToCloud } from '../services/familySync';
 
 import { setHapticsEnabled } from '../services/haptics';
 import { indexOfflineData } from '../utils/offlineStorage';
@@ -591,6 +592,11 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       // 5. Update active profile ID
       profileSettings.setActiveProfileId(profileId);
 
+      // Sync active profile switch to Firebase Cloud
+      syncProfilesToCloud(profileSettings.savedProfiles, profileId).catch((err) => {
+        console.warn('Failed to sync active profile switch to cloud:', err);
+      });
+
       // 6. Check target profile's onboarding status
       if (targetSnap.onboardingCompleted === false) {
         try {
@@ -655,10 +661,13 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
         saveProfileSnapshot(profileSettings.activeProfileId, currentSnap);
       }
 
-      // 2. Create clean default snapshot for new profile with onboardingCompleted: false
+      // 2. Create clean default snapshot for new profile with onboardingCompleted: true
       const newId = `profile-${Date.now()}`;
       const newSnap = createDefaultProfileSnapshot(newId, cleanName, avatarEmoji);
-      newSnap.onboardingCompleted = false;
+      newSnap.onboardingCompleted = true;
+      if (newSnap.childProfile) {
+        newSnap.childProfile.onboardingCompleted = true;
+      }
       if (persona) {
         newSnap.userAgeGroup = personaToAgeGroup(persona);
       }
@@ -672,26 +681,17 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
         voicePersona: 'system',
         profileData: newSnap.childProfile,
       };
-      profileSettings.setSavedProfiles((prev) => [...prev, newEntry]);
+      const updatedProfiles = [...profileSettings.savedProfiles, newEntry];
+      profileSettings.setSavedProfiles(updatedProfiles);
 
       // 4. Switch to new profile immediately
       applySnapshot(newSnap);
       profileSettings.setActiveProfileId(newId);
 
-      // 5. Trigger dedicated profile setup flow for the new profile
-      try {
-        sessionStorage.setItem('beeyou_onboarding_mode', 'new_profile');
-        sessionStorage.setItem('beeyou_onboarding_current_step', '1');
-        sessionStorage.setItem('beeyou_onboarding_name', cleanName);
-        sessionStorage.setItem('beeyou_onboarding_persona', persona || 'child');
-        sessionStorage.removeItem('beeyou_onboarding_pairing');
-        localStorage.setItem('beeyou_onboarding_completed', 'false');
-      } catch {}
-      adaptability.setShowOnboardingModal(true);
-      if (nav.isParentMode) {
-        nav.setIsParentMode(false);
-      }
-      nav.setChildView('home');
+      // 5. Instantly synchronize new profile to Firebase Cloud RTDB
+      syncProfilesToCloud(updatedProfiles, newId).catch((err) => {
+        console.warn('Failed to sync new profile to cloud:', err);
+      });
 
       if (profileSettings.settings.soundEffects) {
         playChime('star');
@@ -706,17 +706,13 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     [
       subscriptionState.isPremium,
       subscriptionState.triggerUpgrade,
-      profileSettings.savedProfiles.length,
+      profileSettings.savedProfiles,
       profileSettings.activeProfileId,
       profileSettings.setSavedProfiles,
       profileSettings.setActiveProfileId,
       profileSettings.settings.soundEffects,
       takeCurrentSnapshot,
       applySnapshot,
-      adaptability.setShowOnboardingModal,
-      nav.isParentMode,
-      nav.setIsParentMode,
-      nav.setChildView,
     ]
   );
 
@@ -730,20 +726,27 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       profileSettings.setSavedProfiles(remaining);
 
       // If active profile was deleted, switch to first remaining profile
+      let nextActiveId = profileSettings.activeProfileId;
       if (profileSettings.activeProfileId === profileId && remaining.length > 0) {
         isSwitchingProfileRef.current = true;
         const nextProfile = remaining[0];
+        nextActiveId = nextProfile.id;
         let targetSnap = getProfileSnapshot(nextProfile.id);
         if (!targetSnap) {
           targetSnap = createDefaultProfileSnapshot(nextProfile.id, nextProfile.name, nextProfile.avatarEmoji);
           saveProfileSnapshot(nextProfile.id, targetSnap);
         }
         applySnapshot(targetSnap);
-        profileSettings.setActiveProfileId(nextProfile.id);
+        profileSettings.setActiveProfileId(nextActiveId);
         setTimeout(() => {
           isSwitchingProfileRef.current = false;
         }, 150);
       }
+
+      // Sync remaining profiles and active ID to Firebase Cloud RTDB
+      syncProfilesToCloud(remaining, nextActiveId).catch((err) => {
+        console.warn('Failed to sync deleted profile to cloud:', err);
+      });
 
       if (profileSettings.settings.soundEffects) {
         playChime('clear');
