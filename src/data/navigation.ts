@@ -162,22 +162,4 @@ export const AGE_DEFAULT_WIDGETS: Record<'kid' | 'teen' | 'adult', DashboardWidg
 /** The "Minimal" preset: completely blank so user chooses. */
 export const MINIMAL_WIDGETS: DashboardWidgetId[] = [];
 
-/** Plain-language groups for the "Choose what BeeYou helps you with" screen. */
-export interface FeatureGroup {
-  id: string;
-  title: string;
-  emoji: string;
-  blurb: string;
-  keys: Array<keyof EnabledFeatures>;
-}
 
-export const FEATURE_GROUPS: FeatureGroup[] = [
-  { id: 'communication', title: 'Communication', emoji: 'message', blurb: 'Talk with pictures, words and phrases', keys: ['aacCommunication'] },
-  { id: 'routines', title: 'Routines & schedules', emoji: 'calendar', blurb: 'Plan your day step by step', keys: ['firstThenSchedules', 'visualCountdownTimer'] },
-  { id: 'sensory', title: 'Sensory & regulation', emoji: 'couch', blurb: 'Calm down and reset', keys: ['sensoryBreathingPacer'] },
-  { id: 'feelings', title: 'Feelings', emoji: 'heart', blurb: 'Check in and reflect', keys: ['moodJournal'] },
-  { id: 'skills', title: 'Life skills & social stories', emoji: 'rocket', blurb: 'Get ready for new things', keys: ['lifeSkills', 'socialStories'] },
-  { id: 'caregiver', title: 'Caregiver support', emoji: 'alert', blurb: 'Ask a trusted person for help', keys: ['emergencyAlertSOS'] },
-  { id: 'health', title: 'Health & wellness', emoji: 'pill', blurb: 'Reminders and body tracking', keys: ['medicationReminders'] },
-  { id: 'rewards', title: 'Rewards & motivation', emoji: 'trophy', blurb: 'Badges, stickers and celebrations', keys: ['starsAndRewards'] },
-];

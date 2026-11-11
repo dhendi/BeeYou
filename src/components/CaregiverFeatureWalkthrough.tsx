@@ -15,8 +15,7 @@ export type GuideFeatureId =
   | 'medications'
   | 'passport'
   | 'noise_meter'
-  | 'fluid_sandbox'
-  | 'feature_toggles';
+  | 'fluid_sandbox';
 
 interface CaregiverFeatureWalkthroughProps {
   onNavigateTab?: (tab: string) => void;
@@ -217,20 +216,6 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
       actionLabel: 'Try Fluid Stim Sandbox Live',
       modalLauncher: 'fluid_sandbox',
     },
-    {
-      id: 'feature_toggles',
-      title: 'Granular Feature Switchboard',
-      badge: 'Simplicity',
-      summary: 'Turn off unused features so the interface stays simple, uncluttered, and focused.',
-      steps: [
-        { step: 1, title: 'Open Features Tab', desc: 'In Caregiver Dashboard, tap "Settings" or "Features" tab.', clickTarget: 'Tap "Features"' },
-        { step: 2, title: 'Toggle Switches', desc: 'Turn on/off Communication, Routines, Sensory Tools, or Health with 1 click.', clickTarget: 'Toggle Switches' },
-        { step: 3, title: 'Instant Clean UI', desc: 'App navigation updates immediately to show only enabled tools.', clickTarget: 'Instant Update' },
-      ],
-      mockupType: 'toggles',
-      actionLabel: 'Open Settings & Features Tab',
-      actionTab: 'settings',
-    },
   ];
 
   const filteredFeatures = featuresList.filter((f) => {
@@ -311,7 +296,6 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
             { id: 'spoon_budget', label: 'Spoon Budget' },
             { id: 'medications', label: 'Medications' },
             { id: 'passport', label: 'Passport' },
-            { id: 'feature_toggles', label: 'Feature Toggles' },
           ].map((cat) => (
             <button
               key={cat.id}
@@ -607,24 +591,6 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
                     <span className="font-black text-amber-300 text-[11px] block">Communication Passport (1-Page)</span>
                     <p className="text-[10px] text-slate-300">• "I use AAC to communicate. Please give me time."</p>
                     <p className="text-[10px] text-slate-300">• Triggers: Loud sirens, bright sudden lights.</p>
-                  </div>
-                )}
-
-                {/* VISUAL MOCKUP FOR TOGGLES */}
-                {item.mockupType === 'toggles' && (
-                  <div className="p-2.5 rounded-2xl bg-slate-900 border border-slate-700 space-y-1.5 text-xs">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span>Communication</span>
-                      <span className="text-emerald-400 font-bold">ON</span>
-                    </div>
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span>Routines</span>
-                      <span className="text-emerald-400 font-bold">ON</span>
-                    </div>
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span>Sensory Tools</span>
-                      <span className="text-emerald-400 font-bold">ON</span>
-                    </div>
                   </div>
                 )}
 
