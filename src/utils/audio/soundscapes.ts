@@ -193,9 +193,7 @@ function applyEffectiveVolumes(): void {
           if (track.audioElement.paused) {
             track.audioElement.play().catch(() => {});
           }
-          track.audioElement.volume = track.gainNode
-            ? 1.0
-            : Math.max(0.01, Math.min(1.0, track.volume * mult * masterSoundscapeVolume));
+          track.audioElement.volume = Math.max(0.01, Math.min(1.0, track.volume * mult * factor));
         }
       } catch (e) {}
     }
@@ -687,35 +685,30 @@ export function playSoundscape(id: SoundscapeId, volume?: number, isPremiumUser 
       track.gainNode = gain;
       track.nodes.push(gain);
 
-      // Start procedural track immediately for instant 0ms audio feedback
-      startProceduralTrack(id, targetVolume, track);
-
-      // If an authentic recorded audio file exists, load & decode in background
-      // and seamlessly transition to the high-fidelity AudioBufferSourceNode
       if (soundFile) {
-        getOrLoadAudioBuffer(soundFile, ctx).then((buffer) => {
-          if (!buffer || !track.active || activeSoundTracks.get(id) !== track) return;
-
-          // Stop and clean up the temporary procedural nodes
-          const proceduralNodes = track.nodes.filter((n) => n !== track.gainNode);
-          proceduralNodes.forEach((n) => {
-            try { (n as any).stop?.(); n.disconnect(); } catch {}
-          });
-          track.timers.forEach((t) => clearInterval(t));
-          track.timers = [];
-          track.nodes = track.gainNode ? [track.gainNode] : [];
-
-          // Start the authentic looping audio buffer
+        const cached = audioBufferCache.get(soundFile);
+        if (cached) {
+          // Authentic audio buffer already cached in memory: play with 0ms latency
           const source = ctx.createBufferSource();
-          source.buffer = buffer;
+          source.buffer = cached;
           source.loop = true;
-          source.connect(track.gainNode!);
+          source.connect(track.gainNode);
           source.start(0);
           track.sourceNode = source;
-        }).catch(() => {
-          // If buffer loading/decoding fails, procedural audio keeps playing seamlessly
-        });
+          return;
+        }
+
+        // Buffer not yet cached in memory: stream authentic recording immediately via HTML5 Audio
+        // Never play a jarring synthetic procedural noise that morphs after 1-2 seconds
+        startHtmlAudioOrProcedural(id, targetVolume, track, soundFile);
+
+        // Preload and cache buffer in background for subsequent zero-latency plays
+        getOrLoadAudioBuffer(soundFile, ctx).catch(() => {});
+        return;
       }
+
+      // No recorded audio file exists for this ID: use procedural synthesizer
+      startProceduralTrack(id, targetVolume, track);
       return;
     }
 
