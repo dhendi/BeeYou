@@ -411,6 +411,10 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
       sessionStorage.removeItem(ONBOARDING_PERSONA_KEY);
       sessionStorage.removeItem(ONBOARDING_PAIRING_KEY);
       sessionStorage.removeItem('beeyou_onboarding_mode');
+      localStorage.setItem('beeyou_guide_seen_home', 'true');
+      localStorage.setItem('beeyou_guide_seen_schedule', 'true');
+      localStorage.setItem('beeyou_guide_seen_tools', 'true');
+      localStorage.setItem('beeyou_guide_seen_me', 'true');
     } catch {}
 
     if (setShowOnboardingModal) {

@@ -161,12 +161,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
     markGuideSeen,
   } = useApp();
 
-  // First-time profile walkthrough: auto-opens only if this profile has never seen the home guide
-  useEffect(() => {
-    if (!isGuideSeen('home') && !showOnboardingModal) {
-      setShowTabGuide(true);
-    }
-  }, [isGuideSeen, showOnboardingModal]);
+
 
   const currentTheme = previewTheme || activeTheme;
   const themeStyles = getThemeWidgetStyles(currentTheme);

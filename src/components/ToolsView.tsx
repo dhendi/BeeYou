@@ -52,11 +52,7 @@ export const ToolsView: React.FC = () => {
     markGuideSeen,
   } = useApp();
 
-  useEffect(() => {
-    if (!isGuideSeen('tools')) {
-      setShowTabGuide(true);
-    }
-  }, [isGuideSeen]);
+
 
   const themeStyles = getThemeWidgetStyles(activeTheme);
   const isColorCoded = settings?.colorCodedActionCards === true;

@@ -53,11 +53,7 @@ export const MeView: React.FC = () => {
     markGuideSeen,
   } = useApp();
 
-  useEffect(() => {
-    if (!isGuideSeen('me')) {
-      setShowTabGuide(true);
-    }
-  }, [isGuideSeen]);
+
 
   const themeStyles = getThemeWidgetStyles(activeTheme);
   const isColorCoded = settings?.colorCodedActionCards === true;

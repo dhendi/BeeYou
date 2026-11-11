@@ -56,11 +56,7 @@ export const MyRoutineView: React.FC = () => {
     markGuideSeen,
   } = useApp();
 
-  useEffect(() => {
-    if (!isGuideSeen('schedule')) {
-      setShowTabGuide(true);
-    }
-  }, [isGuideSeen]);
+
 
   const isAdult = userAgeGroup === 'adult';
 
