@@ -103,13 +103,12 @@ export async function triggerWatchFeedback(type: WatchFeedbackType): Promise<voi
         break;
 
       case 'sos_trigger':
-        // Strong urgent double warning pulse
+        // Strong urgent double warning pulse - silent for sensory overload
         try {
           await Haptics.notification({ type: NotificationType.Warning });
         } catch {
           if (hasVibrate) navigator.vibrate([100, 60, 150]);
         }
-        playChime('alert');
         break;
 
       case 'mode_switch':

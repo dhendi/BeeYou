@@ -270,6 +270,7 @@ export async function sendCaregiverAlert(alertData: {
   location?: 'school' | 'therapy' | 'bus' | 'home' | 'other';
   note?: string;
   id?: string;
+  silent?: boolean;
 }): Promise<CaregiverAlert> {
   const code = getPairingCode();
 
@@ -282,6 +283,7 @@ export async function sendCaregiverAlert(alertData: {
 
   const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
   const alertUniqueId = alertData.id || ('alert-' + Date.now());
+  const isSilent = alertData.silent ?? (alertData.emotion === 'sensory_overload' || alertData.alertId === 'sensory_overload');
   const alert: CaregiverAlert = {
     id: alertUniqueId,
     pairingCode: code,
@@ -290,6 +292,7 @@ export async function sendCaregiverAlert(alertData: {
     deliveryStatus: isOffline ? 'queued_offline' : 'dispatching',
     dispatchedAt: isOffline ? undefined : new Date().toISOString(),
     ...alertData,
+    silent: isSilent,
   };
   lastCaregiverAlertObj = alert;
 
@@ -516,6 +519,7 @@ export async function sendEmergencySafeModeEvent(payload: {
     emoji: '',
     note: payload.reason || 'Child entered Emergency Sensory Safe Mode (Overload Protection).',
     location: 'home',
+    silent: true,
   };
 
   try {

@@ -328,8 +328,10 @@ export function useFamilyCloudSync({
       if (spokenAlertKeys.has(alertKey)) return;
       spokenAlertKeys.add(alertKey);
 
-      playChime('star');
-      speak(`Incoming Alert from ${alert.childName || 'Child'}: ${alert.label}`);
+      if (!alert.silent && alert.alertId !== 'sensory_overload' && alert.emotion !== 'sensory_overload') {
+        playChime('star');
+        speak(`Incoming Alert from ${alert.childName || 'Child'}: ${alert.label}`);
+      }
       setIncomingCaregiverMessage({
         id: 'alert-' + alert.id,
         senderName: alert.childName || 'Child',

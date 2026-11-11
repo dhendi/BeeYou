@@ -890,6 +890,7 @@ export interface CaregiverAlert {
   acknowledgedAt?: string;
   responseMessage?: string;
   responseId?: PredefinedCaregiverResponseId;
+  silent?: boolean;
 }
 
 export interface CaregiverChildStatus {

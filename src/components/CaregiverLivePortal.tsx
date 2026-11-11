@@ -165,7 +165,9 @@ export const CaregiverLivePortal: React.FC<CaregiverLivePortalProps> = ({
           timestamp: alert.timestamp || new Date().toISOString(),
         };
         setPopupAlert(fullAlert);
-        playChime('alert');
+        if (!fullAlert.silent && fullAlert.alertId !== 'sensory_overload' && fullAlert.emotion !== 'sensory_overload') {
+          playChime('alert');
+        }
 
         // Fire native device push notification with vibration & sound
         pushNotificationService.triggerAlertNotification({

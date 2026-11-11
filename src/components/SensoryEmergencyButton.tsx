@@ -2,6 +2,7 @@ import React from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { t } from '../services/translator';
+import { stopSoundscape, stopSpeaking } from '../utils/audio';
 
 interface SensoryEmergencyButtonProps {
   className?: string;
@@ -21,6 +22,8 @@ export const SensoryEmergencyButton: React.FC<SensoryEmergencyButtonProps> = ({
       <button
         type="button"
         onClick={() => {
+          stopSoundscape();
+          stopSpeaking();
           activateSafeMode();
         }}
         className="pointer-events-auto group flex items-center justify-center gap-1.5 h-11 w-11 sm:h-auto sm:w-auto p-0 sm:px-3.5 sm:py-2 rounded-full bg-red-600 hover:bg-red-700 text-white font-black text-xs shadow-xl shadow-red-500/40 border border-white ring-2 ring-red-400/40 hover:scale-105 active:scale-95 transition-all cursor-pointer focus:outline-none focus:ring-red-500"

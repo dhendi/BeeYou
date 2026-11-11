@@ -296,7 +296,7 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
 
   const handleSendAlert = async (choice: HelpAlertPreset) => {
     if (isCustomizing) return;
-    if (settings?.soundAlerts !== false) {
+    if (choice.id !== 'sensory_overload' && settings?.soundAlerts !== false) {
       playChime('complete');
     }
     if (settings?.vibrationAlerts !== false && typeof navigator !== 'undefined' && navigator.vibrate) {
@@ -329,6 +329,7 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
       emoji: '',
       location: selectedLocation,
       note: choice.sublabel || '',
+      silent: choice.id === 'sensory_overload',
     });
 
     if (result.deliveryStatus === 'queued_offline') {
@@ -337,7 +338,7 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
       setDeliveryStage('dispatched');
     }
 
-    if (settings?.spokenAlerts !== false) {
+    if (choice.id !== 'sensory_overload' && settings?.spokenAlerts !== false) {
       speak(choice.ttsAnnouncement || `Alert sent to your caregiver. You are safe. Take a slow breath.`);
     }
   };

@@ -30,10 +30,12 @@ export const CaregiverIncomingAlertModal: React.FC<CaregiverIncomingAlertModalPr
   const [sentConfirmation, setSentConfirmation] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Play audio chime and sensory alert sound when pop up opens
+  // Play audio chime and sensory alert sound when pop up opens (suppressed for silent / sensory overload alerts)
   useEffect(() => {
     if (isOpen && alert) {
-      playChime('alert');
+      if (!alert.silent && alert.alertId !== 'sensory_overload' && alert.emotion !== 'sensory_overload') {
+        playChime('alert');
+      }
       setSentConfirmation(null);
       setTypedReply('');
 

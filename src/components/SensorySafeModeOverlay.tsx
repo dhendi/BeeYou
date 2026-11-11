@@ -174,7 +174,7 @@ export const SensorySafeModeOverlay: React.FC = () => {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col items-center justify-center w-full max-w-3xl mx-auto py-3 sm:py-6 min-h-0">
         <p className="text-gray-400 text-xs sm:text-sm md:text-base font-medium text-center mb-3 sm:mb-5 max-w-md mx-auto leading-relaxed">
-          {t('Tap a card to speak it aloud. The room will dim and a calming sound will play.')}
+          {t('Tap a card to communicate clearly without speaking. You can also turn on calming ambient soundscapes below.')}
         </p>
 
         {/* 4 Large Emergency AAC Cards in 2x2 Grid */}

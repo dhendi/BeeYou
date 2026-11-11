@@ -11,7 +11,7 @@ import {
   Routine,
   VisualScheduleStep,
 } from '../types';
-import { playChime } from '../utils/audio';
+import { playChime, stopSoundscape, stopSpeaking } from '../utils/audio';
 import { sendEmergencySafeModeEvent } from '../services/caregiverSync';
 import { deductStepSpoons, refundStepSpoons, rechargeSpoons } from '../utils/spoonHelper';
 import { getLocalDateKey } from '../utils/dateHelper';
@@ -120,6 +120,8 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
   });
 
   const activateSafeMode = () => {
+    stopSoundscape();
+    stopSpeaking();
     const timestamp = new Date().toISOString();
     setIsSafeModeActive(true);
     setShowEmergencyModal(true);
@@ -147,6 +149,8 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
   };
 
   const activateEmergencyMode = () => {
+    stopSoundscape();
+    stopSpeaking();
     const timestamp = new Date().toISOString();
     setEmergencyModeState((prev) => ({ ...prev, isActive: true, activatedAt: timestamp }));
     setShowEmergencyModal(true);

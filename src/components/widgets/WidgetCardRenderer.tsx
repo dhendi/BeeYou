@@ -2569,7 +2569,6 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
 
         const handleSendHelp = async (e: React.MouseEvent) => {
           e.stopPropagation();
-          playChime('alert');
           await sendCaregiverAlert({
             childName: getChildName(),
             emotion: 'need_help',

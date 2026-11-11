@@ -240,8 +240,10 @@ export const CaregiverMainApp: React.FC = () => {
           return exists ? prev : [alert, ...prev];
         });
         setAlertHistory(getAlertHistory());
-        playChime('alert');
-        triggerHaptic('warning', true);
+        if (!alert.silent && alert.alertId !== 'sensory_overload' && alert.emotion !== 'sensory_overload') {
+          playChime('alert');
+          triggerHaptic('warning', true);
+        }
         showToast(`Alert from ${alert.childName || childProfile?.name || 'Child'}: ${alert.label}`);
 
         // Phase 4 Item 2: Native Web Background Push Notification
