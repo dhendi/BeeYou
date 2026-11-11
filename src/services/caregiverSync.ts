@@ -165,7 +165,8 @@ export async function sendCaregiverMessage(
   responseId?: PredefinedCaregiverResponseId,
   senderRole?: 'caregiver' | 'child'
 ): Promise<CaregiverMessage> {
-  const safeCode = (code || getPairingCode()).trim().toUpperCase();
+  const realCode = getPairingCode();
+  const safeCode = (code && code !== 'BEE-4829' ? code : realCode || code || '').trim().toUpperCase();
 
   // Defensive auto-healing: if caller passed swapped arguments
   let finalSender = senderName;
@@ -180,7 +181,14 @@ export async function sendCaregiverMessage(
   }
 
   const determinedRole: 'caregiver' | 'child' = senderRole || (
-    finalSender.trim().toLowerCase() === 'caregiver' || finalSender.trim().toLowerCase() === 'parent'
+    isCurrentDeviceCaregiver()
+      ? 'caregiver'
+      : (
+          finalSender.trim().toLowerCase() === 'caregiver' ||
+          finalSender.trim().toLowerCase() === 'parent' ||
+          finalSender.trim().toLowerCase() === 'support hub' ||
+          finalSender.trim().toLowerCase() === 'caregiver hub'
+        )
       ? 'caregiver'
       : 'child'
   );

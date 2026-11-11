@@ -119,7 +119,7 @@ export const CaregiverAlertsTab: React.FC<CaregiverAlertsTabProps> = ({
 
   const handleAcknowledgeAlert = (alertId: string, replyText: string, replyId?: any) => {
     acknowledgeCaregiverAlert(getPairingCode(), 'Caregiver', replyText, replyId, alertId);
-    sendCaregiverMessage(getPairingCode(), replyText, 'Caregiver', '');
+    sendCaregiverMessage(getPairingCode(), replyText, 'Caregiver', '', replyId, 'caregiver');
     setActiveAlerts((prev) => prev.filter((a) => a.id !== alertId));
     showNotification(`${t('Sent reassurance reply:')} "${replyText}"`);
     playChime('star');

@@ -806,10 +806,15 @@ export function handleIncomingSyncEnvelope(envelope: any): void {
     const finalSender = isActuallyInverted ? rawText : rawSender;
     const finalText = isActuallyInverted ? rawSender : rawText;
 
-    const isFromChild = m.senderRole === 'child' || (
-      finalSender.trim().toLowerCase() !== 'caregiver' &&
-      finalSender.trim().toLowerCase() !== 'parent'
+    const isFromCaregiver = m.senderRole === 'caregiver' || (
+      m.senderRole !== 'child' && (
+        finalSender.trim().toLowerCase() === 'caregiver' ||
+        finalSender.trim().toLowerCase() === 'parent' ||
+        finalSender.trim().toLowerCase() === 'support hub' ||
+        finalSender.trim().toLowerCase() === 'caregiver hub'
+      )
     );
+    const isFromChild = !isFromCaregiver;
 
     lastPeerPingTimestamp = Date.now();
     lastPeerRole = isFromChild ? 'child_device' : 'caregiver';

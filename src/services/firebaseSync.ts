@@ -184,10 +184,16 @@ export function initFirebaseLiveChannel(rawCode: string, isCaregiver: boolean): 
     const entries = Object.entries(val) as [string, CaregiverMessage][];
     
     if (!initialMessagesLoaded) {
-      // Record all existing historical messages on initial load
-      entries.forEach(([k]) => seenMessageKeys.add(k));
+      const now = Date.now();
+      entries.forEach(([k, m]) => {
+        seenMessageKeys.add(k);
+        // If a message was sent within the last 15 seconds, deliver it even on initial mount
+        const msgTime = parseTimestampMs(m?.timestamp || (m as any)?.sentAt);
+        if (msgTime > 0 && (now - msgTime) < 15000) {
+          seenMessageKeys.delete(k);
+        }
+      });
       initialMessagesLoaded = true;
-      return;
     }
 
     // Process all newly added messages
@@ -202,10 +208,15 @@ export function initFirebaseLiveChannel(rawCode: string, isCaregiver: boolean): 
         const finalSender = isActuallyInverted ? rawText : rawSender;
         const finalText = isActuallyInverted ? rawSender : rawText;
 
-        const isFromChild = msg?.senderRole === 'child' || (
-          finalSender.trim().toLowerCase() !== 'caregiver' &&
-          finalSender.trim().toLowerCase() !== 'parent'
+        const isFromCaregiver = msg?.senderRole === 'caregiver' || (
+          msg?.senderRole !== 'child' && (
+            finalSender.trim().toLowerCase() === 'caregiver' ||
+            finalSender.trim().toLowerCase() === 'parent' ||
+            finalSender.trim().toLowerCase() === 'support hub' ||
+            finalSender.trim().toLowerCase() === 'caregiver hub'
+          )
         );
+        const isFromChild = !isFromCaregiver;
 
         lastKnownPeerPing = Date.now();
         lastKnownPeerRole = isFromChild ? 'child_device' : 'caregiver';

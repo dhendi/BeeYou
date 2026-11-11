@@ -70,7 +70,7 @@ export const CaregiverLiveHubTab: React.FC<CaregiverLiveHubTabProps> = ({
 
   const handleAcknowledgeAlert = (alertId: string, replyText: string, replyId?: any) => {
     acknowledgeCaregiverAlert(getPairingCode(), 'Caregiver', replyText, replyId, alertId);
-    sendCaregiverMessage(getPairingCode(), replyText, 'Caregiver', '');
+    sendCaregiverMessage(getPairingCode(), replyText, 'Caregiver', '', replyId, 'caregiver');
     setActiveAlerts((prev) => prev.filter((a) => a.id !== alertId));
     setAlertHistoryList(getAlertHistory());
     showNotification(`Sent reassurance reply: "${replyText}"`);
@@ -78,7 +78,7 @@ export const CaregiverLiveHubTab: React.FC<CaregiverLiveHubTabProps> = ({
   };
 
   const handleSendQuickNudge = (title: string, text: string, iconSrc?: string) => {
-    sendCaregiverMessage(getPairingCode(), text, 'Caregiver', iconSrc || '');
+    sendCaregiverMessage(getPairingCode(), text, 'Caregiver', iconSrc || '', undefined, 'caregiver');
     showNotification(`Sent nudge to child: "${title}"`);
     playChime('tap');
   };
@@ -86,7 +86,7 @@ export const CaregiverLiveHubTab: React.FC<CaregiverLiveHubTabProps> = ({
   const handleSendCustomMessage = (e: React.FormEvent) => {
     e.preventDefault();
     if (!customMsgText.trim()) return;
-    sendCaregiverMessage(getPairingCode(), customMsgText.trim(), 'Caregiver', '');
+    sendCaregiverMessage(getPairingCode(), customMsgText.trim(), 'Caregiver', '', undefined, 'caregiver');
     showNotification(`Sent message: "${customMsgText.trim()}"`);
     setCustomMsgText('');
     playChime('tap');

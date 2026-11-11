@@ -377,10 +377,6 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
     await sendCaregiverMessage(code, customText.trim(), childProfile.name || 'Child', '', undefined, 'child');
     setDeliveryStage('dispatched');
     setCustomText('');
-
-    if (settings?.spokenAlerts !== false) {
-      speak(`Note sent to caregiver.`);
-    }
   };
 
   const handleReset = () => {

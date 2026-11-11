@@ -2560,7 +2560,7 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
           playChime('tap');
           const code = getPairingCode();
           const childName = getChildName();
-          await sendCaregiverMessage(code, text, childName, '💬');
+          await sendCaregiverMessage(code, text, childName, '💬', undefined, 'child');
           setSlotCommNotice((prev) => ({ ...prev, [slotIndex]: `${label} Sent!` }));
           setTimeout(() => {
             setSlotCommNotice((prev) => ({ ...prev, [slotIndex]: null }));

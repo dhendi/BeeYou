@@ -287,7 +287,6 @@ export function useFamilyCloudSync({
           sessionStorage.getItem('beeyou_active_device_view') === 'caregiver'));
 
     const unsubCaregiver = onCaregiverMessage((msg) => {
-      if (msg.responseId) return;
       const rawSender = msg.senderName || 'Caregiver';
       const rawText = msg.text || '';
       const isInverted =
@@ -296,10 +295,15 @@ export function useFamilyCloudSync({
       const sender = isInverted ? rawText : rawSender;
       const text = isInverted ? rawSender : rawText;
 
-      const isFromChild = msg.senderRole === 'child' || (
-        sender.trim().toLowerCase() !== 'caregiver' &&
-        sender.trim().toLowerCase() !== 'parent'
+      const isFromCaregiver = msg.senderRole === 'caregiver' || (
+        msg.senderRole !== 'child' && (
+          sender.trim().toLowerCase() === 'caregiver' ||
+          sender.trim().toLowerCase() === 'parent' ||
+          sender.trim().toLowerCase() === 'support hub' ||
+          sender.trim().toLowerCase() === 'caregiver hub'
+        )
       );
+      const isFromChild = !isFromCaregiver;
 
       // On Child Tablet: ONLY accept messages from Caregiver (silence own replies)
       if (!isCaregiver) {
@@ -307,7 +311,6 @@ export function useFamilyCloudSync({
         const normalizedMsg = { ...msg, senderName: sender, text, senderRole: 'caregiver' as const };
         setIncomingCaregiverMessage(normalizedMsg);
         playChime('star');
-        speak(`${sender} sent you a message: ${text}`);
         return;
       }
 
@@ -317,7 +320,6 @@ export function useFamilyCloudSync({
         const normalizedMsg = { ...msg, senderName: sender, text, senderRole: 'child' as const };
         setIncomingCaregiverMessage(normalizedMsg);
         playChime('star');
-        speak(`${sender} replied: ${text}`);
         return;
       }
     });
@@ -330,7 +332,6 @@ export function useFamilyCloudSync({
 
       if (!alert.silent && alert.alertId !== 'sensory_overload' && alert.emotion !== 'sensory_overload') {
         playChime('star');
-        speak(`Incoming Alert from ${alert.childName || 'Child'}: ${alert.label}`);
       }
       setIncomingCaregiverMessage({
         id: 'alert-' + alert.id,
@@ -358,7 +359,6 @@ export function useFamilyCloudSync({
           read: false,
         });
         playChime('star');
-        speak(`${ack.by || 'Caregiver'} says: ${ack.responseMessage}`);
       }
     });
 

@@ -67,7 +67,6 @@ export const CaregiverMessageToast: React.FC = () => {
     playChime('complete');
     const code = getPairingCode();
     await sendCaregiverMessage(code, replyText, childProfile.name || 'Child', emoji, undefined, 'child');
-    speak(`Sent reply: ${replyText}`, { force: true });
     dismissIncomingCaregiverMessage();
   };
 

@@ -377,7 +377,8 @@ export const CaregiverMainApp: React.FC = () => {
     playChime('complete');
     triggerHaptic(25);
     setIsSendingMsg(true);
-    await sendCaregiverMessage(pairingCode, text, 'Support Hub');
+    const activeCode = getPairingCode() || pairingCode;
+    await sendCaregiverMessage(activeCode, text, caregiverName || 'Support Hub', '', undefined, 'caregiver');
     setIsSendingMsg(false);
     showToast(`Sent: "${text}"`);
   };
@@ -388,7 +389,8 @@ export const CaregiverMainApp: React.FC = () => {
     playChime('complete');
     triggerHaptic(25);
     setIsSendingMsg(true);
-    await sendCaregiverMessage(pairingCode, customMsgText.trim(), 'Support Hub');
+    const activeCode = getPairingCode() || pairingCode;
+    await sendCaregiverMessage(activeCode, customMsgText.trim(), caregiverName || 'Support Hub', '', undefined, 'caregiver');
     setCustomMsgText('');
     setIsSendingMsg(false);
     showToast('Message sent to child device.');
@@ -397,8 +399,9 @@ export const CaregiverMainApp: React.FC = () => {
   const handleAcknowledgeAlert = async (alertId: string, replyText: string) => {
     playChime('tap');
     triggerHaptic(25);
-    await acknowledgeCaregiverAlert(pairingCode, 'Support Hub', replyText, 'im_here', alertId);
-    await sendCaregiverMessage(pairingCode, replyText, 'Support Hub');
+    const activeCode = getPairingCode() || pairingCode;
+    await acknowledgeCaregiverAlert(activeCode, caregiverName || 'Support Hub', replyText, 'im_here', alertId);
+    await sendCaregiverMessage(activeCode, replyText, caregiverName || 'Support Hub', '', 'im_here', 'caregiver');
     showToast(`Reassurance sent: "${replyText}"`);
   };
 
@@ -1250,7 +1253,8 @@ export const CaregiverMainApp: React.FC = () => {
               onSendMessage={async (text) => {
                 setIsSendingMsg(true);
                 try {
-                  await sendCaregiverMessage(pairingCode, text, 'Support Hub');
+                  const activeCode = getPairingCode() || pairingCode;
+                  await sendCaregiverMessage(activeCode, text, caregiverName || 'Support Hub', '', undefined, 'caregiver');
                   setSuccessBanner(`Sent to ${childProfile?.name || 'Child'}: "${text}"`);
                   setTimeout(() => setSuccessBanner(null), 3500);
                 } catch (e) {
