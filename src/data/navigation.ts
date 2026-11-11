@@ -20,7 +20,7 @@ export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
     emoji: 'calendar',
     description: 'Step-by-step routine progress, timers, and sticker unlocks',
     category: 'core',
-    enabled: false,
+    enabled: true,
   },
   {
     id: 'quick_aac',
@@ -44,7 +44,7 @@ export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
     emoji: 'spoon',
     description: 'Morning energy check-in and stamina cost tracker',
     category: 'wellness',
-    enabled: false,
+    enabled: true,
   },
   {
     id: 'pie_timer',
@@ -68,7 +68,7 @@ export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
     emoji: 'fidget',
     description: 'Bubble pop with haptics, sand ripples, and marble roll',
     category: 'sensory',
-    enabled: false,
+    enabled: true,
   },
   {
     id: 'medication_tracker',
@@ -108,7 +108,7 @@ export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
     emoji: 'soundscape',
     description: 'Instant calming background noise: rain, ocean waves, stream & brown noise',
     category: 'sensory',
-    enabled: false,
+    enabled: true,
   },
   {
     id: 'caregiver_communication',
@@ -116,7 +116,7 @@ export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
     emoji: 'message',
     description: 'Instant messages, help alerts, and 1-tap contact with Support Hub',
     category: 'support',
-    enabled: false,
+    enabled: true,
   },
   {
     id: 'device_widgets',
@@ -152,14 +152,14 @@ export const isWidgetAvailable = (id: DashboardWidgetId, features?: EnabledFeatu
   return !gate || features?.[gate] !== false;
 };
 
-/** Widgets switched on by default for each age group. Everything starts empty so users choose what they want. */
+/** Widgets switched on by default for each age group so users get an active starter experience */
 export const AGE_DEFAULT_WIDGETS: Record<'kid' | 'teen' | 'adult', DashboardWidgetId[]> = {
-  kid: [],
-  teen: [],
-  adult: [],
+  kid: ['routine_schedule', 'spoon_budget', 'soundscape', 'fidget_toys', 'caregiver_communication'],
+  teen: ['routine_schedule', 'spoon_budget', 'soundscape', 'fidget_toys', 'caregiver_communication', 'mood_journal'],
+  adult: ['routine_schedule', 'spoon_budget', 'soundscape', 'caregiver_communication', 'mood_journal', 'medication_tracker'],
 };
 
-/** The "Minimal" preset: completely blank so user chooses. */
-export const MINIMAL_WIDGETS: DashboardWidgetId[] = [];
+/** The "Minimal" preset: clean starter tools */
+export const MINIMAL_WIDGETS: DashboardWidgetId[] = ['routine_schedule', 'caregiver_communication'];
 
 

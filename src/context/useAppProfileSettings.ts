@@ -25,6 +25,7 @@ import {
 import { STORAGE_KEY, SavedChildProfile } from './appContextTypes';
 import { playChime } from '../utils/audio';
 import { syncProfilesToCloud, getActiveFamilyCode, fetchFamilyState } from '../services/familySync';
+import { fetchAllEncryptedProfileSnapshots, listenToRemoteProfileSnapshots } from '../services/familyCloudProfileService';
 import { ref, onValue, Unsubscribe } from 'firebase/database';
 import { db } from '../services/firebaseSync';
 
@@ -310,6 +311,25 @@ export function useAppProfileSettings({
         unsubs.push(unsubActiveId);
       } catch (err) {
         console.warn('Realtime activeProfileId listener error:', err);
+      }
+
+      // 4. Encrypted Full-Profile Cloud Sync (widgets, themes, routines, AAC, health logs)
+      fetchAllEncryptedProfileSnapshots(code).catch((err) => {
+        console.warn('Encrypted profile snapshots prefetch notice:', err);
+      });
+
+      try {
+        const unsubEncrypted = listenToRemoteProfileSnapshots(code, (remotePId, remoteSnap) => {
+          if (!isActive) return;
+          window.dispatchEvent(
+            new CustomEvent('beeyou_remote_snapshot_updated', {
+              detail: { profileId: remotePId, snapshot: remoteSnap },
+            })
+          );
+        });
+        unsubs.push(unsubEncrypted);
+      } catch (err) {
+        console.warn('Encrypted snapshot listener error:', err);
       }
     };
 

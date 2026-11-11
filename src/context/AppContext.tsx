@@ -25,6 +25,8 @@ import { playChime } from '../utils/audio';
 import { UserPersona } from '../types';
 import { personaToAgeGroup } from '../utils/personaHelpers';
 import { syncProfilesToCloud } from '../services/familySync';
+import { fetchEncryptedProfileSnapshot } from '../services/familyCloudProfileService';
+import { getStoredFamilyAccount } from '../services/authService';
 
 import { setHapticsEnabled } from '../services/haptics';
 import { indexOfflineData } from '../utils/offlineStorage';
@@ -511,7 +513,15 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       if (Array.isArray(snap.skills)) gamification.setSkills(snap.skills);
       if (Array.isArray(snap.habits)) gamification.setHabits(snap.habits);
       if (Array.isArray(snap.socialStories)) gamification.setSocialStories(snap.socialStories);
-      if (Array.isArray(snap.dashboardWidgets)) customTools.setDashboardWidgets(snap.dashboardWidgets);
+      if (Array.isArray(snap.dashboardWidgets)) {
+        customTools.setDashboardWidgets(snap.dashboardWidgets);
+        if (snap.dashboardWidgets.some((w) => w.enabled)) {
+          try {
+            localStorage.setItem('beeyou_dashboard_customized', 'true');
+            localStorage.setItem('beeyou_dashboard_setup_completed', 'true');
+          } catch {}
+        }
+      }
 
       // Mirror to primary localStorage keys
       applySnapshotToLocalStorage(snap);
@@ -545,15 +555,50 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     ]
   );
 
-  // Initialize active profile snapshot on initial mount
+  // Initialize active profile snapshot on initial mount (checking cloud first if local is absent)
   useEffect(() => {
     if (!profileSettings.activeProfileId) return;
     const existing = getProfileSnapshot(profileSettings.activeProfileId);
     if (!existing) {
-      const snap = takeCurrentSnapshot(profileSettings.activeProfileId);
-      saveProfileSnapshot(profileSettings.activeProfileId, snap);
+      const fam = getStoredFamilyAccount();
+      if (fam?.familyCode) {
+        fetchEncryptedProfileSnapshot(fam.familyCode, profileSettings.activeProfileId)
+          .then((cloudSnap) => {
+            if (cloudSnap) {
+              applySnapshot(cloudSnap);
+              saveProfileSnapshot(profileSettings.activeProfileId, cloudSnap, false);
+            } else {
+              const snap = takeCurrentSnapshot(profileSettings.activeProfileId);
+              saveProfileSnapshot(profileSettings.activeProfileId, snap);
+            }
+          })
+          .catch(() => {
+            const snap = takeCurrentSnapshot(profileSettings.activeProfileId);
+            saveProfileSnapshot(profileSettings.activeProfileId, snap);
+          });
+      } else {
+        const snap = takeCurrentSnapshot(profileSettings.activeProfileId);
+        saveProfileSnapshot(profileSettings.activeProfileId, snap);
+      }
     }
-  }, [profileSettings.activeProfileId, takeCurrentSnapshot]);
+  }, [profileSettings.activeProfileId, takeCurrentSnapshot, applySnapshot]);
+
+  // Real-time synchronization of remote snapshot changes (e.g. from caregiver phone to child tablet)
+  useEffect(() => {
+    const handleRemoteSnapshotUpdate = (e: Event) => {
+      const customEvent = e as CustomEvent<{ profileId: string; snapshot: ProfileSnapshot }>;
+      if (!customEvent.detail) return;
+      const { profileId, snapshot } = customEvent.detail;
+      if (profileId === profileSettings.activeProfileId && !isSwitchingProfileRef.current) {
+        applySnapshot(snapshot);
+      }
+    };
+
+    window.addEventListener('beeyou_remote_snapshot_updated', handleRemoteSnapshotUpdate);
+    return () => {
+      window.removeEventListener('beeyou_remote_snapshot_updated', handleRemoteSnapshotUpdate);
+    };
+  }, [profileSettings.activeProfileId, applySnapshot]);
 
   // Continuously sync active profile state to its dedicated snapshot
   useEffect(() => {
@@ -579,9 +624,18 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       const targetName = target?.name || 'Child';
       const targetEmoji = target?.avatarEmoji || 'bee';
 
-      // 3. Load or create target snapshot
+      // 3. Load or create target snapshot (checking cloud first if local is absent)
       let targetSnap = getProfileSnapshot(profileId);
       if (!targetSnap) {
+        const fam = getStoredFamilyAccount();
+        if (fam?.familyCode) {
+          fetchEncryptedProfileSnapshot(fam.familyCode, profileId).then((cloudSnap) => {
+            if (cloudSnap) {
+              applySnapshot(cloudSnap);
+              saveProfileSnapshot(profileId, cloudSnap, false);
+            }
+          }).catch(() => {});
+        }
         targetSnap = createDefaultProfileSnapshot(profileId, targetName, targetEmoji);
         saveProfileSnapshot(profileId, targetSnap);
       }

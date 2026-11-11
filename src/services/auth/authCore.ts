@@ -41,6 +41,7 @@ import {
   fetchCloudFamilySubscription,
   saveSecureSubscription,
 } from '../subscriptionService';
+import { fetchAllEncryptedProfileSnapshots } from '../familyCloudProfileService';
 
 /**
  * Synchronize user's family membership to Realtime Database
@@ -285,6 +286,13 @@ export async function loginWithSharedEmail(
     console.warn('Error fetching family cloud state on login:', err);
   }
 
+  // Pre-fetch & decrypt all profile snapshots (widgets, routines, themes) for instantaneous multi-device hydration
+  try {
+    await fetchAllEncryptedProfileSnapshots(account.familyCode);
+  } catch (err) {
+    console.warn('Error prefetching encrypted profile snapshots on login:', err);
+  }
+
   // Send initial heartbeat
   try {
     localStorage.removeItem('beeyou_active_caregiver_alert');
@@ -395,6 +403,13 @@ export async function processSocialUser(
     }
   } catch (err) {
     console.warn(`Error fetching family cloud state on ${provider} login:`, err);
+  }
+
+  // Pre-fetch & decrypt all profile snapshots (widgets, routines, themes) for instantaneous multi-device hydration
+  try {
+    await fetchAllEncryptedProfileSnapshots(account.familyCode);
+  } catch (err) {
+    console.warn(`Error prefetching encrypted profile snapshots on ${provider} login:`, err);
   }
 
   try {

@@ -32,6 +32,10 @@ import {
   INITIAL_CYCLE_SETTINGS,
 } from '../data/defaultData';
 import { DEFAULT_DASHBOARD_WIDGETS } from '../data/navigation';
+import { getStoredFamilyAccount } from '../services/authService';
+import { pushEncryptedProfileSnapshot } from '../services/familyCloudProfileService';
+import { ref, set } from 'firebase/database';
+import { db } from '../services/firebaseSync';
 
 export interface ProfileSnapshot {
   id: string;
@@ -84,9 +88,25 @@ export function getProfileSnapshot(profileId: string): ProfileSnapshot | null {
   return null;
 }
 
-export function saveProfileSnapshot(profileId: string, snapshot: ProfileSnapshot): void {
+export function saveProfileSnapshot(profileId: string, snapshot: ProfileSnapshot, syncCloud = true): void {
   try {
     localStorage.setItem(`beeyou_profile_snapshot_${profileId}`, JSON.stringify(snapshot));
+    
+    // Auto-persist customized flags if widgets exist and are enabled
+    if (Array.isArray(snapshot.dashboardWidgets) && snapshot.dashboardWidgets.some((w) => w.enabled)) {
+      try {
+        localStorage.setItem('beeyou_dashboard_customized', 'true');
+        localStorage.setItem('beeyou_dashboard_setup_completed', 'true');
+      } catch {}
+    }
+
+    // Encrypted cloud synchronization
+    if (syncCloud) {
+      const fam = getStoredFamilyAccount();
+      if (fam?.familyCode) {
+        pushEncryptedProfileSnapshot(fam.familyCode, profileId, snapshot).catch(() => {});
+      }
+    }
   } catch (e) {
     console.error(`Failed to save profile snapshot for ${profileId}:`, e);
   }
@@ -95,6 +115,12 @@ export function saveProfileSnapshot(profileId: string, snapshot: ProfileSnapshot
 export function deleteProfileSnapshot(profileId: string): void {
   try {
     localStorage.removeItem(`beeyou_profile_snapshot_${profileId}`);
+    const fam = getStoredFamilyAccount();
+    if (fam?.familyCode) {
+      const code = fam.familyCode.trim().toUpperCase();
+      const nodeRef = ref(db, `beeyou/families/${code}/encryptedProfileSnapshots/${profileId}`);
+      set(nodeRef, null).catch(() => {});
+    }
   } catch (e) {}
 }
 
@@ -222,6 +248,10 @@ export function applySnapshotToLocalStorage(snapshot: ProfileSnapshot): void {
     }
     if (Array.isArray(snapshot.dashboardWidgets)) {
       localStorage.setItem('beeyou_dashboard_widgets_v3', JSON.stringify(snapshot.dashboardWidgets));
+      if (snapshot.dashboardWidgets.some((w) => w.enabled)) {
+        localStorage.setItem('beeyou_dashboard_customized', 'true');
+        localStorage.setItem('beeyou_dashboard_setup_completed', 'true');
+      }
     }
     if (snapshot.onboardingCompleted !== undefined) {
       localStorage.setItem('beeyou_onboarding_completed', snapshot.onboardingCompleted ? 'true' : 'false');
