@@ -26,6 +26,7 @@ import {
   subscribeToCloudChannel, 
   sendHeartbeat 
 } from '../services/caregiverSync';
+import { fetchFamilyState } from '../services/familySync';
 import { BeeMascot } from './BeeYouLogo';
 import { LegalModal } from './LegalModals';
 
@@ -63,6 +64,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
     setSubscriptionTier,
     updateEnabledFeatures,
     savedProfiles,
+    syncRemoteProfiles,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'demo' | 'login' | 'register' | 'forgot_password'>(initialTab);
@@ -182,6 +184,19 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
 
       if (setLinkedDeviceCode) {
         setLinkedDeviceCode(code);
+      }
+
+      // Immediately sync family child profiles to this device
+      if (syncRemoteProfiles) {
+        if (account.savedProfiles && Array.isArray(account.savedProfiles) && account.savedProfiles.length > 0) {
+          syncRemoteProfiles(account.savedProfiles, account.activeProfileId);
+        } else if (code) {
+          fetchFamilyState(code).then((state) => {
+            if (state?.savedProfiles && Array.isArray(state.savedProfiles) && state.savedProfiles.length > 0) {
+              syncRemoteProfiles(state.savedProfiles, state.activeProfileId);
+            }
+          }).catch(() => {});
+        }
       }
 
       // Mark onboarding as fully completed upon authenticated family account login/registration

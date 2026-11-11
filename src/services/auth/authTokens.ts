@@ -1,4 +1,4 @@
-import { UserAgeGroup } from '../../types';
+import { UserAgeGroup, SavedChildProfile } from '../../types';
 import { auth } from './firebaseAuth';
 import {
   saveSecureAuthToken,
@@ -32,6 +32,8 @@ export interface FamilyAccount {
   isDemoAccount?: boolean;
   emailVerified?: boolean;
   backupEmail?: string;
+  savedProfiles?: SavedChildProfile[];
+  activeProfileId?: string;
 }
 
 const FAMILY_ACCOUNT_KEY = 'beeyou_family_account';

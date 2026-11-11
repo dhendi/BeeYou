@@ -4,7 +4,7 @@ import {
   sendHeartbeat,
 } from '../caregiverSync';
 import { db } from '../firebaseSync';
-import { ref as dbRef, set as dbSet, update as dbUpdate } from 'firebase/database';
+import { ref as dbRef, set as dbSet, update as dbUpdate, get as dbGet } from 'firebase/database';
 import { 
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword, 
@@ -258,6 +258,23 @@ export async function loginWithSharedEmail(
   setPairingCode(account.familyCode);
   await syncUserFamilyMembership(firebaseUid, account.familyCode, serverAccount?.ownerUid === firebaseUid);
 
+  // Explicitly fetch family profiles from Firebase so cross-device state populates immediately on login
+  try {
+    const familySnapshot = await dbGet(dbRef(db, `beeyou/families/${account.familyCode}`));
+    if (familySnapshot.exists()) {
+      const familyData = familySnapshot.val();
+      if (familyData?.savedProfiles && Array.isArray(familyData.savedProfiles) && familyData.savedProfiles.length > 0) {
+        account.savedProfiles = familyData.savedProfiles;
+        if (familyData.activeProfileId) {
+          account.activeProfileId = familyData.activeProfileId;
+        }
+        saveStoredFamilyAccount(account);
+      }
+    }
+  } catch (err) {
+    console.warn('Error fetching family profiles on login:', err);
+  }
+
   // Send initial heartbeat
   try {
     await sendHeartbeat({
@@ -340,6 +357,23 @@ export async function processGoogleUser(user: FirebaseUser): Promise<{ success: 
   saveStoredFamilyAccount(account);
   setPairingCode(account.familyCode);
   await syncUserFamilyMembership(user.uid, account.familyCode, serverAccount?.ownerUid === user.uid);
+
+  // Explicitly fetch family profiles from Firebase so cross-device state populates immediately on login
+  try {
+    const familySnapshot = await dbGet(dbRef(db, `beeyou/families/${account.familyCode}`));
+    if (familySnapshot.exists()) {
+      const familyData = familySnapshot.val();
+      if (familyData?.savedProfiles && Array.isArray(familyData.savedProfiles) && familyData.savedProfiles.length > 0) {
+        account.savedProfiles = familyData.savedProfiles;
+        if (familyData.activeProfileId) {
+          account.activeProfileId = familyData.activeProfileId;
+        }
+        saveStoredFamilyAccount(account);
+      }
+    }
+  } catch (err) {
+    console.warn('Error fetching family profiles on Google login:', err);
+  }
 
   try {
     await sendHeartbeat({

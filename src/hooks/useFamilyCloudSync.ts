@@ -240,8 +240,6 @@ export function useFamilyCloudSync({
         socialStories,
         aacItems,
         plansChanged,
-        savedProfiles,
-        activeProfileId,
         childProfile: {
           name: childName || 'Child',
           ageGroup: 'kid',
@@ -262,7 +260,7 @@ export function useFamilyCloudSync({
     }, 1200);
 
     return () => clearTimeout(timeout);
-  }, [routines, adventures, socialStories, aacItems, plansChanged, savedProfiles, activeProfileId, currentMood, childView, stars, habitsCompletedToday, totalHabits, childName]);
+  }, [routines, adventures, socialStories, aacItems, plansChanged, currentMood, childView, stars, habitsCompletedToday, totalHabits, childName]);
 
   // Caregiver Message & Heartbeat Listeners
   const liveChildStatusRef = useRef({

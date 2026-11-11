@@ -144,7 +144,6 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
     try {
       localStorage.removeItem('beeyou_safe_mode_active');
     } catch {}
-    if (soundEffects) playChime('complete');
   };
 
   const activateEmergencyMode = () => {
@@ -155,7 +154,6 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
     try {
       localStorage.setItem('beeyou_safe_mode_active', 'true');
     } catch {}
-    if (soundEffects) playChime('clear');
     sendEmergencySafeModeEvent({
       childName: childName || 'Child',
       activatedAt: timestamp,

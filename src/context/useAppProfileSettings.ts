@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   ChildProfile,
   AppSettings,
@@ -25,6 +25,8 @@ import {
 import { STORAGE_KEY, SavedChildProfile } from './appContextTypes';
 import { playChime } from '../utils/audio';
 import { syncProfilesToCloud, getActiveFamilyCode, fetchFamilyState } from '../services/familySync';
+import { ref, onValue, Unsubscribe } from 'firebase/database';
+import { db } from '../services/firebaseSync';
 
 const SAVED_PROFILES_KEY = 'beeyou_saved_profiles_v1';
 const ACTIVE_PROFILE_ID_KEY = 'beeyou_active_profile_id_v1';
@@ -131,11 +133,14 @@ export function useAppProfileSettings({
     return () => window.removeEventListener('beeyou_settings_updated', handleSettingsUpdated);
   }, []);
 
+  const isCloudReconciledRef = useRef(false);
+  const isSyncingFromRemoteRef = useRef(false);
+
   const updateChildProfile = (profile: Partial<ChildProfile>) => {
     setChildProfile((prev) => {
       const updated = { ...prev, ...profile };
-      setSavedProfiles((list) =>
-        list.map((p) =>
+      setSavedProfiles((list) => {
+        const nextList = list.map((p) =>
           p.id === activeProfileId
             ? {
                 ...p,
@@ -144,8 +149,12 @@ export function useAppProfileSettings({
                 profileData: updated,
               }
             : p
-        )
-      );
+        );
+        if (isCloudReconciledRef.current && !isSyncingFromRemoteRef.current) {
+          syncProfilesToCloud(nextList, activeProfileId).catch(() => {});
+        }
+        return nextList;
+      });
       return updated;
     });
   };
@@ -181,40 +190,13 @@ export function useAppProfileSettings({
 
   const syncRemoteProfiles = useCallback((remoteProfiles: SavedChildProfile[], remoteActiveId?: string) => {
     if (!Array.isArray(remoteProfiles) || remoteProfiles.length === 0) return;
+    isSyncingFromRemoteRef.current = true;
 
-    setSavedProfiles((localProfiles) => {
-      const isLocalOnlyDefault =
-        localProfiles.length === 1 &&
-        (localProfiles[0].id === 'profile-1' || localProfiles[0].name === 'Primary Profile' || !localProfiles[0].name.trim());
-
-      let merged: SavedChildProfile[];
-      if (isLocalOnlyDefault) {
-        merged = [...remoteProfiles];
-      } else {
-        const map = new Map<string, SavedChildProfile>();
-        localProfiles.forEach((p) => map.set(p.id, p));
-        remoteProfiles.forEach((p) => {
-          if (!map.has(p.id)) {
-            map.set(p.id, p);
-          } else {
-            const existing = map.get(p.id)!;
-            map.set(p.id, {
-              ...existing,
-              ...p,
-              profileData: {
-                ...existing.profileData,
-                ...p.profileData,
-              },
-            });
-          }
-        });
-        merged = Array.from(map.values());
-      }
-
+    setSavedProfiles(() => {
       try {
-        localStorage.setItem(SAVED_PROFILES_KEY, JSON.stringify(merged));
+        localStorage.setItem(SAVED_PROFILES_KEY, JSON.stringify(remoteProfiles));
       } catch {}
-      return merged;
+      return remoteProfiles;
     });
 
     if (remoteActiveId) {
@@ -227,21 +209,22 @@ export function useAppProfileSettings({
     setChildProfile((currentChild) => {
       const targetId = remoteActiveId;
       const matched = remoteProfiles.find((p) => p.id === targetId) || remoteProfiles[0];
-      if (matched && (!currentChild.name || currentChild.name === 'Primary Profile' || currentChild.name === 'Child')) {
+      if (matched) {
         return matched.profileData;
       }
       return currentChild;
     });
+
+    setTimeout(() => {
+      isSyncingFromRemoteRef.current = false;
+    }, 400);
   }, []);
 
   useEffect(() => {
     try {
       localStorage.setItem(SAVED_PROFILES_KEY, JSON.stringify(savedProfiles));
     } catch {}
-    if (savedProfiles && savedProfiles.length > 0) {
-      syncProfilesToCloud(savedProfiles, activeProfileId).catch(() => {});
-    }
-  }, [savedProfiles, activeProfileId]);
+  }, [savedProfiles]);
 
   useEffect(() => {
     try {
@@ -250,28 +233,81 @@ export function useAppProfileSettings({
   }, [activeProfileId]);
 
   useEffect(() => {
-    const handleAccountSync = async () => {
-      const code = getActiveFamilyCode();
+    let unsubs: Array<Unsubscribe | null> = [];
+    let isActive = true;
+
+    const setupLiveProfilesListener = (code: string) => {
+      unsubs.forEach((u) => { if (u) try { u(); } catch {} });
+      unsubs = [];
+
       if (!code || code.length < 3) return;
-      try {
-        const state = await fetchFamilyState(code);
+
+      // 1. Initial State Fetch and Cloud Reconciliation (Cloud is source of truth)
+      fetchFamilyState(code).then((state) => {
+        if (!isActive) return;
         if (state?.savedProfiles && Array.isArray(state.savedProfiles) && state.savedProfiles.length > 0) {
+          isCloudReconciledRef.current = true;
           syncRemoteProfiles(state.savedProfiles, state.activeProfileId);
-        } else if (savedProfiles && savedProfiles.length > 0) {
-          syncProfilesToCloud(savedProfiles, activeProfileId, code).catch(() => {});
+        } else {
+          isCloudReconciledRef.current = true;
+          // Only seed cloud if cloud is confirmed empty
+          if (savedProfiles && savedProfiles.length > 0) {
+            syncProfilesToCloud(savedProfiles, activeProfileId, code).catch(() => {});
+          }
         }
-      } catch (err) {
+      }).catch((err) => {
         console.warn('Initial profile sync error:', err);
+      });
+
+      // 2. Real-Time Firebase Listener directly on savedProfiles (Instant push on add/edit/delete)
+      try {
+        const profilesRef = ref(db, `beeyou/families/${code}/savedProfiles`);
+        const unsubProfiles = onValue(profilesRef, (snapshot) => {
+          if (!isActive) return;
+          const remoteVal = snapshot.val();
+          if (remoteVal && Array.isArray(remoteVal) && remoteVal.length > 0) {
+            isCloudReconciledRef.current = true;
+            syncRemoteProfiles(remoteVal);
+          }
+        });
+        unsubs.push(unsubProfiles);
+      } catch (err) {
+        console.warn('Realtime profiles listener error:', err);
+      }
+
+      // 3. Real-Time Firebase Listener directly on activeProfileId
+      try {
+        const activeIdRef = ref(db, `beeyou/families/${code}/activeProfileId`);
+        const unsubActiveId = onValue(activeIdRef, (snapshot) => {
+          if (!isActive) return;
+          const remoteActiveId = snapshot.val();
+          if (typeof remoteActiveId === 'string' && remoteActiveId) {
+            setActiveProfileId(remoteActiveId);
+            try {
+              localStorage.setItem(ACTIVE_PROFILE_ID_KEY, remoteActiveId);
+            } catch {}
+          }
+        });
+        unsubs.push(unsubActiveId);
+      } catch (err) {
+        console.warn('Realtime activeProfileId listener error:', err);
       }
     };
 
-    window.addEventListener('beeyou_family_account_changed', handleAccountSync);
-    window.addEventListener('beeyou_pairing_code_changed', handleAccountSync);
-    handleAccountSync();
+    const handleAccountChange = () => {
+      const code = getActiveFamilyCode();
+      setupLiveProfilesListener(code);
+    };
+
+    handleAccountChange();
+    window.addEventListener('beeyou_family_account_changed', handleAccountChange);
+    window.addEventListener('beeyou_pairing_code_changed', handleAccountChange);
 
     return () => {
-      window.removeEventListener('beeyou_family_account_changed', handleAccountSync);
-      window.removeEventListener('beeyou_pairing_code_changed', handleAccountSync);
+      isActive = false;
+      unsubs.forEach((u) => { if (u) try { u(); } catch {} });
+      window.removeEventListener('beeyou_family_account_changed', handleAccountChange);
+      window.removeEventListener('beeyou_pairing_code_changed', handleAccountChange);
     };
   }, [syncRemoteProfiles]);
 
@@ -284,6 +320,9 @@ export function useAppProfileSettings({
       updateSettings({ voicePersona: target.voicePersona });
     }
     if (settings.soundEffects) playChime('tap');
+    if (isCloudReconciledRef.current) {
+      syncProfilesToCloud(savedProfiles, target.id).catch(() => {});
+    }
   };
 
   const addChildProfile = (name: string, avatarEmoji = 'bee', persona: UserPersona = 'child'): boolean => {
@@ -309,10 +348,14 @@ export function useAppProfileSettings({
       voicePersona: settings.voicePersona || 'system',
       profileData: newProfileObj,
     };
-    setSavedProfiles((prev) => [...prev, newEntry]);
+    const updated = [...savedProfiles, newEntry];
+    setSavedProfiles(updated);
     setActiveProfileId(newEntry.id);
     setChildProfile(newProfileObj);
     if (settings.soundEffects) playChime('star');
+    if (isCloudReconciledRef.current) {
+      syncProfilesToCloud(updated, newEntry.id).catch(() => {});
+    }
     return true;
   };
 
@@ -320,11 +363,16 @@ export function useAppProfileSettings({
     if (savedProfiles.length <= 1) return;
     const remaining = savedProfiles.filter((p) => p.id !== profileId);
     setSavedProfiles(remaining);
+    let nextActive = activeProfileId;
     if (activeProfileId === profileId && remaining.length > 0) {
-      setActiveProfileId(remaining[0].id);
+      nextActive = remaining[0].id;
+      setActiveProfileId(nextActive);
       setChildProfile(remaining[0].profileData);
     }
     if (settings.soundEffects) playChime('clear');
+    if (isCloudReconciledRef.current) {
+      syncProfilesToCloud(remaining, nextActive).catch(() => {});
+    }
   };
 
   const [voiceLoadingState, setVoiceLoadingState] = useState<{

@@ -595,6 +595,7 @@ export async function syncProfilesToCloud(
   if (!code || code.length < 3) return;
   try {
     const payload: Record<string, any> = {
+      familyCode: code,
       savedProfiles: cleanFirebaseObject(savedProfiles),
       lastUpdated: Date.now(),
     };

@@ -5,7 +5,6 @@ import {
   Eye, 
   Mic,
   Volume2, 
-  Sliders, 
   SlidersHorizontal,
   Check, 
   Crown,
@@ -21,13 +20,11 @@ import {
   Type,
   Calendar,
   MessageSquare,
-  Award,
   AlertCircle,
   Wind,
   Pill,
   Heart,
   Users,
-  CheckSquare,
   Clock,
   Play,
   CornerUpLeft,
@@ -62,8 +59,6 @@ import {
 import { AACBackupSyncModal } from './aac';
 import { playChime, prewarmCoreAudioVocabulary, stopSpeaking, TIMER_ALERT_SOUNDS, playTimerAlertSound } from '../utils/audio';
 import { triggerHaptic, setHapticsEnabled, getHapticIntensity, setHapticIntensity, HapticIntensity } from '../services/haptics';
-import { EnabledFeatures } from '../types';
-import { FEATURE_GROUPS } from '../data/navigation';
 import { VOICE_PERSONAS, VoicePersona, getVoicePersonaById } from '../data/voicePersonasData';
 import { t } from '../services/translator';
 import { getSmartFlowFrequencyStats, clearSmartFlowFrequencyData } from '../utils/smartFlowFrequency';
@@ -74,8 +69,6 @@ export const AccessibilityPreferencesModal: React.FC = () => {
     setShowAccessibilityModal,
     settings,
     updateSettings,
-    enabledFeatures,
-    updateEnabledFeatures,
     isPremium,
     triggerUpgrade,
     speak,
@@ -85,7 +78,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
     setVisualTimerAlertSound,
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<'visuals' | 'voice' | 'audio' | 'features'>('visuals');
+  const [activeTab, setActiveTab] = useState<'visuals' | 'voice' | 'audio'>('visuals');
   const [hapticIntensity, setHapticIntensityState] = useState<HapticIntensity>(getHapticIntensity);
   const [freqStats, setFreqStats] = useState(() => getSmartFlowFrequencyStats());
   const [activeGridStage, setActiveGridStage] = useState<number>(() => {
@@ -222,74 +215,6 @@ export const AccessibilityPreferencesModal: React.FC = () => {
     setShowAccessibilityModal(false);
   };
 
-  const featureList: Array<{
-    key: keyof EnabledFeatures;
-    title: string;
-    desc: string;
-    icon: React.ComponentType<{ className?: string }>;
-  }> = [
-    {
-      key: 'firstThenSchedules',
-      title: 'First / Then Visual Schedules',
-      desc: 'Step-by-step visual routines and task checklists',
-      icon: Calendar,
-    },
-    {
-      key: 'aacCommunication',
-      title: 'AAC Picture & Word Communication',
-      desc: 'Speech builder with customizable vocabulary tiles',
-      icon: MessageSquare,
-    },
-    {
-      key: 'starsAndRewards',
-      title: 'Badges & Routine Stickers',
-      desc: 'Achievement celebrations, stickers, and flair',
-      icon: Award,
-    },
-    {
-      key: 'emergencyAlertSOS',
-      title: 'Ask for help (caregiver alert)',
-      desc: 'One-tap alert to a trusted person, plus the quiet sensory room',
-      icon: AlertCircle,
-    },
-    {
-      key: 'sensoryBreathingPacer',
-      title: 'Calming Toolkit & Breathing Pacer',
-      desc: 'Guided deep breathing, soundscapes, and coping tools',
-      icon: Wind,
-    },
-    {
-      key: 'medicationReminders',
-      title: 'Medication & Health Reminders',
-      desc: 'Scheduled dose alerts and supply inventory tracking',
-      icon: Pill,
-    },
-    {
-      key: 'moodJournal',
-      title: 'Mood Reflection Journal',
-      desc: 'Nuanced emotion logging, energy tracking, and trigger notes',
-      icon: Heart,
-    },
-    {
-      key: 'socialStories',
-      title: 'Social stories & scenarios',
-      desc: 'Step-by-step walkthroughs for dentist, haircut, school, etc.',
-      icon: Users,
-    },
-    {
-      key: 'lifeSkills',
-      title: 'Life skills',
-      desc: 'Break everyday skills into small steps',
-      icon: CheckSquare,
-    },
-    {
-      key: 'visualCountdownTimer',
-      title: 'Visual timers',
-      desc: 'Pie clock and countdown timers',
-      icon: Clock,
-    },
-  ];
-
   return (
     <div
       role="dialog"
@@ -381,24 +306,6 @@ export const AccessibilityPreferencesModal: React.FC = () => {
               <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#5B8E7D] shrink-0" />
               <span className="hidden sm:inline whitespace-nowrap">{t("Sound & Audio")}</span>
               <span className="sm:hidden whitespace-nowrap">{t("Sound")}</span>
-            </button>
-
-            <button
-              type="button"
-              data-tab="features"
-              onClick={() => {
-                setActiveTab('features');
-                playChime('tap');
-              }}
-              className={`flex-1 min-w-0 py-2 sm:py-2.5 px-2 sm:px-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer text-center leading-tight ${
-                activeTab === 'features'
-                  ? 'bg-[#FCF9F2] text-[#2D241E] shadow-[0_2px_8px_rgba(0,0,0,0.06),inset_0_1px_0_rgba(255,255,255,0.9)] border border-[#E0D8CB]'
-                  : 'text-[#7A6C60] hover:text-[#2D241E]'
-              }`}
-            >
-              <Sliders className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#9B72AA] shrink-0" />
-              <span className="hidden sm:inline whitespace-nowrap">{t("Feature Toggles")}</span>
-              <span className="sm:hidden whitespace-nowrap">{t("Features")}</span>
             </button>
           </div>
         </div>
@@ -1853,108 +1760,6 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                   </div>
                 )}
               </div>
-
-              {/* Bottom scroll clearance spacer */}
-              <div className="h-16 sm:h-8 shrink-0 pointer-events-none" aria-hidden="true" />
-            </div>
-          )}
-
-          {activeTab === 'features' && (
-            <div className="space-y-4 animate-in fade-in duration-150">
-              <div className="pb-1">
-                <h3 className="font-black text-[#2D241E] text-base sm:text-lg">
-                  {t("Choose what BeeYou helps you with")}
-                </h3>
-                <p className="text-xs text-[#7A6C60] font-semibold mt-0.5">
-                  {t("Switch off any tools you don't need. They will disappear from your home dashboard, shortcuts, and menus. You can toggle them back on anytime.")}
-                </p>
-              </div>
-
-              {FEATURE_GROUPS.map((group) => {
-                const rows = group.keys
-                  .map((k) => featureList.find((f) => f.key === k))
-                  .filter((f): f is NonNullable<typeof f> => !!f);
-                if (rows.length === 0) return null;
-
-                const getFeatureGroupIcon = (id: string) => {
-                  switch (id) {
-                    case 'communication': return MessageSquare;
-                    case 'routines': return Calendar;
-                    case 'sensory': return Wind;
-                    case 'feelings': return Heart;
-                    case 'skills': return Users;
-                    case 'caregiver': return AlertCircle;
-                    case 'health': return Pill;
-                    case 'rewards': return Award;
-                    default: return Sliders;
-                  }
-                };
-                const GroupIcon = getFeatureGroupIcon(group.id);
-
-                return (
-                  <section key={group.id} aria-labelledby={`fg-${group.id}`} className="space-y-2.5">
-                    <div>
-                      <h4 id={`fg-${group.id}`} className="font-black text-[#2D241E] text-sm sm:text-base flex items-center gap-2">
-                        <GroupIcon className="w-4 h-4 text-amber-700" />
-                        <span>{t(group.title)}</span>
-                      </h4>
-                      <p className="text-[11px] text-[#7A6C60] font-semibold">{t(group.blurb)}</p>
-                    </div>
-
-                    <div className="space-y-2">
-                      {rows.map((f) => {
-                        const isEnabled = enabledFeatures?.[f.key] !== false;
-                        const FeatIcon = f.icon;
-                        return (
-                          <div
-                            key={f.key}
-                            className="p-3.5 sm:p-4 rounded-2xl bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex items-center justify-between gap-3"
-                          >
-                            <div className="flex items-center gap-3.5 min-w-0">
-                              <span className="w-10 h-10 rounded-xl bg-[#F5EFE6] border border-[#E0D8CB] flex items-center justify-center shrink-0">
-                                <FeatIcon className="w-5 h-5 text-amber-800" />
-                              </span>
-                              <div className="min-w-0">
-                                <h5 className="font-black text-[#2D241E] text-xs sm:text-sm">
-                                  {t(f.title)}
-                                </h5>
-                                <p className="text-[11px] text-[#7A6C60] font-semibold truncate">
-                                  {t(f.desc)}
-                                </p>
-                              </div>
-                            </div>
-
-                            <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                              <span className="sr-only">{t(f.title)}</span>
-                              <input
-                                type="checkbox"
-                                checked={isEnabled}
-                                onChange={(e) => {
-                                  const isChecked = e.target.checked;
-                                  if (f.key === 'aacCommunication') {
-                                    updateEnabledFeatures({ aacCommunication: isChecked, aac: isChecked });
-                                    try {
-                                      localStorage.setItem('beeyou_aac_enabled', String(isChecked));
-                                    } catch {}
-                                    if (isChecked) {
-                                      prewarmCoreAudioVocabulary(settings?.voicePersona || 'system', settings?.language || 'en');
-                                    }
-                                  } else {
-                                    updateEnabledFeatures({ [f.key]: isChecked });
-                                  }
-                                  playChime('tap');
-                                }}
-                                className="sr-only peer"
-                              />
-                              <div className="w-12 h-7 bg-[#E0D8CB] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all after:shadow-xs peer-checked:bg-[#9B72AA]"></div>
-                            </label>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </section>
-                );
-              })}
 
               {/* Bottom scroll clearance spacer */}
               <div className="h-16 sm:h-8 shrink-0 pointer-events-none" aria-hidden="true" />
