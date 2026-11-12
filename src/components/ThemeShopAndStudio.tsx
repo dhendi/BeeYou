@@ -189,27 +189,27 @@ const PALETTE_PRESETS: { name: string; palette: ThemePalette }[] = [
   },
 ];
 
-// Quick mascot choices - 12 distinct mascots, each with its own unique sticker icon
-export interface PopularMascot {
-  emoji: string;
+// Themed Icon Sets - visual icon set options across AAC tiles, routines, schedules, and rewards
+export interface ThemedIconSetOption {
+  id: string;
+  category: AppTheme['category'];
   name: string;
   sound: 'classic' | 'turtle' | 'dino' | 'frog' | 'train' | 'space' | 'magic';
   icon: string;
+  description: string;
 }
 
-const POPULAR_MASCOTS: PopularMascot[] = [
-  { emoji: 'bee', name: 'Busy Bee', sound: 'classic', icon: '/assets/stickers/bee_mascot.webp' },
-  { emoji: 'turtle', name: 'Wise Turtle', sound: 'turtle', icon: '/assets/stickers/turtle_mascot.webp' },
-  { emoji: 'dino', name: 'T-Rex', sound: 'dino', icon: '/assets/stickers/dino_rex.webp' },
-  { emoji: 'frog', name: 'Tree Frog', sound: 'frog', icon: '/assets/stickers/frog_mascot.webp' },
-  { emoji: 'train', name: 'Steam Train', sound: 'train', icon: '/assets/stickers/train_mascot.webp' },
-  { emoji: 'space', name: 'Cosmic Astro', sound: 'space', icon: '/assets/stickers/space_mascot.webp' },
-  { emoji: 'ocean', name: 'Splash Dolphin', sound: 'classic', icon: '/assets/stickers/ocean_mascot.webp' },
-  { emoji: 'fairy', name: 'Stardust Unicorn', sound: 'magic', icon: '/assets/stickers/fairytale_mascot.webp' },
-  { emoji: 'racing', name: 'Turbo Racer', sound: 'train', icon: '/assets/stickers/racing_mascot.webp' },
-  { emoji: 'dog', name: 'Station Pup', sound: 'classic', icon: '/assets/stickers/train_station_dog.webp' },
-  { emoji: 'lion', name: 'Brave Lion', sound: 'classic', icon: '/assets/stickers/open_mouth_lion.webp' },
-  { emoji: 'bear', name: 'Cozy Teddy', sound: 'classic', icon: '/assets/stickers/teddy_bear.webp' },
+export const THEMED_ICON_SETS: ThemedIconSetOption[] = [
+  { id: 'classic', category: 'classic', name: 'Classic Honey', sound: 'classic', icon: '/assets/stickers/bee_mascot.webp', description: 'Warm sensory icons' },
+  { id: 'turtle', category: 'turtle', name: 'Wise Turtle', sound: 'turtle', icon: '/assets/stickers/turtle_mascot.webp', description: 'Nature & calm lagoon' },
+  { id: 'dinosaur', category: 'dinosaur', name: 'Jurassic Dino', sound: 'dino', icon: '/assets/stickers/dino_rex.webp', description: 'Prehistoric adventures' },
+  { id: 'frog', category: 'frog', name: 'Lily Pond Frog', sound: 'frog', icon: '/assets/stickers/frog_mascot.webp', description: 'Gentle pond ripples' },
+  { id: 'train', category: 'train', name: 'Steam Train', sound: 'train', icon: '/assets/stickers/train_mascot.webp', description: 'Locomotives & tracks' },
+  { id: 'space', category: 'space', name: 'Cosmic Space', sound: 'space', icon: '/assets/stickers/space_mascot.webp', description: 'Galaxy & stardust' },
+  { id: 'ocean', category: 'ocean', name: 'Ocean Splash', sound: 'classic', icon: '/assets/stickers/ocean_mascot.webp', description: 'Coral reef & marine' },
+  { id: 'fantasy', category: 'fantasy', name: 'Magic Fairytale', sound: 'magic', icon: '/assets/stickers/fairytale_mascot.webp', description: 'Whimsical storybook' },
+  { id: 'racing', category: 'racing', name: 'Turbo Speedway', sound: 'train', icon: '/assets/stickers/racing_mascot.webp', description: 'Speedway & racing' },
+  { id: 'minimal', category: 'classic', name: 'Calm Star', sound: 'classic', icon: '/assets/stickers/star_gold.webp', description: 'Clean minimal icons' },
 ];
 
 export interface WallpaperPatternOption {
@@ -323,11 +323,13 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
 
   // --- STUDIO & EDITOR FORM STATE ---
   const [themeName, setThemeName] = useState('My Custom Theme');
+  const [selectedIconCategory, setSelectedIconCategory] = useState<AppTheme['category']>('classic');
+  const [selectedIconUrl, setSelectedIconUrl] = useState('/assets/stickers/bee_mascot.webp');
   const [mascotEmoji, setMascotEmoji] = useState('bee');
-  const [mascotName, setMascotName] = useState('Bee');
+  const [mascotName, setMascotName] = useState('Classic Honey');
   const [mascotIcon, setMascotIcon] = useState('/assets/stickers/bee_mascot.webp');
   const [greetingMessage, setGreetingMessage] = useState('Welcome back! Let us explore together!');
-  const [themeDescription, setThemeDescription] = useState('A warm, personalized theme crafted with love.');
+  const [themeDescription, setThemeDescription] = useState('A personalized theme crafted for you.');
   const [selectedPaletteIndex, setSelectedPaletteIndex] = useState(0);
   const [customPrimaryColor, setCustomPrimaryColor] = useState('#d97706');
   const [useCustomHex, setUseCustomHex] = useState(false);
@@ -353,14 +355,14 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
   const previewTheme: AppTheme = {
     id: targetEditingThemeId || 'preview-custom-theme',
     name: themeName.trim() || 'My Custom Theme',
-    category: (targetEditingThemeId ? themes.find((t) => t.id === targetEditingThemeId)?.category : 'custom') || 'custom',
+    category: selectedIconCategory || (targetEditingThemeId ? themes.find((t) => t.id === targetEditingThemeId)?.category : 'classic') || 'classic',
     emoji: mascotEmoji,
-    icon: mascotIcon || undefined,
-    mascotName: mascotName.trim() || 'Buddy',
+    icon: selectedIconUrl || mascotIcon || undefined,
+    mascotName: mascotName.trim() || themeName.trim() || 'Theme',
     mascotEmoji: mascotEmoji,
-    mascotIcon: mascotIcon || undefined,
+    mascotIcon: selectedIconUrl || mascotIcon || undefined,
     greetingMessage: greetingMessage.trim() || `Welcome to ${themeName}!`,
-    description: themeDescription.trim() || `Custom theme styled with ${mascotName || 'theme'}.`,
+    description: themeDescription.trim() || `Custom theme styled with ${themeName}.`,
     costStars: 0,
     isUnlocked: true,
     palette: {
@@ -398,10 +400,13 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
 
     setTargetEditingThemeId(target.id);
     setThemeName(target.name);
+    setSelectedIconCategory(target.category || 'classic');
+    const effIcon = getThemeIcon(target) || target.icon || target.mascotIcon || '/assets/stickers/bee_mascot.webp';
+    setSelectedIconUrl(effIcon);
     setMascotEmoji(target.mascotEmoji || target.emoji || 'bee');
-    setMascotName(target.mascotName || 'Buddy');
-    setMascotIcon(getThemeIcon(target) || target.icon || target.mascotIcon || '');
-    setGreetingMessage(target.greetingMessage || 'Welcome back!');
+    setMascotName(target.mascotName || target.name || 'Theme');
+    setMascotIcon(effIcon);
+    setGreetingMessage(target.greetingMessage || `Welcome to ${target.name}!`);
     setThemeDescription(target.description || '');
     setSelectedWallpaper(target.wallpaperPattern || 'none');
     setCustomWallpaperUrl(
@@ -436,11 +441,13 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
     setTargetEditingThemeId(null);
     setContextEditingThemeId(null);
     setThemeName('My Custom Theme');
+    setSelectedIconCategory('classic');
+    setSelectedIconUrl('/assets/stickers/bee_mascot.webp');
     setMascotEmoji('bee');
-    setMascotName('Bee');
+    setMascotName('Classic Honey');
     setMascotIcon('/assets/stickers/bee_mascot.webp');
     setGreetingMessage('Welcome back! Let us explore together!');
-    setThemeDescription('A warm, personalized theme crafted with love.');
+    setThemeDescription('A personalized theme crafted for you.');
     setSelectedPaletteIndex(0);
     setUseCustomHex(false);
     setCustomPrimaryColor('#d97706');
@@ -531,13 +538,14 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
       // EDIT EXISTING THEME
       updateTheme(targetEditingThemeId, {
         name: themeName.trim(),
+        category: selectedIconCategory,
         emoji: mascotEmoji,
-        icon: mascotIcon || undefined,
-        mascotName: mascotName.trim() || 'Buddy',
+        icon: selectedIconUrl,
+        mascotName: mascotName.trim() || themeName.trim() || 'Theme',
         mascotEmoji: mascotEmoji,
-        mascotIcon: mascotIcon || undefined,
+        mascotIcon: selectedIconUrl,
         greetingMessage: greetingMessage.trim() || `Welcome to ${themeName}!`,
-        description: themeDescription.trim() || `Theme styled with ${mascotName || 'theme'} and warmth.`,
+        description: themeDescription.trim() || `Custom theme styled with ${themeName}.`,
         palette: effectivePalette,
         wallpaperPattern: customWallpaperUrl ? 'custom' : selectedWallpaper,
         aacStyling: {
@@ -556,14 +564,14 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
       // CREATE NEW THEME
       const newTheme = createCustomTheme({
         name: themeName.trim(),
-        category: 'custom',
+        category: selectedIconCategory,
         emoji: mascotEmoji,
-        icon: mascotIcon || undefined,
-        mascotName: mascotName.trim() || 'Buddy',
+        icon: selectedIconUrl,
+        mascotName: mascotName.trim() || themeName.trim() || 'Theme',
         mascotEmoji: mascotEmoji,
-        mascotIcon: mascotIcon || undefined,
+        mascotIcon: selectedIconUrl,
         greetingMessage: greetingMessage.trim() || `Welcome to ${themeName}!`,
-        description: themeDescription.trim() || `Custom theme styled with ${mascotName || 'theme'}.`,
+        description: themeDescription.trim() || `Custom theme styled with ${themeName}.`,
         costStars: 0,
         palette: effectivePalette,
         wallpaperPattern: customWallpaperUrl ? 'custom' : selectedWallpaper,
@@ -1071,7 +1079,7 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
                 </h3>
               </div>
               <p className="text-xs sm:text-sm text-slate-600 font-medium mt-1">
-                Customize colors, mascots, greetings, and AAC button emojis. Changes apply immediately to the entire app!
+                Customize theme name, icon set, colors, and styling. Changes apply immediately to the entire app!
               </p>
             </div>
 
@@ -1087,89 +1095,66 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
             )}
           </div>
 
-          {/* Studio Step 1: Mascot & Name */}
-          <div className="space-y-3">
-            <label className="block text-xs font-black uppercase tracking-wider text-slate-700">
-              1. Theme Identity & Mascot
-            </label>
-
-            {/* Quick Mascot Selector */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin">
-              {POPULAR_MASCOTS.map((m) => {
-                const isSelected = (mascotIcon && mascotIcon === m.icon) || (!mascotIcon && mascotEmoji === m.emoji);
-                return (
-                  <button
-                    key={m.name}
-                    type="button"
-                    onClick={() => {
-                      setMascotEmoji(m.emoji);
-                      setMascotName(m.name);
-                      setMascotIcon(m.icon);
-                      setSelectedSoundTheme(m.sound);
-                      playChime('tap');
-                    }}
-                    className={`p-2 rounded-2xl w-12 h-12 shrink-0 border-2 transition-all cursor-pointer flex items-center justify-center ${
-                      isSelected
-                        ? 'border-amber-500 bg-amber-50 scale-105 shadow-sm ring-2 ring-amber-400/40'
-                        : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
-                    }`}
-                    title={m.name}
-                  >
-                    <img
-                      src={m.icon}
-                      alt={m.name}
-                      className="w-7 h-7 object-contain drop-shadow-2xs select-none pointer-events-none"
-                    />
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="text-xs font-bold text-slate-600 block mb-1">Theme Name</label>
-                <input
-                  type="text"
-                  value={themeName}
-                  onChange={(e) => setThemeName(e.target.value)}
-                  placeholder="e.g. Honey Bee, Wise Turtle"
-                  className="w-full px-3.5 py-2.5 rounded-2xl border-2 border-slate-200 font-bold text-sm focus:border-amber-500 focus:outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-slate-600 block mb-1">Selected Mascot</label>
-                <div className="flex items-center gap-2 px-3 py-2 rounded-2xl border-2 border-slate-200 bg-slate-50 min-h-[46px]">
-                  <img
-                    src={mascotIcon || '/assets/stickers/bee_mascot.webp'}
-                    alt={mascotName}
-                    className="w-7 h-7 object-contain drop-shadow-2xs shrink-0 select-none pointer-events-none"
-                  />
-                  <span className="text-xs font-bold text-slate-700 truncate">{mascotName || 'Mascot'}</span>
-                </div>
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-slate-600 block mb-1">Mascot Name</label>
-                <input
-                  type="text"
-                  value={mascotName}
-                  onChange={(e) => setMascotName(e.target.value)}
-                  placeholder="e.g. Honey Bee"
-                  className="w-full px-3.5 py-2.5 rounded-2xl border-2 border-slate-200 font-bold text-sm focus:border-amber-500 focus:outline-hidden"
-                />
-              </div>
-            </div>
-
+          {/* Studio Step 1: Theme Name & Icon Set Selection */}
+          <div className="space-y-4">
             <div>
-              <label className="text-xs font-bold text-slate-600 block mb-1">Mascot Greeting Phrase</label>
+              <label className="text-xs font-bold text-slate-600 block mb-1.5">Theme Name</label>
               <input
                 type="text"
-                value={greetingMessage}
-                onChange={(e) => setGreetingMessage(e.target.value)}
-                placeholder="e.g. Buzz! Welcome back, hero!"
+                value={themeName}
+                onChange={(e) => setThemeName(e.target.value)}
+                placeholder="e.g. My Favorite Theme"
                 className="w-full px-3.5 py-2.5 rounded-2xl border-2 border-slate-200 font-bold text-sm focus:border-amber-500 focus:outline-hidden"
               />
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-black uppercase tracking-wider text-slate-700">
+                  1. Choose Icon Set
+                </label>
+                <span className="text-[11px] font-bold text-amber-700">
+                  AAC tiles, routines & rewards adapt to this set!
+                </span>
+              </div>
+
+              {/* Grid of Icon Set Choices */}
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                {THEMED_ICON_SETS.map((set) => {
+                  const isSelected = selectedIconUrl === set.icon;
+                  return (
+                    <button
+                      key={set.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedIconCategory(set.category);
+                        setSelectedIconUrl(set.icon);
+                        setMascotIcon(set.icon);
+                        setMascotName(set.name);
+                        setSelectedSoundTheme(set.sound);
+                        playChime('tap');
+                      }}
+                      className={`p-2.5 rounded-2xl border-2 text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                        isSelected
+                          ? 'border-amber-500 bg-amber-50/90 shadow-xs ring-2 ring-amber-400/40'
+                          : 'border-slate-200 bg-white hover:bg-slate-50'
+                      }`}
+                    >
+                      <div className="w-10 h-10 rounded-xl bg-white p-1.5 border border-slate-200/80 shadow-2xs shrink-0 flex items-center justify-center">
+                        <img
+                          src={set.icon}
+                          alt={set.name}
+                          className="w-full h-full object-contain select-none pointer-events-none"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-black text-slate-800 truncate">{set.name}</p>
+                        <p className="text-[10px] font-semibold text-slate-500 truncate">{set.description}</p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
@@ -1493,7 +1478,7 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
                     </h3>
                   </div>
                   <p className="text-[10px] text-white/70 truncate hidden md:block">
-                    "{previewTheme.greetingMessage}"
+                    {THEMED_ICON_SETS.find((s) => s.icon === previewTheme.icon)?.name || 'Custom'} Icon Set
                   </p>
                 </div>
               </div>
