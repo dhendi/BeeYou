@@ -474,6 +474,7 @@ export const ToolsView: React.FC = () => {
             const cardButton = (
               <button
                 key={tool.id}
+                data-testid={`tool-card-${tool.id}`}
                 type="button"
                 onClick={tool.action}
                 className={`w-full text-center p-4 sm:p-5 rounded-3xl shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-[0_4px_14px_rgba(245,184,101,0.18)] active:scale-[0.98] cursor-pointer transition-all flex flex-col items-center justify-between text-center gap-3 group focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none ${cardClass}`}

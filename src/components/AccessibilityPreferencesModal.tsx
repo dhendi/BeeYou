@@ -723,6 +723,31 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                 </label>
               </div>
 
+              {/* Large Navigation Bar Toggle */}
+              <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] flex items-start sm:items-center justify-between gap-3 sm:gap-4">
+                <div className="min-w-0 pr-1">
+                  <h4 className="font-black text-[#2D241E] text-sm sm:text-base">
+                    {t("Large Navigation Bar")}
+                  </h4>
+                  <p className="text-xs text-[#7A6C60] font-semibold mt-0.5 break-words">
+                    {t("Extra-large icons and labels on the 5 bottom navigation tabs (Home, AAC, Schedule, Toolkit, Me) for easier switching.")}
+                  </p>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5 sm:mt-0">
+                  <input
+                    type="checkbox"
+                    aria-label={t("Large Navigation Bar")}
+                    checked={settings.largeNavBar || false}
+                    onChange={(e) => {
+                      updateSettings({ largeNavBar: e.target.checked });
+                      playChime('tap');
+                    }}
+                    className="sr-only peer"
+                  />
+                  <div className="w-12 h-7 bg-[#E0D8CB] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all after:shadow-xs peer-checked:bg-[#E28743]"></div>
+                </label>
+              </div>
+
               {/* AAC Button Size / Grid Density */}
               <div className="p-3.5 sm:p-5 rounded-[22px] sm:rounded-[28px] bg-[#FCF9F2] border-2 border-[#E0D8CB] shadow-[0_3px_12px_rgba(0,0,0,0.02)] space-y-3">
                 <div>

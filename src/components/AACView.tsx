@@ -23,6 +23,8 @@ import {
   AACKioskModal,
   AacVoiceSettingsModal,
   FOLDER_TILES,
+  AacExpansionCoachPill,
+  ParentModelingPromptsModal,
 } from './aac';
 import { useAacScanning } from '../hooks/useAacScanning';
 import { getSmartFlowPredictions, SmartFlowIntentMode } from '../utils/smartFlowPredictor';
@@ -447,6 +449,7 @@ export const AACView: React.FC = () => {
   // Proloquo2Go Features State
   const [showQuickChatDrawer, setShowQuickChatDrawer] = useState(false);
   const [showCaregiverToolsModal, setShowCaregiverToolsModal] = useState(false);
+  const [showModelingPrompts, setShowModelingPrompts] = useState(false);
   const [isMaskingMode, setIsMaskingMode] = useState(false);
   const [showAttributionModal, setShowAttributionModal] = useState(false);
   const [parentalGateTarget, setParentalGateTarget] = useState<{ url: string; title: string } | null>(null);
@@ -1317,7 +1320,15 @@ export const AACView: React.FC = () => {
         onTouchMove={handleLongPressEnd}
         className="flex-1 overflow-y-auto min-h-0 pr-0.5 pb-8 sm:pb-10 scrollbar-thin mt-1"
       >
-        
+        {!isEditMode && !isMaskingMode && !isKioskLocked && !activeSceneData && (
+          <AacExpansionCoachPill
+            gridStage={gridStage}
+            onOpenCaregiverTools={() => setShowCaregiverToolsModal(true)}
+            onOpenSymbols={() => setShowSymbolPicker(true)}
+            onOpenModelingPrompts={() => setShowModelingPrompts(true)}
+          />
+        )}
+
         {/* Active Scene Banner */}
         {activeSceneData && (
           <div className="bg-gradient-to-r from-indigo-700 via-indigo-600 to-purple-700 text-white rounded-2xl p-2.5 sm:p-3 flex items-center justify-between shadow-xs mb-2 animate-in fade-in">
@@ -1584,6 +1595,13 @@ export const AACView: React.FC = () => {
       />
 
       {/* Caregiver & Clinical Tools Sheet Modal */}
+      <ParentModelingPromptsModal
+        isOpen={showModelingPrompts}
+        onClose={() => setShowModelingPrompts(false)}
+        onOpenCaregiverTools={() => setShowCaregiverToolsModal(true)}
+        onOpenSymbols={() => setShowSymbolPicker(true)}
+      />
+
       <CaregiverToolsModal
         isOpen={showCaregiverToolsModal}
         onClose={() => setShowCaregiverToolsModal(false)}

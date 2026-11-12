@@ -21,6 +21,12 @@ import { useModalBackHandler } from '../services/modalBackHandler';
 import { playChime } from '../utils/audio';
 import { triggerHaptic } from './fidgets/FidgetAudioEngine';
 import {
+  useStimTimeLimit,
+  StimCountdownBadge,
+  CaregiverStimLimitPicker,
+  StimBreakFinishedOverlay,
+} from './common/StimTimeLimitBar';
+import {
   TiltSandEngine,
   TILT_SAND_PRESETS,
   TiltSandPresetId,
@@ -112,6 +118,15 @@ export const TiltSandModal: React.FC = () => {
   const handleClose = useCallback(() => {
     setShowTiltSandModal(false);
   }, [setShowTiltSandModal]);
+
+  const stimTimer = useStimTimeLimit({
+    isOpen: showTiltSandModal,
+    isActiveSession: started && !webglError,
+    onExpire: () => {
+      setSoundEnabled(false);
+      setMenuOpen(false);
+    },
+  });
 
   useModalBackHandler(showTiltSandModal, () => {
     if (menuOpen) setMenuOpen(false);
@@ -494,6 +509,15 @@ export const TiltSandModal: React.FC = () => {
           </button>
 
           {started && (
+            <StimCountdownBadge
+              limitMinutes={stimTimer.limitMinutes}
+              remainingSeconds={stimTimer.remainingSeconds}
+              progressFraction={stimTimer.progressFraction}
+              showWrapUpWarning={stimTimer.showWrapUpWarning}
+            />
+          )}
+
+          {started && (
             <button
               type="button"
               onClick={() => setMenuOpen((prev) => !prev)}
@@ -583,6 +607,15 @@ export const TiltSandModal: React.FC = () => {
                   {bg === 'light' ? t('Light Glass') : t('Dark Glass')}
                 </button>
               ))}
+            </div>
+
+            {/* Caregiver PIN-locked Play Time Limit */}
+            <div className="rounded-2xl bg-stone-900/80 border border-white/10 p-3 text-left">
+              <CaregiverStimLimitPicker
+                limitMinutes={stimTimer.limitMinutes}
+                onSelectLimit={stimTimer.applyTimeLimit}
+                variant="inline-dark"
+              />
             </div>
 
             <button
@@ -807,6 +840,14 @@ export const TiltSandModal: React.FC = () => {
               <span>{t('Flip Tilt')}</span>
             </button>
           </div>
+
+          {/* PIN-Locked Caregiver Time Limit */}
+          <div className="pt-2 border-t border-white/10">
+            <CaregiverStimLimitPicker
+              limitMinutes={stimTimer.limitMinutes}
+              onSelectLimit={stimTimer.applyTimeLimit}
+            />
+          </div>
         </div>
       )}
 
@@ -874,6 +915,16 @@ export const TiltSandModal: React.FC = () => {
           </p>
         </div>
       )}
+
+      {/* Peaceful PIN-Locked Break Finished Overlay */}
+      <StimBreakFinishedOverlay
+        isExpired={stimTimer.isExpired}
+        onCloseTool={handleClose}
+        onExtendTime={(extraMins) => {
+          stimTimer.extendTime(extraMins);
+          setSoundEnabled(true);
+        }}
+      />
     </div>
   );
 };

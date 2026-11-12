@@ -78,6 +78,7 @@ export const INITIAL_APP_SETTINGS: AppSettings = {
   language: 'en',
   gridColumns: 4,
   largeButtonMode: false,
+  largeNavBar: false,
   highContrast: false,
   touchHoldDelayMs: 0,
   reduceMotion: false,

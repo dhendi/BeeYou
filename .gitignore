@@ -19,3 +19,6 @@ scratch/
 .wrangler
 .dev.vars*
 !.dev.vars.example
+
+# test output
+test-evidence/

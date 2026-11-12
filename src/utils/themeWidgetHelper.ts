@@ -36,6 +36,212 @@ export interface ThemeWidgetStyles {
 }
 
 /**
+ * Returns true if the theme uses a dark or CVI black canvas so cards, headers, and root text invert cleanly.
+ */
+export function isCviGoldTheme(theme?: AppTheme | null): boolean {
+  return theme?.id === 'theme-high-contrast-yellow';
+}
+
+export function isDarkAppTheme(theme?: AppTheme | null): boolean {
+  if (!theme) return false;
+  if (theme.id === 'theme-sensory-night' || theme.id === 'theme-high-contrast-yellow') {
+    return true;
+  }
+  if (theme.palette?.designStyle === 'twilight') return true;
+  const appBg = theme.palette?.appBg || '';
+  return (
+    appBg.includes('bg-black') ||
+    appBg.includes('bg-[#0B0F19]') ||
+    appBg.includes('bg-slate-9') ||
+    appBg.includes('to-slate-950')
+  );
+}
+
+interface LightThemePaletteTokens {
+  border: string;
+  softBorder: string;
+  surfaceTintHover: string;
+  stepActive: string;
+  stepInactive: string;
+  accentBg: string;
+  accentHover: string;
+  talkBg: string;
+  ink: string;
+  subInk: string;
+  hoverShadow: string;
+  aacShadow: string;
+  focusRing: string;
+}
+
+const LIGHT_THEME_TOKENS: Record<string, LightThemePaletteTokens> = {
+  turtle: {
+    border: 'border-emerald-300',
+    softBorder: 'border-emerald-200',
+    surfaceTintHover: 'hover:bg-emerald-50/95',
+    stepActive: 'bg-emerald-500 text-white border-emerald-600 font-black',
+    stepInactive: 'bg-white text-emerald-500 border-emerald-300',
+    accentBg: 'bg-emerald-100',
+    accentHover: 'hover:bg-emerald-200',
+    talkBg: 'bg-emerald-200 hover:bg-emerald-300 border-emerald-400',
+    ink: 'text-emerald-950',
+    subInk: 'text-emerald-900',
+    hoverShadow: 'hover:shadow-[0_4px_14px_rgba(5,150,105,0.12)]',
+    aacShadow: 'rgba(5,150,105,0.22)',
+    focusRing: 'focus-visible:ring-emerald-500/70',
+  },
+  dinosaur: {
+    border: 'border-amber-300',
+    softBorder: 'border-amber-200',
+    surfaceTintHover: 'hover:bg-amber-50/95',
+    stepActive: 'bg-amber-500 text-amber-950 border-amber-600 font-black',
+    stepInactive: 'bg-white text-amber-500 border-amber-300',
+    accentBg: 'bg-amber-100',
+    accentHover: 'hover:bg-amber-200',
+    talkBg: 'bg-amber-200 hover:bg-amber-300 border-amber-400',
+    ink: 'text-amber-950',
+    subInk: 'text-amber-900',
+    hoverShadow: 'hover:shadow-[0_4px_14px_rgba(194,100,51,0.12)]',
+    aacShadow: 'rgba(180,83,9,0.22)',
+    focusRing: 'focus-visible:ring-amber-500/70',
+  },
+  frog: {
+    border: 'border-lime-300',
+    softBorder: 'border-lime-200',
+    surfaceTintHover: 'hover:bg-lime-50/95',
+    stepActive: 'bg-lime-500 text-lime-950 border-lime-600 font-black',
+    stepInactive: 'bg-white text-lime-500 border-lime-300',
+    accentBg: 'bg-lime-100',
+    accentHover: 'hover:bg-lime-200',
+    talkBg: 'bg-lime-200 hover:bg-lime-300 border-lime-400',
+    ink: 'text-lime-950',
+    subInk: 'text-lime-900',
+    hoverShadow: 'hover:shadow-[0_4px_14px_rgba(101,163,13,0.12)]',
+    aacShadow: 'rgba(101,163,13,0.22)',
+    focusRing: 'focus-visible:ring-lime-500/70',
+  },
+  train: {
+    border: 'border-blue-300',
+    softBorder: 'border-blue-200',
+    surfaceTintHover: 'hover:bg-blue-50/95',
+    stepActive: 'bg-blue-800 text-white border-blue-950 font-black',
+    stepInactive: 'bg-white text-blue-500 border-blue-200',
+    accentBg: 'bg-blue-100',
+    accentHover: 'hover:bg-blue-200',
+    talkBg: 'bg-blue-200 hover:bg-blue-300 border-blue-400',
+    ink: 'text-blue-950',
+    subInk: 'text-blue-900',
+    hoverShadow: 'hover:shadow-[0_4px_14px_rgba(30,58,138,0.12)]',
+    aacShadow: 'rgba(30,58,138,0.22)',
+    focusRing: 'focus-visible:ring-blue-500/70',
+  },
+  space: {
+    border: 'border-purple-300',
+    softBorder: 'border-purple-200',
+    surfaceTintHover: 'hover:bg-purple-50/95',
+    stepActive: 'bg-purple-500 text-white border-purple-600 font-black',
+    stepInactive: 'bg-white text-purple-500 border-purple-300',
+    accentBg: 'bg-purple-100',
+    accentHover: 'hover:bg-purple-200',
+    talkBg: 'bg-purple-200 hover:bg-purple-300 border-purple-400',
+    ink: 'text-purple-950',
+    subInk: 'text-purple-900',
+    hoverShadow: 'hover:shadow-[0_4px_14px_rgba(124,58,237,0.12)]',
+    aacShadow: 'rgba(124,58,237,0.22)',
+    focusRing: 'focus-visible:ring-purple-500/70',
+  },
+  ocean: {
+    border: 'border-cyan-300',
+    softBorder: 'border-cyan-200',
+    surfaceTintHover: 'hover:bg-cyan-50/95',
+    stepActive: 'bg-cyan-500 text-white border-cyan-600 font-black',
+    stepInactive: 'bg-white text-cyan-500 border-cyan-300',
+    accentBg: 'bg-cyan-100',
+    accentHover: 'hover:bg-cyan-200',
+    talkBg: 'bg-cyan-200 hover:bg-cyan-300 border-cyan-400',
+    ink: 'text-cyan-950',
+    subInk: 'text-cyan-900',
+    hoverShadow: 'hover:shadow-[0_4px_14px_rgba(8,145,178,0.12)]',
+    aacShadow: 'rgba(8,145,178,0.22)',
+    focusRing: 'focus-visible:ring-cyan-500/70',
+  },
+  racing: {
+    border: 'border-zinc-300',
+    softBorder: 'border-zinc-300',
+    surfaceTintHover: 'hover:bg-zinc-100',
+    stepActive: 'bg-zinc-900 text-white border-black font-black',
+    stepInactive: 'bg-white text-zinc-500 border-zinc-300',
+    accentBg: 'bg-zinc-100',
+    accentHover: 'hover:bg-zinc-200',
+    talkBg: 'bg-zinc-900 hover:bg-black text-white border-zinc-800',
+    ink: 'text-zinc-950',
+    subInk: 'text-zinc-800',
+    hoverShadow: 'hover:shadow-[0_4px_14px_rgba(0,0,0,0.10)]',
+    aacShadow: 'rgba(0,0,0,0.20)',
+    focusRing: 'focus-visible:ring-zinc-500/70',
+  },
+  fantasy: {
+    border: 'border-pink-300',
+    softBorder: 'border-pink-200',
+    surfaceTintHover: 'hover:bg-pink-50/95',
+    stepActive: 'bg-pink-500 text-white border-pink-600 font-black',
+    stepInactive: 'bg-white text-pink-500 border-pink-300',
+    accentBg: 'bg-pink-100',
+    accentHover: 'hover:bg-pink-200',
+    talkBg: 'bg-pink-200 hover:bg-pink-300 border-pink-400',
+    ink: 'text-pink-950',
+    subInk: 'text-pink-900',
+    hoverShadow: 'hover:shadow-[0_4px_14px_rgba(219,39,119,0.12)]',
+    aacShadow: 'rgba(219,39,119,0.22)',
+    focusRing: 'focus-visible:ring-pink-500/70',
+  },
+  classic: {
+    border: 'border-amber-300',
+    softBorder: 'border-amber-200',
+    surfaceTintHover: 'hover:bg-amber-50/95',
+    stepActive: 'bg-amber-500 text-amber-950 border-amber-600 font-black',
+    stepInactive: 'bg-white text-amber-500 border-amber-300',
+    accentBg: 'bg-amber-100',
+    accentHover: 'hover:bg-amber-200',
+    talkBg: 'bg-amber-200 hover:bg-amber-300 border-amber-400',
+    ink: 'text-amber-950',
+    subInk: 'text-amber-900',
+    hoverShadow: 'hover:shadow-[0_4px_14px_rgba(245,184,101,0.20)]',
+    aacShadow: 'rgba(245,184,101,0.24)',
+    focusRing: 'focus-visible:ring-amber-500/70',
+  },
+};
+
+function buildLightThemeWidgetStyles(tokens: LightThemePaletteTokens): ThemeWidgetStyles {
+  // Enforce opaque / 95% solid surfaces so background wallpaper artwork never bleeds behind text or icons
+  const talkTextClass = tokens.talkBg.includes('text-white') ? '' : tokens.ink;
+  return {
+    card: `w-full text-left p-4 sm:p-4.5 rounded-2xl border-2 ${tokens.border} bg-white/95 ${tokens.surfaceTintHover} ${tokens.ink} shadow-[0_2px_10px_rgba(0,0,0,0.05)] ${tokens.hoverShadow} active:scale-[0.98] cursor-pointer transition-all col-span-1 flex items-center justify-between gap-3 group`,
+    scheduleContainer: `p-4 sm:p-5 rounded-2xl border-2 ${tokens.border} bg-white/95 ${tokens.ink} shadow-[0_2px_10px_rgba(0,0,0,0.05)] space-y-3`,
+    scheduleHeader: `text-xs font-black uppercase tracking-wider ${tokens.subInk}`,
+    scheduleLink: `text-xs font-bold ${tokens.subInk} hover:underline flex items-center gap-1 cursor-pointer transition-colors`,
+    firstStep: `w-full p-3 rounded-xl ${tokens.accentBg} ${tokens.accentHover} border-2 ${tokens.border} flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer`,
+    thenStep: `w-full p-3 rounded-xl bg-white ${tokens.surfaceTintHover} border-2 ${tokens.softBorder} flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer`,
+    stepIconBox: `w-7 h-7 rounded-lg bg-white border ${tokens.border} p-0.5 shadow-2xs flex items-center justify-center overflow-hidden`,
+    stepCheckActive: tokens.stepActive,
+    stepCheckInactive: tokens.stepInactive,
+    mascotBanner: `p-4 sm:p-5 rounded-[28px] border-2 ${tokens.border} bg-white/95 ${tokens.surfaceTintHover} ${tokens.ink} shadow-[0_2px_10px_rgba(0,0,0,0.05)] flex items-center justify-between gap-3 transition-all`,
+    mascotBadge: `w-12 h-12 min-w-[48px] min-h-[48px] rounded-2xl ${tokens.accentBg} ${tokens.ink} border-2 ${tokens.border} flex items-center justify-center shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] shrink-0 text-2xl select-none`,
+    mascotButton: `p-2.5 min-w-[48px] min-h-[48px] rounded-2xl ${tokens.accentBg} ${tokens.accentHover} ${tokens.ink} transition-all cursor-pointer shadow-[0_2px_4px_rgba(0,0,0,0.04)] border-2 ${tokens.border} shrink-0 active:scale-95 flex items-center justify-center focus-visible:ring-4 ${tokens.focusRing} focus-visible:outline-none`,
+    headerBar: `bg-white/95 border-2 ${tokens.border} rounded-2xl p-3 sm:p-4 shadow-[0_2px_10px_rgba(0,0,0,0.04)] flex flex-col sm:flex-row items-center justify-between gap-3`,
+    headerButton: `p-2.5 min-w-[44px] min-h-[44px] rounded-xl ${tokens.accentBg} ${tokens.accentHover} ${tokens.ink} border ${tokens.border} shadow-xs active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0 focus-visible:ring-4 ${tokens.focusRing} focus-visible:outline-none`,
+    headerText: `text-base sm:text-lg font-black ${tokens.ink} leading-tight`,
+    headerSubtext: `text-xs ${tokens.subInk} font-semibold`,
+    dashedButton: `w-full py-3 px-4 rounded-2xl bg-white/95 ${tokens.surfaceTintHover} ${tokens.subInk} border-2 border-dashed ${tokens.border} font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98] shadow-2xs`,
+    dashedIcon: `w-3.5 h-3.5 ${tokens.subInk}`,
+    adventureTag: `text-[10px] font-bold uppercase tracking-wider ${tokens.subInk} ${tokens.accentBg} border ${tokens.softBorder} px-2 py-0.5 rounded-md inline-block mb-1`,
+    quickAacTalk: `py-3 px-3 rounded-[24px] ${tokens.talkBg} ${talkTextClass} font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_${tokens.aacShadow}] active:scale-95 cursor-pointer transition-all border-2`,
+    quickAacCalm: `py-3 px-3 rounded-[24px] ${tokens.accentBg} ${tokens.accentHover} ${tokens.ink} font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_${tokens.aacShadow}] active:scale-95 cursor-pointer transition-all border-2 ${tokens.border}`,
+    quickAacHelp: `py-3 px-3 rounded-[24px] ${tokens.accentBg} ${tokens.accentHover} ${tokens.ink} font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_${tokens.aacShadow}] active:scale-95 cursor-pointer transition-all border-2 ${tokens.border}`,
+    feedbackStrip: `flex items-center justify-between p-3 rounded-2xl bg-white/95 border ${tokens.border} text-xs ${tokens.subInk} font-bold transition-all`,
+  };
+}
+
+/**
  * Returns dynamic theme widget styles based on the active theme.
  * Defaults to the signature sunny yellow / amber Bee theme ('theme-classic').
  */
@@ -43,210 +249,85 @@ export function getThemeWidgetStyles(theme?: AppTheme | null): ThemeWidgetStyles
   const themeId = theme?.id || 'theme-classic';
   const category = theme?.category || 'classic';
 
-  // 1. TURTLE SANCTUARY (Emerald / Teal)
+  // HIGH CONTRAST CVI (Black background + Luminous Gold ink)
+  if (isCviGoldTheme(theme)) {
+    return {
+      card: 'w-full text-left p-4 sm:p-4.5 rounded-2xl border-2 border-[#FFD600] bg-black hover:bg-neutral-950 text-[#FFD600] shadow-none active:scale-[0.98] cursor-pointer transition-all col-span-1 flex items-center justify-between gap-3 group',
+      scheduleContainer: 'p-4 sm:p-5 rounded-2xl border-2 border-[#FFD600] bg-black text-[#FFD600] space-y-3',
+      scheduleHeader: 'text-xs font-black uppercase tracking-wider text-[#FFD600]',
+      scheduleLink: 'text-xs font-bold text-[#FFD600] hover:underline flex items-center gap-1 cursor-pointer',
+      firstStep: 'w-full p-3 rounded-xl bg-neutral-950 hover:bg-neutral-900 border-2 border-[#FFD600] text-[#FFD600] flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer',
+      thenStep: 'w-full p-3 rounded-xl bg-black hover:bg-neutral-950 border-2 border-[#FFD600]/80 text-[#FFD600] flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer',
+      stepIconBox: 'w-7 h-7 rounded-lg bg-black border border-[#FFD600] p-0.5 flex items-center justify-center overflow-hidden',
+      stepCheckActive: 'bg-[#FFD600] text-black border-[#FFD600] font-black',
+      stepCheckInactive: 'bg-black text-[#FFD600] border-[#FFD600]',
+      mascotBanner: 'p-4 sm:p-5 rounded-[28px] border-2 border-[#FFD600] bg-black text-[#FFD600] flex items-center justify-between gap-3 transition-all',
+      mascotBadge: 'w-12 h-12 min-w-[48px] min-h-[48px] rounded-2xl bg-neutral-950 text-[#FFD600] border-2 border-[#FFD600] flex items-center justify-center shrink-0 text-2xl select-none',
+      mascotButton: 'p-2.5 min-w-[48px] min-h-[48px] rounded-2xl bg-[#FFD600] hover:bg-yellow-300 text-black font-black transition-all cursor-pointer border-2 border-[#FFD600] shrink-0 active:scale-95 flex items-center justify-center focus-visible:ring-4 focus-visible:ring-[#FFD600] focus-visible:outline-none',
+      headerBar: 'bg-black border-2 border-[#FFD600] rounded-2xl p-3 sm:p-4 text-[#FFD600] flex flex-col sm:flex-row items-center justify-between gap-3',
+      headerButton: 'p-2.5 min-w-[44px] min-h-[44px] rounded-xl bg-neutral-950 hover:bg-neutral-900 text-[#FFD600] border-2 border-[#FFD600] active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0 focus-visible:ring-4 focus-visible:ring-[#FFD600] focus-visible:outline-none',
+      headerText: 'text-base sm:text-lg font-black text-[#FFD600] leading-tight',
+      headerSubtext: 'text-xs text-[#FFE55C] font-semibold',
+      dashedButton: 'w-full py-3 px-4 rounded-2xl bg-black hover:bg-neutral-950 text-[#FFD600] border-2 border-dashed border-[#FFD600] font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98]',
+      dashedIcon: 'w-3.5 h-3.5 text-[#FFD600]',
+      adventureTag: 'text-[10px] font-bold uppercase tracking-wider text-black bg-[#FFD600] border border-[#FFD600] px-2 py-0.5 rounded-md inline-block mb-1',
+      quickAacTalk: 'py-3 px-3 rounded-[24px] bg-[#FFD600] hover:bg-yellow-300 text-black font-black text-sm flex items-center justify-center gap-2 active:scale-95 cursor-pointer transition-all border-2 border-[#FFD600]',
+      quickAacCalm: 'py-3 px-3 rounded-[24px] bg-black hover:bg-neutral-900 text-[#FFD600] font-black text-sm flex items-center justify-center gap-2 active:scale-95 cursor-pointer transition-all border-2 border-[#FFD600]',
+      quickAacHelp: 'py-3 px-3 rounded-[24px] bg-black hover:bg-neutral-900 text-[#FFD600] font-black text-sm flex items-center justify-center gap-2 active:scale-95 cursor-pointer transition-all border-2 border-[#FFD600]',
+      feedbackStrip: 'flex items-center justify-between p-3 rounded-2xl bg-black border-2 border-[#FFD600] text-xs text-[#FFD600] font-bold transition-all',
+    };
+  }
+
+  // DARK / SENSORY NIGHT THEMES (Midnight Night, Cosmic Indigo, etc.)
+  if (isDarkAppTheme(theme)) {
+    return {
+      card: 'w-full text-left p-4 sm:p-4.5 rounded-2xl border-2 border-slate-700 bg-slate-900/95 hover:bg-slate-800/95 text-slate-100 shadow-[0_4px_16px_rgba(0,0,0,0.35)] active:scale-[0.98] cursor-pointer transition-all col-span-1 flex items-center justify-between gap-3 group',
+      scheduleContainer: 'p-4 sm:p-5 rounded-2xl border-2 border-slate-700 bg-slate-900/95 text-slate-100 shadow-[0_4px_16px_rgba(0,0,0,0.35)] space-y-3',
+      scheduleHeader: 'text-xs font-black uppercase tracking-wider text-sky-300',
+      scheduleLink: 'text-xs font-bold text-sky-300 hover:text-sky-200 flex items-center gap-1 cursor-pointer transition-colors',
+      firstStep: 'w-full p-3 rounded-xl bg-slate-800/95 hover:bg-slate-800 border-2 border-sky-500/60 text-slate-100 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer',
+      thenStep: 'w-full p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border-2 border-slate-700 text-slate-100 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer',
+      stepIconBox: 'w-7 h-7 rounded-lg bg-slate-800 border border-slate-600 p-0.5 shadow-2xs flex items-center justify-center overflow-hidden',
+      stepCheckActive: 'bg-sky-500 text-slate-950 border-sky-400 font-black',
+      stepCheckInactive: 'bg-slate-900 text-slate-400 border-slate-600',
+      mascotBanner: 'p-4 sm:p-5 rounded-[28px] border-2 border-slate-700 bg-slate-900/95 hover:bg-slate-800/95 text-slate-100 shadow-[0_4px_16px_rgba(0,0,0,0.35)] flex items-center justify-between gap-3 transition-all',
+      mascotBadge: 'w-12 h-12 min-w-[48px] min-h-[48px] rounded-2xl bg-slate-800 text-sky-200 border-2 border-slate-600 flex items-center justify-center shrink-0 text-2xl select-none',
+      mascotButton: 'p-2.5 min-w-[48px] min-h-[48px] rounded-2xl bg-slate-800 hover:bg-slate-700 text-sky-200 transition-all cursor-pointer border-2 border-slate-600 shrink-0 active:scale-95 flex items-center justify-center focus-visible:ring-4 focus-visible:ring-sky-400/70 focus-visible:outline-none',
+      headerBar: 'bg-slate-900/95 border-2 border-slate-700 rounded-2xl p-3 sm:p-4 text-slate-100 shadow-[0_4px_16px_rgba(0,0,0,0.35)] flex flex-col sm:flex-row items-center justify-between gap-3',
+      headerButton: 'p-2.5 min-w-[44px] min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-200 border border-slate-600 shadow-xs active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0 focus-visible:ring-4 focus-visible:ring-sky-400/70 focus-visible:outline-none',
+      headerText: 'text-base sm:text-lg font-black text-slate-100 leading-tight',
+      headerSubtext: 'text-xs text-slate-300 font-semibold',
+      dashedButton: 'w-full py-3 px-4 rounded-2xl bg-slate-900/95 hover:bg-slate-800 text-slate-200 border-2 border-dashed border-slate-600 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98]',
+      dashedIcon: 'w-3.5 h-3.5 text-sky-300',
+      adventureTag: 'text-[10px] font-bold uppercase tracking-wider text-sky-200 bg-sky-950 border border-sky-700 px-2 py-0.5 rounded-md inline-block mb-1',
+      quickAacTalk: 'py-3 px-3 rounded-[24px] bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(56,189,248,0.28)] active:scale-95 cursor-pointer transition-all border-2 border-sky-300',
+      quickAacCalm: 'py-3 px-3 rounded-[24px] bg-slate-800 hover:bg-slate-700 text-sky-200 font-black text-sm flex items-center justify-center gap-2 shadow-sm active:scale-95 cursor-pointer transition-all border-2 border-slate-600',
+      quickAacHelp: 'py-3 px-3 rounded-[24px] bg-slate-800 hover:bg-slate-700 text-amber-300 font-black text-sm flex items-center justify-center gap-2 shadow-sm active:scale-95 cursor-pointer transition-all border-2 border-slate-600',
+      feedbackStrip: 'flex items-center justify-between p-3 rounded-2xl bg-slate-900/95 border border-slate-700 text-xs text-slate-200 font-bold transition-all',
+    };
+  }
+
   if (themeId === 'theme-turtle' || category === 'turtle') {
-    return {
-      card: 'w-full text-left p-4 sm:p-4.5 rounded-2xl border-2 border-emerald-300/80 bg-emerald-50/40 hover:bg-emerald-50/80 text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-[0_4px_14px_rgba(5,150,105,0.08)] active:scale-[0.98] cursor-pointer transition-all col-span-1 flex items-center justify-between gap-3 group',
-      scheduleContainer: 'p-4 sm:p-5 rounded-2xl border-2 border-emerald-300/80 bg-emerald-50/40 text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] space-y-3',
-      scheduleHeader: 'text-xs font-black uppercase tracking-wider text-emerald-900/80',
-      scheduleLink: 'text-xs font-bold text-emerald-900 hover:text-emerald-950 flex items-center gap-1 cursor-pointer transition-colors',
-      firstStep: 'w-full p-3 rounded-xl bg-emerald-100/70 hover:bg-emerald-100 border-2 border-emerald-300/90 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer',
-      thenStep: 'w-full p-3 rounded-xl bg-emerald-50 hover:bg-emerald-100/70 border-2 border-emerald-300/70 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer',
-      stepIconBox: 'w-7 h-7 rounded-lg bg-white border border-emerald-300 p-0.5 shadow-2xs flex items-center justify-center overflow-hidden',
-      stepCheckActive: 'bg-emerald-400 text-emerald-950 border-emerald-500 font-black',
-      stepCheckInactive: 'bg-white text-emerald-400 border-emerald-300',
-      mascotBanner: 'p-4 sm:p-5 rounded-[28px] border-2 border-emerald-300/80 bg-emerald-50/40 hover:bg-emerald-50/60 text-emerald-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] flex items-center justify-between gap-3 transition-all',
-      mascotBadge: 'w-12 h-12 min-w-[48px] min-h-[48px] rounded-2xl bg-emerald-100 text-emerald-950 border-2 border-emerald-300 flex items-center justify-center shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] shrink-0 text-2xl select-none',
-      mascotButton: 'p-2.5 min-w-[48px] min-h-[48px] rounded-2xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 transition-all cursor-pointer shadow-[0_2px_4px_rgba(0,0,0,0.03)] border-2 border-emerald-300 shrink-0 active:scale-95 flex items-center justify-center focus-visible:ring-4 focus-visible:ring-emerald-500/70 focus-visible:outline-none',
-      headerBar: 'bg-emerald-50/40 border-2 border-emerald-300/80 rounded-2xl p-3 sm:p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row items-center justify-between gap-3',
-      headerButton: 'p-2.5 min-w-[44px] min-h-[44px] rounded-xl bg-emerald-100/70 hover:bg-emerald-200 text-emerald-950 border border-emerald-300/80 shadow-xs active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0 focus-visible:ring-4 focus-visible:ring-emerald-500/70 focus-visible:outline-none',
-      headerText: 'text-base sm:text-lg font-black text-emerald-950 leading-tight',
-      headerSubtext: 'text-xs text-emerald-900/80 font-semibold',
-      dashedButton: 'w-full py-3 px-4 rounded-2xl bg-emerald-50/50 hover:bg-emerald-100/70 text-emerald-900 hover:text-emerald-950 border-2 border-dashed border-emerald-300 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98] shadow-2xs',
-      dashedIcon: 'w-3.5 h-3.5 text-emerald-900',
-      adventureTag: 'text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded-md inline-block mb-1',
-      quickAacTalk: 'py-3 px-3 rounded-[24px] bg-emerald-200/90 hover:bg-emerald-300 text-emerald-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(5,150,105,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-emerald-400',
-      quickAacCalm: 'py-3 px-3 rounded-[24px] bg-emerald-100 hover:bg-emerald-200 text-emerald-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(5,150,105,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-emerald-300',
-      quickAacHelp: 'py-3 px-3 rounded-[24px] bg-emerald-100 hover:bg-emerald-200 text-emerald-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(5,150,105,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-emerald-300',
-      feedbackStrip: 'flex items-center justify-between p-3 rounded-2xl bg-emerald-50/70 border border-emerald-300/80 text-xs text-emerald-900 font-bold transition-all',
-    };
+    return buildLightThemeWidgetStyles(LIGHT_THEME_TOKENS.turtle);
   }
-
-  // 2. DINOSAUR KINGDOM (Earthy Terracotta & Orangy Dirt)
   if (themeId === 'theme-dino' || category === 'dinosaur') {
-    return {
-      card: 'w-full text-left p-4 sm:p-4.5 rounded-2xl border-2 border-amber-300/80 bg-amber-50/40 hover:bg-amber-50/80 text-amber-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-[0_4px_14px_rgba(194,100,51,0.08)] active:scale-[0.98] cursor-pointer transition-all col-span-1 flex items-center justify-between gap-3 group',
-      scheduleContainer: 'p-4 sm:p-5 rounded-2xl border-2 border-amber-300/80 bg-amber-50/40 text-amber-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] space-y-3',
-      scheduleHeader: 'text-xs font-black uppercase tracking-wider text-amber-900/80',
-      scheduleLink: 'text-xs font-bold text-amber-900 hover:text-amber-950 flex items-center gap-1 cursor-pointer transition-colors',
-      firstStep: 'w-full p-3 rounded-xl bg-amber-100/70 hover:bg-amber-100 border-2 border-amber-300/90 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer',
-      thenStep: 'w-full p-3 rounded-xl bg-amber-50 hover:bg-amber-100/70 border-2 border-amber-300/70 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer',
-      stepIconBox: 'w-7 h-7 rounded-lg bg-white border border-amber-300 p-0.5 shadow-2xs flex items-center justify-center overflow-hidden',
-      stepCheckActive: 'bg-amber-500 text-amber-950 border-amber-600 font-black',
-      stepCheckInactive: 'bg-white text-amber-400 border-amber-300',
-      mascotBanner: 'p-4 sm:p-5 rounded-[28px] border-2 border-amber-300/80 bg-amber-50/40 hover:bg-amber-50/60 text-amber-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] flex items-center justify-between gap-3 transition-all',
-      mascotBadge: 'w-12 h-12 min-w-[48px] min-h-[48px] rounded-2xl bg-amber-100 text-amber-950 border-2 border-amber-300 flex items-center justify-center shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] shrink-0 text-2xl select-none',
-      mascotButton: 'p-2.5 min-w-[48px] min-h-[48px] rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-950 transition-all cursor-pointer shadow-[0_2px_4px_rgba(0,0,0,0.03)] border-2 border-amber-300 shrink-0 active:scale-95 flex items-center justify-center focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none',
-      headerBar: 'bg-amber-50/40 border-2 border-amber-300/80 rounded-2xl p-3 sm:p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row items-center justify-between gap-3',
-      headerButton: 'p-2.5 min-w-[44px] min-h-[44px] rounded-xl bg-amber-100/70 hover:bg-amber-200 text-amber-950 border border-amber-300/80 shadow-xs active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0 focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none',
-      headerText: 'text-base sm:text-lg font-black text-amber-950 leading-tight',
-      headerSubtext: 'text-xs text-amber-900/80 font-semibold',
-      dashedButton: 'w-full py-3 px-4 rounded-2xl bg-amber-50/50 hover:bg-amber-100/70 text-amber-900 hover:text-amber-950 border-2 border-dashed border-amber-300 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98] shadow-2xs',
-      dashedIcon: 'w-3.5 h-3.5 text-amber-900',
-      adventureTag: 'text-[10px] font-bold uppercase tracking-wider text-amber-900 bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-md inline-block mb-1',
-      quickAacTalk: 'py-3 px-3 rounded-[24px] bg-amber-200/90 hover:bg-amber-300 text-amber-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(180,83,9,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-amber-400',
-      quickAacCalm: 'py-3 px-3 rounded-[24px] bg-amber-100 hover:bg-amber-200 text-amber-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(180,83,9,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-amber-300',
-      quickAacHelp: 'py-3 px-3 rounded-[24px] bg-amber-100 hover:bg-amber-200 text-amber-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(180,83,9,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-amber-300',
-      feedbackStrip: 'flex items-center justify-between p-3 rounded-2xl bg-amber-50/70 border border-amber-300/80 text-xs text-amber-900 font-bold transition-all',
-    };
+    return buildLightThemeWidgetStyles(LIGHT_THEME_TOKENS.dinosaur);
   }
-
-  // 3. FROG POND (Lime / Green)
   if (themeId === 'theme-frog' || category === 'frog') {
-    return {
-      card: 'w-full text-left p-4 sm:p-4.5 rounded-2xl border-2 border-lime-300/80 bg-lime-50/40 hover:bg-lime-50/80 text-lime-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-[0_4px_14px_rgba(101,163,13,0.08)] active:scale-[0.98] cursor-pointer transition-all col-span-1 flex items-center justify-between gap-3 group',
-      scheduleContainer: 'p-4 sm:p-5 rounded-2xl border-2 border-lime-300/80 bg-lime-50/40 text-lime-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] space-y-3',
-      scheduleHeader: 'text-xs font-black uppercase tracking-wider text-lime-900/80',
-      scheduleLink: 'text-xs font-bold text-lime-900 hover:text-lime-950 flex items-center gap-1 cursor-pointer transition-colors',
-      firstStep: 'w-full p-3 rounded-xl bg-lime-100/70 hover:bg-lime-100 border-2 border-lime-300/90 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer',
-      thenStep: 'w-full p-3 rounded-xl bg-lime-50 hover:bg-lime-100/70 border-2 border-lime-300/70 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer',
-      stepIconBox: 'w-7 h-7 rounded-lg bg-white border border-lime-300 p-0.5 shadow-2xs flex items-center justify-center overflow-hidden',
-      stepCheckActive: 'bg-lime-400 text-lime-950 border-lime-500 font-black',
-      stepCheckInactive: 'bg-white text-lime-400 border-lime-300',
-      mascotBanner: 'p-4 sm:p-5 rounded-[28px] border-2 border-lime-300/80 bg-lime-50/40 hover:bg-lime-50/60 text-lime-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] flex items-center justify-between gap-3 transition-all',
-      mascotBadge: 'w-12 h-12 min-w-[48px] min-h-[48px] rounded-2xl bg-lime-100 text-lime-950 border-2 border-lime-300 flex items-center justify-center shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] shrink-0 text-2xl select-none',
-      mascotButton: 'p-2.5 min-w-[48px] min-h-[48px] rounded-2xl bg-lime-100 hover:bg-lime-200 text-lime-950 transition-all cursor-pointer shadow-[0_2px_4px_rgba(0,0,0,0.03)] border-2 border-lime-300 shrink-0 active:scale-95 flex items-center justify-center focus-visible:ring-4 focus-visible:ring-lime-500/70 focus-visible:outline-none',
-      headerBar: 'bg-lime-50/40 border-2 border-lime-300/80 rounded-2xl p-3 sm:p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row items-center justify-between gap-3',
-      headerButton: 'p-2.5 min-w-[44px] min-h-[44px] rounded-xl bg-lime-100/70 hover:bg-lime-200 text-lime-950 border border-lime-300/80 shadow-xs active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0 focus-visible:ring-4 focus-visible:ring-lime-500/70 focus-visible:outline-none',
-      headerText: 'text-base sm:text-lg font-black text-lime-950 leading-tight',
-      headerSubtext: 'text-xs text-lime-900/80 font-semibold',
-      dashedButton: 'w-full py-3 px-4 rounded-2xl bg-lime-50/50 hover:bg-lime-100/70 text-lime-900 hover:text-lime-950 border-2 border-dashed border-lime-300 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98] shadow-2xs',
-      dashedIcon: 'w-3.5 h-3.5 text-lime-900',
-      adventureTag: 'text-[10px] font-bold uppercase tracking-wider text-lime-800 bg-lime-100 border border-lime-200 px-2 py-0.5 rounded-md inline-block mb-1',
-      quickAacTalk: 'py-3 px-3 rounded-[24px] bg-lime-200/90 hover:bg-lime-300 text-lime-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(101,163,13,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-lime-400',
-      quickAacCalm: 'py-3 px-3 rounded-[24px] bg-lime-100 hover:bg-lime-200 text-lime-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(101,163,13,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-lime-300',
-      quickAacHelp: 'py-3 px-3 rounded-[24px] bg-lime-100 hover:bg-lime-200 text-lime-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(101,163,13,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-lime-300',
-      feedbackStrip: 'flex items-center justify-between p-3 rounded-2xl bg-lime-50/70 border border-lime-300/80 text-xs text-lime-900 font-bold transition-all',
-    };
+    return buildLightThemeWidgetStyles(LIGHT_THEME_TOKENS.frog);
   }
-
-  // 4. STEAM TRAINS (Classic Navy Blue / Railroad Conductor)
   if (themeId === 'theme-trains' || category === 'train') {
-    return {
-      card: 'w-full text-left p-4 sm:p-4.5 rounded-2xl border-2 border-blue-200/90 bg-blue-50/40 hover:bg-blue-50/80 text-blue-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-[0_4px_14px_rgba(30,58,138,0.08)] active:scale-[0.98] cursor-pointer transition-all col-span-1 flex items-center justify-between gap-3 group',
-      scheduleContainer: 'p-4 sm:p-5 rounded-2xl border-2 border-blue-200/90 bg-blue-50/40 text-blue-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] space-y-3',
-      scheduleHeader: 'text-xs font-black uppercase tracking-wider text-blue-950/80',
-      scheduleLink: 'text-xs font-bold text-blue-900 hover:text-blue-950 flex items-center gap-1 cursor-pointer transition-colors',
-      firstStep: 'w-full p-3 rounded-xl bg-blue-100/70 hover:bg-blue-100 border-2 border-blue-300/90 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer',
-      thenStep: 'w-full p-3 rounded-xl bg-slate-50 hover:bg-blue-50/80 border-2 border-blue-200/80 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer',
-      stepIconBox: 'w-7 h-7 rounded-lg bg-white border border-blue-200 p-0.5 shadow-2xs flex items-center justify-center overflow-hidden',
-      stepCheckActive: 'bg-blue-900 text-white border-blue-950 font-black',
-      stepCheckInactive: 'bg-white text-blue-400 border-blue-200',
-      mascotBanner: 'p-4 sm:p-5 rounded-[28px] border-2 border-blue-200/90 bg-blue-50/40 hover:bg-blue-50/60 text-blue-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] flex items-center justify-between gap-3 transition-all',
-      mascotBadge: 'w-12 h-12 min-w-[48px] min-h-[48px] rounded-2xl bg-blue-100 text-blue-950 border-2 border-blue-300 flex items-center justify-center shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] shrink-0 text-2xl select-none',
-      mascotButton: 'p-2.5 min-w-[48px] min-h-[48px] rounded-2xl bg-blue-100 hover:bg-blue-200 text-blue-950 transition-all cursor-pointer shadow-[0_2px_4px_rgba(0,0,0,0.03)] border-2 border-blue-300 shrink-0 active:scale-95 flex items-center justify-center focus-visible:ring-4 focus-visible:ring-blue-500/70 focus-visible:outline-none',
-      headerBar: 'bg-blue-50/40 border-2 border-blue-200/90 rounded-2xl p-3 sm:p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row items-center justify-between gap-3',
-      headerButton: 'p-2.5 min-w-[44px] min-h-[44px] rounded-xl bg-blue-100/70 hover:bg-blue-200 text-blue-950 border border-blue-300/80 shadow-xs active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0 focus-visible:ring-4 focus-visible:ring-blue-500/70 focus-visible:outline-none',
-      headerText: 'text-base sm:text-lg font-black text-blue-950 leading-tight',
-      headerSubtext: 'text-xs text-blue-900/80 font-semibold',
-      dashedButton: 'w-full py-3 px-4 rounded-2xl bg-blue-50/50 hover:bg-blue-100/70 text-blue-900 hover:text-blue-950 border-2 border-dashed border-blue-300 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98] shadow-2xs',
-      dashedIcon: 'w-3.5 h-3.5 text-blue-900',
-      adventureTag: 'text-[10px] font-bold uppercase tracking-wider text-blue-900 bg-blue-100 border border-blue-200 px-2 py-0.5 rounded-md inline-block mb-1',
-      quickAacTalk: 'py-3 px-3 rounded-[24px] bg-blue-200/90 hover:bg-blue-300 text-blue-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(30,58,138,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-blue-400',
-      quickAacCalm: 'py-3 px-3 rounded-[24px] bg-blue-100 hover:bg-blue-200 text-blue-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(30,58,138,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-blue-300',
-      quickAacHelp: 'py-3 px-3 rounded-[24px] bg-blue-100 hover:bg-blue-200 text-blue-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(30,58,138,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-blue-300',
-      feedbackStrip: 'flex items-center justify-between p-3 rounded-2xl bg-blue-50/70 border border-blue-200/90 text-xs text-blue-900 font-bold transition-all',
-    };
+    return buildLightThemeWidgetStyles(LIGHT_THEME_TOKENS.train);
   }
-
-  // 5. COSMIC SPACE (Purple / Cosmic Violet)
   if (themeId === 'theme-space' || category === 'space') {
-    return {
-      card: 'w-full text-left p-4 sm:p-4.5 rounded-2xl border-2 border-purple-300/80 bg-purple-50/40 hover:bg-purple-50/80 text-purple-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-[0_4px_14px_rgba(124,58,237,0.08)] active:scale-[0.98] cursor-pointer transition-all col-span-1 flex items-center justify-between gap-3 group',
-      scheduleContainer: 'p-4 sm:p-5 rounded-2xl border-2 border-purple-300/80 bg-purple-50/40 text-purple-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] space-y-3',
-      scheduleHeader: 'text-xs font-black uppercase tracking-wider text-purple-900/80',
-      scheduleLink: 'text-xs font-bold text-purple-900 hover:text-purple-950 flex items-center gap-1 cursor-pointer transition-colors',
-      firstStep: 'w-full p-3 rounded-xl bg-purple-100/70 hover:bg-purple-100 border-2 border-purple-300/90 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer',
-      thenStep: 'w-full p-3 rounded-xl bg-purple-50 hover:bg-purple-100/70 border-2 border-purple-300/70 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer',
-      stepIconBox: 'w-7 h-7 rounded-lg bg-white border border-purple-300 p-0.5 shadow-2xs flex items-center justify-center overflow-hidden',
-      stepCheckActive: 'bg-purple-400 text-purple-950 border-purple-500 font-black',
-      stepCheckInactive: 'bg-white text-purple-400 border-purple-300',
-      mascotBanner: 'p-4 sm:p-5 rounded-[28px] border-2 border-purple-300/80 bg-purple-50/40 hover:bg-purple-50/60 text-purple-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] flex items-center justify-between gap-3 transition-all',
-      mascotBadge: 'w-12 h-12 min-w-[48px] min-h-[48px] rounded-2xl bg-purple-100 text-purple-950 border-2 border-purple-300 flex items-center justify-center shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] shrink-0 text-2xl select-none',
-      mascotButton: 'p-2.5 min-w-[48px] min-h-[48px] rounded-2xl bg-purple-100 hover:bg-purple-200 text-purple-950 transition-all cursor-pointer shadow-[0_2px_4px_rgba(0,0,0,0.03)] border-2 border-purple-300 shrink-0 active:scale-95 flex items-center justify-center focus-visible:ring-4 focus-visible:ring-purple-500/70 focus-visible:outline-none',
-      headerBar: 'bg-purple-50/40 border-2 border-purple-300/80 rounded-2xl p-3 sm:p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row items-center justify-between gap-3',
-      headerButton: 'p-2.5 min-w-[44px] min-h-[44px] rounded-xl bg-purple-100/70 hover:bg-purple-200 text-purple-950 border border-purple-300/80 shadow-xs active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0 focus-visible:ring-4 focus-visible:ring-purple-500/70 focus-visible:outline-none',
-      headerText: 'text-base sm:text-lg font-black text-purple-950 leading-tight',
-      headerSubtext: 'text-xs text-purple-900/80 font-semibold',
-      dashedButton: 'w-full py-3 px-4 rounded-2xl bg-purple-50/50 hover:bg-purple-100/70 text-purple-900 hover:text-purple-950 border-2 border-dashed border-purple-300 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98] shadow-2xs',
-      dashedIcon: 'w-3.5 h-3.5 text-purple-900',
-      adventureTag: 'text-[10px] font-bold uppercase tracking-wider text-purple-800 bg-purple-100 border border-purple-200 px-2 py-0.5 rounded-md inline-block mb-1',
-      quickAacTalk: 'py-3 px-3 rounded-[24px] bg-purple-200/90 hover:bg-purple-300 text-purple-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(124,58,237,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-purple-400',
-      quickAacCalm: 'py-3 px-3 rounded-[24px] bg-purple-100 hover:bg-purple-200 text-purple-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(124,58,237,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-purple-300',
-      quickAacHelp: 'py-3 px-3 rounded-[24px] bg-purple-100 hover:bg-purple-200 text-purple-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(124,58,237,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-purple-300',
-      feedbackStrip: 'flex items-center justify-between p-3 rounded-2xl bg-purple-50/70 border border-purple-300/80 text-xs text-purple-900 font-bold transition-all',
-    };
+    return buildLightThemeWidgetStyles(LIGHT_THEME_TOKENS.space);
   }
-
-  // 6. OCEAN SPLASH (Cyan / Aquamarine)
   if (themeId === 'theme-ocean' || category === 'ocean') {
-    return {
-      card: 'w-full text-left p-4 sm:p-4.5 rounded-2xl border-2 border-cyan-300/80 bg-cyan-50/40 hover:bg-cyan-50/80 text-cyan-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-[0_4px_14px_rgba(8,145,178,0.08)] active:scale-[0.98] cursor-pointer transition-all col-span-1 flex items-center justify-between gap-3 group',
-      scheduleContainer: 'p-4 sm:p-5 rounded-2xl border-2 border-cyan-300/80 bg-cyan-50/40 text-cyan-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] space-y-3',
-      scheduleHeader: 'text-xs font-black uppercase tracking-wider text-cyan-900/80',
-      scheduleLink: 'text-xs font-bold text-cyan-900 hover:text-cyan-950 flex items-center gap-1 cursor-pointer transition-colors',
-      firstStep: 'w-full p-3 rounded-xl bg-cyan-100/70 hover:bg-cyan-100 border-2 border-cyan-300/90 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer',
-      thenStep: 'w-full p-3 rounded-xl bg-cyan-50 hover:bg-cyan-100/70 border-2 border-cyan-300/70 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer',
-      stepIconBox: 'w-7 h-7 rounded-lg bg-white border border-cyan-300 p-0.5 shadow-2xs flex items-center justify-center overflow-hidden',
-      stepCheckActive: 'bg-cyan-400 text-cyan-950 border-cyan-500 font-black',
-      stepCheckInactive: 'bg-white text-cyan-400 border-cyan-300',
-      mascotBanner: 'p-4 sm:p-5 rounded-[28px] border-2 border-cyan-300/80 bg-cyan-50/40 hover:bg-cyan-50/60 text-cyan-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] flex items-center justify-between gap-3 transition-all',
-      mascotBadge: 'w-12 h-12 min-w-[48px] min-h-[48px] rounded-2xl bg-cyan-100 text-cyan-950 border-2 border-cyan-300 flex items-center justify-center shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] shrink-0 text-2xl select-none',
-      mascotButton: 'p-2.5 min-w-[48px] min-h-[48px] rounded-2xl bg-cyan-100 hover:bg-cyan-200 text-cyan-950 transition-all cursor-pointer shadow-[0_2px_4px_rgba(0,0,0,0.03)] border-2 border-cyan-300 shrink-0 active:scale-95 flex items-center justify-center focus-visible:ring-4 focus-visible:ring-cyan-500/70 focus-visible:outline-none',
-      headerBar: 'bg-cyan-50/40 border-2 border-cyan-300/80 rounded-2xl p-3 sm:p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row items-center justify-between gap-3',
-      headerButton: 'p-2.5 min-w-[44px] min-h-[44px] rounded-xl bg-cyan-100/70 hover:bg-cyan-200 text-cyan-950 border border-cyan-300/80 shadow-xs active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0 focus-visible:ring-4 focus-visible:ring-cyan-500/70 focus-visible:outline-none',
-      headerText: 'text-base sm:text-lg font-black text-cyan-950 leading-tight',
-      headerSubtext: 'text-xs text-cyan-900/80 font-semibold',
-      dashedButton: 'w-full py-3 px-4 rounded-2xl bg-cyan-50/50 hover:bg-cyan-100/70 text-cyan-900 hover:text-cyan-950 border-2 border-dashed border-cyan-300 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98] shadow-2xs',
-      dashedIcon: 'w-3.5 h-3.5 text-cyan-900',
-      adventureTag: 'text-[10px] font-bold uppercase tracking-wider text-cyan-800 bg-cyan-100 border border-cyan-200 px-2 py-0.5 rounded-md inline-block mb-1',
-      quickAacTalk: 'py-3 px-3 rounded-[24px] bg-cyan-200/90 hover:bg-cyan-300 text-cyan-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(8,145,178,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-cyan-400',
-      quickAacCalm: 'py-3 px-3 rounded-[24px] bg-cyan-100 hover:bg-cyan-200 text-cyan-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(8,145,178,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-cyan-300',
-      quickAacHelp: 'py-3 px-3 rounded-[24px] bg-cyan-100 hover:bg-cyan-200 text-cyan-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(8,145,178,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-cyan-300',
-      feedbackStrip: 'flex items-center justify-between p-3 rounded-2xl bg-cyan-50/70 border border-cyan-300/80 text-xs text-cyan-900 font-bold transition-all',
-    };
+    return buildLightThemeWidgetStyles(LIGHT_THEME_TOKENS.ocean);
   }
-
-  // 7. TURBO SPEEDWAY (Black / Carbon Racing)
   if (themeId === 'theme-racing' || category === 'racing') {
-    return {
-      card: 'w-full text-left p-4 sm:p-4.5 rounded-2xl border-2 border-zinc-300/80 bg-zinc-50/50 hover:bg-zinc-100/80 text-zinc-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-[0_4px_14px_rgba(0,0,0,0.08)] active:scale-[0.98] cursor-pointer transition-all col-span-1 flex items-center justify-between gap-3 group',
-      scheduleContainer: 'p-4 sm:p-5 rounded-2xl border-2 border-zinc-300/80 bg-zinc-50/50 text-zinc-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] space-y-3',
-      scheduleHeader: 'text-xs font-black uppercase tracking-wider text-zinc-800',
-      scheduleLink: 'text-xs font-bold text-zinc-800 hover:text-black flex items-center gap-1 cursor-pointer transition-colors',
-      firstStep: 'w-full p-3 rounded-xl bg-zinc-100/80 hover:bg-zinc-200/80 border-2 border-zinc-400/90 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer',
-      thenStep: 'w-full p-3 rounded-xl bg-zinc-50 hover:bg-zinc-100/70 border-2 border-zinc-300/70 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer',
-      stepIconBox: 'w-7 h-7 rounded-lg bg-white border border-zinc-300 p-0.5 shadow-2xs flex items-center justify-center overflow-hidden',
-      stepCheckActive: 'bg-zinc-900 text-white border-black font-black',
-      stepCheckInactive: 'bg-white text-zinc-400 border-zinc-300',
-      mascotBanner: 'p-4 sm:p-5 rounded-[28px] border-2 border-zinc-300/80 bg-zinc-50/50 hover:bg-zinc-100/60 text-zinc-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] flex items-center justify-between gap-3 transition-all',
-      mascotBadge: 'w-12 h-12 min-w-[48px] min-h-[48px] rounded-2xl bg-zinc-100 text-zinc-950 border-2 border-zinc-300 flex items-center justify-center shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] shrink-0 text-2xl select-none',
-      mascotButton: 'p-2.5 min-w-[48px] min-h-[48px] rounded-2xl bg-zinc-100 hover:bg-zinc-200 text-zinc-950 transition-all cursor-pointer shadow-[0_2px_4px_rgba(0,0,0,0.03)] border-2 border-zinc-300 shrink-0 active:scale-95 flex items-center justify-center focus-visible:ring-4 focus-visible:ring-zinc-500/70 focus-visible:outline-none',
-      headerBar: 'bg-zinc-50/50 border-2 border-zinc-300/80 rounded-2xl p-3 sm:p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row items-center justify-between gap-3',
-      headerButton: 'p-2.5 min-w-[44px] min-h-[44px] rounded-xl bg-zinc-100/70 hover:bg-zinc-200 text-zinc-950 border border-zinc-300/80 shadow-xs active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0 focus-visible:ring-4 focus-visible:ring-zinc-500/70 focus-visible:outline-none',
-      headerText: 'text-base sm:text-lg font-black text-zinc-950 leading-tight',
-      headerSubtext: 'text-xs text-zinc-700 font-semibold',
-      dashedButton: 'w-full py-3 px-4 rounded-2xl bg-zinc-50/50 hover:bg-zinc-100/70 text-zinc-800 hover:text-black border-2 border-dashed border-zinc-300 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98] shadow-2xs',
-      dashedIcon: 'w-3.5 h-3.5 text-zinc-800',
-      adventureTag: 'text-[10px] font-bold uppercase tracking-wider text-zinc-800 bg-zinc-200 border border-zinc-300 px-2 py-0.5 rounded-md inline-block mb-1',
-      quickAacTalk: 'py-3 px-3 rounded-[24px] bg-zinc-900 hover:bg-black text-white font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(0,0,0,0.3),inset_0_1.5px_0.5px_rgba(255,255,255,0.25)] active:scale-95 cursor-pointer transition-all border-2 border-zinc-800',
-      quickAacCalm: 'py-3 px-3 rounded-[24px] bg-zinc-100 hover:bg-zinc-200 text-zinc-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(0,0,0,0.1),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-zinc-300',
-      quickAacHelp: 'py-3 px-3 rounded-[24px] bg-zinc-100 hover:bg-zinc-200 text-zinc-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(0,0,0,0.1),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-zinc-300',
-      feedbackStrip: 'flex items-center justify-between p-3 rounded-2xl bg-zinc-50/70 border border-zinc-300/80 text-xs text-zinc-800 font-bold transition-all',
-    };
+    return buildLightThemeWidgetStyles(LIGHT_THEME_TOKENS.racing);
   }
-
-  // 8. MAGIC FAIRYTALE (Pink / Rose)
   if (
     themeId === 'theme-fantasy' ||
     themeId?.includes('fantasy') ||
@@ -254,61 +335,10 @@ export function getThemeWidgetStyles(theme?: AppTheme | null): ThemeWidgetStyles
     themeId?.includes('magic') ||
     category === 'fantasy'
   ) {
-    return {
-      card: 'w-full text-left p-4 sm:p-4.5 rounded-2xl border-2 border-pink-300/80 bg-pink-50/40 hover:bg-pink-50/80 text-pink-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-[0_4px_14px_rgba(219,39,119,0.08)] active:scale-[0.98] cursor-pointer transition-all col-span-1 flex items-center justify-between gap-3 group',
-      scheduleContainer: 'p-4 sm:p-5 rounded-2xl border-2 border-pink-300/80 bg-pink-50/40 text-pink-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] space-y-3',
-      scheduleHeader: 'text-xs font-black uppercase tracking-wider text-pink-900/80',
-      scheduleLink: 'text-xs font-bold text-pink-900 hover:text-pink-950 flex items-center gap-1 cursor-pointer transition-colors',
-      firstStep: 'w-full p-3 rounded-xl bg-pink-100/70 hover:bg-pink-100 border-2 border-pink-300/90 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer',
-      thenStep: 'w-full p-3 rounded-xl bg-pink-50 hover:bg-pink-100/70 border-2 border-pink-300/70 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer',
-      stepIconBox: 'w-7 h-7 rounded-lg bg-white border border-pink-300 p-0.5 shadow-2xs flex items-center justify-center overflow-hidden',
-      stepCheckActive: 'bg-pink-400 text-pink-950 border-pink-500 font-black',
-      stepCheckInactive: 'bg-white text-pink-400 border-pink-300',
-      mascotBanner: 'p-4 sm:p-5 rounded-[28px] border-2 border-pink-300/80 bg-pink-50/40 hover:bg-pink-50/60 text-pink-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] flex items-center justify-between gap-3 transition-all',
-      mascotBadge: 'w-12 h-12 min-w-[48px] min-h-[48px] rounded-2xl bg-pink-100 text-pink-950 border-2 border-pink-300 flex items-center justify-center shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] shrink-0 text-2xl select-none',
-      mascotButton: 'p-2.5 min-w-[48px] min-h-[48px] rounded-2xl bg-pink-100 hover:bg-pink-200 text-pink-950 transition-all cursor-pointer shadow-[0_2px_4px_rgba(0,0,0,0.03)] border-2 border-pink-300 shrink-0 active:scale-95 flex items-center justify-center focus-visible:ring-4 focus-visible:ring-pink-500/70 focus-visible:outline-none',
-      headerBar: 'bg-pink-50/40 border-2 border-pink-300/80 rounded-2xl p-3 sm:p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row items-center justify-between gap-3',
-      headerButton: 'p-2.5 min-w-[44px] min-h-[44px] rounded-xl bg-pink-100/70 hover:bg-pink-200 text-pink-950 border border-pink-300/80 shadow-xs active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0 focus-visible:ring-4 focus-visible:ring-pink-500/70 focus-visible:outline-none',
-      headerText: 'text-base sm:text-lg font-black text-pink-950 leading-tight',
-      headerSubtext: 'text-xs text-pink-900/80 font-semibold',
-      dashedButton: 'w-full py-3 px-4 rounded-2xl bg-pink-50/50 hover:bg-pink-100/70 text-pink-900 hover:text-pink-950 border-2 border-dashed border-pink-300 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98] shadow-2xs',
-      dashedIcon: 'w-3.5 h-3.5 text-pink-900',
-      adventureTag: 'text-[10px] font-bold uppercase tracking-wider text-pink-800 bg-pink-100 border border-pink-200 px-2 py-0.5 rounded-md inline-block mb-1',
-      quickAacTalk: 'py-3 px-3 rounded-[24px] bg-pink-200/90 hover:bg-pink-300 text-pink-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(219,39,119,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-pink-400',
-      quickAacCalm: 'py-3 px-3 rounded-[24px] bg-pink-100 hover:bg-pink-200 text-pink-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(219,39,119,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-pink-300',
-      quickAacHelp: 'py-3 px-3 rounded-[24px] bg-pink-100 hover:bg-pink-200 text-pink-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(219,39,119,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-pink-300',
-      feedbackStrip: 'flex items-center justify-between p-3 rounded-2xl bg-pink-50/70 border border-pink-300/80 text-xs text-pink-900 font-bold transition-all',
-    };
+    return buildLightThemeWidgetStyles(LIGHT_THEME_TOKENS.fantasy);
   }
 
-
-  // 17. SIGNATURE DEFAULT BEE THEME (Tactile Silicone & Oat Milk / Cozy Bee) - 100% Sunny Amber / Yellow!
-  // This is the default for theme-classic and any unrecognized theme.
-  return {
-    card: 'w-full text-left p-4 sm:p-4.5 rounded-2xl border-2 border-amber-300/80 bg-amber-50/40 hover:bg-amber-50/80 text-amber-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-[0_4px_14px_rgba(245,184,101,0.18)] active:scale-[0.98] cursor-pointer transition-all col-span-1 flex items-center justify-between gap-3 group',
-    scheduleContainer: 'p-4 sm:p-5 rounded-2xl border-2 border-amber-300/80 bg-amber-50/40 text-amber-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] space-y-3',
-    scheduleHeader: 'text-xs font-black uppercase tracking-wider text-amber-900/80',
-    scheduleLink: 'text-xs font-bold text-amber-900 hover:text-amber-950 flex items-center gap-1 cursor-pointer transition-colors',
-    firstStep: 'w-full p-3 rounded-xl bg-amber-100/70 hover:bg-amber-100 border-2 border-amber-300/90 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer',
-    thenStep: 'w-full p-3 rounded-xl bg-amber-50 hover:bg-amber-100/70 border-2 border-amber-300/70 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer',
-    stepIconBox: 'w-7 h-7 rounded-lg bg-white border border-amber-300 p-0.5 shadow-2xs flex items-center justify-center overflow-hidden',
-    stepCheckActive: 'bg-amber-400 text-amber-950 border-amber-500 font-black',
-    stepCheckInactive: 'bg-white text-amber-400 border-amber-300',
-    mascotBanner: 'p-4 sm:p-5 rounded-[28px] border-2 border-amber-300/80 bg-amber-50/40 hover:bg-amber-50/60 text-amber-950 shadow-[0_2px_8px_rgba(0,0,0,0.03)] flex items-center justify-between gap-3 transition-all',
-    mascotBadge: 'w-12 h-12 min-w-[48px] min-h-[48px] rounded-2xl bg-amber-100 text-amber-950 border-2 border-amber-300 flex items-center justify-center shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] shrink-0 text-2xl select-none',
-    mascotButton: 'p-2.5 min-w-[48px] min-h-[48px] rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-950 transition-all cursor-pointer shadow-[0_2px_4px_rgba(0,0,0,0.03)] border-2 border-amber-300 shrink-0 active:scale-95 flex items-center justify-center focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none',
-    headerBar: 'bg-amber-50/40 border-2 border-amber-300/80 rounded-2xl p-3 sm:p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row items-center justify-between gap-3',
-    headerButton: 'p-2.5 min-w-[44px] min-h-[44px] rounded-xl bg-amber-100/70 hover:bg-amber-200 text-amber-950 border border-amber-300/80 shadow-xs active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0 focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none',
-    headerText: 'text-base sm:text-lg font-black text-amber-950 leading-tight',
-    headerSubtext: 'text-xs text-amber-900/80 font-semibold',
-    dashedButton: 'w-full py-3 px-4 rounded-2xl bg-amber-50/50 hover:bg-amber-100/70 text-amber-900 hover:text-amber-950 border-2 border-dashed border-amber-300 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98] shadow-2xs',
-    dashedIcon: 'w-3.5 h-3.5 text-amber-900',
-    adventureTag: 'text-[10px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-md inline-block mb-1',
-    quickAacTalk: 'py-3 px-3 rounded-[24px] bg-amber-200/90 hover:bg-amber-300 text-amber-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(245,184,101,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-amber-400',
-    quickAacCalm: 'py-3 px-3 rounded-[24px] bg-amber-100 hover:bg-amber-200 text-amber-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(245,184,101,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-amber-300',
-    quickAacHelp: 'py-3 px-3 rounded-[24px] bg-amber-100 hover:bg-amber-200 text-amber-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(245,184,101,0.25),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)] active:scale-95 cursor-pointer transition-all border-2 border-amber-300',
-    feedbackStrip: 'flex items-center justify-between p-3 rounded-2xl bg-amber-50/70 border border-amber-300/80 text-xs text-amber-900 font-bold transition-all',
-  };
+  return buildLightThemeWidgetStyles(LIGHT_THEME_TOKENS.classic);
 }
 
 export interface ThemeCustomizerHeaderStyles {
@@ -331,6 +361,44 @@ export interface ThemeCustomizerHeaderStyles {
 export function getThemeCustomizerHeaderStyles(theme?: AppTheme | null): ThemeCustomizerHeaderStyles {
   const themeId = theme?.id || 'theme-classic';
   const category = theme?.category || 'classic';
+
+  if (isCviGoldTheme(theme)) {
+    return {
+      modalBorder: 'border-[#FFD600]',
+      topBarGradient: 'bg-black text-[#FFD600]',
+      topBarBorder: 'border-[#FFD600]',
+      topBarText: 'text-[#FFD600]',
+      topBarSubtext: 'text-[#FFE55C]',
+      bannerGradient: 'bg-black text-[#FFD600]',
+      bannerBorder: 'border-[#FFD600]',
+      bannerText: 'text-[#FFD600]',
+      bannerSubtext: 'text-[#FFE55C]',
+      tabContainerBg: 'bg-neutral-900 border border-[#FFD600]/60',
+      activeTabStyle: 'bg-[#FFD600] text-black shadow-sm',
+      inactiveTabStyle: 'text-[#FFD600] hover:bg-neutral-800',
+      equippedCardBorder: 'border-[#FFD600]',
+      equippedBadgeBg: 'bg-neutral-950 border-[#FFD600]',
+    };
+  }
+
+  if (isDarkAppTheme(theme)) {
+    return {
+      modalBorder: 'border-slate-700',
+      topBarGradient: 'bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-slate-100',
+      topBarBorder: 'border-slate-700',
+      topBarText: 'text-slate-100',
+      topBarSubtext: 'text-sky-200',
+      bannerGradient: 'bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-slate-100',
+      bannerBorder: 'border-slate-700',
+      bannerText: 'text-slate-100',
+      bannerSubtext: 'text-sky-200',
+      tabContainerBg: 'bg-slate-950/60',
+      activeTabStyle: 'bg-sky-400 text-slate-950 shadow-sm',
+      inactiveTabStyle: 'text-sky-200 hover:bg-white/10',
+      equippedCardBorder: 'border-sky-500/60',
+      equippedBadgeBg: 'bg-slate-800 border-slate-700',
+    };
+  }
 
   // 1. TURTLE SANCTUARY (Emerald / Teal)
   if (themeId === 'theme-turtle' || category === 'turtle') {
@@ -589,6 +657,42 @@ const hexToRgbTuple = (hex: string): [number, number, number] | null => {
 export function getThemeFloatingNavStyles(theme?: AppTheme | null): ThemeFloatingNavStyles {
   const themeId = theme?.id || 'theme-classic';
   const category = theme?.category || 'classic';
+
+  // CVI GOLD HIGH CONTRAST
+  if (isCviGoldTheme(theme)) {
+    return {
+      dockBorder: 'border-[#FFD600]',
+      dockShadow: '0 8px 24px rgba(0, 0, 0, 0.75)',
+      dockBg: 'bg-black/95',
+      activePillBg: 'bg-[#FFD600]/20',
+      activeTextColor: 'text-[#FFD600]',
+      hoverBg: 'hover:bg-neutral-900',
+      headerBorder: 'border-[#FFD600]',
+      headerShadow: '0 4px 16px rgba(0, 0, 0, 0.65)',
+      headerButton: 'bg-black border-[#FFD600] text-[#FFD600]',
+      headerIconColor: 'text-[#FFD600]',
+      cardBorder: 'border-[#FFD600]',
+      badgeBg: 'bg-[#FFD600] text-black',
+    };
+  }
+
+  // MIDNIGHT NIGHT / COSMIC DARK
+  if (isDarkAppTheme(theme)) {
+    return {
+      dockBorder: 'border-slate-700',
+      dockShadow: '0 14px 35px -4px rgba(15, 23, 42, 0.65)',
+      dockBg: 'bg-slate-900/95',
+      activePillBg: 'bg-sky-950/90 shadow-2xs',
+      activeTextColor: 'text-sky-300',
+      hoverBg: 'hover:bg-slate-800',
+      headerBorder: 'border-slate-700',
+      headerShadow: '0 8px 24px -4px rgba(15, 23, 42, 0.45)',
+      headerButton: 'bg-slate-800 border-slate-700 text-slate-100',
+      headerIconColor: 'text-sky-300',
+      cardBorder: 'border-sky-500/60',
+      badgeBg: 'bg-slate-800 text-sky-300',
+    };
+  }
 
   // 1. WISE TURTLE SANCTUARY (Emerald / Teal)
   if (themeId === 'theme-turtle' || category === 'turtle') {

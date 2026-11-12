@@ -12,6 +12,7 @@ import { syncNativeWidgets } from '../services/nativeWidgetSyncService';
 import { subscribeToWatchActions } from '../services/smartwatchSyncService';
 import { ChildHeader } from './ChildHeader';
 import { t } from '../services/translator';
+import { isDarkAppTheme, isCviGoldTheme } from '../utils/themeWidgetHelper';
 import { ChildNavBar } from './ChildNavBar';
 import { ChildHomeView } from './ChildHomeView';
 import { QuickPhrasesDrawer } from './QuickPhrasesDrawer';
@@ -80,6 +81,28 @@ const PrintScheduleModal = lazy(() => import('./PrintScheduleModal').then(m => (
 const ThemeCustomizerModal = lazy(() => import('./ThemeCustomizerModal').then(m => ({ default: m.ThemeCustomizerModal })));
 const ScheduleSetupModal = lazy(() => import('./ScheduleSetupModal').then(m => ({ default: m.ScheduleSetupModal })));
 const PaywallModal = lazy(() => import('./PaywallModal').then(m => ({ default: m.PaywallModal })));
+
+const ModalLoadingFallback: React.FC = () => (
+  <div
+    role="status"
+    aria-label="Opening tool"
+    className="fixed inset-0 z-[200] bg-slate-900/30 backdrop-blur-[2px] flex items-center justify-center pointer-events-auto animate-fadeIn"
+  >
+    <div className="bg-white/95 dark:bg-slate-900/95 border border-stone-200 dark:border-slate-700 rounded-2xl px-4 py-3 shadow-xl flex items-center gap-2.5 text-slate-700 dark:text-slate-100">
+      <div className="w-4 h-4 rounded-full border-2 border-amber-500 border-t-transparent animate-spin" />
+      <span className="text-xs font-extrabold tracking-wide">Opening…</span>
+    </div>
+  </div>
+);
+
+const ViewLoadingFallback: React.FC = () => (
+  <div className="w-full h-full min-h-[200px] flex items-center justify-center">
+    <div className="bg-white/90 dark:bg-slate-900/90 border border-stone-200 dark:border-slate-700 rounded-full px-4 py-2 shadow-sm flex items-center gap-2 text-slate-600 dark:text-slate-200">
+      <div className="w-3.5 h-3.5 rounded-full border-2 border-amber-500 border-t-transparent animate-spin" />
+      <span className="text-xs font-bold">Loading…</span>
+    </div>
+  </div>
+);
 
 const ChildAppContent: React.FC = () => {
   const { 
@@ -159,11 +182,27 @@ const ChildAppContent: React.FC = () => {
     return () => window.removeEventListener('beeyou_open_edit_calm', handler);
   }, [setShowEditCalmModal]);
 
+  // Preload core views & high-frequency tool chunks during idle time so taps feel instant on mobile
   useEffect(() => {
     const timer = setTimeout(() => {
       import('./AACView');
-    }, 400);
-    return () => clearTimeout(timer);
+      import('./ToolsView');
+      import('./MyDayView');
+      import('./MeView');
+    }, 350);
+    const modalTimer = setTimeout(() => {
+      import('./PieTimerModal');
+      import('./DigitalFidgetModal');
+      import('./SensoryFluidSandboxModal');
+      import('./TiltSandModal');
+      import('./CalmPaintModal');
+      import('./AccessibilityPreferencesModal');
+      import('./CopingToolkitModal');
+    }, 1100);
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(modalTimer);
+    };
   }, []);
 
   const [globalFeedbackState, setGlobalFeedbackState] = useState<ConnectionFeedbackState | null>(null);
@@ -396,19 +435,30 @@ const ChildAppContent: React.FC = () => {
     );
   }
 
+  const isDarkTheme = !isParentMode && isDarkAppTheme(activeTheme);
+  const isCviGold = !isParentMode && isCviGoldTheme(activeTheme);
+
   const a11yClasses = [
     settings.highContrast ? 'beeyou-high-contrast' : '',
     settings.textSize === 'large' ? 'beeyou-text-large' : settings.textSize === 'extra_large' ? 'beeyou-text-xl' : '',
     settings.dyslexiaFont ? 'beeyou-dyslexia-font' : '',
     settings.largeButtonMode ? 'beeyou-large-targets' : '',
+    isDarkTheme ? 'dark' : '',
   ].filter(Boolean).join(' ');
+
+  const rootInkClass = isCviGold
+    ? 'text-[#FFD600]'
+    : isDarkTheme
+      ? 'text-slate-100'
+      : 'text-slate-800';
 
   return (
     <div 
       data-high-contrast={settings.highContrast ? 'true' : 'false'}
+      data-dark-theme={isDarkTheme ? 'true' : 'false'}
       data-text-size={settings.textSize || 'standard'}
       data-reduce-motion={settings.reduceMotion ? 'true' : 'false'}
-      className={`w-full ${isParentMode ? 'h-[100dvh] max-h-[100dvh] bg-slate-950 text-slate-100 support-hub-root print:min-h-0 print:overflow-visible print:bg-white print:text-slate-900' : `h-[100dvh] max-h-[100dvh] ${activeTheme?.palette?.appBg || 'bg-amber-50/40'} ${a11yClasses} text-slate-800 flex flex-col`} font-sans selection:bg-amber-200 overflow-hidden relative transition-colors duration-500`}
+      className={`w-full ${isParentMode ? 'h-[100dvh] max-h-[100dvh] bg-slate-950 text-slate-100 support-hub-root print:min-h-0 print:overflow-visible print:bg-white print:text-slate-900' : `h-[100dvh] max-h-[100dvh] ${activeTheme?.palette?.appBg || 'bg-amber-50/40'} ${a11yClasses} ${rootInkClass} flex flex-col`} font-sans selection:bg-amber-200 overflow-hidden relative transition-colors duration-500`}
     >
       {isParentMode ? (
         <Suspense fallback={<div className="h-screen w-screen bg-slate-950" />}>
@@ -439,7 +489,7 @@ const ChildAppContent: React.FC = () => {
             ref={mainScrollRef} 
             className={`flex-1 ${childView === 'aac' ? 'overflow-hidden flex flex-col p-1 sm:p-2 pb-[calc(env(safe-area-inset-bottom,0px)+5.5rem)] sm:pb-24' : 'overflow-y-auto p-2 sm:p-4 pb-[calc(env(safe-area-inset-bottom,0px)+8.5rem)] sm:pb-32'} overscroll-contain relative print:hidden`}
           >
-            <Suspense fallback={null}>
+            <Suspense fallback={<ViewLoadingFallback />}>
               {childView === 'home' && <ChildHomeView />}
               {childView === 'aac' && <AACView />}
               {childView === 'me' && <MeView />}
@@ -535,7 +585,7 @@ const ChildAppContent: React.FC = () => {
       <PinModal />
       <WhosUsingModal />
 
-      <Suspense fallback={null}>
+      <Suspense fallback={<ModalLoadingFallback />}>
         {showCopingToolkit && <CopingToolkitModal />}
         {showPlansChangedModal && <PlansChangedModal />}
         {showMorningBrief && <MorningBriefModal />}

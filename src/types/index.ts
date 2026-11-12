@@ -675,6 +675,7 @@ export interface AppSettings {
   language: AppLanguage;
   gridColumns: 2 | 3 | 4 | 6 | 8 | 10 | 12;
   largeButtonMode: boolean;
+  largeNavBar?: boolean;
   highContrast: boolean;
   touchHoldDelayMs: number; // 0 for instant, or e.g. 300ms accidental touch protection
   reduceMotion: boolean;

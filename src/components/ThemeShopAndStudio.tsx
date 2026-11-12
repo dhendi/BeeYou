@@ -19,7 +19,10 @@ import {
   X,
   UploadCloud,
   Image as ImageIcon,
-  HelpCircle
+  HelpCircle,
+  ChevronDown,
+  ChevronUp,
+  SlidersHorizontal
 } from 'lucide-react';
 import { playChime, speakText } from '../utils/audio';
 import { PRESET_THEMES, getThemeIcon } from '../data/themesData';
@@ -96,16 +99,17 @@ const PALETTE_PRESETS: { name: string; palette: ThemePalette }[] = [
   {
     name: 'Cosmic Indigo',
     palette: {
-      primary: '#7c3aed',
+      primary: '#8b5cf6',
       primaryBg: 'bg-violet-600',
-      primaryHover: 'hover:bg-violet-700',
-      primaryLight: 'bg-violet-50/90',
-      primaryBorder: 'border-violet-300',
-      textAccent: 'text-violet-950',
-      badgeBg: 'bg-violet-200',
+      primaryHover: 'hover:bg-violet-500',
+      primaryLight: 'bg-slate-800/95',
+      primaryBorder: 'border-violet-500/60',
+      textAccent: 'text-violet-200',
+      badgeBg: 'bg-violet-950 text-violet-200',
       appBg: 'bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-950 text-slate-100',
-      headerBg: 'bg-slate-900/95 border-violet-800 text-white',
+      headerBg: 'bg-slate-900/95 border-violet-700 text-slate-100',
       navActiveBg: 'bg-violet-500 text-white shadow-md ring-2 ring-violet-400',
+      designStyle: 'twilight',
     },
   },
   {
@@ -229,18 +233,52 @@ export const WALLPAPER_PATTERN_OPTIONS: WallpaperPatternOption[] = [
   { id: 'none', label: 'Clean Solid', icon: '/assets/stickers/soap_wash_hands.webp' },
 ];
 
+// 5 contrast-tested themes surfaced first to prevent choice overload
+const CURATED_THEME_IDS = [
+  'theme-classic',
+  'theme-turtle',
+  'theme-ocean',
+  'theme-sensory-night',
+  'theme-high-contrast-yellow',
+] as const;
+
 function buildCustomPalette(primaryHex: string): ThemePalette {
+  const clean = primaryHex.replace('#', '').trim();
+  const fullHex = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+  const r = parseInt(fullHex.substring(0, 2), 16);
+  const g = parseInt(fullHex.substring(2, 4), 16);
+  const b = parseInt(fullHex.substring(4, 6), 16);
+  const luminance = (!isNaN(r) && !isNaN(g) && !isNaN(b)) ? (0.299 * r + 0.587 * g + 0.114 * b) / 255 : 0.6;
+  const preferDarkSurface = luminance < 0.28;
+
+  if (preferDarkSurface) {
+    return {
+      primary: primaryHex,
+      primaryBg: 'bg-slate-800',
+      primaryHover: 'hover:bg-slate-700',
+      primaryLight: 'bg-slate-900/95',
+      primaryBorder: 'border-slate-600',
+      textAccent: 'text-sky-200',
+      badgeBg: 'bg-slate-800 text-sky-200',
+      appBg: 'bg-gradient-to-b from-slate-900 via-slate-950 to-black text-slate-100',
+      headerBg: 'bg-slate-900/95 border-slate-700 text-slate-100',
+      navActiveBg: 'bg-sky-500 text-slate-950 shadow-md ring-2 ring-sky-400',
+      designStyle: 'twilight',
+    };
+  }
+
   return {
     primary: primaryHex,
     primaryBg: 'bg-amber-500',
     primaryHover: 'hover:bg-amber-600',
-    primaryLight: 'bg-amber-50/90',
+    primaryLight: 'bg-white/95',
     primaryBorder: 'border-amber-300',
     textAccent: 'text-slate-900',
-    badgeBg: 'bg-amber-200',
-    appBg: 'bg-gradient-to-b from-amber-50/70 via-stone-50 to-orange-50/60',
+    badgeBg: 'bg-amber-100',
+    appBg: 'bg-gradient-to-b from-stone-50 via-amber-50/60 to-orange-50/40',
     headerBg: 'bg-white/95 border-amber-200',
     navActiveBg: 'bg-amber-500 text-white shadow-md ring-2 ring-amber-400',
+    designStyle: 'standard',
   };
 }
 
@@ -301,6 +339,8 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
 
   // Full-Screen Live Homepage Preview State
   const [showFullScreenPreview, setShowFullScreenPreview] = useState(false);
+  const [showMoreThemes, setShowMoreThemes] = useState(false);
+  const [showAdvancedStudio, setShowAdvancedStudio] = useState(false);
   useModalBackHandler(showFullScreenPreview, () => setShowFullScreenPreview(false), 50);
 
   const getEffectivePalette = (): ThemePalette => {
@@ -758,10 +798,15 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
           </div>
 
           {/* Catalog Header & Action */}
-          <div className="flex items-center justify-between gap-2 pt-1 pb-1">
-            <h3 className="text-sm sm:text-base font-black text-slate-800">
-              Available Themes
-            </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 pb-1">
+            <div>
+              <h3 className="text-sm sm:text-base font-black text-slate-800">
+                Contrast-Tested Themes
+              </h3>
+              <p className="text-[11px] text-slate-500 font-semibold">
+                Curated palettes checked for crisp readability. Open More Themes for extra characters or custom themes.
+              </p>
+            </div>
 
             <button
               type="button"
@@ -778,17 +823,23 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
             </button>
           </div>
 
-          {/* Grid of All Themes */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
-            {themes.map((theme) => {
+          {/* Grid of Curated (+ optionally expanded Extra/Custom) Themes */}
+          {(() => {
+            const curatedSet = new Set<string>(CURATED_THEME_IDS);
+            const primaryThemes = themes.filter((th) => curatedSet.has(th.id) || th.id === activeThemeId);
+            const extraThemes = themes.filter((th) => !curatedSet.has(th.id) && th.id !== activeThemeId);
+            const visibleThemes = showMoreThemes ? [...primaryThemes, ...extraThemes] : primaryThemes;
+
+            const renderThemeCard = (theme: AppTheme) => {
               const isEquipped = theme.id === activeThemeId;
 
               return (
                 <div
                   key={theme.id}
-                  className={`bg-white rounded-3xl p-4 sm:p-5 border-2 transition-all flex flex-col justify-between shadow-xs hover:shadow-md ${
+                  data-testid={`theme-card-${theme.id}`}
+                  className={`bg-white text-slate-800 rounded-3xl p-4 sm:p-5 border-2 transition-all flex flex-col justify-between shadow-xs hover:shadow-md ${
                     isEquipped
-                      ? 'border-amber-400 ring-2 ring-amber-200 bg-amber-50/20'
+                      ? 'border-amber-400 ring-2 ring-amber-200 bg-amber-50/40'
                       : 'border-slate-200 hover:border-amber-300'
                   }`}
                 >
@@ -852,8 +903,6 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
                       </div>
                     </div>
 
-
-
                     {/* Color Swatch & Pattern */}
                     <div className="bg-slate-50 p-2.5 rounded-2xl border border-slate-100 mb-3 space-y-2">
                       <div className="flex items-center justify-between text-[11px] font-bold text-slate-500">
@@ -875,8 +924,6 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
                           />
                         </div>
                       </div>
-
-
                     </div>
                   </div>
 
@@ -943,8 +990,42 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
                   </div>
                 </div>
               );
-            })}
-          </div>
+            };
+
+            return (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
+                  {visibleThemes.map(renderThemeCard)}
+                </div>
+
+                {extraThemes.length > 0 && (
+                  <div className="flex justify-center pt-1">
+                    <button
+                      type="button"
+                      data-testid="toggle-more-themes"
+                      onClick={() => {
+                        setShowMoreThemes((prev) => !prev);
+                        playChime('tap');
+                      }}
+                      className="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-black text-xs flex items-center gap-2 transition-all cursor-pointer active:scale-95"
+                    >
+                      {showMoreThemes ? (
+                        <>
+                          <ChevronUp className="w-4 h-4" />
+                          <span>Show Fewer Themes</span>
+                        </>
+                      ) : (
+                        <>
+                          <ChevronDown className="w-4 h-4" />
+                          <span>More Themes & Saved Styles ({extraThemes.length} more)</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
       )}
 
@@ -1130,35 +1211,56 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
               ))}
             </div>
 
-            {/* Custom Color Picker Row */}
-            <div className="p-3 bg-amber-50/50 rounded-2xl border border-amber-200 flex flex-wrap items-center gap-3">
-              <span className="text-xs font-bold text-amber-950">Or choose custom primary color:</span>
-              <div className="flex items-center gap-2">
-                <input
-                  type="color"
-                  value={customPrimaryColor}
-                  onChange={(e) => {
-                    setCustomPrimaryColor(e.target.value);
-                    setUseCustomHex(true);
-                  }}
-                  className="w-9 h-9 rounded-xl border border-amber-300 cursor-pointer p-0.5 bg-white"
-                />
-                <input
-                  type="text"
-                  value={customPrimaryColor}
-                  onChange={(e) => {
-                    setCustomPrimaryColor(e.target.value);
-                    setUseCustomHex(true);
-                  }}
-                  placeholder="#D97706"
-                  className="w-24 px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-mono font-bold uppercase"
-                />
-              </div>
+            {/* Advanced Customizer Drawer (Custom Hex Color & Wallpaper Patterns) */}
+            <div className="pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                data-testid="toggle-advanced-customizer"
+                onClick={() => {
+                  setShowAdvancedStudio((prev) => !prev);
+                  playChime('tap');
+                }}
+                className="w-full py-2.5 px-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-black text-xs flex items-center justify-between cursor-pointer transition-all"
+              >
+                <span className="flex items-center gap-2">
+                  <SlidersHorizontal className="w-4 h-4 text-amber-600" />
+                  <span>Advanced Customizer (Custom Colors & Wallpapers)</span>
+                </span>
+                {showAdvancedStudio ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+              </button>
             </div>
           </div>
 
-          {/* Studio Step 3: Wallpaper Pattern */}
-          <div className="space-y-3">
+          {showAdvancedStudio && (
+            <div className="space-y-4 p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200">
+              {/* Custom Color Picker Row */}
+              <div className="p-3 bg-white rounded-2xl border border-amber-200 flex flex-wrap items-center gap-3">
+                <span className="text-xs font-bold text-amber-950">Custom primary color (auto-contrasted):</span>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={customPrimaryColor}
+                    onChange={(e) => {
+                      setCustomPrimaryColor(e.target.value);
+                      setUseCustomHex(true);
+                    }}
+                    className="w-9 h-9 rounded-xl border border-amber-300 cursor-pointer p-0.5 bg-white"
+                  />
+                  <input
+                    type="text"
+                    value={customPrimaryColor}
+                    onChange={(e) => {
+                      setCustomPrimaryColor(e.target.value);
+                      setUseCustomHex(true);
+                    }}
+                    placeholder="#D97706"
+                    className="w-24 px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-mono font-bold uppercase"
+                  />
+                </div>
+              </div>
+
+              {/* Studio Step 3: Wallpaper Pattern */}
+              <div className="space-y-3">
             <div className="flex items-center justify-between">
               <label className="block text-xs font-black uppercase tracking-wider text-slate-700">
                 3. Background Wallpaper Pattern
@@ -1266,7 +1368,9 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
                 </div>
               </div>
             </div>
-          </div>
+              </div>
+            </div>
+          )}
 
           {/* Studio Step 4: Live Real-Time Preview Trigger */}
           <div className="space-y-3">

@@ -14,3 +14,4 @@ export * from './AACQuickRecordModal';
 export * from './AACKioskModal';
 export * from './AacVoiceSettingsModal';
 export * from './CaregiverToolsModal';
+export * from './ParentModelingDrawer';

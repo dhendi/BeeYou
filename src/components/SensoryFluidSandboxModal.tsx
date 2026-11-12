@@ -20,8 +20,15 @@ import {
   Eraser,
   Star,
   Heart,
+  Clock,
 } from 'lucide-react';
 import { playChime } from '../utils/audio';
+import {
+  useStimTimeLimit,
+  StimCountdownBadge,
+  CaregiverStimLimitPicker,
+  StimBreakFinishedOverlay,
+} from './common/StimTimeLimitBar';
 import { t } from '../services/translator';
 import { useModalBackHandler } from '../services/modalBackHandler';
 import {
@@ -133,6 +140,16 @@ export const SensoryFluidSandboxModal: React.FC = () => {
   const [isZenMode, setIsZenMode] = useState<boolean>(false);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [showHelpDrawer, setShowHelpDrawer] = useState<boolean>(false);
+  const [showTimerPopover, setShowTimerPopover] = useState<boolean>(false);
+
+  const stimTimer = useStimTimeLimit({
+    isOpen: showFluidSandboxModal,
+    isActiveSession: true,
+    onExpire: () => {
+      setSoundEnabled(false);
+      setShowTimerPopover(false);
+    },
+  });
 
   // Kinetic Sand State
   const [activeSandTool, setActiveSandTool] = useState<SandTool>('pour');
@@ -1065,7 +1082,46 @@ export const SensoryFluidSandboxModal: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 relative">
+            {/* Caregiver Time Limit Button */}
+            <button
+              type="button"
+              data-testid="fluid-stim-limit-btn"
+              onClick={() => {
+                setShowTimerPopover((prev) => !prev);
+                playChime('tap');
+              }}
+              aria-label={t('Caregiver Time Limit')}
+              className={`px-2 sm:px-2.5 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                stimTimer.limitMinutes > 0
+                  ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
+                  : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+              }`}
+              title={t('PIN-locked Caregiver Time Limit')}
+            >
+              <Clock className="w-3.5 h-3.5 text-amber-400" />
+              <span className="hidden xs:inline">
+                {stimTimer.limitMinutes > 0 && stimTimer.remainingSeconds !== null
+                  ? `${Math.ceil(stimTimer.remainingSeconds / 60)}m`
+                  : t('Timer')}
+              </span>
+            </button>
+
+            {showTimerPopover && (
+              <div
+                data-testid="fluid-stim-limit-popover"
+                className="absolute right-0 top-full mt-2 w-64 rounded-2xl bg-slate-900/95 border border-slate-700 p-3.5 shadow-2xl z-50 backdrop-blur-xl animate-in fade-in slide-in-from-top-1"
+              >
+                <CaregiverStimLimitPicker
+                  limitMinutes={stimTimer.limitMinutes}
+                  onSelectLimit={(mins) => {
+                    stimTimer.applyTimeLimit(mins);
+                    setShowTimerPopover(false);
+                  }}
+                />
+              </div>
+            )}
+
             {/* Audio sound toggle */}
             <button
               type="button"
@@ -1543,7 +1599,27 @@ export const SensoryFluidSandboxModal: React.FC = () => {
             </span>
           </div>
         )}
+
+        {/* Calm Countdown Badge */}
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+          <StimCountdownBadge
+            limitMinutes={stimTimer.limitMinutes}
+            remainingSeconds={stimTimer.remainingSeconds}
+            progressFraction={stimTimer.progressFraction}
+            showWrapUpWarning={stimTimer.showWrapUpWarning}
+          />
+        </div>
       </div>
+
+      {/* Peaceful PIN-Locked Break Finished Overlay */}
+      <StimBreakFinishedOverlay
+        isExpired={stimTimer.isExpired}
+        onCloseTool={handleClose}
+        onExtendTime={(extraMins) => {
+          stimTimer.extendTime(extraMins);
+          setSoundEnabled(true);
+        }}
+      />
     </div>
   );
 };

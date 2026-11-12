@@ -5,12 +5,13 @@ import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
 import { AppTheme } from '../types';
 import { ProfilesCustomIcon } from './icons/ProfilesCustomIcon';
+import { getThemeFloatingNavStyles, isCviGoldTheme, isDarkAppTheme } from '../utils/themeWidgetHelper';
 
 export interface ChildHeaderProps {
   previewTheme?: AppTheme;
 }
 
-export const ChildHeader: React.FC<ChildHeaderProps> = () => {
+export const ChildHeader: React.FC<ChildHeaderProps> = ({ previewTheme }) => {
   const {
     setShowWhosUsingModal,
     setShowCaregiverModal,
@@ -22,11 +23,32 @@ export const ChildHeader: React.FC<ChildHeaderProps> = () => {
     setShowAccessibilityModal,
     isPremium,
     triggerUpgrade,
+    activeTheme,
   } = useApp();
+
+  const effectiveTheme = previewTheme || activeTheme;
+  const navStyles = getThemeFloatingNavStyles(effectiveTheme);
+  const isCvi = isCviGoldTheme(effectiveTheme);
+  const isDark = isDarkAppTheme(effectiveTheme);
+
+  const islandClass = isCvi
+    ? 'bg-black border-2 border-[#FFD600] text-[#FFD600]'
+    : isDark
+      ? `bg-slate-900/95 border-2 ${navStyles.headerBorder} text-slate-100`
+      : `bg-[#FFFDF7]/95 border-2 ${navStyles.headerBorder} text-stone-800`;
+
+  const actionBtnClass = isCvi
+    ? 'bg-black hover:bg-neutral-900 text-[#FFD600] border-2 border-[#FFD600]'
+    : isDark
+      ? 'bg-slate-800 hover:bg-slate-700 text-slate-100 border-2 border-slate-700'
+      : 'bg-[#FFFDF7] text-stone-700 border-2 border-amber-200/90 hover:bg-amber-100/60';
 
   return (
     <header className="px-2 sm:px-4 pt-[calc(env(safe-area-inset-top,0px)+0.375rem)] pb-1 sticky top-0 z-30 select-none">
-      <div className="bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-slate-800 rounded-full px-2.5 sm:px-4 py-1.5 flex items-center justify-between gap-2 shadow-2xs backdrop-blur-md transition-all">
+      <div
+        style={{ boxShadow: navStyles.headerShadow }}
+        className={`${islandClass} rounded-full px-2.5 sm:px-4 py-1.5 flex items-center justify-between gap-2 backdrop-blur-md transition-all`}
+      >
         {/* 1. Left: Live Sync Button (Replacing Hello Dhen) */}
         <button
           type="button"
@@ -46,7 +68,7 @@ export const ChildHeader: React.FC<ChildHeaderProps> = () => {
           className={`px-3 sm:px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 sm:gap-2 active:scale-95 border-2 shadow-2xs shrink-0 ${
             isCaregiverConnected
               ? 'bg-emerald-500 hover:bg-emerald-600 text-white border-emerald-400'
-              : 'bg-[#FFFDF7] dark:bg-slate-800 text-stone-800 dark:text-stone-200 border-amber-200/90 dark:border-slate-700 hover:bg-amber-50 dark:hover:bg-slate-700'
+              : actionBtnClass
           }`}
           title={isCaregiverConnected ? `${t('Live Sync')} (${connectionStatus.peerName || 'Caregiver'})` : t('Live Sync')}
           aria-label={t('Live Sync')}
@@ -59,7 +81,7 @@ export const ChildHeader: React.FC<ChildHeaderProps> = () => {
             </>
           ) : (
             <>
-              <WifiOff className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400 shrink-0" />
+              <WifiOff className={`w-3.5 h-3.5 shrink-0 ${isCvi ? 'text-[#FFD600]' : isDark ? 'text-slate-300' : 'text-stone-500'}`} />
               <span className="font-black text-xs sm:text-sm tracking-tight">{t('Live Sync')}</span>
             </>
           )}
@@ -88,11 +110,11 @@ export const ChildHeader: React.FC<ChildHeaderProps> = () => {
               setShowAccessibilityModal(true);
               playChime('tap');
             }}
-            className="px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs font-bold text-stone-700 dark:text-stone-300 bg-[#FFFDF7] dark:bg-slate-800/90 border-2 border-amber-200/90 dark:border-slate-700 hover:bg-amber-100/60 dark:hover:bg-slate-700 flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 shadow-2xs"
+            className={`px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs font-bold ${actionBtnClass} flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 shadow-2xs`}
             title={t('Sensory & Accessibility Preferences')}
             aria-label={t('Sensory')}
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400 shrink-0" />
+            <SlidersHorizontal className={`w-3.5 h-3.5 shrink-0 ${isCvi ? 'text-[#FFD600]' : isDark ? 'text-slate-300' : 'text-stone-500'}`} />
             <span className="font-black text-xs sm:text-sm tracking-tight">{t('Sensory')}</span>
           </button>
 
