@@ -713,64 +713,12 @@ export const VoiceMicrophoneSticker = renderStickerPng('/assets/stickers/voice_m
 export const OfflineStorageSticker = renderStickerPng('/assets/stickers/offline_storage.webp', 'Offline Storage Readiness');
 export const SecurityLockSticker = renderStickerPng('/assets/stickers/security_lock.webp', 'PIN Security Lock');
 
-export const PocketTiltSandSticker: React.FC<StickerProps> = ({ className = 'w-9 h-9', size }) => (
-  <svg
-    viewBox="0 0 96 96"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    className={`${className} object-contain select-none pointer-events-none drop-shadow-2xs`}
-    style={size ? { width: size, height: size } : undefined}
-    aria-hidden="true"
-  >
-    <defs>
-      <linearGradient id="beeyou-sand-glass" x1="16" y1="10" x2="80" y2="86" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#FFFDF8" />
-        <stop offset="100%" stopColor="#EDE4D3" />
-      </linearGradient>
-      <linearGradient id="beeyou-sand-frame" x1="12" y1="12" x2="84" y2="84" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#D4A359" />
-        <stop offset="100%" stopColor="#9C6B30" />
-      </linearGradient>
-      <linearGradient id="beeyou-sand-dune-back" x1="18" y1="42" x2="78" y2="78" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#E6A962" />
-        <stop offset="100%" stopColor="#C97E38" />
-      </linearGradient>
-      <linearGradient id="beeyou-sand-dune-front" x1="20" y1="50" x2="76" y2="82" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#F6D18B" />
-        <stop offset="55%" stopColor="#E8B464" />
-        <stop offset="100%" stopColor="#D39241" />
-      </linearGradient>
-    </defs>
-    {/* White Sticker Outline & Tray */}
-    <rect x="10" y="10" width="76" height="76" rx="22" fill="#FFFFFF" />
-    <rect x="14" y="14" width="68" height="68" rx="18" fill="url(#beeyou-sand-glass)" stroke="url(#beeyou-sand-frame)" strokeWidth="4" />
-
-    {/* Back Sand Dune */}
-    <path
-      d="M17 53 C28 43, 41 44, 54 54 C64 61, 72 51, 79 49 L79 77 C79 78.7 77.7 80 76 80 L20 80 C18.3 80 17 78.7 17 77 Z"
-      fill="url(#beeyou-sand-dune-back)"
-    />
-    {/* Front Flowing Dune */}
-    <path
-      d="M17 64 C29 58, 39 67, 53 60 C65 54, 73 59, 79 62 L79 77 C79 78.7 77.7 80 76 80 L20 80 C18.3 80 17 78.7 17 77 Z"
-      fill="url(#beeyou-sand-dune-front)"
-    />
-
-    {/* Falling Sand Stream & Quartz Sparkles */}
-    <circle cx="48" cy="27" r="2.2" fill="#E3A54F" />
-    <circle cx="45" cy="34" r="1.8" fill="#D5923D" />
-    <circle cx="51" cy="37" r="2" fill="#F4CC7D" />
-    <circle cx="47" cy="43" r="2.1" fill="#E8B464" />
-    <circle cx="53" cy="46" r="1.6" fill="#C97E38" />
-    <circle cx="31" cy="69" r="1.5" fill="#9E6224" opacity="0.55" />
-    <circle cx="62" cy="71" r="1.7" fill="#FFF7DF" opacity="0.85" />
-    <circle cx="42" cy="73" r="1.3" fill="#9E6224" opacity="0.45" />
-    <circle cx="68" cy="64" r="1.2" fill="#FFF7DF" opacity="0.9" />
-
-    {/* Subtle Glass Glint */}
-    <path d="M22 22 L38 22" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" opacity="0.85" />
-    <circle cx="71" cy="24" r="2.4" fill="#F5B865" opacity="0.85" />
-  </svg>
+export const PocketTiltSandSticker = renderThemedStickerPng(
+  '/assets/stickers/pocket_tilt_sand.webp',
+  '/assets/stickers/turtle_sand_timer.webp',
+  'Pocket Tilt Sand',
+  '/assets/stickers/dino_sensory_eye_stone.webp',
+  '/assets/stickers/frog_zen_balancing_stones.webp'
 );
 
 // Table A Confirmed Existing Illustrated Stickers

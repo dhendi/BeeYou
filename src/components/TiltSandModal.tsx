@@ -11,7 +11,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Vibrate,
-  Plus,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { t } from '../services/translator';
@@ -87,18 +86,6 @@ export const TiltSandModal: React.FC = () => {
     if (menuOpen) setMenuOpen(false);
     else handleClose();
   });
-
-  const handleAddSand = useCallback(() => {
-    triggerHaptic(20);
-    playChime('tap');
-    const engine = engineRef.current;
-    if (engine) {
-      const added = engine.addSand(0.25);
-      const countStr = (added !== undefined && added > 0) ? added.toLocaleString() : '18,000';
-      setSandAddedToast(`+${countStr} ${t('grains added')}`);
-      setTimeout(() => setSandAddedToast(null), 2000);
-    }
-  }, []);
 
   const handlePourAgain = useCallback(() => {
     triggerHaptic(15);
@@ -263,23 +250,8 @@ export const TiltSandModal: React.FC = () => {
           />
         </div>
 
-        {/* Right: + Add Sand Button & Menu Button */}
+        {/* Right: Menu Button */}
         <div className="flex items-center gap-2 pointer-events-auto">
-          {/* Explicit + Add Sand Button */}
-          <button
-            type="button"
-            onClick={handleAddSand}
-            aria-label={t('Add More Sand')}
-            className={`h-10 px-4 rounded-full flex items-center gap-1.5 backdrop-blur-xl border shadow-lg transition-transform active:scale-95 cursor-pointer text-xs font-black ${
-              isDarkScreen
-                ? 'bg-stone-900/70 hover:bg-stone-900/90 text-amber-300 border-amber-400/30'
-                : 'bg-white/85 hover:bg-white text-amber-900 border-amber-300/60'
-            }`}
-          >
-            <Plus className="w-4 h-4 stroke-[3]" />
-            <span>{t('Add Sand')}</span>
-          </button>
-
           {/* Settings / Menu Toggle Button */}
           <button
             type="button"
@@ -295,15 +267,6 @@ export const TiltSandModal: React.FC = () => {
           </button>
         </div>
       </div>
-
-      {/* Sand Added Toast */}
-      {sandAddedToast && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-40 pointer-events-none animate-in fade-in zoom-in-95 duration-200">
-          <div className="px-4 py-2 rounded-full bg-stone-900/85 backdrop-blur-md text-white border border-white/15 shadow-xl text-xs font-bold">
-            {sandAddedToast}
-          </div>
-        </div>
-      )}
 
       {/* Floating Menu Popover */}
       {menuOpen && (
@@ -407,17 +370,8 @@ export const TiltSandModal: React.FC = () => {
             </div>
           </div>
 
-          {/* Action Buttons: Add Sand & Pour Again */}
+          {/* Action Buttons: Shake & Pour Again */}
           <div className="pt-2 border-t border-white/10 space-y-2">
-            <button
-              type="button"
-              onClick={handleAddSand}
-              className="w-full py-2.5 px-4 rounded-xl bg-amber-400 text-amber-950 font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-all shadow-md"
-            >
-              <Plus className="w-4 h-4 stroke-[3]" />
-              <span>{t('Add More Sand')}</span>
-            </button>
-
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
