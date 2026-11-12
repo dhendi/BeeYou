@@ -19,6 +19,7 @@ import {
   TeenHeadphonesSticker,
   TurtleShellHeadphonesSticker,
   TurtleSpringLagoonPoolSticker,
+  PocketTiltSandSticker,
 } from './icons/JournalStickers';
 import { playChime } from '../utils/audio';
 import { getThemeWidgetStyles } from '../utils/themeWidgetHelper';
@@ -46,6 +47,7 @@ export const ToolsView: React.FC = () => {
     setShowPieTimerModal,
     setShowNoiseMeterModal,
     setShowFluidSandboxModal,
+    setShowTiltSandModal,
     openCopingToolkit,
     updateEnabledFeatures,
     isGuideSeen,
@@ -74,16 +76,20 @@ export const ToolsView: React.FC = () => {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          // If the saved config is the legacy prototype default (8+ cards enabled), purge to clean blank slate
+          // Purge only unconfirmed legacy prototype seed data (when user has not explicitly completed setup)
           const enabledCount = parsed.filter((p: any) => p.enabled).length;
-          if (enabledCount >= 8) {
+          const setupCompleted = localStorage.getItem('beeyou_tools_setup_completed') === 'true';
+          if (enabledCount >= 8 && !setupCompleted) {
             localStorage.removeItem('beeyou_toolkit_customized');
             localStorage.setItem('beeyou_toolkit_cards_config_v1', JSON.stringify(EMPTY_TOOLKIT_CARDS));
             return EMPTY_TOOLKIT_CARDS;
           }
           const sanitized = parsed.filter((p: any) => p.id !== 'five-point-scale');
+          const allPreviouslyEnabled = sanitized.length >= 4 && sanitized.every((p: any) => p.enabled);
           const existingIds = new Set(sanitized.map((p: any) => p.id));
-          const missing = EMPTY_TOOLKIT_CARDS.filter((d) => !existingIds.has(d.id));
+          const missing = EMPTY_TOOLKIT_CARDS
+            .filter((d) => !existingIds.has(d.id))
+            .map((d) => ({ ...d, enabled: allPreviouslyEnabled }));
           return [...sanitized, ...missing];
         }
       }
@@ -96,6 +102,7 @@ export const ToolsView: React.FC = () => {
     try {
       localStorage.setItem('beeyou_toolkit_cards_config_v1', JSON.stringify(newConfig));
       localStorage.setItem('beeyou_toolkit_customized', 'true');
+      localStorage.setItem('beeyou_tools_setup_completed', 'true');
     } catch {}
 
     const enabledIds = new Set(newConfig.filter((c) => c.enabled).map((c) => c.id));
@@ -232,6 +239,25 @@ export const ToolsView: React.FC = () => {
         : 'border-2 border-indigo-300/80 bg-indigo-50/40 hover:bg-indigo-50/80 text-indigo-950',
       Sticker: isTurtleTheme ? TurtleSpringLagoonPoolSticker : FidgetBubblesSticker,
       action: () => setShowFluidSandboxModal(true),
+    },
+    'tilt-sand': {
+      id: 'tilt-sand',
+      category: 'play',
+      title: 'Pocket Tilt Sand',
+      desc: 'Realistic GPU grain sand on glass: tilt your device to slide dunes, drag fingers to plow channels, and shake to scatter.',
+      badge: 'Tilt Physics',
+      badgeClass: isFrogTheme
+        ? 'bg-lime-100 text-lime-900 border-lime-300'
+        : isTurtleTheme
+        ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+        : 'bg-amber-100 text-amber-900 border-amber-300',
+      color: isFrogTheme
+        ? 'border-2 border-lime-400/90 bg-lime-50/50 hover:bg-lime-50/90 text-lime-950'
+        : isTurtleTheme
+        ? 'border-2 border-emerald-300/80 bg-emerald-50/40 hover:bg-emerald-50/80 text-emerald-950'
+        : 'border-2 border-amber-300/80 bg-amber-50/40 hover:bg-amber-50/80 text-amber-950',
+      Sticker: PocketTiltSandSticker,
+      action: () => setShowTiltSandModal(true),
     },
     grounding: {
       id: 'grounding',

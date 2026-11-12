@@ -28,6 +28,7 @@ import {
   TurtlePondReedsSticker,
   TurtleWoodenWheelSticker,
   TurtleSpringLagoonPoolSticker,
+  PocketTiltSandSticker,
 } from './icons/JournalStickers';
 
 export type ToolCardId =
@@ -37,6 +38,7 @@ export type ToolCardId =
   | 'pie-timer'
   | 'noise-meter'
   | 'fluid-sandbox'
+  | 'tilt-sand'
   | 'grounding'
   | 'ambient-sounds'
   | 'decision-wheel';
@@ -53,6 +55,7 @@ export const DEFAULT_TOOLKIT_CARDS: ToolCardConfig[] = [
   { id: 'pie-timer', enabled: false },
   { id: 'noise-meter', enabled: false },
   { id: 'fluid-sandbox', enabled: false },
+  { id: 'tilt-sand', enabled: false },
   { id: 'grounding', enabled: false },
   { id: 'ambient-sounds', enabled: false },
   { id: 'decision-wheel', enabled: false },
@@ -65,6 +68,7 @@ export const ALL_TOOLKIT_CARDS_ENABLED: ToolCardConfig[] = [
   { id: 'pie-timer', enabled: true },
   { id: 'noise-meter', enabled: true },
   { id: 'fluid-sandbox', enabled: true },
+  { id: 'tilt-sand', enabled: true },
   { id: 'grounding', enabled: true },
   { id: 'ambient-sounds', enabled: true },
   { id: 'decision-wheel', enabled: true },
@@ -77,6 +81,7 @@ export const EMPTY_TOOLKIT_CARDS: ToolCardConfig[] = [
   { id: 'pie-timer', enabled: false },
   { id: 'noise-meter', enabled: false },
   { id: 'fluid-sandbox', enabled: false },
+  { id: 'tilt-sand', enabled: false },
   { id: 'grounding', enabled: false },
   { id: 'ambient-sounds', enabled: false },
   { id: 'decision-wheel', enabled: false },
@@ -103,6 +108,20 @@ export const ToolkitCustomizerModal: React.FC<ToolkitCustomizerModalProps> = ({
   const isTurtleTheme = activeTheme?.category === 'turtle' || activeTheme?.id === 'theme-turtle';
 
   const [activeCategory, setActiveCategory] = useState<ToolFilterCategory>('all');
+
+  // Drag-and-drop state & refs declared unconditionally before any early return
+  const [draggedToolId, setDraggedToolId] = useState<ToolCardId | null>(null);
+  const [dragOverToolId, setDragOverToolId] = useState<ToolCardId | null>(null);
+  const touchDragRef = useRef<{
+    id: ToolCardId;
+    startX: number;
+    startY: number;
+    currentTargetId: ToolCardId | null;
+    isDragging: boolean;
+  } | null>(null);
+  const isDraggingRef = useRef(false);
+  const justDroppedRef = useRef(false);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const handleClose = () => {
     try {
@@ -167,6 +186,13 @@ export const ToolkitCustomizerModal: React.FC<ToolkitCustomizerModalProps> = ({
       category: 'play',
       Sticker: isTurtleTheme ? TurtleSpringLagoonPoolSticker : FidgetBubblesSticker,
     },
+    'tilt-sand': {
+      title: 'Pocket Tilt Sand',
+      desc: 'Realistic GPU grain sand on glass: tilt your device to slide dunes, drag fingers to plow channels, and shake to scatter.',
+      badge: 'Tilt Physics',
+      category: 'play',
+      Sticker: PocketTiltSandSticker,
+    },
     grounding: {
       title: '5-4-3-2-1 Grounding',
       desc: 'Guided countdown exercise to reconnect with surroundings during anxiety or overwhelm.',
@@ -207,20 +233,6 @@ export const ToolkitCustomizerModal: React.FC<ToolkitCustomizerModalProps> = ({
     onChange(updated);
     playChime('tap');
   };
-
-  // Drag-and-drop state & refs
-  const [draggedToolId, setDraggedToolId] = useState<ToolCardId | null>(null);
-  const [dragOverToolId, setDragOverToolId] = useState<ToolCardId | null>(null);
-  const touchDragRef = useRef<{
-    id: ToolCardId;
-    startX: number;
-    startY: number;
-    currentTargetId: ToolCardId | null;
-    isDragging: boolean;
-  } | null>(null);
-  const isDraggingRef = useRef(false);
-  const justDroppedRef = useRef(false);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const executeToolReorder = (sourceId: ToolCardId, targetId: ToolCardId) => {
     const fromIdx = cardsConfig.findIndex((c) => c.id === sourceId);

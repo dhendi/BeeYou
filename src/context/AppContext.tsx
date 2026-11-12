@@ -1212,6 +1212,8 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     setShowNoiseMeterModal: sensoryTools.setShowNoiseMeterModal,
     showFluidSandboxModal: sensoryTools.showFluidSandboxModal,
     setShowFluidSandboxModal: sensoryTools.setShowFluidSandboxModal,
+    showTiltSandModal: sensoryTools.showTiltSandModal,
+    setShowTiltSandModal: sensoryTools.setShowTiltSandModal,
     showWidgetStudioModal: sensoryTools.showWidgetStudioModal,
     setShowWidgetStudioModal: sensoryTools.setShowWidgetStudioModal,
 

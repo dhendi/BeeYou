@@ -439,6 +439,8 @@ export interface AppContextType {
   setShowNoiseMeterModal: (val: boolean) => void;
   showFluidSandboxModal: boolean;
   setShowFluidSandboxModal: (val: boolean) => void;
+  showTiltSandModal: boolean;
+  setShowTiltSandModal: (val: boolean) => void;
   showWidgetStudioModal: boolean;
   setShowWidgetStudioModal: (val: boolean) => void;
 

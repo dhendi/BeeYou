@@ -66,6 +66,7 @@ const DigitalFidgetModal = lazy(() => import('./DigitalFidgetModal').then(m => (
 const CalmPaintModal = lazy(() => import('./CalmPaintModal').then(m => ({ default: m.CalmPaintModal })));
 const SensoryNoiseMeterModal = lazy(() => import('./SensoryNoiseMeterModal').then(m => ({ default: m.SensoryNoiseMeterModal })));
 const SensoryFluidSandboxModal = lazy(() => import('./SensoryFluidSandboxModal').then(m => ({ default: m.SensoryFluidSandboxModal })));
+const TiltSandModal = lazy(() => import('./TiltSandModal').then(m => ({ default: m.TiltSandModal })));
 const WidgetStudioModal = lazy(() => import('./widgets/WidgetStudioModal').then(m => ({ default: m.WidgetStudioModal })));
 const AacKeyboardModal = lazy(() => import('./AacKeyboardModal').then(m => ({ default: m.AacKeyboardModal })));
 const AccessibilityPreferencesModal = lazy(() => import('./AccessibilityPreferencesModal').then(m => ({ default: m.AccessibilityPreferencesModal })));
@@ -123,6 +124,8 @@ const ChildAppContent: React.FC = () => {
     showNoiseMeterModal,
     showFluidSandboxModal,
     setShowFluidSandboxModal,
+    showTiltSandModal,
+    setShowTiltSandModal,
     showWidgetStudioModal,
     setShowWidgetStudioModal,
     showAacKeyboardModal,
@@ -212,6 +215,9 @@ const ChildAppContent: React.FC = () => {
       } else if (target === 'sensory-sos' || target === 'fluid-sandbox') {
         setShowFluidSandboxModal(true);
         setShowWidgetStudioModal(false);
+      } else if (target === 'tilt-sand') {
+        setShowTiltSandModal(true);
+        setShowWidgetStudioModal(false);
       }
     };
 
@@ -219,7 +225,7 @@ const ChildAppContent: React.FC = () => {
     return () => {
       window.removeEventListener('beeyou_widget_deeplink' as any, handleWidgetDeepLink);
     };
-  }, [setChildView, setShowWidgetStudioModal, setShowPieTimerModal, setShowAboutMeModal, setShowFluidSandboxModal]);
+  }, [setChildView, setShowWidgetStudioModal, setShowPieTimerModal, setShowAboutMeModal, setShowFluidSandboxModal, setShowTiltSandModal]);
 
   // Listen for actions dispatched from any smartwatch (Wear OS, Apple Watch, wrist browser)
   useEffect(() => {
@@ -629,6 +635,9 @@ const ChildAppContent: React.FC = () => {
 
         {/* Kinetic Sand & Fluid Stim Sandbox Modal */}
         {showFluidSandboxModal && <SensoryFluidSandboxModal />}
+
+        {/* Pocket Tilt Sand Modal (GPU WebGL2 Grain Physics) */}
+        {showTiltSandModal && <TiltSandModal />}
 
         {/* Home Screen & In-App Widget Studio Modal */}
         {showWidgetStudioModal && (
