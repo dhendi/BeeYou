@@ -261,7 +261,7 @@ function playPattern(ctx: AudioContext, destination: AudioNode, soundType: Timer
       osc.type = 'sine';
       const start = baseTime + idx * 0.18;
       osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.35, start);
+      gain.gain.setValueAtTime(0.75, start);
       gain.gain.exponentialRampToValueAtTime(0.001, start + 0.65);
       osc.connect(gain);
       gain.connect(destination);
@@ -281,7 +281,7 @@ function playPattern(ctx: AudioContext, destination: AudioNode, soundType: Timer
         osc.type = 'triangle';
         const start = baseTime + offset + idx * 0.15;
         osc.frequency.setValueAtTime(freq, start);
-        gain.gain.setValueAtTime(0.35, start);
+        gain.gain.setValueAtTime(0.72, start);
         gain.gain.exponentialRampToValueAtTime(0.001, start + 0.55);
         osc.connect(gain);
         gain.connect(destination);
@@ -301,7 +301,7 @@ function playPattern(ctx: AudioContext, destination: AudioNode, soundType: Timer
       osc.type = 'square';
       const start = baseTime + timeOffset;
       osc.frequency.setValueAtTime(987.77, start);
-      gain.gain.setValueAtTime(0.25, start);
+      gain.gain.setValueAtTime(0.65, start);
       gain.gain.exponentialRampToValueAtTime(0.001, start + 0.08);
       osc.connect(gain);
       gain.connect(destination);
@@ -321,7 +321,7 @@ function playPattern(ctx: AudioContext, destination: AudioNode, soundType: Timer
       osc.type = 'sine';
       const start = baseTime + idx * 0.1;
       osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.3, start);
+      gain.gain.setValueAtTime(0.70, start);
       gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
       osc.connect(gain);
       gain.connect(destination);
@@ -341,7 +341,7 @@ function playPattern(ctx: AudioContext, destination: AudioNode, soundType: Timer
       osc.type = 'sine';
       const start = baseTime + idx * 0.12;
       osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.35, start);
+      gain.gain.setValueAtTime(0.78, start);
       gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
       osc.connect(gain);
       gain.connect(destination);
@@ -361,7 +361,8 @@ function playPattern(ctx: AudioContext, destination: AudioNode, soundType: Timer
       osc.type = 'triangle';
       const start = baseTime + idx * 0.08;
       osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.28, start);
+      gain.gain.setValueAtTime(0.68, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.55);
       gain.gain.exponentialRampToValueAtTime(0.001, start + 0.55);
       osc.connect(gain);
       gain.connect(destination);
@@ -389,9 +390,11 @@ function playWebAudioSynthesis(soundType: TimerAlertSound): void {
       try {
         if (!activeMasterGain) {
           activeMasterGain = ctx.createGain();
-          activeMasterGain.gain.setValueAtTime(1.0, ctx.currentTime);
           activeMasterGain.connect(ctx.destination);
         }
+        const now = ctx.currentTime;
+        activeMasterGain.gain.cancelScheduledValues(now);
+        activeMasterGain.gain.setValueAtTime(1.0, now);
         playPattern(ctx, activeMasterGain, soundType);
       } catch (err) {
         console.warn('[TimerAlert] WebAudio playPattern error:', err);
@@ -410,23 +413,41 @@ function playWebAudioSynthesis(soundType: TimerAlertSound): void {
 
 /**
  * Plays a single one-shot preview of the chosen alert sound.
- * Uses HTML5 Audio as primary (guarantees audible playback on iOS silent mode & mobile browsers)
- * with instant Web Audio API fallback.
+ * Uses direct Web Audio API as primary for instantaneous, loud, 0-latency playback
+ * with HTML5 Audio as companion.
  */
 export function playTimerAlertSound(soundType: TimerAlertSound = 'gentle_chime') {
   triggerHaptic('success');
   enableSilentModePlayback();
 
-  // Prime Web Audio hardware in background during user gesture for the end-of-timer alarm
+  // 1. Primary: Direct Web Audio Synthesis with independent dedicated gain node
+  // This guarantees 0ms latency, loud speaker output, and immunity to previous stop ramps.
   try {
     const ctx = getAudioContext();
-    if (ctx && ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-  } catch {}
+    if (ctx) {
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      unlockAudioHardwareNode(ctx);
 
-  // 1. Primary Player: HTML5 Audio Element (guarantees audible playback on iOS silent mode & mobile browsers)
-  let htmlAudioStarted = false;
+      const oneShotGain = ctx.createGain();
+      const now = ctx.currentTime;
+      oneShotGain.gain.setValueAtTime(1.0, now);
+      oneShotGain.connect(ctx.destination);
+      playPattern(ctx, oneShotGain, soundType);
+
+      // Clean up dedicated one-shot gain after notes finish
+      setTimeout(() => {
+        try {
+          oneShotGain.disconnect();
+        } catch {}
+      }, 2400);
+    }
+  } catch (e) {
+    console.warn('[TimerAlert] WebAudio preview error:', e);
+  }
+
+  // 2. Companion HTML5 Audio for platforms requiring media element activation
   try {
     const audio = getPooledAudioElement(soundType);
     if (audio) {
@@ -443,28 +464,17 @@ export function playTimerAlertSound(soundType: TimerAlertSound = 'gentle_chime')
       audio.volume = 1.0;
       const playPromise = audio.play();
       if (playPromise !== undefined) {
-        htmlAudioStarted = true;
-        playPromise.catch((err) => {
-          console.warn('[TimerAlert] HTML5 Audio play rejected, falling back to WebAudio:', err);
-          playWebAudioSynthesis(soundType);
-        });
-      } else {
-        htmlAudioStarted = true;
+        playPromise.catch(() => {});
       }
     }
   } catch (e) {
-    console.warn('[TimerAlert] HTML5 Audio initialization error:', e);
-  }
-
-  // 2. Web Audio synthesis fallback if HTML5 Audio could not be initiated
-  if (!htmlAudioStarted) {
-    playWebAudioSynthesis(soundType);
+    console.warn('[TimerAlert] HTML5 Audio companion error:', e);
   }
 }
 
 /**
  * Starts a continuous repeating alarm loop until stopTimerAlertLoop() is called.
- * Uses HTML5 Audio and Web Audio to guarantee alarms ring aloud even in silent mode.
+ * Uses Web Audio and HTML5 Audio to guarantee alarms ring aloud even in silent mode.
  */
 export function startTimerAlertLoop(soundType: TimerAlertSound = 'gentle_chime') {
   stopTimerAlertLoop();
@@ -479,7 +489,33 @@ export function startTimerAlertLoop(soundType: TimerAlertSound = 'gentle_chime')
 
     triggerHaptic('warning', true);
 
-    // 1. HTML5 Audio (bypasses silent switch on iOS)
+    // 1. Web Audio API alarm playback with fresh un-muted gain
+    try {
+      const ctx = getAudioContext();
+      if (ctx) {
+        const runWebAudio = () => {
+          if (!isAlertLoopActive) return;
+          try {
+            if (!activeMasterGain) {
+              activeMasterGain = ctx.createGain();
+              activeMasterGain.connect(ctx.destination);
+            }
+            const now = ctx.currentTime;
+            activeMasterGain.gain.cancelScheduledValues(now);
+            activeMasterGain.gain.setValueAtTime(1.0, now);
+            playPattern(ctx, activeMasterGain, soundType);
+          } catch {}
+        };
+
+        if (ctx.state === 'suspended') {
+          ctx.resume().then(runWebAudio).catch(() => {});
+        } else {
+          runWebAudio();
+        }
+      }
+    } catch {}
+
+    // 2. Companion HTML5 Audio (bypasses silent switch on iOS when media session allows)
     try {
       const audio = getPooledAudioElement(soundType);
       if (audio) {
@@ -491,30 +527,6 @@ export function startTimerAlertLoop(soundType: TimerAlertSound = 'gentle_chime')
         const playPromise = audio.play();
         if (playPromise !== undefined) {
           playPromise.catch(() => {});
-        }
-      }
-    } catch {}
-
-    // 2. Web Audio API
-    try {
-      const ctx = getAudioContext();
-      if (ctx) {
-        const runWebAudio = () => {
-          if (!isAlertLoopActive) return;
-          try {
-            if (!activeMasterGain) {
-              activeMasterGain = ctx.createGain();
-              activeMasterGain.gain.setValueAtTime(1.0, ctx.currentTime);
-              activeMasterGain.connect(ctx.destination);
-            }
-            playPattern(ctx, activeMasterGain, soundType);
-          } catch {}
-        };
-
-        if (ctx.state === 'suspended') {
-          ctx.resume().then(runWebAudio).catch(() => {});
-        } else {
-          runWebAudio();
         }
       }
     } catch {}

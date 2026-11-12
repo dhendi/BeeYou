@@ -469,22 +469,19 @@ export class TiltSandEngine {
   private applyQualityStep(): void {
     const rawDpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
     let dprCap = 2.5;
-    let grainCap = MAX_GRAINS;
     if (this.qualityStep === 1) {
       dprCap = 2.0;
-      grainCap = 185_000;
     } else if (this.qualityStep === 2) {
-      dprCap = 1.5;
-      grainCap = 140_000;
+      dprCap = 1.6;
     } else if (this.qualityStep >= 3) {
       dprCap = 1.25;
-      grainCap = 100_000;
     }
     this.maxDprCap = dprCap;
     this.renderDpr = Math.min(rawDpr, dprCap);
-    const scaledMax = Math.min(MAX_GRAINS, grainCap);
-    const minCount = Math.min(MIN_GRAINS, scaledMax * 0.35);
-    this.activeGrainCount = Math.floor(minCount + this.amountRatio * (scaledMax - minCount));
+    // Sand amount is strictly preserved: grains NEVER disappear automatically over time!
+    if (!this.activeGrainCount || this.activeGrainCount < MIN_GRAINS) {
+      this.activeGrainCount = Math.floor(MIN_GRAINS + this.amountRatio * (MAX_GRAINS - MIN_GRAINS));
+    }
   }
 
   private detectFloatFieldSupport(): void {
@@ -742,17 +739,17 @@ void main() {
     }
   }
 
-  // Gentle anti-stack ceiling when piled very deep (> 2.2 layers), with organic jitter so grains never band into stripes
-  if (rho > 2.2) {
-    float over = min(1.8, rho - 2.2);
-    vec2 jitter = vec2(hash12(pos + vec2(seed * 3.7, u_time)) - 0.5, hash12(pos.yx + vec2(seed * 5.3, u_time)) - 0.5);
-    vec2 pushOut = gradLen > 1e-4 ? normalize(-gradRho / gradLen + jitter * 0.6) : normalize(jitter + vec2(1e-4));
-    pos += pushOut * min(cellSizeMm.x * 0.28, over * 0.14);
-    lateralDrive += pushOut * (over * 1200.0);
+  // Gentle anti-stack ceiling when piled very deep (> 2.3 layers)
+  // CRITICAL FIX: Use static spatial seed (NEVER u_time) so dunes remain 100% frozen when device is still!
+  if (rho > 2.3) {
+    float over = min(1.8, rho - 2.3);
+    vec2 staticJitter = vec2(hash12(pos + vec2(seed * 37.1, seed * 13.7)) - 0.5, hash12(pos.yx + vec2(seed * 19.3, seed * 43.1)) - 0.5);
+    vec2 pushOut = gradLen > 1e-4 ? normalize(-gradRho / gradLen + staticJitter * 0.4) : normalize(staticJitter + vec2(1e-4));
+    pos += pushOut * min(cellSizeMm.x * 0.18, over * 0.08);
+    if (gradLen > 0.06 || length(vel) > 6.0) {
+      lateralDrive += pushOut * (over * 750.0);
+    }
   }
-
-  float massScale = mix(1.0, 1.14, pebble);
-  vel += lateralDrive * massScale * u_dt;
 
   // Continuum velocity coupling calms interior dunes smoothly
   #if HAS_FLOAT_FIELD
@@ -774,18 +771,31 @@ void main() {
 
   float normalForce = max(normalG, totalG * 0.14);
   float fricDecel = mu * normalForce * (0.75 + 0.35 * bedFactor) * u_dt;
+  float staticDriveThreshold = mu * normalForce * 0.72;
 
-  float speed = length(vel);
-  if (speed > 0.001) {
-    if (speed <= fricDecel) {
-      vel = vec2(0.0);
-      restFlag = min(1.0, restFlag + u_dt * 5.0);
-    } else {
-      vel *= (speed - fricDecel) / speed;
-      restFlag = max(0.0, restFlag - u_dt * 4.0);
-    }
+  // Static Coulomb Friction Threshold:
+  // When device is still or driving force is below static friction limit, freeze grains immediately!
+  float curSpeed = length(vel);
+  float driveMag = length(lateralDrive);
+  if (driveMag < staticDriveThreshold && curSpeed < 18.0) {
+    vel = vec2(0.0);
+    restFlag = min(1.0, restFlag + u_dt * 8.0);
   } else {
-    restFlag = min(1.0, restFlag + u_dt * 5.0);
+    float massScale = mix(1.0, 1.14, pebble);
+    vel += lateralDrive * massScale * u_dt;
+
+    float speed = length(vel);
+    if (speed > 0.001) {
+      if (speed <= fricDecel) {
+        vel = vec2(0.0);
+        restFlag = min(1.0, restFlag + u_dt * 6.0);
+      } else {
+        vel *= (speed - fricDecel) / speed;
+        restFlag = max(0.0, restFlag - u_dt * 4.0);
+      }
+    } else {
+      restFlag = min(1.0, restFlag + u_dt * 6.0);
+    }
   }
 
   vel *= exp(-1.1 * u_dt);
@@ -1256,6 +1266,94 @@ void main() {
     this.applyQualityStep();
   }
 
+  public getActiveGrainCount(): number {
+    return this.activeGrainCount;
+  }
+
+  public getMaxGrainCount(): number {
+    return MAX_GRAINS;
+  }
+
+  /**
+   * Adds additional sand grains into the tray without wiping or resetting existing sand art.
+   * Grains cascade naturally from the top/center or specified coordinates.
+   * Returns the updated total active grain count.
+   */
+  public addGrains(extraCount = 18_000, origin?: { x: number; y: number }): number {
+    const currentCount = this.activeGrainCount;
+    if (currentCount >= MAX_GRAINS) {
+      return currentCount;
+    }
+
+    const toAdd = Math.min(extraCount, MAX_GRAINS - currentCount);
+    const gl = this.gl;
+    const w = this.simWidthMm;
+    const h = this.simHeightMm;
+    const preset = this.preset;
+
+    const newPosVel = new Float32Array(toAdd * 4);
+    const newState = new Float32Array(toAdd * 4);
+    const newProps = new Float32Array(toAdd * 4);
+
+    const cellArea = (w * h) / (this.gridW * this.gridH);
+    const footprint = 0.022 * this.areaScale * this.areaScale;
+    const calibratedMass = clamp(footprint / Math.max(0.05, cellArea), 0.015, 0.22);
+
+    // Default pour point: slightly above screen center or top depending on tilt
+    const pourX = origin?.x ?? (w * 0.5 + (Math.random() - 0.5) * w * 0.22);
+    const pourY = origin?.y ?? (h * 0.88);
+
+    for (let i = 0; i < toAdd; i++) {
+      const i4 = i * 4;
+      // Gentle hourglass / waterfall spread cone
+      const spreadR = (Math.random() * 0.16 + 0.02) * Math.min(w, h);
+      const angle = Math.random() * Math.PI * 2;
+      const px = clamp(pourX + Math.cos(angle) * spreadR, 1.2, w - 1.2);
+      const py = clamp(pourY + Math.sin(angle) * (spreadR * 0.45), 1.2, h - 1.2);
+
+      newPosVel[i4] = px;
+      newPosVel[i4 + 1] = py;
+      // Initial cascade velocity downwards
+      newPosVel[i4 + 2] = (Math.random() - 0.5) * 45;
+      newPosVel[i4 + 3] = -45 - Math.random() * 95;
+
+      const r3 = Math.random();
+      const r4 = Math.random();
+      const isPebble = r3 < preset.pebbleRatio ? 1.0 : 0.0;
+      const sizeVar = isPebble ? preset.pebbleBoost * (0.85 + 0.45 * r4) : 0.65 + 0.72 * r4;
+
+      newState[i4] = 0.0; // dynamic cascading state
+      newState[i4 + 1] = 75.0; // speed
+      newState[i4 + 2] = Math.random();
+      newState[i4 + 3] = 0.0;
+
+      newProps[i4] = sizeVar;
+      newProps[i4 + 1] = Math.random();
+      newProps[i4 + 2] = calibratedMass * (isPebble ? 2.4 : Math.pow(sizeVar, 1.15));
+      newProps[i4 + 3] = isPebble;
+    }
+
+    const byteOffset = currentCount * 4 * 4;
+    for (let b = 0; b < 2; b++) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.posVelBuffers[b]);
+      gl.bufferSubData(gl.ARRAY_BUFFER, byteOffset, newPosVel);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.stateBuffers[b]);
+      gl.bufferSubData(gl.ARRAY_BUFFER, byteOffset, newState);
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.propBuffer);
+    gl.bufferSubData(gl.ARRAY_BUFFER, byteOffset, newProps);
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
+
+    this.activeGrainCount = currentCount + toAdd;
+    this.amountRatio = clamp((this.activeGrainCount - MIN_GRAINS) / (MAX_GRAINS - MIN_GRAINS), 0, 1);
+
+    // Trigger physical pouring telemetry so audio produces satisfying gravel stream
+    this.cpuMotionDecay = Math.max(this.cpuMotionDecay, 0.85);
+    this.onTelemetry?.(0.75, 0.25);
+
+    return this.activeGrainCount;
+  }
+
   public setGrainSizeScale(scale: number): void {
     this.grainSizeScale = clamp(scale, 0.6, 1.8);
   }
@@ -1584,9 +1682,10 @@ void main() {
   }
 
   private monitorPerformance(deltaMs: number): void {
-    if (deltaMs > 42 && this.qualityStep < 3) {
+    // Only adapt DPR rendering resolution on sustained frame drops - NEVER cull grains!
+    if (deltaMs > 48 && this.qualityStep < 3) {
       this.slowFrameAccumMs += deltaMs;
-      if (this.slowFrameAccumMs > 2200) {
+      if (this.slowFrameAccumMs > 3500) {
         this.qualityStep += 1;
         this.slowFrameAccumMs = 0;
         this.applyQualityStep();

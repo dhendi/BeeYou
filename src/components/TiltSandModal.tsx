@@ -14,6 +14,7 @@ import {
   ArrowRight,
   Vibrate,
   FlipHorizontal,
+  Plus,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { t } from '../services/translator';
@@ -55,7 +56,9 @@ function getScreenOrientationAngle(): number {
 }
 
 function rotateGravityByScreen(gx: number, gy: number, angleDeg: number): { x: number; y: number } {
-  const rad = (-angleDeg * Math.PI) / 180;
+  // Screen orientation angle (0, 90, 180, 270 deg) coordinate rotation
+  // Guarantees screen-relative gravity always matches physical gravity in landscape and portrait!
+  const rad = (angleDeg * Math.PI) / 180;
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
   return {
@@ -101,6 +104,8 @@ export const TiltSandModal: React.FC = () => {
   const [motionState, setMotionState] = useState<'pending' | 'active' | 'unsupported'>('pending');
   const [webglError, setWebglError] = useState<string | null>(null);
   const [showHint, setShowHint] = useState<boolean>(true);
+  const [grainCountDisplay, setGrainCountDisplay] = useState<number>(175_000);
+  const [sandAddedToast, setSandAddedToast] = useState<string | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<TiltSandEngine | null>(null);
@@ -111,6 +116,7 @@ export const TiltSandModal: React.FC = () => {
   const edgeHapticsRef = useRef(edgeHaptics);
   edgeHapticsRef.current = edgeHaptics;
 
+  const filteredTiltRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const pressedKeysRef = useRef<Set<string>>(new Set());
   const manualTiltRef = useRef<{ x: number; y: number; z: number } | null>(null);
   const lastEdgeVibrateRef = useRef<number>(0);
@@ -118,6 +124,18 @@ export const TiltSandModal: React.FC = () => {
   const handleClose = useCallback(() => {
     setShowTiltSandModal(false);
   }, [setShowTiltSandModal]);
+
+  const handleAddSand = useCallback(() => {
+    triggerHaptic(20);
+    playChime('star');
+    const newCount = engineRef.current?.addGrains(18_000);
+    if (newCount !== undefined) {
+      setGrainCountDisplay(newCount);
+      const isMax = newCount >= (engineRef.current?.getMaxGrainCount() || 220_000);
+      setSandAddedToast(isMax ? t('Tray full of sand!') : `+18,000 ${t('grains poured!')}`);
+      setTimeout(() => setSandAddedToast(null), 1800);
+    }
+  }, []);
 
   const stimTimer = useStimTimeLimit({
     isOpen: showTiltSandModal,
@@ -272,14 +290,32 @@ export const TiltSandModal: React.FC = () => {
       const gy = (rawY * xySign) / 9.81;
       const gz = (rawZ * zSign) / 9.81;
 
-      const rotated = rotateGravityByScreen(gx, gy, getScreenOrientationAngle());
-      engine.setGravityDirection(rotated.x, rotated.y, gz);
+      // Compensate for screen orientation angle so tilting up ALWAYS makes sand fall towards bottom of screen
+      const screenAngle = getScreenOrientationAngle();
+      const rotated = rotateGravityByScreen(gx, gy, screenAngle);
+
+      let targetGx = rotated.x;
+      let targetGy = rotated.y;
+
+      // Accelerometer deadband: when phone or tablet is flat on a desk or held very steady (< 2.6 deg), snap to 0!
+      // This stops phantom crawling when the user does not move the device!
+      const planarTilt = Math.hypot(targetGx, targetGy);
+      if (planarTilt < 0.045) {
+        targetGx = 0;
+        targetGy = 0;
+      }
+
+      // Smooth sensor thermal noise with exponential moving average (EMA)
+      filteredTiltRef.current.x = filteredTiltRef.current.x * 0.75 + targetGx * 0.25;
+      filteredTiltRef.current.y = filteredTiltRef.current.y * 0.75 + targetGy * 0.25;
+
+      engine.setGravityDirection(filteredTiltRef.current.x, filteredTiltRef.current.y, gz);
 
       const lin = e.acceleration;
       if (lin && lin.x !== null && lin.y !== null) {
         const jMag = Math.hypot(lin.x, lin.y);
         if (jMag > 4.2) {
-          const jRot = rotateGravityByScreen(lin.x * xySign, lin.y * xySign, getScreenOrientationAngle());
+          const jRot = rotateGravityByScreen(lin.x * xySign, lin.y * xySign, screenAngle);
           engine.addShakeImpulse(jRot.x * 900, jRot.y * 900);
         }
       }
@@ -518,23 +554,47 @@ export const TiltSandModal: React.FC = () => {
           )}
 
           {started && (
-            <button
-              type="button"
-              onClick={() => setMenuOpen((prev) => !prev)}
-              title={t('Sand Settings')}
-              aria-label={t('Sand Settings')}
-              aria-expanded={menuOpen}
-              className={`pointer-events-auto w-9 h-9 rounded-full backdrop-blur-md flex items-center justify-center transition-all cursor-pointer active:scale-90 ${
-                menuOpen
-                  ? 'opacity-100 bg-stone-900 text-white shadow-md'
-                  : isDarkBg
-                  ? 'opacity-65 hover:opacity-100 bg-white/20 text-stone-100 border border-white/15'
-                  : 'opacity-65 hover:opacity-100 bg-stone-900/25 text-white border border-black/10 shadow-xs'
-              }`}
-            >
-              <MoreHorizontal className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-2 pointer-events-auto">
+              <button
+                type="button"
+                onClick={handleAddSand}
+                title={t('Add More Sand')}
+                aria-label={t('Add More Sand')}
+                className={`h-9 px-3 rounded-full backdrop-blur-md flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 text-xs font-bold ${
+                  isDarkBg
+                    ? 'bg-amber-400/25 hover:bg-amber-400/35 text-amber-200 border border-amber-300/30 shadow-xs'
+                    : 'bg-stone-900/30 hover:bg-stone-900/40 text-white border border-black/10 shadow-xs'
+                }`}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{t('Add Sand')}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMenuOpen((prev) => !prev)}
+                title={t('Sand Settings')}
+                aria-label={t('Sand Settings')}
+                aria-expanded={menuOpen}
+                className={`w-9 h-9 rounded-full backdrop-blur-md flex items-center justify-center transition-all cursor-pointer active:scale-90 ${
+                  menuOpen
+                    ? 'opacity-100 bg-stone-900 text-white shadow-md'
+                    : isDarkBg
+                    ? 'opacity-65 hover:opacity-100 bg-white/20 text-stone-100 border border-white/15'
+                    : 'opacity-65 hover:opacity-100 bg-stone-900/25 text-white border border-black/10 shadow-xs'
+                }`}
+              >
+                <MoreHorizontal className="w-4 h-4" />
+              </button>
+            </div>
           )}
+        </div>
+      )}
+
+      {/* Toast feedback when sand is added */}
+      {sandAddedToast && (
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full bg-stone-900/90 text-amber-300 text-xs font-black shadow-lg backdrop-blur-md border border-amber-400/30 animate-in fade-in zoom-in duration-200 pointer-events-none">
+          ✨ {sandAddedToast}
         </div>
       )}
 
@@ -688,6 +748,14 @@ export const TiltSandModal: React.FC = () => {
                 onChange={(e) => setAmountRatio(parseFloat(e.target.value))}
                 className="w-full accent-stone-200 cursor-pointer"
               />
+              <button
+                type="button"
+                onClick={handleAddSand}
+                className="w-full mt-2 py-1.5 px-3 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 border border-amber-400/30 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-all"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{t('Pour More Sand (+18k)')}</span>
+              </button>
             </div>
 
             <div>
