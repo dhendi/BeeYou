@@ -9,8 +9,7 @@ import {
   ShieldCheck, 
   KeyRound, 
   X,
-  ArrowRight,
-  Sparkles
+  ArrowRight
 } from 'lucide-react';
 import { BeeMascot } from '../BeeYouLogo';
 import { playChime } from '../../utils/audio';
@@ -372,7 +371,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
 
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase tracking-wider mb-1">
-                  <Sparkles className="w-3 h-3 text-emerald-600" />
+                  <ShieldCheck className="w-3 h-3 text-emerald-600" />
                   <span>{t('Secured & Updated')}</span>
                 </div>
                 <h3 className="text-lg font-black text-slate-900 dark:text-white">

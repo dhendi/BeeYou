@@ -13,8 +13,7 @@ import {
   Lightbulb,
   CornerUpLeft,
   Zap,
-  User,
-  Sparkles as _UnusedSparkles // lint guard
+  User
 } from 'lucide-react';
 import { t } from '../../services/translator';
 import { useModalBackHandler } from '../../services/modalBackHandler';

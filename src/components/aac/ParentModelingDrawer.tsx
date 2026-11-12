@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Sparkles,
   LayoutGrid,
   Search,
   HeartHandshake,
@@ -226,9 +225,8 @@ export const ParentModelingPromptsModal: React.FC<ParentModelingPromptsModalProp
               className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/90 border border-amber-200 dark:border-slate-700 shadow-2xs space-y-2"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-black uppercase tracking-wide text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>{t(card.routine)}</span>
+                <span className="text-xs font-black uppercase tracking-wide text-amber-800 dark:text-amber-300">
+                  {t(card.routine)}
                 </span>
                 <span className="px-2 py-0.5 rounded-full bg-stone-100 dark:bg-slate-700 text-stone-700 dark:text-slate-200 text-[10px] font-bold flex items-center gap-1">
                   <Clock className="w-3 h-3" />

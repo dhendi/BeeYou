@@ -550,7 +550,7 @@ export const FIRST_THEN_PRESETS: {
     next: {
       badge: '3. CELEBRATE',
       title: 'Family High-Five',
-      emoji: 'sparkles',
+      emoji: 'celebrate',
       instruction: 'Share your high score with family',
       durationMin: 5,
       rewardBadgeText: 'Great Perseverance!',
@@ -690,7 +690,7 @@ export const FIRST_THEN_PRESETS: {
     next: {
       badge: '3. CELEBRATE',
       title: 'Playground Fun',
-      emoji: 'sparkles',
+      emoji: 'celebrate',
       instruction: 'Stop by favorite swing set on way home',
       durationMin: 20,
       rewardBadgeText: 'Celebration Trip!',
@@ -745,11 +745,11 @@ export const AAC_PRESETS: {
         { id: 't2', label: 'You', emoji: 'people', colorType: 'subject', partOfSpeech: 'PRONOUN' },
         { id: 't3', label: 'We', emoji: 'family', colorType: 'subject', partOfSpeech: 'PRONOUN' },
         { id: 't4', label: 'My', emoji: 'book', colorType: 'subject', partOfSpeech: 'PRONOUN' },
-        { id: 't5', label: 'Want', emoji: 'sparkles', colorType: 'verb', partOfSpeech: 'VERB' },
+        { id: 't5', label: 'Want', emoji: 'star', colorType: 'verb', partOfSpeech: 'VERB' },
         { id: 't6', label: 'Need', emoji: 'heart', colorType: 'verb', partOfSpeech: 'VERB' },
         { id: 't7', label: 'Like', emoji: 'star', colorType: 'verb', partOfSpeech: 'VERB' },
         { id: 't8', label: 'Go', emoji: 'rocket', colorType: 'verb', partOfSpeech: 'VERB' },
-        { id: 't9', label: 'See', emoji: 'sparkles', colorType: 'verb', partOfSpeech: 'VERB' },
+        { id: 't9', label: 'See', emoji: 'eye', colorType: 'verb', partOfSpeech: 'VERB' },
         { id: 't10', label: 'Feel', emoji: 'heart', colorType: 'verb', partOfSpeech: 'VERB' },
         { id: 't11', label: 'Eat', emoji: 'apple', colorType: 'verb', partOfSpeech: 'VERB' },
         { id: 't12', label: 'Drink', emoji: 'juice', colorType: 'verb', partOfSpeech: 'VERB' },
@@ -835,7 +835,7 @@ export const AAC_PRESETS: {
         { id: 'ft10', label: 'Too Bright', emoji: 'sun', colorType: 'adjective', partOfSpeech: 'SENSORY' },
         { id: 'ft11', label: 'Headphones', emoji: 'headphones', colorType: 'object', partOfSpeech: 'TOOL' },
         { id: 'ft12', label: 'Deep Breath', emoji: 'wind', colorType: 'verb', partOfSpeech: 'ACTION' },
-        { id: 'ft13', label: 'Squishy Toy', emoji: 'sparkles', colorType: 'object', partOfSpeech: 'TOOL' },
+        { id: 'ft13', label: 'Squishy Toy', emoji: 'heart', colorType: 'object', partOfSpeech: 'TOOL' },
         { id: 'ft14', label: 'Weighted Blanket', emoji: 'heart', colorType: 'object', partOfSpeech: 'TOOL' },
         { id: 'ft15', label: 'Quiet Corner', emoji: 'home', colorType: 'object', partOfSpeech: 'PLACE' },
         { id: 'ft16', label: 'Hug', emoji: 'heart', colorType: 'verb', partOfSpeech: 'ACTION' },
@@ -1181,7 +1181,7 @@ export const PrintScheduleModal: React.FC = () => {
     time: 'Daily',
     steps: [
       { id: 'step-1', title: 'Morning Routine', emoji: 'sun', durationMin: 15, completed: false },
-      { id: 'step-2', title: 'Brush Teeth', emoji: 'sparkles', durationMin: 3, completed: false },
+      { id: 'step-2', title: 'Brush Teeth', emoji: 'brush', durationMin: 3, completed: false },
       { id: 'step-3', title: 'Breakfast', emoji: 'apple', durationMin: 20, completed: false },
       { id: 'step-4', title: 'Get Dressed', emoji: 'shirt', durationMin: 10, completed: false },
     ]
@@ -1241,7 +1241,7 @@ export const PrintScheduleModal: React.FC = () => {
     const currentSteps = (current?.steps && current.steps.length > 0) ? current.steps : fallbackRoutine.steps;
     const s1 = currentSteps[0] || { title: 'Homework & Study', emoji: 'pencil', instruction: 'Complete reading and worksheet', durationMin: 20 };
     const s2 = currentSteps[1] || { title: 'Tablet & Video Games', emoji: 'gamepad', instruction: 'Enjoy favorite games or watching show', durationMin: 30 };
-    const s3 = currentSteps[2] || { title: 'Family High-Five', emoji: 'sparkles', instruction: 'Celebrate completing your steps!', durationMin: 5 };
+    const s3 = currentSteps[2] || { title: 'Family High-Five', emoji: 'celebrate', instruction: 'Celebrate completing your steps!', durationMin: 5 };
 
     return {
       eyebrow: `${childProfile.name ? childProfile.name.toUpperCase() : 'PRIMARY PROFILE'}'S VISUAL PACER`,
@@ -1270,7 +1270,7 @@ export const PrintScheduleModal: React.FC = () => {
         id: 'ft-next',
         badge: '3. CELEBRATE',
         title: s3.title || 'Family High-Five',
-        emoji: s3.emoji || 'sparkles',
+        emoji: s3.emoji || 'celebrate',
         instruction: s3.instruction || 'Celebrate completing your steps!',
         durationMin: s3.durationMin ?? 5,
         rewardBadgeText: 'Super Perseverance!',
@@ -1321,7 +1321,7 @@ export const PrintScheduleModal: React.FC = () => {
     const currentSteps = (current?.steps && current.steps.length > 0) ? current.steps : fallbackRoutine.steps;
     const s1 = currentSteps[0] || { title: 'Homework & Study', emoji: 'pencil', instruction: 'Complete reading and worksheet', durationMin: 20 };
     const s2 = currentSteps[1] || { title: 'Tablet & Video Games', emoji: 'gamepad', instruction: 'Enjoy favorite games or watching show', durationMin: 30 };
-    const s3 = currentSteps[2] || { title: 'Family High-Five', emoji: 'sparkles', instruction: 'Celebrate completing your steps!', durationMin: 5 };
+    const s3 = currentSteps[2] || { title: 'Family High-Five', emoji: 'celebrate', instruction: 'Celebrate completing your steps!', durationMin: 5 };
 
     setEditableFirstThen({
       eyebrow: `${childProfile.name ? childProfile.name.toUpperCase() : 'PRIMARY PROFILE'}'S VISUAL PACER`,
@@ -1350,7 +1350,7 @@ export const PrintScheduleModal: React.FC = () => {
         id: 'ft-next',
         badge: '3. CELEBRATE',
         title: s3.title || 'Family High-Five',
-        emoji: s3.emoji || 'sparkles',
+        emoji: s3.emoji || 'celebrate',
         instruction: s3.instruction || '',
         durationMin: s3.durationMin ?? 5,
         rewardBadgeText: 'Super Perseverance!',
@@ -1423,7 +1423,7 @@ export const PrintScheduleModal: React.FC = () => {
           id: item.id || `aac-${idx}`,
           label: item.label,
           image: (item as any).image,
-          emoji: (item as any).emoji || 'sparkles',
+          emoji: (item as any).emoji || 'star',
           colorType: (item.colorType as any) || 'subject',
           partOfSpeech: item.colorType === 'subject' ? 'PRONOUN' : item.colorType === 'verb' ? 'VERB' : item.colorType === 'adjective' ? 'MODIFIER' : item.colorType === 'social' ? 'SOCIAL' : item.colorType === 'emergency' ? 'URGENT' : 'NOUN',
         }))
@@ -1463,7 +1463,7 @@ export const PrintScheduleModal: React.FC = () => {
         {
           id: `custom-aac-${Date.now()}`,
           label: 'New Word',
-          emoji: 'sparkles',
+          emoji: 'star',
           colorType: 'object',
           partOfSpeech: 'NOUN',
         },
@@ -4718,7 +4718,7 @@ export const PrintScheduleModal: React.FC = () => {
                             <img src={tile.image} alt={tile.label} className="w-full h-full object-contain" />
                           ) : (
                             <RoutineStickerIcon
-                              emoji={tile.emoji || 'sparkles'}
+                              emoji={tile.emoji || 'star'}
                               title={tile.label}
                               size={44}
                               className="w-10 h-10 sm:w-12 sm:h-12 object-contain"

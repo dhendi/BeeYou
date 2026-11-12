@@ -25,8 +25,7 @@ import {
   Headphones,
   Briefcase,
   Bell,
-  LogIn,
-  Sparkles
+  LogIn
 } from 'lucide-react';
 import { RoutineStickerIcon } from './icons/JournalStickers';
 import { useApp } from '../context/AppContext';

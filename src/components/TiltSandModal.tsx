@@ -5,7 +5,6 @@ import {
   Volume2,
   VolumeX,
   RotateCcw,
-  Sparkles,
   Hand,
   Compass,
   ArrowUp,
@@ -594,7 +593,7 @@ export const TiltSandModal: React.FC = () => {
       {/* Toast feedback when sand is added */}
       {sandAddedToast && (
         <div className="fixed top-16 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full bg-stone-900/90 text-amber-300 text-xs font-black shadow-lg backdrop-blur-md border border-amber-400/30 animate-in fade-in zoom-in duration-200 pointer-events-none">
-          ✨ {sandAddedToast}
+          {sandAddedToast}
         </div>
       )}
 
@@ -848,7 +847,7 @@ export const TiltSandModal: React.FC = () => {
               }}
               className="px-2.5 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-stone-100 flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <Vibrate className="w-3.5 h-3.5" />
               <span>{t('Shake')}</span>
             </button>
 

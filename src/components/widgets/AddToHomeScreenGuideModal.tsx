@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   HelpCircle,
   ShieldCheck,
-  Sparkles as _UnusedSparkles, // lint guard
   Layers,
   Check,
   ChevronRight,

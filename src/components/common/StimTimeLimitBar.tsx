@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Clock, Lock, Sparkles, CheckCircle2, Plus } from 'lucide-react';
+import { Clock, Lock, CheckCircle2, Plus } from 'lucide-react';
 import { CaregiverLockShield } from '../CaregiverLockShield';
 import { playChime, speakText } from '../../utils/audio';
 import { t } from '../../services/translator';
@@ -331,7 +331,7 @@ export const StimBreakFinishedOverlay: React.FC<StimBreakFinishedOverlayProps> =
     >
       <div className="w-full max-w-sm rounded-[32px] bg-slate-900 border-2 border-emerald-400/50 p-6 text-center space-y-5 shadow-2xl text-slate-100">
         <div className="w-16 h-16 rounded-3xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center mx-auto text-emerald-300">
-          <Sparkles className="w-8 h-8" />
+          <CheckCircle2 className="w-8 h-8" />
         </div>
 
         <div className="space-y-2">

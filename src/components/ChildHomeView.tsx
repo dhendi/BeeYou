@@ -1358,7 +1358,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
             </div>
             <div className="w-full mt-3 pt-2.5 border-t border-black/5 dark:border-white/10 flex items-center justify-between gap-2">
               <span className="text-[10px] font-bold text-amber-800 dark:text-amber-300">
-                ✨ {t('Practice social situations')}
+                {t('Practice social situations')}
               </span>
               <span className="text-[10px] font-black text-stone-500 dark:text-stone-400 group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors flex items-center gap-0.5">
                 <span>{t('Start prep')}</span>
