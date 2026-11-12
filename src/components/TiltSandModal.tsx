@@ -1,12 +1,10 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   X,
-  SlidersHorizontal,
+  MoreHorizontal,
   Volume2,
   VolumeX,
   RotateCcw,
-  Maximize2,
-  Minimize2,
   Sparkles,
   Hand,
   Compass,
@@ -33,7 +31,7 @@ import {
 import { TiltSandAudioEngine } from './fidgets/TiltSandAudio';
 import { PocketTiltSandSticker } from './icons/JournalStickers';
 
-const PRESET_ORDER: TiltSandPresetId[] = ['beach', 'river', 'desert', 'volcanic', 'coral', 'honey'];
+const PRESET_ORDER: TiltSandPresetId[] = ['river', 'beach', 'desert', 'volcanic', 'coral', 'honey'];
 
 function isIOSPlatform(): boolean {
   if (typeof navigator === 'undefined') return false;
@@ -51,7 +49,6 @@ function getScreenOrientationAngle(): number {
 }
 
 function rotateGravityByScreen(gx: number, gy: number, angleDeg: number): { x: number; y: number } {
-  // Align physical device gravity vector with visual viewport rotation
   const rad = (-angleDeg * Math.PI) / 180;
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
@@ -66,10 +63,10 @@ export const TiltSandModal: React.FC = () => {
 
   const [presetId, setPresetId] = useState<TiltSandPresetId>(() => {
     try {
-      const saved = localStorage.getItem('beeyou_tilt_sand_preset') as TiltSandPresetId;
+      const saved = localStorage.getItem('beeyou_tilt_sand_preset_v2') as TiltSandPresetId;
       if (saved && TILT_SAND_PRESETS[saved]) return saved;
     } catch {}
-    return 'beach';
+    return 'river';
   });
   const [backdrop, setBackdrop] = useState<TiltSandBackdrop>(() => {
     try {
@@ -78,14 +75,13 @@ export const TiltSandModal: React.FC = () => {
     } catch {}
     return 'light';
   });
-  const [amountRatio, setAmountRatio] = useState<number>(0.68);
+  const [amountRatio, setAmountRatio] = useState<number>(0.72);
   const [grainSizeScale, setGrainSizeScale] = useState<number>(1.0);
   const [gravityScale, setGravityScale] = useState<number>(1.0);
   const [activeTool, setActiveTool] = useState<TiltSandTool>('plow');
 
   const [started, setStarted] = useState<boolean>(false);
   const [menuOpen, setMenuOpen] = useState<boolean>(false);
-  const [isZenMode, setIsZenMode] = useState<boolean>(false);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [edgeHaptics, setEdgeHaptics] = useState<boolean>(true);
   const [flipTilt, setFlipTilt] = useState<boolean>(() => {
@@ -98,7 +94,7 @@ export const TiltSandModal: React.FC = () => {
   const [showTiltPad, setShowTiltPad] = useState<boolean>(false);
   const [motionState, setMotionState] = useState<'pending' | 'active' | 'unsupported'>('pending');
   const [webglError, setWebglError] = useState<string | null>(null);
-  const [showDesktopHint, setShowDesktopHint] = useState<boolean>(true);
+  const [showHint, setShowHint] = useState<boolean>(true);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<TiltSandEngine | null>(null);
@@ -108,12 +104,9 @@ export const TiltSandModal: React.FC = () => {
   flipTiltRef.current = flipTilt;
   const edgeHapticsRef = useRef(edgeHaptics);
   edgeHapticsRef.current = edgeHaptics;
-  const soundEnabledRef = useRef(soundEnabled);
-  soundEnabledRef.current = soundEnabled;
 
-  // Keyboard tilt hold tracking
   const pressedKeysRef = useRef<Set<string>>(new Set());
-  const manualTiltRef = useRef<{ x: number; y: number } | null>(null);
+  const manualTiltRef = useRef<{ x: number; y: number; z: number } | null>(null);
   const lastEdgeVibrateRef = useRef<number>(0);
 
   const handleClose = useCallback(() => {
@@ -122,14 +115,12 @@ export const TiltSandModal: React.FC = () => {
 
   useModalBackHandler(showTiltSandModal, () => {
     if (menuOpen) setMenuOpen(false);
-    else if (isZenMode) setIsZenMode(false);
     else handleClose();
   });
 
-  // Sync settings to localStorage & running engines
   useEffect(() => {
     try {
-      localStorage.setItem('beeyou_tilt_sand_preset', presetId);
+      localStorage.setItem('beeyou_tilt_sand_preset_v2', presetId);
     } catch {}
     engineRef.current?.setPreset(presetId);
     audioRef.current?.setOptions({ brightness: TILT_SAND_PRESETS[presetId].audioBrightness });
@@ -174,7 +165,7 @@ export const TiltSandModal: React.FC = () => {
     if (!showTiltSandModal) return;
 
     if (!isWebGL2Supported()) {
-      setWebglError('Your browser does not support WebGL2 graphics needed for 3D particle sand.');
+      setWebglError('Your browser does not support WebGL2 graphics needed for particle sand.');
       return;
     }
 
@@ -227,11 +218,10 @@ export const TiltSandModal: React.FC = () => {
       audio.destroy();
       audioRef.current = null;
     };
-    // Only create/destroy on modal open/close; reactive option changes are synced via dedicated effects
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showTiltSandModal]);
 
-  // DeviceMotion accelerometer listener (starts after Start / Pour tap)
+  // 3D Accelerometer DeviceMotion listener
   const attachMotionListener = useCallback(() => {
     if (typeof window === 'undefined' || !('DeviceMotionEvent' in window)) {
       setMotionState('unsupported');
@@ -246,36 +236,36 @@ export const TiltSandModal: React.FC = () => {
       if (!engine) return;
 
       const accG = e.accelerationIncludingGravity;
-      if (!accG || (accG.x === null && accG.y === null)) return;
+      if (!accG || (accG.x === null && accG.y === null && accG.z === null)) return;
 
       if (!gotSensorReading) {
         gotSensorReading = true;
         setMotionState('active');
-        setShowDesktopHint(false);
       }
 
-      // Skip overwriting keyboard / on-screen manual tilt if actively held
       if (pressedKeysRef.current.size > 0 || manualTiltRef.current) return;
 
       const rawX = accG.x ?? 0;
       const rawY = accG.y ?? 0;
+      const rawZ = accG.z ?? -9.81;
 
-      // Normalize iOS vs Android/W3C coordinate signs
-      const sign = (isIOS ? 1 : -1) * (flipTiltRef.current ? -1 : 1);
-      const gx = (rawX * sign) / 9.81;
-      const gy = (rawY * sign) / 9.81;
+      // Normalize 3D gravity vector across iOS vs Android W3C conventions:
+      // Flat screen-up on glass plate -> (0, 0, -1)
+      const xySign = (isIOS ? 1 : -1) * (flipTiltRef.current ? -1 : 1);
+      const zSign = isIOS ? 1 : -1;
+      const gx = (rawX * xySign) / 9.81;
+      const gy = (rawY * xySign) / 9.81;
+      const gz = (rawZ * zSign) / 9.81;
 
       const rotated = rotateGravityByScreen(gx, gy, getScreenOrientationAngle());
-      // When phone lies flat on desk (gx & gy small), give subtle resting downward bias or natural tilt
-      engine.setGravityDirection(rotated.x, rotated.y);
+      engine.setGravityDirection(rotated.x, rotated.y, gz);
 
-      // Linear jerk/shake without gravity
       const lin = e.acceleration;
       if (lin && lin.x !== null && lin.y !== null) {
         const jMag = Math.hypot(lin.x, lin.y);
         if (jMag > 4.2) {
-          const jRot = rotateGravityByScreen(lin.x * sign, lin.y * sign, getScreenOrientationAngle());
-          engine.addShakeImpulse(jRot.x * 950, jRot.y * 950);
+          const jRot = rotateGravityByScreen(lin.x * xySign, lin.y * xySign, getScreenOrientationAngle());
+          engine.addShakeImpulse(jRot.x * 900, jRot.y * 900);
         }
       }
     };
@@ -311,15 +301,15 @@ export const TiltSandModal: React.FC = () => {
       const keys = pressedKeysRef.current;
       let gx = 0;
       let gy = 0;
-      if (keys.has('ArrowLeft') || keys.has('KeyA')) gx -= 0.95;
-      if (keys.has('ArrowRight') || keys.has('KeyD')) gx += 0.95;
-      if (keys.has('ArrowUp') || keys.has('KeyW')) gy += 0.95;
-      if (keys.has('ArrowDown') || keys.has('KeyS')) gy -= 0.95;
+      if (keys.has('ArrowLeft') || keys.has('KeyA')) gx -= 0.78;
+      if (keys.has('ArrowRight') || keys.has('KeyD')) gx += 0.78;
+      if (keys.has('ArrowUp') || keys.has('KeyW')) gy += 0.78;
+      if (keys.has('ArrowDown') || keys.has('KeyS')) gy -= 0.78;
 
       if (gx !== 0 || gy !== 0) {
-        engine.setGravityDirection(gx, gy);
+        engine.setGravityDirection(gx, gy, -0.58);
       } else if (!manualTiltRef.current) {
-        engine.setGravityDirection(0, -1);
+        engine.setGravityDirection(0, 0, -1);
       }
     };
 
@@ -329,7 +319,6 @@ export const TiltSandModal: React.FC = () => {
       if (e.key === 'Escape') {
         e.preventDefault();
         if (menuOpen) setMenuOpen(false);
-        else if (isZenMode) setIsZenMode(false);
         else handleClose();
         return;
       }
@@ -346,7 +335,7 @@ export const TiltSandModal: React.FC = () => {
       }
 
       if (e.key.toLowerCase() === 'r') {
-        engineRef.current?.populateGrains('cascade');
+        engineRef.current?.populateGrains('natural');
         return;
       }
 
@@ -370,10 +359,9 @@ export const TiltSandModal: React.FC = () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [showTiltSandModal, menuOpen, isZenMode, handleClose]);
+  }, [showTiltSandModal, menuOpen, handleClose]);
 
   const handlePourStart = async () => {
-    // Must happen synchronously inside user tap gesture for iOS Safari audio & motion unlock
     audioRef.current?.unlockAndInit({
       brightness: TILT_SAND_PRESETS[presetId].audioBrightness,
       grainScale: grainSizeScale,
@@ -392,12 +380,11 @@ export const TiltSandModal: React.FC = () => {
     }
 
     setStarted(true);
-    engineRef.current?.populateGrains('cascade');
-    if (edgeHapticsRef.current) triggerHaptic(12);
-    setTimeout(() => setShowDesktopHint(false), 6500);
+    engineRef.current?.populateGrains('natural');
+    if (edgeHapticsRef.current) triggerHaptic(10);
+    setTimeout(() => setShowHint(false), 4500);
   };
 
-  // Canvas pointer plowing handlers
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!started) return;
     if (menuOpen) setMenuOpen(false);
@@ -424,15 +411,15 @@ export const TiltSandModal: React.FC = () => {
     engineRef.current?.pointerUp();
   };
 
-  const applyManualTilt = (gx: number, gy: number) => {
-    manualTiltRef.current = { x: gx, y: gy };
-    engineRef.current?.setGravityDirection(gx, gy);
+  const applyManualTilt = (gx: number, gy: number, gz = -0.58) => {
+    manualTiltRef.current = { x: gx, y: gy, z: gz };
+    engineRef.current?.setGravityDirection(gx, gy, gz);
   };
 
   const releaseManualTilt = () => {
     manualTiltRef.current = null;
     if (motionState !== 'active') {
-      engineRef.current?.setGravityDirection(0, -1);
+      engineRef.current?.setGravityDirection(0, 0, -1);
     }
   };
 
@@ -446,7 +433,7 @@ export const TiltSandModal: React.FC = () => {
       aria-modal="true"
       aria-labelledby="tilt-sand-title"
       className={`fixed inset-0 z-[200] flex flex-col select-none overflow-hidden animate-in fade-in duration-200 ${
-        isDarkBg ? 'bg-[#11100F] text-stone-100' : 'bg-[#F5F0E6] text-stone-900'
+        isDarkBg ? 'bg-[#121110] text-stone-100' : 'bg-[#FAF8F4] text-stone-900'
       }`}
     >
       {/* Fullscreen WebGL2 Canvas */}
@@ -485,241 +472,112 @@ export const TiltSandModal: React.FC = () => {
         </div>
       )}
 
-      {/* Top Floating Bar (Hidden in Zen Mode) */}
-      {!isZenMode && !webglError && (
-        <div className="fixed top-[max(0.65rem,env(safe-area-inset-top,0px))] left-3 right-3 sm:left-5 sm:right-5 z-20 flex items-center justify-between gap-2 pointer-events-none">
-          {/* Left: Back & Title Pill */}
-          <div className="flex items-center gap-2 pointer-events-auto">
+      {/* Minimalist Top Corner Floating Controls */}
+      {!webglError && (
+        <div className="fixed top-[max(0.6rem,env(safe-area-inset-top,0px))] left-3 right-3 z-20 flex items-center justify-between pointer-events-none">
+          <button
+            type="button"
+            onClick={() => {
+              playChime('tap');
+              handleClose();
+            }}
+            aria-label={t('Close Pocket Tilt Sand')}
+            className={`pointer-events-auto w-9 h-9 rounded-full backdrop-blur-md flex items-center justify-center transition-opacity cursor-pointer active:scale-90 ${
+              started ? 'opacity-65 hover:opacity-100' : 'opacity-85 hover:opacity-100'
+            } ${
+              isDarkBg
+                ? 'bg-white/20 text-stone-100 border border-white/15'
+                : 'bg-stone-900/25 text-white border border-black/10 shadow-xs'
+            }`}
+          >
+            <X className="w-4 h-4" />
+          </button>
+
+          {started && (
             <button
               type="button"
-              onClick={() => {
-                playChime('tap');
-                handleClose();
-              }}
-              aria-label={t('Close Pocket Tilt Sand')}
-              className={`h-10 px-3 rounded-2xl backdrop-blur-md border font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-sm cursor-pointer active:scale-95 transition-all ${
-                isDarkBg
-                  ? 'bg-stone-900/75 hover:bg-stone-800/90 border-white/15 text-stone-100'
-                  : 'bg-white/75 hover:bg-white/95 border-stone-300/80 text-stone-800'
+              onClick={() => setMenuOpen((prev) => !prev)}
+              title={t('Sand Settings')}
+              aria-label={t('Sand Settings')}
+              aria-expanded={menuOpen}
+              className={`pointer-events-auto w-9 h-9 rounded-full backdrop-blur-md flex items-center justify-center transition-all cursor-pointer active:scale-90 ${
+                menuOpen
+                  ? 'opacity-100 bg-stone-900 text-white shadow-md'
+                  : isDarkBg
+                  ? 'opacity-65 hover:opacity-100 bg-white/20 text-stone-100 border border-white/15'
+                  : 'opacity-65 hover:opacity-100 bg-stone-900/25 text-white border border-black/10 shadow-xs'
               }`}
             >
-              <X className="w-4 h-4 shrink-0" />
-              <span className="hidden xs:inline">{t('Done')}</span>
+              <MoreHorizontal className="w-4 h-4" />
             </button>
-
-            {started && (
-              <div
-                className={`h-10 px-3 rounded-2xl backdrop-blur-md border hidden sm:flex items-center gap-2 shadow-sm ${
-                  isDarkBg
-                    ? 'bg-stone-900/65 border-white/10 text-stone-200'
-                    : 'bg-white/65 border-stone-300/70 text-stone-800'
-                }`}
-              >
-                <span
-                  className="w-3.5 h-3.5 rounded-full border border-black/15 shrink-0"
-                  style={{ backgroundColor: TILT_SAND_PRESETS[presetId].swatch }}
-                />
-                <span className="text-xs font-black tracking-tight">
-                  {t(TILT_SAND_PRESETS[presetId].name)} {t('Sand')}
-                </span>
-                {motionState === 'active' && (
-                  <span
-                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full border ${
-                      isDarkBg
-                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/35'
-                        : 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                    }`}
-                  >
-                    {t('Tilt Active')}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Right: Quick Action Controls */}
-          <div className="flex items-center gap-1.5 pointer-events-auto">
-            {started && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    engineRef.current?.triggerShakeBurst();
-                    if (edgeHaptics) triggerHaptic(18);
-                  }}
-                  title={t('Shake Sand (Space)')}
-                  aria-label={t('Shake Sand')}
-                  className={`h-10 px-3 rounded-2xl backdrop-blur-md border font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer active:scale-95 transition-all ${
-                    isDarkBg
-                      ? 'bg-stone-900/75 hover:bg-stone-800/90 border-white/15 text-amber-300'
-                      : 'bg-white/80 hover:bg-white border-amber-300 text-amber-900'
-                  }`}
-                >
-                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                  <span>{t('Shake')}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    engineRef.current?.populateGrains('cascade');
-                    if (edgeHaptics) triggerHaptic(10);
-                  }}
-                  title={t('Re-Pour Sand (R)')}
-                  aria-label={t('Re-Pour Sand')}
-                  className={`w-10 h-10 rounded-2xl backdrop-blur-md border flex items-center justify-center shadow-sm cursor-pointer active:scale-95 transition-all ${
-                    isDarkBg
-                      ? 'bg-stone-900/75 hover:bg-stone-800/90 border-white/15 text-stone-200'
-                      : 'bg-white/80 hover:bg-white border-stone-300/80 text-stone-700'
-                  }`}
-                >
-                  <RotateCcw className="w-4 h-4" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSoundEnabled((prev) => !prev)}
-                  title={soundEnabled ? t('Mute Sound (M)') : t('Enable Sound (M)')}
-                  aria-label={soundEnabled ? t('Mute Sound') : t('Enable Sound')}
-                  className={`w-10 h-10 rounded-2xl backdrop-blur-md border flex items-center justify-center shadow-sm cursor-pointer active:scale-95 transition-all ${
-                    isDarkBg
-                      ? 'bg-stone-900/75 hover:bg-stone-800/90 border-white/15 text-stone-200'
-                      : 'bg-white/80 hover:bg-white border-stone-300/80 text-stone-700'
-                  }`}
-                >
-                  {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 opacity-50" />}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setIsZenMode(true);
-                  }}
-                  title={t('Fullscreen Zen View')}
-                  aria-label={t('Fullscreen Zen View')}
-                  className={`w-10 h-10 rounded-2xl backdrop-blur-md border hidden sm:flex items-center justify-center shadow-sm cursor-pointer active:scale-95 transition-all ${
-                    isDarkBg
-                      ? 'bg-stone-900/75 hover:bg-stone-800/90 border-white/15 text-stone-200'
-                      : 'bg-white/80 hover:bg-white border-stone-300/80 text-stone-700'
-                  }`}
-                >
-                  <Maximize2 className="w-4 h-4" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setMenuOpen((prev) => !prev)}
-                  title={t('Sand Settings')}
-                  aria-label={t('Sand Settings')}
-                  aria-expanded={menuOpen}
-                  className={`w-10 h-10 rounded-2xl backdrop-blur-md border flex items-center justify-center shadow-sm cursor-pointer active:scale-95 transition-all ${
-                    menuOpen
-                      ? 'bg-amber-400 text-amber-950 border-amber-500'
-                      : isDarkBg
-                      ? 'bg-stone-900/75 hover:bg-stone-800/90 border-white/15 text-stone-100'
-                      : 'bg-white/80 hover:bg-white border-stone-300/80 text-stone-800'
-                  }`}
-                >
-                  <SlidersHorizontal className="w-4 h-4" />
-                </button>
-              </>
-            )}
-          </div>
+          )}
         </div>
       )}
 
-      {/* Restore Zen Mode Button */}
-      {isZenMode && !webglError && (
-        <button
-          type="button"
-          onClick={() => setIsZenMode(false)}
-          aria-label={t('Exit Zen Mode')}
-          className={`fixed top-[max(0.75rem,env(safe-area-inset-top,0px))] right-4 z-20 w-10 h-10 rounded-full backdrop-blur-md border flex items-center justify-center opacity-55 hover:opacity-100 cursor-pointer transition-all ${
-            isDarkBg
-              ? 'bg-stone-900/70 border-white/15 text-white'
-              : 'bg-white/70 border-stone-300 text-stone-800'
-          }`}
-        >
-          <Minimize2 className="w-4 h-4" />
-        </button>
-      )}
-
-      {/* Initial Start / Pour Overlay Card (Unlocks iOS Motion & Web Audio on Tap) */}
+      {/* Initial Start / Pour Overlay Card (Clean, Light & Uncluttered) */}
       {!started && !webglError && (
         <div className="fixed inset-0 z-20 flex items-center justify-center p-4 pointer-events-auto">
           <div
-            className={`w-full max-w-sm rounded-3xl p-5 sm:p-6 shadow-2xl border backdrop-blur-xl animate-in zoom-in-95 duration-200 text-center space-y-4 ${
+            className={`w-full max-w-[320px] rounded-[28px] p-6 shadow-2xl backdrop-blur-2xl animate-in zoom-in-95 duration-200 text-center space-y-5 border ${
               isDarkBg
-                ? 'bg-stone-900/82 border-white/15 text-stone-100'
-                : 'bg-[#FFFDF8]/84 border-stone-300/80 text-stone-900'
+                ? 'bg-stone-900/75 border-white/15 text-stone-100'
+                : 'bg-[#FAF8F4]/78 border-stone-300/60 text-stone-900'
             }`}
           >
-            <div className="w-16 h-16 mx-auto">
-              <PocketTiltSandSticker className="w-full h-full drop-shadow-sm" />
-            </div>
-
-            <div>
-              <h2 id="tilt-sand-title" className="text-xl font-black tracking-tight">
-                {t('Pocket Tilt Sand')}
-              </h2>
-              <p className={`text-xs font-medium mt-1 leading-relaxed ${isDarkBg ? 'text-stone-300' : 'text-stone-600'}`}>
-                {t('Drag to carve channels, tilt your device to slide dunes, and shake to scatter grains.')}
-              </p>
-            </div>
-
-            {/* Sand Mineral Presets Row */}
             <div className="space-y-1.5">
-              <p className={`text-[10px] font-black uppercase tracking-widest ${isDarkBg ? 'text-stone-400' : 'text-stone-500'}`}>
-                {t('Choose Sand')}
+              <h2 id="tilt-sand-title" className="text-3xl font-light tracking-[0.28em] uppercase pl-[0.28em]">
+                {t('SAND')}
+              </h2>
+              <p className={`text-xs font-medium leading-relaxed ${isDarkBg ? 'text-stone-300' : 'text-stone-600'}`}>
+                {t('Drag to carve, tilt to slide, shake to scatter')}
               </p>
-              <div className="grid grid-cols-6 gap-1.5">
-                {PRESET_ORDER.map((id) => {
-                  const p = TILT_SAND_PRESETS[id];
-                  const selected = presetId === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setPresetId(id)}
-                      className={`flex flex-col items-center gap-1 p-1.5 rounded-2xl border transition-all cursor-pointer active:scale-95 ${
+            </div>
+
+            {/* Natural Mineral Swatches */}
+            <div className="grid grid-cols-6 gap-1.5 px-1">
+              {PRESET_ORDER.map((id) => {
+                const p = TILT_SAND_PRESETS[id];
+                const selected = presetId === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setPresetId(id)}
+                    className="flex flex-col items-center gap-1.5 cursor-pointer group active:scale-95 transition-transform"
+                  >
+                    <span
+                      className={`w-8 h-8 rounded-full block transition-all border ${
                         selected
                           ? isDarkBg
-                            ? 'bg-white/15 border-white shadow-xs'
-                            : 'bg-amber-100/90 border-amber-500 shadow-xs'
-                          : isDarkBg
-                          ? 'bg-white/5 border-white/10 hover:bg-white/10'
-                          : 'bg-white/60 border-stone-200 hover:bg-white'
+                            ? 'ring-2 ring-white ring-offset-2 ring-offset-stone-900 border-white/40 scale-105'
+                            : 'ring-2 ring-stone-900 ring-offset-2 ring-offset-[#FAF8F4] border-black/20 scale-105'
+                          : 'border-black/15 opacity-85 group-hover:opacity-100'
                       }`}
-                    >
-                      <span
-                        className="w-6 h-6 rounded-full border border-black/20 shadow-inner block"
-                        style={{ backgroundColor: p.swatch }}
-                      />
-                      <span className="text-[10px] font-bold truncate max-w-full">
-                        {t(p.name)}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+                      style={{ backgroundColor: p.swatch }}
+                    />
+                    <span className={`text-[10px] ${selected ? 'font-bold' : 'font-medium opacity-75'}`}>
+                      {t(p.name)}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Glass Surface Toggle */}
+            {/* Light / Dark Glass Surface Pills */}
             <div className="flex items-center justify-center gap-2">
               {(['light', 'dark'] as TiltSandBackdrop[]).map((bg) => (
                 <button
                   key={bg}
                   type="button"
                   onClick={() => setBackdrop(bg)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-black border cursor-pointer transition-all ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-all ${
                     backdrop === bg
                       ? isDarkBg
-                        ? 'bg-stone-100 text-stone-900 border-stone-100'
-                        : 'bg-stone-900 text-white border-stone-900'
+                        ? 'bg-stone-100 text-stone-900'
+                        : 'bg-stone-900 text-stone-100'
                       : isDarkBg
-                      ? 'bg-white/5 text-stone-300 border-white/15'
-                      : 'bg-white/70 text-stone-700 border-stone-300'
+                      ? 'bg-white/10 text-stone-300 hover:bg-white/15'
+                      : 'bg-stone-900/10 text-stone-700 hover:bg-stone-900/15'
                   }`}
                 >
                   {bg === 'light' ? t('Light Glass') : t('Dark Glass')}
@@ -730,34 +588,30 @@ export const TiltSandModal: React.FC = () => {
             <button
               type="button"
               onClick={handlePourStart}
-              className="w-full py-3.5 rounded-full bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-base shadow-lg border-2 border-amber-500/80 cursor-pointer active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+              className={`w-full max-w-[160px] mx-auto py-3 rounded-full font-semibold text-sm shadow-lg cursor-pointer active:scale-95 transition-all flex items-center justify-center ${
+                isDarkBg
+                  ? 'bg-stone-100 hover:bg-white text-stone-900'
+                  : 'bg-stone-900 hover:bg-black text-stone-50'
+              }`}
             >
-              <span>{t('Pour Sand')}</span>
+              <span>{t('Pour')}</span>
             </button>
-
-            <p className={`text-[10px] font-bold uppercase tracking-wider ${isDarkBg ? 'text-stone-400' : 'text-stone-500'}`}>
-              {t('Tilt device • Drag to plow • 100% Offline GPU')}
-            </p>
           </div>
         </div>
       )}
 
-      {/* Floating Settings Popover Menu */}
-      {started && menuOpen && !isZenMode && (
+      {/* Floating Minimal Settings Popover */}
+      {started && menuOpen && (
         <div
-          className={`fixed right-3 sm:right-5 top-[calc(max(0.65rem,env(safe-area-inset-top,0px))+3rem)] z-30 w-[min(330px,calc(100vw-1.5rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-3xl p-4 shadow-2xl border backdrop-blur-xl space-y-4 animate-in slide-in-from-top-2 duration-150 ${
-            isDarkBg
-              ? 'bg-stone-900/90 border-white/15 text-stone-100'
-              : 'bg-[#FFFDF8]/92 border-stone-300 text-stone-900'
-          }`}
+          className="fixed right-3 top-[calc(max(0.6rem,env(safe-area-inset-top,0px))+2.75rem)] z-30 w-[min(320px,calc(100vw-1.5rem))] max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-[22px] p-4 shadow-2xl backdrop-blur-2xl bg-stone-900/82 border border-white/10 text-stone-100 space-y-4 animate-in slide-in-from-top-2 duration-150"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Presets */}
           <div>
-            <p className={`text-[10px] font-black uppercase tracking-wider mb-2 ${isDarkBg ? 'text-stone-400' : 'text-stone-500'}`}>
-              {t('Mineral Sand')}
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-stone-400 mb-2">
+              {t('Sand')}
             </p>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-6 gap-1.5">
               {PRESET_ORDER.map((id) => {
                 const p = TILT_SAND_PRESETS[id];
                 const selected = presetId === id;
@@ -766,32 +620,78 @@ export const TiltSandModal: React.FC = () => {
                     key={id}
                     type="button"
                     onClick={() => setPresetId(id)}
-                    className={`flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left cursor-pointer transition-all ${
-                      selected
-                        ? isDarkBg
-                          ? 'bg-white/15 border-amber-400 text-white'
-                          : 'bg-amber-100 border-amber-500 text-amber-950'
-                        : isDarkBg
-                        ? 'bg-white/5 border-white/10 text-stone-300 hover:bg-white/10'
-                        : 'bg-white/80 border-stone-200 text-stone-700 hover:bg-white'
-                    }`}
+                    className="flex flex-col items-center gap-1 cursor-pointer active:scale-95 transition-transform"
                   >
                     <span
-                      className="w-4 h-4 rounded-full border border-black/20 shrink-0"
+                      className={`w-7 h-7 rounded-full block border ${
+                        selected
+                          ? 'ring-2 ring-white ring-offset-2 ring-offset-stone-900 border-white/40'
+                          : 'border-white/20 opacity-85 hover:opacity-100'
+                      }`}
                       style={{ backgroundColor: p.swatch }}
                     />
-                    <span className="text-xs font-black truncate">{t(p.name)}</span>
+                    <span className={`text-[10px] truncate max-w-full ${selected ? 'font-bold text-white' : 'text-stone-300'}`}>
+                      {t(p.name)}
+                    </span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Touch Mode */}
-          <div>
-            <p className={`text-[10px] font-black uppercase tracking-wider mb-2 ${isDarkBg ? 'text-stone-400' : 'text-stone-500'}`}>
-              {t('Touch Interaction')}
-            </p>
+          {/* Sliders */}
+          <div className="space-y-3 pt-2 border-t border-white/10">
+            <div>
+              <div className="flex justify-between text-xs font-medium mb-1">
+                <span>{t('More sand')}</span>
+                <span className="text-stone-400">{Math.round(amountRatio * 100)}%</span>
+              </div>
+              <input
+                type="range"
+                min={0.15}
+                max={1.0}
+                step={0.05}
+                value={amountRatio}
+                onChange={(e) => setAmountRatio(parseFloat(e.target.value))}
+                className="w-full accent-stone-200 cursor-pointer"
+              />
+            </div>
+
+            <div>
+              <div className="flex justify-between text-xs font-medium mb-1">
+                <span>{t('Larger grains')}</span>
+                <span className="text-stone-400">{grainSizeScale.toFixed(1)}x</span>
+              </div>
+              <input
+                type="range"
+                min={0.65}
+                max={1.75}
+                step={0.05}
+                value={grainSizeScale}
+                onChange={(e) => setGrainSizeScale(parseFloat(e.target.value))}
+                className="w-full accent-stone-200 cursor-pointer"
+              />
+            </div>
+
+            <div>
+              <div className="flex justify-between text-xs font-medium mb-1">
+                <span>{t('Gravity')}</span>
+                <span className="text-stone-400">{gravityScale.toFixed(1)}x</span>
+              </div>
+              <input
+                type="range"
+                min={0.35}
+                max={1.65}
+                step={0.05}
+                value={gravityScale}
+                onChange={(e) => setGravityScale(parseFloat(e.target.value))}
+                className="w-full accent-stone-200 cursor-pointer"
+              />
+            </div>
+          </div>
+
+          {/* Touch Mode + Surface */}
+          <div className="space-y-2.5 pt-2 border-t border-white/10">
             <div className="grid grid-cols-3 gap-1.5">
               {(
                 [
@@ -804,107 +704,92 @@ export const TiltSandModal: React.FC = () => {
                   key={m.id}
                   type="button"
                   onClick={() => setActiveTool(m.id)}
-                  className={`py-2 rounded-xl text-xs font-black border cursor-pointer transition-all ${
+                  className={`py-1.5 rounded-xl text-xs font-semibold cursor-pointer flex items-center justify-center gap-1 transition-all ${
                     activeTool === m.id
-                      ? 'bg-amber-400 text-amber-950 border-amber-500'
-                      : isDarkBg
-                      ? 'bg-white/5 border-white/10 text-stone-300'
-                      : 'bg-white/80 border-stone-200 text-stone-700'
+                      ? 'bg-white text-stone-900'
+                      : 'bg-white/10 text-stone-200 hover:bg-white/15'
                   }`}
                 >
-                  {t(m.label)}
+                  <Hand className="w-3 h-3" />
+                  <span>{t(m.label)}</span>
                 </button>
               ))}
             </div>
-          </div>
 
-          {/* Surface Backdrop */}
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-black">{t('Glass Surface')}</span>
-            <div className="flex items-center gap-1.5">
-              {(['light', 'dark'] as TiltSandBackdrop[]).map((bg) => (
-                <button
-                  key={bg}
-                  type="button"
-                  onClick={() => setBackdrop(bg)}
-                  className={`px-3 py-1 rounded-xl text-xs font-black border cursor-pointer ${
-                    backdrop === bg
-                      ? isDarkBg
-                        ? 'bg-stone-100 text-stone-900 border-stone-100'
-                        : 'bg-stone-900 text-white border-stone-900'
-                      : isDarkBg
-                      ? 'bg-white/5 border-white/15 text-stone-300'
-                      : 'bg-white border-stone-200 text-stone-700'
-                  }`}
-                >
-                  {bg === 'light' ? t('Light') : t('Dark')}
-                </button>
-              ))}
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-stone-300">{t('Surface')}</span>
+              <div className="flex items-center gap-1.5">
+                {(['light', 'dark'] as TiltSandBackdrop[]).map((bg) => (
+                  <button
+                    key={bg}
+                    type="button"
+                    onClick={() => setBackdrop(bg)}
+                    className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
+                      backdrop === bg
+                        ? 'bg-white text-stone-900'
+                        : 'bg-white/10 text-stone-300 hover:bg-white/15'
+                    }`}
+                  >
+                    {bg === 'light' ? t('Light') : t('Dark')}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
-          {/* Physics Sliders */}
-          <div className="space-y-3 pt-1 border-t border-stone-400/20">
-            <div>
-              <div className="flex justify-between text-xs font-bold mb-1">
-                <span>{t('Sand Amount')}</span>
-                <span className="opacity-70">{Math.round(amountRatio * 100)}%</span>
-              </div>
-              <input
-                type="range"
-                min={0.1}
-                max={1.0}
-                step={0.05}
-                value={amountRatio}
-                onChange={(e) => setAmountRatio(parseFloat(e.target.value))}
-                className="w-full accent-amber-500 cursor-pointer"
-              />
-            </div>
+          {/* Quick Actions & Sensor Toggles */}
+          <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-white/10">
+            <button
+              type="button"
+              onClick={() => {
+                engineRef.current?.triggerShakeBurst();
+                if (edgeHaptics) triggerHaptic(18);
+              }}
+              className="px-2.5 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-stone-100 flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{t('Shake')}</span>
+            </button>
 
-            <div>
-              <div className="flex justify-between text-xs font-bold mb-1">
-                <span>{t('Grain Size')}</span>
-                <span className="opacity-70">{grainSizeScale.toFixed(1)}x</span>
-              </div>
-              <input
-                type="range"
-                min={0.65}
-                max={1.65}
-                step={0.05}
-                value={grainSizeScale}
-                onChange={(e) => setGrainSizeScale(parseFloat(e.target.value))}
-                className="w-full accent-amber-500 cursor-pointer"
-              />
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                engineRef.current?.populateGrains('natural');
+                if (edgeHaptics) triggerHaptic(10);
+              }}
+              className="px-2.5 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-stone-100 flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>{t('Re-Pour')}</span>
+            </button>
 
-            <div>
-              <div className="flex justify-between text-xs font-bold mb-1">
-                <span>{t('Gravity Speed')}</span>
-                <span className="opacity-70">{gravityScale.toFixed(1)}x</span>
-              </div>
-              <input
-                type="range"
-                min={0.35}
-                max={1.65}
-                step={0.05}
-                value={gravityScale}
-                onChange={(e) => setGravityScale(parseFloat(e.target.value))}
-                className="w-full accent-amber-500 cursor-pointer"
-              />
-            </div>
-          </div>
+            <button
+              type="button"
+              onClick={() => setSoundEnabled((p) => !p)}
+              className={`px-2.5 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+                soundEnabled ? 'bg-white/20 text-white' : 'bg-white/5 text-stone-400'
+              }`}
+            >
+              {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+              <span>{soundEnabled ? t('Sound On') : t('Muted')}</span>
+            </button>
 
-          {/* Utility Toggles */}
-          <div className="grid grid-cols-2 gap-1.5 pt-1 border-t border-stone-400/20">
+            <button
+              type="button"
+              onClick={() => setEdgeHaptics((p) => !p)}
+              className={`px-2.5 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+                edgeHaptics ? 'bg-white/20 text-white' : 'bg-white/5 text-stone-400'
+              }`}
+            >
+              <Vibrate className="w-3.5 h-3.5" />
+              <span>{t('Haptics')}</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setShowTiltPad((p) => !p)}
-              className={`px-2.5 py-2 rounded-xl text-xs font-black border flex items-center justify-center gap-1.5 cursor-pointer ${
-                showTiltPad
-                  ? 'bg-amber-400 text-amber-950 border-amber-500'
-                  : isDarkBg
-                  ? 'bg-white/5 border-white/10 text-stone-300'
-                  : 'bg-white border-stone-200 text-stone-700'
+              className={`px-2.5 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+                showTiltPad ? 'bg-white text-stone-900' : 'bg-white/10 text-stone-200 hover:bg-white/15'
               }`}
             >
               <Compass className="w-3.5 h-3.5" />
@@ -913,142 +798,80 @@ export const TiltSandModal: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => setEdgeHaptics((p) => !p)}
-              className={`px-2.5 py-2 rounded-xl text-xs font-black border flex items-center justify-center gap-1.5 cursor-pointer ${
-                edgeHaptics
-                  ? isDarkBg
-                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                    : 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                  : isDarkBg
-                  ? 'bg-white/5 border-white/10 text-stone-400'
-                  : 'bg-white border-stone-200 text-stone-500'
-              }`}
-            >
-              <Vibrate className="w-3.5 h-3.5" />
-              <span>{t('Edge Bump')}</span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => setFlipTilt((p) => !p)}
-              className={`col-span-2 px-2.5 py-2 rounded-xl text-xs font-black border flex items-center justify-center gap-1.5 cursor-pointer ${
-                flipTilt
-                  ? isDarkBg
-                    ? 'bg-indigo-500/25 text-indigo-300 border-indigo-400/50'
-                    : 'bg-indigo-100 text-indigo-800 border-indigo-300'
-                  : isDarkBg
-                  ? 'bg-white/5 border-white/10 text-stone-300'
-                  : 'bg-white border-stone-200 text-stone-700'
+              className={`px-2.5 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+                flipTilt ? 'bg-white text-stone-900' : 'bg-white/10 text-stone-200 hover:bg-white/15'
               }`}
             >
               <FlipHorizontal className="w-3.5 h-3.5" />
-              <span>{flipTilt ? t('Tilt Axis Flipped') : t('Flip Tilt Axis')}</span>
+              <span>{t('Flip Tilt')}</span>
             </button>
           </div>
         </div>
       )}
 
-      {/* Bottom Floating Interaction Bar (Plow/Gather/Scatter quick switcher + Tilt Pad) */}
-      {started && !isZenMode && !webglError && (
-        <div className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom,0px))] left-3 right-3 z-20 flex flex-col items-center gap-2 pointer-events-none">
-          {/* Optional On-Screen Tilt Pad for Desktop / Stationary Tablets */}
-          {(showTiltPad || motionState === 'unsupported') && (
-            <div className="pointer-events-auto flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl backdrop-blur-md border shadow-md bg-black/15 dark:bg-white/10 border-white/20">
-              <button
-                type="button"
-                aria-label={t('Tilt Left')}
-                onPointerDown={() => applyManualTilt(-1.0, -0.15)}
-                onPointerUp={releaseManualTilt}
-                onPointerCancel={releaseManualTilt}
-                onPointerLeave={releaseManualTilt}
-                className={`w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer active:scale-90 transition-transform ${
-                  isDarkBg ? 'bg-stone-900/80 text-white' : 'bg-white/85 text-stone-800'
-                }`}
-              >
-                <ArrowLeft className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                aria-label={t('Tilt Up')}
-                onPointerDown={() => applyManualTilt(0, 1.0)}
-                onPointerUp={releaseManualTilt}
-                onPointerCancel={releaseManualTilt}
-                onPointerLeave={releaseManualTilt}
-                className={`w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer active:scale-90 transition-transform ${
-                  isDarkBg ? 'bg-stone-900/80 text-white' : 'bg-white/85 text-stone-800'
-                }`}
-              >
-                <ArrowUp className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                aria-label={t('Tilt Down')}
-                onPointerDown={() => applyManualTilt(0, -1.0)}
-                onPointerUp={releaseManualTilt}
-                onPointerCancel={releaseManualTilt}
-                onPointerLeave={releaseManualTilt}
-                className={`w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer active:scale-90 transition-transform ${
-                  isDarkBg ? 'bg-stone-900/80 text-white' : 'bg-white/85 text-stone-800'
-                }`}
-              >
-                <ArrowDown className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                aria-label={t('Tilt Right')}
-                onPointerDown={() => applyManualTilt(1.0, -0.15)}
-                onPointerUp={releaseManualTilt}
-                onPointerCancel={releaseManualTilt}
-                onPointerLeave={releaseManualTilt}
-                className={`w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer active:scale-90 transition-transform ${
-                  isDarkBg ? 'bg-stone-900/80 text-white' : 'bg-white/85 text-stone-800'
-                }`}
-              >
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          )}
+      {/* Optional On-Screen Tilt Pad (only when user toggles Tilt Pad ON) */}
+      {started && showTiltPad && !webglError && (
+        <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl backdrop-blur-md border shadow-md bg-stone-900/20 border-black/10">
+          <button
+            type="button"
+            aria-label={t('Tilt Left')}
+            onPointerDown={() => applyManualTilt(-0.8, 0, -0.58)}
+            onPointerUp={releaseManualTilt}
+            onPointerCancel={releaseManualTilt}
+            onPointerLeave={releaseManualTilt}
+            className="w-9 h-9 rounded-xl bg-white/85 text-stone-800 flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            aria-label={t('Tilt Up')}
+            onPointerDown={() => applyManualTilt(0, 0.8, -0.58)}
+            onPointerUp={releaseManualTilt}
+            onPointerCancel={releaseManualTilt}
+            onPointerLeave={releaseManualTilt}
+            className="w-9 h-9 rounded-xl bg-white/85 text-stone-800 flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+          >
+            <ArrowUp className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            aria-label={t('Tilt Down')}
+            onPointerDown={() => applyManualTilt(0, -0.8, -0.58)}
+            onPointerUp={releaseManualTilt}
+            onPointerCancel={releaseManualTilt}
+            onPointerLeave={releaseManualTilt}
+            className="w-9 h-9 rounded-xl bg-white/85 text-stone-800 flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+          >
+            <ArrowDown className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            aria-label={t('Tilt Right')}
+            onPointerDown={() => applyManualTilt(0.8, 0, -0.58)}
+            onPointerUp={releaseManualTilt}
+            onPointerCancel={releaseManualTilt}
+            onPointerLeave={releaseManualTilt}
+            className="w-9 h-9 rounded-xl bg-white/85 text-stone-800 flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+          >
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
-          {/* Compact Tool Mode Pill + Desktop/Motion Hint */}
-          <div
-            className={`pointer-events-auto flex items-center gap-1 p-1 rounded-full backdrop-blur-md border shadow-md ${
-              isDarkBg
-                ? 'bg-stone-900/82 border-white/20'
-                : 'bg-white/88 border-stone-300/90'
+      {/* Subtle Transient Hint Text (Fades out automatically for pure unobstructed sand) */}
+      {started && showHint && !showTiltPad && !webglError && (
+        <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+          <p
+            className={`text-[11px] font-medium px-3.5 py-1.5 rounded-full backdrop-blur-md transition-opacity duration-500 whitespace-nowrap ${
+              isDarkBg ? 'bg-black/45 text-stone-300' : 'bg-white/70 text-stone-600'
             }`}
           >
-            {(
-              [
-                { id: 'plow', label: 'Plow' },
-                { id: 'scoop', label: 'Gather' },
-                { id: 'pour', label: 'Scatter' },
-              ] as const
-            ).map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => setActiveTool(m.id)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-black cursor-pointer transition-all flex items-center gap-1 ${
-                  activeTool === m.id
-                    ? 'bg-amber-400 text-amber-950 shadow-xs'
-                    : isDarkBg
-                    ? 'text-stone-200 hover:text-white'
-                    : 'text-stone-800 hover:text-black'
-                }`}
-              >
-                <Hand className="w-3 h-3" />
-                <span>{t(m.label)}</span>
-              </button>
-            ))}
-          </div>
-
-          {showDesktopHint && motionState !== 'active' && (
-            <p className={`text-[10px] font-bold px-3 py-1 rounded-full backdrop-blur-sm ${
-              isDarkBg ? 'bg-black/40 text-stone-300' : 'bg-white/70 text-stone-600'
-            }`}>
-              {t('Drag to plow • Arrow keys or WASD to tilt • Space to shake')}
-            </p>
-          )}
+            {motionState === 'active'
+              ? t('Drag to carve • Tilt to slide • Shake to scatter')
+              : t('Drag to carve • Arrow keys to tilt • Space to shake')}
+          </p>
         </div>
       )}
     </div>

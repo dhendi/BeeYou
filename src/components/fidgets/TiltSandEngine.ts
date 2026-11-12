@@ -1,17 +1,15 @@
 /**
- * BeeYou Original GPU WebGL2 Tilt & Plow Sand Engine
+ * BeeYou Original GPU WebGL2 Natural Top-Down Sand Simulator
  *
- * Implements a custom Eulerian-Lagrangian granular continuum + particle simulation
- * entirely in WebGL2 Transform Feedback + Dual Heightfield & Raymarched Shadow FBOs:
- * - Physical millimeter world scaling with earth gravity (9.81 m/s^2)
- * - Cohesive pile stacking + non-exploding XPBD density relaxation
- * - Coulomb static vs. isolated-grain friction (natural ~33-37 deg angle of repose)
- * - Finger / mouse plowing trenches & banks, pour cascade, shake scatter, & gather scoop
- * - Real-time heightfield normal lighting, ambient occlusion, raymarched shadows, and quartz glint
- * - Non-blocking async 1x1 PBO kinetic energy & wall-slam feedback for live granular audio
+ * Designed around physical 3D gravity (gx, gy, gz) on a horizontal/tilted frosted glass tray:
+ * - Up to 220,000 ultra-fine matte mineral grains (~0.25-0.4mm) plus ~0.8% smooth pebbles
+ * - Zero worm-banding clumping: 2-pass smoothed heightfield + angle-of-repose slope avalanche
+ * - Coulomb static & kinetic friction proportional to normal force |gz| + local pile depth
+ * - Clean bare-glass finger plowing with banked furrow edges and directional soft shadows
+ * - Non-blocking async 1x1 PBO kinetic telemetry driving granular audio synthesis
  */
 
-export type TiltSandPresetId = 'beach' | 'river' | 'desert' | 'volcanic' | 'coral' | 'honey';
+export type TiltSandPresetId = 'river' | 'beach' | 'desert' | 'volcanic' | 'coral' | 'honey';
 export type TiltSandBackdrop = 'light' | 'dark';
 export type TiltSandTool = 'plow' | 'scoop' | 'pour';
 
@@ -20,152 +18,158 @@ export interface TiltSandPreset {
   name: string;
   subtitle: string;
   swatch: string;
-  /** 5 mineral stops [R, G, B] normalized 0..1 */
+  /** 6 authentic high-contrast natural mineral stops [R, G, B] 0..1 */
   palette: [number, number, number][];
   pebbleRatio: number;
   pebbleBoost: number;
-  staticFriction: number;
-  isolatedFriction: number;
+  glassFriction: number;   // Friction on bare glass (low -> lone grains slide early)
+  reposeSlope: number;     // tan(angle of repose): ~0.58 - 0.72
   grainSizeBaseMm: number;
   specularity: number;
   audioBrightness: number;
 }
 
 export const TILT_SAND_PRESETS: Record<TiltSandPresetId, TiltSandPreset> = {
-  beach: {
-    id: 'beach',
-    name: 'Beach',
-    subtitle: 'Sun-bleached quartz & shell',
-    swatch: '#DFC99B',
-    palette: [
-      [0.92, 0.87, 0.76], // Warm quartz
-      [0.86, 0.78, 0.61], // Sunlit silica
-      [0.79, 0.68, 0.50], // Golden amber grain
-      [0.96, 0.93, 0.86], // Bleached shell
-      [0.39, 0.34, 0.28], // Dark hornblende fleck
-    ],
-    pebbleRatio: 0.035,
-    pebbleBoost: 1.55,
-    staticFriction: 0.66,
-    isolatedFriction: 0.075,
-    grainSizeBaseMm: 0.44,
-    specularity: 0.55,
-    audioBrightness: 1.08,
-  },
   river: {
     id: 'river',
     name: 'River',
-    subtitle: 'Smooth silt & slate pebbles',
-    swatch: '#9B9281',
+    subtitle: 'Natural river silt & pebbles',
+    swatch: '#ACA496',
     palette: [
-      [0.76, 0.72, 0.64], // Washed silt
-      [0.64, 0.60, 0.53], // Feldspar stone
-      [0.48, 0.46, 0.42], // Smooth slate
-      [0.88, 0.85, 0.79], // Pale river quartz
-      [0.52, 0.54, 0.46], // Mossy olive fleck
+      [0.83, 0.80, 0.75], // Pale quartz grain
+      [0.68, 0.65, 0.59], // Washed feldspar silt
+      [0.54, 0.50, 0.45], // Cool stone grey
+      [0.77, 0.71, 0.60], // Warm river ochre speck
+      [0.24, 0.22, 0.20], // Dark mineral basalt fleck
+      [0.91, 0.89, 0.85], // Bright silica highlight
     ],
-    pebbleRatio: 0.085,
-    pebbleBoost: 1.85,
-    staticFriction: 0.72,
-    isolatedFriction: 0.065,
-    grainSizeBaseMm: 0.48,
-    specularity: 0.42,
-    audioBrightness: 0.82,
+    pebbleRatio: 0.009,
+    pebbleBoost: 3.1,
+    glassFriction: 0.14,
+    reposeSlope: 0.64,
+    grainSizeBaseMm: 0.27,
+    specularity: 0.36,
+    audioBrightness: 0.88,
+  },
+  beach: {
+    id: 'beach',
+    name: 'Beach',
+    subtitle: 'Fine quartz & coastal shell',
+    swatch: '#DFCFAF',
+    palette: [
+      [0.91, 0.86, 0.76], // Bleached quartz
+      [0.84, 0.76, 0.62], // Warm coastal silica
+      [0.75, 0.65, 0.50], // Golden shell tone
+      [0.62, 0.54, 0.43], // Darker mineral tan
+      [0.27, 0.24, 0.21], // Fine dark shell/biotite fleck
+      [0.96, 0.94, 0.89], // White shell highlight
+    ],
+    pebbleRatio: 0.007,
+    pebbleBoost: 2.8,
+    glassFriction: 0.15,
+    reposeSlope: 0.60,
+    grainSizeBaseMm: 0.25,
+    specularity: 0.52,
+    audioBrightness: 1.08,
   },
   desert: {
     id: 'desert',
     name: 'Desert',
-    subtitle: 'Warm terracotta & ochre',
-    swatch: '#D88B4E',
+    subtitle: 'Fine terracotta & Sahara dune',
+    swatch: '#D9945B',
     palette: [
-      [0.87, 0.57, 0.33], // Terracotta ochre
-      [0.91, 0.68, 0.40], // Sunlit Sahara gold
-      [0.74, 0.41, 0.22], // Burnt sienna
-      [0.94, 0.78, 0.53], // Windblown highlight
-      [0.45, 0.24, 0.14], // Iron oxide fleck
+      [0.88, 0.61, 0.37], // Terracotta dune
+      [0.81, 0.52, 0.29], // Warm ochre
+      [0.93, 0.73, 0.49], // Sunlit silica
+      [0.67, 0.39, 0.21], // Burnt sienna
+      [0.32, 0.19, 0.13], // Iron oxide fleck
+      [0.96, 0.83, 0.62], // Pale dune crest
     ],
-    pebbleRatio: 0.015,
-    pebbleBoost: 1.35,
-    staticFriction: 0.59,
-    isolatedFriction: 0.085,
-    grainSizeBaseMm: 0.39,
-    specularity: 0.38,
-    audioBrightness: 1.16,
+    pebbleRatio: 0.003,
+    pebbleBoost: 2.4,
+    glassFriction: 0.16,
+    reposeSlope: 0.56,
+    grainSizeBaseMm: 0.23,
+    specularity: 0.35,
+    audioBrightness: 1.15,
   },
   volcanic: {
     id: 'volcanic',
     name: 'Volcanic',
-    subtitle: 'Obsidian basalt & olivine',
-    swatch: '#383636',
+    subtitle: 'Black basalt & olivine specks',
+    swatch: '#393736',
     palette: [
-      [0.19, 0.19, 0.20], // Basalt grain
-      [0.11, 0.11, 0.12], // Deep obsidian
-      [0.32, 0.31, 0.30], // Pumice ash
-      [0.42, 0.46, 0.30], // Olivine green fleck
-      [0.44, 0.23, 0.17], // Garnet rust speck
+      [0.20, 0.20, 0.21], // Basalt dust
+      [0.12, 0.12, 0.13], // Obsidian grain
+      [0.33, 0.32, 0.31], // Pumice ash
+      [0.44, 0.47, 0.34], // Olivine green fleck
+      [0.45, 0.26, 0.20], // Garnet rust speck
+      [0.52, 0.51, 0.49], // Silver ash highlight
     ],
-    pebbleRatio: 0.045,
-    pebbleBoost: 1.65,
-    staticFriction: 0.75,
-    isolatedFriction: 0.08,
-    grainSizeBaseMm: 0.46,
-    specularity: 0.68,
-    audioBrightness: 0.76,
+    pebbleRatio: 0.008,
+    pebbleBoost: 2.9,
+    glassFriction: 0.17,
+    reposeSlope: 0.68,
+    grainSizeBaseMm: 0.26,
+    specularity: 0.64,
+    audioBrightness: 0.78,
   },
   coral: {
     id: 'coral',
     name: 'Coral',
-    subtitle: 'Blush shell & seafoam',
-    swatch: '#EAB5AA',
+    subtitle: 'Pink shell & seafoam dust',
+    swatch: '#EAB9AE',
     palette: [
-      [0.94, 0.75, 0.70], // Coral blush
-      [0.97, 0.92, 0.89], // Shell ivory
-      [0.90, 0.63, 0.56], // Deep salmon rose
-      [0.80, 0.89, 0.86], // Seafoam calcite
-      [0.95, 0.82, 0.79], // Rose quartz shimmer
+      [0.93, 0.76, 0.72], // Soft coral pink
+      [0.96, 0.90, 0.87], // Bleached shell ivory
+      [0.86, 0.62, 0.56], // Rose sandstone
+      [0.77, 0.85, 0.82], // Seafoam calcite fleck
+      [0.48, 0.36, 0.34], // Mineral shadow speck
+      [0.98, 0.95, 0.93], // Pearl quartz
     ],
-    pebbleRatio: 0.04,
-    pebbleBoost: 1.5,
-    staticFriction: 0.64,
-    isolatedFriction: 0.075,
-    grainSizeBaseMm: 0.43,
-    specularity: 0.62,
+    pebbleRatio: 0.007,
+    pebbleBoost: 2.7,
+    glassFriction: 0.15,
+    reposeSlope: 0.61,
+    grainSizeBaseMm: 0.25,
+    specularity: 0.58,
     audioBrightness: 1.12,
   },
   honey: {
     id: 'honey',
     name: 'Honey',
-    subtitle: 'Golden amber & beeswax',
-    swatch: '#F3B43F',
+    subtitle: 'Golden amber & sunlit quartz',
+    swatch: '#EBB64C',
     palette: [
-      [0.96, 0.73, 0.25], // Wildflower gold
-      [0.89, 0.57, 0.14], // Deep amber honey
-      [0.98, 0.87, 0.58], // Sunlit beeswax
-      [0.99, 0.95, 0.82], // Ivory pollen
-      [0.62, 0.35, 0.12], // Warm cinnamon speck
+      [0.93, 0.73, 0.31], // Warm amber
+      [0.84, 0.59, 0.20], // Deep wildflower honey
+      [0.97, 0.86, 0.58], // Pale beeswax quartz
+      [0.71, 0.46, 0.16], // Caramel grain
+      [0.36, 0.24, 0.12], // Cinnamon mineral fleck
+      [0.99, 0.94, 0.80], // Ivory highlight
     ],
-    pebbleRatio: 0.03,
-    pebbleBoost: 1.5,
-    staticFriction: 0.63,
-    isolatedFriction: 0.075,
-    grainSizeBaseMm: 0.43,
-    specularity: 0.7,
-    audioBrightness: 1.04,
+    pebbleRatio: 0.006,
+    pebbleBoost: 2.6,
+    glassFriction: 0.15,
+    reposeSlope: 0.61,
+    grainSizeBaseMm: 0.25,
+    specularity: 0.65,
+    audioBrightness: 1.05,
   },
 };
 
 export interface TiltSandEngineConfig {
   presetId?: TiltSandPresetId;
   backdrop?: TiltSandBackdrop;
-  amountRatio?: number; // 0..1 (scales active grain count)
+  amountRatio?: number; // 0..1
   grainSizeScale?: number; // 0.6..1.8
   gravityScale?: number; // 0.3..1.7
   onTelemetry?: (motionEnergy: number, wallImpact: number) => void;
   onQualityChange?: (qualityLabel: string) => void;
 }
 
-const MAX_GRAINS = 160_000;
-const MIN_GRAINS = 36_000;
+const MAX_GRAINS = 220_000;
+const MIN_GRAINS = 60_000;
 
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
@@ -222,12 +226,39 @@ function createQuadBuffer(gl: WebGL2RenderingContext): WebGLBuffer {
   return buf;
 }
 
+// Smooth 2D value noise for organic windblown sand patch seeding
+function hash2(ix: number, iy: number, seed: number): number {
+  const n = Math.sin(ix * 127.1 + iy * 311.7 + seed * 74.7) * 43758.5453123;
+  return n - Math.floor(n);
+}
+
+function valueNoise2D(x: number, y: number, seed: number): number {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = x - ix;
+  const fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uy = fy * fy * (3 - 2 * fy);
+  const a = hash2(ix, iy, seed);
+  const b = hash2(ix + 1, iy, seed);
+  const c = hash2(ix, iy + 1, seed);
+  const d = hash2(ix + 1, iy + 1, seed);
+  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+}
+
+function fbm2D(x: number, y: number, seed: number): number {
+  return (
+    0.58 * valueNoise2D(x, y, seed) +
+    0.29 * valueNoise2D(x * 2.13, y * 2.13, seed + 19.3) +
+    0.13 * valueNoise2D(x * 4.41, y * 4.41, seed + 47.1)
+  );
+}
+
 export function isWebGL2Supported(): boolean {
   if (typeof document === 'undefined') return false;
   try {
     const c = document.createElement('canvas');
-    const gl = c.getContext('webgl2');
-    return Boolean(gl);
+    return Boolean(c.getContext('webgl2'));
   } catch {
     return false;
   }
@@ -239,55 +270,53 @@ export class TiltSandEngine {
   private isDestroyed = false;
 
   private useFloatField = false;
-  private cssWidth = 390;
-  private cssHeight = 760;
+  private cssWidth = 430;
+  private cssHeight = 800;
   private renderDpr = 2.0;
   private maxDprCap = 2.5;
-  private simWidthMm = 75;
-  private simHeightMm = 146;
+  private simWidthMm = 82;
+  private simHeightMm = 152;
   private pxPerMm = 5.2;
   private areaScale = 1.0;
 
-  private gridW = 128;
-  private gridH = 240;
+  private gridW = 160;
+  private gridH = 260;
 
-  private activeGrainCount = 110_000;
-  private qualityStep = 0; // 0=full, 1=dpr2, 2=dpr1.5, 3=reduced grains
+  private activeGrainCount = 175_000;
+  private qualityStep = 0;
 
-  // Options
-  private preset: TiltSandPreset = TILT_SAND_PRESETS.beach;
+  private preset: TiltSandPreset = TILT_SAND_PRESETS.river;
   private backdrop: TiltSandBackdrop = 'light';
-  private amountRatio = 0.65;
+  private amountRatio = 0.72;
   private grainSizeScale = 1.0;
   private gravityScale = 1.0;
   private onTelemetry?: (motionEnergy: number, wallImpact: number) => void;
   private onQualityChange?: (qualityLabel: string) => void;
 
-  // Dynamic input forces
-  private gravityNorm = { x: 0, y: -1 }; // Normalized unit gravity (0, -1 = straight down screen)
+  // 3D normalized gravity vector: (0, 0, -1) = device lying flat on desk!
+  private gravity3D = { x: 0, y: 0, z: -1 };
   private jerkAccelMm = { x: 0, y: 0 };
   private touchActive = false;
   private touchTool: TiltSandTool = 'plow';
   private touchPrevMm = { x: 0, y: 0 };
   private touchCurrMm = { x: 0, y: 0 };
   private touchVelMm = { x: 0, y: 0 };
-  private manualPourQueue = 0;
   private stepCount = 0;
 
-  // Ping-pong particle buffers & VAOs
   private pingPongIndex = 0;
   private posVelBuffers: [WebGLBuffer, WebGLBuffer];
   private stateBuffers: [WebGLBuffer, WebGLBuffer];
-  private propBuffer: WebGLBuffer; // Static per-grain (sizeFactor, mineralSeed, crystalGlint, massWeight)
+  private propBuffer: WebGLBuffer;
   private stepVAOs: [WebGLVertexArrayObject, WebGLVertexArrayObject];
   private tfbObjects: [WebGLTransformFeedback, WebGLTransformFeedback];
   private splatVAOs: [WebGLVertexArrayObject, WebGLVertexArrayObject];
   private quadVAO: WebGLVertexArrayObject;
   private quadBuf: WebGLBuffer;
 
-  // Field FBOs & Textures
   private rawFieldTex!: WebGLTexture;
   private rawFieldFBO!: WebGLFramebuffer;
+  private smoothTempTex!: WebGLTexture;
+  private smoothTempFBO!: WebGLFramebuffer;
   private fieldTex!: WebGLTexture;
   private fieldFBO!: WebGLFramebuffer;
   private shadowTex!: WebGLTexture;
@@ -297,7 +326,6 @@ export class TiltSandEngine {
   private energy1x1Tex!: WebGLTexture;
   private energy1x1FBO!: WebGLFramebuffer;
 
-  // Async 1x1 PBO readback for stall-free granular sound energy
   private energyPbo: WebGLBuffer | null = null;
   private energySync: WebGLSync | null = null;
   private pboPending = false;
@@ -306,7 +334,6 @@ export class TiltSandEngine {
   private cpuMotionDecay = 0;
   private cpuImpactDecay = 0;
 
-  // Shader Programs
   private progStep!: WebGLProgram;
   private progSplat!: WebGLProgram;
   private progSmooth!: WebGLProgram;
@@ -316,11 +343,9 @@ export class TiltSandEngine {
   private progEnergyDown!: WebGLProgram;
   private progEnergyFinal!: WebGLProgram;
 
-  // Frame loop & adaptive quality monitoring
   private rafId: number | null = null;
   private lastFrameMs = 0;
   private slowFrameAccumMs = 0;
-  private frameSamples: number[] = [];
 
   constructor(canvas: HTMLCanvasElement, config: TiltSandEngineConfig = {}) {
     this.canvas = canvas;
@@ -362,7 +387,6 @@ export class TiltSandEngine {
 
     this.compileAllPrograms();
 
-    // Create grain particle buffers
     const bufPos0 = gl.createBuffer()!;
     const bufPos1 = gl.createBuffer()!;
     const bufState0 = gl.createBuffer()!;
@@ -381,43 +405,35 @@ export class TiltSandEngine {
     gl.bufferData(gl.ARRAY_BUFFER, bytes4, gl.STATIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
 
-    // Setup VAOs & TransformFeedback ping-pong pairs
     this.stepVAOs = [gl.createVertexArray()!, gl.createVertexArray()!];
     this.tfbObjects = [gl.createTransformFeedback()!, gl.createTransformFeedback()!];
     this.splatVAOs = [gl.createVertexArray()!, gl.createVertexArray()!];
 
     for (let i = 0; i < 2; i++) {
-      // Physics step input VAO reads buffer [i]
       gl.bindVertexArray(this.stepVAOs[i]);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.posVelBuffers[i]);
       gl.enableVertexAttribArray(0);
       gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
-
       gl.bindBuffer(gl.ARRAY_BUFFER, this.stateBuffers[i]);
       gl.enableVertexAttribArray(1);
       gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
-
       gl.bindBuffer(gl.ARRAY_BUFFER, this.propBuffer);
       gl.enableVertexAttribArray(2);
       gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 0, 0);
       gl.bindVertexArray(null);
 
-      // Transform feedback [i] writes into buffer [1 - i] (note: indexed by source i!)
       gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, this.tfbObjects[i]);
       gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, this.posVelBuffers[1 - i]);
       gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 1, this.stateBuffers[1 - i]);
       gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null);
 
-      // Splat & Render VAO reads buffer [i]
       gl.bindVertexArray(this.splatVAOs[i]);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.posVelBuffers[i]);
       gl.enableVertexAttribArray(0);
       gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
-
       gl.bindBuffer(gl.ARRAY_BUFFER, this.stateBuffers[i]);
       gl.enableVertexAttribArray(1);
       gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
-
       gl.bindBuffer(gl.ARRAY_BUFFER, this.propBuffer);
       gl.enableVertexAttribArray(2);
       gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 0, 0);
@@ -425,7 +441,6 @@ export class TiltSandEngine {
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
 
-    // PBO for stall-free energy telemetry
     this.energyPbo = gl.createBuffer();
     if (this.energyPbo) {
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.energyPbo);
@@ -434,17 +449,16 @@ export class TiltSandEngine {
     }
 
     this.allocFramebuffers();
-    this.populateGrains('cascade');
+    this.populateGrains('natural');
     this.startLoop();
   }
 
   private restoreAdaptiveQuality(): void {
     try {
-      const saved = localStorage.getItem('beeyou_tilt_sand_quality');
+      const saved = localStorage.getItem('beeyou_tilt_sand_quality_v2');
       if (saved) {
         const parsed = parseInt(saved, 10);
         if (!Number.isNaN(parsed) && parsed > 0) {
-          // One step more optimistic than last session
           this.qualityStep = Math.max(0, parsed - 1);
         }
       }
@@ -458,17 +472,18 @@ export class TiltSandEngine {
     let grainCap = MAX_GRAINS;
     if (this.qualityStep === 1) {
       dprCap = 2.0;
+      grainCap = 185_000;
     } else if (this.qualityStep === 2) {
       dprCap = 1.5;
-      grainCap = 120_000;
+      grainCap = 140_000;
     } else if (this.qualityStep >= 3) {
       dprCap = 1.25;
-      grainCap = 82_000;
+      grainCap = 100_000;
     }
     this.maxDprCap = dprCap;
     this.renderDpr = Math.min(rawDpr, dprCap);
     const scaledMax = Math.min(MAX_GRAINS, grainCap);
-    const minCount = Math.min(MIN_GRAINS, scaledMax * 0.4);
+    const minCount = Math.min(MIN_GRAINS, scaledMax * 0.35);
     this.activeGrainCount = Math.floor(minCount + this.amountRatio * (scaledMax - minCount));
   }
 
@@ -476,8 +491,7 @@ export class TiltSandEngine {
     const gl = this.gl;
     const extFloat = gl.getExtension('EXT_color_buffer_float');
     const extHalf = gl.getExtension('EXT_color_buffer_half_float');
-    const extLinear = gl.getExtension('OES_texture_float_linear');
-    void extLinear;
+    gl.getExtension('OES_texture_float_linear');
     if (!extFloat && !extHalf) {
       this.useFloatField = false;
       return;
@@ -514,17 +528,16 @@ export class TiltSandEngine {
       this.canvas.height = targetH;
     }
 
-    // Physical millimeter dimensions calibrated for both handheld phones and large monitors
     const shortCss = Math.min(this.cssWidth, this.cssHeight);
-    const shortMm = clamp(shortCss / 5.2, 74, 128);
+    const shortMm = clamp(shortCss / 5.4, 72, 132);
     this.pxPerMm = shortCss / shortMm;
     this.simWidthMm = this.cssWidth / this.pxPerMm;
     this.simHeightMm = this.cssHeight / this.pxPerMm;
-    this.areaScale = clamp(Math.sqrt((this.simWidthMm * this.simHeightMm) / 13500), 0.9, 1.48);
+    this.areaScale = clamp(Math.sqrt((this.simWidthMm * this.simHeightMm) / 14000), 0.85, 1.38);
 
-    // Sim density grid (~1.4 cells per mm)
-    this.gridW = clamp(Math.round(this.simWidthMm * 1.45), 96, 256);
-    this.gridH = clamp(Math.round(this.simHeightMm * 1.45), 96, 256);
+    // Finer smooth grid (~1.8 cells/mm) eliminates discrete wave striping completely
+    this.gridW = clamp(Math.round(this.simWidthMm * 1.75), 110, 300);
+    this.gridH = clamp(Math.round(this.simHeightMm * 1.75), 110, 300);
   }
 
   private createTexture(w: number, h: number, isFloat: boolean): WebGLTexture {
@@ -555,13 +568,18 @@ export class TiltSandEngine {
 
   private allocFramebuffers(): void {
     const gl = this.gl;
-    const oldTexs = [this.rawFieldTex, this.fieldTex, this.shadowTex, this.energySmallTex, this.energy1x1Tex];
-    const oldFbos = [this.rawFieldFBO, this.fieldFBO, this.shadowFBO, this.energySmallFBO, this.energy1x1FBO];
-    oldTexs.forEach((t) => { if (t) gl.deleteTexture(t); });
-    oldFbos.forEach((f) => { if (f) gl.deleteFramebuffer(f); });
+    [this.rawFieldTex, this.smoothTempTex, this.fieldTex, this.shadowTex, this.energySmallTex, this.energy1x1Tex].forEach(
+      (t) => { if (t) gl.deleteTexture(t); }
+    );
+    [this.rawFieldFBO, this.smoothTempFBO, this.fieldFBO, this.shadowFBO, this.energySmallFBO, this.energy1x1FBO].forEach(
+      (f) => { if (f) gl.deleteFramebuffer(f); }
+    );
 
     this.rawFieldTex = this.createTexture(this.gridW, this.gridH, this.useFloatField);
     this.rawFieldFBO = this.createFBO(this.rawFieldTex);
+
+    this.smoothTempTex = this.createTexture(this.gridW, this.gridH, this.useFloatField);
+    this.smoothTempFBO = this.createFBO(this.smoothTempTex);
 
     this.fieldTex = this.createTexture(this.gridW, this.gridH, this.useFloatField);
     this.fieldFBO = this.createFBO(this.fieldTex);
@@ -580,7 +598,7 @@ export class TiltSandEngine {
     const gl = this.gl;
     const fieldHeader = this.useFloatField
       ? `#define FIELD_NORM 1.0\n#define HAS_FLOAT_FIELD 1\n`
-      : `#define FIELD_NORM 14.0\n#define HAS_FLOAT_FIELD 0\n`;
+      : `#define FIELD_NORM 16.0\n#define HAS_FLOAT_FIELD 0\n`;
 
     const vsQuad = `#version 300 es
 precision highp float;
@@ -595,26 +613,25 @@ void main() {
 precision highp float;
 void main() {}`;
 
-    // 1. Physics Step Transform Feedback Vertex Shader
+    // 1. Physics Step Transform Feedback Vertex Shader (3D Glass-Plate Granular Physics)
     const vsStep = `#version 300 es
 precision highp float;
 ${fieldHeader}
 layout(location = 0) in vec4 a_posVel; // (pxMm, pyMm, vx, vy)
-layout(location = 1) in vec4 a_state;  // (restTime, activeSeed, temp, impactEnergy)
-layout(location = 2) in vec4 a_props;  // (sizeNorm, mineralSeed, crystalSpec, pebbleFlag)
+layout(location = 1) in vec4 a_state;  // (restState, speed, initialSeed, impact)
+layout(location = 2) in vec4 a_props;  // (sizeFactor, mineralSeed, massWeight, pebbleFlag)
 
 uniform sampler2D u_fieldTex;
 uniform vec2 u_simSize;
-uniform vec2 u_gravityMm;      // Gravity acceleration in mm/s^2
+uniform vec3 u_gravityMm;      // (gx, gy, gz) in mm/s^2 on the glass plate!
 uniform vec2 u_shakeMm;        // Linear jerk / shake impulse in mm/s^2
 uniform vec2 u_gridTexel;      // 1.0 / vec2(gridW, gridH)
 uniform float u_dt;
-uniform float u_staticFriction;
-uniform float u_isolatedFriction;
+uniform float u_reposeSlope;
+uniform float u_glassFriction;
 uniform float u_time;
-uniform float u_pourActive;    // >0 triggers top pour stream for fraction of grains
 uniform float u_touchActive;
-uniform float u_touchMode;     // 0=plow, 1=scoop/gather, 2=pour-fountain
+uniform float u_touchMode;     // 0=plow, 1=scoop, 2=scatter-fountain
 uniform vec2 u_touchPrev;
 uniform vec2 u_touchCurr;
 uniform vec2 u_touchVel;
@@ -637,11 +654,10 @@ void main() {
   float pebble = a_props.w;
   float impact = 0.0;
 
-  // Clamp coordinates cleanly if viewport resized
-  float margin = 0.45 * a_props.x;
+  float margin = 0.35 * a_props.x;
   pos = clamp(pos, vec2(margin), u_simSize - vec2(margin));
 
-  // Finger / Mouse interaction
+  // Finger / Mouse plowing directly down to bare glass with banked edges
   if (u_touchActive > 0.5) {
     vec2 seg = u_touchCurr - u_touchPrev;
     float segLenSq = dot(seg, seg);
@@ -651,152 +667,165 @@ void main() {
     float dist = length(diff);
 
     if (u_touchMode < 0.5) {
-      // PLOW: Carve deep channels & push sand banks laterally + forward
-      if (dist < u_plowRadiusMm) {
-        float normDist = dist / u_plowRadiusMm;
-        float falloff = (1.0 - normDist);
-        falloff = falloff * falloff;
-        vec2 pushDir = dist > 0.05 ? (diff / dist) : normalize(vec2(cos(seed * 6.283), sin(seed * 6.283)));
-        // Radial displacement out of finger path + sweep along finger velocity
-        pos += pushDir * (u_plowRadiusMm * 0.28 * falloff);
-        vel += pushDir * (380.0 * falloff) + u_touchVel * (0.48 * falloff);
+      // PLOW: Clear bare glass inside finger core, scatter displaced grains softly into natural feathery banks
+      float innerR = u_plowRadiusMm * 0.72;
+      float outerR = u_plowRadiusMm * 1.25;
+      if (dist < outerR) {
+        vec2 pushDir = dist > 0.04 ? (diff / dist) : normalize(vec2(cos(seed * 6.283), sin(seed * 6.283)));
+        vec2 tangDir = vec2(-pushDir.y, pushDir.x);
+        float randA = hash12(pos + vec2(seed * 13.7, u_time));
+        float randB = hash12(pos.yx + vec2(seed * 23.1, u_time));
+        if (dist < innerR) {
+          float pushDist = (innerR - dist) * 0.92 + u_plowRadiusMm * (0.12 + 0.58 * randA);
+          pos += pushDir * pushDist + tangDir * ((randB - 0.5) * u_plowRadiusMm * 0.36);
+          vel += pushDir * (110.0 + 130.0 * randA) + tangDir * ((randB - 0.5) * 90.0) + u_touchVel * (0.28 + 0.22 * randA);
+        } else {
+          float falloff = 1.0 - (dist - innerR) / (outerR - innerR);
+          vel += pushDir * ((120.0 + 120.0 * randA) * falloff) + tangDir * ((randB - 0.5) * 60.0 * falloff) + u_touchVel * (0.24 * falloff);
+        }
         restFlag = 0.0;
       }
     } else if (u_touchMode < 1.5) {
-      // SCOOP / GATHER: Gently draw surrounding sand together into a sculpted mound
-      float scoopR = u_plowRadiusMm * 1.9;
-      if (dist < scoopR && dist > 1.5) {
+      // GATHER / SCOOP
+      float scoopR = u_plowRadiusMm * 2.1;
+      if (dist < scoopR && dist > 1.2) {
         float pull = (1.0 - dist / scoopR);
         vec2 inDir = -diff / dist;
-        vel += inDir * (640.0 * pull * u_dt * 60.0) + u_touchVel * (0.22 * pull);
+        vel += inDir * (480.0 * pull * u_dt * 60.0) + u_touchVel * (0.20 * pull);
         restFlag = 0.0;
       }
     } else {
-      // POUR FOUNTAIN: Fountain grains outward & upward from finger cursor
-      float fR = u_plowRadiusMm * 1.65;
+      // SCATTER FOUNTAIN
+      float fR = u_plowRadiusMm * 1.75;
       if (dist < fR) {
         float strength = 1.0 - dist / fR;
-        float angle = (hash12(pos + vec2(u_time, seed)) - 0.5) * 2.2;
-        vec2 ejectDir = normalize(vec2(-u_gravityMm.x, -u_gravityMm.y) + vec2(sin(angle), cos(angle)) * 0.8);
-        vel += ejectDir * (580.0 * strength);
+        float angle = (hash12(pos + vec2(u_time, seed)) - 0.5) * 6.283;
+        vec2 ejectDir = vec2(cos(angle), sin(angle));
+        vel += ejectDir * (460.0 * strength) + u_touchVel * (0.3 * strength);
         restFlag = 0.0;
       }
     }
   }
 
-  // Sample smoothed density & continuum field
+  // Sample ultra-smooth 2-pass continuum density / pile height
   vec2 uv = clamp(pos / u_simSize, vec2(0.002), vec2(0.998));
   vec4 centerField = texture(u_fieldTex, uv) * FIELD_NORM;
   float rho = centerField.r;
 
-  float rhoR = texture(u_fieldTex, clamp(uv + vec2(u_gridTexel.x, 0.0), vec2(0.0), vec2(1.0))).r * FIELD_NORM;
-  float rhoL = texture(u_fieldTex, clamp(uv - vec2(u_gridTexel.x, 0.0), vec2(0.0), vec2(1.0))).r * FIELD_NORM;
-  float rhoU = texture(u_fieldTex, clamp(uv + vec2(0.0, u_gridTexel.y), vec2(0.0), vec2(1.0))).r * FIELD_NORM;
-  float rhoD = texture(u_fieldTex, clamp(uv - vec2(0.0, u_gridTexel.y), vec2(0.0), vec2(1.0))).r * FIELD_NORM;
+  float stepX = u_gridTexel.x * 1.5;
+  float stepY = u_gridTexel.y * 1.5;
+  float rhoR = texture(u_fieldTex, clamp(uv + vec2(stepX, 0.0), vec2(0.0), vec2(1.0))).r * FIELD_NORM;
+  float rhoL = texture(u_fieldTex, clamp(uv - vec2(stepX, 0.0), vec2(0.0), vec2(1.0))).r * FIELD_NORM;
+  float rhoU = texture(u_fieldTex, clamp(uv + vec2(0.0, stepY), vec2(0.0), vec2(1.0))).r * FIELD_NORM;
+  float rhoD = texture(u_fieldTex, clamp(uv - vec2(0.0, stepY), vec2(0.0), vec2(1.0))).r * FIELD_NORM;
 
   vec2 cellSizeMm = u_simSize * u_gridTexel;
-  vec2 gradRho = vec2((rhoR - rhoL) / (2.0 * cellSizeMm.x), (rhoU - rhoD) / (2.0 * cellSizeMm.y));
+  vec2 gradRho = vec2((rhoR - rhoL) / (3.0 * cellSizeMm.x), (rhoU - rhoD) / (3.0 * cellSizeMm.y));
+  float gradLen = length(gradRho);
 
-  // Gravity & shake acceleration
-  vec2 totalAccel = u_gravityMm + u_shakeMm;
-  // Slightly heavier pebbles settle quicker through fine dust
-  float massFactor = mix(1.0, 1.12, pebble);
-  vel += totalAccel * massFactor * u_dt;
+  // Normal pressing force |gz| on the glass plate (0 if flipped face-down!)
+  float normalG = max(0.0, -u_gravityMm.z);
+  float totalG = max(length(u_gravityMm), 100.0);
 
-  // Bounded organic position relaxation to maintain deep dunes with zero grid banding
-  float packThreshold = 0.98;
-  if (rho > packThreshold) {
-    float over = rho - packThreshold;
-    float gradLen = length(gradRho);
-    vec2 dither = vec2(hash12(pos + vec2(seed, 1.7)) - 0.5, hash12(pos.yx + vec2(seed * 2.3, 4.1)) - 0.5) * 0.26;
-    vec2 pushDir = gradLen > 1e-4
-      ? normalize(-gradRho / gradLen + dither)
-      : normalize(vec2(cos(seed * 25.13 + u_time), sin(seed * 25.13 + u_time)) + dither);
+  // Tangential tilt force across the glass plate + inertial shake jerk
+  vec2 lateralDrive = u_gravityMm.xy + u_shakeMm;
 
-    float maxRelaxStep = min(cellSizeMm.x, cellSizeMm.y) * 0.38;
-    float relaxMag = min(maxRelaxStep, over * 0.24);
-    pos += pushDir * relaxMag;
-
-    // Inelastic pressure feedback opposes compression velocity along normal
-    float vn = dot(vel, pushDir);
-    if (vn < 0.0) {
-      vel -= pushDir * (vn * 0.86);
+  // Slope-driven angle-of-repose avalanche:
+  // Only steep dunes (slope > reposeSlope) or very over-compressed mounds cascade downslope!
+  float effectiveSlope = gradLen * 1.15;
+  if (rho > 0.45 && gradLen > 1e-4) {
+    float reposeLimit = u_reposeSlope * (0.5 + 0.5 * (normalG / totalG));
+    if (effectiveSlope > reposeLimit) {
+      float excessSlope = effectiveSlope - reposeLimit;
+      vec2 downSlope = -gradRho / gradLen;
+      lateralDrive += downSlope * min(6800.0, excessSlope * 4200.0);
     }
-    vel += pushDir * (min(160.0, over * 150.0) * u_dt * 14.0);
   }
 
-  // Continuum momentum coupling when float grid available (calms deep interiors)
+  // Gentle anti-stack ceiling when piled very deep (> 2.2 layers), with organic jitter so grains never band into stripes
+  if (rho > 2.2) {
+    float over = min(1.8, rho - 2.2);
+    vec2 jitter = vec2(hash12(pos + vec2(seed * 3.7, u_time)) - 0.5, hash12(pos.yx + vec2(seed * 5.3, u_time)) - 0.5);
+    vec2 pushOut = gradLen > 1e-4 ? normalize(-gradRho / gradLen + jitter * 0.6) : normalize(jitter + vec2(1e-4));
+    pos += pushOut * min(cellSizeMm.x * 0.28, over * 0.14);
+    lateralDrive += pushOut * (over * 1200.0);
+  }
+
+  float massScale = mix(1.0, 1.14, pebble);
+  vel += lateralDrive * massScale * u_dt;
+
+  // Continuum velocity coupling calms interior dunes smoothly
   #if HAS_FLOAT_FIELD
-  if (rho > 0.38) {
+  if (rho > 0.6) {
     vec2 gridVel = centerField.gb / max(rho, 0.05);
-    float coupling = clamp((rho - 0.38) * 0.38, 0.0, 0.28);
+    float coupling = clamp((rho - 0.6) * 0.25, 0.0, 0.22);
     vel = mix(vel, gridVel, coupling);
   }
   #endif
 
-  // Coulomb Angle-of-Repose Static & Kinetic Friction
-  float gravMag = max(length(u_gravityMm), 100.0);
-  // Support pressure scales smoothly with grain packing density
-  float support = clamp(rho * 1.12, 0.0, 2.2);
-  float grainFricVar = mix(0.88, 1.14, fract(seed * 7.31));
-  float effectiveMu = rho > 0.34
-    ? mix(u_isolatedFriction, u_staticFriction * grainFricVar, smoothstep(0.34, 0.85, rho))
-    : u_isolatedFriction * grainFricVar;
+  // Coulomb glass-tray & grain-bed static friction:
+  // - On bare glass (low rho): low friction so individual grains roll early when tilted
+  // - Inside a dune (high rho): higher inter-grain repose friction holds sand steady when flat!
+  float grainVar = mix(0.86, 1.16, fract(seed * 11.73));
+  float bedFactor = smoothstep(0.25, 1.0, rho);
+  float mu = mix(u_glassFriction, u_reposeSlope * 0.95, bedFactor) * grainVar;
+  // Slightly lower rolling resistance for smooth round pebbles
+  mu *= mix(1.0, 0.68, pebble);
 
-  float fricDecel = effectiveMu * max(0.35, support) * gravMag * u_dt;
+  float normalForce = max(normalG, totalG * 0.14);
+  float fricDecel = mu * normalForce * (0.75 + 0.35 * bedFactor) * u_dt;
+
   float speed = length(vel);
   if (speed > 0.001) {
     if (speed <= fricDecel) {
       vel = vec2(0.0);
-      restFlag = min(1.0, restFlag + u_dt * 6.0);
+      restFlag = min(1.0, restFlag + u_dt * 5.0);
     } else {
       vel *= (speed - fricDecel) / speed;
       restFlag = max(0.0, restFlag - u_dt * 4.0);
     }
   } else {
-    restFlag = min(1.0, restFlag + u_dt * 6.0);
+    restFlag = min(1.0, restFlag + u_dt * 5.0);
   }
 
-  // Gentle air drag & maximum terminal speed clamp
-  vel *= exp(-0.9 * u_dt);
-  float maxSpeed = 1650.0;
+  vel *= exp(-1.1 * u_dt);
+  float maxSpeed = 1450.0;
   float curSpd = length(vel);
   if (curSpd > maxSpeed) {
     vel *= maxSpeed / curSpd;
   }
 
-  // Integrate position
   pos += vel * u_dt;
 
-  // Rigid Glass Tray Frame Collisions
+  // Rigid Glass Tray Frame Boundaries
   float minX = margin;
   float maxX = u_simSize.x - margin;
   float minY = margin;
   float maxY = u_simSize.y - margin;
-  float bounce = mix(0.14, 0.28, pebble);
+  float bounce = mix(0.12, 0.26, pebble);
 
   if (pos.x < minX) {
-    if (vel.x < -120.0) impact = max(impact, clamp((-vel.x - 120.0) / 650.0, 0.0, 1.0));
+    if (vel.x < -110.0) impact = max(impact, clamp((-vel.x - 110.0) / 600.0, 0.0, 1.0));
     pos.x = minX;
     vel.x = abs(vel.x) * bounce;
-    vel.y *= 0.88;
+    vel.y *= 0.86;
   } else if (pos.x > maxX) {
-    if (vel.x > 120.0) impact = max(impact, clamp((vel.x - 120.0) / 650.0, 0.0, 1.0));
+    if (vel.x > 110.0) impact = max(impact, clamp((vel.x - 110.0) / 600.0, 0.0, 1.0));
     pos.x = maxX;
     vel.x = -abs(vel.x) * bounce;
-    vel.y *= 0.88;
+    vel.y *= 0.86;
   }
 
   if (pos.y < minY) {
-    if (vel.y < -120.0) impact = max(impact, clamp((-vel.y - 120.0) / 650.0, 0.0, 1.0));
+    if (vel.y < -110.0) impact = max(impact, clamp((-vel.y - 110.0) / 600.0, 0.0, 1.0));
     pos.y = minY;
     vel.y = abs(vel.y) * bounce;
-    vel.x *= 0.88;
+    vel.x *= 0.86;
   } else if (pos.y > maxY) {
-    if (vel.y > 120.0) impact = max(impact, clamp((vel.y - 120.0) / 650.0, 0.0, 1.0));
+    if (vel.y > 110.0) impact = max(impact, clamp((vel.y - 110.0) / 600.0, 0.0, 1.0));
     pos.y = maxY;
     vel.y = -abs(vel.y) * bounce;
-    vel.x *= 0.88;
+    vel.x *= 0.86;
   }
 
   v_posVel = vec4(pos, vel);
@@ -822,10 +851,10 @@ out float v_impact;
 void main() {
   vec2 ndc = (a_posVel.xy / u_simSize) * 2.0 - 1.0;
   gl_Position = vec4(ndc, 0.0, 1.0);
-  gl_PointSize = u_splatSizePx * clamp(a_props.x, 0.7, 1.6);
+  gl_PointSize = u_splatSizePx * clamp(a_props.x, 0.75, 2.2);
   v_vel = a_posVel.zw;
-  v_mass = a_props.z * u_grainMassScale; // Calibrated volume scaled cleanly by grain size slider
-  v_energy = clamp(a_state.y / 380.0, 0.0, 1.0);
+  v_mass = a_props.z * u_grainMassScale;
+  v_energy = clamp(a_state.y / 340.0, 0.0, 1.0);
   v_impact = a_state.w;
 }`;
 
@@ -844,36 +873,32 @@ void main() {
   float r2 = dot(d, d);
   if (r2 > 0.25) discard;
   float kernel = (1.0 - r2 * 4.0);
-  float w = v_mass * kernel * 1.45;
+  float w = v_mass * kernel * 1.4;
   #if HAS_FLOAT_FIELD
-  outColor = vec4(w, w * v_vel.x, w * v_vel.y, (v_energy * 0.08 + v_impact * 0.45));
+  outColor = vec4(w, w * v_vel.x, w * v_vel.y, (v_energy * 0.05 + v_impact * 0.35));
   #else
-  outColor = vec4(w / FIELD_NORM, v_impact * 0.25, 0.0, v_energy * 0.04);
+  outColor = vec4(w / FIELD_NORM, 0.0, 0.0, (v_energy * 0.03 + v_impact * 0.20));
   #endif
 }`;
 
-    // 3. Field 3x3 Smoothing Filter Shader
+    // 3. Smooth Separable Gaussian Filter (eliminates grid discretization completely)
     const fsSmooth = `#version 300 es
 precision highp float;
 in vec2 v_uv;
-uniform sampler2D u_rawTex;
-uniform vec2 u_texel;
+uniform sampler2D u_tex;
+uniform vec2 u_axis;
 out vec4 outColor;
 
 void main() {
-  vec4 c = texture(u_rawTex, v_uv) * 4.0;
-  c += texture(u_rawTex, v_uv + vec2(u_texel.x, 0.0)) * 2.0;
-  c += texture(u_rawTex, v_uv - vec2(u_texel.x, 0.0)) * 2.0;
-  c += texture(u_rawTex, v_uv + vec2(0.0, u_texel.y)) * 2.0;
-  c += texture(u_rawTex, v_uv - vec2(0.0, u_texel.y)) * 2.0;
-  c += texture(u_rawTex, v_uv + vec2(u_texel.x, u_texel.y));
-  c += texture(u_rawTex, v_uv + vec2(-u_texel.x, u_texel.y));
-  c += texture(u_rawTex, v_uv + vec2(u_texel.x, -u_texel.y));
-  c += texture(u_rawTex, v_uv + vec2(-u_texel.x, -u_texel.y));
-  outColor = c / 16.0;
+  vec4 acc = texture(u_tex, v_uv) * 0.2941;
+  acc += texture(u_tex, clamp(v_uv + u_axis * 1.0, vec2(0.0), vec2(1.0))) * 0.2353;
+  acc += texture(u_tex, clamp(v_uv - u_axis * 1.0, vec2(0.0), vec2(1.0))) * 0.2353;
+  acc += texture(u_tex, clamp(v_uv + u_axis * 2.0, vec2(0.0), vec2(1.0))) * 0.11765;
+  acc += texture(u_tex, clamp(v_uv - u_axis * 2.0, vec2(0.0), vec2(1.0))) * 0.11765;
+  outColor = acc;
 }`;
 
-    // 4. Heightfield Normal, Raymarched Dune Shadow & Ambient Occlusion Pass
+    // 4. Heightfield Slope Normals, Directional Dune Shadow & Ambient Occlusion
     const fsShadow = `#version 300 es
 precision highp float;
 ${fieldHeader}
@@ -884,47 +909,47 @@ uniform vec2 u_lightDir2D;
 
 out vec4 outColor;
 
-float sampleHeight(vec2 uv) {
+float sampleH(vec2 uv) {
   float r = texture(u_fieldTex, clamp(uv, vec2(0.0), vec2(1.0))).r * FIELD_NORM;
-  return pow(clamp(r * 0.72, 0.0, 2.2), 0.75);
+  return pow(clamp(r * 0.65, 0.0, 2.5), 0.72);
 }
 
 void main() {
-  float h = sampleHeight(v_uv);
-  float hR = sampleHeight(v_uv + vec2(u_texel.x * 1.4, 0.0));
-  float hL = sampleHeight(v_uv - vec2(u_texel.x * 1.4, 0.0));
-  float hU = sampleHeight(v_uv + vec2(0.0, u_texel.y * 1.4));
-  float hD = sampleHeight(v_uv - vec2(0.0, u_texel.y * 1.4));
+  float h = sampleH(v_uv);
+  float hR = sampleH(v_uv + vec2(u_texel.x * 1.6, 0.0));
+  float hL = sampleH(v_uv - vec2(u_texel.x * 1.6, 0.0));
+  float hU = sampleH(v_uv + vec2(0.0, u_texel.y * 1.6));
+  float hD = sampleH(v_uv - vec2(0.0, u_texel.y * 1.6));
 
-  float nx = (hL - hR) * 2.8;
-  float ny = (hD - hU) * 2.8;
+  float nx = (hL - hR) * 1.85;
+  float ny = (hD - hU) * 1.85;
   vec3 normal = normalize(vec3(nx, ny, 1.0));
 
-  // Screen-space short heightfield shadow raymarch along directional light
+  // Soft raymarched directional dune shadow
   float shadowAcc = 0.0;
-  vec2 stepUv = normalize(u_lightDir2D + vec2(0.0001)) * max(u_texel.x, u_texel.y) * 2.4;
+  vec2 stepUv = normalize(u_lightDir2D + vec2(0.0001)) * max(u_texel.x, u_texel.y) * 2.2;
   for (int i = 1; i <= 7; i++) {
     float fi = float(i);
-    float hSample = sampleHeight(v_uv + stepUv * fi);
-    float rayH = h + fi * 0.095;
-    shadowAcc = max(shadowAcc, smoothstep(0.0, 0.25, hSample - rayH));
+    float hSample = sampleH(v_uv + stepUv * fi);
+    float rayH = h + fi * 0.11;
+    shadowAcc = max(shadowAcc, smoothstep(0.0, 0.30, hSample - rayH));
   }
-  float shadow = clamp(1.0 - shadowAcc * 0.72, 0.26, 1.0);
+  float shadow = clamp(1.0 - shadowAcc * 0.42, 0.52, 1.0);
 
-  // Ambient occlusion around dense ridges & carved troughs
+  // Soft ambient occlusion at bank bases & furrow walls
   float avgNbr = (
-    sampleHeight(v_uv + vec2(u_texel.x * 3.0, 0.0)) +
-    sampleHeight(v_uv - vec2(u_texel.x * 3.0, 0.0)) +
-    sampleHeight(v_uv + vec2(0.0, u_texel.y * 3.0)) +
-    sampleHeight(v_uv - vec2(0.0, u_texel.y * 3.0))
+    sampleH(v_uv + vec2(u_texel.x * 3.5, 0.0)) +
+    sampleH(v_uv - vec2(u_texel.x * 3.5, 0.0)) +
+    sampleH(v_uv + vec2(0.0, u_texel.y * 3.5)) +
+    sampleH(v_uv - vec2(0.0, u_texel.y * 3.5))
   ) * 0.25;
   float cavity = max(0.0, avgNbr - h);
-  float ao = clamp(1.0 - cavity * 0.85, 0.45, 1.0);
+  float ao = clamp(1.0 - cavity * 0.55, 0.62, 1.0);
 
   outColor = vec4(normal.x * 0.5 + 0.5, normal.y * 0.5 + 0.5, shadow, ao);
 }`;
 
-    // 5. Glass Backdrop & Contact Shadows Pass
+    // 5. Frosted Glass Tray Backdrop & Soft Cast Sand Shadows
     const fsBg = `#version 300 es
 precision highp float;
 ${fieldHeader}
@@ -945,24 +970,25 @@ void main() {
   vec2 centered = v_uv - 0.5;
   float vig = dot(centered, centered);
 
-  vec3 lightBg = mix(vec3(0.968, 0.949, 0.914), vec3(0.905, 0.875, 0.824), smoothstep(0.05, 0.65, vig));
-  vec3 darkBg = mix(vec3(0.115, 0.108, 0.102), vec3(0.058, 0.054, 0.051), smoothstep(0.05, 0.65, vig));
+  // Crisp natural frosted off-white glass (matching bright lightbox paper feel) or dark obsidian glass
+  vec3 lightBg = mix(vec3(0.980, 0.976, 0.964), vec3(0.945, 0.937, 0.922), smoothstep(0.08, 0.68, vig));
+  vec3 darkBg = mix(vec3(0.105, 0.102, 0.098), vec3(0.055, 0.052, 0.050), smoothstep(0.08, 0.68, vig));
   vec3 baseCol = mix(lightBg, darkBg, u_isDark);
 
-  // Micro matte glass texture (imperceptible paper grain)
-  float micro = (hash12(gl_FragCoord.xy) - 0.5) * 0.012;
+  // Micro matte glass grain
+  float micro = (hash12(gl_FragCoord.xy) - 0.5) * 0.009;
   baseCol += micro;
 
-  // Cast shadow onto bare glass from adjacent tall sand ridges
+  // Soft cast drop-shadow onto bare glass along carved furrow rims & dense sand banks
   vec4 sh = texture(u_shadowTex, v_uv);
   float rho = texture(u_fieldTex, v_uv).r * FIELD_NORM;
-  float exposedShadow = mix(1.0, sh.b * sh.a, 0.42);
-  baseCol *= mix(exposedShadow, 1.0, smoothstep(0.05, 0.25, rho));
+  float rimShadow = clamp(1.0 - (1.0 - sh.b * sh.a) * 0.26, 0.72, 1.0);
+  baseCol *= mix(rimShadow, 1.0, smoothstep(0.02, 0.18, rho));
 
   outColor = vec4(baseCol, 1.0);
 }`;
 
-    // 6. Photorealistic Faceted Sand Grain Renderer
+    // 6. Photorealistic Fine Matte Mineral Grain & Pebble Renderer
     const vsRender = `#version 300 es
 precision highp float;
 layout(location = 0) in vec4 a_posVel;
@@ -980,9 +1006,10 @@ void main() {
   v_uv = a_posVel.xy / u_simSize;
   vec2 ndc = v_uv * 2.0 - 1.0;
   gl_Position = vec4(ndc, 0.0, 1.0);
-  gl_PointSize = clamp(u_grainBasePx * a_props.x, 1.8, 12.0);
+  // Tiny crisp grains (1.3..3.5px), slightly bigger rounded pebbles (~4.5..9px)
+  gl_PointSize = clamp(u_grainBasePx * a_props.x, 1.35, 11.0);
   v_props = a_props;
-  v_speed = clamp(a_state.y / 450.0, 0.0, 1.0);
+  v_speed = clamp(a_state.y / 420.0, 0.0, 1.0);
 }`;
 
     const fsRender = `#version 300 es
@@ -992,77 +1019,92 @@ in vec4 v_props;
 in float v_speed;
 
 uniform sampler2D u_shadowTex;
-uniform vec3 u_palette[5];
+uniform vec3 u_palette[6];
 uniform vec3 u_lightDir;
 uniform float u_specularity;
 uniform float u_isDark;
 
 out vec4 outColor;
 
-vec3 pickMineralColor(float seed) {
-  float t = fract(seed * 3.17);
-  if (t < 0.28) return mix(u_palette[0], u_palette[1], t / 0.28);
-  if (t < 0.58) return mix(u_palette[1], u_palette[2], (t - 0.28) / 0.30);
-  if (t < 0.84) return mix(u_palette[2], u_palette[3], (t - 0.58) / 0.26);
-  if (t < 0.94) return u_palette[3];
-  return u_palette[4];
+vec3 pickNaturalMineral(float seed, float pebble) {
+  float t = fract(seed * 7.131);
+  if (pebble > 0.5) {
+    // Pebbles tend toward smooth quartz, feldspar, or slate tones
+    if (t < 0.35) return mix(u_palette[0], u_palette[1], fract(seed * 19.1));
+    if (t < 0.70) return mix(u_palette[1], u_palette[2], fract(seed * 29.3));
+    return mix(u_palette[2], u_palette[3], fract(seed * 37.7));
+  }
+  // Fine sand has natural discrete mineral variety + dark flecks & bright quartz grains
+  if (t < 0.25) return mix(u_palette[0], u_palette[1], fract(seed * 31.7));
+  if (t < 0.50) return mix(u_palette[1], u_palette[2], fract(seed * 41.3));
+  if (t < 0.70) return mix(u_palette[2], u_palette[3], fract(seed * 53.9));
+  if (t < 0.84) return mix(u_palette[3], u_palette[4], fract(seed * 61.1) * 0.65);
+  if (t < 0.93) return u_palette[4]; // Crisp dark mineral fleck
+  return u_palette[5]; // Crisp bright quartz speck
 }
 
 void main() {
   float seed = v_props.y;
-  float specChance = fract(seed * 73.137);
   float pebble = v_props.w;
+  float specChance = fract(seed * 73.137);
 
-  // Rotated faceted / elliptical grain SDF
   vec2 p = gl_PointCoord - 0.5;
   float ang = seed * 6.283185;
   float cs = cos(ang);
   float sn = sin(ang);
   vec2 rp = vec2(p.x * cs - p.y * sn, p.x * sn + p.y * cs);
-  float aspect = mix(1.08, 1.38, fract(seed * 13.7));
+  float aspect = pebble > 0.5 ? mix(1.04, 1.24, fract(seed * 11.3)) : mix(1.08, 1.42, fract(seed * 13.7));
   rp.x *= aspect;
   float dist = length(rp);
 
-  float radius = mix(0.45, 0.48, pebble);
-  float alpha = 1.0 - smoothstep(radius - 0.11, radius, dist);
-  if (alpha < 0.03) discard;
+  float radius = mix(0.46, 0.48, pebble);
+  float alpha = 1.0 - smoothstep(radius - 0.16, radius, dist);
+  if (alpha < 0.04) discard;
 
-  // Macro pile normal, shadow & AO from heightfield
+  // Macro dune slope normal, shadow, & cavity AO
   vec4 sh = texture(u_shadowTex, clamp(v_uv, vec2(0.0), vec2(1.0)));
   vec2 macroN = (sh.rg - 0.5) * 2.0;
   float shadow = sh.b;
   float ao = sh.a;
 
-  // Combine macro slope normal with individual 3D convex grain micro-normal
-  float grainZ = sqrt(max(0.04, 0.26 - dist * dist));
-  vec3 microN = normalize(vec3(p.x * 1.45, -p.y * 1.45, grainZ));
+  // CRITICAL DIFFERENCE FOR NATURAL SAND:
+  // Tiny grains stay matte/flat-faceted (88% macro slope normal) -> NO plastic marble/bubble look!
+  // Only rare large pebbles get smooth 3D rounded stone curvature + subtle rim shadow!
   vec3 macroNormal = normalize(vec3(macroN * 0.95, 1.0));
-  vec3 N = normalize(mix(microN, macroNormal, 0.42));
+  vec3 pebbleMicroN = normalize(vec3(p.x * 1.4, -p.y * 1.4, sqrt(max(0.05, 0.28 - dist * dist))));
+  vec3 grainMicroN = normalize(vec3(p.x * 0.28, -p.y * 0.28, 1.0));
+
+  vec3 N = pebble > 0.5
+    ? normalize(mix(pebbleMicroN, macroNormal, 0.40))
+    : normalize(mix(macroNormal, grainMicroN, 0.15));
 
   vec3 L = normalize(u_lightDir);
   float diff = clamp(dot(N, L), 0.0, 1.0);
 
-  // Subtle tonal warmth variation per grain
-  vec3 albedo = pickMineralColor(seed);
-  albedo *= mix(0.90, 1.10, fract(seed * 19.31));
+  vec3 albedo = pickNaturalMineral(seed, pebble);
+  albedo *= mix(0.88, 1.12, fract(seed * 19.31));
 
-  // Ambient + Directional Diffuse * Shadow * AO
-  float ambientLevel = mix(0.46, 0.36, u_isDark);
-  vec3 skyFill = mix(vec3(0.96, 0.95, 0.93), vec3(0.75, 0.78, 0.84), u_isDark) * ambientLevel * ao;
-  vec3 sunKey = vec3(1.02, 0.98, 0.92) * diff * shadow * 0.76;
+  // Pebble subtle rim ambient occlusion
+  if (pebble > 0.5) {
+    float rimShade = smoothstep(0.49, 0.30, dist);
+    albedo *= mix(0.74, 1.04, rimShade);
+  }
 
-  // Pinpoint crystalline quartz / mica sparkle when oriented toward light + camera
-  vec3 V = vec3(0.0, 0.0, 1.0);
-  vec3 H = normalize(L + V);
-  float spec = pow(max(dot(N, H), 0.0), 42.0);
-  float isGlintGrain = step(0.86, specChance);
-  float glint = spec * isGlintGrain * u_specularity * shadow * (0.8 + 0.5 * v_speed);
+  float ambientLevel = mix(0.49, 0.38, u_isDark);
+  vec3 skyFill = vec3(0.98, 0.96, 0.93) * ambientLevel * ao;
+  vec3 sunKey = vec3(1.0, 0.97, 0.92) * diff * shadow * 0.50;
 
-  vec3 litColor = albedo * (skyFill + sunKey) + vec3(1.0, 0.98, 0.92) * glint;
+  // Subtle pinpoint quartz sparkle on ~7% of crystalline grains
+  vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
+  float spec = pow(max(dot(N, H), 0.0), 48.0);
+  float isGlint = pebble > 0.5 ? 0.35 : step(0.93, specChance);
+  float glint = spec * isGlint * u_specularity * shadow * (0.7 + 0.5 * v_speed);
+
+  vec3 litColor = albedo * (skyFill + sunKey) + vec3(1.0, 0.99, 0.95) * glint;
   outColor = vec4(litColor, alpha);
 }`;
 
-    // 7. Energy Telemetry Downsample Passes (8x8 then 1x1)
+    // 7. Energy Telemetry Downsample Passes
     const fsEnergyDown = `#version 300 es
 precision highp float;
 in vec2 v_uv;
@@ -1104,7 +1146,7 @@ void main() {
     this.progEnergyFinal = linkProgram(gl, vsQuad, fsEnergyFinal);
   }
 
-  public populateGrains(pattern: 'cascade' | 'dunes' = 'cascade'): void {
+  public populateGrains(pattern: 'natural' | 'cascade' = 'natural'): void {
     const gl = this.gl;
     const posVel = new Float32Array(MAX_GRAINS * 4);
     const state = new Float32Array(MAX_GRAINS * 4);
@@ -1113,52 +1155,73 @@ void main() {
     const w = this.simWidthMm;
     const h = this.simHeightMm;
     const preset = this.preset;
+    const seed = Math.random() * 100;
 
-    // Base area-calibrated mass per particle so dunes fill ~42% of any viewport naturally
+    // Fine mineral footprint calibrated to cover the tray naturally with organic clearings
     const cellArea = (w * h) / (this.gridW * this.gridH);
-    const footprint = 0.048 * this.areaScale * this.areaScale;
-    const calibratedMass = clamp(footprint / Math.max(0.08, cellArea), 0.025, 0.28);
+    const footprint = 0.022 * this.areaScale * this.areaScale;
+    const calibratedMass = clamp(footprint / Math.max(0.05, cellArea), 0.015, 0.22);
 
     for (let i = 0; i < MAX_GRAINS; i++) {
       const i4 = i * 4;
-      const r1 = Math.random();
-      const r2 = Math.random();
-      const r3 = Math.random();
-      const r4 = Math.random();
+      let px = 0;
+      let py = 0;
 
       if (pattern === 'cascade') {
-        // Organic central cascade funnel + contoured dune base leaving sunlit glass overhead
-        const band = i % 3;
-        if (band === 0) {
-          posVel[i4] = w * (0.24 + 0.52 * r1);
-          posVel[i4 + 1] = h * (0.28 + 0.52 * r2);
-        } else {
-          const wave = Math.sin(r1 * Math.PI * 2.5) * 0.06;
-          posVel[i4] = w * (0.03 + 0.94 * r1);
-          posVel[i4 + 1] = h * (0.03 + (0.34 + wave) * r2);
+        // Organic FBM clouds + central pour waterfall drift
+        let attempts = 0;
+        while (attempts < 6) {
+          const rx = Math.random();
+          const ry = Math.random();
+          const fbm = fbm2D(rx * 4.2, ry * 4.2, seed);
+          const distCenter = Math.hypot((rx - 0.5) * 1.15, (ry - 0.48));
+          const prob = fbm * 0.85 + (1.0 - clamp(distCenter * 0.9, 0, 1)) * 0.45;
+          if (prob > 0.46 || attempts === 5) {
+            px = w * clamp(rx + (Math.random() - 0.5) * 0.03, 0.005, 0.995);
+            py = h * clamp(ry + (Math.random() - 0.5) * 0.03, 0.005, 0.995);
+            break;
+          }
+          attempts++;
         }
-        posVel[i4 + 2] = (r3 - 0.5) * 35;
-        posVel[i4 + 3] = -r4 * 50;
+        posVel[i4 + 2] = (Math.random() - 0.5) * 45;
+        posVel[i4 + 3] = (Math.random() - 0.5) * 45;
       } else {
-        const wave = Math.sin(r1 * Math.PI * 3.0) * 0.06;
-        posVel[i4] = w * (0.03 + 0.94 * r1);
-        posVel[i4 + 1] = h * (0.03 + (0.32 + wave) * r2);
+        // Natural windblown mineral sand drifts spread across the glass with airy clearings around edges
+        let attempts = 0;
+        while (attempts < 7) {
+          const rx = Math.random();
+          const ry = Math.random();
+          const fbm = fbm2D(rx * 3.6, ry * 3.6, seed);
+          const edgeDist = Math.hypot((rx - 0.5) * 0.85, (ry - 0.5) * 0.85);
+          const mask = fbm * 0.95 + (1.0 - edgeDist) * 0.35;
+          if (mask > 0.52 || attempts === 6) {
+            px = w * clamp(rx + (Math.random() - 0.5) * 0.025, 0.005, 0.995);
+            py = h * clamp(ry + (Math.random() - 0.5) * 0.025, 0.005, 0.995);
+            break;
+          }
+          attempts++;
+        }
         posVel[i4 + 2] = 0;
         posVel[i4 + 3] = 0;
       }
 
+      posVel[i4] = px;
+      posVel[i4 + 1] = py;
+
+      const r3 = Math.random();
+      const r4 = Math.random();
       const isPebble = r3 < preset.pebbleRatio ? 1.0 : 0.0;
-      const sizeVar = isPebble ? preset.pebbleBoost * (0.9 + 0.35 * r4) : 0.74 + 0.56 * r4;
+      const sizeVar = isPebble ? preset.pebbleBoost * (0.85 + 0.45 * r4) : 0.65 + 0.72 * r4;
       const mineralSeed = Math.random();
 
-      state[i4] = 0.0;
-      state[i4 + 1] = 20.0;
-      state[i4 + 2] = r1;
+      state[i4] = 1.0;
+      state[i4 + 1] = 0.0;
+      state[i4 + 2] = Math.random();
       state[i4 + 3] = 0.0;
 
       props[i4] = sizeVar;
       props[i4 + 1] = mineralSeed;
-      props[i4 + 2] = calibratedMass * Math.pow(sizeVar, 1.25);
+      props[i4 + 2] = calibratedMass * (isPebble ? 2.4 : Math.pow(sizeVar, 1.15));
       props[i4 + 3] = isPebble;
     }
 
@@ -1205,31 +1268,35 @@ void main() {
     this.touchTool = tool;
   }
 
-  public setGravityDirection(gx: number, gy: number): void {
-    // Expects screen-oriented unit/g vector where (0, -1) is downward
-    const len = Math.hypot(gx, gy);
+  /**
+   * Sets full 3D normalized gravity vector (where (0, 0, -1) rests flat on the glass plate).
+   */
+  public setGravityDirection(gx: number, gy: number, gz = -1): void {
+    const len = Math.hypot(gx, gy, gz);
     if (len > 1e-4) {
       const capped = Math.min(len, 1.5);
-      this.gravityNorm.x = (gx / len) * capped;
-      this.gravityNorm.y = (gy / len) * capped;
+      this.gravity3D.x = (gx / len) * capped;
+      this.gravity3D.y = (gy / len) * capped;
+      this.gravity3D.z = (gz / len) * capped;
     } else {
-      this.gravityNorm.x = 0;
-      this.gravityNorm.y = 0;
+      this.gravity3D.x = 0;
+      this.gravity3D.y = 0;
+      this.gravity3D.z = -1;
     }
   }
 
   public addShakeImpulse(axMm: number, ayMm: number): void {
-    this.jerkAccelMm.x = clamp(this.jerkAccelMm.x + axMm, -28000, 28000);
-    this.jerkAccelMm.y = clamp(this.jerkAccelMm.y + ayMm, -28000, 28000);
+    this.jerkAccelMm.x = clamp(this.jerkAccelMm.x + axMm, -26000, 26000);
+    this.jerkAccelMm.y = clamp(this.jerkAccelMm.y + ayMm, -26000, 26000);
     this.cpuMotionDecay = Math.min(1.0, this.cpuMotionDecay + 0.55);
   }
 
   public triggerShakeBurst(): void {
     const angle = Math.random() * Math.PI * 2;
-    this.jerkAccelMm.x += Math.cos(angle) * 22000;
-    this.jerkAccelMm.y += Math.abs(Math.sin(angle)) * 22000 + 14000;
-    this.cpuMotionDecay = 0.9;
-    this.cpuImpactDecay = 0.55;
+    this.jerkAccelMm.x += Math.cos(angle) * 20000;
+    this.jerkAccelMm.y += Math.sin(angle) * 20000;
+    this.cpuMotionDecay = 0.85;
+    this.cpuImpactDecay = 0.45;
   }
 
   public pointerDown(cssX: number, cssY: number): void {
@@ -1242,7 +1309,7 @@ void main() {
     this.touchCurrMm.y = my;
     this.touchVelMm.x = 0;
     this.touchVelMm.y = 0;
-    this.cpuMotionDecay = Math.max(this.cpuMotionDecay, 0.25);
+    this.cpuMotionDecay = Math.max(this.cpuMotionDecay, 0.2);
   }
 
   public pointerMove(cssX: number, cssY: number): void {
@@ -1255,12 +1322,12 @@ void main() {
     this.touchPrevMm.y = this.touchCurrMm.y;
     this.touchCurrMm.x = mx;
     this.touchCurrMm.y = my;
-    this.touchVelMm.x = clamp(dx * 55.0, -1400, 1400);
-    this.touchVelMm.y = clamp(dy * 55.0, -1400, 1400);
+    this.touchVelMm.x = clamp(dx * 50.0, -1200, 1200);
+    this.touchVelMm.y = clamp(dy * 50.0, -1200, 1200);
 
     const speed = Math.hypot(dx, dy);
-    if (speed > 0.2) {
-      this.cpuMotionDecay = Math.min(1.0, Math.max(this.cpuMotionDecay, clamp(speed / 9.0, 0.15, 0.85)));
+    if (speed > 0.15) {
+      this.cpuMotionDecay = Math.min(1.0, Math.max(this.cpuMotionDecay, clamp(speed / 8.0, 0.14, 0.85)));
     }
   }
 
@@ -1280,7 +1347,7 @@ void main() {
     if (oldW !== this.gridW || oldH !== this.gridH) {
       this.allocFramebuffers();
       if (Math.abs(oldSimW / this.simWidthMm - 1) > 0.25 || Math.abs(oldSimH / this.simHeightMm - 1) > 0.25) {
-        this.populateGrains('dunes');
+        this.populateGrains('natural');
       }
     }
   }
@@ -1299,21 +1366,18 @@ void main() {
         gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, out);
         gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
 
-        // Energy channel from downsampled 1x1 FBO (normalized motion in A)
         const gpuMotion = this.useFloatField
-          ? clamp((out[3] / 255) * 4.5, 0, 1)
-          : clamp((out[3] / 255) * 7.5, 0, 1);
+          ? clamp((out[3] / 255) * 5.0, 0, 1)
+          : clamp((out[3] / 255) * 8.0, 0, 1);
 
-        // Sudden deceleration spike from sand wave slamming wall or jerk burst
-        const accelImpact = Math.max(0, (this.lastMotionEnergy - gpuMotion) * 1.8);
+        const accelImpact = Math.max(0, (this.lastMotionEnergy - gpuMotion) * 1.6);
         this.lastMotionEnergy = Math.max(gpuMotion, this.cpuMotionDecay * 0.45);
-        this.lastWallImpact = Math.max(accelImpact > 0.25 ? accelImpact : 0, this.cpuImpactDecay);
+        this.lastWallImpact = Math.max(accelImpact > 0.24 ? accelImpact : 0, this.cpuImpactDecay);
         this.onTelemetry?.(this.lastMotionEnergy, this.lastWallImpact);
         return;
       }
     }
 
-    // Fallback or pending frame: keep telemetry smooth from CPU motion estimate
     if (!this.energyPbo) {
       this.lastMotionEnergy = this.cpuMotionDecay * 0.7;
       this.lastWallImpact = this.cpuImpactDecay;
@@ -1323,12 +1387,14 @@ void main() {
 
   private stepSimulation(dt: number): void {
     const gl = this.gl;
-    const substeps = dt > 0.022 ? 3 : 2;
-    const dtSub = clamp(dt / substeps, 0.004, 0.01);
+    const substeps = dt > 0.022 ? 2 : 1;
+    const dtSub = clamp(dt / substeps, 0.005, 0.016);
     const count = this.activeGrainCount;
 
-    const gX = this.gravityNorm.x * 9810.0 * this.gravityScale;
-    const gY = this.gravityNorm.y * 9810.0 * this.gravityScale;
+    const gScale = 9810.0 * this.gravityScale;
+    const gX = this.gravity3D.x * gScale;
+    const gY = this.gravity3D.y * gScale;
+    const gZ = this.gravity3D.z * gScale;
 
     for (let s = 0; s < substeps; s++) {
       const srcIdx = this.pingPongIndex;
@@ -1344,22 +1410,29 @@ void main() {
 
       gl.useProgram(this.progSplat);
       gl.uniform2f(gl.getUniformLocation(this.progSplat, 'u_simSize'), this.simWidthMm, this.simHeightMm);
-      gl.uniform1f(gl.getUniformLocation(this.progSplat, 'u_splatSizePx'), 2.35 * this.grainSizeScale);
-      gl.uniform1f(gl.getUniformLocation(this.progSplat, 'u_grainMassScale'), Math.pow(this.grainSizeScale, 1.32));
+      gl.uniform1f(gl.getUniformLocation(this.progSplat, 'u_splatSizePx'), 2.1 * this.grainSizeScale);
+      gl.uniform1f(gl.getUniformLocation(this.progSplat, 'u_grainMassScale'), Math.pow(this.grainSizeScale, 1.25));
       gl.bindVertexArray(this.splatVAOs[srcIdx]);
       gl.drawArrays(gl.POINTS, 0, count);
       gl.bindVertexArray(null);
       gl.disable(gl.BLEND);
 
-      // 1B. Smooth grid field into fieldFBO
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fieldFBO);
-      gl.viewport(0, 0, this.gridW, this.gridH);
+      // 1B. Separable 2-pass smooth blur (X then Y) -> smooth organic heightfield with ZERO striping!
       gl.useProgram(this.progSmooth);
+      gl.bindVertexArray(this.quadVAO);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.smoothTempFBO);
+      gl.viewport(0, 0, this.gridW, this.gridH);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, this.rawFieldTex);
-      gl.uniform1i(gl.getUniformLocation(this.progSmooth, 'u_rawTex'), 0);
-      gl.uniform2f(gl.getUniformLocation(this.progSmooth, 'u_texel'), 1 / this.gridW, 1 / this.gridH);
-      gl.bindVertexArray(this.quadVAO);
+      gl.uniform1i(gl.getUniformLocation(this.progSmooth, 'u_tex'), 0);
+      gl.uniform2f(gl.getUniformLocation(this.progSmooth, 'u_axis'), 1 / this.gridW, 0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fieldFBO);
+      gl.viewport(0, 0, this.gridW, this.gridH);
+      gl.bindTexture(gl.TEXTURE_2D, this.smoothTempTex);
+      gl.uniform2f(gl.getUniformLocation(this.progSmooth, 'u_axis'), 0, 1 / this.gridH);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.bindVertexArray(null);
 
@@ -1372,14 +1445,13 @@ void main() {
       gl.bindTexture(gl.TEXTURE_2D, this.fieldTex);
       gl.uniform1i(gl.getUniformLocation(this.progStep, 'u_fieldTex'), 0);
       gl.uniform2f(gl.getUniformLocation(this.progStep, 'u_simSize'), this.simWidthMm, this.simHeightMm);
-      gl.uniform2f(gl.getUniformLocation(this.progStep, 'u_gravityMm'), gX, gY);
+      gl.uniform3f(gl.getUniformLocation(this.progStep, 'u_gravityMm'), gX, gY, gZ);
       gl.uniform2f(gl.getUniformLocation(this.progStep, 'u_shakeMm'), this.jerkAccelMm.x, this.jerkAccelMm.y);
       gl.uniform2f(gl.getUniformLocation(this.progStep, 'u_gridTexel'), 1 / this.gridW, 1 / this.gridH);
       gl.uniform1f(gl.getUniformLocation(this.progStep, 'u_dt'), dtSub);
-      gl.uniform1f(gl.getUniformLocation(this.progStep, 'u_staticFriction'), this.preset.staticFriction);
-      gl.uniform1f(gl.getUniformLocation(this.progStep, 'u_isolatedFriction'), this.preset.isolatedFriction);
+      gl.uniform1f(gl.getUniformLocation(this.progStep, 'u_reposeSlope'), this.preset.reposeSlope);
+      gl.uniform1f(gl.getUniformLocation(this.progStep, 'u_glassFriction'), this.preset.glassFriction);
       gl.uniform1f(gl.getUniformLocation(this.progStep, 'u_time'), this.stepCount * 0.016);
-      gl.uniform1f(gl.getUniformLocation(this.progStep, 'u_pourActive'), this.manualPourQueue);
 
       const modeNum = this.touchTool === 'scoop' ? 1.0 : this.touchTool === 'pour' ? 2.0 : 0.0;
       gl.uniform1f(gl.getUniformLocation(this.progStep, 'u_touchActive'), this.touchActive ? 1.0 : 0.0);
@@ -1387,7 +1459,7 @@ void main() {
       gl.uniform2f(gl.getUniformLocation(this.progStep, 'u_touchPrev'), this.touchPrevMm.x, this.touchPrevMm.y);
       gl.uniform2f(gl.getUniformLocation(this.progStep, 'u_touchCurr'), this.touchCurrMm.x, this.touchCurrMm.y);
       gl.uniform2f(gl.getUniformLocation(this.progStep, 'u_touchVel'), this.touchVelMm.x, this.touchVelMm.y);
-      gl.uniform1f(gl.getUniformLocation(this.progStep, 'u_plowRadiusMm'), 8.2 * this.areaScale);
+      gl.uniform1f(gl.getUniformLocation(this.progStep, 'u_plowRadiusMm'), 6.5 * this.areaScale);
 
       gl.bindVertexArray(this.stepVAOs[srcIdx]);
       gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, this.tfbObjects[srcIdx]);
@@ -1398,22 +1470,18 @@ void main() {
       gl.bindVertexArray(null);
       gl.disable(gl.RASTERIZER_DISCARD);
 
-      // Update touchPrev toward touchCurr once consumed
       this.touchPrevMm.x = this.touchCurrMm.x;
       this.touchPrevMm.y = this.touchCurrMm.y;
       this.pingPongIndex = dstIdx;
       this.stepCount++;
     }
 
-    // Decay transient CPU impulse states cleanly
     this.jerkAccelMm.x *= 0.72;
     this.jerkAccelMm.y *= 0.72;
     this.cpuMotionDecay *= 0.86;
     this.cpuImpactDecay *= 0.65;
-    this.manualPourQueue = Math.max(0, this.manualPourQueue - dt);
 
-    // Every 2 frames trigger non-blocking GPU energy downsample + PBO read
-    if (this.energyPbo && !this.pboPending && (this.stepCount % 2 === 0)) {
+    if (this.energyPbo && !this.pboPending && this.stepCount % 2 === 0) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.energySmallFBO);
       gl.viewport(0, 0, 8, 8);
       gl.useProgram(this.progEnergyDown);
@@ -1448,14 +1516,13 @@ void main() {
     const count = this.activeGrainCount;
     const isDarkVal = this.backdrop === 'dark' ? 1.0 : 0.0;
 
-    // Directional light shifts dynamically opposite gravity tilt for crisp physical highlights
-    const lx = clamp(-this.gravityNorm.x * 0.42 + 0.34, -0.8, 0.8);
-    const ly = clamp(-this.gravityNorm.y * 0.42 + 0.46, -0.8, 0.9);
-    const lz = 0.88;
+    // Top-right soft studio lighting shifting subtly with phone tilt
+    const lx = clamp(-this.gravity3D.x * 0.35 + 0.36, -0.75, 0.75);
+    const ly = clamp(-this.gravity3D.y * 0.35 + 0.48, -0.75, 0.85);
+    const lz = 0.92;
     const lLen = Math.hypot(lx, ly, lz);
     const lNorm = [lx / lLen, ly / lLen, lz / lLen];
 
-    // 1. Heightfield shadow & normal map pass
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFBO);
     gl.viewport(0, 0, this.gridW, this.gridH);
     gl.useProgram(this.progShadow);
@@ -1467,7 +1534,6 @@ void main() {
     gl.bindVertexArray(this.quadVAO);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-    // 2. Render Glass Surface & Contact Shadows to main screen
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.useProgram(this.progBg);
@@ -1481,7 +1547,6 @@ void main() {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.bindVertexArray(null);
 
-    // 3. Render Lit & Shadowed Mineral Sand Grains
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(this.progRender);
@@ -1492,7 +1557,7 @@ void main() {
       this.areaScale *
       this.pxPerMm *
       this.renderDpr *
-      1.18;
+      1.26;
 
     gl.uniform2f(gl.getUniformLocation(this.progRender, 'u_simSize'), this.simWidthMm, this.simHeightMm);
     gl.uniform1f(gl.getUniformLocation(this.progRender, 'u_grainBasePx'), grainBasePx);
@@ -1501,8 +1566,8 @@ void main() {
     gl.bindTexture(gl.TEXTURE_2D, this.shadowTex);
     gl.uniform1i(gl.getUniformLocation(this.progRender, 'u_shadowTex'), 0);
 
-    const flatPalette = new Float32Array(15);
-    for (let i = 0; i < 5; i++) {
+    const flatPalette = new Float32Array(18);
+    for (let i = 0; i < 6; i++) {
       flatPalette[i * 3] = this.preset.palette[i][0];
       flatPalette[i * 3 + 1] = this.preset.palette[i][1];
       flatPalette[i * 3 + 2] = this.preset.palette[i][2];
@@ -1519,10 +1584,6 @@ void main() {
   }
 
   private monitorPerformance(deltaMs: number): void {
-    this.frameSamples.push(deltaMs);
-    if (this.frameSamples.length > 45) this.frameSamples.shift();
-
-    // Only step down on genuine slow frames (< ~24fps sustained), not 30fps battery-saver locks
     if (deltaMs > 42 && this.qualityStep < 3) {
       this.slowFrameAccumMs += deltaMs;
       if (this.slowFrameAccumMs > 2200) {
@@ -1531,7 +1592,7 @@ void main() {
         this.applyQualityStep();
         this.updateDimensions();
         try {
-          localStorage.setItem('beeyou_tilt_sand_quality', String(this.qualityStep));
+          localStorage.setItem('beeyou_tilt_sand_quality_v2', String(this.qualityStep));
         } catch {}
         this.onQualityChange?.(
           this.qualityStep === 1 ? 'Balanced' : this.qualityStep === 2 ? 'Smooth' : 'Battery'
@@ -1582,6 +1643,7 @@ void main() {
 
     [
       this.rawFieldTex,
+      this.smoothTempTex,
       this.fieldTex,
       this.shadowTex,
       this.energySmallTex,
@@ -1590,6 +1652,7 @@ void main() {
 
     [
       this.rawFieldFBO,
+      this.smoothTempFBO,
       this.fieldFBO,
       this.shadowFBO,
       this.energySmallFBO,
@@ -1605,13 +1668,9 @@ void main() {
       this.quadBuf,
     ].forEach((b) => { if (b) gl.deleteBuffer(b); });
 
-    [
-      this.stepVAOs[0],
-      this.stepVAOs[1],
-      this.splatVAOs[0],
-      this.splatVAOs[1],
-      this.quadVAO,
-    ].forEach((v) => { if (v) gl.deleteVertexArray(v); });
+    [this.stepVAOs[0], this.stepVAOs[1], this.splatVAOs[0], this.splatVAOs[1], this.quadVAO].forEach((v) => {
+      if (v) gl.deleteVertexArray(v);
+    });
 
     [this.tfbObjects[0], this.tfbObjects[1]].forEach((tfb) => {
       if (tfb) gl.deleteTransformFeedback(tfb);
