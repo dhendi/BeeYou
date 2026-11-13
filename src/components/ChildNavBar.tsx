@@ -152,7 +152,7 @@ export const ChildNavBar: React.FC<ChildNavBarProps> = ({ previewTheme }) => {
     <nav
       aria-label={t('Primary navigation')}
       style={{ boxShadow: navStyles.dockShadow }}
-      className={`fixed bottom-[max(1.25rem,calc(env(safe-area-inset-bottom,0px)+0.65rem))] sm:bottom-[calc(env(safe-area-inset-bottom,0px)+1rem)] md:bottom-5 left-2 right-2 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 w-auto max-w-lg sm:max-w-2xl sm:min-w-[560px] md:min-w-[660px] mx-auto rounded-[28px] ${navStyles.dockBg} backdrop-blur-xl border-2 ${navStyles.dockBorder} ${isLargeNav ? 'px-2 sm:px-5 py-2' : 'px-1.5 sm:px-5 py-1.5 sm:py-2'} select-none transition-all duration-300 z-50`}
+      className={`fixed bottom-[max(1rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))] sm:bottom-[max(1.25rem,calc(env(safe-area-inset-bottom,0px)+0.85rem))] left-2 right-2 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 w-auto max-w-[calc(100vw-1rem)] sm:max-w-2xl md:max-w-3xl mx-auto rounded-[28px] ${navStyles.dockBg} backdrop-blur-xl border-2 ${navStyles.dockBorder} ${isLargeNav ? 'px-2 sm:px-5 py-2' : 'px-1.5 sm:px-4 py-1.5 sm:py-2'} select-none transition-all duration-300 z-50`}
     >
       <div className="flex items-stretch justify-between gap-1 sm:gap-2.5 md:gap-4 w-full">
         {navItems.map((item) => {

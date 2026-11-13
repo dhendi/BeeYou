@@ -264,7 +264,7 @@ export const AACExperiencePromptModal: React.FC<AACExperiencePromptModalProps> =
       aria-describedby="aac-prompt-description"
       className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-5 bg-slate-950/50 backdrop-blur-sm animate-in fade-in duration-200 select-none text-slate-800"
     >
-      <div className={`relative w-full max-w-lg bg-[#FAF8F5] border-3 ${tStyles.cardBorder} rounded-3xl ${tStyles.shadow} p-5 sm:p-7 space-y-5 animate-in zoom-in-95`}>
+      <div className={`relative w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain bg-[#FAF8F5] border-3 ${tStyles.cardBorder} rounded-3xl ${tStyles.shadow} p-5 sm:p-7 space-y-5 animate-in zoom-in-95`}>
         
         {/* Language selector in top corner */}
         <div className="flex justify-end items-center mb-1">

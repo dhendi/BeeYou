@@ -77,12 +77,12 @@ export const ChildHeader: React.FC<ChildHeaderProps> = ({ previewTheme }) => {
             <>
               <span className="w-2 h-2 rounded-full bg-white animate-ping shrink-0" />
               <Wifi className="w-3.5 h-3.5 text-white shrink-0" />
-              <span className="font-black text-xs sm:text-sm tracking-tight">{t('Live Sync')}</span>
+              <span className="hidden min-[360px]:inline font-black text-xs sm:text-sm tracking-tight">{t('Live Sync')}</span>
             </>
           ) : (
             <>
               <WifiOff className={`w-3.5 h-3.5 shrink-0 ${isCvi ? 'text-[#FFD600]' : isDark ? 'text-slate-300' : 'text-stone-500'}`} />
-              <span className="font-black text-xs sm:text-sm tracking-tight">{t('Live Sync')}</span>
+              <span className="hidden min-[360px]:inline font-black text-xs sm:text-sm tracking-tight">{t('Live Sync')}</span>
             </>
           )}
         </button>
@@ -115,7 +115,7 @@ export const ChildHeader: React.FC<ChildHeaderProps> = ({ previewTheme }) => {
             aria-label={t('Sensory')}
           >
             <SlidersHorizontal className={`w-3.5 h-3.5 shrink-0 ${isCvi ? 'text-[#FFD600]' : isDark ? 'text-slate-300' : 'text-stone-500'}`} />
-            <span className="font-black text-xs sm:text-sm tracking-tight">{t('Sensory')}</span>
+            <span className="hidden min-[360px]:inline font-black text-xs sm:text-sm tracking-tight">{t('Sensory')}</span>
           </button>
 
           {/* 4. Netflix-Style Profiles Switcher & Caregiver Access Button */}
@@ -131,7 +131,7 @@ export const ChildHeader: React.FC<ChildHeaderProps> = ({ previewTheme }) => {
             aria-label={t('Profiles')}
           >
             <ProfilesCustomIcon className="w-3.5 h-3.5 text-white shrink-0 drop-shadow-2xs" />
-            <span>{t('Profiles')}</span>
+            <span className="hidden min-[360px]:inline">{t('Profiles')}</span>
           </button>
         </div>
       </div>

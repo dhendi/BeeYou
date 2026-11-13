@@ -5,13 +5,16 @@ export type ModalDismissHandler = () => boolean | void;
 interface BackHandlerEntry {
   id: string;
   priority: number;
+  order: number;
   handler: ModalDismissHandler;
 }
 
+let handlerOrderCounter = 0;
 const backHandlers: BackHandlerEntry[] = [];
 
 /**
  * Registers a modal or drawer dismiss handler. Higher priority handlers run first.
+ * Handlers with equal priority are dismissed in strict LIFO (Last-In, First-Out) order.
  */
 export function pushBackHandler(id: string, handler: ModalDismissHandler, priority: number = 0): () => void {
   // Prune any existing entry with the same ID
@@ -20,8 +23,9 @@ export function pushBackHandler(id: string, handler: ModalDismissHandler, priori
     backHandlers.splice(existingIdx, 1);
   }
 
-  backHandlers.push({ id, priority, handler });
-  backHandlers.sort((a, b) => b.priority - a.priority);
+  const order = ++handlerOrderCounter;
+  backHandlers.push({ id, priority, order, handler });
+  backHandlers.sort((a, b) => b.priority - a.priority || b.order - a.order);
 
   return () => {
     popBackHandler(id);
