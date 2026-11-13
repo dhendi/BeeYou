@@ -5,6 +5,7 @@ import { t } from '../../services/translator';
 import { playChime } from '../../utils/audio';
 import { RoutineStickerIcon } from '../icons/JournalStickers';
 import { IconLibraryModal } from '../common/IconLibraryModal';
+import { useModalBackHandler } from '../../services/modalBackHandler';
 import {
   X,
   Plus,
@@ -112,6 +113,7 @@ export const CreateAdventureModal: React.FC<CreateAdventureModalProps> = ({
   onClose,
   initialAdventure
 }) => {
+  useModalBackHandler(isOpen, onClose);
   const { addAdventure, updateAdventure, activeTheme } = useApp();
 
   const isEditing = !!initialAdventure;

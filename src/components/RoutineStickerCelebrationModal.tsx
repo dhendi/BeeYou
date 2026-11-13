@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { Star, Award, ArrowRight, X, Check } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { RoutineStickerIcon, TurtleLotusTrophySticker } from './icons/JournalStickers';
+import { useModalBackHandler } from '../services/modalBackHandler';
 
 export const RoutineStickerCelebrationModal: React.FC = () => {
   const {
@@ -12,6 +13,8 @@ export const RoutineStickerCelebrationModal: React.FC = () => {
     setChildView,
     activeTheme,
   } = useApp();
+
+  useModalBackHandler(Boolean(newlyAwardedSticker), dismissStickerCelebration);
 
   const isTurtleTheme = activeTheme?.category === 'turtle' || activeTheme?.id === 'theme-turtle';
   const isDinoTheme = activeTheme?.category === 'dinosaur' || activeTheme?.id === 'theme-dino';
@@ -35,7 +38,7 @@ export const RoutineStickerCelebrationModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-[160] flex items-center justify-center p-2 sm:p-4 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className={`relative w-full max-w-md rounded-3xl border-4 shadow-2xl p-6 text-center space-y-4 overflow-y-auto max-h-[calc(100dvh-1.5rem)] ${
+      <div className={`relative w-full max-w-md rounded-3xl border-4 shadow-2xl p-5 sm:p-6 [@media(max-height:500px)]:p-3.5 text-center space-y-3.5 [@media(max-height:500px)]:space-y-2 overflow-y-auto max-h-[calc(100dvh-1.5rem)] ${
         isFrogTheme
           ? 'bg-gradient-to-b from-lime-50 via-white to-teal-50 border-lime-400'
           : isTurtleTheme
@@ -57,7 +60,7 @@ export const RoutineStickerCelebrationModal: React.FC = () => {
           type="button"
           aria-label="Close routine celebration modal"
           onClick={dismissStickerCelebration}
-          className={`absolute top-4 right-4 w-10 h-10 min-w-[44px] min-h-[44px] rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 transition-all cursor-pointer flex items-center justify-center focus-visible:ring-4 focus-visible:outline-none ${
+          className={`absolute top-3.5 right-3.5 sm:top-4 sm:right-4 w-9 h-9 sm:w-10 sm:h-10 min-w-[40px] min-h-[40px] rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 transition-all cursor-pointer flex items-center justify-center focus-visible:ring-4 focus-visible:outline-none ${
             isFrogTheme ? 'focus-visible:ring-lime-500/70' : isTurtleTheme ? 'focus-visible:ring-emerald-500/70' : isDinoTheme ? 'focus-visible:ring-green-500/70' : 'focus-visible:ring-amber-500/70'
           }`}
           title="Close"
@@ -67,7 +70,7 @@ export const RoutineStickerCelebrationModal: React.FC = () => {
 
         {/* Celebration Header */}
         <div>
-          <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-black text-xs uppercase tracking-wider mb-2 border ${
+          <div className={`inline-flex items-center gap-1.5 px-3 py-0.5 sm:py-1 rounded-full font-black text-xs uppercase tracking-wider mb-1 sm:mb-2 border ${
             isFrogTheme
               ? 'bg-lime-100 border-lime-300 text-lime-900'
               : isTurtleTheme
@@ -79,16 +82,16 @@ export const RoutineStickerCelebrationModal: React.FC = () => {
             <RoutineStickerIcon emoji="reward_trophy" className="w-4 h-4 object-contain inline-block shrink-0" />
             <span>{isFrogTheme ? 'Pond Milestone!' : isTurtleTheme ? 'Sanctuary Milestone!' : isDinoTheme ? 'Jurassic Milestone!' : 'Routine Completed!'}</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-black text-slate-800 leading-tight">
+          <h2 className="text-xl sm:text-3xl [@media(max-height:500px)]:text-lg font-black text-slate-800 leading-tight">
             {isFrogTheme ? 'Lily Pad Sticker Earned!' : isTurtleTheme ? 'Sanctuary Sticker Earned!' : isDinoTheme ? 'Prehistoric Sticker Earned!' : 'You Earned a Sticker!'}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600 font-medium mt-1">
+          <p className="text-xs sm:text-sm text-slate-600 font-medium mt-0.5 leading-snug">
             Great perseverance finishing your <strong>{newlyAwardedSticker.routineTitle}</strong>!
           </p>
         </div>
 
         {/* Big Gleaming Digital Sticker Card */}
-        <div className={`relative mx-auto w-36 h-36 sm:w-40 sm:h-40 rounded-3xl border-4 border-white shadow-lg flex items-center justify-center ring-4 my-2 ${
+        <div className={`relative mx-auto w-28 h-28 sm:w-36 sm:h-36 [@media(max-height:500px)]:w-20 [@media(max-height:500px)]:h-20 rounded-3xl border-4 border-white shadow-lg flex items-center justify-center ring-4 my-1 sm:my-2 ${
           isFrogTheme
             ? 'bg-gradient-to-tr from-lime-200 via-emerald-100 to-teal-100 ring-lime-300/50'
             : isTurtleTheme
@@ -101,9 +104,9 @@ export const RoutineStickerCelebrationModal: React.FC = () => {
             emoji={newlyAwardedSticker.emoji}
             title={newlyAwardedSticker.stickerName}
             size={92}
-            className="w-24 h-24 sm:w-28 sm:h-28 object-contain animate-bounce select-none drop-shadow-md"
+            className="w-20 h-20 sm:w-26 sm:h-26 [@media(max-height:500px)]:w-14 [@media(max-height:500px)]:h-14 object-contain animate-bounce select-none drop-shadow-md"
           />
-          <div className={`absolute -bottom-2.5 px-3 py-0.5 rounded-full text-white font-black text-[11px] shadow-sm flex items-center gap-1 ${
+          <div className={`absolute -bottom-2.5 px-3 py-0.5 rounded-full text-white font-black text-[10px] sm:text-[11px] shadow-sm flex items-center gap-1 ${
             isFrogTheme ? 'bg-lime-600' : isTurtleTheme ? 'bg-emerald-600' : isDinoTheme ? 'bg-green-600' : 'bg-amber-500'
           }`}>
             <Star className="w-3 h-3 text-white" />
@@ -113,19 +116,19 @@ export const RoutineStickerCelebrationModal: React.FC = () => {
 
         {/* Sticker Info */}
         <div>
-          <h3 className="text-lg sm:text-xl font-black text-slate-900">
+          <h3 className="text-base sm:text-xl [@media(max-height:500px)]:text-sm font-black text-slate-900">
             {newlyAwardedSticker.stickerName}
           </h3>
-          <p className="text-xs text-slate-500 font-medium max-w-xs mx-auto mt-1 leading-snug">
+          <p className="text-xs text-slate-500 font-medium max-w-xs mx-auto mt-0.5 leading-snug [@media(max-height:500px)]:hidden">
             {newlyAwardedSticker.description}
           </p>
         </div>
 
         {/* Action Buttons */}
-        <div className="space-y-2 pt-2">
+        <div className="space-y-1.5 sm:space-y-2 pt-1 sm:pt-2">
           <button
             onClick={handleGoToRewards}
-            className={`w-full py-3.5 px-4 font-black text-sm sm:text-base rounded-2xl shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-2 ${
+            className={`w-full py-2.5 sm:py-3.5 px-4 font-black text-xs sm:text-base rounded-2xl shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-2 ${
               isFrogTheme
                 ? 'bg-gradient-to-r from-lime-600 via-emerald-600 to-teal-600 hover:from-lime-700 hover:to-teal-700 text-white shadow-lime-300/50'
                 : isTurtleTheme
@@ -141,7 +144,7 @@ export const RoutineStickerCelebrationModal: React.FC = () => {
 
           <button
             onClick={handleWearSticker}
-            className={`w-full py-2.5 px-4 font-bold text-xs sm:text-sm rounded-2xl border-2 transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-2 ${
+            className={`w-full py-2 sm:py-2.5 px-4 font-bold text-xs sm:text-sm rounded-2xl border-2 transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-2 ${
               isFrogTheme
                 ? 'bg-white hover:bg-lime-50 text-lime-950 border-lime-200 hover:border-lime-300'
                 : isTurtleTheme
@@ -162,7 +165,7 @@ export const RoutineStickerCelebrationModal: React.FC = () => {
 
           <button
             onClick={dismissStickerCelebration}
-            className="w-full py-2 text-slate-500 hover:text-slate-800 text-xs font-semibold transition-colors flex items-center justify-center gap-1"
+            className="w-full py-1.5 sm:py-2 text-slate-500 hover:text-slate-800 text-xs font-semibold transition-colors flex items-center justify-center gap-1"
           >
             <Check className="w-3.5 h-3.5" />
             <span>Keep Going</span>

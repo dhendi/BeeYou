@@ -22,6 +22,7 @@ import { playChime } from '../utils/audio';
 import { Routine, VisualScheduleStep } from '../types';
 import { RoutineStickerIcon, BeeMascotSticker, ScheduleCalendarSticker } from './icons/JournalStickers';
 import { IconLibraryModal } from './common/IconLibraryModal';
+import { useModalBackHandler } from '../services/modalBackHandler';
 import { t } from '../services/translator';
 
 export interface ScheduleSetupOption {
@@ -381,6 +382,7 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
   onOpenCustomizer,
   onOpenTemplatesLibrary,
 }) => {
+  useModalBackHandler(isOpen, onClose);
   // Navigation View: 'choice' (Choice Screen) | 'wizard' (3-Step Guided Wizard) | 'starters' (Starter Routines Picker)
   const [viewMode, setViewMode] = useState<'choice' | 'wizard' | 'starters'>('choice');
 

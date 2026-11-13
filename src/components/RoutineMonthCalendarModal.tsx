@@ -12,6 +12,7 @@ import { Routine } from '../types';
 import { playChime } from '../utils/audio';
 import { t, getLanguage } from '../services/translator';
 import { useApp } from '../context/AppContext';
+import { useModalBackHandler } from '../services/modalBackHandler';
 
 interface RoutineMonthCalendarModalProps {
   isOpen: boolean;
@@ -28,6 +29,7 @@ export const RoutineMonthCalendarModal: React.FC<RoutineMonthCalendarModalProps>
   onSelectDate,
   routines,
 }) => {
+  useModalBackHandler(isOpen, onClose);
   const { activeTheme } = useApp();
 
   // Internal viewing year and month (0-indexed: 0 = January, 11 = December)

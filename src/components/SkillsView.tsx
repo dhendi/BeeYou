@@ -17,6 +17,7 @@ import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
 import { getThemeWidgetStyles } from '../utils/themeWidgetHelper';
 import { RoutineStickerIcon, GoldStarSticker, getThemeTrophySticker } from './icons/JournalStickers';
+import { useModalBackHandler } from '../services/modalBackHandler';
 
 const getSkillSticker = (id: string, emoji?: string): string | undefined => {
   if (id === 'skill-teeth' || emoji === 'tooth' || emoji === 'toothbrush') return '/assets/stickers/toothbrush.webp';
@@ -45,6 +46,11 @@ export const SkillsView: React.FC = () => {
   const isColorCoded = settings?.colorCodedActionCards === true;
   const selectedSkill = skills.find((s) => s.id === activeSkillId);
 
+  useModalBackHandler(Boolean(selectedSkill), () => {
+    setActiveSkillId(null);
+    setIsTimerRunning(false);
+  });
+
   // Active step countdown timer
   const [activeTimerStepId, setActiveTimerStepId] = useState<number | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number>(0);
@@ -60,7 +66,10 @@ export const SkillsView: React.FC = () => {
       setIsTimerRunning(false);
       playChime('complete');
       if (selectedSkill && activeTimerStepId !== null) {
-        toggleSkillStep(selectedSkill.id, activeTimerStepId);
+        const step = selectedSkill.steps.find((st) => st.id === activeTimerStepId);
+        if (!step || !step.completed) {
+          toggleSkillStep(selectedSkill.id, activeTimerStepId);
+        }
         announce('Timer complete! Good job!');
       }
     }
@@ -81,7 +90,7 @@ export const SkillsView: React.FC = () => {
     const isAllDone = totalCount > 0 && completedCount === totalCount;
 
     return (
-      <div className="flex flex-col flex-1 pb-24 max-w-3xl mx-auto w-full px-3 sm:px-4 py-2 space-y-4">
+      <div className="flex flex-col flex-1 pb-[max(8rem,calc(env(safe-area-inset-bottom,0px)+7.5rem))] max-w-3xl mx-auto w-full px-3 sm:px-4 py-2 space-y-4">
         {/* Back and Status */}
         <div className="flex items-center justify-between">
           <button
@@ -89,7 +98,7 @@ export const SkillsView: React.FC = () => {
               setActiveSkillId(null);
               setIsTimerRunning(false);
             }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-all cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-all cursor-pointer min-h-[38px]"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>{t('All Skills')}</span>
@@ -97,7 +106,7 @@ export const SkillsView: React.FC = () => {
 
           <button
             onClick={() => resetSkill(selectedSkill.id)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs cursor-pointer min-h-[38px]"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>{t('Start Over')}</span>
@@ -105,29 +114,29 @@ export const SkillsView: React.FC = () => {
         </div>
 
         {/* Skill Hero Card */}
-        <div className="bg-white rounded-3xl border-2 border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row items-center sm:items-start gap-4">
-          <div className={`w-20 h-20 rounded-3xl flex items-center justify-center p-2 shrink-0 shadow-xs ${isColorCoded ? 'bg-purple-50 border-2 border-purple-200' : `${activeTheme?.palette?.primaryLight || 'bg-amber-50/70'} border-2 ${activeTheme?.palette?.primaryBorder || 'border-amber-200'}`}`}>
+        <div className="bg-white rounded-3xl border-2 border-slate-200 p-4 sm:p-6 [@media(max-height:500px)]:p-3 shadow-sm flex flex-col sm:flex-row [@media(max-height:500px)]:flex-row items-center sm:items-start gap-4 [@media(max-height:500px)]:gap-3">
+          <div className={`w-16 h-16 sm:w-20 sm:h-20 [@media(max-height:500px)]:w-12 [@media(max-height:500px)]:h-12 rounded-2xl sm:rounded-3xl flex items-center justify-center p-2 shrink-0 shadow-xs ${isColorCoded ? 'bg-purple-50 border-2 border-purple-200' : `${activeTheme?.palette?.primaryLight || 'bg-amber-50/70'} border-2 ${activeTheme?.palette?.primaryBorder || 'border-amber-200'}`}`}>
             <RoutineStickerIcon
               emoji={selectedSkill.stickerSrc || getSkillSticker(selectedSkill.id, selectedSkill.emoji) || selectedSkill.emoji}
               title={selectedSkill.title}
-              className="w-16 h-16 object-contain"
+              className="w-12 h-12 sm:w-16 sm:h-16 [@media(max-height:500px)]:w-8 [@media(max-height:500px)]:h-8 object-contain"
             />
           </div>
-          <div className="flex-1 text-center sm:text-left">
-            <div className="flex items-center justify-center sm:justify-start gap-2">
+          <div className="flex-1 text-center sm:text-left [@media(max-height:500px)]:text-left min-w-0">
+            <div className="flex items-center justify-center sm:justify-start [@media(max-height:500px)]:justify-start gap-2">
               <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md ${isColorCoded ? 'text-purple-700 bg-purple-100' : `${activeTheme?.palette?.textAccent || 'text-amber-900'} ${activeTheme?.palette?.badgeBg || 'bg-amber-100'} border ${activeTheme?.palette?.primaryBorder || 'border-amber-300/80'}`}`}>
                 {t('Mission')}
               </span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-800 mt-1">
+            <h2 className="text-lg sm:text-2xl [@media(max-height:500px)]:text-base font-black text-slate-800 mt-1 leading-tight">
               {t(selectedSkill.title)}
             </h2>
-            <p className="text-xs text-slate-500 font-medium mt-1">
+            <p className="text-xs text-slate-500 font-medium mt-0.5">
               {completedCount} {t('of')} {totalCount} {t('steps finished')}
             </p>
 
             {/* Progress bar */}
-            <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden border border-slate-200 mt-3">
+            <div className="w-full bg-slate-100 h-2.5 sm:h-3 rounded-full overflow-hidden border border-slate-200 mt-2 sm:mt-3">
               <div
                 className={`h-full transition-all duration-500 rounded-full ${isColorCoded ? 'bg-purple-500' : (activeTheme?.palette?.primaryBg || 'bg-amber-500')}`}
                 style={{ width: `${(completedCount / totalCount) * 100}%` }}
@@ -251,7 +260,7 @@ export const SkillsView: React.FC = () => {
 
   // MAIN SKILLS LIST
   return (
-    <div className="flex flex-col flex-1 pb-24 max-w-4xl mx-auto w-full px-3 sm:px-4 py-2 space-y-4">
+    <div className="flex flex-col flex-1 pb-[max(8rem,calc(env(safe-area-inset-bottom,0px)+7.5rem))] max-w-4xl mx-auto w-full px-3 sm:px-4 py-2 space-y-4">
       {/* Header Banner */}
       <div className={`${activeTheme?.palette?.primaryBg ? `${activeTheme.palette.primaryBg} text-white` : 'bg-gradient-to-r from-amber-500 via-amber-500 to-amber-600 text-white'} rounded-3xl p-5 sm:p-6 shadow-md flex items-center justify-between`}>
         <div>

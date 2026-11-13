@@ -37,6 +37,7 @@ import {
   RACING_SPEEDWAY_ICONS,
 } from '../data/themedIconsData';
 import { useApp } from '../context/AppContext';
+import { useModalBackHandler } from '../services/modalBackHandler';
 import { IconLibraryModal, ThemeIconCategory } from './common/IconLibraryModal';
 
 interface RoutineCustomizerModalProps {
@@ -58,6 +59,7 @@ export const RoutineCustomizerModal: React.FC<RoutineCustomizerModalProps> = ({
   initialRoutine,
   onSave,
 }) => {
+  useModalBackHandler(isOpen, onClose);
   const { activeTheme } = useApp();
   const isTurtleTheme = activeTheme?.category === 'turtle' || activeTheme?.id === 'theme-turtle';
   const isDinoTheme = activeTheme?.category === 'dinosaur' || activeTheme?.id === 'theme-dino';

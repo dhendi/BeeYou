@@ -25,6 +25,7 @@ import { getThemeTrophySticker } from '../icons/JournalStickers';
 import { ThemedEmotionFace } from '../ThemedEmotionFace';
 import { t } from '../../services/translator';
 import { playChime } from '../../utils/audio';
+import { useModalBackHandler } from '../../services/modalBackHandler';
 
 interface SocialStoryReaderModalProps {
   story: SocialStory;
@@ -100,6 +101,7 @@ export const SocialStoryReaderModal: React.FC<SocialStoryReaderModalProps> = ({
   onEdit,
   childName,
 }) => {
+  useModalBackHandler(true, onClose);
   const {
     activeTheme,
     speak,

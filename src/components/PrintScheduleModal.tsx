@@ -49,6 +49,7 @@ import { resolveAacImageUrl } from '../services/symbolService';
 import { Routine, VisualScheduleStep } from '../types';
 import { computeAacCommunicationMetrics, computeAacIepGoals } from '../utils/aacAnalytics';
 import { getCaregiverMoodCheckins } from '../services/caregiverDailyLog';
+import { useModalBackHandler } from '../services/modalBackHandler';
 import { Smartphone } from 'lucide-react';
 
 export interface PrintableRoutineTemplate {
@@ -1064,6 +1065,8 @@ export const PrintScheduleModal: React.FC = () => {
     addRoutine,
     updateRoutine,
   } = useApp();
+
+  useModalBackHandler(showPrintScheduleModal, () => setShowPrintScheduleModal(false));
 
   // Re-render when language changes
   const [, setLangTick] = useState(0);
@@ -2158,50 +2161,50 @@ export const PrintScheduleModal: React.FC = () => {
       className="print-schedule-root fixed inset-0 z-[200] bg-slate-900/70 backdrop-blur-md flex flex-col justify-between overflow-hidden animate-in fade-in duration-200 print:static print:inset-auto print:bg-transparent print:p-0 print:m-0 print:h-auto print:overflow-visible print:block print:border-none print:shadow-none"
     >
       {/* TOP CONTROLS & SETTINGS TOOLBAR (Hidden during physical print) */}
-      <header className="no-print bg-white border-b border-stone-200 shadow-sm p-3 sm:p-4 shrink-0 z-10 flex flex-col gap-2.5 sm:gap-3">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center shadow-xs shrink-0">
-              <Printer className="w-5 h-5 text-white" />
+      <header className="no-print bg-white border-b border-stone-200 shadow-sm p-2.5 sm:p-4 [@media(max-height:500px)]:p-1.5 shrink-0 z-10 flex flex-col gap-2 sm:gap-3 [@media(max-height:500px)]:gap-1">
+        <div className="flex items-center justify-between gap-2.5 sm:gap-3 flex-wrap">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 [@media(max-height:500px)]:w-7 [@media(max-height:500px)]:h-7 rounded-xl sm:rounded-2xl bg-amber-500 text-white flex items-center justify-center shadow-xs shrink-0">
+              <Printer className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm sm:text-base md:text-lg font-black text-stone-900 leading-tight truncate">
+              <h2 className="text-xs sm:text-base md:text-lg font-black text-stone-900 leading-tight truncate">
                 {t('Print & Export Visual Schedules')}
               </h2>
-              <p className="text-xs text-stone-500 font-medium hidden sm:block truncate">
+              <p className="text-xs text-stone-500 font-medium hidden sm:block [@media(max-height:500px)]:!hidden truncate">
                 {t('Physical visual schedules, PECS cards, AAC communication books & IEP reports for home, school, or fridge!')}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 ml-auto">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto">
             <button
               type="button"
               onClick={handlePrint}
-              className="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 shadow-xs cursor-pointer active:scale-95 transition-all shrink-0"
+              className="px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs sm:text-sm flex items-center gap-1 sm:gap-2 shadow-xs cursor-pointer active:scale-95 transition-all shrink-0 min-h-[36px]"
             >
-              <Printer className="w-4 h-4" />
+              <Printer className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               <span>{t('Print Now')}</span>
             </button>
 
             <button
               type="button"
               onClick={handleDownloadImage}
-              className="px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-black text-xs sm:text-sm flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 shrink-0"
+              className="px-2 sm:px-3.5 py-1.5 sm:py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-black text-xs sm:text-sm flex items-center gap-1 transition-all cursor-pointer active:scale-95 shrink-0 min-h-[36px]"
               title={t('Download as PNG image')}
             >
-              <Download className="w-4 h-4 text-stone-600" />
+              <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-stone-600" />
               <span className="hidden sm:inline">{t('Save PNG')}</span>
             </button>
 
             <button
               type="button"
               onClick={handleClose}
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-500 hover:text-stone-800 flex items-center justify-center transition-all cursor-pointer shrink-0"
+              className="w-8 h-8 sm:w-10 sm:h-10 [@media(max-height:500px)]:w-7 [@media(max-height:500px)]:h-7 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-500 hover:text-stone-800 flex items-center justify-center transition-all cursor-pointer shrink-0"
               title={t('Close print preview')}
               aria-label={t('Close')}
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
           </div>
         </div>

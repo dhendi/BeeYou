@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   EarnedRoutineSticker,
   LifeAdventure,
@@ -44,10 +44,7 @@ export function useGamificationState({
       const saved = localStorage.getItem('beeyou_adventures');
       if (saved) {
         const parsed: LifeAdventure[] = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const userOnly = parsed.filter((adv) => !DEMO_ADVENTURE_IDS.has(adv.id));
-          if (userOnly.length > 0) return userOnly;
-        }
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (e) {}
     return [];
@@ -58,10 +55,7 @@ export function useGamificationState({
       const saved = localStorage.getItem('beeyou_skills');
       if (saved) {
         const parsed: LifeSkill[] = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const userOnly = parsed.filter((sk) => !DEMO_SKILL_IDS.has(sk.id));
-          if (userOnly.length > 0) return userOnly;
-        }
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (e) {}
     return [];
@@ -72,10 +66,7 @@ export function useGamificationState({
       const saved = localStorage.getItem('beeyou_daily_habits');
       if (saved) {
         const parsed: DailyHabit[] = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const userOnly = parsed.filter((hb) => !DEMO_HABIT_IDS.has(hb.id));
-          if (userOnly.length > 0) return userOnly;
-        }
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (e) {}
     return [];
@@ -86,14 +77,36 @@ export function useGamificationState({
       const saved = localStorage.getItem('beeyou_social_stories');
       if (saved) {
         const parsed: SocialStory[] = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const customStories = parsed.filter((s) => s.isCustom && !DEMO_STORY_IDS.has(s.id));
-          if (customStories.length > 0) return customStories;
-        }
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (e) {}
     return [];
   });
+
+  // Ensure persistent state synchronization across all gamification collections
+  useEffect(() => {
+    try {
+      localStorage.setItem('beeyou_adventures', JSON.stringify(adventures));
+    } catch (e) {}
+  }, [adventures]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('beeyou_skills', JSON.stringify(skills));
+    } catch (e) {}
+  }, [skills]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('beeyou_daily_habits', JSON.stringify(habits));
+    } catch (e) {}
+  }, [habits]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('beeyou_social_stories', JSON.stringify(socialStories));
+    } catch (e) {}
+  }, [socialStories]);
   const [emotionHistory, setEmotionHistory] = useState<EmotionRecord[]>([]);
   const [currentMood, setCurrentMood] = useState<EmotionType | null>('happy');
 
@@ -292,8 +305,8 @@ export function useGamificationState({
 
   const toggleSkillStep = (skillId: string, stepId: number) => {
     if (soundEffects) playChime('tap');
-    setSkills((prev) =>
-      prev.map((sk) => {
+    setSkills((prev) => {
+      const updated = prev.map((sk) => {
         if (sk.id !== skillId) return sk;
         const newSteps = sk.steps.map((st) =>
           st.id === stepId ? { ...st, completed: !st.completed } : st
@@ -303,14 +316,18 @@ export function useGamificationState({
           completeSkill(skillId);
         }
         return { ...sk, steps: newSteps };
-      })
-    );
+      });
+      try {
+        localStorage.setItem('beeyou_skills', JSON.stringify(updated));
+      } catch (e) {}
+      return updated;
+    });
   };
 
   const completeSkill = (skillId: string) => {
     if (soundEffects) playChime('complete');
-    setSkills((prev) =>
-      prev.map((sk) =>
+    setSkills((prev) => {
+      const updated = prev.map((sk) =>
         sk.id === skillId
           ? {
               ...sk,
@@ -318,19 +335,27 @@ export function useGamificationState({
               steps: sk.steps.map((st) => ({ ...st, completed: true })),
             }
           : sk
-      )
-    );
+      );
+      try {
+        localStorage.setItem('beeyou_skills', JSON.stringify(updated));
+      } catch (e) {}
+      return updated;
+    });
   };
 
   const resetSkill = (skillId: string) => {
     if (soundEffects) playChime('clear');
-    setSkills((prev) =>
-      prev.map((sk) =>
+    setSkills((prev) => {
+      const updated = prev.map((sk) =>
         sk.id === skillId
           ? { ...sk, steps: sk.steps.map((st) => ({ ...st, completed: false })) }
           : sk
-      )
-    );
+      );
+      try {
+        localStorage.setItem('beeyou_skills', JSON.stringify(updated));
+      } catch (e) {}
+      return updated;
+    });
   };
 
   const addSkill = (skill: Omit<LifeSkill, 'id'>) => {
@@ -339,17 +364,29 @@ export function useGamificationState({
       ...skill,
       completedTimes: 0,
     };
-    setSkills((prev) => [...prev, newSk]);
+    setSkills((prev) => {
+      const updated = [...prev, newSk];
+      try {
+        localStorage.setItem('beeyou_skills', JSON.stringify(updated));
+      } catch (e) {}
+      return updated;
+    });
     if (soundEffects) playChime('star');
   };
 
   const updateSkill = (skill: LifeSkill) => {
-    setSkills((prev) => prev.map((s) => (s.id === skill.id ? skill : s)));
+    setSkills((prev) => {
+      const updated = prev.map((s) => (s.id === skill.id ? skill : s));
+      try {
+        localStorage.setItem('beeyou_skills', JSON.stringify(updated));
+      } catch (e) {}
+      return updated;
+    });
   };
 
   const toggleHabit = (habitId: string) => {
-    setHabits((prev) =>
-      prev.map((h) => {
+    setHabits((prev) => {
+      const updated = prev.map((h) => {
         if (h.id === habitId) {
           const nextCompleted = !h.completedToday;
           if (nextCompleted) {
@@ -363,14 +400,18 @@ export function useGamificationState({
           return {
             ...h,
             completedToday: nextCompleted,
-            timesCompletedToday: nextCompleted ? target : 0,
             streakDays: nextCompleted ? h.streakDays + 1 : Math.max(0, h.streakDays - 1),
-            lastCompletedDate: nextCompleted ? new Date().toDateString() : h.lastCompletedDate,
+            lastCompletedDate: nextCompleted ? new Date().toISOString() : h.lastCompletedDate,
+            timesCompletedToday: nextCompleted ? target : 0,
           };
         }
         return h;
-      })
-    );
+      });
+      try {
+        localStorage.setItem('beeyou_daily_habits', JSON.stringify(updated));
+      } catch (e) {}
+      return updated;
+    });
   };
 
   const incrementHabitCount = (habitId: string) => {

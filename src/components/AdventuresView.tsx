@@ -34,6 +34,7 @@ import { getThemeWidgetStyles } from '../utils/themeWidgetHelper';
 import { CreateAdventureModal } from './adventures/CreateAdventureModal';
 import { CreateSocialStoryModal } from './adventures/CreateSocialStoryModal';
 import { SocialStoryReaderModal } from './adventures/SocialStoryReaderModal';
+import { useModalBackHandler } from '../services/modalBackHandler';
 
 const getAdventureSticker = (id: string): string | undefined => {
   if (id === 'adv-dentist') return '/assets/stickers/adventure_dentist.webp';
@@ -118,6 +119,16 @@ export const AdventuresView: React.FC = () => {
   const selectedAdventure = adventures.find((a) => a.id === activeAdventureId);
   const selectedStory = socialStories.find((s) => s.id === activeStoryId);
 
+  useModalBackHandler(Boolean(selectedAdventure), () => {
+    setActiveAdventureId(null);
+    setCurrentStepIndex(0);
+    setPracticeFeedback(null);
+  });
+
+  useModalBackHandler(Boolean(selectedStory), () => {
+    setActiveStoryId(null);
+  });
+
   // If a story is open
   if (selectedStory) {
     return (
@@ -172,32 +183,33 @@ export const AdventuresView: React.FC = () => {
         </div>
 
         {/* Adventure Header Card */}
-        <div className="bg-white rounded-3xl border-2 border-slate-200 p-4 sm:p-6 shadow-sm flex flex-col sm:flex-row items-center sm:items-start gap-4">
-          <div className={`w-20 h-20 rounded-3xl ${activeTheme?.palette?.primaryLight || 'bg-amber-50'} border-2 ${activeTheme?.palette?.primaryBorder || 'border-amber-200'} flex items-center justify-center p-2 shrink-0 shadow-xs`}>
+        <div className="bg-white rounded-3xl border-2 border-slate-200 p-4 sm:p-6 [@media(max-height:500px)]:p-2.5 shadow-sm flex flex-col sm:flex-row [@media(max-height:500px)]:flex-row items-center sm:items-start gap-3 sm:gap-4 [@media(max-height:500px)]:gap-2.5">
+          <div className={`w-16 h-16 sm:w-20 sm:h-20 [@media(max-height:500px)]:w-11 [@media(max-height:500px)]:h-11 rounded-2xl sm:rounded-3xl ${activeTheme?.palette?.primaryLight || 'bg-amber-50'} border-2 ${activeTheme?.palette?.primaryBorder || 'border-amber-200'} flex items-center justify-center p-2 shrink-0 shadow-xs`}>
             <RoutineStickerIcon
               emoji={selectedAdventure.stickerSrc || getAdventureSticker(selectedAdventure.id) || selectedAdventure.emoji}
               title={selectedAdventure.title}
-              className="w-16 h-16 object-contain"
+              className="w-12 h-12 sm:w-16 sm:h-16 [@media(max-height:500px)]:w-8 [@media(max-height:500px)]:h-8 object-contain"
             />
           </div>
-          <div className="flex-1 text-center sm:text-left">
-            <h2 className="text-xl sm:text-2xl font-black text-slate-800">
+          <div className="flex-1 text-center sm:text-left [@media(max-height:500px)]:text-left min-w-0">
+            <h2 className="text-lg sm:text-2xl [@media(max-height:500px)]:text-base font-black text-slate-800 leading-tight">
               {t(selectedAdventure.title)}
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 font-medium mt-1 leading-snug">
+            <p className="text-xs sm:text-sm text-slate-600 font-medium mt-0.5 sm:mt-1 leading-snug [@media(max-height:500px)]:hidden">
               {t(selectedAdventure.summary)}
             </p>
-            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-3">
+            <div className="flex flex-wrap items-center justify-center sm:justify-start [@media(max-height:500px)]:justify-start gap-1.5 sm:gap-2 mt-2 sm:mt-3">
               <button
                 onClick={() => speak(t(selectedAdventure.summary))}
-                className="px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                className="px-2.5 sm:px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 cursor-pointer min-h-[34px]"
               >
                 <Volume2 className="w-3.5 h-3.5" />
-                <span>{t('Hear Overview')}</span>
+                <span className="hidden min-[380px]:inline">{t('Hear Overview')}</span>
+                <span className="min-[380px]:hidden">{t('Hear')}</span>
               </button>
               <button
                 onClick={() => setChildView('aac')}
-                className={`px-3 py-1 rounded-xl ${activeTheme?.palette?.badgeBg || 'bg-amber-100'} hover:opacity-90 ${activeTheme?.palette?.textAccent || 'text-amber-900'} font-bold text-xs flex items-center gap-1.5 cursor-pointer`}
+                className={`px-2.5 sm:px-3 py-1 rounded-xl ${activeTheme?.palette?.badgeBg || 'bg-amber-100'} hover:opacity-90 ${activeTheme?.palette?.textAccent || 'text-amber-900'} font-bold text-xs flex items-center gap-1.5 cursor-pointer min-h-[34px]`}
               >
                 <MessageSquare className="w-3.5 h-3.5" />
                 <span>{t('Open Context AAC')}</span>
@@ -207,50 +219,54 @@ export const AdventuresView: React.FC = () => {
         </div>
 
         {/* Sub-Navigation: Steps, Sensory Preview, What I Can Say, Practice */}
-        <div className="flex border-b border-slate-200 bg-white rounded-2xl p-1 shadow-xs gap-1 overflow-x-auto">
+        <div className="grid grid-cols-4 border-b border-slate-200 bg-white rounded-2xl p-1 shadow-xs gap-1">
           <button
             onClick={() => setAdventureSubTab('steps')}
-            className={`flex-1 py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all shrink-0 cursor-pointer ${
+            className={`py-1.5 sm:py-2 px-1 sm:px-3 rounded-xl font-black text-[10px] min-[360px]:text-[11px] sm:text-xs flex items-center justify-center gap-1 transition-all cursor-pointer truncate ${
               adventureSubTab === 'steps'
                 ? `${activeTheme?.palette?.primaryBg || 'bg-amber-500'} text-white shadow-sm`
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
             <Footprints className="w-3.5 h-3.5 shrink-0" />
-            <span>{t('Step Pacer')} ({completedCount}/{selectedAdventure.steps.length})</span>
+            <span className="sm:hidden">{t('Pacer')}</span>
+            <span className="hidden sm:inline">{t('Step Pacer')} ({completedCount}/{selectedAdventure.steps.length})</span>
           </button>
           <button
             onClick={() => setAdventureSubTab('sensory')}
-            className={`flex-1 py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all shrink-0 cursor-pointer ${
+            className={`py-1.5 sm:py-2 px-1 sm:px-3 rounded-xl font-black text-[10px] min-[360px]:text-[11px] sm:text-xs flex items-center justify-center gap-1 transition-all cursor-pointer truncate ${
               adventureSubTab === 'sensory'
                 ? `${activeTheme?.palette?.primaryBg || 'bg-amber-500'} text-white shadow-sm`
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
             <Headphones className="w-3.5 h-3.5 shrink-0" />
-            <span>{t('Sensory Preview')}</span>
+            <span className="sm:hidden">{t('Sensory')}</span>
+            <span className="hidden sm:inline">{t('Sensory Preview')}</span>
           </button>
           <button
             onClick={() => setAdventureSubTab('say')}
-            className={`flex-1 py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all shrink-0 cursor-pointer ${
+            className={`py-1.5 sm:py-2 px-1 sm:px-3 rounded-xl font-black text-[10px] min-[360px]:text-[11px] sm:text-xs flex items-center justify-center gap-1 transition-all cursor-pointer truncate ${
               adventureSubTab === 'say'
                 ? `${activeTheme?.palette?.primaryBg || 'bg-amber-500'} text-white shadow-sm`
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
             <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-            <span>{t('Things I Can Say')}</span>
+            <span className="sm:hidden">{t('Say')}</span>
+            <span className="hidden sm:inline">{t('Things I Can Say')}</span>
           </button>
           <button
             onClick={() => setAdventureSubTab('practice')}
-            className={`flex-1 py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all shrink-0 cursor-pointer ${
+            className={`py-1.5 sm:py-2 px-1 sm:px-3 rounded-xl font-black text-[10px] min-[360px]:text-[11px] sm:text-xs flex items-center justify-center gap-1 transition-all cursor-pointer truncate ${
               adventureSubTab === 'practice'
                 ? `${activeTheme?.palette?.primaryBg || 'bg-amber-500'} text-white shadow-sm`
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
             <MessageSquare className="w-3.5 h-3.5 shrink-0" />
-            <span>{t('Practice Mode')}</span>
+            <span className="sm:hidden">{t('Practice')}</span>
+            <span className="hidden sm:inline">{t('Practice Mode')}</span>
           </button>
         </div>
 

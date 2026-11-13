@@ -5,6 +5,7 @@ import { t } from '../../services/translator';
 import { playChime } from '../../utils/audio';
 import { RoutineStickerIcon } from '../icons/JournalStickers';
 import { IconLibraryModal } from '../common/IconLibraryModal';
+import { useModalBackHandler } from '../../services/modalBackHandler';
 import {
   X,
   Plus,
@@ -166,6 +167,7 @@ export const CreateSocialStoryModal: React.FC<CreateSocialStoryModalProps> = ({
   onClose,
   initialStory
 }) => {
+  useModalBackHandler(isOpen, onClose);
   const { addSocialStory, updateSocialStory, activeTheme } = useApp();
 
   const isEditing = !!initialStory;
