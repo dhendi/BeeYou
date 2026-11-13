@@ -131,7 +131,7 @@ export const CaregiverMainApp: React.FC = () => {
         }
       }
     }
-    return getPairingCode() || 'BEE-4829';
+    return getPairingCode() || '';
   });
   const [inputChildCode, setInputChildCode] = useState('');
   const [codeCopied, setCodeCopied] = useState(false);
@@ -387,7 +387,7 @@ export const CaregiverMainApp: React.FC = () => {
   const handleDisconnectDevice = () => {
     playChime('tap');
     setPairingCode('');
-    setCodeState('BEE-4829');
+    setCodeState('');
     setLiveSession(null);
     showToast('Device unlinked.');
   };
@@ -483,7 +483,7 @@ export const CaregiverMainApp: React.FC = () => {
   const takenMeds = medications?.filter((m) => (m.takenTimesToday?.length || 0) > 0).length || 0;
   const medAdherencePct = totalMeds > 0 ? Math.round((takenMeds / totalMeds) * 100) : 100;
 
-  const isPaired = Boolean(pairingCode && pairingCode !== 'BEE-4829');
+  const isPaired = Boolean(pairingCode);
 
   // Phase 4 Item 1: Remote Visual Schedule & Routine Editor Handlers
   const handleOpenRoutineEditor = (routineId?: string) => {
@@ -1405,7 +1405,7 @@ export const CaregiverMainApp: React.FC = () => {
                         type="text"
                         value={inputChildCode}
                         onChange={(e) => setInputChildCode(e.target.value.toUpperCase())}
-                        placeholder="e.g. BEE-4829"
+                        placeholder="e.g. BEE-K7P492"
                         maxLength={10}
                         className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700 text-xs font-mono uppercase tracking-wider text-slate-900 dark:text-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-400"
                       />

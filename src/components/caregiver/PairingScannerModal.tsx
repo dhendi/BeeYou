@@ -243,7 +243,7 @@ export const PairingScannerModal: React.FC<PairingScannerModalProps> = ({
               type="text"
               value={manualCode}
               onChange={(e) => setManualCode(e.target.value.toUpperCase())}
-              placeholder="e.g. BEE-4829"
+              placeholder="e.g. BEE-K7P492"
               maxLength={10}
               className="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-slate-800 border border-stone-200 dark:border-slate-700 text-xs font-mono uppercase tracking-wider text-slate-900 dark:text-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-400"
             />

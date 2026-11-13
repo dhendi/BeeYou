@@ -190,12 +190,12 @@ export const DEFAULT_WATCH_ROUTINE: WatchActiveRoutine = {
 };
 
 export const DEFAULT_WATCH_ICE_PROFILE: WatchIceProfile = {
-  childName: 'Alex',
-  emergencyContactName: 'Mom (Sarah)',
-  emergencyContactPhone: '(555) 019-2834',
-  medicalNotes: 'Sensory processing sensitivity. Keep calm and speak gently.',
+  childName: '',
+  emergencyContactName: '',
+  emergencyContactPhone: '',
+  medicalNotes: '',
   communicationPreference: 'Communicates using AAC watch talker and visual picture cues.',
-  allergies: ['Peanuts', 'Penicillin'],
+  allergies: [],
 };
 
 export const DEFAULT_WATCH_PREFERENCES: WatchPreferences = {
@@ -209,7 +209,7 @@ export const DEFAULT_WATCH_PREFERENCES: WatchPreferences = {
 const DEFAULT_WATCH_PAYLOAD: WatchSyncPayload = {
   version: 1,
   timestamp: Date.now(),
-  childName: 'Alex',
+  childName: '',
   aacTiles: DEFAULT_WATCH_AAC_TILES,
   activeRoutine: DEFAULT_WATCH_ROUTINE,
   sensoryPreset: SENSORY_PATTERNS.box,
@@ -238,6 +238,9 @@ if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
 export function getWatchSyncState(): WatchSyncPayload {
   if (cachedPayload) return cachedPayload;
 
+  let activeChildName = '';
+  const activeIce: WatchIceProfile = { ...DEFAULT_WATCH_ICE_PROFILE };
+
   if (typeof window !== 'undefined') {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
@@ -245,10 +248,38 @@ export function getWatchSyncState(): WatchSyncPayload {
         cachedPayload = JSON.parse(stored);
         return cachedPayload!;
       }
+
+      // Read real profile & emergency contact from local storage if available
+      const rawProfile = localStorage.getItem('beeyou_profile_settings');
+      if (rawProfile) {
+        const parsed = JSON.parse(rawProfile);
+        if (parsed?.childProfile?.name) {
+          activeChildName = parsed.childProfile.name;
+          activeIce.childName = parsed.childProfile.name;
+        }
+        if (parsed?.childProfile?.aboutMe?.allergiesOrMedical?.length) {
+          activeIce.allergies = parsed.childProfile.aboutMe.allergiesOrMedical;
+        }
+        if (parsed?.childProfile?.aboutMe?.speechSummary) {
+          activeIce.communicationPreference = parsed.childProfile.aboutMe.speechSummary;
+        }
+      }
+
+      const rawContact = localStorage.getItem('beeyou_emergency_contact');
+      if (rawContact) {
+        const contact = JSON.parse(rawContact);
+        if (contact?.name) activeIce.emergencyContactName = contact.name;
+        if (contact?.phone) activeIce.emergencyContactPhone = contact.phone;
+      }
     } catch {}
   }
 
-  cachedPayload = { ...DEFAULT_WATCH_PAYLOAD, timestamp: Date.now() };
+  cachedPayload = {
+    ...DEFAULT_WATCH_PAYLOAD,
+    childName: activeChildName || 'Child',
+    iceProfile: activeIce,
+    timestamp: Date.now(),
+  };
   return cachedPayload;
 }
 

@@ -32,7 +32,8 @@ import { useApp } from '../context/AppContext';
 import { UserPersona, EnabledFeatures, getDefaultFeaturesForAge, BillingCycle } from '../types';
 import { getPersonaLabel, getPersonaTokens, personaToAgeGroup } from '../utils/personaHelpers';
 import { QRCodeView } from './QRCodeView';
-import { getPairingCode } from '../services/caregiverSync';
+import { getPairingCode, setPairingCode } from '../services/caregiverSync';
+import { generateSecureFamilyCode } from '../services/auth/authTokens';
 import { syncProfilesToCloud } from '../services/familySync';
 import { getStoredFamilyAccount, auth } from '../services/authService';
 import { playChime } from '../utils/audio';
@@ -249,12 +250,24 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
   });
 
   const [currentPairingCode, setCurrentPairingCode] = useState<string>(() => {
-    return linkedDeviceCode || getPairingCode() || 'BEE-101';
+    const existing = linkedDeviceCode || getPairingCode();
+    if (existing) return existing;
+    const fresh = generateSecureFamilyCode();
+    try {
+      setPairingCode(fresh);
+    } catch {}
+    return fresh;
   });
 
   useEffect(() => {
     if (isOpen) {
-      const code = linkedDeviceCode || getPairingCode() || 'BEE-101';
+      let code = linkedDeviceCode || getPairingCode();
+      if (!code) {
+        code = currentPairingCode || generateSecureFamilyCode();
+        try {
+          setPairingCode(code);
+        } catch {}
+      }
       setCurrentPairingCode(code);
       if (userPersona) setSelectedPersona(userPersona);
     }

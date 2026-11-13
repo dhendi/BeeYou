@@ -111,6 +111,12 @@ export function UniversalWristView() {
 
   const isCircle = deviceFrame === 'circular';
 
+  const childDisplayName = syncState.childName || syncState.iceProfile?.childName || 'Child';
+  const contactDisplayName = syncState.iceProfile?.emergencyContactName || 'Caregiver';
+  const contactPhoneDisplay = syncState.iceProfile?.emergencyContactPhone || '';
+  const commNotes = syncState.iceProfile?.communicationPreference || syncState.iceProfile?.medicalNotes || 'Please speak gently.';
+  const allergiesDisplay = syncState.iceProfile?.allergies?.length ? syncState.iceProfile.allergies.join(', ') : 'None listed';
+
   // Update clock every second
   useEffect(() => {
     const update = () => {
@@ -1278,9 +1284,9 @@ export function UniversalWristView() {
                               <span className="text-[8px] font-black uppercase text-rose-400 block">
                                 🆘 Medical ICE ID
                               </span>
-                              <h4 className="text-xs font-black text-white">Alex</h4>
-                              <p className="text-[8px] text-amber-300 font-bold px-2 leading-tight mt-0.5">
-                                Non-Verbal / Autistic. Speak gently.
+                              <h4 className="text-xs font-black text-white">{childDisplayName}</h4>
+                              <p className="text-[8px] text-amber-300 font-bold px-2 leading-tight mt-0.5 truncate">
+                                {commNotes}
                               </p>
                             </div>
 
@@ -1294,7 +1300,7 @@ export function UniversalWristView() {
                                 className="w-[170px] mx-auto py-1.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-black text-[9px] flex items-center justify-center gap-1 shadow"
                               >
                                 <Phone className="w-2.5 h-2.5" />
-                                <span>{callSimulated ? 'Calling Mom...' : 'Call: (555) 019-2834'}</span>
+                                <span>{callSimulated ? `Calling ${contactDisplayName}...` : contactPhoneDisplay ? `Call: ${contactPhoneDisplay}` : `Call ${contactDisplayName}`}</span>
                               </button>
                             </div>
                           </div>
@@ -1306,14 +1312,14 @@ export function UniversalWristView() {
                                 <span className="text-xs font-black uppercase text-rose-400 flex items-center gap-1">
                                   <span>🆘</span> MEDICAL ID
                                 </span>
-                                <span className="text-xs font-black text-white">Alex</span>
+                                <span className="text-xs font-black text-white">{childDisplayName}</span>
                               </div>
                               <div className="mt-2 space-y-1">
                                 <p className="text-xs text-amber-300 font-bold leading-tight">
-                                  Non-Verbal / Autistic. Please speak gently.
+                                  {commNotes}
                                 </p>
-                                <p className="text-[10px] text-slate-400">Allergies: Peanuts, Penicillin</p>
-                                <p className="text-[10px] text-slate-400">Caregiver: Sarah (Mother)</p>
+                                <p className="text-[10px] text-slate-400">Allergies: {allergiesDisplay}</p>
+                                <p className="text-[10px] text-slate-400">Caregiver: {contactDisplayName}</p>
                               </div>
                             </div>
 
@@ -1326,7 +1332,7 @@ export function UniversalWristView() {
                               className="w-full py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs flex items-center justify-center gap-2 shadow-lg"
                             >
                               <Phone className="w-3.5 h-3.5" />
-                              <span>{callSimulated ? 'Calling Mom...' : 'Emergency Call: (555) 019-2834'}</span>
+                              <span>{callSimulated ? `Calling ${contactDisplayName}...` : contactPhoneDisplay ? `Emergency Call: ${contactPhoneDisplay}` : `Emergency Call: ${contactDisplayName}`}</span>
                             </button>
                           </div>
                         )
