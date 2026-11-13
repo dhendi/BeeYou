@@ -324,7 +324,7 @@ export const MyDayView: React.FC<MyDayViewProps> = ({
       : activeRoutinesForDate[0]?.id) || validRoutines[0]?.id;
 
   return (
-    <div className="w-full max-w-3xl mx-auto space-y-6 pb-20 select-none">
+    <div className="w-full max-w-3xl mx-auto space-y-6 pb-[calc(env(safe-area-inset-bottom,0px)+6.5rem)] sm:pb-32 select-none">
       {/* Visual Step Pacer Banner (if activated via Play ▶ button) */}
       {timerRoutine && (
         <VisualStepPacer

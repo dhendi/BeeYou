@@ -562,7 +562,7 @@ export const DashboardCustomizerModal: React.FC = () => {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Compact Sleek Header with View Switcher */}
-        <div className="flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2.5 bg-[#FCF9F2] dark:bg-stone-900/95 border-b border-[#E0D8CB] dark:border-stone-800 shrink-0">
+        <div className="flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 landscape:py-1 sm:py-2.5 bg-[#FCF9F2] dark:bg-stone-900/95 border-b border-[#E0D8CB] dark:border-stone-800 shrink-0">
           <div className="flex items-center gap-1.5 min-w-0">
             <span className="w-6 h-6 sm:w-8 sm:h-8 bg-[#F5EFE6] dark:bg-stone-800 rounded-lg border border-[#E0D8CB] dark:border-stone-700 flex items-center justify-center shrink-0">
               <SlidersHorizontal className="w-3 h-3 sm:w-4 sm:h-4 text-[#5D5045] dark:text-stone-300" />
@@ -594,7 +594,7 @@ export const DashboardCustomizerModal: React.FC = () => {
         </div>
 
         {/* Streamlined Controls Row: Actions & Compact Search */}
-            <div className="flex items-center justify-between gap-1.5 px-2.5 sm:px-4 py-1.5 border-b border-[#E0D8CB] dark:border-stone-800 bg-[#FAF7F2] dark:bg-stone-900/60 shrink-0 flex-wrap">
+            <div className="flex items-center justify-between gap-1.5 px-2.5 sm:px-4 py-1.5 landscape:py-1 border-b border-[#E0D8CB] dark:border-stone-800 bg-[#FAF7F2] dark:bg-stone-900/60 shrink-0 flex-wrap">
               {/* Presets & Batch Actions */}
               <div className="flex items-center gap-1 shrink-0">
                 <button

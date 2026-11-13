@@ -799,7 +799,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
         if (!isAacFeatureEnabled) return null;
         if (isAacActive) {
           return (
-            <div className="w-full flex flex-col space-y-3">
+            <div className="w-full max-w-5xl mx-auto flex flex-col space-y-3">
               <div className="flex items-center justify-between px-1">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" />
@@ -818,12 +818,12 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
               </div>
 
               {/* Recessed Silicone Tray Base */}
-              <div className="p-3 sm:p-5 rounded-[32px] bg-[#EFE9DF] dark:bg-stone-800/80 border border-[#E0D8CB] dark:border-stone-700 shadow-[inset_0_3px_8px_rgba(0,0,0,0.06),0_2px_12px_rgba(0,0,0,0.02)]">
-                <div className="grid grid-cols-3 gap-3 sm:gap-4">
+              <div className="p-3 sm:p-4 rounded-[32px] bg-[#EFE9DF] dark:bg-stone-800/80 border border-[#E0D8CB] dark:border-stone-700 shadow-[inset_0_3px_8px_rgba(0,0,0,0.06),0_2px_12px_rgba(0,0,0,0.02)]">
+                <div className="grid grid-cols-3 md:grid-cols-9 gap-2.5 sm:gap-3">
                   {TACTILE_AAC_TILES.map((tile) => (
                     <div 
                       key={tile.id}
-                      className="aspect-square rounded-[24px] bg-[#E4DDD0] dark:bg-stone-700 p-1 shadow-[inset_0_2px_5px_rgba(0,0,0,0.12)] flex items-center justify-center"
+                      className="aspect-square md:aspect-auto md:h-28 rounded-[24px] md:rounded-[20px] bg-[#E4DDD0] dark:bg-stone-700 p-1 shadow-[inset_0_2px_5px_rgba(0,0,0,0.12)] flex items-center justify-center"
                     >
                       <AccessibleTile
                         variant="aac"
@@ -831,7 +831,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                         speechText={t(tile.speechText || tile.label)}
                         category={getGrammaticalCategoryLabel(tile.colorType)}
                         onClick={() => handleTactileTileClick(tile)}
-                        className="w-full h-full rounded-[22px] bg-[#FCF9F2] dark:bg-stone-800 hover:bg-white text-stone-900 dark:text-stone-100 flex flex-col items-center justify-between p-2 sm:p-2.5 transition-all cursor-pointer shadow-[0_5px_12px_rgba(0,0,0,0.06),inset_0_1.5px_0.5px_rgba(255,255,255,0.9)] active:shadow-[inset_0_2px_6px_rgba(0,0,0,0.18)] active:scale-95 border border-[#EBE3D5] dark:border-stone-700 group overflow-hidden"
+                        className="w-full h-full rounded-[22px] md:rounded-[18px] bg-[#FCF9F2] dark:bg-stone-800 hover:bg-white text-stone-900 dark:text-stone-100 flex flex-col items-center justify-between p-2 sm:p-2.5 md:p-1.5 transition-all cursor-pointer shadow-[0_5px_12px_rgba(0,0,0,0.06),inset_0_1.5px_0.5px_rgba(255,255,255,0.9)] active:shadow-[inset_0_2px_6px_rgba(0,0,0,0.18)] active:scale-95 border border-[#EBE3D5] dark:border-stone-700 group overflow-hidden"
                         title={t(tile.speechText || tile.label)}
                       >
                         <div className="flex-1 min-h-0 w-full flex items-center justify-center p-0.5 group-hover:scale-105 transition-transform relative pointer-events-none">
@@ -839,7 +839,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                             src={resolveAacImageUrl(tile)}
                             alt=""
                             aria-hidden="true"
-                            className="w-full h-full object-contain max-h-11 sm:max-h-16 pointer-events-none drop-shadow-2xs"
+                            className="w-full h-full object-contain max-h-11 sm:max-h-14 md:max-h-12 pointer-events-none drop-shadow-2xs"
                             loading="lazy"
                             onError={(e) => {
                               const target = e.currentTarget as HTMLElement;
@@ -853,7 +853,7 @@ export const ChildHomeView: React.FC<ChildHomeViewProps> = ({ previewTheme }) =>
                             <RoutineStickerIcon emoji={tile.emoji} className="w-8 h-8 object-contain" />
                           </div>
                         </div>
-                        <span className="font-black text-[11px] sm:text-xs md:text-sm text-stone-900 dark:text-stone-100 tracking-tight text-center leading-tight line-clamp-2 px-0.5 shrink-0 mt-0.5">
+                        <span className="font-black text-[11px] sm:text-xs md:text-[11px] text-stone-900 dark:text-stone-100 tracking-tight text-center leading-tight line-clamp-2 px-0.5 shrink-0 mt-0.5">
                           {t(tile.label)}
                         </span>
                       </AccessibleTile>

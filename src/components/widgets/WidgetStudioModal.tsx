@@ -369,11 +369,12 @@ export const WidgetStudioModal: React.FC<WidgetStudioModalProps> = ({
                 window.location.hash = '#/wrist';
                 onClose();
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 dark:bg-slate-800 text-white hover:bg-slate-800 shadow-sm transition"
+              className="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 dark:bg-slate-800 text-white hover:bg-slate-800 shadow-sm transition shrink-0"
               title="Preview Wear OS & Apple Watch Companion"
+              aria-label="Preview Wear OS & Apple Watch Companion"
             >
               <Watch className="w-3.5 h-3.5" />
-              Watch Companion
+              <span className="hidden sm:inline">Watch Companion</span>
             </button>
 
             <button

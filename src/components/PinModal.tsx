@@ -257,33 +257,33 @@ export const PinModal: React.FC = () => {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[99999] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center keep-centered p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
+      className="fixed inset-0 z-[99999] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center keep-centered p-2 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
       onClick={handleCloseModal}
     >
       <div
-        className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-2 border-slate-200 flex flex-col items-center text-center my-auto max-h-[calc(100dvh-1.5rem)] overflow-y-auto"
+        className="bg-white rounded-3xl max-w-sm w-full p-3 sm:p-6 [@media(max-height:500px)]:p-2.5 shadow-2xl border-2 border-slate-200 flex flex-col items-center text-center my-auto max-h-[calc(100dvh-0.75rem)] overflow-y-auto overscroll-contain"
         onClick={(e) => e.stopPropagation()}
       >
         {/* VIEW 1: STANDARD KEYPAD */}
         {view === 'keypad' && (
           <div className="w-full flex flex-col items-center">
-            <div className="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center mb-3">
-              <Lock className="w-7 h-7 text-slate-700" />
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-slate-100 hidden [@media(min-height:500px)]:flex items-center justify-center mb-2 sm:mb-3 shrink-0">
+              <Lock className="w-6 h-6 sm:w-7 sm:h-7 text-slate-700" />
             </div>
 
-            <h3 className="text-xl font-black text-slate-800">Caregiver Access</h3>
-            <p className="text-xs text-slate-500 font-medium mt-1">
+            <h3 className="text-base sm:text-xl font-black text-slate-800">Caregiver Access</h3>
+            <p className="text-xs text-slate-500 font-medium mt-0.5 sm:mt-1 hidden [@media(min-height:500px)]:block">
               Enter 4-digit PIN to open Parent Dashboard
             </p>
 
             {/* PIN Dots */}
-            <div className="flex items-center gap-3 my-6">
+            <div className="flex items-center gap-2 sm:gap-3 my-2 sm:my-6">
               {[0, 1, 2, 3].map((idx) => {
                 const hasValue = pinInput.length > idx;
                 return (
                   <div
                     key={idx}
-                    className={`w-4 h-4 rounded-full border-2 transition-all ${
+                    className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border-2 transition-all ${
                       error
                         ? 'border-rose-500 bg-rose-500 animate-shake'
                         : hasValue
@@ -297,18 +297,18 @@ export const PinModal: React.FC = () => {
 
             {/* Error / Cooldown Feedback */}
             {cooldownSeconds > 0 ? (
-              <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold mb-3 flex items-center gap-2 animate-in fade-in">
+              <div className="p-1.5 sm:p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold mb-2 sm:mb-3 flex items-center gap-2 animate-in fade-in">
                 <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
                 <span>Too many attempts. Please wait {cooldownSeconds}s.</span>
               </div>
             ) : error ? (
-              <p className="text-xs font-bold text-rose-600 mb-3 animate-in fade-in">
+              <p className="text-xs font-bold text-rose-600 mb-2 sm:mb-3 animate-in fade-in">
                 Incorrect PIN. Please try again.
               </p>
             ) : null}
 
             {/* Keypad */}
-            <div className="grid grid-cols-3 gap-2.5 w-full max-w-xs mb-4">
+            <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5 w-full max-w-[220px] sm:max-w-xs mb-2 sm:mb-4">
               {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', 'back'].map((k) => (
                 <button
                   key={k}
@@ -325,13 +325,13 @@ export const PinModal: React.FC = () => {
                     }
                   }}
                   aria-label={k === 'back' ? 'Backspace' : k === 'C' ? 'Clear' : k}
-                  className={`h-12 rounded-2xl font-black text-lg transition-all border flex items-center justify-center cursor-pointer shadow-xs ${
+                  className={`h-8.5 sm:h-12 rounded-xl sm:rounded-2xl font-black text-sm sm:text-lg transition-all border flex items-center justify-center cursor-pointer shadow-xs ${
                     cooldownSeconds > 0
                       ? 'bg-slate-100 text-slate-300 border-slate-200 cursor-not-allowed opacity-50'
                       : 'bg-slate-50 hover:bg-slate-100 text-slate-800 active:scale-90 border-slate-200'
                   }`}
                 >
-                  {k === 'back' ? <Delete className="w-5 h-5 text-slate-700" /> : k}
+                  {k === 'back' ? <Delete className="w-4 h-4 sm:w-5 sm:h-5 text-slate-700" /> : k}
                 </button>
               ))}
             </div>
