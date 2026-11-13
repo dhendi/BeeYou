@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { X, Check } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
+import { useModalBackHandler } from '../services/modalBackHandler';
 
 export const FivePointScaleModal: React.FC = () => {
   const {
@@ -13,6 +14,8 @@ export const FivePointScaleModal: React.FC = () => {
     announce,
     activeTheme,
   } = useApp();
+
+  useModalBackHandler(showFivePointModal, () => setShowFivePointModal(false));
 
   const isTurtleTheme = activeTheme?.category === 'turtle' || activeTheme?.id === 'theme-turtle';
   const isDinoTheme = activeTheme?.category === 'dinosaur' || activeTheme?.id === 'theme-dino';
@@ -114,21 +117,21 @@ export const FivePointScaleModal: React.FC = () => {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 pt-2.5 pb-3 sm:py-4 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 flex flex-col shrink-0">
+        <div className="px-4 sm:px-5 pt-2 pb-2.5 sm:py-4 [@media(max-height:500px)]:py-1.5 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 flex flex-col shrink-0">
           {/* Mobile Sheet Grab Handle */}
-          <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mb-2 sm:hidden shrink-0" aria-hidden="true" />
+          <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mb-1.5 sm:hidden [@media(max-height:500px)]:hidden shrink-0" aria-hidden="true" />
 
           <div className="flex items-center justify-between w-full">
-            <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-100/70 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 flex items-center justify-center p-1 shadow-2xs shrink-0">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 pr-2">
+              <div className="w-9 h-9 sm:w-12 sm:h-12 [@media(max-height:500px)]:w-7 [@media(max-height:500px)]:h-7 rounded-2xl bg-amber-100/70 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 flex items-center justify-center p-1 shadow-2xs shrink-0">
                 <img
                   src={isFrogTheme ? '/assets/stickers/frog_scale_level_1.webp' : isTurtleTheme ? '/assets/stickers/turtle_scale_level_1.webp' : isDinoTheme ? '/assets/stickers/dino_scale_level_1.webp' : isTrainTheme ? '/assets/stickers/train_scale_level_1.webp' : isSpaceTheme ? '/assets/stickers/space_scale_level_1.webp' : isOceanTheme ? '/assets/stickers/ocean_scale_level_1.webp' : isRacingTheme ? '/assets/stickers/racing_scale_level_1.webp' : isFairytaleTheme ? '/assets/stickers/fairytale_scale_level_1.webp' : '/assets/stickers/scale_level_1.webp'}
                   alt=""
-                  className="w-9 h-9 sm:w-10 sm:h-10 object-contain drop-shadow-2xs select-none"
+                  className="w-7 h-7 sm:w-10 sm:h-10 [@media(max-height:500px)]:w-5 [@media(max-height:500px)]:h-5 object-contain drop-shadow-2xs select-none"
                 />
               </div>
               <div className="min-w-0 flex-1">
-                <p className={`text-[10px] font-black uppercase tracking-widest truncate ${
+                <p className={`text-[9px] sm:text-[10px] font-black uppercase tracking-widest truncate ${
                   isFrogTheme ? 'text-lime-800' : isTurtleTheme ? 'text-emerald-800' : isDinoTheme ? 'text-green-800' : isTrainTheme ? 'text-sky-800 dark:text-sky-400' : isSpaceTheme ? 'text-purple-800 dark:text-purple-400' : isOceanTheme ? 'text-cyan-800 dark:text-cyan-400' : isRacingTheme ? 'text-rose-800 dark:text-rose-400' : isFairytaleTheme ? 'text-pink-800 dark:text-pink-400' : 'text-slate-400 dark:text-slate-500'
                 }`}>
                   {isFrogTheme
@@ -149,14 +152,14 @@ export const FivePointScaleModal: React.FC = () => {
                       ? t('Magic Fairytale Wonder & Energy Scale')
                       : t('Incredible 5-Point Scale')}
                 </p>
-                <h2 className="text-base sm:text-xl font-black text-slate-800 dark:text-white truncate">{t('How do I feel right now?')}</h2>
+                <h2 className="text-sm sm:text-xl font-black text-slate-800 dark:text-white truncate">{t('How do I feel right now?')}</h2>
               </div>
             </div>
             <button
               type="button"
               aria-label={t('Close emotional scale modal')}
               onClick={() => setShowFivePointModal(false)}
-              className={`w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 transition-all cursor-pointer active:scale-95 focus-visible:ring-4 ${
+              className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 transition-all cursor-pointer active:scale-95 focus-visible:ring-4 ${
                 isFrogTheme
                   ? 'focus-visible:ring-lime-500/70'
                   : isTurtleTheme
@@ -172,7 +175,7 @@ export const FivePointScaleModal: React.FC = () => {
         </div>
 
         {/* Content Body */}
-        <div className="p-5 sm:p-6 overflow-y-auto flex-1 min-h-0 space-y-3">
+        <div className="p-3.5 sm:p-6 [@media(max-height:500px)]:p-2.5 overflow-y-auto flex-1 min-h-0 space-y-2 sm:space-y-3">
         {/* Thermometer bar */}
         <div className="grid grid-cols-5 gap-1.5 sm:gap-2 mb-3" role="group" aria-label="5-Point scale level selector">
           {fivePointSettings.levels.map((l) => {
@@ -278,7 +281,7 @@ export const FivePointScaleModal: React.FC = () => {
         </div>
 
         {/* Footer with Centered Done Button */}
-        <div className="p-3.5 sm:px-6 sm:py-4 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-3 shrink-0">
+        <div className="p-3 sm:px-6 sm:py-4 [@media(max-height:500px)]:py-1.5 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3 shrink-0">
           <div className="text-xs font-bold text-slate-500 dark:text-slate-400 text-center sm:text-left truncate w-full sm:w-auto">
             {selectedCfg ? (
               <span>{t('Selected:')} <strong className="text-slate-800 dark:text-slate-200">Level {selectedCfg.level} - {selectedCfg.label}</strong></span>

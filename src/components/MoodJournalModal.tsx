@@ -40,6 +40,7 @@ import {
 import { ThemedEmotionFace } from './ThemedEmotionFace';
 import { MoodJournalEmotion, MoodTriggerCategory, CopingStrategyUsed, MoodJournalEntry } from '../types';
 import { MOOD_META } from '../data/defaultData';
+import { useModalBackHandler } from '../services/modalBackHandler';
 
 export const MoodJournalModal: React.FC = () => {
   const {
@@ -53,6 +54,8 @@ export const MoodJournalModal: React.FC = () => {
     userAgeGroup,
     activeTheme,
   } = useApp();
+
+  useModalBackHandler(showMoodJournalModal, () => setShowMoodJournalModal(false));
 
   const isTurtleTheme = activeTheme?.category === 'turtle' || activeTheme?.id === 'theme-turtle';
   const isDinoTheme = activeTheme?.category === 'dinosaur' || activeTheme?.id === 'theme-dino';
@@ -197,7 +200,12 @@ export const MoodJournalModal: React.FC = () => {
   });
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('Mood & Emotional Journal')}
+      className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] bg-slate-900/60 backdrop-blur-sm animate-in fade-in"
+    >
       <div className={`bg-white rounded-3xl shadow-2xl max-w-3xl w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] flex flex-col border-2 overflow-hidden ${
         isFrogTheme
           ? 'border-lime-400'
@@ -208,7 +216,7 @@ export const MoodJournalModal: React.FC = () => {
           : 'border-indigo-100'
       }`}>
         {/* Header */}
-        <div className={`p-4 pt-2.5 sm:p-5 text-white flex flex-col shrink-0 ${
+        <div className={`p-3.5 pt-2 sm:p-5 [@media(max-height:500px)]:py-1.5 text-white flex flex-col shrink-0 ${
           isFrogTheme
             ? 'bg-gradient-to-r from-lime-700 via-emerald-800 to-teal-900 border-b border-lime-600'
             : isTurtleTheme
@@ -218,11 +226,11 @@ export const MoodJournalModal: React.FC = () => {
               : 'bg-gradient-to-r from-purple-700 via-indigo-700 to-slate-900'
         }`}>
           {/* Mobile Sheet Grab Handle */}
-          <div className="w-10 h-1.5 rounded-full bg-white/40 mx-auto mb-2 sm:hidden shrink-0" aria-hidden="true" />
+          <div className="w-10 h-1.5 rounded-full bg-white/40 mx-auto mb-1.5 sm:hidden [@media(max-height:500px)]:hidden shrink-0" aria-hidden="true" />
 
           <div className="flex items-center justify-between w-full">
-            <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
-              <div className="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center text-2xl shadow-inner backdrop-blur-xs p-1 shrink-0">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 pr-2">
+              <div className="w-9 h-9 sm:w-11 sm:h-11 [@media(max-height:500px)]:w-7 [@media(max-height:500px)]:h-7 rounded-2xl bg-white/20 flex items-center justify-center text-2xl shadow-inner backdrop-blur-xs p-1 shrink-0">
               {isFrogTheme ? (
                 <FrogMascotSticker className="w-8 h-8 object-contain" />
               ) : isTurtleTheme ? (

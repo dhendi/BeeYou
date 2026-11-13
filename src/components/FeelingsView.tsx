@@ -136,16 +136,16 @@ export const FeelingsView: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col flex-1 pb-24 max-w-4xl mx-auto w-full px-3 sm:px-4 py-2 space-y-4">
+    <div className="flex flex-col flex-1 pb-28 sm:pb-36 max-w-4xl mx-auto w-full px-3 sm:px-4 py-2 space-y-4">
       {/* ── TOP TACTILE NAVIGATION BAR ── */}
-      <div className="flex items-center gap-1.5 p-1.5 bg-[#EFE9DF] rounded-2xl border-2 border-[#E0D8CB] shadow-[inset_0_2px_4px_rgba(0,0,0,0.06)] shrink-0 overflow-x-auto">
+      <div className="flex items-center gap-1.5 p-1.5 bg-[#EFE9DF] rounded-2xl border-2 border-[#E0D8CB] shadow-[inset_0_2px_4px_rgba(0,0,0,0.06)] shrink-0 overflow-x-auto touch-pan-x no-scrollbar">
         <button
           type="button"
           onClick={() => {
             setActiveSubTab('check-in');
             playChime('tap');
           }}
-          className={`flex-1 min-w-[110px] py-2 px-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+          className={`flex-1 min-w-[95px] sm:min-w-[110px] py-2 px-2.5 sm:px-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
             activeSubTab === 'check-in'
               ? 'bg-[#FCF9F2] text-[#2D241E] border border-[#E0D8CB] shadow-[0_2px_6px_rgba(0,0,0,0.05),inset_0_1px_0.5px_rgba(255,255,255,0.9)]'
               : 'text-[#6B5E52] hover:text-[#2D241E]'
@@ -162,7 +162,7 @@ export const FeelingsView: React.FC = () => {
               setActiveSubTab('journal');
               playChime('tap');
             }}
-            className={`flex-1 min-w-[110px] py-2 px-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+            className={`flex-1 min-w-[95px] sm:min-w-[110px] py-2 px-2.5 sm:px-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
               activeSubTab === 'journal'
                 ? 'bg-[#FCF9F2] text-[#2D241E] border border-[#E0D8CB] shadow-[0_2px_6px_rgba(0,0,0,0.05),inset_0_1px_0.5px_rgba(255,255,255,0.9)]'
                 : 'text-[#6B5E52] hover:text-[#2D241E]'
@@ -180,7 +180,7 @@ export const FeelingsView: React.FC = () => {
               setActiveSubTab('cycle');
               playChime('tap');
             }}
-            className={`flex-1 min-w-[110px] py-2 px-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+            className={`flex-1 min-w-[95px] sm:min-w-[110px] py-2 px-2.5 sm:px-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
               activeSubTab === 'cycle'
                 ? 'bg-[#FCF9F2] text-[#2D241E] border border-[#E0D8CB] shadow-[0_2px_6px_rgba(0,0,0,0.05),inset_0_1px_0.5px_rgba(255,255,255,0.9)]'
                 : 'text-[#6B5E52] hover:text-[#2D241E]'
@@ -199,7 +199,7 @@ export const FeelingsView: React.FC = () => {
             setActiveSubTab('recollection');
             playChime('tap');
           }}
-          className={`flex-1 min-w-[110px] py-2 px-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+          className={`flex-1 min-w-[95px] sm:min-w-[110px] py-2 px-2.5 sm:px-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
             activeSubTab === 'recollection'
               ? 'bg-[#FCF9F2] text-[#2D241E] border border-[#E0D8CB] shadow-[0_2px_6px_rgba(0,0,0,0.05),inset_0_1px_0.5px_rgba(255,255,255,0.9)]'
               : 'text-[#6B5E52] hover:text-[#2D241E]'
@@ -215,7 +215,7 @@ export const FeelingsView: React.FC = () => {
             setShowFivePointModal(true);
             playChime('tap');
           }}
-          className="min-w-[100px] py-2 px-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap bg-[#C4E7D4] hover:bg-[#B2DEC5] text-[#1C3E25] border border-[#99C2A2] shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.9)]"
+          className="min-w-[85px] sm:min-w-[100px] py-2 px-2.5 sm:px-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap bg-[#C4E7D4] hover:bg-[#B2DEC5] text-[#1C3E25] border border-[#99C2A2] shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.9)] shrink-0"
           title="Open 5-Point Emotional Scale"
         >
           <ThermometerSticker className="w-4 h-4 object-contain inline-block shrink-0" />
@@ -484,7 +484,7 @@ export const FeelingsView: React.FC = () => {
                       setSelectedReason(selectedReason === r.text ? null : r.text);
                       playChime('tap');
                     }}
-                    className={`p-3 rounded-2xl border-2 text-left font-black text-xs sm:text-sm flex items-center gap-2.5 transition-all active:scale-95 cursor-pointer ${
+                    className={`p-2.5 sm:p-3 rounded-2xl border-2 text-left font-black text-xs sm:text-sm flex items-center gap-2.5 transition-all active:scale-95 cursor-pointer ${
                       selectedReason === r.text
                         ? 'bg-[#FFF4E5] border-[#E2A44E] text-[#4A2F0F] shadow-[0_3px_8px_rgba(245,184,101,0.2)]'
                         : 'bg-[#F5EFE6] hover:bg-white border-[#E0D8CB] text-[#5D5045]'
@@ -515,7 +515,7 @@ export const FeelingsView: React.FC = () => {
                         setShowCopingToolkit(true);
                       }
                     }}
-                    className={`p-3 rounded-2xl border-2 text-left font-black text-xs sm:text-sm flex items-center gap-2.5 transition-all active:scale-95 cursor-pointer ${
+                    className={`p-2.5 sm:p-3 rounded-2xl border-2 text-left font-black text-xs sm:text-sm flex items-center gap-2.5 transition-all active:scale-95 cursor-pointer ${
                       selectedNeed === n.text
                         ? 'bg-[#EAF6ED] border-[#85AE8E] text-[#1C3E25] shadow-[0_3px_8px_rgba(153,194,162,0.2)]'
                         : 'bg-[#F5EFE6] hover:bg-white border-[#E0D8CB] text-[#5D5045]'

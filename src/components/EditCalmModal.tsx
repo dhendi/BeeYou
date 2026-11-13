@@ -21,6 +21,7 @@ import { CalmCopingStrategy, BreathingPacerConfig } from '../types';
 import { playChime } from '../utils/audio';
 import { RoutineStickerIcon } from './icons/JournalStickers';
 import { t } from '../services/translator';
+import { useModalBackHandler } from '../services/modalBackHandler';
 
 export interface CalmIconChoice {
   id: string;
@@ -71,6 +72,8 @@ export const EditCalmModal: React.FC = () => {
     resetBreathingConfig,
     speak,
   } = useApp();
+
+  useModalBackHandler(showEditCalmModal, () => setShowEditCalmModal(false));
 
   const [activeTab, setActiveTab] = useState<'pacer' | 'strategies'>('pacer');
 
@@ -137,7 +140,12 @@ export const EditCalmModal: React.FC = () => {
   ];
 
   return (
-    <div className="fixed inset-0 z-[220] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('Customize Calm Down Tools')}
+      className="fixed inset-0 z-[220] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200"
+    >
       <div className="bg-[#FFFDF7] rounded-3xl shadow-2xl border-2 border-amber-300 max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="bg-gradient-to-r from-amber-500 via-amber-600 to-yellow-500 px-6 py-4.5 text-white flex items-center justify-between shrink-0 shadow-xs">
