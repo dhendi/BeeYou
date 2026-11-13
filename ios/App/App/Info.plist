@@ -49,8 +49,10 @@
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
+	<key>UIRequiresFullScreen</key>
+	<true/>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
@@ -76,6 +78,8 @@
 	<string>BeeYou uses the microphone so caregivers and individuals can record custom, familiar voice prompts for assistive communication (AAC) speech tiles.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>BeeYou accesses your photo library so you can select personal pictures for communication cards, visual routines, and the About Me passport.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>BeeYou allows saving your customized visual schedules, communication charts, and routine certificates directly to your Photos.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>BeeYou uses the camera to allow taking real-time photos of familiar objects, foods, and places for personalized communication tiles.</string>
 	<key>NSAppTransportSecurity</key>
