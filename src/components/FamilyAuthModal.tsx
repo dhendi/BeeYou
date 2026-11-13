@@ -35,6 +35,8 @@ import {
 import { fetchFamilyState } from '../services/familySync';
 import { BeeMascot } from './BeeYouLogo';
 import { LegalModal } from './LegalModals';
+import { useModalBackHandler } from '../services/modalBackHandler';
+import { t } from '../services/translator';
 
 // Subcomponents
 import { AuthLoginCard } from './auth/AuthLoginCard';
@@ -150,6 +152,11 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleteResult, setDeleteResult] = useState<AccountDeletionResult | null>(null);
   const [acknowledgedSubNotice, setAcknowledgedSubNotice] = useState(false);
+
+  useModalBackHandler(isOpen, onClose);
+  useModalBackHandler(Boolean(legalModalTab), () => setLegalModalTab(null), 50);
+  useModalBackHandler(showDeleteModal, () => setShowDeleteModal(false), 50);
+  useModalBackHandler(isOpen && activeTab !== 'login', () => setActiveTab('login'));
 
   // Reset form whenever modal opens
   useEffect(() => {
@@ -623,11 +630,16 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[100000] bg-[#FAF8F5] dark:bg-slate-950 flex flex-col overflow-hidden animate-in fade-in duration-200">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("Shared Family Account")}
+      className="fixed inset-0 z-[100000] bg-[#FAF8F5] dark:bg-slate-950 flex flex-col overflow-hidden animate-in fade-in duration-200"
+    >
       <div className="w-full h-full flex flex-col overflow-hidden text-slate-800 dark:text-slate-100">
         
         {/* TOP HEADER */}
-        <div className="pt-[calc(env(safe-area-inset-top,0px)+0.75rem)] px-3.5 sm:px-6 pb-3.5 sm:pb-4 bg-gradient-to-r from-amber-500 via-amber-600 to-indigo-700 text-white flex items-center justify-between shrink-0 shadow-md gap-3">
+        <div className="pt-[calc(env(safe-area-inset-top,0px)+0.75rem)] px-3.5 sm:px-6 pb-3.5 sm:pb-4 [@media(max-height:500px)]:py-1.5 bg-gradient-to-r from-amber-500 via-amber-600 to-indigo-700 text-white flex items-center justify-between shrink-0 shadow-md gap-3">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
             <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center text-white shadow-inner shrink-0">
               <BeeMascot size="xs" pose="celebrating" />
@@ -648,7 +660,15 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
             </div>
           </div>
 
-          {/* Removed X button as requested */}
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-2xl bg-white/20 hover:bg-white/30 text-white transition-all cursor-pointer flex items-center justify-center shrink-0 active:scale-95"
+            title={t("Close")}
+            aria-label={t("Close family account modal")}
+          >
+            <X className="w-5 h-5 stroke-[2.5]" />
+          </button>
         </div>
 
         {/* TAB SELECTOR */}

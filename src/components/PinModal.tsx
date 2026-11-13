@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../context/AppContext';
-import { Lock, Users, AlertCircle, KeyRound, Mail, ArrowLeft, CheckCircle2, Delete } from 'lucide-react';
+import { Lock, Users, AlertCircle, KeyRound, Mail, ArrowLeft, CheckCircle2, Delete, X } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { useModalBackHandler } from '../services/modalBackHandler';
 import { 
@@ -45,6 +45,9 @@ export const PinModal: React.FC = () => {
   useModalBackHandler(showPinModal, () => {
     handleCloseModal();
   });
+  useModalBackHandler(showPinModal && view !== 'keypad', () => {
+    setView('keypad');
+  }, 50);
 
   // Switch to set_new_pin if user recently requested an email PIN/password reset or load existing lockout
   useEffect(() => {
@@ -257,13 +260,28 @@ export const PinModal: React.FC = () => {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[99999] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center keep-centered p-2 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Caregiver PIN Access"
+      className="fixed inset-0 z-[99999] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center keep-centered p-2 sm:p-4 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] overflow-y-auto animate-in fade-in duration-200"
       onClick={handleCloseModal}
     >
       <div
-        className="bg-white rounded-3xl max-w-sm w-full p-3 sm:p-6 [@media(max-height:500px)]:p-2.5 shadow-2xl border-2 border-slate-200 flex flex-col items-center text-center my-auto max-h-[calc(100dvh-0.75rem)] overflow-y-auto overscroll-contain"
+        className="bg-white rounded-3xl max-w-sm w-full p-3 sm:p-6 [@media(max-height:500px)]:p-2.5 shadow-2xl border-2 border-slate-200 flex flex-col items-center text-center my-auto max-h-[calc(100dvh-0.75rem)] overflow-y-auto overscroll-contain relative"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Top Header Close Button */}
+        <div className="w-full flex justify-end -mb-2">
+          <button
+            type="button"
+            onClick={handleCloseModal}
+            className="w-10 h-10 min-w-[44px] min-h-[44px] rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition cursor-pointer flex items-center justify-center active:scale-95"
+            title="Close"
+            aria-label="Close PIN modal"
+          >
+            <X className="w-5 h-5 stroke-[2.5]" />
+          </button>
+        </div>
         {/* VIEW 1: STANDARD KEYPAD */}
         {view === 'keypad' && (
           <div className="w-full flex flex-col items-center">

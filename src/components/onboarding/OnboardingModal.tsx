@@ -25,6 +25,7 @@ import { getMulberrySymbolUrl } from '../../services/symbolService';
 import { useApp } from '../../context/AppContext';
 import { LanguageDropdown } from '../LanguageDropdown';
 import { RoutineStickerIcon, BeeMascotSticker } from '../icons/JournalStickers';
+import { useModalBackHandler } from '../../services/modalBackHandler';
 
 interface OnboardingModalProps {
   isOpen: boolean;
@@ -328,6 +329,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     onClose();
   };
 
+  useModalBackHandler(isOpen && step > 1, () => setStep((prev) => prev - 1), 50);
+  useModalBackHandler(isOpen && step === 1, handleSkipToApp, 40);
+
   return (
     <div 
       role="dialog"
@@ -338,7 +342,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       <div className="relative w-full max-w-4xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] flex flex-col bg-[#FAF8F5] border-3 border-amber-300 rounded-3xl shadow-[0_20px_60px_rgba(217,119,6,0.18)] overflow-hidden">
         
         {/* TOP BAR / PERSISTENT ESCAPE HATCH */}
-        <div className="shrink-0 px-4 sm:px-6 py-3.5 bg-gradient-to-r from-amber-100/90 to-amber-50 border-b border-amber-200/80 flex items-center justify-between">
+        <div className="shrink-0 px-4 sm:px-6 py-3.5 [@media(max-height:500px)]:py-1.5 bg-gradient-to-r from-amber-100/90 to-amber-50 border-b border-amber-200/80 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-2xl bg-amber-400 text-amber-950 flex items-center justify-center p-1 shadow-xs">
               <BeeMascotSticker className="w-full h-full object-contain" />
@@ -377,7 +381,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             <button
               type="button"
               onClick={handleSkipToApp}
-              className="px-3.5 py-1.5 rounded-2xl bg-white hover:bg-rose-50 border border-stone-200 hover:border-rose-300 text-stone-600 hover:text-rose-600 font-extrabold text-xs flex items-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95"
+              className="px-3.5 py-2 min-h-[44px] rounded-2xl bg-white hover:bg-rose-50 border border-stone-200 hover:border-rose-300 text-stone-600 hover:text-rose-600 font-extrabold text-xs flex items-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95"
               title="Skip onboarding and open app"
             >
               <X className="w-3.5 h-3.5 stroke-[2.5]" />

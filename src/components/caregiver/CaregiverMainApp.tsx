@@ -85,6 +85,7 @@ import { SupportHubMessagingInbox } from './SupportHubMessagingInbox';
 import { CaregiverResourcesTab } from './CaregiverResourcesTab';
 import { CaregiverTourDirectoryModal } from '../CaregiverTourDirectoryModal';
 import { CaregiverAlert, CaregiverChildStatus, Routine, VisualScheduleStep } from '../../types';
+import { useModalBackHandler } from '../../services/modalBackHandler';
 
 export type CaregiverTabType = 'home' | 'alerts' | 'reports' | 'resources' | 'settings';
 
@@ -190,6 +191,14 @@ export const CaregiverMainApp: React.FC = () => {
   const [selectedEditingRoutineId, setSelectedEditingRoutineId] = useState<string>('');
   const [newStepTitle, setNewStepTitle] = useState('');
   const [newStepDuration, setNewStepDuration] = useState<number>(10);
+
+  useModalBackHandler(showQrModal, () => setShowQrModal(false), 50);
+  useModalBackHandler(showScannerModal, () => setShowScannerModal(false), 50);
+  useModalBackHandler(showPracticeDrill, () => setShowPracticeDrill(false), 50);
+  useModalBackHandler(showTourDirectoryModal, () => setShowTourDirectoryModal(false), 50);
+  useModalBackHandler(showRoutineEditor, () => setShowRoutineEditor(false), 50);
+  useModalBackHandler(showChangePin, () => setShowChangePin(false), 50);
+  useModalBackHandler(activeTab !== 'home', () => setActiveTab('home'), 40);
 
   // Phase 4 Item 2: Native Web Background Notification State
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>(() => {

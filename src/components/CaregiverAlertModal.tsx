@@ -59,6 +59,7 @@ import { DEFAULT_HELP_ALERT_PRESETS } from '../data/defaultData';
 import { BeeMascot } from './BeeYouLogo';
 import { ContextualHelpButton } from './ContextualHelpButton';
 import { t } from '../services/translator';
+import { useModalBackHandler } from '../services/modalBackHandler';
 
 interface CaregiverAlertModalProps {
   isOpen: boolean;
@@ -298,6 +299,14 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
     };
   }, [sentAlert, speak, settings]);
 
+  const handleModalClose = () => {
+    handleReset();
+    onClose();
+  };
+
+  useModalBackHandler(isOpen, handleModalClose);
+  useModalBackHandler(showAddAlertModal, () => setShowAddAlertModal(false), 50);
+
   if (!isOpen) return null;
 
   const handleSendAlert = async (choice: HelpAlertPreset) => {
@@ -462,11 +471,16 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
   };
 
   return (
-    <div className="fixed inset-0 z-[100010] flex items-center justify-center bg-black/70 backdrop-blur-xs px-2.5 sm:px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] animate-in fade-in">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={isAdult ? t('Support Alert & Quick Check-in') : t('Alert / Message Caregiver')}
+      className="fixed inset-0 z-[100010] flex items-center justify-center bg-black/70 backdrop-blur-xs px-2.5 sm:px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] animate-in fade-in"
+    >
       <div className="w-full max-w-2xl rounded-3xl bg-[#FEFDF9] p-3.5 sm:p-6 shadow-2xl border-2 border-amber-300 text-slate-800 max-h-[calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-1.5rem)] flex flex-col overflow-hidden">
         
         {/* Header - Signature Theme Yellow */}
-        <div className="flex flex-col gap-2 pb-3 border-b-2 border-amber-200/90 shrink-0">
+        <div className="flex flex-col gap-2 pb-3 [@media(max-height:500px)]:pb-1.5 border-b-2 border-amber-200/90 shrink-0">
           {/* Mobile Sheet Grab Handle */}
           <div className="w-10 h-1.5 rounded-full bg-amber-300 dark:bg-amber-600 mx-auto mb-1 sm:hidden shrink-0" aria-hidden="true" />
 
@@ -499,14 +513,12 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
           <button
             type="button"
             data-compact="true"
-            onClick={() => {
-              handleReset();
-              onClose();
-            }}
-            className="p-2 sm:p-2.5 rounded-2xl bg-amber-100/80 hover:bg-amber-200 text-[#2D241E] border border-amber-300/80 shadow-xs active:scale-95 transition-all cursor-pointer shrink-0"
-            aria-label="Close"
+            onClick={handleModalClose}
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-2xl bg-amber-100/80 hover:bg-amber-200 text-[#2D241E] border border-amber-300/80 shadow-xs active:scale-95 transition-all cursor-pointer shrink-0 flex items-center justify-center"
+            title={t('Close')}
+            aria-label={t('Close')}
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5 stroke-[2.5]" />
           </button>
           </div>
         </div>

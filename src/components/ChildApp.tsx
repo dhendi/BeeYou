@@ -114,6 +114,8 @@ const ChildAppContent: React.FC = () => {
     setShowFamilyAuthModal,
     showCaregiverAlertModal,
     setShowCaregiverAlertModal,
+    showPinModal,
+    setShowPinModal,
     activeTheme,
     showOnboardingModal,
     setShowOnboardingModal,
@@ -319,6 +321,11 @@ const ChildAppContent: React.FC = () => {
       const tab = e?.detail?.tab || 'breathing';
       openCopingToolkit(tab);
     };
+    const handleCaregiverAlertOpen = () => setShowCaregiverAlertModal(true);
+    const handleConnectCaregiverOpen = () => setShowCaregiverModal(true);
+    const handlePinOpen = () => setShowPinModal(true);
+    const handleParentalGateOpen = () => setShowParentalGateForPaywall(true);
+    const handlePaywallOpen = () => setShowPaywallModal(true);
 
     window.addEventListener('beeyou_replay_onboarding_tour', handleStartTour);
     window.addEventListener('beeyou_start_onboarding_tour', handleStartTour);
@@ -326,6 +333,11 @@ const ChildAppContent: React.FC = () => {
     window.addEventListener('beeyou_open_medication_modal', handleMedOpen);
     window.addEventListener('beeyou_open_decision_wheel', handleWheelOpen);
     window.addEventListener('beeyou_open_coping_toolkit', handleCopingOpen);
+    window.addEventListener('beeyou_open_caregiver_alert_modal', handleCaregiverAlertOpen);
+    window.addEventListener('beeyou_open_connect_caregiver_modal', handleConnectCaregiverOpen);
+    window.addEventListener('beeyou_open_pin_modal', handlePinOpen);
+    window.addEventListener('beeyou_open_parental_gate_modal', handleParentalGateOpen);
+    window.addEventListener('beeyou_open_paywall_modal', handlePaywallOpen);
     return () => {
       window.removeEventListener('beeyou_replay_onboarding_tour', handleStartTour);
       window.removeEventListener('beeyou_start_onboarding_tour', handleStartTour);
@@ -333,8 +345,13 @@ const ChildAppContent: React.FC = () => {
       window.removeEventListener('beeyou_open_medication_modal', handleMedOpen);
       window.removeEventListener('beeyou_open_decision_wheel', handleWheelOpen);
       window.removeEventListener('beeyou_open_coping_toolkit', handleCopingOpen);
+      window.removeEventListener('beeyou_open_caregiver_alert_modal', handleCaregiverAlertOpen);
+      window.removeEventListener('beeyou_open_connect_caregiver_modal', handleConnectCaregiverOpen);
+      window.removeEventListener('beeyou_open_pin_modal', handlePinOpen);
+      window.removeEventListener('beeyou_open_parental_gate_modal', handleParentalGateOpen);
+      window.removeEventListener('beeyou_open_paywall_modal', handlePaywallOpen);
     };
-  }, [setShowMedicationModal, setShowDecisionWheelModal, openCopingToolkit]);
+  }, [setShowMedicationModal, setShowDecisionWheelModal, openCopingToolkit, setShowCaregiverAlertModal, setShowCaregiverModal, setShowPinModal, setShowParentalGateForPaywall, setShowPaywallModal]);
 
   // When navigating to the AAC view for the very first time, show the "Do you know how AAC works?" prompt
   useEffect(() => {

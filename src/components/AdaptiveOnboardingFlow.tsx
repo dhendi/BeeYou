@@ -52,6 +52,7 @@ import {
 } from './icons/JournalStickers';
 import { getProfileSnapshot, saveProfileSnapshot } from '../context/profileSnapshotManager';
 import { PROFILE_MASCOTS, getProfileMascotIcon } from '../data/mascotOptions';
+import { useModalBackHandler } from '../services/modalBackHandler';
 
 interface AdaptiveOnboardingFlowProps {
   isOpen: boolean;
@@ -294,6 +295,9 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
       setStep((s) => s - 1);
     }
   };
+
+  useModalBackHandler(isOpen && step > 1, handleBack, 50);
+  useModalBackHandler(isOpen && step === 1 && canDismiss, onClose, 40);
 
   const finalizeOnboarding = (withTrial = false) => {
     if (!isPremium) {

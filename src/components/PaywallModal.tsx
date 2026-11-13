@@ -25,6 +25,7 @@ import { playChime } from '../utils/audio';
 import { triggerHaptic } from '../services/haptics';
 import { LegalModal } from './LegalModals';
 import { TrialCrownSticker } from './icons/JournalStickers';
+import { useModalBackHandler } from '../services/modalBackHandler';
 
 export interface PaywallModalProps {
   isOpen: boolean;
@@ -53,6 +54,9 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
   const [restoreFeedback, setRestoreFeedback] = useState<string | null>(null);
   const [legalModalTab, setLegalModalTab] = useState<'privacy' | 'terms' | null>(null);
   const [isPurchasing, setIsPurchasing] = useState(false);
+
+  useModalBackHandler(isOpen, onClose);
+  useModalBackHandler(Boolean(legalModalTab), () => setLegalModalTab(null), 50);
 
   if (!isOpen) return null;
 
@@ -113,7 +117,8 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
       id="beeyou-paywall-modal"
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-[300] bg-slate-900/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+      aria-label={t('BeeYou Plus Subscription')}
+      className="fixed inset-0 z-[300] bg-slate-900/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] overflow-y-auto"
       onClick={onClose}
     >
       <div 
@@ -121,7 +126,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header Bar */}
-        <div className="p-4 sm:p-6 pb-4 bg-gradient-to-b from-amber-100/90 via-amber-50/70 to-transparent dark:from-amber-950/40 dark:via-slate-900 border-b border-amber-200/60 dark:border-slate-800">
+        <div className="p-4 sm:p-6 pb-4 [@media(max-height:500px)]:p-2.5 bg-gradient-to-b from-amber-100/90 via-amber-50/70 to-transparent dark:from-amber-950/40 dark:via-slate-900 border-b border-amber-200/60 dark:border-slate-800">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3 min-w-0 flex-1">
               <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-amber-100/90 dark:bg-amber-950/60 border border-amber-300/80 dark:border-amber-700/60 flex items-center justify-center shadow-xs shrink-0 p-1">
@@ -145,10 +150,11 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
             <button
               type="button"
               onClick={onClose}
+              title={t('Close')}
               aria-label={t('Close')}
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/90 hover:bg-white dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 border border-slate-200/90 dark:border-slate-700 shadow-2xs cursor-pointer transition active:scale-95 shrink-0 flex items-center justify-center"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-white/90 hover:bg-white dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 border border-slate-200/90 dark:border-slate-700 shadow-2xs cursor-pointer transition active:scale-95 shrink-0 flex items-center justify-center"
             >
-              <X className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
+              <X className="w-5 h-5 stroke-[2.5]" />
             </button>
           </div>
         </div>

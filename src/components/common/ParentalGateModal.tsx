@@ -117,11 +117,16 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
   const isPurchase = actionType === 'in_app_purchase';
 
   return createPortal(
-    <div className="fixed inset-0 z-[200] flex items-center justify-center keep-centered p-3 sm:p-4 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('Parental Gate (Grown-Ups Only)')}
+      className="fixed inset-0 z-[200] flex items-center justify-center keep-centered p-3 sm:p-4 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200"
+    >
       <div className="w-full max-w-md bg-[#FAF8F5] dark:bg-slate-900 rounded-3xl overflow-hidden shadow-2xl border-2 border-amber-300 dark:border-slate-800 flex flex-col text-slate-800 dark:text-slate-100">
         
         {/* HEADER */}
-        <div className="p-4 bg-gradient-to-r from-amber-500 via-amber-600 to-indigo-700 text-white flex items-center justify-between shrink-0 shadow-sm">
+        <div className="p-4 [@media(max-height:500px)]:p-2.5 bg-gradient-to-r from-amber-500 via-amber-600 to-indigo-700 text-white flex items-center justify-between shrink-0 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center text-white shadow-inner">
               {isPurchase ? <KeyRound className="w-5 h-5 text-amber-200" /> : <ShieldAlert className="w-5 h-5 text-white" />}
@@ -142,10 +147,11 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
               playChime('tap');
               onClose();
             }}
-            className="p-2 rounded-xl bg-black/20 hover:bg-black/30 text-white transition cursor-pointer"
+            className="w-10 h-10 min-w-[44px] min-h-[44px] rounded-xl bg-black/20 hover:bg-black/30 text-white transition-all cursor-pointer flex items-center justify-center shrink-0 active:scale-95"
+            title={t('Close')}
             aria-label={t('Close')}
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5 stroke-[2.5]" />
           </button>
         </div>
 

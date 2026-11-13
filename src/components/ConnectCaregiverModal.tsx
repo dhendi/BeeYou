@@ -55,6 +55,8 @@ import { playChime } from '../utils/audio';
 import { ContextualHelpButton } from './ContextualHelpButton';
 import { ConnectionFeedbackModal, ConnectionFeedbackState } from './ConnectionFeedbackModal';
 import { getStoredFamilyAccount, FamilyAccount, auth } from '../services/authService';
+import { useModalBackHandler } from '../services/modalBackHandler';
+import { t } from '../services/translator';
 
 interface ConnectCaregiverModalProps {
   isOpen: boolean;
@@ -115,6 +117,8 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
   // Connection feedback popup state
   const [feedbackState, setFeedbackState] = useState<ConnectionFeedbackState | null>(null);
   const [storedAccount, setStoredAccount] = useState<FamilyAccount | null>(() => getStoredFamilyAccount());
+
+  useModalBackHandler(isOpen, onClose);
 
   useEffect(() => {
     setStoredAccount(getStoredFamilyAccount());
@@ -283,11 +287,16 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xs p-2 sm:p-4 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] animate-in fade-in">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={isAdult ? t('Support Contact & Sync') : t('Connect Caregiver')}
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xs p-2 sm:p-4 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] animate-in fade-in"
+    >
       <div className="w-full max-w-xl rounded-3xl bg-[#FAF8F5] p-4 sm:p-6 shadow-2xl border-2 border-amber-200/90 text-slate-800 max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] flex flex-col overflow-hidden">
         
         {/* Header */}
-        <div className="flex items-start justify-between pb-3.5 border-b border-stone-200/80 gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-start justify-between pb-3.5 [@media(max-height:500px)]:pb-2 border-b border-stone-200/80 gap-2 sm:gap-3 shrink-0">
           <div className="flex items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
             <div className="relative shrink-0 mt-0.5">
               <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl overflow-hidden border border-amber-200/90 bg-[#FDE49E] shadow-xs flex items-center justify-center p-0.5">
@@ -305,12 +314,12 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
             </div>
             <div className="min-w-0 flex-1">
               <h2 className="text-sm sm:text-base font-bold text-slate-900 leading-tight">
-                {isAdult ? 'Support Contact & Sync' : 'Connect Caregiver'}
+                {isAdult ? t('Support Contact & Sync') : t('Connect Caregiver')}
               </h2>
               <p className="text-xs text-slate-600 font-medium mt-0.5 leading-snug">
                 {isAdult 
-                  ? 'Manage safety contacts and live device synchronization.'
-                  : 'Link all devices with one shared family account.'}
+                  ? t('Manage safety contacts and live device synchronization.')
+                  : t('Link all devices with one shared family account.')}
               </p>
             </div>
           </div>
@@ -323,11 +332,12 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
             />
             <button
               type="button"
-              aria-label="Close caregiver connect modal"
+              title={t('Close')}
+              aria-label={t('Close caregiver connect modal')}
               onClick={onClose}
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-stone-100 hover:bg-stone-200 active:scale-95 text-stone-500 hover:text-stone-800 transition-all cursor-pointer flex items-center justify-center shrink-0 border border-stone-200/80"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-stone-100 hover:bg-stone-200 active:scale-95 text-stone-500 hover:text-stone-800 transition-all cursor-pointer flex items-center justify-center shrink-0 border border-stone-200/80"
             >
-              <X className="w-4 h-4 sm:w-4.5 sm:h-4.5" aria-hidden="true" />
+              <X className="w-5 h-5 stroke-[2.5]" aria-hidden="true" />
             </button>
           </div>
         </div>
