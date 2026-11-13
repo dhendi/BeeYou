@@ -1,5 +1,7 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
+import { useModalBackHandler } from '../services/modalBackHandler';
+import { t } from '../services/translator';
 import { X, RotateCcw, Palette } from 'lucide-react';
 import { ThemeShopAndStudio } from './ThemeShopAndStudio';
 import { playChime } from '../utils/audio';
@@ -8,19 +10,22 @@ import { getThemeCustomizerHeaderStyles } from '../utils/themeWidgetHelper';
 export const ThemeCustomizerModal: React.FC = () => {
   const { showThemeModal, setShowThemeModal, activeThemeId, activeTheme, setTheme } = useApp();
 
-  if (!showThemeModal) return null;
-
-  const headerStyles = getThemeCustomizerHeaderStyles(activeTheme);
-
   const handleClose = () => {
     setShowThemeModal(false);
     playChime('tap');
   };
 
+  useModalBackHandler(showThemeModal, handleClose);
+
+  if (!showThemeModal) return null;
+
+  const headerStyles = getThemeCustomizerHeaderStyles(activeTheme);
+
   return (
     <div
       role="dialog"
       aria-modal="true"
+      aria-label={t('BeeYou Themes & Customizer')}
       aria-labelledby="theme-modal-title"
       className="fixed inset-0 z-[120] flex items-center justify-center p-2 sm:p-4 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] bg-slate-950/60 backdrop-blur-xs animate-in fade-in duration-200"
     >
@@ -28,7 +33,7 @@ export const ThemeCustomizerModal: React.FC = () => {
         className={`bg-slate-50 w-full max-w-4xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] rounded-3xl shadow-2xl flex flex-col overflow-hidden border-2 ${headerStyles.modalBorder} animate-in zoom-in-95 duration-200`}
       >
         {/* Modal Top Bar */}
-        <div className={`${headerStyles.topBarGradient} px-4 sm:px-6 py-3 border-b ${headerStyles.topBarBorder} flex items-center justify-between shrink-0 transition-all duration-300`}>
+        <div className={`${headerStyles.topBarGradient} px-4 sm:px-6 py-3 [@media(max-height:500px)]:py-1.5 border-b ${headerStyles.topBarBorder} flex items-center justify-between shrink-0 transition-all duration-300`}>
           <div className="flex items-center gap-2.5">
             <span className="p-2 rounded-xl bg-white/80 shadow-xs flex items-center justify-center">
               <Palette className="w-5 h-5 text-amber-600" />
@@ -63,8 +68,9 @@ export const ThemeCustomizerModal: React.FC = () => {
             <button
               type="button"
               onClick={handleClose}
-              className="p-2 rounded-xl bg-white/30 hover:bg-white/60 text-current transition-colors cursor-pointer"
-              aria-label="Close themes modal"
+              className="w-10 h-10 min-w-[44px] min-h-[44px] rounded-xl bg-white/30 hover:bg-white/60 text-current transition-colors cursor-pointer flex items-center justify-center shrink-0"
+              title={t('Close')}
+              aria-label={t('Close themes modal')}
             >
               <X className="w-5 h-5 stroke-[2.5]" />
             </button>

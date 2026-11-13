@@ -131,6 +131,7 @@ const ChildAppContent: React.FC = () => {
     newlyAwardedSticker,
     showPrintScheduleModal,
     showThemeModal,
+    setShowThemeModal,
     showMedicationModal,
     setShowMedicationModal,
     showMoodJournalModal,
@@ -154,6 +155,7 @@ const ChildAppContent: React.FC = () => {
     setShowWidgetStudioModal,
     showAacKeyboardModal,
     showAccessibilityModal,
+    setShowAccessibilityModal,
     showDashboardCustomizer,
     routines,
     setRoutines,
@@ -304,6 +306,8 @@ const ChildAppContent: React.FC = () => {
   useModalBackHandler(showSpoonModal, () => setShowSpoonModal(false));
   useModalBackHandler(showRecollectionModal, () => setShowRecollectionModal(false));
   useModalBackHandler(showCycleTrackerModal, () => setShowCycleTrackerModal(false));
+  useModalBackHandler(showThemeModal, () => setShowThemeModal(false));
+  useModalBackHandler(showAccessibilityModal, () => setShowAccessibilityModal(false));
   useModalBackHandler(!!globalFeedbackState, () => setGlobalFeedbackState(null));
 
   useEffect(() => {

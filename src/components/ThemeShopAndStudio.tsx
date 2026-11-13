@@ -344,6 +344,7 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
   const [showMoreThemes, setShowMoreThemes] = useState(false);
   const [showAdvancedStudio, setShowAdvancedStudio] = useState(false);
   useModalBackHandler(showFullScreenPreview, () => setShowFullScreenPreview(false), 50);
+  useModalBackHandler(activeTab === 'studio', () => setActiveTab('shop'));
 
   const getEffectivePalette = (): ThemePalette => {
     if (useCustomHex) {
@@ -671,7 +672,7 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
         </div>
 
         {/* Tab Buttons: Themes Catalog vs Theme Studio / Editor */}
-        <div className={`mt-5 flex items-center gap-2 ${headerStyles.tabContainerBg} p-1.5 rounded-2xl`}>
+        <div className={`mt-5 [@media(max-height:500px)]:mt-2 flex items-center gap-2 ${headerStyles.tabContainerBg} p-1.5 [@media(max-height:500px)]:p-1 rounded-2xl`}>
           <button
             type="button"
             onClick={() => {
@@ -737,7 +738,7 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
       {activeTab === 'shop' && (
         <div className="space-y-4">
           {/* Currently Active Theme Highlight */}
-          <div className={`bg-white rounded-3xl p-4 sm:p-5 border-2 ${headerStyles.equippedCardBorder} shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all duration-300`}>
+          <div className={`bg-white rounded-3xl p-4 sm:p-5 [@media(max-height:500px)]:p-2.5 border-2 ${headerStyles.equippedCardBorder} shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 [@media(max-height:500px)]:gap-2 transition-all duration-300`}>
             <div className="flex items-center gap-3.5 min-w-0">
               <span className={`w-14 h-14 sm:w-16 sm:h-16 p-1.5 rounded-2xl ${headerStyles.equippedBadgeBg} shrink-0 flex items-center justify-center overflow-hidden`}>
                 <img

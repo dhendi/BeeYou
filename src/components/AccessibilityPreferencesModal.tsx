@@ -62,6 +62,7 @@ import { triggerHaptic, setHapticsEnabled, getHapticIntensity, setHapticIntensit
 import { getVoicePersonaById } from '../data/voicePersonasData';
 import { t } from '../services/translator';
 import { getSmartFlowFrequencyStats, clearSmartFlowFrequencyData } from '../utils/smartFlowFrequency';
+import { useModalBackHandler } from '../services/modalBackHandler';
 
 export const AccessibilityPreferencesModal: React.FC = () => {
   const {
@@ -224,18 +225,21 @@ export const AccessibilityPreferencesModal: React.FC = () => {
     };
   }, []);
 
-  if (!showAccessibilityModal) return null;
-
   const handleClose = () => {
     stopSpeaking();
     if (settings.soundEffects) playChime('tap');
     setShowAccessibilityModal(false);
   };
 
+  useModalBackHandler(showAccessibilityModal, handleClose);
+
+  if (!showAccessibilityModal) return null;
+
   return (
     <div
       role="dialog"
       aria-modal="true"
+      aria-label={t("Accessibility & Sensory Preferences")}
       aria-labelledby="accessibility-modal-title"
       className="fixed inset-0 z-[150] flex items-center justify-center p-2 sm:p-4 pb-[max(1rem,calc(env(safe-area-inset-bottom,0px)+3.5rem))] overflow-y-auto overscroll-contain bg-stone-900/60 backdrop-blur-xs animate-in fade-in duration-200"
     >
@@ -248,7 +252,7 @@ export const AccessibilityPreferencesModal: React.FC = () => {
       }`}>
         
         {/* Modal Top Header */}
-        <div className={`px-4 py-3 sm:px-6 sm:py-5 border-b flex items-center justify-between shrink-0 transition-colors ${
+        <div className={`px-4 py-3 sm:px-6 sm:py-5 [@media(max-height:500px)]:py-1.5 border-b flex items-center justify-between shrink-0 transition-colors ${
           isSensoryNightActive
             ? 'bg-[#0E1726] border-slate-800 text-slate-100'
             : isCviActive
@@ -283,13 +287,14 @@ export const AccessibilityPreferencesModal: React.FC = () => {
           <button
             type="button"
             onClick={handleClose}
-            className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0 shadow-2xs ${
+            className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0 shadow-2xs ${
               isSensoryNightActive
                 ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'
                 : isCviActive
                 ? 'bg-black hover:bg-zinc-900 text-[#FFD600] border-2 border-[#FFD600]'
                 : 'bg-[#EFE9DF] hover:bg-[#E5DFD4] text-[#4A2F0F] border border-[#E0D8CB]'
             }`}
+            title={t("Close")}
             aria-label={t("Close modal")}
           >
             <X className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
