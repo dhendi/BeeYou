@@ -140,6 +140,7 @@ const ChildAppContent: React.FC = () => {
     setShowDecisionWheelModal,
     showPassportModal,
     showSpoonModal,
+    setShowSpoonModal,
     showPieTimerModal,
     setShowPieTimerModal,
     showFidgetModal,
@@ -299,6 +300,8 @@ const ChildAppContent: React.FC = () => {
   useModalBackHandler(showPaywallModal, () => setShowPaywallModal(false));
   useModalBackHandler(showOnboardingModal, () => setShowOnboardingModal(false));
   useModalBackHandler(showAboutMeModal, () => setShowAboutMeModal(false));
+  useModalBackHandler(showMedicationModal, () => setShowMedicationModal(false));
+  useModalBackHandler(showSpoonModal, () => setShowSpoonModal(false));
   useModalBackHandler(showRecollectionModal, () => setShowRecollectionModal(false));
   useModalBackHandler(showCycleTrackerModal, () => setShowCycleTrackerModal(false));
   useModalBackHandler(!!globalFeedbackState, () => setGlobalFeedbackState(null));

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { useModalBackHandler } from '../services/modalBackHandler';
 import { 
   X, 
   RotateCcw,
@@ -68,6 +69,8 @@ export const SpoonBudgetModal: React.FC = () => {
   const [phase, setPhase] = useState<'checkin' | 'tracker'>(todayEntry ? 'tracker' : 'checkin');
   const [selectedSpoons, setSelectedSpoons] = useState(todayEntry?.totalSpoons || 8);
   const [actionTab, setActionTab] = useState<'drain' | 'recharge'>('drain');
+
+  useModalBackHandler(showSpoonModal, () => setShowSpoonModal(false));
 
   if (!showSpoonModal) return null;
 
@@ -153,9 +156,9 @@ export const SpoonBudgetModal: React.FC = () => {
             : isDinoTheme
               ? 'bg-gradient-to-r from-green-700 via-emerald-800 to-amber-900'
               : 'bg-gradient-to-r from-amber-500 via-amber-600 to-yellow-500'
-        } p-4 pt-2.5 sm:p-5 text-white flex flex-col shrink-0`}>
+        } p-4 pt-2.5 sm:p-5 [@media(max-height:500px)]:py-1.5 text-white flex flex-col shrink-0`}>
           {/* Mobile Sheet Grab Handle */}
-          <div className="w-10 h-1.5 rounded-full bg-white/40 mx-auto mb-2 sm:hidden shrink-0" aria-hidden="true" />
+          <div className="w-10 h-1.5 rounded-full bg-white/40 mx-auto mb-2 sm:hidden [@media(max-height:500px)]:hidden shrink-0" aria-hidden="true" />
 
           <div className="flex items-center justify-between w-full">
             <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
@@ -184,7 +187,8 @@ export const SpoonBudgetModal: React.FC = () => {
                 setShowSpoonModal(false);
                 playChime('tap');
               }}
-              className="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
+              className="w-10 h-10 min-w-[44px] min-h-[44px] rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
+              title={t('Close')}
             >
               <X className="w-5 h-5" aria-hidden="true" />
             </button>

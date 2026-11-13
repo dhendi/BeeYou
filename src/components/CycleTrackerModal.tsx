@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
+import { useModalBackHandler } from '../services/modalBackHandler';
 import {
   X,
   Trash2
@@ -52,6 +53,8 @@ export const CycleTrackerModal: React.FC = () => {
       setEditSensoryTrack(cycleSettings.trackSensoryAmplification ?? true);
     }
   }, [cycleSettings, showCycleTrackerModal]);
+
+  useModalBackHandler(showCycleTrackerModal, () => setShowCycleTrackerModal(false));
 
   if (!showCycleTrackerModal) return null;
 
@@ -139,11 +142,16 @@ export const CycleTrackerModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
-      <div className="bg-white rounded-3xl shadow-2xl max-w-3xl w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] flex flex-col border-2 border-rose-100 overflow-hidden">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={cycleSettings.discreetMode ? t('Body Rhythm & Sensory Tracker') : t('Menstrual Cycle Tracker')}
+        className="bg-white rounded-3xl shadow-2xl max-w-3xl w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] flex flex-col border-2 border-rose-100 overflow-hidden"
+      >
         {/* Header */}
-        <div className="bg-gradient-to-r from-rose-600 via-pink-600 to-purple-700 p-4 pt-2.5 sm:p-5 text-white flex flex-col shrink-0">
+        <div className="bg-gradient-to-r from-rose-600 via-pink-600 to-purple-700 p-4 pt-2.5 sm:p-5 [@media(max-height:500px)]:py-1.5 text-white flex flex-col shrink-0">
           {/* Mobile Sheet Grab Handle */}
-          <div className="w-10 h-1.5 rounded-full bg-white/40 mx-auto mb-2 sm:hidden shrink-0" aria-hidden="true" />
+          <div className="w-10 h-1.5 rounded-full bg-white/40 mx-auto mb-2 sm:hidden [@media(max-height:500px)]:hidden shrink-0" aria-hidden="true" />
 
           <div className="flex items-center justify-between w-full">
             <div className="min-w-0 flex-1 pr-2">
@@ -166,8 +174,9 @@ export const CycleTrackerModal: React.FC = () => {
               setShowCycleTrackerModal(false);
               playChime('tap');
             }}
-            className="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-all active:scale-95"
-            title="Close"
+            className="w-10 h-10 min-w-[44px] min-h-[44px] rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
+            title={t('Close')}
+            aria-label={t('Close Cycle Tracker')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -175,7 +184,7 @@ export const CycleTrackerModal: React.FC = () => {
         </div>
 
         {/* Phase Hero Banner */}
-        <div className="bg-gradient-to-r from-rose-50 via-purple-50 to-pink-50 p-4 sm:p-5 border-b border-rose-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shrink-0">
+        <div className="bg-gradient-to-r from-rose-50 via-purple-50 to-pink-50 p-4 sm:p-5 [@media(max-height:500px)]:p-2.5 border-b border-rose-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 shrink-0">
           <div className="space-y-1 min-w-0">
             <div className="flex items-center gap-2">
               <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black uppercase tracking-wider">
@@ -541,7 +550,7 @@ export const CycleTrackerModal: React.FC = () => {
                   <label className="text-xs font-black text-slate-800 uppercase tracking-wider block mb-1">
                     Menstrual Flow
                   </label>
-                  <div className="grid grid-cols-5 gap-1.5">
+                  <div className="grid grid-cols-3 min-[480px]:grid-cols-5 gap-1.5">
                     {flowOptions.map((opt) => (
                       <button
                         type="button"

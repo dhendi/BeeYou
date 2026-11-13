@@ -9,6 +9,7 @@ import { playChime, speakText } from '../utils/audio';
 import { X, Trash2, Plus, Crown, Users } from 'lucide-react';
 import { t } from '../services/translator';
 import { getProfileMascotIcon } from '../data/mascotOptions';
+import { useModalBackHandler } from '../services/modalBackHandler';
 
 interface AboutMeIDModalProps {
   isOpen: boolean;
@@ -96,6 +97,8 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
   const [newComfort, setNewComfort] = useState('');
   const [newTip, setNewTip] = useState('');
   const [newAllergy, setNewAllergy] = useState('');
+
+  useModalBackHandler(isOpen && isEditing, () => setIsEditing(false));
 
   if (!isOpen) return null;
 
@@ -185,12 +188,17 @@ export const AboutMeIDModal: React.FC<AboutMeIDModalProps> = ({ isOpen, onClose 
 
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center p-2 sm:p-4 md:p-6 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] bg-slate-950/75 backdrop-blur-md animate-in fade-in duration-200">
-      <div className={`bg-white rounded-3xl max-w-2xl w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] flex flex-col shadow-2xl border-4 ${activeTheme?.palette?.primaryBorder || 'border-amber-300'} overflow-hidden text-slate-800`}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={userAgeGroup === 'adult' ? t('Advocacy & Medical Passport') : t('About Me ID Card')}
+        className={`bg-white rounded-3xl max-w-2xl w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] flex flex-col shadow-2xl border-4 ${activeTheme?.palette?.primaryBorder || 'border-amber-300'} overflow-hidden text-slate-800`}
+      >
         
         {/* HEADER BADGE */}
-        <div className="bg-gradient-to-r from-amber-500 via-sky-500 to-indigo-600 p-4 pt-2.5 sm:p-5 text-white flex flex-col shrink-0">
+        <div className="bg-gradient-to-r from-amber-500 via-sky-500 to-indigo-600 p-4 pt-2.5 sm:p-5 [@media(max-height:500px)]:py-1.5 text-white flex flex-col shrink-0">
           {/* Mobile Sheet Grab Handle */}
-          <div className="w-10 h-1.5 rounded-full bg-white/40 mx-auto mb-2 sm:hidden shrink-0" aria-hidden="true" />
+          <div className="w-10 h-1.5 rounded-full bg-white/40 mx-auto mb-2 sm:hidden [@media(max-height:500px)]:hidden shrink-0" aria-hidden="true" />
 
           <div className="flex items-center justify-between w-full">
             <div className="min-w-0 flex-1 pr-2">

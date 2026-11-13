@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
+import { useModalBackHandler } from '../services/modalBackHandler';
 import {
   Pill,
   CheckCircle2,
@@ -80,6 +81,9 @@ export const MedicationRemindersModal: React.FC = () => {
       window.removeEventListener('beeyou_open_medication_modal', handleEvent);
     };
   }, []);
+
+  useModalBackHandler(showMedicationModal && isAddingMed, () => setIsAddingMed(false));
+  useModalBackHandler(showMedicationModal && !isAddingMed, () => setShowMedicationModal(false));
 
   if (!showMedicationModal) return null;
 
@@ -227,11 +231,16 @@ export const MedicationRemindersModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
-      <div className="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] flex flex-col border-2 border-amber-300 overflow-hidden">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('Medication Reminders')}
+        className="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] flex flex-col border-2 border-amber-300 overflow-hidden"
+      >
         {/* Header */}
-        <div className="bg-gradient-to-r from-amber-500 via-amber-600 to-yellow-500 p-4 pt-2.5 sm:p-5 text-white flex flex-col shrink-0">
+        <div className="bg-gradient-to-r from-amber-500 via-amber-600 to-yellow-500 p-4 pt-2.5 sm:p-5 [@media(max-height:500px)]:py-1.5 text-white flex flex-col shrink-0">
           {/* Mobile Sheet Grab Handle */}
-          <div className="w-10 h-1.5 rounded-full bg-white/40 mx-auto mb-2 sm:hidden shrink-0" aria-hidden="true" />
+          <div className="w-10 h-1.5 rounded-full bg-white/40 mx-auto mb-2 sm:hidden [@media(max-height:500px)]:hidden shrink-0" aria-hidden="true" />
 
           <div className="flex items-center justify-between w-full">
             <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
@@ -259,8 +268,9 @@ export const MedicationRemindersModal: React.FC = () => {
                 setShowMedicationModal(false);
                 playChime('tap');
               }}
-              className="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
-              title="Close"
+              className="w-10 h-10 min-w-[44px] min-h-[44px] rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
+              title={t('Close')}
+              aria-label={t('Close Medication Reminders')}
             >
               <X className="w-5 h-5" />
             </button>
@@ -656,11 +666,11 @@ export const MedicationRemindersModal: React.FC = () => {
                       </div>
 
                       {/* Right: Actions */}
-                      <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+                      <div className="flex items-center gap-2 w-full sm:w-auto justify-end mt-2 sm:mt-0 shrink-0">
                         <button
                           type="button"
                           onClick={() => handleSpeakMed(dose)}
-                          className="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer transition-all active:scale-95"
+                          className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer transition-all active:scale-95 flex items-center justify-center shrink-0"
                           title="Read instructions aloud"
                         >
                           <Volume2 className="w-4 h-4" />
@@ -675,7 +685,7 @@ export const MedicationRemindersModal: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => undoMedicationDose(dose.medId, dose.time)}
-                              className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer transition-all"
+                              className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer transition-all flex items-center justify-center"
                               title="Undo this dose"
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
@@ -694,7 +704,7 @@ export const MedicationRemindersModal: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => takeMedicationDose(dose.medId, dose.time)}
-                            className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-black text-xs sm:text-sm shadow-md shadow-amber-200 flex items-center gap-1.5 cursor-pointer transition-all"
+                            className="flex-1 sm:flex-initial px-4 py-2.5 min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-black text-xs sm:text-sm shadow-md shadow-amber-200 flex items-center justify-center gap-1.5 cursor-pointer transition-all"
                           >
                             <Pill className="w-4 h-4" />
                             <span>Take Dose</span>

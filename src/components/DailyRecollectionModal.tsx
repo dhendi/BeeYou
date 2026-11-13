@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { useModalBackHandler } from '../services/modalBackHandler';
+import { t } from '../services/translator';
 import { X } from 'lucide-react';
 import { 
   DAY_RATING_OPTIONS, 
@@ -60,6 +62,8 @@ export const DailyRecollectionModal: React.FC = () => {
   );
   const [useDropdownMode, setUseDropdownMode] = useState<boolean>(false);
 
+  useModalBackHandler(showRecollectionModal, () => setShowRecollectionModal(false));
+
   if (!showRecollectionModal) return null;
 
   const handleSave = () => {
@@ -101,11 +105,12 @@ export const DailyRecollectionModal: React.FC = () => {
         className="bg-white dark:bg-slate-900 rounded-3xl border-3 border-amber-300 w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200"
         role="dialog"
         aria-modal="true"
+        aria-label={t('Daily Mood and Evening Reflection')}
       >
         {/* MODAL HEADER (Anchored) */}
-        <div className="shrink-0 p-4 pt-2.5 sm:p-5 bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 dark:from-slate-800 dark:to-slate-850 border-b-2 border-amber-200 flex flex-col">
+        <div className="shrink-0 p-4 pt-2.5 sm:p-5 [@media(max-height:500px)]:py-1.5 bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 dark:from-slate-800 dark:to-slate-850 border-b-2 border-amber-200 flex flex-col">
           {/* Mobile Sheet Grab Handle */}
-          <div className="w-10 h-1.5 rounded-full bg-amber-400/70 dark:bg-slate-600 mx-auto mb-2 sm:hidden shrink-0" aria-hidden="true" />
+          <div className="w-10 h-1.5 rounded-full bg-amber-400/70 dark:bg-slate-600 mx-auto mb-2 sm:hidden [@media(max-height:500px)]:hidden shrink-0" aria-hidden="true" />
 
           <div className="flex items-center justify-between w-full">
           <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
@@ -134,9 +139,11 @@ export const DailyRecollectionModal: React.FC = () => {
             </button>
 
             <button
+              type="button"
               onClick={() => setShowRecollectionModal(false)}
-              className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-slate-500 hover:text-slate-800 dark:text-slate-300 transition-colors cursor-pointer"
-              aria-label="Close"
+              className="w-10 h-10 min-w-[44px] min-h-[44px] rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-slate-500 hover:text-slate-800 dark:text-slate-300 transition-colors cursor-pointer flex items-center justify-center shrink-0"
+              aria-label={t('Close')}
+              title={t('Close')}
             >
               <X className="w-5 h-5" />
             </button>
