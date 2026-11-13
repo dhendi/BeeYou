@@ -652,16 +652,16 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
         />
 
         {/* Modal Header */}
-        <div className="bg-gradient-to-r from-amber-500 via-rose-500 to-purple-600 p-4 text-white flex items-center justify-between shrink-0 shadow-sm">
-          <div className="flex items-center gap-3">
-            <span className="p-2 bg-white/20 rounded-2xl backdrop-blur-xs shadow-inner flex items-center justify-center">
-              {editingItem ? <Edit3 className="w-6 h-6 text-white" /> : <Mic className="w-6 h-6 text-white" />}
+        <div className="bg-gradient-to-r from-amber-500 via-rose-500 to-purple-600 p-3 sm:p-4 [@media(max-height:500px)]:p-2 text-white flex items-center justify-between shrink-0 shadow-sm">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <span className="p-1.5 sm:p-2 bg-white/20 rounded-xl sm:rounded-2xl backdrop-blur-xs shadow-inner flex items-center justify-center">
+              {editingItem ? <Edit3 className="w-5 h-5 sm:w-6 sm:h-6 text-white" /> : <Mic className="w-5 h-5 sm:w-6 sm:h-6 text-white" />}
             </span>
             <div>
-              <h2 className="text-lg sm:text-xl font-black leading-tight tracking-tight">
+              <h2 className="text-base sm:text-xl font-black leading-tight tracking-tight">
                 {editingItem ? t('Edit AAC Button & Voice') : t('AAC Custom Tile Creator & Voice Studio')}
               </h2>
-              <p className="text-xs text-white/90 font-medium">
+              <p className="text-[11px] sm:text-xs text-white/90 font-medium hidden sm:block">
                 {t('Upload photos, sketch custom doodles, and record familiar caregiver voices')}
               </p>
             </div>
@@ -670,15 +670,15 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
             type="button"
             aria-label="Close word editor modal"
             onClick={onClose}
-            className="w-10 h-10 rounded-2xl bg-white/10 hover:bg-white/20 text-white transition-all cursor-pointer flex items-center justify-center active:scale-95"
+            className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-white/10 hover:bg-white/20 text-white transition-all cursor-pointer flex items-center justify-center active:scale-95"
             title="Close"
           >
-            <X className="w-5 h-5" aria-hidden="true" />
+            <X className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Modal Body */}
-        <form onSubmit={handleFormSubmit} className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
+        <form onSubmit={handleFormSubmit} className="flex-1 overflow-y-auto p-3 sm:p-5 [@media(max-height:500px)]:p-2.5 space-y-3 sm:space-y-5">
           
           {/* Live Button Preview Card with Sound Test */}
           <div className="bg-gradient-to-b from-amber-50/60 to-rose-50/40 p-4 rounded-3xl border border-amber-200/80 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-2xs">

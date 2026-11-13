@@ -361,23 +361,23 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
       aria-label="Online AAC Symbol & Button Tools"
       className="fixed inset-0 z-[9999] bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto animate-in fade-in"
     >
-      <div className="bg-white border-2 border-indigo-200 w-full max-w-4xl rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh] my-auto">
+      <div className="bg-white border-2 border-indigo-200 w-full max-w-4xl rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[88vh] my-auto">
         {/* Header */}
-        <div className="bg-gradient-to-r from-indigo-700 via-indigo-600 to-purple-700 p-4 sm:p-5 text-white flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
-              <BookOpen className="w-5 h-5 text-white" />
+        <div className="bg-gradient-to-r from-indigo-700 via-indigo-600 to-purple-700 p-3 sm:p-5 [@media(max-height:500px)]:p-2 text-white flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
+              <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-wider bg-white/20 text-white px-2 py-0.5 rounded-full">
+                <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-white/20 text-white px-2 py-0.5 rounded-full">
                   AAC Symbol Studio
                 </span>
-                <span className="text-xs text-indigo-200 font-medium">
+                <span className="text-[11px] sm:text-xs text-indigo-200 font-medium hidden sm:inline">
                   Mulberry Symbols (CC BY-SA)
                 </span>
               </div>
-              <h2 className="text-lg sm:text-xl font-black mt-0.5">
+              <h2 className="text-base sm:text-xl font-black mt-0.5">
                 AAC Button & Symbol Studio
               </h2>
             </div>

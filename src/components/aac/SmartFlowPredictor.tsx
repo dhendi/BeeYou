@@ -242,12 +242,12 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
   return (
     <div className={`relative shrink-0 ${showIntentMenu ? 'z-50' : 'z-20'}`}>
       {/* Sleek, 1-Row Unified Predictive Ribbon (Mobile, Tablet & Desktop) */}
-      <div className="flex items-center gap-1.5 py-1 px-1.5 bg-gradient-to-r from-indigo-50/95 via-purple-50/90 to-amber-50/90 dark:from-slate-800 dark:via-indigo-950 dark:to-slate-800 border-2 border-indigo-200/90 dark:border-indigo-800/80 rounded-2xl shadow-2xs">
+      <div className="flex items-center gap-1 sm:gap-1.5 py-0.5 sm:py-1 px-1 sm:px-1.5 bg-gradient-to-r from-indigo-50/95 via-purple-50/90 to-amber-50/90 dark:from-slate-800 dark:via-indigo-950 dark:to-slate-800 border-2 border-indigo-200/90 dark:border-indigo-800/80 rounded-xl sm:rounded-2xl shadow-2xs">
         
         {/* Left Indicator */}
-        <div className="flex items-center gap-1 text-[11px] font-black uppercase text-indigo-950 dark:text-indigo-200 shrink-0 pl-1 select-none">
-          <div className="w-5 h-5 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-2xs">
-            <Compass className="w-3.5 h-3.5" aria-hidden="true" />
+        <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-black uppercase text-indigo-950 dark:text-indigo-200 shrink-0 pl-0.5 sm:pl-1 select-none">
+          <div className="w-4.5 h-4.5 sm:w-5 sm:h-5 rounded-md sm:rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-2xs">
+            <Compass className="w-3 h-3 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
           </div>
           <span className="hidden xs:inline">{isSentenceEmpty ? t('Starters') : t('Predict')}:</span>
         </div>
@@ -276,7 +276,7 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
             onScroll={updateScrollState}
-            className="flex items-center gap-1.5 flex-1 min-w-0 overflow-x-auto scrollbar-none py-0.5 touch-pan-x overscroll-contain select-none cursor-grab active:cursor-grabbing"
+            className="flex items-center gap-1 sm:gap-1.5 flex-1 min-w-0 overflow-x-auto scrollbar-none py-0.5 touch-pan-x overscroll-contain select-none cursor-grab active:cursor-grabbing"
             style={{ WebkitOverflowScrolling: 'touch' }}
           >
             {predictions.slice(0, 24).map((item, idx) => (
@@ -289,7 +289,7 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
                   onSelectPrediction(item);
                   onPlayChime?.();
                 }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 text-xs font-black shrink-0 shadow-2xs active:scale-95 transition-all cursor-pointer touch-manipulation hover:scale-102 ${getColorStyles(
+                className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl border-2 text-[11px] sm:text-xs font-black shrink-0 shadow-2xs active:scale-95 transition-all cursor-pointer touch-manipulation hover:scale-102 ${getColorStyles(
                   item.colorType
                 )}`}
                 title={`${t(item.label)} (${item.colorType})`}
@@ -298,7 +298,7 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
                   src={resolveAacImageUrl(item)}
                   alt=""
                   draggable={false}
-                  className="w-4 h-4 object-contain shrink-0 pointer-events-none select-none"
+                  className="w-3.5 h-3.5 sm:w-4 sm:h-4 object-contain shrink-0 pointer-events-none select-none"
                   onError={(e) => {
                     (e.currentTarget as HTMLImageElement).src = getMulberrySymbolUrl('want_,_to');
                   }}

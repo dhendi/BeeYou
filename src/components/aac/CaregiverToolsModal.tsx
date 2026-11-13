@@ -17,6 +17,7 @@ import {
   HelpCircle,
   Lock,
   Unlock,
+  HeartHandshake,
 } from 'lucide-react';
 import { AACButtonSize, GridStage } from '../../types';
 import { playChime as playAudioChime } from '../../utils/audio';
@@ -44,6 +45,7 @@ export interface CaregiverToolsModalProps {
   onPrintBoard?: () => void;
   onOpenBackupSync?: () => void;
   onOpenVoiceSettings?: () => void;
+  onOpenModelingPrompts?: () => void;
   onOpenGuide: () => void;
   isKioskLocked?: boolean;
   onToggleKioskLock?: () => void;
@@ -72,6 +74,7 @@ export const CaregiverToolsModal: React.FC<CaregiverToolsModalProps> = ({
   onPrintBoard,
   onOpenBackupSync,
   onOpenVoiceSettings,
+  onOpenModelingPrompts,
   onOpenGuide,
   isKioskLocked,
   onToggleKioskLock,
@@ -92,14 +95,14 @@ export const CaregiverToolsModal: React.FC<CaregiverToolsModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="bg-gradient-to-r from-slate-800 via-indigo-900 to-slate-900 p-4 text-white flex items-center justify-between shrink-0">
+        <div className="bg-gradient-to-r from-slate-800 via-indigo-900 to-slate-900 p-3 sm:p-4 [@media(max-height:500px)]:p-2 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <span className="p-2 bg-white/20 rounded-xl flex items-center justify-center shadow-2xs">
               <Wrench className="w-5 h-5" />
             </span>
             <div>
-              <h3 className="font-black text-base">{t('Caregiver & Clinical Tools')}</h3>
-              <p className="text-xs text-indigo-100 font-medium">
+              <h3 className="font-black text-sm sm:text-base">{t('Caregiver & Clinical Tools')}</h3>
+              <p className="text-[11px] sm:text-xs text-indigo-100 font-medium">
                 {t('Vocabulary management, matrix pacing, and display controls')}
               </p>
             </div>
@@ -115,7 +118,7 @@ export const CaregiverToolsModal: React.FC<CaregiverToolsModalProps> = ({
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div className="flex-1 overflow-y-auto p-3 sm:p-5 [@media(max-height:500px)]:p-2.5 space-y-3 sm:space-y-4">
           
           {/* SECTION A: VOCABULARY & CONTENT CREATION */}
           <div className="bg-amber-50/70 dark:bg-amber-950/20 border-2 border-amber-200 dark:border-amber-900/50 rounded-2xl p-3.5 space-y-2.5">
@@ -181,6 +184,21 @@ export const CaregiverToolsModal: React.FC<CaregiverToolsModalProps> = ({
                 >
                   <Compass className="w-4 h-4 text-amber-700" />
                   <span>{t('Word Finder')}</span>
+                </button>
+              )}
+
+              {onOpenModelingPrompts && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenModelingPrompts();
+                    playChime('tap');
+                  }}
+                  className="p-2.5 rounded-xl border border-amber-300 bg-white dark:bg-slate-800 text-amber-950 dark:text-amber-100 font-black text-xs flex items-center gap-2 shadow-2xs hover:bg-amber-100 active:scale-95 cursor-pointer touch-manipulation col-span-2 sm:col-span-1"
+                >
+                  <HeartHandshake className="w-4 h-4 text-amber-600" />
+                  <span>{t('Modeling Prompts')}</span>
                 </button>
               )}
 

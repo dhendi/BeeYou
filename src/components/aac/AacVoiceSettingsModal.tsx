@@ -122,16 +122,16 @@ export const AacVoiceSettingsModal: React.FC<AacVoiceSettingsModalProps> = ({
     >
       <div className="relative w-full max-w-xl bg-[#FAF7EE] dark:bg-slate-900 border-2 border-[#E0D8C5] dark:border-slate-800 rounded-3xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[#E8E2D2] dark:border-slate-800 flex items-center justify-between bg-white/70 dark:bg-slate-900/80 backdrop-blur-md shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-700 dark:text-indigo-400 shadow-2xs">
-              <Mic className="w-5 h-5" />
+        <div className="px-4 sm:px-5 py-3 sm:py-4 [@media(max-height:500px)]:py-2 border-b border-[#E8E2D2] dark:border-slate-800 flex items-center justify-between bg-white/70 dark:bg-slate-900/80 backdrop-blur-md shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-700 dark:text-indigo-400 shadow-2xs">
+              <Mic className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight">
+              <h3 className="text-sm sm:text-lg font-black text-slate-900 dark:text-white leading-tight">
                 {t('AAC Voice & SmartFlow Settings')}
               </h3>
-              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 hidden sm:block">
                 {t('Instant native on-device voices, cadence tuning, and predictive grammar')}
               </p>
             </div>
@@ -140,15 +140,15 @@ export const AacVoiceSettingsModal: React.FC<AacVoiceSettingsModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-500 hover:text-slate-800 dark:hover:text-white hover:bg-stone-200/60 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="p-1.5 sm:p-2 rounded-xl text-slate-500 hover:text-slate-800 dark:hover:text-white hover:bg-stone-200/60 dark:hover:bg-slate-800 transition cursor-pointer"
             aria-label="Close"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4 sm:w-5 sm:h-5" />
           </button>
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
+        <div className="flex-1 overflow-y-auto px-4 sm:px-5 py-3 sm:py-4 [@media(max-height:500px)]:py-2 space-y-3 sm:space-y-5 overscroll-contain">
           {/* 1. Voice Persona Selection */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">

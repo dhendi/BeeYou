@@ -86,7 +86,7 @@ export const AacExpansionCoachPill: React.FC<AacExpansionCoachPillProps> = ({
 
   if (collapsed) {
     return (
-      <div className="flex items-center justify-end px-1 pb-1">
+      <div className="hidden md:flex items-center justify-end px-1 pb-1">
         <button
           type="button"
           data-testid="aac-open-coach-bar-btn"
@@ -103,7 +103,7 @@ export const AacExpansionCoachPill: React.FC<AacExpansionCoachPillProps> = ({
   return (
     <div
       data-testid="aac-expansion-coach-pill"
-      className="mb-1.5 px-2.5 py-1.5 rounded-2xl bg-[#FFFDF7]/95 dark:bg-slate-900/95 border border-amber-200/90 dark:border-slate-700 shadow-2xs flex flex-wrap items-center justify-between gap-1.5"
+      className="hidden md:flex mb-1.5 px-2.5 py-1.5 rounded-2xl bg-[#FFFDF7]/95 dark:bg-slate-900/95 border border-amber-200/90 dark:border-slate-700 shadow-2xs flex-wrap items-center justify-between gap-1.5"
     >
       <div className="flex flex-wrap items-center gap-1.5 min-w-0">
         {gridStage <= 3 && (

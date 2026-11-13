@@ -270,22 +270,22 @@ export const AacKeyboardModal: React.FC = () => {
   const suggestions = getSuggestions();
 
   return (
-    <div className="fixed inset-0 z-[200] flex flex-col bg-slate-900/95 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[200] flex flex-col bg-slate-900/95 backdrop-blur-sm overflow-y-auto overscroll-contain">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 pt-[max(0.875rem,calc(env(safe-area-inset-top,0px)+0.5rem))] pb-2 shrink-0">
+      <div className="flex items-center justify-between px-3 sm:px-4 pt-[max(0.5rem,calc(env(safe-area-inset-top,0px)+0.25rem))] pb-1 sm:pb-2 [@media(max-height:500px)]:pt-1 [@media(max-height:500px)]:pb-0.5 shrink-0">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="hidden [@media(min-height:500px)]:flex items-center gap-2">
             <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Dyslexia-Friendly</p>
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/30">
               <Volume2 className="w-3 h-3 text-amber-400" />
               <span>Voice: {activeVoiceName}</span>
             </span>
           </div>
-          <h2 className="text-lg font-black text-white">AAC Keyboard</h2>
+          <h2 className="text-base sm:text-lg font-black text-white [@media(max-height:500px)]:text-sm">AAC Keyboard</h2>
         </div>
         <button
           onClick={() => setShowAacKeyboardModal(false)}
-          className="w-9 h-9 rounded-full bg-slate-700 hover:bg-slate-600 flex items-center justify-center cursor-pointer transition active:scale-95"
+          className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-700 hover:bg-slate-600 flex items-center justify-center cursor-pointer transition active:scale-95"
           aria-label="Close"
         >
           <X className="w-4 h-4 text-slate-300" />
@@ -293,9 +293,9 @@ export const AacKeyboardModal: React.FC = () => {
       </div>
 
       {/* Text display */}
-      <div className="mx-4 mb-2 bg-white rounded-2xl px-4 py-3 min-h-[68px] sm:min-h-[76px] flex items-center gap-2 shadow-inner shrink-0">
-        <p className="flex-1 text-slate-800 text-lg sm:text-xl font-bold leading-snug break-words">
-          {text || <span className="text-slate-400 font-medium text-base">Start typing...</span>}
+      <div className="mx-2 sm:mx-4 mb-1 sm:mb-2 bg-white rounded-xl sm:rounded-2xl px-3 sm:px-4 py-1.5 sm:py-3 min-h-[42px] sm:min-h-[76px] [@media(max-height:500px)]:min-h-[38px] flex items-center gap-2 shadow-inner shrink-0">
+        <p className="flex-1 text-slate-800 text-sm sm:text-xl font-bold leading-snug break-words">
+          {text || <span className="text-slate-400 font-medium text-xs sm:text-base">Start typing...</span>}
         </p>
         <div className="flex items-center gap-1.5 shrink-0">
           {text && (
@@ -303,9 +303,9 @@ export const AacKeyboardModal: React.FC = () => {
               type="button"
               aria-label="Backspace"
               onClick={handleBackspace}
-              className="p-2 sm:px-3 sm:py-2 flex items-center gap-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer font-bold text-xs transition active:scale-95"
+              className="p-1.5 sm:px-3 sm:py-2 flex items-center gap-1 rounded-lg sm:rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer font-bold text-xs transition active:scale-95"
             >
-              <Delete className="w-4 h-4 text-slate-600" />
+              <Delete className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-600" />
             </button>
           )}
           {text && (
@@ -313,9 +313,9 @@ export const AacKeyboardModal: React.FC = () => {
               type="button"
               aria-label="Clear all typed text"
               onClick={handleClear}
-              className="p-2 sm:px-3 sm:py-2 flex items-center gap-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer font-bold text-xs transition active:scale-95"
+              className="p-1.5 sm:px-3 sm:py-2 flex items-center gap-1 rounded-lg sm:rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer font-bold text-xs transition active:scale-95"
             >
-              <Trash2 className="w-4 h-4 text-rose-500" />
+              <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose-500" />
             </button>
           )}
         </div>
@@ -328,7 +328,7 @@ export const AacKeyboardModal: React.FC = () => {
             e.currentTarget.scrollLeft += e.deltaY;
           }
         }}
-        className="flex items-center gap-1.5 overflow-x-auto px-4 py-2 scrollbar-thin bg-slate-800/80 border-y border-slate-700/80 shrink-0 touch-pan-x overscroll-contain"
+        className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto px-2 sm:px-4 py-1 sm:py-2 scrollbar-thin bg-slate-800/80 border-y border-slate-700/80 shrink-0 touch-pan-x overscroll-contain"
       >
         <div className="flex items-center gap-1 text-[10px] font-black uppercase text-amber-400 shrink-0 pr-1">
           <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
@@ -339,7 +339,7 @@ export const AacKeyboardModal: React.FC = () => {
             key={i}
             type="button"
             onClick={() => handleSelectSuggestion(word)}
-            className="px-3.5 py-1.5 rounded-xl bg-slate-700 hover:bg-amber-400 hover:text-amber-950 active:bg-amber-500 text-white font-black text-xs sm:text-sm shrink-0 cursor-pointer transition-all active:scale-95 shadow-xs border border-slate-600 hover:border-amber-400"
+            className="px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl bg-slate-700 hover:bg-amber-400 hover:text-amber-950 active:bg-amber-500 text-white font-black text-xs sm:text-sm shrink-0 cursor-pointer transition-all active:scale-95 shadow-xs border border-slate-600 hover:border-amber-400"
           >
             {word}
           </button>
@@ -347,14 +347,14 @@ export const AacKeyboardModal: React.FC = () => {
       </div>
 
       {/* Keyboard Grid */}
-      <div className="flex-1 flex flex-col justify-center px-2 py-2 gap-1.5">
+      <div className="flex-1 flex flex-col justify-center px-1.5 sm:px-2 py-1 sm:py-2 gap-1 sm:gap-1.5 [@media(max-height:500px)]:gap-0.5">
         {/* Row 1 */}
         <div className="flex justify-center gap-1">
           {(isNumMode ? NUMBERS_ROW_1 : KEYBOARD_ROW_1).map((key) => (
             <button
               key={key}
               onClick={() => handleKey(key)}
-              className="w-8 sm:w-11 h-11 sm:h-12 rounded-xl bg-slate-700 hover:bg-slate-600 active:bg-slate-500 text-white font-black text-sm sm:text-base shadow-md cursor-pointer transition-all active:scale-90 border border-slate-600"
+              className="w-7 sm:w-11 h-8 sm:h-12 [@media(max-height:500px)]:h-8 [@media(max-height:500px)]:w-7.5 rounded-lg sm:rounded-xl bg-slate-700 hover:bg-slate-600 active:bg-slate-500 text-white font-black text-xs sm:text-base shadow-md cursor-pointer transition-all active:scale-90 border border-slate-600"
               style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}
             >
               {isCaps ? key.toUpperCase() : key.toLowerCase()}
@@ -368,7 +368,7 @@ export const AacKeyboardModal: React.FC = () => {
             <button
               key={key}
               onClick={() => handleKey(key)}
-              className="w-8 sm:w-11 h-11 sm:h-12 rounded-xl bg-slate-700 hover:bg-slate-600 active:bg-slate-500 text-white font-black text-sm sm:text-base shadow-md cursor-pointer transition-all active:scale-90 border border-slate-600"
+              className="w-7 sm:w-11 h-8 sm:h-12 [@media(max-height:500px)]:h-8 [@media(max-height:500px)]:w-7.5 rounded-lg sm:rounded-xl bg-slate-700 hover:bg-slate-600 active:bg-slate-500 text-white font-black text-xs sm:text-base shadow-md cursor-pointer transition-all active:scale-90 border border-slate-600"
               style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}
             >
               {isCaps ? key.toUpperCase() : key.toLowerCase()}
@@ -381,7 +381,7 @@ export const AacKeyboardModal: React.FC = () => {
           {/* Shift / Caps button */}
           <button
             onClick={() => setIsCaps((v) => !v)}
-            className={`px-2.5 sm:px-3 h-11 sm:h-12 rounded-xl font-black text-xs cursor-pointer transition-all border shrink-0 ${
+            className={`px-2 sm:px-3 h-8 sm:h-12 [@media(max-height:500px)]:h-8 rounded-lg sm:rounded-xl font-black text-xs cursor-pointer transition-all border shrink-0 ${
               isCaps ? 'bg-amber-400 text-amber-950 border-amber-300' : 'bg-slate-800 text-slate-300 hover:bg-slate-700 border-slate-700'
             }`}
             aria-label="Shift / Caps Lock"
@@ -393,7 +393,7 @@ export const AacKeyboardModal: React.FC = () => {
             <button
               key={key}
               onClick={() => handleKey(key)}
-              className="w-8 sm:w-11 h-11 sm:h-12 rounded-xl bg-slate-700 hover:bg-slate-600 active:bg-slate-500 text-white font-black text-sm sm:text-base shadow-md cursor-pointer transition-all active:scale-90 border border-slate-600"
+              className="w-7 sm:w-11 h-8 sm:h-12 [@media(max-height:500px)]:h-8 [@media(max-height:500px)]:w-7.5 rounded-lg sm:rounded-xl bg-slate-700 hover:bg-slate-600 active:bg-slate-500 text-white font-black text-xs sm:text-base shadow-md cursor-pointer transition-all active:scale-90 border border-slate-600"
               style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}
             >
               {isCaps ? key.toUpperCase() : key.toLowerCase()}
@@ -403,7 +403,7 @@ export const AacKeyboardModal: React.FC = () => {
           {/* Primary Backspace Key on Keyboard */}
           <button
             onClick={handleBackspace}
-            className="px-3 sm:px-4 h-11 sm:h-12 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-rose-300 font-bold text-xs sm:text-sm shadow-md cursor-pointer transition-all active:scale-90 border border-slate-700 flex items-center justify-center shrink-0"
+            className="px-2.5 sm:px-4 h-8 sm:h-12 [@media(max-height:500px)]:h-8 rounded-lg sm:rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-rose-300 font-bold text-xs sm:text-sm shadow-md cursor-pointer transition-all active:scale-90 border border-slate-700 flex items-center justify-center shrink-0"
             aria-label="Backspace"
             title="Backspace"
           >
@@ -415,7 +415,7 @@ export const AacKeyboardModal: React.FC = () => {
         <div className="flex justify-center gap-1.5 mt-0.5">
           <button
             onClick={() => setIsNumMode((v) => !v)}
-            className={`px-3 sm:px-4 h-11 rounded-xl font-black text-xs cursor-pointer transition-all border shrink-0 ${
+            className={`px-2.5 sm:px-4 h-8 sm:h-11 [@media(max-height:500px)]:h-8 rounded-lg sm:rounded-xl font-black text-xs cursor-pointer transition-all border shrink-0 ${
               isNumMode ? 'bg-amber-400 text-amber-950 border-amber-300' : 'bg-slate-800 text-white hover:bg-slate-700 border-slate-700'
             }`}
           >
@@ -424,41 +424,41 @@ export const AacKeyboardModal: React.FC = () => {
 
           <button
             onClick={handleSpace}
-            className="flex-1 max-w-sm h-11 rounded-xl bg-slate-600 hover:bg-slate-500 text-white font-bold text-sm cursor-pointer transition-all border border-slate-500 active:scale-95 shadow-xs"
+            className="flex-1 max-w-sm h-8 sm:h-11 [@media(max-height:500px)]:h-8 rounded-lg sm:rounded-xl bg-slate-600 hover:bg-slate-500 text-white font-bold text-xs sm:text-sm cursor-pointer transition-all border border-slate-500 active:scale-95 shadow-xs"
           >
             SPACE
           </button>
 
           <button
             onClick={() => handleKey(',')}
-            className="w-9 sm:w-11 h-11 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-lg cursor-pointer border border-slate-600 shrink-0"
+            className="w-8 sm:w-11 h-8 sm:h-11 [@media(max-height:500px)]:h-8 rounded-lg sm:rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-base sm:text-lg cursor-pointer border border-slate-600 shrink-0"
           >
             ,
           </button>
 
           <button
             onClick={() => handleKey('.')}
-            className="w-9 sm:w-11 h-11 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-lg cursor-pointer border border-slate-600 shrink-0"
+            className="w-8 sm:w-11 h-8 sm:h-11 [@media(max-height:500px)]:h-8 rounded-lg sm:rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-base sm:text-lg cursor-pointer border border-slate-600 shrink-0"
           >
             .
           </button>
 
           <button
             onClick={handleBackspace}
-            className="w-9 sm:w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-rose-300 font-bold text-base cursor-pointer border border-slate-700 flex items-center justify-center shrink-0 sm:hidden"
+            className="w-8 sm:w-11 h-8 sm:h-11 [@media(max-height:500px)]:h-8 rounded-lg sm:rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-rose-300 font-bold text-sm sm:text-base cursor-pointer border border-slate-700 flex items-center justify-center shrink-0 sm:hidden"
             aria-label="Backspace"
           >
-            <Delete className="w-4 h-4 text-rose-300" />
+            <Delete className="w-3.5 h-3.5 text-rose-300" />
           </button>
         </div>
       </div>
 
       {/* Action buttons */}
-      <div className="flex gap-2 px-4 pb-4 pt-1 shrink-0">
+      <div className="flex gap-2 px-3 sm:px-4 pb-2 sm:pb-4 pt-1 [@media(max-height:500px)]:pb-1.5 shrink-0">
         <button
           onClick={handleSave}
           disabled={!text.trim()}
-          className="flex items-center gap-1.5 px-3 py-3 rounded-2xl bg-slate-700 text-slate-300 font-bold text-sm cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-600 transition-all shrink-0"
+          className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 sm:py-3 rounded-xl sm:rounded-2xl bg-slate-700 text-slate-300 font-bold text-xs sm:text-sm cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-600 transition-all shrink-0"
           title="Save as Quick Phrase"
         >
           <BookmarkPlus className="w-4 h-4" />
@@ -467,7 +467,7 @@ export const AacKeyboardModal: React.FC = () => {
         <button
           onClick={handleAddToSentence}
           disabled={!text.trim()}
-          className="flex items-center gap-1.5 px-3 sm:px-4 py-3 sm:py-3.5 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white font-black text-xs sm:text-sm shadow-md disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all active:scale-95 shrink-0"
+          className="flex items-center gap-1.5 px-2.5 sm:px-4 py-2 sm:py-3.5 rounded-xl sm:rounded-2xl bg-teal-600 hover:bg-teal-500 text-white font-black text-xs sm:text-sm shadow-md disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all active:scale-95 shrink-0"
           title="Add typed text to Sentence Bar"
         >
           <PlusSquare className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-teal-200" />
@@ -476,9 +476,9 @@ export const AacKeyboardModal: React.FC = () => {
         <button
           onClick={handleSpeak}
           disabled={!text.trim()}
-          className="flex-1 flex items-center justify-center gap-2 py-3.5 sm:py-4 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-lg shadow-lg disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all active:scale-95"
+          className="flex-1 flex items-center justify-center gap-2 py-2 sm:py-4 rounded-xl sm:rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-sm sm:text-lg shadow-lg disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all active:scale-95"
         >
-          <Volume2 className="w-5 h-5" />
+          <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" />
           <span>SPEAK</span>
         </button>
       </div>

@@ -145,15 +145,15 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
           : isSpaceTheme
           ? 'bg-purple-50/70 border-purple-300/80'
           : 'bg-[#FCF9F2] border-[#E0D8CB]'
-      } rounded-3xl border-2 shadow-[0_4px_16px_rgba(0,0,0,0.04)] p-2.5 animate-in fade-in duration-150`}
+      } rounded-2xl sm:rounded-3xl border-2 shadow-[0_4px_16px_rgba(0,0,0,0.04)] p-1.5 sm:p-2.5 animate-in fade-in duration-150`}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5 sm:gap-2">
         {/* Sentence Display Area (Debossed Silicone Slot) */}
         <div 
           role="region"
           onClick={sentence.length > 0 ? onSpeak : undefined}
           aria-label={sentence.length > 0 ? `Speak sentence: ${autocorrectAacGrammar(sentence, language)}` : 'Sentence builder. Tap words below to build sentence'}
-          className={`flex-1 min-w-0 min-h-[56px] sm:min-h-[62px] touch-manipulation ${
+          className={`flex-1 min-w-0 min-h-[46px] sm:min-h-[62px] touch-manipulation ${
             isFrogTheme
               ? 'bg-lime-100/50 border-lime-300/60'
               : isDinoTheme
@@ -171,7 +171,7 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
               : isSpaceTheme
               ? 'bg-purple-100/50 border-purple-300/60'
               : 'bg-[#EFE9DF] border-[#E0D8CB]'
-          } border-2 rounded-2xl p-2 flex items-center gap-1.5 overflow-x-auto overflow-y-hidden scrollbar-none no-scrollbar [&::-webkit-scrollbar]:hidden shadow-[inset_0_2px_5px_rgba(0,0,0,0.07)] transition-colors text-left focus-visible:ring-4 focus-visible:outline-none ${
+          } border-2 rounded-xl sm:rounded-2xl p-1.5 sm:p-2 flex items-center gap-1.5 overflow-x-auto overflow-y-hidden scrollbar-none no-scrollbar [&::-webkit-scrollbar]:hidden shadow-[inset_0_2px_5px_rgba(0,0,0,0.07)] transition-colors text-left focus-visible:ring-4 focus-visible:outline-none ${
             sentence.length > 0
               ? isFrogTheme
                 ? 'cursor-pointer hover:bg-lime-100/70'
@@ -212,7 +212,7 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
                       onSpeakWord?.(item);
                     }
                   }}
-                  className={`group relative flex items-center gap-1.5 pl-3 pr-2 py-1.5 rounded-xl border shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.9)] animate-in fade-in zoom-in-95 duration-150 select-none shrink-0 cursor-pointer hover:brightness-95 active:scale-95 transition-all ${getColorStyles(
+                  className={`group relative flex items-center gap-1 sm:gap-1.5 pl-2 sm:pl-3 pr-1.5 sm:pr-2 py-1 sm:py-1.5 rounded-lg sm:rounded-xl border shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.9)] animate-in fade-in zoom-in-95 duration-150 select-none shrink-0 cursor-pointer hover:brightness-95 active:scale-95 transition-all ${getColorStyles(
                     item.colorType
                   )}`}
                   title={`Tap to speak "${item.label}" aloud`}
@@ -221,7 +221,7 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
                     src={resolveAacImageUrl(item)}
                     alt=""
                     aria-hidden="true"
-                    className="w-6 h-6 object-contain rounded shrink-0 pointer-events-none"
+                    className="w-5 h-5 sm:w-6 sm:h-6 object-contain rounded shrink-0 pointer-events-none"
                     onError={(e) => {
                       const target = e.currentTarget as HTMLElement;
                       target.style.display = 'none';
@@ -271,12 +271,12 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
         </div>
 
         {/* Controls: Backspace, Clear, Copy, Speak, Save, Collapse */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           {sentence.length > 0 && (
             <>
               <button
                 onClick={onRemoveLast}
-                className={`p-2.5 rounded-2xl touch-manipulation ${
+                className={`p-2 sm:p-2.5 rounded-xl sm:rounded-2xl touch-manipulation ${
                   isFrogTheme
                     ? 'bg-lime-100/70 hover:bg-lime-100 text-lime-900 border-lime-300'
                     : isDinoTheme
@@ -292,7 +292,7 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
               </button>
               <button
                 onClick={onClear}
-                className="p-2.5 rounded-2xl bg-[#FBEAE9] hover:bg-[#F6D6D4] text-[#9E3636] border border-[#EAC2C0] shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.9)] active:scale-95 transition-all cursor-pointer touch-manipulation"
+                className="p-2 sm:p-2.5 rounded-xl sm:rounded-2xl bg-[#FBEAE9] hover:bg-[#F6D6D4] text-[#9E3636] border border-[#EAC2C0] shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.9)] active:scale-95 transition-all cursor-pointer touch-manipulation"
                 title="Clear sentence"
                 aria-label="Clear all"
               >
@@ -301,7 +301,7 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
               <button
                 type="button"
                 onClick={handleCopySentence}
-                className={`hidden sm:block p-2.5 rounded-2xl touch-manipulation ${
+                className={`hidden sm:block p-2 sm:p-2.5 rounded-xl sm:rounded-2xl touch-manipulation ${
                   hasCopied
                     ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
                     : isFrogTheme
@@ -324,7 +324,7 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
               <button
                 type="button"
                 onClick={onSaveQuickPhrase}
-                className={`p-2.5 rounded-2xl touch-manipulation ${
+                className={`p-2 sm:p-2.5 rounded-xl sm:rounded-2xl touch-manipulation ${
                   isFrogTheme
                     ? 'bg-lime-100/50 hover:bg-lime-100 text-lime-950 border-lime-300'
                     : isDinoTheme
@@ -344,7 +344,7 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
           {isSpeaking ? (
             <button
               onClick={onStopSpeaking}
-              className="flex items-center gap-1.5 px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl font-black text-xs sm:text-sm shadow-[0_4px_12px_rgba(230,142,142,0.35),inset_0_1.5px_0.5px_rgba(255,255,255,0.7)] transition-all active:scale-95 bg-[#E68E8E] hover:bg-[#D57B7B] text-[#4A1616] border-2 border-[#D57B7B] animate-pulse cursor-pointer touch-manipulation"
+              className="flex items-center gap-1 sm:gap-1.5 px-3 sm:px-5 py-2 sm:py-3 rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm shadow-[0_4px_12px_rgba(230,142,142,0.35),inset_0_1.5px_0.5px_rgba(255,255,255,0.7)] transition-all active:scale-95 bg-[#E68E8E] hover:bg-[#D57B7B] text-[#4A1616] border-2 border-[#D57B7B] animate-pulse cursor-pointer touch-manipulation"
               title="Stop speaking"
             >
               <div className="flex items-center gap-0.5 mr-0.5">
@@ -357,7 +357,7 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
           ) : isPreparingSpeech ? (
             <button
               onClick={onStopSpeaking}
-              className="flex items-center gap-1.5 px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl font-black text-xs sm:text-sm shadow-[0_4px_12px_rgba(245,184,101,0.35),inset_0_1.5px_0.5px_rgba(255,255,255,0.7)] transition-all active:scale-95 bg-amber-200 hover:bg-amber-300 text-amber-950 border-2 border-amber-400 animate-pulse cursor-pointer touch-manipulation"
+              className="flex items-center gap-1 sm:gap-1.5 px-3 sm:px-5 py-2 sm:py-3 rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm shadow-[0_4px_12px_rgba(245,184,101,0.35),inset_0_1.5px_0.5px_rgba(255,255,255,0.7)] transition-all active:scale-95 bg-amber-200 hover:bg-amber-300 text-amber-950 border-2 border-amber-400 animate-pulse cursor-pointer touch-manipulation"
               title="Cancel speech preparation"
             >
               <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin text-amber-900" />
@@ -367,7 +367,7 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
             <button
               onClick={onSpeak}
               disabled={sentence.length === 0}
-              className={`flex items-center gap-1.5 px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl font-black text-xs sm:text-sm transition-all active:scale-95 cursor-pointer touch-manipulation ${
+              className={`flex items-center gap-1 sm:gap-1.5 px-3 sm:px-5 py-2 sm:py-3 rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm transition-all active:scale-95 cursor-pointer touch-manipulation ${
                 sentence.length > 0
                   ? isFrogTheme
                     ? 'bg-lime-600 hover:bg-lime-700 text-white border-2 border-lime-700 shadow-[0_4px_12px_rgba(101,163,13,0.35),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)]'
@@ -393,7 +393,7 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
           <button
             type="button"
             onClick={onOpenKeyboard}
-            className="p-2.5 rounded-2xl bg-[#EEF2F6] hover:bg-[#DDE5ED] text-[#334E68] border border-[#CBD2D9] shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.9)] active:scale-95 transition-all cursor-pointer flex items-center justify-center touch-manipulation"
+            className="p-2 sm:p-2.5 rounded-xl sm:rounded-2xl bg-[#EEF2F6] hover:bg-[#DDE5ED] text-[#334E68] border border-[#CBD2D9] shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.9)] active:scale-95 transition-all cursor-pointer flex items-center justify-center touch-manipulation"
             title="Type with Dyslexia-Friendly AAC Keyboard"
             aria-label="Open AAC Keyboard"
           >
@@ -402,7 +402,7 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
 
           <button
             onClick={() => setIsSentenceBarCollapsed(true)}
-            className="p-2 rounded-2xl bg-[#F5EFE6] hover:bg-[#EAE2D5] text-[#7A6C60] border border-[#E0D8CB] transition-all cursor-pointer hidden md:block touch-manipulation"
+            className="p-1.5 sm:p-2 rounded-xl sm:rounded-2xl bg-[#F5EFE6] hover:bg-[#EAE2D5] text-[#7A6C60] border border-[#E0D8CB] transition-all cursor-pointer hidden md:block touch-manipulation"
             title="Minimize sentence bar"
           >
             <ChevronUp className="w-4 h-4" />
