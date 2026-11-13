@@ -312,7 +312,7 @@ export const ToolsView: React.FC = () => {
   ];
 
   return (
-    <div className="flex flex-col flex-1 max-w-5xl mx-auto w-full px-3 sm:px-6 py-4 pb-28 space-y-4">
+    <div className="flex flex-col flex-1 max-w-5xl mx-auto w-full px-3 sm:px-6 py-4 pb-28 sm:pb-36 space-y-4">
       {/* 1. TOP ISLAND BANNER */}
       <div className="bg-[#FFFDF7] dark:bg-slate-900 border-2 border-amber-200/90 dark:border-amber-900/50 rounded-3xl p-3 flex items-center justify-between gap-2 shadow-2xs relative overflow-hidden">
         <div className="flex items-center gap-2.5 sm:gap-3 flex-1 min-w-0 overflow-hidden z-10">

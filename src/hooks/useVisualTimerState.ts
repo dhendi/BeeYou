@@ -37,7 +37,7 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
       }
       const now = Date.now();
       if (parsed.isRunning) {
-        const remaining = Math.max(0, Math.round((parsed.targetEndTime - now) / 1000));
+        const remaining = Math.max(0, Math.ceil((parsed.targetEndTime - now) / 1000));
         if (remaining > 0) {
           return {
             ...parsed,
@@ -62,6 +62,10 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
   });
 
   const lastWarningRef = useRef<number | null>(null);
+  const timerRef = useRef<ActiveVisualTimer | null>(activeVisualTimer);
+  useEffect(() => {
+    timerRef.current = activeVisualTimer;
+  }, [activeVisualTimer]);
 
   // Sync state changes to localStorage
   useEffect(() => {
@@ -86,7 +90,7 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
         if (!parsed) return;
         if (parsed.isRunning) {
           const now = Date.now();
-          const rem = Math.max(0, Math.round((parsed.targetEndTime - now) / 1000));
+          const rem = Math.max(0, Math.ceil((parsed.targetEndTime - now) / 1000));
           if (rem <= 0) {
             setActiveVisualTimer({
               ...parsed,
@@ -124,18 +128,22 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
   }, []);
 
   // Main countdown engine:
-  // Combines un-throttled Blob Web Worker, wall-clock targetEndTime, companion interval,
-  // and exact-expiration timeout so the timer never freezes or drifts when the app is
-  // in the background or device screen is locked.
+  // Runs a single stable Web Worker (or fallback timer) without recreating threads every second.
+  // Uses exact wall-clock ceiling math to guarantee constant 1000ms integer seconds without drift, lag, or jitter.
   useEffect(() => {
     if (!activeVisualTimer || !activeVisualTimer.isRunning) return;
 
+    const targetEndTime = activeVisualTimer.targetEndTime;
     let worker: Worker | null = null;
     let fallbackInterval: any = null;
+    let exactTimeoutId: any = null;
 
     const checkTime = () => {
+      const current = timerRef.current;
+      if (!current || !current.isRunning) return;
+
       const now = Date.now();
-      const remaining = Math.max(0, Math.round((activeVisualTimer.targetEndTime - now) / 1000));
+      const remaining = Math.max(0, Math.ceil((targetEndTime - now) / 1000));
 
       if (remaining <= 0) {
         if (worker) {
@@ -149,6 +157,10 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
           clearInterval(fallbackInterval);
           fallbackInterval = null;
         }
+        if (exactTimeoutId) {
+          clearTimeout(exactTimeoutId);
+          exactTimeoutId = null;
+        }
 
         setActiveVisualTimer((prev) =>
           prev
@@ -161,8 +173,8 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
             : null
         );
 
-        if (activeVisualTimer.chimeEnabled !== false) {
-          const soundToPlay = activeVisualTimer.alertSound || (typeof window !== 'undefined' ? (localStorage.getItem('beeyou_timer_alert_sound') as TimerAlertSound) : null) || 'gentle_chime';
+        if (current.chimeEnabled !== false) {
+          const soundToPlay = current.alertSound || (typeof window !== 'undefined' ? (localStorage.getItem('beeyou_timer_alert_sound') as TimerAlertSound) : null) || 'gentle_chime';
           startTimerAlertLoop(soundToPlay);
         }
         if (announce) {
@@ -172,7 +184,7 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
         // Trigger high-priority lock-screen notification + vibration if app is in background or phone locked
         if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
           pushNotificationService.triggerAlertNotification({
-            title: `${activeVisualTimer.label || t('Timer')}: ${t('Time is up!')}`,
+            title: `${current.label || t('Timer')}: ${t('Time is up!')}`,
             body: t('Your timer has finished. Great job! Tap to return.'),
             priority: 'high',
             tag: 'beeyou-timer-finished',
@@ -185,24 +197,21 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
       if (
         (remaining === 60 || remaining === 10) &&
         lastWarningRef.current !== remaining &&
-        activeVisualTimer.chimeEnabled &&
+        current.chimeEnabled &&
         soundEffects !== false
       ) {
         lastWarningRef.current = remaining;
         playChime('breathe');
       }
 
-      // Update seconds left if it changed
-      if (remaining !== activeVisualTimer.secondsLeft) {
-        setActiveVisualTimer((prev) =>
-          prev
-            ? {
-                ...prev,
-                secondsLeft: remaining,
-              }
-            : null
-        );
-      }
+      // Only update state when integer seconds actually transition
+      setActiveVisualTimer((prev) => {
+        if (!prev || prev.secondsLeft === remaining) return prev;
+        return {
+          ...prev,
+          secondsLeft: remaining,
+        };
+      });
     };
 
     // 1. Try starting un-throttled Web Worker (runs on separate OS background thread, unaffected by tab backgrounding)
@@ -215,7 +224,7 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
               if (t) clearInterval(t);
               t = setInterval(function() {
                 self.postMessage('tick');
-              }, 500);
+              }, 200);
             } else if (e.data === 'stop') {
               if (t) clearInterval(t);
               t = null;
@@ -224,6 +233,7 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
         `], { type: 'application/javascript' });
         const workerUrl = URL.createObjectURL(workerBlob);
         worker = new Worker(workerUrl);
+        URL.revokeObjectURL(workerUrl);
         worker.onmessage = () => {
           checkTime();
         };
@@ -233,12 +243,14 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
       worker = null;
     }
 
-    // 2. Companion interval for active foreground execution
-    fallbackInterval = setInterval(checkTime, 500);
+    // 2. Only use fallback interval if Web Worker was unavailable
+    if (!worker) {
+      fallbackInterval = setInterval(checkTime, 200);
+    }
 
-    // 3. Exact wall-clock timeout safety net: fires the alarm right on time even if all intervals were throttled
-    const msUntilEnd = Math.max(0, activeVisualTimer.targetEndTime - Date.now());
-    const exactTimeoutId = setTimeout(checkTime, msUntilEnd);
+    // 3. Exact wall-clock timeout safety net: fires the alarm right on time even if background intervals were throttled
+    const msUntilEnd = Math.max(0, targetEndTime - Date.now());
+    exactTimeoutId = setTimeout(checkTime, msUntilEnd);
 
     return () => {
       if (worker) {
@@ -252,15 +264,14 @@ export function useVisualTimerState({ soundEffects = true, announce }: UseVisual
         clearInterval(fallbackInterval);
         fallbackInterval = null;
       }
-      clearTimeout(exactTimeoutId);
+      if (exactTimeoutId) {
+        clearTimeout(exactTimeoutId);
+        exactTimeoutId = null;
+      }
     };
   }, [
     activeVisualTimer?.isRunning,
     activeVisualTimer?.targetEndTime,
-    activeVisualTimer?.secondsLeft,
-    activeVisualTimer?.chimeEnabled,
-    activeVisualTimer?.alertSound,
-    activeVisualTimer?.label,
     soundEffects,
     announce,
   ]);

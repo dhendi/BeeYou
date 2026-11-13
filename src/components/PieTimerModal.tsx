@@ -4,6 +4,7 @@ import { TimerAlertSound } from '../types';
 import { X, Play, Pause, RotateCcw, Plus, Minus, Volume2, VolumeX, Star, Clock, BellOff } from 'lucide-react';
 import { playChime, TIMER_ALERT_SOUNDS, playTimerAlertSound, stopTimerAlertLoop } from '../utils/audio';
 import { t } from '../services/translator';
+import { useModalBackHandler } from '../services/modalBackHandler';
 import { TurtleSandTimerSticker } from './icons/JournalStickers';
 
 const PRESETS = [
@@ -52,6 +53,13 @@ export const PieTimerModal: React.FC = () => {
   }, []);
 
   const [localFallbackTotal, setLocalFallbackTotal] = useState(300);
+
+  useModalBackHandler(showPieTimerModal, () => {
+    if (isFinished) {
+      stopTimerAlarm();
+    }
+    setShowPieTimerModal(false);
+  });
 
   // Timer alert preview state
   const [previewingAlertSoundId, setPreviewingAlertSoundId] = useState<TimerAlertSound | null>(null);

@@ -6,6 +6,7 @@ import { enableSilentModePlayback } from '../utils/audio/context';
 import { SoundscapeId } from '../types';
 import { AccessibleTile } from './common/AccessibleTile';
 import { t, subscribeToLanguage } from '../services/translator';
+import { useModalBackHandler } from '../services/modalBackHandler';
 
 const EMERGENCY_AAC_CARDS = [
   {
@@ -99,6 +100,8 @@ export const SensorySafeModeOverlay: React.FC = () => {
     deactivateSafeMode();
     deactivateEmergencyMode();
   };
+
+  useModalBackHandler(isActive, handleClose);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

@@ -1054,25 +1054,26 @@ export const SensoryFluidSandboxModal: React.FC = () => {
     >
       {/* 1. TOP HEADER (Hidden in Zen Mode) */}
       {!isZenMode && (
-        <div className="px-3 sm:px-6 pt-[max(0.75rem,calc(env(safe-area-inset-top,0px)+0.5rem))] pb-2.5 sm:pb-3.5 border-b border-slate-800/80 bg-slate-900/90 backdrop-blur-md flex items-center justify-between z-10 shrink-0 gap-2">
+        <div className="px-3 sm:px-6 pt-[max(0.75rem,calc(env(safe-area-inset-top,0px)+0.5rem))] pb-2.5 sm:pb-3.5 [@media(max-height:500px)]:py-1.5 border-b border-slate-800/80 bg-slate-900/90 backdrop-blur-md flex items-center justify-between z-10 shrink-0 gap-2">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center p-1 shadow-sm shrink-0">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-2xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center p-1 shadow-sm shrink-0">
               {isTurtleTheme ? (
-                <TurtleSpringLagoonPoolSticker className="w-7 h-7 sm:w-8 sm:h-8 object-contain drop-shadow" />
+                <TurtleSpringLagoonPoolSticker className="w-6 h-6 sm:w-8 sm:h-8 object-contain drop-shadow" />
               ) : (
-                <FidgetBubblesSticker className="w-7 h-7 sm:w-8 sm:h-8 object-contain drop-shadow" />
+                <FidgetBubblesSticker className="w-6 h-6 sm:w-8 sm:h-8 object-contain drop-shadow" />
               )}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 min-w-0">
-                <h2 id="fluid-sandbox-title" className="text-sm sm:text-base md:text-lg font-black text-white truncate">
-                  {t('Kinetic Sand & Fluid Stim Sandbox')}
+                <h2 id="fluid-sandbox-title" className="text-xs sm:text-base md:text-lg font-black text-white truncate">
+                  <span className="sm:hidden">{t('Sensory Sandbox')}</span>
+                  <span className="hidden sm:inline">{t('Kinetic Sand & Fluid Stim Sandbox')}</span>
                 </h2>
                 <span className="hidden sm:inline-flex text-[10px] font-black px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 whitespace-nowrap shrink-0">
                   {t('Sensory Zen')}
                 </span>
               </div>
-              <p className="text-[11px] sm:text-xs text-slate-400 font-medium truncate">
+              <p className="text-[10px] sm:text-xs text-slate-400 font-medium truncate">
                 {isTurtleTheme
                   ? t('Wise Turtle Sanctuary Spring & Lagoon Sandbox')
                   : isDinoTheme
@@ -1196,7 +1197,7 @@ export const SensoryFluidSandboxModal: React.FC = () => {
 
       {/* 2. MODE SELECTOR & PALETTE TOOLBAR (Hidden in Zen Mode) */}
       {!isZenMode && (
-        <div className="px-3 sm:px-6 py-2 bg-slate-900/60 border-b border-slate-800/60 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar z-10 text-xs shrink-0">
+        <div className="px-3 sm:px-6 py-2 [@media(max-height:500px)]:py-1 bg-slate-900/60 border-b border-slate-800/60 flex items-center justify-between gap-2 overflow-x-auto touch-pan-x no-scrollbar z-10 text-xs shrink-0">
           {/* Simulation Mode Tabs */}
           <div className="flex items-center gap-1 p-1 bg-slate-950/80 rounded-2xl border border-slate-800 shrink-0">
             <button
@@ -1265,7 +1266,7 @@ export const SensoryFluidSandboxModal: React.FC = () => {
           </div>
 
           {/* Palette Picker & Action Buttons */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <div className="flex items-center gap-1.5 p-1 bg-slate-950/80 rounded-2xl border border-slate-800">
               {(Object.keys(PALETTES) as PaletteId[]).map((pId) => {
                 const opt = PALETTES[pId];

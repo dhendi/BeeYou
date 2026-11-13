@@ -6,6 +6,16 @@ export class FidgetAudioEngine {
   private cachedSnapBuffer: AudioBuffer | null = null;
   private lastPopTime = 0;
 
+  constructor() {
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      });
+    }
+  }
+
   private init() {
     if (!this.ctx && typeof window !== 'undefined') {
       try {

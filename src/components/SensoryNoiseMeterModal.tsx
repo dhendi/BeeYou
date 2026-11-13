@@ -350,29 +350,29 @@ export const SensoryNoiseMeterModal: React.FC = () => {
     >
       <div className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-xl max-h-[94vh] shadow-2xl flex flex-col overflow-hidden text-slate-800 dark:text-slate-100">
         {/* MODAL HEADER */}
-        <div className="px-5 pt-2.5 pb-3 sm:py-4 border-b border-slate-100 dark:border-slate-800/80 flex flex-col bg-gradient-to-r from-amber-500/10 via-emerald-500/5 to-transparent shrink-0">
+        <div className="px-4 sm:px-5 pt-2 pb-2.5 sm:py-4 [@media(max-height:500px)]:py-1.5 border-b border-slate-100 dark:border-slate-800/80 flex flex-col bg-gradient-to-r from-amber-500/10 via-emerald-500/5 to-transparent shrink-0">
           {/* Mobile Sheet Grab Handle */}
-          <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mb-2 sm:hidden shrink-0" aria-hidden="true" />
+          <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mb-1.5 sm:hidden shrink-0" aria-hidden="true" />
 
           <div className="flex items-center justify-between w-full">
-            <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
-              <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/60 flex items-center justify-center shadow-sm p-1 shrink-0">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 pr-2">
+              <div className="w-9 h-9 sm:w-12 sm:h-12 [@media(max-height:500px)]:w-8 [@media(max-height:500px)]:h-8 rounded-2xl bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/60 flex items-center justify-center shadow-sm p-1 shrink-0">
                 {isTurtleTheme ? (
-                  <TurtleShellHeadphonesSticker className="w-10 h-10 object-contain drop-shadow" />
+                  <TurtleShellHeadphonesSticker className="w-7 h-7 sm:w-10 sm:h-10 [@media(max-height:500px)]:w-6 [@media(max-height:500px)]:h-6 object-contain drop-shadow" />
                 ) : (
-                  <TeenHeadphonesSticker className="w-10 h-10 object-contain drop-shadow" />
+                  <TeenHeadphonesSticker className="w-7 h-7 sm:w-10 sm:h-10 [@media(max-height:500px)]:w-6 [@media(max-height:500px)]:h-6 object-contain drop-shadow" />
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h2 id="noise-meter-title" className="text-base sm:text-xl font-black text-slate-900 dark:text-white truncate">
+                <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                  <h2 id="noise-meter-title" className="text-sm sm:text-lg font-black text-slate-900 dark:text-white truncate">
                     {t('Sensory Sound Level Meter')}
                   </h2>
-                  <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 whitespace-nowrap shrink-0">
+                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 whitespace-nowrap shrink-0">
                     {t('100% Private')}
                   </span>
                 </div>
-                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
+                <p className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
                   {isTurtleTheme
                     ? t('Wise Turtle Sanctuary Sound Monitor')
                     : isDinoTheme
@@ -386,15 +386,15 @@ export const SensoryNoiseMeterModal: React.FC = () => {
               type="button"
               onClick={handleClose}
               aria-label={t('Close Sound Meter')}
-              className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
+              className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
             >
-              <X className="w-5 h-5" aria-hidden="true" />
+              <X className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
             </button>
           </div>
         </div>
 
         {/* MODAL BODY */}
-        <div className="p-4 sm:p-6 overflow-y-auto flex-1 min-h-0 space-y-5">
+        <div className="p-3 sm:p-6 [@media(max-height:500px)]:p-2.5 overflow-y-auto flex-1 min-h-0 space-y-3 sm:space-y-5">
           {/* TOP CONTROLS & PRIVACY BADGE */}
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             {/* Live Mic vs Practice Mode Toggle */}
@@ -531,7 +531,7 @@ export const SensoryNoiseMeterModal: React.FC = () => {
           )}
 
           {/* SEMICIRCULAR GAUGE SVG */}
-          <div className="relative flex flex-col items-center justify-center pt-2">
+          <div className="relative flex flex-col items-center justify-center pt-2 [@media(max-height:500px)]:scale-[0.72] [@media(max-height:500px)]:-my-4 [@media(max-height:500px)]:origin-center">
             <svg
               width="320"
               height="185"

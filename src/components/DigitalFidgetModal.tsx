@@ -22,15 +22,16 @@ import {
 } from './icons/JournalStickers';
 import { audioEngine, triggerHaptic } from './fidgets/FidgetAudioEngine';
 import { getHapticIntensity, setHapticIntensity, HapticIntensity } from '../services/haptics';
+import { useModalBackHandler } from '../services/modalBackHandler';
 
-// Recommendation 1: Lazy-load individual toys with React.lazy (instant modal opening & minimal memory on mobile)
-const PopItToy = React.lazy(() => import('./fidgets/PopItToy').then((m) => ({ default: m.PopItToy })));
-const BubbleWrapToy = React.lazy(() => import('./fidgets/BubbleWrapToy').then((m) => ({ default: m.BubbleWrapToy })));
-const MechanicalClickerToy = React.lazy(() => import('./fidgets/MechanicalClickerToy').then((m) => ({ default: m.MechanicalClickerToy })));
-const PhysicsFidgetSpinnerToy = React.lazy(() => import('./fidgets/PhysicsFidgetSpinnerToy').then((m) => ({ default: m.PhysicsFidgetSpinnerToy })));
-const ToggleSwitchBoardToy = React.lazy(() => import('./fidgets/ToggleSwitchBoardToy').then((m) => ({ default: m.ToggleSwitchBoardToy })));
-const CalmingStarlightToy = React.lazy(() => import('./fidgets/CalmingStarlightToy').then((m) => ({ default: m.CalmingStarlightToy })));
-const FidgetCubeWorryStoneToy = React.lazy(() => import('./fidgets/FidgetCubeWorryStoneToy').then((m) => ({ default: m.FidgetCubeWorryStoneToy })));
+// Direct synchronous imports eliminate double-lazy loading stutters & offline loading failures
+import { PopItToy } from './fidgets/PopItToy';
+import { BubbleWrapToy } from './fidgets/BubbleWrapToy';
+import { MechanicalClickerToy } from './fidgets/MechanicalClickerToy';
+import { PhysicsFidgetSpinnerToy } from './fidgets/PhysicsFidgetSpinnerToy';
+import { ToggleSwitchBoardToy } from './fidgets/ToggleSwitchBoardToy';
+import { CalmingStarlightToy } from './fidgets/CalmingStarlightToy';
+import { FidgetCubeWorryStoneToy } from './fidgets/FidgetCubeWorryStoneToy';
 
 export type FidgetCategory = 'pop' | 'bubblewrap' | 'switches' | 'spinner' | 'toggles' | 'starlight' | 'cube';
 
@@ -76,6 +77,8 @@ export const DigitalFidgetModal: React.FC = () => {
   const closeSensoryRoom = useCallback(() => {
     setShowFidgetModal(false);
   }, [setShowFidgetModal]);
+
+  useModalBackHandler(showFidgetModal, closeSensoryRoom);
 
   // Keyboard navigation & shortcuts
   useEffect(() => {
@@ -133,7 +136,7 @@ export const DigitalFidgetModal: React.FC = () => {
       />
 
       {/* Floating Top Glass Navigation Bar */}
-      <header className="relative z-30 pt-[max(0.75rem,calc(env(safe-area-inset-top,0px)+0.5rem))] px-4 py-3 sm:py-4 flex items-center justify-between border-b border-white/5 backdrop-blur-md shrink-0">
+      <header className="relative z-30 pt-[max(0.75rem,calc(env(safe-area-inset-top,0px)+0.5rem))] [@media(max-height:500px)]:pt-[max(0.35rem,calc(env(safe-area-inset-top,0px)+0.2rem))] px-4 py-3 sm:py-4 [@media(max-height:500px)]:py-1.5 flex items-center justify-between border-b border-white/5 backdrop-blur-md shrink-0">
         {/* Left: Exit Sensory Room & Sandbox Shortcut */}
         <div className="flex items-center gap-2">
           <button
@@ -253,37 +256,24 @@ export const DigitalFidgetModal: React.FC = () => {
       </header>
 
       {/* Main Expansive Playground Room */}
-      <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-start overflow-y-auto overflow-x-hidden p-2 sm:p-6 pb-24 sm:pb-8">
-        <div className="w-full max-w-4xl my-auto flex flex-col items-center justify-center animate-in zoom-in-95 duration-200">
-          <React.Suspense
-            fallback={
-              <div className="flex flex-col items-center justify-center p-8 text-center animate-in fade-in">
-                <div className="w-12 h-12 rounded-2xl bg-amber-400/20 border-2 border-amber-400/40 flex items-center justify-center mb-3 shadow-lg">
-                  <div className="w-6 h-6 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
-                </div>
-                <span className="text-xs font-black text-amber-300 uppercase tracking-wider">
-                  {t('Loading Sensory Toy...')}
-                </span>
-              </div>
-            }
-          >
-            {activeFidget === 'pop' && <PopItToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
-            {activeFidget === 'bubblewrap' && <BubbleWrapToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
-            {activeFidget === 'switches' && <MechanicalClickerToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
-            {activeFidget === 'spinner' && <PhysicsFidgetSpinnerToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
-            {activeFidget === 'toggles' && <ToggleSwitchBoardToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
-            {activeFidget === 'starlight' && <CalmingStarlightToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
-            {activeFidget === 'cube' && <FidgetCubeWorryStoneToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
-          </React.Suspense>
+      <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-start overflow-y-auto overflow-x-hidden p-2 sm:p-6 pb-24 sm:pb-8 [@media(max-height:500px)]:p-1 [@media(max-height:500px)]:pb-12">
+        <div className="w-full max-w-4xl my-auto flex flex-col items-center justify-center animate-in zoom-in-95 duration-200 [@media(max-height:500px)]:scale-[0.80] [@media(max-height:500px)]:origin-top">
+          {activeFidget === 'pop' && <PopItToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
+          {activeFidget === 'bubblewrap' && <BubbleWrapToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
+          {activeFidget === 'switches' && <MechanicalClickerToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
+          {activeFidget === 'spinner' && <PhysicsFidgetSpinnerToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
+          {activeFidget === 'toggles' && <ToggleSwitchBoardToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
+          {activeFidget === 'starlight' && <CalmingStarlightToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
+          {activeFidget === 'cube' && <FidgetCubeWorryStoneToy soundEnabled={soundEnabled} hapticEnabled={hapticEnabled} />}
         </div>
       </main>
 
       {/* Floating Bottom Sensory Dock */}
       <nav 
         aria-label={t('Sensory toys selector')}
-        className="relative z-30 px-2 sm:px-3 mb-[max(3.5rem,calc(env(safe-area-inset-bottom,0px)+2.25rem))] sm:mb-6 pb-1 flex justify-center shrink-0 w-full"
+        className="relative z-30 px-2 sm:px-3 mb-[max(3.5rem,calc(env(safe-area-inset-bottom,0px)+2.25rem))] [@media(max-height:500px)]:mb-1 sm:mb-6 pb-1 flex justify-center shrink-0 w-full"
       >
-        <div className="max-w-full px-1.5 py-1 sm:px-2.5 sm:py-2 rounded-2xl sm:rounded-full bg-slate-900/90 backdrop-blur-2xl border border-white/20 shadow-[0_16px_36px_rgba(0,0,0,0.6)] flex items-center justify-center gap-1 sm:gap-1.5 overflow-x-auto touch-pan-x no-scrollbar">
+        <div className="max-w-[calc(100vw-1rem)] px-1.5 py-1 sm:px-2.5 sm:py-2 rounded-2xl sm:rounded-full bg-slate-900/90 backdrop-blur-2xl border border-white/20 shadow-[0_16px_36px_rgba(0,0,0,0.6)] flex items-center justify-start sm:justify-center gap-1 sm:gap-1.5 overflow-x-auto touch-pan-x no-scrollbar">
           {categories.map((c) => {
             const IconComp = c.icon;
             const isActive = activeFidget === c.id;
