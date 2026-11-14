@@ -139,6 +139,7 @@ export function speakWithBrowserSpeechSynthesis(
         es: 'es-ES',
         fr: 'fr-FR',
         fr_ca: 'fr-CA',
+        'fr-ca': 'fr-CA',
         de: 'de-DE',
         it: 'it-IT',
         pt: 'pt-BR',
@@ -163,11 +164,10 @@ export function speakWithBrowserSpeechSynthesis(
       }
 
       if (voices && voices.length > 0) {
-        const rawPrefix = currentAppLang === 'fr_ca' ? 'fr_ca' : targetLang.substring(0, 2);
-        const targetPrefix = rawPrefix.split(/[-_]/)[0];
+        const rawPrefix = (currentAppLang === 'fr_ca' || currentAppLang === 'fr-ca') ? 'fr_ca' : targetLang.substring(0, 2);
         const resolvedVoice = findClosestSystemVoice(
           options?.voiceURI,
-          targetPrefix,
+          rawPrefix,
           options?.voicePersona || 'system'
         );
         try {
@@ -175,11 +175,11 @@ export function speakWithBrowserSpeechSynthesis(
             utterance.voice = resolvedVoice;
             if (resolvedVoice.lang) utterance.lang = resolvedVoice.lang;
           } else if (voices.length > 0) {
-            const fallbackVoice = getBestSystemVoice(targetPrefix, options?.voicePersona || 'system');
+            const fallbackVoice = getBestSystemVoice(rawPrefix, options?.voicePersona || 'system');
             if (fallbackVoice) {
               utterance.voice = fallbackVoice;
               if (fallbackVoice.lang) utterance.lang = fallbackVoice.lang;
-            } else if (targetPrefix === 'en') {
+            } else if (rawPrefix.startsWith('en')) {
               const genericVoice = voices[0];
               if (genericVoice) {
                 utterance.voice = genericVoice;

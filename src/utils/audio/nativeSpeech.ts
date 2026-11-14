@@ -70,6 +70,7 @@ export async function speakWithNativeTTS(
     es: 'es-ES',
     fr: 'fr-FR',
     fr_ca: 'fr-CA',
+    'fr-ca': 'fr-CA',
     de: 'de-DE',
     it: 'it-IT',
     pt: 'pt-BR',
@@ -81,8 +82,9 @@ export async function speakWithNativeTTS(
     ko: 'ko-KR',
   };
 
-  const rawLang = (options?.lang || 'en').toLowerCase().replace('_', '-');
-  const targetLang = langMap[rawLang] || langMap[rawLang.substring(0, 2)] || (rawLang.length === 2 ? `${rawLang}-${rawLang.toUpperCase()}` : rawLang);
+  const rawLang = (options?.lang || 'en').toLowerCase();
+  const cleanLang = rawLang.replace('_', '-');
+  const targetLang = langMap[rawLang] || langMap[cleanLang] || langMap[rawLang.substring(0, 2)] || (cleanLang.length === 2 ? `${cleanLang}-${cleanLang.toUpperCase()}` : cleanLang);
 
   // Calibrated rate & pitch clamped to Android TTS valid ranges (0.5 to 2.0, default 1.0)
   const rate = Math.max(0.6, Math.min(1.6, options?.rate ?? 1.0));

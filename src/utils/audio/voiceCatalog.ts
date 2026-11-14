@@ -414,15 +414,19 @@ export function getBestSystemVoice(langPrefix = 'en', persona?: string): SpeechS
 
   const femaleKeywords = [
     'female', 'woman', 'girl', 'zira', 'linda', 'jenny', 'aria', 'samantha', 'ava', 'zoe', 'allison', 'karen', 'serena',
-    'victoria', 'moira', 'fiona', 'tessa', 'ana', 'susan', 'kate', 'lee', 'sonia',
-    'libby', 'natasha', 'michelle', 'kyoko', 'haruka', 'yuna', 'xiaoxiao', 'hortense',
-    'julie', 'monica', 'paulina', 'helena', 'laura', 'alice', 'federica', 'luciana',
-    'joana', 'irina', 'chara', 'tpd', 'sfg'
+    'victoria', 'moira', 'fiona', 'tessa', 'ana', 'hazel', 'susan', 'kate', 'lee', 'sonia',
+    'libby', 'natasha', 'michelle', 'kyoko', 'haruka', 'yuna', 'xiaoxiao', 'xiaoyi', 'huihui', 'yaoyao', 'tingting', 'hanhan', 'hortense',
+    'julie', 'monica', 'paulina', 'lucia', 'paloma', 'helena', 'laura', 'alice', 'federica', 'luciana', 'elsa', 'dii', 'raquel',
+    'joana', 'helia', 'yara', 'irina', 'anna', 'katja', 'katya', 'elena', 'marlene', 'hedda', 'athina', 'stephania', 'eleni', 'melina', 'rapunzelina', 'chara', 'joy',
+    'milena', 'tatyana', 'olga', 'svetlana', 'an', 'linh', 'mai', 'hoaimy', 'ayumi', 'nanami', 'sayaka', 'mayu', 'tomoka',
+    'sora', 'sunhi', 'heami', 'eunsu', 'tpd', 'sfg'
   ];
   const maleKeywords = [
     'male', 'man', 'boy', 'david', 'mark', 'richard', 'guy', 'ryan', 'daniel', 'oliver', 'evan', 'tom', 'alex', 'george',
-    'christopher', 'eric', 'william', 'thorsten', 'stefan', 'hans', 'minjun',
-    'nam', 'minh', 'diego', 'carlos', 'miguel', 'luca', 'cosimo', 'iob', 'iol'
+    'christopher', 'eric', 'william', 'bruce', 'thorsten', 'stefan', 'yannick', 'hans', 'markus', 'martin', 'minjun', 'injoon', 'gookmin', 'bongjin',
+    'nam', 'minh', 'diego', 'carlos', 'miguel', 'enrique', 'jorge', 'pablo', 'raul', 'luca', 'cosimo', 'riccardo', 'ugo', 'faber', 'felipe', 'tugao', 'edresson', 'duarte',
+    'denis', 'ruslan', 'nikos', 'nestoras', 'stefanos', 'yuri', 'aleksandr', 'dmitry', 'dmitri', 'mikhail', 'yunxi', 'yunyang', 'kangkang', 'zhiwei',
+    'otoya', 'ichiro', 'claude', 'hattori', 'keita', 'daichi', 'naoki', 'takumi', 'iob', 'iol'
   ];
   const childKeywords = ['ana', 'child', 'kid', 'youth', 'ava', 'zoe', 'oliver', 'zira', 'linda', 'tpd', 'sfg'];
 
