@@ -762,6 +762,13 @@ function resolveLanguage(lang?: string): string {
   if (lang) return lang.toLowerCase().replace('-', '_');
   if (typeof window !== 'undefined') {
     try {
+      const storedLang = localStorage.getItem('beeyou_lang');
+      if (storedLang) return storedLang.toLowerCase().replace('-', '_');
+      const storedAppState = localStorage.getItem('beeyou_app_state_v1');
+      if (storedAppState) {
+        const parsed = JSON.parse(storedAppState);
+        if (parsed?.settings?.language) return parsed.settings.language.toLowerCase().replace('-', '_');
+      }
       const stored = localStorage.getItem('beeyou_settings');
       if (stored) {
         const parsed = JSON.parse(stored);
