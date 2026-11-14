@@ -270,7 +270,12 @@ export const AacKeyboardModal: React.FC = () => {
   const suggestions = getSuggestions();
 
   return (
-    <div className="fixed inset-0 z-[200] flex flex-col bg-slate-900/95 backdrop-blur-sm overflow-y-auto overscroll-contain">
+    <div 
+      role="dialog"
+      aria-modal="true"
+      aria-label="AAC Keyboard"
+      className="fixed inset-0 z-[200] flex flex-col bg-slate-900/95 backdrop-blur-sm overflow-y-auto overscroll-contain"
+    >
       {/* Header */}
       <div className="flex items-center justify-between px-3 sm:px-4 pt-[max(0.5rem,calc(env(safe-area-inset-top,0px)+0.25rem))] pb-1 sm:pb-2 [@media(max-height:500px)]:pt-1 [@media(max-height:500px)]:pb-0.5 shrink-0">
         <div>

@@ -253,7 +253,9 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
                 </div>
               ))}
               {sentence.length > 1 && (
-                <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl ${
+                <div 
+                  data-testid="grammar-preview-banner"
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl ${
                   isFrogTheme
                     ? 'bg-lime-500/15 border-lime-300 text-lime-950'
                     : isDinoTheme
@@ -367,6 +369,9 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
             <button
               onClick={onSpeak}
               disabled={sentence.length === 0}
+              data-action="speak-sentence"
+              aria-label={sentence.length > 0 ? t('Speak sentence') : t('Sentence is empty')}
+              title={sentence.length > 0 ? t('Speak sentence aloud') : t('Add words to speak')}
               className={`flex items-center gap-1 sm:gap-1.5 px-3 sm:px-5 py-2 sm:py-3 rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm transition-all active:scale-95 cursor-pointer touch-manipulation ${
                 sentence.length > 0
                   ? isFrogTheme
