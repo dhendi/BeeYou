@@ -79,7 +79,12 @@ export function useAppProfileSettings({
         if (parsed.settings) {
           const loaded = { ...INITIAL_APP_SETTINGS, ...parsed.settings };
           if (secPin) loaded.pin = secPin;
-          if (!loaded.voiceRate || loaded.voiceRate <= 0.85) loaded.voiceRate = 1.0;
+          if (typeof loaded.voiceRate !== 'number' || loaded.voiceRate < 0.5 || loaded.voiceRate > 2.0) {
+            loaded.voiceRate = 1.0;
+          }
+          if (typeof loaded.voicePitch !== 'number' || loaded.voicePitch < 0.5 || loaded.voicePitch > 2.0) {
+            loaded.voicePitch = 1.0;
+          }
           if (storedLang && storedLang !== loaded.language) {
             loaded.language = storedLang;
           }
