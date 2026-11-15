@@ -10,8 +10,8 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
-    // Route all /api/* requests to native Worker API router
-    if (url.pathname.startsWith('/api/')) {
+    // Route all /api/* and root utility endpoints to native Worker API router
+    if (url.pathname.startsWith('/api/') || url.pathname === '/translate' || url.pathname === '/health') {
       return handleApiRequest(request, env);
     }
 

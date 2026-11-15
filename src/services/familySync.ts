@@ -10,6 +10,7 @@ import { EmotionType, UserAgeGroup, SavedChildProfile } from '../types';
 import { db } from './firebaseSync';
 import { ref, get, set, update, onValue, push, Unsubscribe } from 'firebase/database';
 import { getClientAuthToken, getSyncClientAuthToken, getStoredFamilyAccount, auth } from './authService';
+import { apiFetch, resolveApiUrl } from './apiClient';
 
 function cleanFirebaseObject<T>(obj: T): T {
   if (obj === null || obj === undefined) return null as any;
@@ -229,7 +230,7 @@ export async function fetchFamilyState(familyCode?: string): Promise<SharedFamil
     const headers: Record<string, string> = {};
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    const res = await fetch(`/api/family/state/${encodeURIComponent(code)}`, { headers });
+    const res = await apiFetch(`/api/family/state/${encodeURIComponent(code)}`, { headers });
     if (res.ok) {
       const data = await res.json();
       if (data?.success && data?.state) {
@@ -316,7 +317,7 @@ export async function pushFamilyStateUpdate(
         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
         if (token) headers['Authorization'] = `Bearer ${token}`;
 
-        const res = await fetch(`/api/family/state/${encodeURIComponent(code)}`, {
+        const res = await apiFetch(`/api/family/state/${encodeURIComponent(code)}`, {
           method: 'POST',
           headers,
           body: JSON.stringify(payloadToSend),
@@ -404,7 +405,7 @@ export async function sendEmergencyAlert(params: {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const res = await fetch(`/api/family/alert/${encodeURIComponent(code)}`, {
+      const res = await apiFetch(`/api/family/alert/${encodeURIComponent(code)}`, {
         method: 'POST',
         headers,
         body: JSON.stringify(params),
@@ -474,7 +475,7 @@ export async function ackEmergencyAlert(params: {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    const res = await fetch(`/api/family/alert/${encodeURIComponent(code)}/ack`, {
+    const res = await apiFetch(`/api/family/alert/${encodeURIComponent(code)}/ack`, {
       method: 'POST',
       headers,
       body: JSON.stringify(params),
@@ -524,7 +525,7 @@ export async function resolveEmergencyAlert(alertId?: string, familyCode?: strin
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    const res = await fetch(`/api/family/alert/${encodeURIComponent(code)}/resolve`, {
+    const res = await apiFetch(`/api/family/alert/${encodeURIComponent(code)}/resolve`, {
       method: 'POST',
       headers,
       body: JSON.stringify({ alertId }),
@@ -661,7 +662,7 @@ export async function sendNudgeMessage(params: {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    const res = await fetch(`/api/family/message/${encodeURIComponent(code)}`, {
+    const res = await apiFetch(`/api/family/message/${encodeURIComponent(code)}`, {
       method: 'POST',
       headers,
       body: JSON.stringify(params),
@@ -876,7 +877,7 @@ export function startFamilyLiveSync(familyCode?: string): () => void {
       try {
         const token = await getClientAuthToken(code);
         const tokenParam = token ? `?token=${encodeURIComponent(token)}` : '';
-        const sseUrl = `/api/caregiver/events/${encodeURIComponent(code)}${tokenParam}`;
+        const sseUrl = resolveApiUrl(`/api/caregiver/events/${encodeURIComponent(code)}${tokenParam}`);
         const es = new EventSource(sseUrl);
         activeEventSource = es;
 
@@ -908,7 +909,7 @@ export function startFamilyLiveSync(familyCode?: string): () => void {
       if (token) headers['Authorization'] = `Bearer ${token}`;
       const tokenParam = token ? `&token=${encodeURIComponent(token)}` : '';
 
-      const res = await fetch(`/api/caregiver/poll/${encodeURIComponent(code)}?since=${lastPollTime}${tokenParam}`, {
+      const res = await apiFetch(`/api/caregiver/poll/${encodeURIComponent(code)}?since=${lastPollTime}${tokenParam}`, {
         headers,
       });
       if (res.ok) {

@@ -35,6 +35,7 @@ import {
   LOCAL_SESSION_KEY,
   ACTIVE_ALERT_KEY
 } from './caregiverStorage';
+import { apiFetch, resolveApiUrl } from '../apiClient';
 
 // Setup local broadcast channel for same-device instant multi-tab communication
 let broadcastChannel: BroadcastChannel | null = null;
@@ -224,7 +225,7 @@ export async function publishCloudEvent(code: string, eventData: Record<string, 
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    fetch('/api/caregiver/event', {
+    apiFetch('/api/caregiver/event', {
       method: 'POST',
       headers,
       body: JSON.stringify(envelope),
@@ -264,7 +265,7 @@ export async function confirmCaregiverAlertDelivered(
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    fetch('/api/caregiver/alert/delivered', {
+    apiFetch('/api/caregiver/alert/delivered', {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -359,7 +360,7 @@ export async function flushOfflineAlertQueue(): Promise<void> {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const res = await fetch('/api/caregiver/alert', {
+      const res = await apiFetch('/api/caregiver/alert', {
         method: 'POST',
         headers,
         body: JSON.stringify({
@@ -547,7 +548,7 @@ export function subscribeToCloudChannel(code?: string): void {
       try {
         const token = await getClientAuthToken(safeCode);
         const tokenQuery = token ? `?token=${encodeURIComponent(token)}` : '';
-        const sseUrl = `/api/caregiver/events/${encodeURIComponent(safeCode)}${tokenQuery}`;
+        const sseUrl = resolveApiUrl(`/api/caregiver/events/${encodeURIComponent(safeCode)}${tokenQuery}`);
         const es = new EventSource(sseUrl);
         activeEventSource = es;
 
@@ -577,7 +578,7 @@ export function subscribeToCloudChannel(code?: string): void {
       if (token) headers['Authorization'] = `Bearer ${token}`;
       const tokenParam = token ? `&token=${encodeURIComponent(token)}` : '';
 
-      const res = await fetch(`/api/caregiver/poll/${encodeURIComponent(safeCode)}?since=${lastPollTimestamp}${tokenParam}`, {
+      const res = await apiFetch(`/api/caregiver/poll/${encodeURIComponent(safeCode)}?since=${lastPollTimestamp}${tokenParam}`, {
         headers,
         signal: controller.signal,
       });

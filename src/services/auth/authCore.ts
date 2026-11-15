@@ -42,6 +42,7 @@ import {
   saveSecureSubscription,
 } from '../subscriptionService';
 import { fetchAllEncryptedProfileSnapshots } from '../familyCloudProfileService';
+import { apiFetch } from '../apiClient';
 
 /**
  * Synchronize user's family membership to Realtime Database
@@ -206,7 +207,7 @@ export async function loginWithSharedEmail(
   let serverAccount: any = null;
   if (idToken) {
     try {
-      const res = await fetch('/api/caregiver/family/login', {
+      const res = await apiFetch('/api/caregiver/family/login', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -365,7 +366,7 @@ export async function processSocialUser(
   let serverAccount: any = null;
   if (idToken) {
     try {
-      const res = await fetch('/api/caregiver/family/login', {
+      const res = await apiFetch('/api/caregiver/family/login', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -692,7 +693,7 @@ export async function registerSharedFamilyAccount(params: {
   let serverAccount: any = null;
   if (idToken) {
     try {
-      const regRes = await fetch('/api/caregiver/family/register', {
+      const regRes = await apiFetch('/api/caregiver/family/register', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -793,7 +794,7 @@ export async function registerSharedFamilyAccount(params: {
 export async function fetchFamilyMembers(familyCode: string): Promise<any> {
   const token = await getClientAuthToken();
   if (!token) throw new Error('Authentication required.');
-  const res = await fetch(`/api/family/members/${encodeURIComponent(familyCode)}`, {
+  const res = await apiFetch(`/api/family/members/${encodeURIComponent(familyCode)}`, {
     headers: { 'Authorization': `Bearer ${token}` },
   });
   if (!res.ok) {
@@ -809,7 +810,7 @@ export async function fetchFamilyMembers(familyCode: string): Promise<any> {
 export async function approveFamilyMember(targetUid: string, role = 'caregiver'): Promise<any> {
   const token = await getClientAuthToken();
   if (!token) throw new Error('Authentication required.');
-  const res = await fetch('/api/family/member/approve', {
+  const res = await apiFetch('/api/family/member/approve', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -830,7 +831,7 @@ export async function approveFamilyMember(targetUid: string, role = 'caregiver')
 export async function revokeFamilyMember(targetUid: string, reason?: string): Promise<any> {
   const token = await getClientAuthToken();
   if (!token) throw new Error('Authentication required.');
-  const res = await fetch('/api/family/member/revoke', {
+  const res = await apiFetch('/api/family/member/revoke', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -889,7 +890,7 @@ export async function logoutFamilyAccount(): Promise<void> {
   const currentToken = getSyncSecureAuthToken() || (await getSecureAuthToken());
   if (currentToken) {
     try {
-      await fetch('/api/caregiver/logout', {
+      await apiFetch('/api/caregiver/logout', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

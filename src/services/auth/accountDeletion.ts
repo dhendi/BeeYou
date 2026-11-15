@@ -21,6 +21,7 @@ import {
   wipeAllSecureStorage,
   removeSecureSecret,
 } from '../secureStorageService';
+import { apiFetch } from '../apiClient';
 
 /**
  * Completely purges all local storage, session state, cached credentials,
@@ -31,7 +32,7 @@ export async function wipeDeviceStorage(): Promise<void> {
   const currentToken = getSyncSecureAuthToken() || (await getSecureAuthToken());
   if (currentToken) {
     try {
-      await fetch('/api/caregiver/logout', {
+      await apiFetch('/api/caregiver/logout', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

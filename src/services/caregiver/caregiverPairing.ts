@@ -19,6 +19,7 @@ import {
   setPairingCode, 
   notifyConnectionStatus 
 } from './caregiverPeerChannel';
+import { apiFetch } from '../apiClient';
 
 /**
  * Permanently deletes family account, sessions, and files from the server.
@@ -40,7 +41,7 @@ export async function deleteServerFamilyAccount(
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    const res = await fetch('/api/caregiver/family/delete', {
+    const res = await apiFetch('/api/caregiver/family/delete', {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -89,7 +90,7 @@ export async function createTemporaryPairingSession(params: {
 
   // 1. Try server-side registration
   try {
-    const res = await fetch('/api/caregiver/pairing/create', {
+    const res = await apiFetch('/api/caregiver/pairing/create', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(params),
@@ -157,7 +158,7 @@ export async function pollPairingSessionStatus(code: string): Promise<TemporaryP
 
   // 1. Check server status
   try {
-    const res = await fetch(`/api/caregiver/pairing/status/${encodeURIComponent(safeCode)}`);
+    const res = await apiFetch(`/api/caregiver/pairing/status/${encodeURIComponent(safeCode)}`);
     if (res.ok) {
       const data = await res.json();
       if (data?.session) {
@@ -264,7 +265,7 @@ export async function claimPairingSession(params: {
 
   // 1. Send claim/request to server
   try {
-    const res = await fetch('/api/caregiver/pairing/claim', {
+    const res = await apiFetch('/api/caregiver/pairing/claim', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -375,7 +376,7 @@ export async function approvePairingSession(code: string): Promise<{ success: bo
 
   let res: Response;
   try {
-    res = await fetch('/api/caregiver/pairing/approve', {
+    res = await apiFetch('/api/caregiver/pairing/approve', {
       method: 'POST',
       headers,
       body: JSON.stringify({ pairingCode: safeCode, sessionToken: authHeaderToken }),
@@ -465,7 +466,7 @@ export async function rejectPairingSession(code: string): Promise<{ success: boo
   if (!safeCode) return { success: false, message: 'Invalid pairing code.' };
 
   try {
-    await fetch('/api/caregiver/pairing/reject', {
+    await apiFetch('/api/caregiver/pairing/reject', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ pairingCode: safeCode }),
@@ -496,7 +497,7 @@ export async function unlinkDeviceSession(code: string): Promise<boolean> {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    await fetch('/api/caregiver/device/unlink', {
+    await apiFetch('/api/caregiver/device/unlink', {
       method: 'POST',
       headers,
       body: JSON.stringify({ pairingCode: safeCode }),

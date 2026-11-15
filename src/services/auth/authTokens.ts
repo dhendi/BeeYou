@@ -12,6 +12,7 @@ import {
   setPairingCode,
   subscribeToCloudChannel,
 } from '../caregiverSync';
+import { apiFetch } from '../apiClient';
 
 export interface FamilyAccount {
   id: string;
@@ -250,7 +251,7 @@ export async function getClientAuthToken(familyCode?: string): Promise<string> {
       const fbToken = await auth.currentUser.getIdToken(true);
       if (fbToken) {
         try {
-          const res = await fetch('/api/family/auth/token', {
+          const res = await apiFetch('/api/family/auth/token', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -278,7 +279,7 @@ export async function getClientAuthToken(familyCode?: string): Promise<string> {
   if (account && account.familyCode === code) {
     try {
       const secPin = getSyncSecureCaregiverPin() || (await getSecureCaregiverPin());
-      const res = await fetch('/api/family/auth/token', {
+      const res = await apiFetch('/api/family/auth/token', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

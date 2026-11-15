@@ -32,6 +32,7 @@ import {
 } from './nativePurchaseBridge';
 
 export { openManageSubscriptions, fetchStoreProducts, getProductForCycle };
+import { apiFetch, resolveApiUrl } from './apiClient';
 
 export const BEE_PRODUCT_MONTHLY = 'app.beeyou.subscription.monthly';
 export const BEE_PRODUCT_ANNUAL = 'app.beeyou.subscription.annual';
@@ -509,11 +510,7 @@ export async function saveSecureSubscription(sub: SubscriptionInfo): Promise<voi
 }
 
 function getApiEndpoint(endpoint: string): string {
-  if (typeof window !== 'undefined' && window.location?.origin) {
-    return endpoint;
-  }
-  const port = process.env.PORT || 3000;
-  return `http://localhost:${port}${endpoint}`;
+  return resolveApiUrl(endpoint);
 }
 
 /**
@@ -563,7 +560,7 @@ export async function executePurchase(
   try {
     if (account?.familyCode) {
       const url = getApiEndpoint('/api/subscription/verify');
-      await fetch(url, {
+      await apiFetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -627,7 +624,7 @@ export async function restoreStorePurchases(
     if (code) {
       try {
         const url = getApiEndpoint('/api/subscription/restore');
-        const res = await fetch(url, {
+        const res = await apiFetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ familyCode: code }),

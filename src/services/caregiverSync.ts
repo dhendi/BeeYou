@@ -28,6 +28,7 @@ import {
   resetPolledAlertSignature,
   emitCaregiverAlertResolve
 } from './caregiver/caregiverPeerChannel';
+import { apiFetch } from './apiClient';
 
 /**
  * Sends a periodic heartbeat ping to the other device
@@ -95,7 +96,7 @@ export async function syncChildStatusToCaregiver(status: Partial<CaregiverChildS
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    fetch('/api/caregiver/sync', {
+    apiFetch('/api/caregiver/sync', {
       method: 'POST',
       headers,
       body: JSON.stringify(payload),
@@ -125,7 +126,7 @@ export async function fetchCaregiverSession(code?: string): Promise<CaregiverChi
     const headers: Record<string, string> = {};
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    const res = await fetch(`/api/caregiver/session/${encodeURIComponent(safeCode)}`, { headers });
+    const res = await apiFetch(`/api/caregiver/session/${encodeURIComponent(safeCode)}`, { headers });
     if (res.ok) {
       const data = await res.json();
       if (data && data.session) {
@@ -230,7 +231,7 @@ export async function sendCaregiverMessage(
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    fetch('/api/caregiver/message', {
+    apiFetch('/api/caregiver/message', {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -267,7 +268,7 @@ export async function pollCaregiverMessages(code?: string): Promise<CaregiverMes
     const headers: Record<string, string> = {};
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    const res = await fetch(`/api/caregiver/messages/${encodeURIComponent(safeCode)}`, { headers });
+    const res = await apiFetch(`/api/caregiver/messages/${encodeURIComponent(safeCode)}`, { headers });
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data?.messages)) {
@@ -380,7 +381,7 @@ export async function sendCaregiverAlert(alertData: {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    const res = await fetch('/api/caregiver/alert', {
+    const res = await apiFetch('/api/caregiver/alert', {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -406,7 +407,7 @@ export async function sendCaregiverAlert(alertData: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${freshToken}`
         };
-        const retryRes = await fetch('/api/caregiver/alert', {
+        const retryRes = await apiFetch('/api/caregiver/alert', {
           method: 'POST',
           headers: retryHeaders,
           body: JSON.stringify({ id: alertUniqueId, pairingCode: code, ...alertData }),
@@ -493,7 +494,7 @@ export async function acknowledgeCaregiverAlert(
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    fetch('/api/caregiver/alert/acknowledge', {
+    apiFetch('/api/caregiver/alert/acknowledge', {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -528,12 +529,12 @@ export async function resolveCaregiverAlert(code: string, alertId?: string): Pro
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    fetch('/api/caregiver/alert/resolve', {
+    apiFetch('/api/caregiver/alert/resolve', {
       method: 'POST',
       headers,
       body: JSON.stringify({ pairingCode: safeCode, alertId }),
     }).catch(() => {});
-    fetch(`/api/family/alert/${encodeURIComponent(safeCode)}/resolve`, {
+    apiFetch(`/api/family/alert/${encodeURIComponent(safeCode)}/resolve`, {
       method: 'POST',
       headers,
       body: JSON.stringify({ alertId }),
@@ -596,7 +597,7 @@ export async function sendEmergencySafeModeEvent(payload: {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    fetch('/api/caregiver/alert', {
+    apiFetch('/api/caregiver/alert', {
       method: 'POST',
       headers,
       body: JSON.stringify(alert),

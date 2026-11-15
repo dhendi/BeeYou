@@ -1,0 +1,61 @@
+name: BeeYou Release Verification & CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-release-candidate:
+    name: Verify Release Architecture & Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Static Type Validation (TypeScript)
+        run: npm run typecheck
+
+      - name: Verify Secret & Safety Hygiene
+        run: |
+          echo "Scanning for accidental hardcoded secrets..."
+          if grep -rn "BEGIN RSA PRIVATE KEY" src/ ; then
+            echo "Error: Private key found in source code!"
+            exit 1
+          fi
+          echo "Secret hygiene scan passed."
+
+      - name: Production Build (Vite & Cloudflare Bundle)
+        run: npm run build
+
+      - name: Verify Asset Output & Parity
+        run: |
+          echo "Verifying compiled release assets..."
+          test -f dist/client/index.html || { echo "Missing dist/client/index.html"; exit 1; }
+          test -f dist/client/privacy.html || { echo "Missing dist/client/privacy.html"; exit 1; }
+          test -f dist/client/terms.html || { echo "Missing dist/client/terms.html"; exit 1; }
+          test -f dist/client/delete-account.html || { echo "Missing dist/client/delete-account.html"; exit 1; }
+          test -f dist/beeyou/index.js || { echo "Missing dist/beeyou/index.js"; exit 1; }
+          echo "All production release assets verified."
+
+      - name: Execute Authoritative Backend & API Architecture Tests
+        run: npx tsx scripts/test-backend-architecture-and-api.ts
+
+      - name: Verify Capacitor Asset Synchronization
+        run: npx cap copy

@@ -23,6 +23,7 @@ import {
   getSecureCaregiverPin,
   getSyncSecureCaregiverPin,
 } from '../secureStorageService';
+import { apiFetch } from '../apiClient';
 
 export {
   hashPin,
@@ -139,7 +140,7 @@ export async function sendAccountPasswordResetEmail(
 
   // 1. Check if input matches a backup email on the family server
   try {
-    const res = await fetch('/api/family/recover-email', {
+    const res = await apiFetch('/api/family/recover-email', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ lookupEmail: clean }),
@@ -286,7 +287,7 @@ export async function updateCaregiverPin(newPin: string): Promise<boolean> {
   if (account?.familyCode) {
     try {
       const token = await getClientAuthToken(account.familyCode);
-      await fetch(`/api/family/state/${encodeURIComponent(account.familyCode)}`, {
+      await apiFetch(`/api/family/state/${encodeURIComponent(account.familyCode)}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -4,6 +4,7 @@
  */
 
 import { normalizeAacSentenceToEnglish, normalizeDualLabel } from '../utils/aacGrammar';
+import { apiFetch } from './apiClient';
 
 function getInitialLanguage(): string {
   if (typeof window === 'undefined') return 'en';
@@ -204,7 +205,7 @@ export async function translateDynamic(text: string): Promise<string> {
   if (!text || currentLang === 'en') return text;
   if (dictionary[text]) return dictionary[text];
   try {
-    const res = await fetch(`/api/translate?text=${encodeURIComponent(text)}&to=${currentLang}`);
+    const res = await apiFetch(`/api/translate?text=${encodeURIComponent(text)}&to=${currentLang}`);
     if (res.ok) {
       const data = await res.json();
       if (data?.translated) {
