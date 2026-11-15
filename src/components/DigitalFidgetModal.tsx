@@ -30,6 +30,7 @@ import {
   StimCountdownBadge,
   StimBreakFinishedOverlay,
   formatCountdownMMSS,
+  CaregiverStimWheelModal,
 } from './common/StimTimeLimitBar';
 import { CaregiverLockShield } from './CaregiverLockShield';
 import { isAdultUser } from '../utils/personaHelpers';
@@ -265,48 +266,12 @@ export const DigitalFidgetModal: React.FC = () => {
               </button>
             )}
 
-            {showTimerPopover && (
-              <div
-                data-testid="fidget-stim-limit-popover"
-                className="absolute left-1/2 -translate-x-1/2 top-full mt-2 w-72 rounded-2xl bg-slate-900/98 border border-amber-400/40 p-4 shadow-2xl z-50 backdrop-blur-xl animate-in fade-in slide-in-from-top-1"
-              >
-                <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-700/60">
-                  <span className="text-xs font-black text-amber-300 flex items-center gap-1.5">
-                    <Clock className="w-4 h-4 text-amber-400" />
-                    <span>{t('Caregiver Playtime Limit')}</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setShowTimerPopover(false)}
-                    className="text-xs text-slate-400 hover:text-white p-1 cursor-pointer"
-                  >
-                    ✕
-                  </button>
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {[0, 2, 5, 10, 15, 20, 30].map((mins) => {
-                    const active = stimTimer.limitMinutes === mins;
-                    return (
-                      <button
-                        key={mins}
-                        type="button"
-                        onClick={() => {
-                          stimTimer.applyTimeLimit(mins);
-                          setShowTimerPopover(false);
-                        }}
-                        className={`py-2 px-1 rounded-xl text-xs font-black cursor-pointer transition-all ${
-                          active
-                            ? 'bg-amber-400 text-amber-950 shadow-md font-black'
-                            : 'bg-white/10 hover:bg-white/20 text-slate-200'
-                        }`}
-                      >
-                        {mins === 0 ? t('Unlimited') : `${mins} min`}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+            <CaregiverStimWheelModal
+              isOpen={showTimerPopover}
+              onClose={() => setShowTimerPopover(false)}
+              currentSeconds={stimTimer.remainingSeconds}
+              onApplySeconds={(sec) => stimTimer.applyTimeLimit(sec)}
+            />
           </div>
         </div>
 

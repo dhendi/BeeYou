@@ -34,7 +34,7 @@ import { useModalBackHandler } from '../services/modalBackHandler';
 import {
   useStimTimeLimit,
   StimCountdownBadge,
-  CaregiverStimLimitPicker,
+  CaregiverStimWheelModal,
   StimBreakFinishedOverlay,
 } from './common/StimTimeLimitBar';
 
@@ -818,20 +818,12 @@ export const CalmPaintModal: React.FC = () => {
               </span>
             </button>
 
-            {showTimerPopover && (
-              <div
-                data-testid="paint-stim-limit-popover"
-                className="absolute right-0 top-full mt-2 w-64 rounded-2xl bg-slate-900/95 border border-slate-700 p-3.5 shadow-2xl z-50 backdrop-blur-xl animate-in fade-in slide-in-from-top-1"
-              >
-                <CaregiverStimLimitPicker
-                  limitMinutes={stimTimer.limitMinutes}
-                  onSelectLimit={(mins) => {
-                    stimTimer.applyTimeLimit(mins);
-                    setShowTimerPopover(false);
-                  }}
-                />
-              </div>
-            )}
+            <CaregiverStimWheelModal
+              isOpen={showTimerPopover}
+              onClose={() => setShowTimerPopover(false)}
+              currentSeconds={stimTimer.remainingSeconds}
+              onApplySeconds={(sec) => stimTimer.applyTimeLimit(sec)}
+            />
           </div>
         </div>
 

@@ -1,26 +1,44 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Clock, Lock, CheckCircle2, Plus } from 'lucide-react';
+import { Clock, Lock, CheckCircle2, Plus, X } from 'lucide-react';
 import { CaregiverLockShield } from '../CaregiverLockShield';
 import { playChime, speakText } from '../../utils/audio';
 import { t } from '../../services/translator';
 
 const STORAGE_KEY_MINUTES = 'beeyou_stim_time_limit_mins';
-export const STIM_TIME_LIMIT_OPTIONS = [0, 2, 5, 10, 15] as const;
+const STORAGE_KEY_SECONDS = 'beeyou_stim_time_limit_sec';
 
-export function readSavedStimTimeLimit(): number {
+export function readSavedStimTimeLimitSec(): number {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_MINUTES);
-    const parsed = raw ? parseInt(raw, 10) : 0;
-    return [0, 2, 5, 10, 15].includes(parsed) ? parsed : 0;
+    const raw = localStorage.getItem(STORAGE_KEY_SECONDS);
+    if (raw !== null) {
+      const parsed = parseInt(raw, 10);
+      if (!isNaN(parsed) && parsed >= 0) return parsed;
+    }
+    const legacy = localStorage.getItem(STORAGE_KEY_MINUTES);
+    if (legacy !== null) {
+      const parsed = parseInt(legacy, 10);
+      if (!isNaN(parsed) && parsed > 0) return parsed * 60;
+    }
+    return 0;
   } catch {
     return 0;
   }
 }
 
-export function saveStimTimeLimit(minutes: number): void {
+export function saveStimTimeLimitSec(seconds: number): void {
   try {
-    localStorage.setItem(STORAGE_KEY_MINUTES, String(minutes));
+    localStorage.setItem(STORAGE_KEY_SECONDS, String(seconds));
+    localStorage.setItem(STORAGE_KEY_MINUTES, String(Math.ceil(seconds / 60)));
   } catch {}
+}
+
+export function readSavedStimTimeLimit(): number {
+  const sec = readSavedStimTimeLimitSec();
+  return Math.ceil(sec / 60);
+}
+
+export function saveStimTimeLimit(minutes: number): void {
+  saveStimTimeLimitSec(minutes * 60);
 }
 
 export function formatCountdownMMSS(totalSeconds: number): string {
@@ -41,10 +59,11 @@ export function useStimTimeLimit({
   isActiveSession,
   onExpire,
 }: UseStimTimeLimitOptions) {
-  const [limitMinutes, setLimitMinutes] = useState<number>(() => readSavedStimTimeLimit());
+  const [totalDurationSeconds, setTotalDurationSeconds] = useState<number>(() => readSavedStimTimeLimitSec());
+  const [limitMinutes, setLimitMinutes] = useState<number>(() => Math.ceil(readSavedStimTimeLimitSec() / 60));
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(() => {
-    const saved = readSavedStimTimeLimit();
-    return saved > 0 ? saved * 60 : null;
+    const saved = readSavedStimTimeLimitSec();
+    return saved > 0 ? saved : null;
   });
   const [showWrapUpWarning, setShowWrapUpWarning] = useState(false);
   const [isExpired, setIsExpired] = useState(false);
@@ -63,44 +82,50 @@ export function useStimTimeLimit({
       setIsExpired(false);
       return;
     }
-    const saved = readSavedStimTimeLimit();
-    setLimitMinutes(saved);
-    setRemainingSeconds(saved > 0 ? saved * 60 : null);
+    const saved = readSavedStimTimeLimitSec();
+    setTotalDurationSeconds(saved);
+    setLimitMinutes(Math.ceil(saved / 60));
+    setRemainingSeconds(saved > 0 ? saved : null);
     warnedRef.current = false;
     expiredRef.current = false;
     setShowWrapUpWarning(false);
     setIsExpired(false);
   }, [isOpen]);
 
-  // Apply new caregiver-selected duration
-  const applyTimeLimit = (minutes: number) => {
-    setLimitMinutes(minutes);
-    saveStimTimeLimit(minutes);
+  // Apply new caregiver-selected duration in seconds
+  const applyTimeLimit = (seconds: number) => {
+    const sec = Math.max(0, Math.floor(seconds));
+    setTotalDurationSeconds(sec);
+    setLimitMinutes(Math.ceil(sec / 60));
+    saveStimTimeLimitSec(sec);
     warnedRef.current = false;
     expiredRef.current = false;
     setShowWrapUpWarning(false);
     setIsExpired(false);
-    setRemainingSeconds(minutes > 0 ? minutes * 60 : null);
+    setRemainingSeconds(sec > 0 ? sec : null);
   };
 
   // Extend expired session after Caregiver PIN unlock
-  const extendTime = (extraMinutes: number) => {
+  const extendTime = (extraSeconds: number) => {
     warnedRef.current = false;
     expiredRef.current = false;
     setShowWrapUpWarning(false);
     setIsExpired(false);
-    if (extraMinutes <= 0) {
+    if (extraSeconds <= 0) {
+      setTotalDurationSeconds(0);
       setLimitMinutes(0);
-      saveStimTimeLimit(0);
+      saveStimTimeLimitSec(0);
       setRemainingSeconds(null);
     } else {
-      setRemainingSeconds(extraMinutes * 60);
+      setTotalDurationSeconds(extraSeconds);
+      setLimitMinutes(Math.ceil(extraSeconds / 60));
+      setRemainingSeconds(extraSeconds);
     }
   };
 
   // Tick once per second while session is actively running
   useEffect(() => {
-    if (!isOpen || !isActiveSession || limitMinutes <= 0 || isExpired) return;
+    if (!isOpen || !isActiveSession || remainingSeconds === null || remainingSeconds <= 0 || isExpired) return;
 
     const timer = window.setInterval(() => {
       setRemainingSeconds((prev) => {
@@ -132,16 +157,17 @@ export function useStimTimeLimit({
     }, 1000);
 
     return () => window.clearInterval(timer);
-  }, [isOpen, isActiveSession, limitMinutes, isExpired]);
+  }, [isOpen, isActiveSession, remainingSeconds, isExpired]);
 
-  const totalSeconds = limitMinutes > 0 ? Math.max(remainingSeconds || 1, limitMinutes * 60) : 0;
+  const totalSeconds = totalDurationSeconds > 0 ? totalDurationSeconds : 0;
   const progressFraction =
-    limitMinutes > 0 && remainingSeconds !== null
-      ? Math.max(0, Math.min(1, remainingSeconds / (limitMinutes * 60)))
+    totalDurationSeconds > 0 && remainingSeconds !== null
+      ? Math.max(0, Math.min(1, remainingSeconds / totalDurationSeconds))
       : 1;
 
   return {
     limitMinutes,
+    limitSeconds: totalDurationSeconds,
     remainingSeconds,
     totalSeconds,
     progressFraction,
@@ -166,7 +192,7 @@ export const StimCountdownBadge: React.FC<StimCountdownBadgeProps> = ({
   progressFraction,
   showWrapUpWarning,
 }) => {
-  if (limitMinutes <= 0 || remainingSeconds === null) return null;
+  if ((limitMinutes <= 0 && (remainingSeconds === null || remainingSeconds <= 0)) || remainingSeconds === null) return null;
 
   const radius = 8;
   const circumference = 2 * Math.PI * radius;
@@ -220,92 +246,333 @@ export const StimCountdownBadge: React.FC<StimCountdownBadgeProps> = ({
   );
 };
 
-interface CaregiverStimLimitPickerProps {
-  limitMinutes: number;
-  onSelectLimit: (minutes: number) => void;
+interface DrumWheelColumnProps {
+  items: { value: number; label: string }[];
+  selectedValue: number;
+  onSelect: (value: number) => void;
+  ariaLabel: string;
+}
+
+const ITEM_HEIGHT = 44; // px
+const PADDING_Y = ITEM_HEIGHT * 2; // 88px (2 items above center, 2 below)
+
+export const DrumWheelColumn: React.FC<DrumWheelColumnProps> = ({
+  items,
+  selectedValue,
+  onSelect,
+  ariaLabel,
+}) => {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const isUserScrollingRef = useRef(false);
+  const scrollDebounceRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Sync scroll on mount / external change
+  useEffect(() => {
+    if (!isUserScrollingRef.current && scrollRef.current) {
+      const idx = items.findIndex((i) => i.value === selectedValue);
+      if (idx >= 0) {
+        scrollRef.current.scrollTop = idx * ITEM_HEIGHT;
+      }
+    }
+  }, [selectedValue, items]);
+
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    isUserScrollingRef.current = true;
+    if (scrollDebounceRef.current) clearTimeout(scrollDebounceRef.current);
+
+    const scrollTop = e.currentTarget.scrollTop;
+    const idx = Math.max(0, Math.min(items.length - 1, Math.round(scrollTop / ITEM_HEIGHT)));
+    if (items[idx] && items[idx].value !== selectedValue) {
+      onSelect(items[idx].value);
+    }
+
+    scrollDebounceRef.current = setTimeout(() => {
+      isUserScrollingRef.current = false;
+      if (scrollRef.current) {
+        scrollRef.current.scrollTo({ top: idx * ITEM_HEIGHT, behavior: 'smooth' });
+      }
+    }, 120);
+  };
+
+  const selectedIdx = items.findIndex((i) => i.value === selectedValue);
+
+  return (
+    <div
+      ref={scrollRef}
+      onScroll={handleScroll}
+      role="listbox"
+      aria-label={ariaLabel}
+      className="relative w-24 sm:w-28 h-[220px] overflow-y-auto scroll-smooth snap-y snap-mandatory scrollbar-none select-none text-center"
+      style={{
+        paddingTop: `${PADDING_Y}px`,
+        paddingBottom: `${PADDING_Y}px`,
+      }}
+    >
+      {items.map((item, idx) => {
+        const isSelected = item.value === selectedValue;
+        const dist = Math.abs(idx - (selectedIdx >= 0 ? selectedIdx : 0));
+
+        let styleClass = 'text-slate-500/20 text-sm scale-75';
+        if (dist === 0) {
+          styleClass = 'text-amber-400 font-extrabold text-3xl scale-110 tracking-tight drop-shadow-[0_0_8px_rgba(245,158,11,0.35)]';
+        } else if (dist === 1) {
+          styleClass = 'text-slate-300/70 font-semibold text-lg scale-95';
+        } else if (dist === 2) {
+          styleClass = 'text-slate-400/40 font-medium text-base scale-85';
+        }
+
+        return (
+          <div
+            key={item.value}
+            role="option"
+            aria-selected={isSelected}
+            onClick={() => {
+              scrollRef.current?.scrollTo({ top: idx * ITEM_HEIGHT, behavior: 'smooth' });
+              onSelect(item.value);
+            }}
+            className={`h-[44px] flex items-center justify-center snap-center cursor-pointer transition-all duration-150 tabular-nums ${styleClass}`}
+          >
+            {item.label}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+export interface CaregiverStimWheelModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  currentSeconds: number | null;
+  onApplySeconds: (seconds: number) => void;
+}
+
+/**
+ * Mobile/watchOS-style drum-roll wheel scroll timer picker matching exact user design:
+ * Minutes (left) : Seconds (right) with central capsule highlight bar and amber text.
+ */
+export const CaregiverStimWheelModal: React.FC<CaregiverStimWheelModalProps> = ({
+  isOpen,
+  onClose,
+  currentSeconds,
+  onApplySeconds,
+}) => {
+  const initialMins = currentSeconds && currentSeconds > 0 ? Math.floor(currentSeconds / 60) : 7;
+  const initialSecs = currentSeconds && currentSeconds > 0 ? currentSeconds % 60 : 45;
+
+  const [minutes, setMinutes] = useState<number>(initialMins);
+  const [seconds, setSeconds] = useState<number>(initialSecs);
+
+  useEffect(() => {
+    if (isOpen) {
+      const m = currentSeconds && currentSeconds > 0 ? Math.floor(currentSeconds / 60) : 7;
+      const s = currentSeconds && currentSeconds > 0 ? currentSeconds % 60 : 45;
+      setMinutes(m);
+      setSeconds(s);
+    }
+  }, [isOpen, currentSeconds]);
+
+  if (!isOpen) return null;
+
+  const minuteItems = Array.from({ length: 61 }, (_, i) => ({
+    value: i,
+    label: String(i),
+  }));
+
+  const secondItems = Array.from({ length: 60 }, (_, i) => ({
+    value: i,
+    label: String(i).padStart(2, '0'),
+  }));
+
+  const totalSelectedSeconds = minutes * 60 + seconds;
+  const hasActiveTimer = currentSeconds !== null && currentSeconds > 0;
+
+  const handleStart = () => {
+    playChime('complete');
+    onApplySeconds(totalSelectedSeconds);
+    onClose();
+  };
+
+  const handleTurnOff = () => {
+    playChime('tap');
+    onApplySeconds(0);
+    onClose();
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('Caregiver Playtime Timer')}
+      data-testid="caregiver-stim-wheel-modal"
+      className="fixed inset-0 z-[230] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-sm rounded-3xl bg-slate-900 border border-slate-700/80 p-5 shadow-2xl text-slate-100 space-y-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-xl bg-amber-400/20 border border-amber-400/30 flex items-center justify-center text-amber-300">
+              <Clock className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-black text-white leading-tight">
+                {t('Caregiver Playtime Timer')}
+              </h3>
+              <p className="text-[11px] font-medium text-slate-400">
+                {t('Scroll to pick minutes & seconds')}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('Close timer')}
+            className="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* The Exact Drum Wheel Scroll Picker */}
+        <div className="relative flex items-center justify-center bg-slate-950/90 rounded-2xl border border-slate-800/80 py-2 px-4 shadow-inner overflow-hidden">
+          {/* Central Highlight Capsule Bar */}
+          <div className="absolute inset-x-4 top-[96px] h-[44px] rounded-xl bg-white/[0.08] border border-white/10 pointer-events-none z-0" />
+
+          {/* Top Vignette Gradient */}
+          <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-slate-950 via-slate-950/80 to-transparent pointer-events-none z-10" />
+
+          {/* Bottom Vignette Gradient */}
+          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950 via-slate-950/80 to-transparent pointer-events-none z-10" />
+
+          {/* Minutes Column */}
+          <div className="relative z-20 flex flex-col items-center">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest pb-1">
+              {t('Min')}
+            </span>
+            <DrumWheelColumn
+              items={minuteItems}
+              selectedValue={minutes}
+              onSelect={setMinutes}
+              ariaLabel={t('Minutes')}
+            />
+          </div>
+
+          {/* Colon Separator */}
+          <div className="relative z-20 flex flex-col items-center justify-center px-3 pt-4">
+            <span className="text-amber-400 font-extrabold text-3xl select-none leading-none -translate-y-1 drop-shadow-[0_0_8px_rgba(245,158,11,0.35)]">
+              :
+            </span>
+          </div>
+
+          {/* Seconds Column */}
+          <div className="relative z-20 flex flex-col items-center">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest pb-1">
+              {t('Sec')}
+            </span>
+            <DrumWheelColumn
+              items={secondItems}
+              selectedValue={seconds}
+              onSelect={setSeconds}
+              ariaLabel={t('Seconds')}
+            />
+          </div>
+        </div>
+
+        {/* Selected Summary Pill */}
+        <div className="text-center">
+          <span className="text-xs font-mono font-bold text-amber-300">
+            {minutes}m {String(seconds).padStart(2, '0')}s
+          </span>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="space-y-2 pt-1">
+          <button
+            type="button"
+            data-testid="wheel-start-timer-btn"
+            disabled={totalSelectedSeconds <= 0}
+            onClick={handleStart}
+            className={`w-full py-3 px-4 rounded-2xl font-black text-sm flex items-center justify-center gap-2 shadow-lg transition-all active:scale-95 cursor-pointer ${
+              totalSelectedSeconds > 0
+                ? 'bg-amber-400 hover:bg-amber-300 text-amber-950 shadow-amber-400/20'
+                : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+            }`}
+          >
+            <Clock className="w-4 h-4" />
+            <span>
+              {t('Start')} {minutes}:{String(seconds).padStart(2, '0')} {t('Timer')}
+            </span>
+          </button>
+
+          {hasActiveTimer && (
+            <button
+              type="button"
+              data-testid="wheel-turn-off-timer-btn"
+              onClick={handleTurnOff}
+              className="w-full py-2.5 px-4 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
+            >
+              <span>{t('Turn Off Timer')}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full py-2 text-center text-xs font-bold text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
+          >
+            {t('Cancel')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export interface CaregiverStimLimitPickerProps {
+  limitMinutes?: number;
+  currentSeconds?: number | null;
+  onSelectLimit: (totalSeconds: number) => void;
   variant?: 'inline-dark' | 'popover-dark';
 }
 
-/** Caregiver PIN-locked time limit selector for Visual Stim & Pocket Tilt Sand. */
+/** Legacy wrapper that renders the CaregiverStimWheelModal directly. */
 export const CaregiverStimLimitPicker: React.FC<CaregiverStimLimitPickerProps> = ({
-  limitMinutes,
+  limitMinutes = 0,
+  currentSeconds,
   onSelectLimit,
-  variant = 'popover-dark',
 }) => {
-  const [unlockedOpen, setUnlockedOpen] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const sec = currentSeconds ?? (limitMinutes > 0 ? limitMinutes * 60 : 0);
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
-          <Clock className="w-3.5 h-3.5 text-amber-400" />
-          <span>{t('Caregiver Time Limit')}</span>
-        </span>
-        {!unlockedOpen ? (
-          <CaregiverLockShield
-            title="Caregiver Time Limit"
-            onUnlocked={() => setUnlockedOpen(true)}
-            showLockBadge={false}
-          >
-            <button
-              type="button"
-              data-testid="stim-limit-unlock-btn"
-              className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-bold text-amber-200 flex items-center gap-1 cursor-pointer transition-colors"
-            >
-              <Lock className="w-3 h-3" />
-              <span>{limitMinutes > 0 ? `${limitMinutes}m` : t('Unlimited')}</span>
-            </button>
-          </CaregiverLockShield>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setUnlockedOpen(false)}
-            className="text-[10px] font-bold text-emerald-300 hover:underline cursor-pointer"
-          >
-            {t('Lock')}
-          </button>
-        )}
-      </div>
+    <>
+      <button
+        type="button"
+        onClick={() => setIsModalOpen(true)}
+        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-black bg-amber-500/15 hover:bg-amber-500/25 border-amber-400/40 text-amber-200 cursor-pointer"
+      >
+        <Clock className="w-3.5 h-3.5 text-amber-400" />
+        <span>{sec > 0 ? formatCountdownMMSS(sec) : t('Timer: Off')}</span>
+      </button>
 
-      {unlockedOpen && (
-        <div
-          data-testid="stim-limit-options"
-          className={`grid grid-cols-5 gap-1.5 ${
-            variant === 'inline-dark' ? 'pt-1' : ''
-          }`}
-        >
-          {STIM_TIME_LIMIT_OPTIONS.map((mins) => {
-            const active = limitMinutes === mins;
-            return (
-              <button
-                key={mins}
-                type="button"
-                data-testid={`stim-limit-opt-${mins}`}
-                onClick={() => {
-                  onSelectLimit(mins);
-                  setUnlockedOpen(false);
-                  playChime('tap');
-                }}
-                className={`py-1.5 px-1 rounded-xl text-[11px] font-black cursor-pointer transition-all ${
-                  active
-                    ? 'bg-amber-400 text-amber-950 shadow-xs'
-                    : 'bg-white/10 hover:bg-white/20 text-slate-200'
-                }`}
-              >
-                {mins === 0 ? t('Off') : `${mins}m`}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
+      <CaregiverStimWheelModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        currentSeconds={sec}
+        onApplySeconds={onSelectLimit}
+      />
+    </>
   );
 };
 
 interface StimBreakFinishedOverlayProps {
   isExpired: boolean;
   onCloseTool: () => void;
-  onExtendTime: (extraMinutes: number) => void;
+  onExtendTime: (extraSeconds: number) => void;
 }
 
 /** Peaceful screen shown when Caregiver Time Limit reaches 0:00. Extending play requires Caregiver PIN. */
@@ -375,19 +642,19 @@ export const StimBreakFinishedOverlay: React.FC<StimBreakFinishedOverlayProps> =
             </CaregiverLockShield>
           ) : (
             <div className="grid grid-cols-3 gap-2 pt-1">
-              {[2, 5, 0].map((mins) => (
+              {[120, 300, 600].map((sec) => (
                 <button
-                  key={mins}
+                  key={sec}
                   type="button"
-                  data-testid={`stim-extend-opt-${mins}`}
+                  data-testid={`stim-extend-opt-${sec}`}
                   onClick={() => {
-                    onExtendTime(mins);
+                    onExtendTime(sec);
                     playChime('tap');
                   }}
                   className="py-2.5 px-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-all"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>{mins === 0 ? t('Unlimited') : `${mins}m`}</span>
+                  <span>{`${Math.round(sec / 60)}m`}</span>
                 </button>
               ))}
             </div>
