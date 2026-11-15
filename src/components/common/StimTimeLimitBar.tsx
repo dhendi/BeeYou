@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Clock, Lock, CheckCircle2, Plus, X } from 'lucide-react';
 import { CaregiverLockShield } from '../CaregiverLockShield';
 import { playChime, speakText } from '../../utils/audio';
@@ -253,8 +254,8 @@ interface DrumWheelColumnProps {
   ariaLabel: string;
 }
 
-const ITEM_HEIGHT = 44; // px
-const PADDING_Y = ITEM_HEIGHT * 2; // 88px (2 items above center, 2 below)
+const ITEM_HEIGHT = 40; // px
+const PADDING_Y = ITEM_HEIGHT * 2; // 80px (2 items above center, 2 below)
 
 export const DrumWheelColumn: React.FC<DrumWheelColumnProps> = ({
   items,
@@ -302,7 +303,7 @@ export const DrumWheelColumn: React.FC<DrumWheelColumnProps> = ({
       onScroll={handleScroll}
       role="listbox"
       aria-label={ariaLabel}
-      className="relative w-24 sm:w-28 h-[220px] overflow-y-auto scroll-smooth snap-y snap-mandatory scrollbar-none select-none text-center"
+      className="relative w-24 sm:w-28 h-[200px] overflow-y-auto scroll-smooth snap-y snap-mandatory scrollbar-none select-none text-center"
       style={{
         paddingTop: `${PADDING_Y}px`,
         paddingBottom: `${PADDING_Y}px`,
@@ -330,7 +331,7 @@ export const DrumWheelColumn: React.FC<DrumWheelColumnProps> = ({
               scrollRef.current?.scrollTo({ top: idx * ITEM_HEIGHT, behavior: 'smooth' });
               onSelect(item.value);
             }}
-            className={`h-[44px] flex items-center justify-center snap-center cursor-pointer transition-all duration-150 tabular-nums ${styleClass}`}
+            className={`h-[40px] flex items-center justify-center snap-center cursor-pointer transition-all duration-150 tabular-nums ${styleClass}`}
           >
             {item.label}
           </div>
@@ -399,17 +400,17 @@ export const CaregiverStimWheelModal: React.FC<CaregiverStimWheelModalProps> = (
     onClose();
   };
 
-  return (
+  const modalContent = (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={t('Caregiver Playtime Timer')}
       data-testid="caregiver-stim-wheel-modal"
-      className="fixed inset-0 z-[230] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-[300] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm rounded-3xl bg-slate-900 border border-slate-700/80 p-5 shadow-2xl text-slate-100 space-y-4"
+        className="w-full max-w-[340px] rounded-3xl bg-slate-900 border border-slate-700/80 p-4 sm:p-5 shadow-2xl text-slate-100 space-y-3 my-auto max-h-[92dvh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -438,19 +439,19 @@ export const CaregiverStimWheelModal: React.FC<CaregiverStimWheelModalProps> = (
         </div>
 
         {/* The Exact Drum Wheel Scroll Picker */}
-        <div className="relative flex items-center justify-center bg-slate-950/90 rounded-2xl border border-slate-800/80 py-2 px-4 shadow-inner overflow-hidden">
+        <div className="relative flex items-center justify-center bg-slate-950/90 rounded-2xl border border-slate-800/80 py-1.5 px-3 shadow-inner overflow-hidden">
           {/* Central Highlight Capsule Bar */}
-          <div className="absolute inset-x-4 top-[96px] h-[44px] rounded-xl bg-white/[0.08] border border-white/10 pointer-events-none z-0" />
+          <div className="absolute inset-x-3 top-[80px] h-[40px] rounded-xl bg-white/[0.08] border border-white/10 pointer-events-none z-0" />
 
           {/* Top Vignette Gradient */}
-          <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-slate-950 via-slate-950/80 to-transparent pointer-events-none z-10" />
+          <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-slate-950 via-slate-950/80 to-transparent pointer-events-none z-10" />
 
           {/* Bottom Vignette Gradient */}
-          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950 via-slate-950/80 to-transparent pointer-events-none z-10" />
+          <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950 via-slate-950/80 to-transparent pointer-events-none z-10" />
 
           {/* Minutes Column */}
           <div className="relative z-20 flex flex-col items-center">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest pb-1">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest pb-0.5">
               {t('Min')}
             </span>
             <DrumWheelColumn
@@ -462,15 +463,15 @@ export const CaregiverStimWheelModal: React.FC<CaregiverStimWheelModalProps> = (
           </div>
 
           {/* Colon Separator */}
-          <div className="relative z-20 flex flex-col items-center justify-center px-3 pt-4">
-            <span className="text-amber-400 font-extrabold text-3xl select-none leading-none -translate-y-1 drop-shadow-[0_0_8px_rgba(245,158,11,0.35)]">
+          <div className="relative z-20 flex flex-col items-center justify-center px-2 pt-3">
+            <span className="text-amber-400 font-extrabold text-2xl select-none leading-none drop-shadow-[0_0_8px_rgba(245,158,11,0.35)]">
               :
             </span>
           </div>
 
           {/* Seconds Column */}
           <div className="relative z-20 flex flex-col items-center">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest pb-1">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest pb-0.5">
               {t('Sec')}
             </span>
             <DrumWheelColumn
@@ -490,13 +491,13 @@ export const CaregiverStimWheelModal: React.FC<CaregiverStimWheelModalProps> = (
         </div>
 
         {/* Action Buttons */}
-        <div className="space-y-2 pt-1">
+        <div className="space-y-1.5 pt-0.5">
           <button
             type="button"
             data-testid="wheel-start-timer-btn"
             disabled={totalSelectedSeconds <= 0}
             onClick={handleStart}
-            className={`w-full py-3 px-4 rounded-2xl font-black text-sm flex items-center justify-center gap-2 shadow-lg transition-all active:scale-95 cursor-pointer ${
+            className={`w-full py-2.5 px-4 rounded-2xl font-black text-sm flex items-center justify-center gap-2 shadow-lg transition-all active:scale-95 cursor-pointer ${
               totalSelectedSeconds > 0
                 ? 'bg-amber-400 hover:bg-amber-300 text-amber-950 shadow-amber-400/20'
                 : 'bg-slate-800 text-slate-500 cursor-not-allowed'
@@ -513,7 +514,7 @@ export const CaregiverStimWheelModal: React.FC<CaregiverStimWheelModalProps> = (
               type="button"
               data-testid="wheel-turn-off-timer-btn"
               onClick={handleTurnOff}
-              className="w-full py-2.5 px-4 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
+              className="w-full py-2 px-4 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
             >
               <span>{t('Turn Off Timer')}</span>
             </button>
@@ -522,7 +523,7 @@ export const CaregiverStimWheelModal: React.FC<CaregiverStimWheelModalProps> = (
           <button
             type="button"
             onClick={onClose}
-            className="w-full py-2 text-center text-xs font-bold text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
+            className="w-full py-1.5 text-center text-xs font-bold text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
           >
             {t('Cancel')}
           </button>
@@ -530,6 +531,8 @@ export const CaregiverStimWheelModal: React.FC<CaregiverStimWheelModalProps> = (
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };
 
 export interface CaregiverStimLimitPickerProps {
