@@ -75,10 +75,16 @@ export const ToolsView: React.FC = () => {
         if (Array.isArray(parsed) && parsed.length > 0) {
           // Sanitize out removed legacy tools (five-point-scale, noise-meter)
           const sanitized = parsed.filter((p: any) => p.id !== 'five-point-scale' && p.id !== 'noise-meter');
-          const existingIds = new Set(sanitized.map((p: any) => p.id));
+          // Ensure pie-timer is always enabled and visible
+          const hasPieTimer = sanitized.some((p: any) => p.id === 'pie-timer' && p.enabled);
+          const normalized = sanitized.map((p: any) => p.id === 'pie-timer' ? { ...p, enabled: true } : p);
+          if (!hasPieTimer && !normalized.some((p: any) => p.id === 'pie-timer')) {
+            normalized.unshift({ id: 'pie-timer', enabled: true });
+          }
+          const existingIds = new Set(normalized.map((p: any) => p.id));
           const missing = DEFAULT_TOOLKIT_CARDS
             .filter((d) => !existingIds.has(d.id));
-          return [...sanitized, ...missing];
+          return [...normalized, ...missing];
         }
       }
     } catch {}

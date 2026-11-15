@@ -14,6 +14,7 @@ import {
   Box,
   Waves,
   Clock,
+  Lock,
 } from 'lucide-react';
 import { t } from '../services/translator';
 import { 
@@ -27,9 +28,11 @@ import { useModalBackHandler } from '../services/modalBackHandler';
 import {
   useStimTimeLimit,
   StimCountdownBadge,
-  CaregiverStimLimitPicker,
   StimBreakFinishedOverlay,
+  formatCountdownMMSS,
 } from './common/StimTimeLimitBar';
+import { CaregiverLockShield } from './CaregiverLockShield';
+import { isAdultUser } from '../utils/personaHelpers';
 
 // Direct synchronous imports eliminate double-lazy loading stutters & offline loading failures
 import { PopItToy } from './fidgets/PopItToy';
@@ -43,7 +46,16 @@ import { FidgetCubeWorryStoneToy } from './fidgets/FidgetCubeWorryStoneToy';
 export type FidgetCategory = 'pop' | 'bubblewrap' | 'switches' | 'spinner' | 'toggles' | 'starlight' | 'cube';
 
 export const DigitalFidgetModal: React.FC = () => {
-  const { showFidgetModal, setShowFidgetModal, setShowFluidSandboxModal, activeTheme } = useApp();
+  const {
+    showFidgetModal,
+    setShowFidgetModal,
+    setShowFluidSandboxModal,
+    activeTheme,
+    userPersona,
+    userAgeGroup,
+    userRole,
+  } = useApp();
+  const isAdult = isAdultUser(userPersona, userAgeGroup, userRole);
   const isTurtleTheme = activeTheme?.category === 'turtle' || activeTheme?.id === 'theme-turtle';
   const isDinoTheme = activeTheme?.category === 'dinosaur' || activeTheme?.id === 'theme-dino';
   const isFrogTheme = activeTheme?.category === 'frog' || activeTheme?.id === 'theme-frog';
@@ -179,32 +191,126 @@ export const DigitalFidgetModal: React.FC = () => {
         </div>
 
         {/* Center: Toy Title & Mascot Branding */}
-        <div className="flex items-center gap-2.5">
-          {isTurtleTheme && (
-            <div className="w-8 h-8 rounded-xl bg-emerald-950/60 border border-emerald-500/40 flex items-center justify-center p-1 shadow-xs shrink-0">
-              <TurtlePondFidgetBubblesSticker className="w-full h-full object-contain" />
-            </div>
-          )}
-          {isDinoTheme && (
-            <div className="w-8 h-8 rounded-xl bg-green-950/60 border border-green-500/40 flex items-center justify-center p-1 shadow-xs shrink-0">
-              <DinoRexSticker className="w-full h-full object-contain" />
-            </div>
-          )}
-          {isFrogTheme && (
-            <div className="w-8 h-8 rounded-xl bg-lime-950/60 border border-lime-500/40 flex items-center justify-center p-1 shadow-xs shrink-0">
-              <FrogMascotSticker className="w-full h-full object-contain" />
-            </div>
-          )}
+        <div className="flex items-center gap-2 sm:gap-4">
+          <div className="flex items-center gap-2">
+            {isTurtleTheme && (
+              <div className="w-8 h-8 rounded-xl bg-emerald-950/60 border border-emerald-500/40 flex items-center justify-center p-1 shadow-xs shrink-0">
+                <TurtlePondFidgetBubblesSticker className="w-full h-full object-contain" />
+              </div>
+            )}
+            {isDinoTheme && (
+              <div className="w-8 h-8 rounded-xl bg-green-950/60 border border-green-500/40 flex items-center justify-center p-1 shadow-xs shrink-0">
+                <DinoRexSticker className="w-full h-full object-contain" />
+              </div>
+            )}
+            {isFrogTheme && (
+              <div className="w-8 h-8 rounded-xl bg-lime-950/60 border border-lime-500/40 flex items-center justify-center p-1 shadow-xs shrink-0">
+                <FrogMascotSticker className="w-full h-full object-contain" />
+              </div>
+            )}
 
-          <div className="text-center">
-            <h1 className="text-xs sm:text-sm font-black text-slate-200 tracking-wide flex items-center justify-center gap-1.5">
-              <span>{t(currentToy.label)}</span>
-              <span className="text-[10px] font-bold text-slate-400 opacity-70 hidden sm:inline">• {t(currentToy.desc)}</span>
-            </h1>
+            <div className="text-center">
+              <h1 className="text-xs sm:text-sm font-black text-slate-200 tracking-wide flex items-center justify-center gap-1.5">
+                <span>{t(currentToy.label)}</span>
+                <span className="text-[10px] font-bold text-slate-400 opacity-70 hidden sm:inline">• {t(currentToy.desc)}</span>
+              </h1>
+            </div>
+          </div>
+
+          {/* Prominent Caregiver Timer Pill (PIN Protected for Teen & Child) */}
+          <div className="relative">
+            {!isAdult ? (
+              <CaregiverLockShield
+                title={t('Caregiver Playtime Limit')}
+                onUnlocked={() => setShowTimerPopover(true)}
+                showLockBadge={false}
+              >
+                <button
+                  type="button"
+                  data-testid="fidget-timer-btn"
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-md ${
+                    stimTimer.limitMinutes > 0
+                      ? 'bg-amber-400 text-amber-950 border-amber-300 ring-2 ring-amber-400/40 shadow-amber-500/20'
+                      : 'bg-amber-500/15 hover:bg-amber-500/25 border-amber-400/40 text-amber-200'
+                  }`}
+                  title={t('PIN-locked Caregiver Time Limit')}
+                >
+                  <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <span className="font-extrabold tracking-wide">
+                    {stimTimer.limitMinutes > 0 && stimTimer.remainingSeconds !== null
+                      ? `${formatCountdownMMSS(stimTimer.remainingSeconds)}`
+                      : t('Timer: Off')}
+                  </span>
+                  <Lock className="w-3 h-3 text-amber-400/80 shrink-0" />
+                </button>
+              </CaregiverLockShield>
+            ) : (
+              <button
+                type="button"
+                data-testid="fidget-timer-btn"
+                onClick={() => setShowTimerPopover((p) => !p)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-md ${
+                  stimTimer.limitMinutes > 0
+                    ? 'bg-amber-400 text-amber-950 border-amber-300 ring-2 ring-amber-400/40 shadow-amber-500/20'
+                    : 'bg-amber-500/15 hover:bg-amber-500/25 border-amber-400/40 text-amber-200'
+                }`}
+                title={t('Set Session Timer')}
+              >
+                <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span className="font-extrabold tracking-wide">
+                  {stimTimer.limitMinutes > 0 && stimTimer.remainingSeconds !== null
+                    ? `${formatCountdownMMSS(stimTimer.remainingSeconds)}`
+                    : t('Timer: Off')}
+                </span>
+              </button>
+            )}
+
+            {showTimerPopover && (
+              <div
+                data-testid="fidget-stim-limit-popover"
+                className="absolute left-1/2 -translate-x-1/2 top-full mt-2 w-72 rounded-2xl bg-slate-900/98 border border-amber-400/40 p-4 shadow-2xl z-50 backdrop-blur-xl animate-in fade-in slide-in-from-top-1"
+              >
+                <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-700/60">
+                  <span className="text-xs font-black text-amber-300 flex items-center gap-1.5">
+                    <Clock className="w-4 h-4 text-amber-400" />
+                    <span>{t('Caregiver Playtime Limit')}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowTimerPopover(false)}
+                    className="text-xs text-slate-400 hover:text-white p-1 cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {[0, 2, 5, 10, 15, 20, 30].map((mins) => {
+                    const active = stimTimer.limitMinutes === mins;
+                    return (
+                      <button
+                        key={mins}
+                        type="button"
+                        onClick={() => {
+                          stimTimer.applyTimeLimit(mins);
+                          setShowTimerPopover(false);
+                        }}
+                        className={`py-2 px-1 rounded-xl text-xs font-black cursor-pointer transition-all ${
+                          active
+                            ? 'bg-amber-400 text-amber-950 shadow-md font-black'
+                            : 'bg-white/10 hover:bg-white/20 text-slate-200'
+                        }`}
+                      >
+                        {mins === 0 ? t('Unlimited') : `${mins} min`}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Right: Timer, Sound & Haptic Controls */}
+        {/* Right: Sound & Haptic Controls */}
         <div className="flex items-center gap-2">
           {/* Live Countdown Badge */}
           <StimCountdownBadge
@@ -213,43 +319,6 @@ export const DigitalFidgetModal: React.FC = () => {
             progressFraction={stimTimer.progressFraction}
             showWrapUpWarning={stimTimer.showWrapUpWarning}
           />
-
-          {/* Caregiver PIN-Locked Timer Button */}
-          <div className="relative">
-            <button
-              type="button"
-              data-testid="fidget-timer-btn"
-              onClick={() => setShowTimerPopover((p) => !p)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-xs ${
-                stimTimer.limitMinutes > 0
-                  ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-amber-950/20'
-                  : 'bg-white/10 hover:bg-white/20 border-white/15 text-slate-200'
-              }`}
-              title={t('PIN-locked Caregiver Time Limit')}
-            >
-              <Clock className="w-3.5 h-3.5" />
-              <span>
-                {stimTimer.limitMinutes > 0 && stimTimer.remainingSeconds !== null
-                  ? `${Math.ceil(stimTimer.remainingSeconds / 60)}m`
-                  : t('Timer')}
-              </span>
-            </button>
-
-            {showTimerPopover && (
-              <div
-                data-testid="fidget-stim-limit-popover"
-                className="absolute right-0 top-full mt-2 w-64 rounded-2xl bg-slate-900/95 border border-slate-700 p-3.5 shadow-2xl z-50 backdrop-blur-xl animate-in fade-in slide-in-from-top-1"
-              >
-                <CaregiverStimLimitPicker
-                  limitMinutes={stimTimer.limitMinutes}
-                  onSelectLimit={(mins) => {
-                    stimTimer.applyTimeLimit(mins);
-                    setShowTimerPopover(false);
-                  }}
-                />
-              </div>
-            )}
-          </div>
 
           {/* Sound Toggle */}
           <button
