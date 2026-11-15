@@ -20,8 +20,6 @@ import {
   MusicSensorySticker,
   DecisionWheelSticker,
   ArtCraftsSticker,
-  TeenHeadphonesSticker,
-  TurtleShellHeadphonesSticker,
   TurtlePondFidgetBubblesSticker,
   TurtlePottedFernSticker,
   TurtleSandTimerSticker,
@@ -32,13 +30,12 @@ import {
 } from './icons/JournalStickers';
 
 export type ToolCardId =
-  | 'fidgets'
-  | 'calm-paint'
-  | 'breathing'
   | 'pie-timer'
-  | 'noise-meter'
+  | 'fidgets'
   | 'fluid-sandbox'
   | 'tilt-sand'
+  | 'calm-paint'
+  | 'breathing'
   | 'grounding'
   | 'ambient-sounds'
   | 'decision-wheel';
@@ -49,39 +46,36 @@ export interface ToolCardConfig {
 }
 
 export const DEFAULT_TOOLKIT_CARDS: ToolCardConfig[] = [
-  { id: 'fidgets', enabled: false },
-  { id: 'calm-paint', enabled: false },
-  { id: 'breathing', enabled: false },
-  { id: 'pie-timer', enabled: false },
-  { id: 'noise-meter', enabled: false },
-  { id: 'fluid-sandbox', enabled: false },
-  { id: 'tilt-sand', enabled: false },
-  { id: 'grounding', enabled: false },
-  { id: 'ambient-sounds', enabled: false },
-  { id: 'decision-wheel', enabled: false },
+  { id: 'pie-timer', enabled: true },
+  { id: 'fidgets', enabled: true },
+  { id: 'fluid-sandbox', enabled: true },
+  { id: 'tilt-sand', enabled: true },
+  { id: 'calm-paint', enabled: true },
+  { id: 'breathing', enabled: true },
+  { id: 'grounding', enabled: true },
+  { id: 'ambient-sounds', enabled: true },
+  { id: 'decision-wheel', enabled: true },
 ];
 
 export const ALL_TOOLKIT_CARDS_ENABLED: ToolCardConfig[] = [
-  { id: 'fidgets', enabled: true },
-  { id: 'calm-paint', enabled: true },
-  { id: 'breathing', enabled: true },
   { id: 'pie-timer', enabled: true },
-  { id: 'noise-meter', enabled: true },
+  { id: 'fidgets', enabled: true },
   { id: 'fluid-sandbox', enabled: true },
   { id: 'tilt-sand', enabled: true },
+  { id: 'calm-paint', enabled: true },
+  { id: 'breathing', enabled: true },
   { id: 'grounding', enabled: true },
   { id: 'ambient-sounds', enabled: true },
   { id: 'decision-wheel', enabled: true },
 ];
 
 export const EMPTY_TOOLKIT_CARDS: ToolCardConfig[] = [
-  { id: 'fidgets', enabled: false },
-  { id: 'calm-paint', enabled: false },
-  { id: 'breathing', enabled: false },
   { id: 'pie-timer', enabled: false },
-  { id: 'noise-meter', enabled: false },
+  { id: 'fidgets', enabled: false },
   { id: 'fluid-sandbox', enabled: false },
   { id: 'tilt-sand', enabled: false },
+  { id: 'calm-paint', enabled: false },
+  { id: 'breathing', enabled: false },
   { id: 'grounding', enabled: false },
   { id: 'ambient-sounds', enabled: false },
   { id: 'decision-wheel', enabled: false },
@@ -171,13 +165,6 @@ export const ToolkitCustomizerModal: React.FC<ToolkitCustomizerModalProps> = ({
       badge: 'Visual Clock',
       category: 'focus',
       Sticker: isTurtleTheme ? TurtleSandTimerSticker : CountdownTimerSticker,
-    },
-    'noise-meter': {
-      title: 'Sensory Sound Level Meter',
-      desc: 'Real-time room noise meter with sensory overload zones, ear protection prompts, and calm shortcuts.',
-      badge: 'Sound & Noise',
-      category: 'sos',
-      Sticker: isTurtleTheme ? TurtleShellHeadphonesSticker : TeenHeadphonesSticker,
     },
     'fluid-sandbox': {
       title: 'Kinetic Sand & Fluid Stim Sandbox',

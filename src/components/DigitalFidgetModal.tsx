@@ -12,7 +12,8 @@ import {
   Keyboard,
   RotateCw,
   Box,
-  Waves
+  Waves,
+  Clock,
 } from 'lucide-react';
 import { t } from '../services/translator';
 import { 
@@ -23,6 +24,12 @@ import {
 import { audioEngine, triggerHaptic } from './fidgets/FidgetAudioEngine';
 import { getHapticIntensity, setHapticIntensity, HapticIntensity } from '../services/haptics';
 import { useModalBackHandler } from '../services/modalBackHandler';
+import {
+  useStimTimeLimit,
+  StimCountdownBadge,
+  CaregiverStimLimitPicker,
+  StimBreakFinishedOverlay,
+} from './common/StimTimeLimitBar';
 
 // Direct synchronous imports eliminate double-lazy loading stutters & offline loading failures
 import { PopItToy } from './fidgets/PopItToy';
@@ -44,6 +51,16 @@ export const DigitalFidgetModal: React.FC = () => {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [hapticIntensity, setHapticIntensityState] = useState<HapticIntensity>(getHapticIntensity);
   const [hapticEnabled, setHapticEnabled] = useState<boolean>(() => getHapticIntensity() !== 'off');
+  const [showTimerPopover, setShowTimerPopover] = useState<boolean>(false);
+
+  const closeSensoryRoom = useCallback(() => {
+    setShowFidgetModal(false);
+  }, [setShowFidgetModal]);
+
+  const stimTimer = useStimTimeLimit({
+    isOpen: showFidgetModal,
+    isActiveSession: true,
+  });
 
   useEffect(() => {
     const handleHapticChange = (e: any) => {
@@ -73,10 +90,6 @@ export const DigitalFidgetModal: React.FC = () => {
     window.addEventListener('beeyou_lang_changed', handleLangChanged);
     return () => window.removeEventListener('beeyou_lang_changed', handleLangChanged);
   }, []);
-
-  const closeSensoryRoom = useCallback(() => {
-    setShowFidgetModal(false);
-  }, [setShowFidgetModal]);
 
   useModalBackHandler(showFidgetModal, closeSensoryRoom);
 
@@ -191,8 +204,53 @@ export const DigitalFidgetModal: React.FC = () => {
           </div>
         </div>
 
-        {/* Right: Sound & Haptic Controls */}
+        {/* Right: Timer, Sound & Haptic Controls */}
         <div className="flex items-center gap-2">
+          {/* Live Countdown Badge */}
+          <StimCountdownBadge
+            limitMinutes={stimTimer.limitMinutes}
+            remainingSeconds={stimTimer.remainingSeconds}
+            progressFraction={stimTimer.progressFraction}
+            showWrapUpWarning={stimTimer.showWrapUpWarning}
+          />
+
+          {/* Caregiver PIN-Locked Timer Button */}
+          <div className="relative">
+            <button
+              type="button"
+              data-testid="fidget-timer-btn"
+              onClick={() => setShowTimerPopover((p) => !p)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-xs ${
+                stimTimer.limitMinutes > 0
+                  ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-amber-950/20'
+                  : 'bg-white/10 hover:bg-white/20 border-white/15 text-slate-200'
+              }`}
+              title={t('PIN-locked Caregiver Time Limit')}
+            >
+              <Clock className="w-3.5 h-3.5" />
+              <span>
+                {stimTimer.limitMinutes > 0 && stimTimer.remainingSeconds !== null
+                  ? `${Math.ceil(stimTimer.remainingSeconds / 60)}m`
+                  : t('Timer')}
+              </span>
+            </button>
+
+            {showTimerPopover && (
+              <div
+                data-testid="fidget-stim-limit-popover"
+                className="absolute right-0 top-full mt-2 w-64 rounded-2xl bg-slate-900/95 border border-slate-700 p-3.5 shadow-2xl z-50 backdrop-blur-xl animate-in fade-in slide-in-from-top-1"
+              >
+                <CaregiverStimLimitPicker
+                  limitMinutes={stimTimer.limitMinutes}
+                  onSelectLimit={(mins) => {
+                    stimTimer.applyTimeLimit(mins);
+                    setShowTimerPopover(false);
+                  }}
+                />
+              </div>
+            )}
+          </div>
+
           {/* Sound Toggle */}
           <button
             type="button"
@@ -327,6 +385,13 @@ export const DigitalFidgetModal: React.FC = () => {
           </button>
         </div>
       </nav>
+
+      {/* Caregiver PIN-Protected Time Limit Finished Overlay */}
+      <StimBreakFinishedOverlay
+        isExpired={stimTimer.isExpired}
+        onCloseTool={closeSensoryRoom}
+        onExtendTime={stimTimer.extendTime}
+      />
     </div>
   );
 };

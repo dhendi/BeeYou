@@ -11,6 +11,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Vibrate,
+  Clock,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { t } from '../services/translator';
@@ -61,6 +62,7 @@ export const TiltSandModal: React.FC = () => {
   });
 
   const [menuOpen, setMenuOpen] = useState<boolean>(false);
+  const [showTimerPopover, setShowTimerPopover] = useState<boolean>(false);
   const [showTiltPad, setShowTiltPad] = useState<boolean>(false);
   const [webglError, setWebglError] = useState<string | null>(null);
   const [showHint, setShowHint] = useState<boolean>(true);
@@ -250,8 +252,47 @@ export const TiltSandModal: React.FC = () => {
           />
         </div>
 
-        {/* Right: Menu Button */}
+        {/* Right: Timer & Menu Buttons */}
         <div className="flex items-center gap-2 pointer-events-auto">
+          {/* Caregiver PIN-Locked Timer Button */}
+          <div className="relative">
+            <button
+              type="button"
+              data-testid="tiltsand-timer-btn"
+              onClick={() => setShowTimerPopover((p) => !p)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-xs ${
+                stimTimer.limitMinutes > 0
+                  ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-amber-950/20'
+                  : isDarkScreen
+                  ? 'bg-stone-900/60 hover:bg-stone-900/80 text-white border-white/15'
+                  : 'bg-white/70 hover:bg-white/90 text-stone-800 border-stone-300/60'
+              }`}
+              title={t('PIN-locked Caregiver Time Limit')}
+            >
+              <Clock className="w-3.5 h-3.5 text-amber-400" />
+              <span>
+                {stimTimer.limitMinutes > 0 && stimTimer.remainingSeconds !== null
+                  ? `${Math.ceil(stimTimer.remainingSeconds / 60)}m`
+                  : t('Timer')}
+              </span>
+            </button>
+
+            {showTimerPopover && (
+              <div
+                data-testid="tiltsand-stim-limit-popover"
+                className="absolute right-0 top-full mt-2 w-64 rounded-2xl bg-slate-900/95 border border-slate-700 p-3.5 shadow-2xl z-50 backdrop-blur-xl animate-in fade-in slide-in-from-top-1 text-slate-100"
+              >
+                <CaregiverStimLimitPicker
+                  limitMinutes={stimTimer.limitMinutes}
+                  onSelectLimit={(mins) => {
+                    stimTimer.applyTimeLimit(mins);
+                    setShowTimerPopover(false);
+                  }}
+                />
+              </div>
+            )}
+          </div>
+
           {/* Settings / Menu Toggle Button */}
           <button
             type="button"

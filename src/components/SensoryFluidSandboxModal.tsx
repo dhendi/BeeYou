@@ -1101,7 +1101,7 @@ export const SensoryFluidSandboxModal: React.FC = () => {
               title={t('PIN-locked Caregiver Time Limit')}
             >
               <Clock className="w-3.5 h-3.5 text-amber-400" />
-              <span className="hidden xs:inline">
+              <span>
                 {stimTimer.limitMinutes > 0 && stimTimer.remainingSeconds !== null
                   ? `${Math.ceil(stimTimer.remainingSeconds / 60)}m`
                   : t('Timer')}

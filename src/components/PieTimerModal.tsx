@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import { TimerAlertSound } from '../types';
-import { X, Play, Pause, RotateCcw, Plus, Minus, Volume2, VolumeX, Star, Clock, BellOff } from 'lucide-react';
+import { X, Play, Pause, RotateCcw, Plus, Minus, Volume2, VolumeX, Star, Clock, BellOff, Lock } from 'lucide-react';
 import { playChime, TIMER_ALERT_SOUNDS, playTimerAlertSound, stopTimerAlertLoop } from '../utils/audio';
 import { t } from '../services/translator';
 import { useModalBackHandler } from '../services/modalBackHandler';
 import { TurtleSandTimerSticker } from './icons/JournalStickers';
+import { isAdultUser } from '../utils/personaHelpers';
+import { CaregiverLockShield } from './CaregiverLockShield';
 
 const PRESETS = [
   { minutes: 1, seconds: 60 },
@@ -40,7 +42,16 @@ export const PieTimerModal: React.FC = () => {
     visualTimerAlertSound,
     setVisualTimerAlertSound,
     stopVisualTimerAlarm,
+    userPersona,
+    userAgeGroup,
+    userRole,
   } = useApp();
+  const isAdult = isAdultUser(userPersona, userAgeGroup, userRole);
+  const [isCaregiverUnlocked, setIsCaregiverUnlocked] = useState<boolean>(isAdult);
+
+  useEffect(() => {
+    if (isAdult) setIsCaregiverUnlocked(true);
+  }, [isAdult]);
   const isTurtleTheme = activeTheme?.category === 'turtle' || activeTheme?.id === 'theme-turtle';
   const isDinoTheme = activeTheme?.category === 'dinosaur' || activeTheme?.id === 'theme-dino';
   const isFrogTheme = activeTheme?.category === 'frog' || activeTheme?.id === 'theme-frog';
@@ -608,76 +619,194 @@ export const PieTimerModal: React.FC = () => {
               </div>
             </div>
 
-            {/* Quick Adjust Stepper Pill */}
-            <div className="flex items-center gap-2 bg-slate-100/80 border border-slate-200 rounded-2xl p-1.5 w-full max-w-sm justify-between shadow-xs">
-              <button
-                type="button"
-                onClick={() => adjustMinutes(-1)}
-                aria-label={t('Decrease time by 1 minute')}
-                className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-black text-xs cursor-pointer shadow-2xs active:scale-95 transition-all flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-amber-500"
-              >
-                <Minus className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>1m</span>
-              </button>
-
-              <div className="flex flex-col items-center">
-                <span className="text-[11px] font-bold text-slate-400">
-                  {isRunning ? t('Remaining') : t('Total Time')}
-                </span>
-                <span className="font-black text-slate-800 text-sm font-mono" aria-live="polite">
-                  {formatTime(isRunning ? secondsLeft : totalSeconds)}
-                </span>
+            {/* Caregiver PIN Lock Banner for Child and Teen profiles */}
+            {!isAdult && (
+              <div className="w-full flex items-center justify-between px-3.5 py-2 rounded-2xl bg-amber-50/95 border border-amber-300 text-xs shadow-2xs">
+                <div className="flex items-center gap-1.5 text-amber-950 font-bold">
+                  <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                  <span>{isCaregiverUnlocked ? t('Caregiver Controls Unlocked') : t('Timer duration locked')}</span>
+                </div>
+                {!isCaregiverUnlocked ? (
+                  <CaregiverLockShield
+                    title="Unlock Timer Duration"
+                    onUnlocked={() => setIsCaregiverUnlocked(true)}
+                    showLockBadge={false}
+                  >
+                    <button
+                      type="button"
+                      className="px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs cursor-pointer shadow-2xs active:scale-95 transition-all flex items-center gap-1"
+                    >
+                      <Lock className="w-3 h-3" />
+                      <span>{t('PIN to Edit')}</span>
+                    </button>
+                  </CaregiverLockShield>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setIsCaregiverUnlocked(false)}
+                    className="text-xs font-bold text-emerald-800 hover:underline cursor-pointer"
+                  >
+                    {t('Lock Timer')}
+                  </button>
+                )}
               </div>
+            )}
 
-              <div className="flex items-center gap-1.5">
+            {/* Quick Adjust Stepper Pill */}
+            {!isAdult && !isCaregiverUnlocked ? (
+              <CaregiverLockShield
+                title="Adjust Timer Duration"
+                onUnlocked={() => setIsCaregiverUnlocked(true)}
+                showLockBadge={false}
+                className="w-full max-w-sm"
+              >
+                <div className="flex items-center gap-2 bg-slate-100/80 border border-slate-200 rounded-2xl p-1.5 w-full justify-between shadow-xs opacity-80 cursor-pointer">
+                  <button
+                    type="button"
+                    aria-label={t('Decrease time by 1 minute')}
+                    className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 font-black text-xs shadow-2xs flex items-center gap-1"
+                  >
+                    <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>1m</span>
+                  </button>
+
+                  <div className="flex flex-col items-center">
+                    <span className="text-[11px] font-bold text-slate-400 flex items-center gap-1">
+                      <Lock className="w-2.5 h-2.5" />
+                      {isRunning ? t('Remaining') : t('Total Time')}
+                    </span>
+                    <span className="font-black text-slate-800 text-sm font-mono" aria-live="polite">
+                      {formatTime(isRunning ? secondsLeft : totalSeconds)}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      aria-label={t('Increase time by 1 minute')}
+                      className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 font-black text-xs shadow-2xs flex items-center gap-1"
+                    >
+                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>1m</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t('Increase time by 5 minutes')}
+                      className="px-3 py-2 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 font-black text-xs shadow-2xs flex items-center gap-1"
+                    >
+                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>5m</span>
+                    </button>
+                  </div>
+                </div>
+              </CaregiverLockShield>
+            ) : (
+              <div className="flex items-center gap-2 bg-slate-100/80 border border-slate-200 rounded-2xl p-1.5 w-full max-w-sm justify-between shadow-xs">
                 <button
                   type="button"
-                  onClick={() => adjustMinutes(1)}
-                  aria-label={t('Increase time by 1 minute')}
+                  onClick={() => adjustMinutes(-1)}
+                  aria-label={t('Decrease time by 1 minute')}
                   className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-black text-xs cursor-pointer shadow-2xs active:scale-95 transition-all flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-amber-500"
                 >
-                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                  <Minus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>1m</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => adjustMinutes(5)}
-                  aria-label={t('Increase time by 5 minutes')}
-                  className="px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 font-black text-xs cursor-pointer shadow-2xs active:scale-95 transition-all flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-teal-500"
-                >
-                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>5m</span>
-                </button>
+
+                <div className="flex flex-col items-center">
+                  <span className="text-[11px] font-bold text-slate-400">
+                    {isRunning ? t('Remaining') : t('Total Time')}
+                  </span>
+                  <span className="font-black text-slate-800 text-sm font-mono" aria-live="polite">
+                    {formatTime(isRunning ? secondsLeft : totalSeconds)}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => adjustMinutes(1)}
+                    aria-label={t('Increase time by 1 minute')}
+                    className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-black text-xs cursor-pointer shadow-2xs active:scale-95 transition-all flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-amber-500"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>1m</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => adjustMinutes(5)}
+                    aria-label={t('Increase time by 5 minutes')}
+                    className="px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 font-black text-xs cursor-pointer shadow-2xs active:scale-95 transition-all flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-teal-500"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>5m</span>
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Quick Presets Grid */}
             <div className="w-full flex flex-col gap-2">
-              <p className="text-xs font-bold text-slate-400 text-center">
-                {t('Preset Timers')}
-              </p>
-              <div className="grid grid-cols-4 gap-2 w-full" role="group" aria-label={t('Preset Timers')}>
-                {PRESETS.map((p) => {
-                  const isSelected = totalSeconds === p.seconds && !isFinished;
-                  return (
-                    <button
-                      type="button"
-                      key={p.seconds}
-                      onClick={() => resetTimer(p.seconds)}
-                      aria-pressed={isSelected}
-                      aria-label={`${p.minutes} ${t('min')}`}
-                      className={`min-h-[46px] rounded-2xl text-sm font-black border-2 cursor-pointer transition-all active:scale-95 focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none flex items-center justify-center gap-1 ${
-                        isSelected
-                          ? 'bg-slate-900 text-white border-slate-900 shadow-md scale-[1.02]'
-                          : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'
-                      }`}
-                    >
-                      {isSelected && <Star className="w-3 h-3 text-amber-400 shrink-0" aria-hidden="true" />}
-                      <span>{p.minutes}m</span>
-                    </button>
-                  );
-                })}
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold text-slate-400">
+                  {t('Preset Timers')}
+                </p>
+                {!isAdult && !isCaregiverUnlocked && (
+                  <span className="text-[10px] font-bold text-amber-700 flex items-center gap-1">
+                    <Lock className="w-2.5 h-2.5" />
+                    {t('PIN required')}
+                  </span>
+                )}
               </div>
+              {!isAdult && !isCaregiverUnlocked ? (
+                <CaregiverLockShield
+                  title="Select Preset Timer Duration"
+                  onUnlocked={() => setIsCaregiverUnlocked(true)}
+                  showLockBadge={false}
+                  className="w-full"
+                >
+                  <div className="grid grid-cols-4 gap-2 w-full cursor-pointer" role="group" aria-label={t('Preset Timers')}>
+                    {PRESETS.map((p) => {
+                      const isSelected = totalSeconds === p.seconds && !isFinished;
+                      return (
+                        <div
+                          key={p.seconds}
+                          className={`min-h-[46px] rounded-2xl text-sm font-black border-2 transition-all flex items-center justify-center gap-1 ${
+                            isSelected
+                              ? 'bg-slate-900 text-white border-slate-900 shadow-md scale-[1.02]'
+                              : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
+                          }`}
+                        >
+                          {isSelected && <Star className="w-3 h-3 text-amber-400 shrink-0" aria-hidden="true" />}
+                          <span>{p.minutes}m</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </CaregiverLockShield>
+              ) : (
+                <div className="grid grid-cols-4 gap-2 w-full" role="group" aria-label={t('Preset Timers')}>
+                  {PRESETS.map((p) => {
+                    const isSelected = totalSeconds === p.seconds && !isFinished;
+                    return (
+                      <button
+                        type="button"
+                        key={p.seconds}
+                        onClick={() => resetTimer(p.seconds)}
+                        aria-pressed={isSelected}
+                        aria-label={`${p.minutes} ${t('min')}`}
+                        className={`min-h-[46px] rounded-2xl text-sm font-black border-2 cursor-pointer transition-all active:scale-95 focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none flex items-center justify-center gap-1 ${
+                          isSelected
+                            ? 'bg-slate-900 text-white border-slate-900 shadow-md scale-[1.02]'
+                            : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'
+                        }`}
+                      >
+                        {isSelected && <Star className="w-3 h-3 text-amber-400 shrink-0" aria-hidden="true" />}
+                        <span>{p.minutes}m</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {/* Timer Alert Sound Selector */}

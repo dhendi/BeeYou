@@ -428,15 +428,13 @@ export interface AppContextType {
   dismissSpoonToast: () => void;
   rechargeTodaySpoons: (label: string, amount: number, emoji?: string) => void;
 
-  // Visual Pie Clock, Fidget, Calm Paint, Noise Meter & Fluid Sandbox
+  // Visual Pie Clock, Fidget, Calm Paint & Fluid Sandbox
   showPieTimerModal: boolean;
   setShowPieTimerModal: (val: boolean) => void;
   showFidgetModal: boolean;
   setShowFidgetModal: (val: boolean) => void;
   showCalmPaintModal: boolean;
   setShowCalmPaintModal: (val: boolean) => void;
-  showNoiseMeterModal: boolean;
-  setShowNoiseMeterModal: (val: boolean) => void;
   showFluidSandboxModal: boolean;
   setShowFluidSandboxModal: (val: boolean) => void;
   showTiltSandModal: boolean;

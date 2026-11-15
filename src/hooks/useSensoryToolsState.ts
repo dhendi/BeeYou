@@ -433,7 +433,6 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
   const [showFidgetModal, setShowFidgetModal] = useState<boolean>(false);
   const [showCalmPaintModal, setShowCalmPaintModal] = useState<boolean>(false);
   const [showAccessibilityModal, setShowAccessibilityModal] = useState<boolean>(false);
-  const [showNoiseMeterModal, setShowNoiseMeterModal] = useState<boolean>(false);
   const [showFluidSandboxModal, setShowFluidSandboxModal] = useState<boolean>(false);
   const [showTiltSandModal, setShowTiltSandModal] = useState<boolean>(false);
   const [showWidgetStudioModal, setShowWidgetStudioModal] = useState<boolean>(false);
@@ -497,8 +496,6 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
     setShowCalmPaintModal,
     showAccessibilityModal,
     setShowAccessibilityModal,
-    showNoiseMeterModal,
-    setShowNoiseMeterModal,
     showFluidSandboxModal,
     setShowFluidSandboxModal,
     showTiltSandModal,

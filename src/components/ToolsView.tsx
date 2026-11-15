@@ -16,8 +16,6 @@ import {
   TurtleWoodenWheelSticker,
   BeeMascotSticker,
   ArtCraftsSticker,
-  TeenHeadphonesSticker,
-  TurtleShellHeadphonesSticker,
   TurtleSpringLagoonPoolSticker,
   PocketTiltSandSticker,
 } from './icons/JournalStickers';
@@ -45,7 +43,6 @@ export const ToolsView: React.FC = () => {
     setShowCalmPaintModal,
     setShowDecisionWheelModal,
     setShowPieTimerModal,
-    setShowNoiseMeterModal,
     setShowFluidSandboxModal,
     setShowTiltSandModal,
     openCopingToolkit,
@@ -70,31 +67,22 @@ export const ToolsView: React.FC = () => {
     try {
       const isCustomized = localStorage.getItem('beeyou_toolkit_customized') === 'true';
       if (!isCustomized) {
-        return EMPTY_TOOLKIT_CARDS;
+        return DEFAULT_TOOLKIT_CARDS;
       }
       const saved = localStorage.getItem('beeyou_toolkit_cards_config_v1');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          // Purge only unconfirmed legacy prototype seed data (when user has not explicitly completed setup)
-          const enabledCount = parsed.filter((p: any) => p.enabled).length;
-          const setupCompleted = localStorage.getItem('beeyou_tools_setup_completed') === 'true';
-          if (enabledCount >= 8 && !setupCompleted) {
-            localStorage.removeItem('beeyou_toolkit_customized');
-            localStorage.setItem('beeyou_toolkit_cards_config_v1', JSON.stringify(EMPTY_TOOLKIT_CARDS));
-            return EMPTY_TOOLKIT_CARDS;
-          }
-          const sanitized = parsed.filter((p: any) => p.id !== 'five-point-scale');
-          const allPreviouslyEnabled = sanitized.length >= 4 && sanitized.every((p: any) => p.enabled);
+          // Sanitize out removed legacy tools (five-point-scale, noise-meter)
+          const sanitized = parsed.filter((p: any) => p.id !== 'five-point-scale' && p.id !== 'noise-meter');
           const existingIds = new Set(sanitized.map((p: any) => p.id));
-          const missing = EMPTY_TOOLKIT_CARDS
-            .filter((d) => !existingIds.has(d.id))
-            .map((d) => ({ ...d, enabled: allPreviouslyEnabled }));
+          const missing = DEFAULT_TOOLKIT_CARDS
+            .filter((d) => !existingIds.has(d.id));
           return [...sanitized, ...missing];
         }
       }
     } catch {}
-    return EMPTY_TOOLKIT_CARDS;
+    return DEFAULT_TOOLKIT_CARDS;
   });
 
   const handleUpdateConfig = (newConfig: ToolCardConfig[]) => {
@@ -201,25 +189,6 @@ export const ToolsView: React.FC = () => {
         : 'border-2 border-amber-300/80 bg-amber-50/40 hover:bg-amber-50/80 text-amber-950',
       Sticker: isTurtleTheme ? TurtleSandTimerSticker : CountdownTimerSticker,
       action: () => setShowPieTimerModal(true),
-    },
-    'noise-meter': {
-      id: 'noise-meter',
-      category: 'sos',
-      title: 'Sensory Sound Level Meter',
-      desc: 'Real-time room noise decibel meter with sensory overload zones, ear protection prompts, and calm shortcuts.',
-      badge: 'Sound & Noise',
-      badgeClass: isFrogTheme
-        ? 'bg-lime-100 text-lime-900 border-lime-300'
-        : isTurtleTheme
-        ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
-        : 'bg-amber-100 text-amber-900 border-amber-300',
-      color: isFrogTheme
-        ? 'border-2 border-lime-400/90 bg-lime-50/50 hover:bg-lime-50/90 text-lime-950'
-        : isTurtleTheme
-        ? 'border-2 border-emerald-300/80 bg-emerald-50/40 hover:bg-emerald-50/80 text-emerald-950'
-        : 'border-2 border-amber-300/80 bg-amber-50/40 hover:bg-amber-50/80 text-amber-950',
-      Sticker: isTurtleTheme ? TurtleShellHeadphonesSticker : TeenHeadphonesSticker,
-      action: () => setShowNoiseMeterModal(true),
     },
     'fluid-sandbox': {
       id: 'fluid-sandbox',

@@ -24,12 +24,19 @@ import {
   Minus,
   Plus,
   X,
+  Clock,
 } from 'lucide-react';
 import { t } from '../services/translator';
 import { ArtCraftsSticker } from './icons/JournalStickers';
 import { playChime } from '../utils/audio';
 import { triggerHaptic } from '../services/haptics';
 import { useModalBackHandler } from '../services/modalBackHandler';
+import {
+  useStimTimeLimit,
+  StimCountdownBadge,
+  CaregiverStimLimitPicker,
+  StimBreakFinishedOverlay,
+} from './common/StimTimeLimitBar';
 
 export type PaintToolType =
   | 'crayon'
@@ -110,6 +117,12 @@ export const CalmPaintModal: React.FC = () => {
   const [historyIndex, setHistoryIndex] = useState<number>(-1);
   const [savedToast, setSavedToast] = useState<boolean>(false);
   const [showClearConfirm, setShowClearConfirm] = useState<boolean>(false);
+  const [showTimerPopover, setShowTimerPopover] = useState<boolean>(false);
+
+  const stimTimer = useStimTimeLimit({
+    isOpen: showCalmPaintModal,
+    isActiveSession: true,
+  });
 
   // Drawing tracking refs
   const isDrawingRef = useRef<boolean>(false);
@@ -776,6 +789,52 @@ export const CalmPaintModal: React.FC = () => {
           </div>
         </div>
 
+        {/* Center-Right: Timer Controls */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <StimCountdownBadge
+            limitMinutes={stimTimer.limitMinutes}
+            remainingSeconds={stimTimer.remainingSeconds}
+            progressFraction={stimTimer.progressFraction}
+            showWrapUpWarning={stimTimer.showWrapUpWarning}
+          />
+
+          <div className="relative">
+            <button
+              type="button"
+              data-testid="paint-timer-btn"
+              onClick={() => setShowTimerPopover((p) => !p)}
+              className={`flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full border text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-xs ${
+                stimTimer.limitMinutes > 0
+                  ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-amber-950/20'
+                  : 'bg-white/10 hover:bg-white/20 border-white/15 text-slate-200'
+              }`}
+              title={t('PIN-locked Caregiver Time Limit')}
+            >
+              <Clock className="w-3.5 h-3.5 text-amber-400" />
+              <span>
+                {stimTimer.limitMinutes > 0 && stimTimer.remainingSeconds !== null
+                  ? `${Math.ceil(stimTimer.remainingSeconds / 60)}m`
+                  : t('Timer')}
+              </span>
+            </button>
+
+            {showTimerPopover && (
+              <div
+                data-testid="paint-stim-limit-popover"
+                className="absolute right-0 top-full mt-2 w-64 rounded-2xl bg-slate-900/95 border border-slate-700 p-3.5 shadow-2xl z-50 backdrop-blur-xl animate-in fade-in slide-in-from-top-1"
+              >
+                <CaregiverStimLimitPicker
+                  limitMinutes={stimTimer.limitMinutes}
+                  onSelectLimit={(mins) => {
+                    stimTimer.applyTimeLimit(mins);
+                    setShowTimerPopover(false);
+                  }}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+
         {/* Right: Undo, Redo, Clear, Save */}
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           {/* Undo */}
@@ -1335,6 +1394,13 @@ export const CalmPaintModal: React.FC = () => {
           </div>
         )}
       </footer>
+
+      {/* Caregiver PIN-Protected Time Limit Finished Overlay */}
+      <StimBreakFinishedOverlay
+        isExpired={stimTimer.isExpired}
+        onCloseTool={handleClose}
+        onExtendTime={stimTimer.extendTime}
+      />
     </div>
   );
 };

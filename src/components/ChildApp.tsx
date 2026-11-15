@@ -65,7 +65,6 @@ const SpoonBudgetModal = lazy(() => import('./SpoonBudgetModal').then(m => ({ de
 const PieTimerModal = lazy(() => import('./PieTimerModal').then(m => ({ default: m.PieTimerModal })));
 const DigitalFidgetModal = lazy(() => import('./DigitalFidgetModal').then(m => ({ default: m.DigitalFidgetModal })));
 const CalmPaintModal = lazy(() => import('./CalmPaintModal').then(m => ({ default: m.CalmPaintModal })));
-const SensoryNoiseMeterModal = lazy(() => import('./SensoryNoiseMeterModal').then(m => ({ default: m.SensoryNoiseMeterModal })));
 const SensoryFluidSandboxModal = lazy(() => import('./SensoryFluidSandboxModal').then(m => ({ default: m.SensoryFluidSandboxModal })));
 const TiltSandModal = lazy(() => import('./TiltSandModal').then(m => ({ default: m.TiltSandModal })));
 const WidgetStudioModal = lazy(() => import('./widgets/WidgetStudioModal').then(m => ({ default: m.WidgetStudioModal })));
@@ -148,7 +147,6 @@ const ChildAppContent: React.FC = () => {
     setShowPieTimerModal,
     showFidgetModal,
     showCalmPaintModal,
-    showNoiseMeterModal,
     showFluidSandboxModal,
     setShowFluidSandboxModal,
     showTiltSandModal,
@@ -703,9 +701,6 @@ const ChildAppContent: React.FC = () => {
 
         {/* Calm Paint & Doodle Sensory Canvas Modal */}
         {showCalmPaintModal && <CalmPaintModal />}
-
-        {/* Sensory Sound Level & Noise Meter Modal */}
-        {showNoiseMeterModal && <SensoryNoiseMeterModal />}
 
         {/* Kinetic Sand & Fluid Stim Sandbox Modal */}
         {showFluidSandboxModal && <SensoryFluidSandboxModal />}
