@@ -262,8 +262,8 @@ export const TiltSandModal: React.FC = () => {
               data-testid="tiltsand-timer-btn"
               onClick={() => setShowTimerPopover((p) => !p)}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-xs ${
-                stimTimer.limitMinutes > 0
-                  ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-amber-950/20'
+                stimTimer.remainingSeconds !== null && stimTimer.remainingSeconds > 0
+                  ? 'bg-amber-400 text-amber-950 border-amber-300 ring-2 ring-amber-400/40 shadow-amber-500/20'
                   : isDarkScreen
                   ? 'bg-stone-900/60 hover:bg-stone-900/80 text-white border-white/15'
                   : 'bg-white/70 hover:bg-white/90 text-stone-800 border-stone-300/60'
@@ -272,9 +272,9 @@ export const TiltSandModal: React.FC = () => {
             >
               <Clock className="w-3.5 h-3.5 text-amber-400" />
               <span>
-                {stimTimer.limitMinutes > 0 && stimTimer.remainingSeconds !== null
+                {stimTimer.remainingSeconds !== null && stimTimer.remainingSeconds > 0
                   ? `${Math.ceil(stimTimer.remainingSeconds / 60)}m`
-                  : t('Timer')}
+                  : t('Timer: Off')}
               </span>
             </button>
 

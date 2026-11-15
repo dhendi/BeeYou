@@ -1094,17 +1094,17 @@ export const SensoryFluidSandboxModal: React.FC = () => {
               }}
               aria-label={t('Caregiver Time Limit')}
               className={`px-2 sm:px-2.5 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                stimTimer.limitMinutes > 0
-                  ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
-                  : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+                stimTimer.remainingSeconds !== null && stimTimer.remainingSeconds > 0
+                  ? 'bg-amber-400 text-amber-950 border-amber-300 ring-2 ring-amber-400/40 shadow-amber-500/20'
+                  : 'bg-amber-500/15 hover:bg-amber-500/25 border-amber-400/40 text-amber-200'
               }`}
               title={t('PIN-locked Caregiver Time Limit')}
             >
               <Clock className="w-3.5 h-3.5 text-amber-400" />
               <span>
-                {stimTimer.limitMinutes > 0 && stimTimer.remainingSeconds !== null
+                {stimTimer.remainingSeconds !== null && stimTimer.remainingSeconds > 0
                   ? `${Math.ceil(stimTimer.remainingSeconds / 60)}m`
-                  : t('Timer')}
+                  : t('Timer: Off')}
               </span>
             </button>
 

@@ -9,37 +9,24 @@ const STORAGE_KEY_MINUTES = 'beeyou_stim_time_limit_mins';
 const STORAGE_KEY_SECONDS = 'beeyou_stim_time_limit_sec';
 
 export function readSavedStimTimeLimitSec(): number {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY_SECONDS);
-    if (raw !== null) {
-      const parsed = parseInt(raw, 10);
-      if (!isNaN(parsed) && parsed >= 0) return parsed;
-    }
-    const legacy = localStorage.getItem(STORAGE_KEY_MINUTES);
-    if (legacy !== null) {
-      const parsed = parseInt(legacy, 10);
-      if (!isNaN(parsed) && parsed > 0) return parsed * 60;
-    }
-    return 0;
-  } catch {
-    return 0;
-  }
+  return 0; // Default is always unlimited unless caregiver starts a timer
 }
 
 export function saveStimTimeLimitSec(seconds: number): void {
   try {
-    localStorage.setItem(STORAGE_KEY_SECONDS, String(seconds));
-    localStorage.setItem(STORAGE_KEY_MINUTES, String(Math.ceil(seconds / 60)));
+    if (seconds <= 0) {
+      localStorage.removeItem(STORAGE_KEY_SECONDS);
+      localStorage.removeItem(STORAGE_KEY_MINUTES);
+    }
   } catch {}
 }
 
 export function readSavedStimTimeLimit(): number {
-  const sec = readSavedStimTimeLimitSec();
-  return Math.ceil(sec / 60);
+  return 0;
 }
 
-export function saveStimTimeLimit(minutes: number): void {
-  saveStimTimeLimitSec(minutes * 60);
+export function saveStimTimeLimit(_minutes: number): void {
+  // Session-only limits
 }
 
 export function formatCountdownMMSS(totalSeconds: number): string {
@@ -60,12 +47,10 @@ export function useStimTimeLimit({
   isActiveSession,
   onExpire,
 }: UseStimTimeLimitOptions) {
-  const [totalDurationSeconds, setTotalDurationSeconds] = useState<number>(() => readSavedStimTimeLimitSec());
-  const [limitMinutes, setLimitMinutes] = useState<number>(() => Math.ceil(readSavedStimTimeLimitSec() / 60));
-  const [remainingSeconds, setRemainingSeconds] = useState<number | null>(() => {
-    const saved = readSavedStimTimeLimitSec();
-    return saved > 0 ? saved : null;
-  });
+  // Always default to 0 / null (unlimited by default)
+  const [totalDurationSeconds, setTotalDurationSeconds] = useState<number>(0);
+  const [limitMinutes, setLimitMinutes] = useState<number>(0);
+  const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
   const [showWrapUpWarning, setShowWrapUpWarning] = useState(false);
   const [isExpired, setIsExpired] = useState(false);
 
@@ -74,23 +59,18 @@ export function useStimTimeLimit({
   const onExpireRef = useRef(onExpire);
   onExpireRef.current = onExpire;
 
-  // Reset countdown cleanly whenever modal opens fresh
+  // Whenever a tool modal opens or closes, always default to UNLIMITED.
+  // The timer only runs when the caregiver explicitly sets one during that session.
   useEffect(() => {
-    if (!isOpen) {
-      warnedRef.current = false;
-      expiredRef.current = false;
-      setShowWrapUpWarning(false);
-      setIsExpired(false);
-      return;
-    }
-    const saved = readSavedStimTimeLimitSec();
-    setTotalDurationSeconds(saved);
-    setLimitMinutes(Math.ceil(saved / 60));
-    setRemainingSeconds(saved > 0 ? saved : null);
     warnedRef.current = false;
     expiredRef.current = false;
     setShowWrapUpWarning(false);
     setIsExpired(false);
+    if (!isOpen) {
+      setTotalDurationSeconds(0);
+      setLimitMinutes(0);
+      setRemainingSeconds(null);
+    }
   }, [isOpen]);
 
   // Apply new caregiver-selected duration in seconds

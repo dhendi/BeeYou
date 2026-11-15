@@ -804,17 +804,17 @@ export const CalmPaintModal: React.FC = () => {
               data-testid="paint-timer-btn"
               onClick={() => setShowTimerPopover((p) => !p)}
               className={`flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full border text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-xs ${
-                stimTimer.limitMinutes > 0
-                  ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-amber-950/20'
+                stimTimer.remainingSeconds !== null && stimTimer.remainingSeconds > 0
+                  ? 'bg-amber-400 text-amber-950 border-amber-300 ring-2 ring-amber-400/40 shadow-amber-500/20'
                   : 'bg-white/10 hover:bg-white/20 border-white/15 text-slate-200'
               }`}
               title={t('PIN-locked Caregiver Time Limit')}
             >
               <Clock className="w-3.5 h-3.5 text-amber-400" />
               <span>
-                {stimTimer.limitMinutes > 0 && stimTimer.remainingSeconds !== null
+                {stimTimer.remainingSeconds !== null && stimTimer.remainingSeconds > 0
                   ? `${Math.ceil(stimTimer.remainingSeconds / 60)}m`
-                  : t('Timer')}
+                  : t('Timer: Off')}
               </span>
             </button>
 

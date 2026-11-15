@@ -230,7 +230,7 @@ export const DigitalFidgetModal: React.FC = () => {
                   type="button"
                   data-testid="fidget-timer-btn"
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-md ${
-                    stimTimer.limitMinutes > 0
+                    stimTimer.remainingSeconds !== null && stimTimer.remainingSeconds > 0
                       ? 'bg-amber-400 text-amber-950 border-amber-300 ring-2 ring-amber-400/40 shadow-amber-500/20'
                       : 'bg-amber-500/15 hover:bg-amber-500/25 border-amber-400/40 text-amber-200'
                   }`}
@@ -238,7 +238,7 @@ export const DigitalFidgetModal: React.FC = () => {
                 >
                   <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                   <span className="font-extrabold tracking-wide">
-                    {stimTimer.limitMinutes > 0 && stimTimer.remainingSeconds !== null
+                    {stimTimer.remainingSeconds !== null && stimTimer.remainingSeconds > 0
                       ? `${formatCountdownMMSS(stimTimer.remainingSeconds)}`
                       : t('Timer: Off')}
                   </span>
@@ -251,7 +251,7 @@ export const DigitalFidgetModal: React.FC = () => {
                 data-testid="fidget-timer-btn"
                 onClick={() => setShowTimerPopover((p) => !p)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-md ${
-                  stimTimer.limitMinutes > 0
+                  stimTimer.remainingSeconds !== null && stimTimer.remainingSeconds > 0
                     ? 'bg-amber-400 text-amber-950 border-amber-300 ring-2 ring-amber-400/40 shadow-amber-500/20'
                     : 'bg-amber-500/15 hover:bg-amber-500/25 border-amber-400/40 text-amber-200'
                 }`}
@@ -259,7 +259,7 @@ export const DigitalFidgetModal: React.FC = () => {
               >
                 <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 <span className="font-extrabold tracking-wide">
-                  {stimTimer.limitMinutes > 0 && stimTimer.remainingSeconds !== null
+                  {stimTimer.remainingSeconds !== null && stimTimer.remainingSeconds > 0
                     ? `${formatCountdownMMSS(stimTimer.remainingSeconds)}`
                     : t('Timer: Off')}
                 </span>
