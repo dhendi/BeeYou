@@ -89,6 +89,20 @@ export function getProfileSnapshot(profileId: string): ProfileSnapshot | null {
   return null;
 }
 
+export const unresolvedRestorationProfiles = new Set<string>();
+
+export function markProfileRestorationUnresolved(profileId: string): void {
+  unresolvedRestorationProfiles.add(profileId);
+}
+
+export function clearProfileRestorationUnresolved(profileId: string): void {
+  unresolvedRestorationProfiles.delete(profileId);
+}
+
+export function isProfileRestorationUnresolved(profileId: string): boolean {
+  return unresolvedRestorationProfiles.has(profileId);
+}
+
 export function saveProfileSnapshot(profileId: string, snapshot: ProfileSnapshot, syncCloud = true): void {
   try {
     localStorage.setItem(`beeyou_profile_snapshot_${profileId}`, JSON.stringify(snapshot));
@@ -101,8 +115,8 @@ export function saveProfileSnapshot(profileId: string, snapshot: ProfileSnapshot
       } catch {}
     }
 
-    // Encrypted cloud synchronization
-    if (syncCloud) {
+    // Encrypted cloud synchronization (strictly blocked while cloud restoration is unresolved to prevent blank overwrites)
+    if (syncCloud && !unresolvedRestorationProfiles.has(profileId)) {
       const fam = getStoredFamilyAccount();
       if (fam?.familyCode) {
         pushEncryptedProfileSnapshot(fam.familyCode, profileId, snapshot).catch(() => {});

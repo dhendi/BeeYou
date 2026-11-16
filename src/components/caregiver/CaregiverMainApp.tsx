@@ -539,7 +539,6 @@ export const CaregiverMainApp: React.FC = () => {
   };
 
   const handleSendQuickEncouragement = async (text: string) => {
-    playChime('complete');
     triggerHaptic(25);
     setIsSendingMsg(true);
     const activeCode = getPairingCode() || pairingCode;
@@ -549,6 +548,7 @@ export const CaregiverMainApp: React.FC = () => {
     if (res.deliveryStatus === 'failed') {
       showToast(`Delivery failed for: "${text}"`);
     } else {
+      playChime('complete');
       showToast(`Sent: "${text}"`);
     }
   };
@@ -556,7 +556,6 @@ export const CaregiverMainApp: React.FC = () => {
   const handleSendCustomMsg = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!customMsgText.trim()) return;
-    playChime('complete');
     triggerHaptic(25);
     setIsSendingMsg(true);
     const activeCode = getPairingCode() || pairingCode;
@@ -567,6 +566,7 @@ export const CaregiverMainApp: React.FC = () => {
     if (res.deliveryStatus === 'failed') {
       showToast('Delivery failed. Message queued offline or server unreachable.');
     } else {
+      playChime('complete');
       showToast('Message sent to child device.');
     }
   };
@@ -834,6 +834,7 @@ export const CaregiverMainApp: React.FC = () => {
   // Derives honest observational analytics strictly from actual stored data
   const getObservationalAnalytics = (days: 7 | 30) => {
     const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+    const targetChildId = activeProfileId || (childProfile as any)?.id;
 
     let routineHistory: RoutineCompletionRecord[] = [];
     try {
@@ -841,7 +842,16 @@ export const CaregiverMainApp: React.FC = () => {
       if (raw) routineHistory = JSON.parse(raw);
     } catch {}
     const recentRoutines = Array.isArray(routineHistory)
-      ? routineHistory.filter((r) => r.timestamp && r.timestamp >= cutoff)
+      ? routineHistory.filter((r) => {
+          if (!r.timestamp || r.timestamp < cutoff) return false;
+          // Multi-child isolation: strictly scope records to the selected child
+          const rPid = (r as any).childProfileId || (r as any).profileId;
+          if (targetChildId && rPid) {
+            return rPid === targetChildId;
+          }
+          // Older records without attribution remain unassigned and are excluded from child-specific calculations
+          return false;
+        })
       : [];
 
     const dayBuckets: { day: string; count: number }[] = [];
@@ -868,13 +878,23 @@ export const CaregiverMainApp: React.FC = () => {
     const recentSpoons = Array.isArray(spoonEntries)
       ? spoonEntries.filter((s) => {
           const t = new Date(s.date).getTime();
-          return !isNaN(t) && t >= cutoff;
+          if (isNaN(t) || t < cutoff) return false;
+          const sPid = (s as any).childProfileId || (s as any).profileId;
+          if (targetChildId && sPid) {
+            return sPid === targetChildId;
+          }
+          return false;
         })
       : [];
 
     const recentAlerts = alertHistory.filter((a) => {
       const ts = typeof a.timestamp === 'number' ? a.timestamp : new Date(a.timestamp || 0).getTime();
-      return !isNaN(ts) && ts >= cutoff;
+      if (isNaN(ts) || ts < cutoff) return false;
+      const aPid = a.childProfileId || a.profileId;
+      if (targetChildId && aPid) {
+        return aPid === targetChildId;
+      }
+      return false;
     });
     const resolvedAlerts = recentAlerts.filter((a) => a.status === 'resolved' || a.status === 'acknowledged');
 
@@ -1511,15 +1531,29 @@ export const CaregiverMainApp: React.FC = () => {
               profileId={activeProfileId || (childProfile as any)?.id || 'default'}
               pairingCode={pairingCode}
               isSendingMsg={isSendingMsg}
-              onSendMessage={async (text) => {
+              onSendMessage={async (text, existingId) => {
                 setIsSendingMsg(true);
                 try {
                   const activeCode = getPairingCode() || pairingCode;
-                  await sendCaregiverMessage(activeCode, text, caregiverName || 'Support Hub', '', undefined, 'caregiver');
-                  setSuccessBanner(`Sent to ${childProfile?.name || 'Child'}: "${text}"`);
-                  setTimeout(() => setSuccessBanner(null), 3500);
+                  const profileKey = activeProfileId || (childProfile as any)?.id || 'default';
+                  const res = await sendCaregiverMessage(
+                    activeCode,
+                    text,
+                    caregiverName || 'Support Hub',
+                    '',
+                    undefined,
+                    'caregiver',
+                    profileKey,
+                    existingId
+                  );
+                  if (res && res.deliveryStatus !== 'failed') {
+                    setSuccessBanner(`Sent to ${childProfile?.name || 'Child'}: "${text}"`);
+                    setTimeout(() => setSuccessBanner(null), 3500);
+                  }
+                  return res;
                 } catch (e) {
                   console.error('Failed to send message:', e);
+                  return { deliveryStatus: 'failed' };
                 } finally {
                   setIsSendingMsg(false);
                 }

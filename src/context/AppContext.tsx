@@ -20,12 +20,14 @@ import {
   deleteProfileSnapshot,
   createDefaultProfileSnapshot,
   applySnapshotToLocalStorage,
+  markProfileRestorationUnresolved,
+  clearProfileRestorationUnresolved,
 } from './profileSnapshotManager';
 import { playChime } from '../utils/audio';
 import { UserPersona } from '../types';
 import { personaToAgeGroup } from '../utils/personaHelpers';
 import { syncProfilesToCloud } from '../services/familySync';
-import { fetchEncryptedProfileSnapshot } from '../services/familyCloudProfileService';
+import { fetchEncryptedProfileSnapshot, fetchProfileSnapshotWithStatus } from '../services/familyCloudProfileService';
 import { getStoredFamilyAccount } from '../services/authService';
 
 import { setHapticsEnabled } from '../services/haptics';
@@ -689,18 +691,32 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
 
       // 3. Load or create target snapshot (checking cloud first before creating default)
       let targetSnap = getProfileSnapshot(profileId);
+      const fam = getStoredFamilyAccount();
+
       if (!targetSnap) {
-        const fam = getStoredFamilyAccount();
         if (fam?.familyCode) {
-          fetchEncryptedProfileSnapshot(fam.familyCode, profileId)
-            .then((cloudSnap) => {
-              if (cloudSnap) {
+          markProfileRestorationUnresolved(profileId);
+          fetchProfileSnapshotWithStatus(fam.familyCode, profileId)
+            .then((result) => {
+              if (result.status === 'loaded' && result.snapshot) {
+                clearProfileRestorationUnresolved(profileId);
                 // Cache downloaded cloud profile locally without overwriting remote data
-                saveProfileSnapshot(profileId, cloudSnap, false);
+                saveProfileSnapshot(profileId, result.snapshot, false);
                 // Safe async handling: discard outdated response if active profile changed
                 if (profileSwitchRequestIdRef.current === requestId) {
-                  applySnapshot(cloudSnap);
+                  applySnapshot(result.snapshot);
                 }
+              } else if (result.status === 'confirmed_missing') {
+                // Confirmed missing from cloud: safe to create and save default snapshot
+                clearProfileRestorationUnresolved(profileId);
+                const freshSnap = createDefaultProfileSnapshot(profileId, targetName, targetEmoji);
+                saveProfileSnapshot(profileId, freshSnap, false);
+                if (profileSwitchRequestIdRef.current === requestId) {
+                  applySnapshot(freshSnap);
+                }
+              } else {
+                // Network or decryption failure: keep restoration unresolved and DO NOT overwrite cloud with default
+                console.warn(`[AppContext] Cloud profile restoration failed for ${profileId}: ${result.error}. Preserving remote data.`);
               }
             })
             .catch(() => {});
@@ -708,6 +724,24 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
         // Initialize default snapshot in local storage ONLY; NEVER overwrite cloud data with blank default
         targetSnap = createDefaultProfileSnapshot(profileId, targetName, targetEmoji);
         saveProfileSnapshot(profileId, targetSnap, false);
+      } else {
+        // If local snapshot exists, verify in background whether remote has newer changes
+        if (fam?.familyCode) {
+          fetchProfileSnapshotWithStatus(fam.familyCode, profileId)
+            .then((result) => {
+              if (result.status === 'loaded' && result.snapshot) {
+                const remoteTime = new Date(result.snapshot.updatedAt || 0).getTime();
+                const localTime = new Date(targetSnap?.updatedAt || 0).getTime();
+                if (remoteTime > localTime) {
+                  saveProfileSnapshot(profileId, result.snapshot, false);
+                  if (profileSwitchRequestIdRef.current === requestId) {
+                    applySnapshot(result.snapshot);
+                  }
+                }
+              }
+            })
+            .catch(() => {});
+        }
       }
 
       // 4. Update active profile ID

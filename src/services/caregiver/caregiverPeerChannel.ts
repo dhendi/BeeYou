@@ -137,8 +137,9 @@ if (typeof window !== 'undefined') {
 
 export function isCurrentDeviceCaregiver(): boolean {
   if (typeof window === 'undefined') return false;
-  if (window.location.port === '3001' || window.location.pathname.startsWith('/caregiver')) return true;
-  const params = new URLSearchParams(window.location.search);
+  if (window.location?.port === '3001' || window.location?.pathname?.startsWith('/caregiver')) return true;
+  const searchStr = window.location?.search || '';
+  const params = new URLSearchParams(searchStr);
   if (params.get('role') === 'caregiver' || params.get('mode') === 'caregiver') return true;
   if (params.get('role') === 'child') return false;
   const sess = sessionStorage.getItem('beeyou_active_device_view');
@@ -150,11 +151,11 @@ export function isCurrentDeviceCaregiver(): boolean {
 /**
  * Publishes an event to Firebase Realtime Database, WebRTC DataChannel, and local BroadcastChannel
  */
-export async function publishCloudEvent(code: string, eventData: Record<string, any>): Promise<void> {
+export async function publishCloudEvent(code: string, eventData: Record<string, any>): Promise<boolean> {
   const fam = getStoredFamilyAccount();
   if (!fam || !fam.familyCode || !auth?.currentUser) {
     // STRICT IN-ACCOUNT ENFORCEMENT: Strictly block outgoing events if not logged into an authenticated family account
-    return;
+    return false;
   }
   const safeCode = fam.familyCode.trim().toUpperCase();
   const myDeviceId = getDeviceId();
@@ -181,31 +182,35 @@ export async function publishCloudEvent(code: string, eventData: Record<string, 
   }
 
   // 2. Direct WebRTC DataChannel (0ms live peer delivery across devices)
+  let webrtcSent = false;
   if (activePeerConn && activePeerConn.open) {
     try {
       activePeerConn.send(envelope);
+      webrtcSent = true;
     } catch (e) {}
   }
 
   // If device is standalone / unpaired, skip remote network calls
   if (!safeCode || safeCode.length < 3) {
-    return;
+    return webrtcSent;
   }
 
+  let fbSent = false;
   // 3. Firebase Realtime Cloud Sync (Primary <50ms Cloud WebSocket Engine)
   try {
     if (envelope.type === 'CAREGIVER_ALERT' && envelope.alert) {
-      sendFirebaseAlert(envelope.alert);
+      fbSent = await sendFirebaseAlert(envelope.alert);
     } else if (envelope.type === 'CAREGIVER_ALERT_ACK' && envelope.ack) {
-      acknowledgeFirebaseAlert({
+      await acknowledgeFirebaseAlert({
         code: safeCode,
         alertId: envelope.ack.alertId,
         acknowledgedBy: envelope.ack.by,
         responseMessage: envelope.ack.responseMessage,
         responseId: envelope.ack.responseId,
       });
+      fbSent = true;
     } else if (envelope.type === 'CAREGIVER_MESSAGE' && envelope.message) {
-      sendFirebaseMessage(safeCode, envelope.message);
+      fbSent = await sendFirebaseMessage(safeCode, envelope.message);
     } else if (envelope.type === 'CHILD_HEARTBEAT' || envelope.type === 'CAREGIVER_HEARTBEAT') {
       sendFirebaseHeartbeat({
         code: safeCode,
@@ -213,9 +218,13 @@ export async function publishCloudEvent(code: string, eventData: Record<string, 
         name: envelope.name || 'User',
         childStatus: envelope.childStatus,
       });
+      fbSent = true;
     }
-  } catch (e) {}
+  } catch (e) {
+    fbSent = false;
+  }
 
+  let serverSent = false;
   // 4. Direct Server Event Relay (/api/caregiver/event)
   try {
     const controller = new AbortController();
@@ -225,14 +234,21 @@ export async function publishCloudEvent(code: string, eventData: Record<string, 
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    apiFetch('/api/caregiver/event', {
+    const res = await apiFetch('/api/caregiver/event', {
       method: 'POST',
       headers,
       body: JSON.stringify(envelope),
       signal: controller.signal,
-    }).catch(() => {});
+    });
     clearTimeout(timeoutId);
-  } catch (e) {}
+    if (res && res.ok) {
+      serverSent = true;
+    }
+  } catch (e) {
+    serverSent = false;
+  }
+
+  return fbSent || serverSent || webrtcSent;
 }
 
 /**
@@ -285,6 +301,9 @@ export async function confirmCaregiverAlertDelivered(
 export function setPairingCode(newCode: string): void {
   if (typeof window !== 'undefined' || typeof localStorage !== 'undefined') {
     if (newCode && newCode.trim()) {
+      try {
+        localStorage.removeItem('beeyou_caregiver_unlinked');
+      } catch {}
       const fam = getStoredFamilyAccount();
       // Strictly lock pairing to the authenticated family account code
       const safe = fam?.familyCode ? fam.familyCode.trim().toUpperCase() : newCode.trim().toUpperCase();
@@ -342,8 +361,12 @@ export function disconnectCloudSync(): void {
  */
 export function unlinkCaregiverDevice(): void {
   disconnectCloudSync();
+  lastPeerPingTimestamp = 0;
+  lastPeerRole = null;
+  lastPeerName = '';
   if (typeof window !== 'undefined' || typeof localStorage !== 'undefined') {
     try {
+      localStorage.setItem('beeyou_caregiver_unlinked', 'true');
       localStorage.removeItem(PAIRING_KEY);
       localStorage.removeItem('beeyou_device_linked_code');
       localStorage.removeItem('beeyou_temporary_pairing_session');

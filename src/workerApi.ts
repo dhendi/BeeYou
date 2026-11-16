@@ -1807,8 +1807,16 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
     let saveMemberOk = true;
     if (session.requestingUid) {
       const saveMember = await rtdbFetch(`/beeyou/families/${targetFamily}/members/${session.requestingUid}.json`, 'PUT', true, user, env);
-      const saveRole = await rtdbFetch(`/beeyou/families/${targetFamily}/memberRoles/${session.requestingUid}.json`, 'PUT', 'companion_device', user, env);
-      saveMemberOk = saveMember.ok && saveRole.ok;
+      const saveRole = await rtdbFetch(`/beeyou/families/${targetFamily}/memberRoles/${session.requestingUid}.json`, 'PUT', session.requestingDeviceRole || 'companion_device', user, env);
+      const savePerms = await rtdbFetch(`/beeyou/families/${targetFamily}/memberPermissions/${session.requestingUid}.json`, 'PUT', session.permissions || {
+        canEditRoutines: true,
+        canEditAac: true,
+        receiveAlerts: true,
+        receiveMood: true,
+        receiveRoutines: true,
+        allowLocationTag: true,
+      }, user, env);
+      saveMemberOk = saveMember.ok && saveRole.ok && savePerms.ok;
     }
 
     if (!savePair.ok || !saveMemberOk) {
@@ -2278,6 +2286,22 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
     }
 
     if (method === 'POST') {
+      // Enforce trusted caregiver edit permissions on shared family state
+      const familyRes = await rtdbFetch<any>(`/beeyou/families/${code}.json`, 'GET', undefined, user, env);
+      const isOwner = familyRes.data?.ownerUid === user.uid;
+
+      if (!isOwner) {
+        const permsRes = await rtdbFetch<any>(`/beeyou/families/${code}/memberPermissions/${user.uid}.json`, 'GET', undefined, user, env);
+        const perms = permsRes.data;
+
+        if (body.routines !== undefined && perms?.canEditRoutines === false) {
+          return jsonResponse({ success: false, error: 'Forbidden: Caregiver does not have permission to edit routines.' }, 403, request);
+        }
+        if ((body.aac !== undefined || body.aacItems !== undefined || body.aacCustomTiles !== undefined) && perms?.canEditAac === false) {
+          return jsonResponse({ success: false, error: 'Forbidden: Caregiver does not have permission to edit AAC.' }, 403, request);
+        }
+      }
+
       const updateData = {
         ...body,
         familyCode: code,

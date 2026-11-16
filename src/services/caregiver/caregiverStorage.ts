@@ -210,15 +210,16 @@ export function launchNativeSms(phoneNumber: string, prefillMessage?: string): v
  * Never defaults to BEE-DEMO to ensure real family devices remain strictly separate.
  */
 export function getPairingCode(): string {
-  if (typeof window === 'undefined') return '';
+  if (typeof window === 'undefined' && typeof localStorage === 'undefined') return '';
   try {
-    const rawFam = localStorage.getItem('beeyou_family_account');
-    if (rawFam) {
-      const fam = JSON.parse(rawFam);
-      if (fam?.familyCode) {
-        const safeFam = fam.familyCode.toUpperCase();
-        localStorage.setItem(PAIRING_KEY, safeFam);
-        return safeFam;
+    if (localStorage.getItem('beeyou_caregiver_unlinked') === 'true') {
+      return '';
+    }
+    const stored = localStorage.getItem(PAIRING_KEY) || localStorage.getItem('beeyou_device_linked_code');
+    if (stored && typeof stored === 'string') {
+      const clean = stored.trim().toUpperCase();
+      if (clean.length >= 3) {
+        return clean;
       }
     }
   } catch {}

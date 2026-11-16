@@ -10,6 +10,7 @@ import {
   ref, 
   set, 
   get,
+  update,
   onValue, 
   push, 
   serverTimestamp,
@@ -424,7 +425,8 @@ export async function resolveFirebaseAlert(code: string): Promise<boolean> {
  */
 export async function sendFirebaseMessage(code: string, message: CaregiverMessage): Promise<boolean> {
   const fam = getStoredFamilyAccount();
-  if (!fam || !fam.familyCode || !auth?.currentUser) {
+  const activeUser = testAuthUser || auth?.currentUser;
+  if (!fam || !fam.familyCode || !activeUser) {
     console.warn('[Security] Blocked outgoing message: Device is not signed in to a family account.');
     return false;
   }
@@ -441,7 +443,13 @@ export async function sendFirebaseMessage(code: string, message: CaregiverMessag
       : message;
 
     const payload = removeUndefined(normalizedMessage);
-    const sessionMsgsRef = ref(db, `beeyou/sessions/${c}/messages`);
+    const sessionPath = `beeyou/sessions/${c}/messages`;
+    if (firebaseSyncRtdbAdapter?.set) {
+      const msgKey = `msg_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+      await firebaseSyncRtdbAdapter.set(`${sessionPath}/${msgKey}`, payload);
+      return true;
+    }
+    const sessionMsgsRef = ref(db, sessionPath);
     const newSessionMsgRef = push(sessionMsgsRef);
     await set(newSessionMsgRef, payload);
     return true;
@@ -488,13 +496,30 @@ export function onFirebaseGenericEvent(listener: GenericEventCallback): () => vo
   return () => eventListeners.delete(listener);
 }
 
+let testAuthUser: any = null;
+export function _setAuthUserForTesting(user: any): void {
+  testAuthUser = user;
+}
+
+export interface FirebaseSyncRtdbAdapterForTesting {
+  get: (path: string) => Promise<{ exists: () => boolean; val: () => any }>;
+  set?: (path: string, val: any) => Promise<void>;
+  update: (path: string, updates: Record<string, any>) => Promise<void>;
+}
+
+let firebaseSyncRtdbAdapter: FirebaseSyncRtdbAdapterForTesting | null = null;
+export function _setFirebaseSyncRtdbAdapterForTesting(adapter: FirebaseSyncRtdbAdapterForTesting | null): void {
+  firebaseSyncRtdbAdapter = adapter;
+}
+
 /**
  * Clears real-time chat messages for a specific child profile in Firebase.
  * Preserves other children's messages and unassigned shared legacy records.
  */
 export async function clearFirebaseMessagesForProfile(code: string, profileId: string): Promise<boolean> {
   const fam = getStoredFamilyAccount();
-  if (!fam || !fam.familyCode || !auth?.currentUser) {
+  const activeUser = testAuthUser || auth?.currentUser;
+  if (!fam || !fam.familyCode || !activeUser) {
     return false;
   }
   const c = cleanCode(fam.familyCode);
@@ -502,29 +527,29 @@ export async function clearFirebaseMessagesForProfile(code: string, profileId: s
   if (!c || !targetPid) return false;
 
   try {
-    const sessionMsgsRef = ref(db, `beeyou/sessions/${c}/messages`);
-    const snap = await get(sessionMsgsRef);
+    const sessionPath = `beeyou/sessions/${c}/messages`;
+    const snap = firebaseSyncRtdbAdapter ? await firebaseSyncRtdbAdapter.get(sessionPath) : await get(ref(db, sessionPath));
     if (!snap.exists()) return true;
 
     const val = snap.val();
     if (!val || typeof val !== 'object') return true;
 
-    // Filter out only messages belonging to this child profile
-    const remaining: Record<string, any> = {};
-    let removedAny = false;
-
+    // Atomic multi-location update: delete only keys for this child profile without rewriting parent node
+    const keysToDelete: Record<string, null> = {};
     for (const [key, msg] of Object.entries(val)) {
       const msgObj = msg as any;
       const msgProfileId = msgObj?.childProfileId || msgObj?.profileId;
       if (msgProfileId === targetPid) {
-        removedAny = true;
-      } else {
-        remaining[key] = msg;
+        keysToDelete[key] = null;
       }
     }
 
-    if (removedAny) {
-      await set(sessionMsgsRef, Object.keys(remaining).length > 0 ? remaining : null);
+    if (Object.keys(keysToDelete).length > 0) {
+      if (firebaseSyncRtdbAdapter) {
+        await firebaseSyncRtdbAdapter.update(sessionPath, keysToDelete);
+      } else {
+        await update(ref(db, sessionPath), keysToDelete);
+      }
     }
     return true;
   } catch (err) {

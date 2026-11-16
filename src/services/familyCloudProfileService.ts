@@ -19,6 +19,23 @@ const ENCRYPTION_PREFIX = 'by_enc:v1:';
 let cachedCryptoKey: { key: CryptoKey; cacheKey: string } | null = null;
 const cachedVaultKeys = new Map<string, string>();
 
+export interface RtdbAdapterForTesting {
+  get: (path: string) => Promise<{ exists: () => boolean; val: () => any }>;
+  set: (path: string, val: any) => Promise<void>;
+  update?: (path: string, updates: Record<string, any>) => Promise<void>;
+}
+
+let rtdbAdapterForTesting: RtdbAdapterForTesting | null = null;
+
+export function _setRtdbAdapterForTesting(adapter: RtdbAdapterForTesting | null): void {
+  rtdbAdapterForTesting = adapter;
+}
+
+export function _clearVaultKeyCacheForTesting(): void {
+  cachedCryptoKey = null;
+  cachedVaultKeys.clear();
+}
+
 /**
  * Gets or creates the cryptographic 256-bit vault key for the family.
  * Stored in RTDB under beeyou/families/{familyCode}/vaultKey and protected by Firebase Security Rules.
@@ -46,8 +63,8 @@ export async function getOrCreateFamilyVaultKey(familyCode: string): Promise<str
 
   // 3. Cloud RTDB lookup
   try {
-    const vaultRef = ref(db, `beeyou/families/${cleanCode}/vaultKey`);
-    const snap = await get(vaultRef);
+    const vaultPath = `beeyou/families/${cleanCode}/vaultKey`;
+    const snap = rtdbAdapterForTesting ? await rtdbAdapterForTesting.get(vaultPath) : await get(ref(db, vaultPath));
     if (snap.exists() && typeof snap.val() === 'string' && snap.val().length >= 32) {
       const cloudKey = snap.val();
       cachedVaultKeys.set(cleanCode, cloudKey);
@@ -65,27 +82,36 @@ export async function getOrCreateFamilyVaultKey(familyCode: string): Promise<str
       const newKeyHex = Array.from(randomBytes).map((b) => b.toString(16).padStart(2, '0')).join('');
 
       try {
-        await set(vaultRef, newKeyHex);
-      } catch {}
-      cachedVaultKeys.set(cleanCode, newKeyHex);
-      try {
-        localStorage.setItem(`beeyou_family_vault_key_${cleanCode}`, newKeyHex);
-      } catch {}
-      return newKeyHex;
+        if (rtdbAdapterForTesting) {
+          await rtdbAdapterForTesting.set(vaultPath, newKeyHex);
+        } else {
+          await set(ref(db, vaultPath), newKeyHex);
+        }
+        cachedVaultKeys.set(cleanCode, newKeyHex);
+        try {
+          localStorage.setItem(`beeyou_family_vault_key_${cleanCode}`, newKeyHex);
+        } catch {}
+        return newKeyHex;
+      } catch {
+        // Race condition / concurrency resolution: if another device initialized simultaneously, fetch winner's key
+        try {
+          const recheck = rtdbAdapterForTesting ? await rtdbAdapterForTesting.get(vaultPath) : await get(ref(db, vaultPath));
+          if (recheck.exists() && typeof recheck.val() === 'string' && recheck.val().length >= 32) {
+            const winnerKey = recheck.val();
+            cachedVaultKeys.set(cleanCode, winnerKey);
+            try {
+              localStorage.setItem(`beeyou_family_vault_key_${cleanCode}`, winnerKey);
+            } catch {}
+            return winnerKey;
+          }
+        } catch {}
+      }
     }
   } catch (err) {
     console.warn('[FamilyCloudProfileService] Vault key lookup notice:', err);
   }
 
-  // 5. Deterministic fallback for offline accounts
-  const fam = getStoredFamilyAccount();
-  const fallbackSeed = fam?.id;
-  if (fallbackSeed) {
-    const offlineKey = `vk_${fallbackSeed}_${cleanCode}`;
-    cachedVaultKeys.set(cleanCode, offlineKey);
-    return offlineKey;
-  }
-
+  // Fail closed safely: strictly NEVER derive encryption keys from predictable identifiers or account IDs
   return null;
 }
 
@@ -269,12 +295,19 @@ export async function pushEncryptedProfileSnapshot(
         const plainJson = JSON.stringify(snapshot);
         const encryptedData = await encryptProfilePayload(plainJson, cleanCode);
 
-        const snapshotRef = ref(db, `beeyou/families/${cleanCode}/encryptedProfileSnapshots/${profileId}`);
-        await set(snapshotRef, {
+        const record = {
           profileId,
           updatedAt: snapshot.updatedAt || new Date().toISOString(),
           encryptedData,
-        });
+        };
+
+        const snapshotPath = `beeyou/families/${cleanCode}/encryptedProfileSnapshots/${profileId}`;
+        if (rtdbAdapterForTesting) {
+          await rtdbAdapterForTesting.set(snapshotPath, record);
+        } else {
+          const snapshotRef = ref(db, snapshotPath);
+          await set(snapshotRef, record);
+        }
 
         resolve(true);
       } catch (err) {
@@ -308,6 +341,60 @@ export async function setActiveFamilyCloudProfileId(
   }
 }
 
+export type ProfileRetrievalStatus = 'confirmed_missing' | 'loaded' | 'failed';
+
+export interface ProfileRetrievalResult {
+  status: ProfileRetrievalStatus;
+  snapshot: ProfileSnapshot | null;
+  error?: string;
+}
+
+/**
+ * Fetches and decrypts a profile snapshot from Firebase Cloud with explicit outcome status.
+ * Distinguishes three states: confirmed missing, successfully loaded, and retrieval/decryption failed.
+ */
+export async function fetchProfileSnapshotWithStatus(
+  familyCode: string,
+  profileId: string
+): Promise<ProfileRetrievalResult> {
+  const cleanCode = (familyCode || '').trim().toUpperCase();
+  if (!cleanCode || !profileId) {
+    return { status: 'failed', snapshot: null, error: 'Invalid parameters' };
+  }
+
+  try {
+    const snapshotPath = `beeyou/families/${cleanCode}/encryptedProfileSnapshots/${profileId}`;
+    const snap = rtdbAdapterForTesting ? await rtdbAdapterForTesting.get(snapshotPath) : await get(ref(db, snapshotPath));
+
+    if (!snap.exists()) {
+      return { status: 'confirmed_missing', snapshot: null };
+    }
+
+    const record = snap.val();
+    if (record && record.encryptedData) {
+      const decryptedJson = await decryptProfilePayload(record.encryptedData, cleanCode);
+      if (decryptedJson) {
+        try {
+          const parsed = JSON.parse(decryptedJson) as ProfileSnapshot;
+          if (parsed && parsed.id) {
+            try {
+              localStorage.setItem(`beeyou_profile_snapshot_${profileId}`, JSON.stringify(parsed));
+            } catch {}
+            return { status: 'loaded', snapshot: parsed };
+          }
+        } catch {
+          return { status: 'failed', snapshot: null, error: 'Corrupt snapshot JSON structure' };
+        }
+      }
+      return { status: 'failed', snapshot: null, error: 'Decryption failed for profile payload' };
+    }
+    return { status: 'failed', snapshot: null, error: 'Encrypted payload missing on snapshot record' };
+  } catch (err: any) {
+    console.warn(`[FamilyCloudProfileService] Error fetching snapshot ${profileId}:`, err);
+    return { status: 'failed', snapshot: null, error: err?.message || 'Network failure fetching profile snapshot' };
+  }
+}
+
 /**
  * Fetches and decrypts a single profile snapshot from Firebase Cloud.
  */
@@ -315,34 +402,8 @@ export async function fetchEncryptedProfileSnapshot(
   familyCode: string,
   profileId: string
 ): Promise<ProfileSnapshot | null> {
-  const cleanCode = familyCode.trim().toUpperCase();
-  if (!cleanCode || !profileId) return null;
-
-  try {
-    const snapshotRef = ref(db, `beeyou/families/${cleanCode}/encryptedProfileSnapshots/${profileId}`);
-    const snap = await get(snapshotRef);
-
-    if (snap.exists()) {
-      const record = snap.val();
-      if (record && record.encryptedData) {
-        const decryptedJson = await decryptProfilePayload(record.encryptedData, cleanCode);
-        if (decryptedJson) {
-          const parsed = JSON.parse(decryptedJson) as ProfileSnapshot;
-          if (parsed && parsed.id) {
-            // Cache in local storage for instant 0ms offline lookups
-            try {
-              localStorage.setItem(`beeyou_profile_snapshot_${profileId}`, JSON.stringify(parsed));
-            } catch {}
-            return parsed;
-          }
-        }
-      }
-    }
-  } catch (err) {
-    console.warn(`[FamilyCloudProfileService] Error fetching snapshot ${profileId}:`, err);
-  }
-
-  return null;
+  const res = await fetchProfileSnapshotWithStatus(familyCode, profileId);
+  return res.status === 'loaded' ? res.snapshot : null;
 }
 
 /**

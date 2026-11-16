@@ -55,10 +55,10 @@ export const SupportHubMessagingInbox: React.FC<SupportHubMessagingInboxProps> =
   useEffect(() => {
     const unsubMsg = onCaregiverMessage((newMsg) => {
       if (newMsg && newMsg.text) {
-        // Correct profile attribution:
-        // Use explicit profileId from message; fallback to profileId only for legacy single-profile feeds
+        // Authoritative profile attribution:
+        // Messages with unknown or missing attribution remain unassigned, never silently credited to the active child
         const eventProfileId = (newMsg.childProfileId || newMsg.profileId || '').trim();
-        const targetPid = eventProfileId || profileId;
+        const targetPid = eventProfileId || 'unassigned';
 
         const item: SupportChatFeedItem = {
           id: newMsg.id || 'msg-' + Date.now(),
@@ -72,10 +72,10 @@ export const SupportHubMessagingInbox: React.FC<SupportHubMessagingInboxProps> =
           deliveryStatus: newMsg.deliveryStatus || 'delivered',
         };
 
-        // Persist strictly to the originating child's profile chat history
+        // Persist strictly to originating child's profile chat history (or unassigned bucket)
         saveSupportChatItem(targetPid, item);
 
-        // Update active feed only if the message matches the actively viewed profile
+        // Update active feed ONLY if the message authoritatively belongs to the actively viewed profile
         if (targetPid === profileId) {
           setFeedItems((prev) => {
             if (prev.some((p) => p.id === item.id)) return prev;
@@ -87,8 +87,9 @@ export const SupportHubMessagingInbox: React.FC<SupportHubMessagingInboxProps> =
 
     const unsubAlert = onCaregiverAlert((alert) => {
       if (alert) {
+        // Authoritative alert attribution:
         const eventProfileId = (alert.childProfileId || alert.profileId || '').trim();
-        const targetPid = eventProfileId || profileId;
+        const targetPid = eventProfileId || 'unassigned';
 
         const item: SupportChatFeedItem = {
           id: 'alert-' + alert.id,
@@ -160,7 +161,8 @@ export const SupportHubMessagingInbox: React.FC<SupportHubMessagingInboxProps> =
 
     try {
       const result = await onSendMessage(clean, messageId);
-      const deliveryStatus = (result && result.deliveryStatus === 'failed') ? 'failed' : 'sent_to_server';
+      const isSuccess = !!result && result.deliveryStatus !== 'failed' && (result.deliveryStatus === 'sent_to_server' || result.deliveryStatus === 'delivered' || result.ok === true || result.success === true);
+      const deliveryStatus = isSuccess ? (result.deliveryStatus || 'sent_to_server') : 'failed';
       const updatedItem: SupportChatFeedItem = {
         ...newItem,
         deliveryStatus,

@@ -287,13 +287,13 @@ export async function sendCaregiverMessage(
 
   // 2. Publish to live event stream / Firebase Realtime Channel
   try {
-    await publishCloudEvent(safeCode, {
+    cloudPublished = await publishCloudEvent(safeCode, {
       type: 'CAREGIVER_MESSAGE',
       message: { ...newMsg, deliveryStatus: 'sent_to_server' },
     });
-    cloudPublished = true;
   } catch (err) {
     console.warn('sendCaregiverMessage publishCloudEvent error:', err);
+    cloudPublished = false;
   }
 
   newMsg.deliveryStatus = (serverSubmitted || cloudPublished) ? 'sent_to_server' : 'failed';
