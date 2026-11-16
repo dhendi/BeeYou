@@ -56,13 +56,15 @@ const CLIENT_ENTITLEMENT_SALT = 'by_entitlement_v1_8f93a1c94b2';
  * Compromised v1 key has been retired; production uses v2.
  */
 export const SERVER_ENTITLEMENT_PUBLIC_KEY_JWK = {
-  key_ops: ['verify'],
-  ext: true,
-  alg: 'RS256',
-  kty: 'RSA',
-  n: 'qV9gMJIc9HP-M4_-kOs2xjuKNMnBZKkrkD03Nr-g7HjMZrH3LR6jP3boYr5eRVgmpu0-Xg5g5lnCtyvHG0ly0QqrK_yhiY4GTRHHwbHNZeBRvAjnc2DIxYPH0q71Vzr4OOg-8M492MkAc3LJ6r5B0OpVEadGYIQGx1Ixur63g35leatW3k1xsY2_r4_nAUeyteBGh-MwlE32fe0yCNWtifxzKTh0xx16jIP-aYjF7cJBZIt_KjMsVtzldiOt-r8T2pdL3Igp-A-jJK552pDtv3VfPwRDEqMIJlpIw25eFkDmEDxLO5f-m1NDkHHdQzJ4DkywkEYYJNTe-M5ynWj5fQ',
-  e: 'AQAB',
-  kid: 'beeyou-entitlement-key-v2',
+  "kty": "RSA",
+  "n": "txqGsvxcS9MxciyUObxFxQxKCrlutAP7Nslj7qS8McS_9F5TDAxfJjNe957rE8hK-Fw4Hfd9ktnxPcm618xnUEtyQe7F-drfy_WvgwR1y8LwNc58fKCd0wq0qQRIazfD0hSxYhIXMh-TB48VgUjyZwiJWmy9NtZHU7vQXVRKHz3zx5uPbhzmdqcJFboR8G9I4lllCnVkprFcobomu8kt4Bg081449xz2Qcq8KZKoYvGbWsWscg9oYID2yd3pYTQnZQFWYPDhfg2zW8H1Q9B077lnrDfaMM83zTiUT5IGXiZJn6Yor9Mcj8wPZc0Pg6kTW3yJGePKC1JZnUoM-l9aMQ",
+  "e": "AQAB",
+  "kid": "beeyou-entitlement-key-v2",
+  "alg": "RS256",
+  "key_ops": [
+    "verify"
+  ],
+  "ext": true
 };
 
 let activeTrustedPublicKeyJwk: any = SERVER_ENTITLEMENT_PUBLIC_KEY_JWK;
