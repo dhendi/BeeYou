@@ -67,28 +67,30 @@ export const ToolsView: React.FC = () => {
     try {
       const isCustomized = localStorage.getItem('beeyou_toolkit_customized') === 'true';
       if (!isCustomized) {
-        return DEFAULT_TOOLKIT_CARDS;
+        return EMPTY_TOOLKIT_CARDS;
       }
       const saved = localStorage.getItem('beeyou_toolkit_cards_config_v1');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
+          // If the saved config is the legacy prototype default (8+ cards enabled) without explicit completed setup, purge to clean blank slate
+          const enabledCount = parsed.filter((p: any) => p.enabled).length;
+          const setupCompleted = localStorage.getItem('beeyou_tools_setup_completed') === 'true';
+          if (enabledCount >= 8 && !setupCompleted) {
+            localStorage.removeItem('beeyou_toolkit_customized');
+            localStorage.setItem('beeyou_toolkit_cards_config_v1', JSON.stringify(EMPTY_TOOLKIT_CARDS));
+            return EMPTY_TOOLKIT_CARDS;
+          }
           // Sanitize out removed legacy tools (five-point-scale, noise-meter)
           const sanitized = parsed.filter((p: any) => p.id !== 'five-point-scale' && p.id !== 'noise-meter');
-          // Ensure pie-timer is always enabled and visible
-          const hasPieTimer = sanitized.some((p: any) => p.id === 'pie-timer' && p.enabled);
-          const normalized = sanitized.map((p: any) => p.id === 'pie-timer' ? { ...p, enabled: true } : p);
-          if (!hasPieTimer && !normalized.some((p: any) => p.id === 'pie-timer')) {
-            normalized.unshift({ id: 'pie-timer', enabled: true });
-          }
-          const existingIds = new Set(normalized.map((p: any) => p.id));
-          const missing = DEFAULT_TOOLKIT_CARDS
+          const existingIds = new Set(sanitized.map((p: any) => p.id));
+          const missing = EMPTY_TOOLKIT_CARDS
             .filter((d) => !existingIds.has(d.id));
-          return [...normalized, ...missing];
+          return [...sanitized, ...missing];
         }
       }
     } catch {}
-    return DEFAULT_TOOLKIT_CARDS;
+    return EMPTY_TOOLKIT_CARDS;
   });
 
   const handleUpdateConfig = (newConfig: ToolCardConfig[]) => {

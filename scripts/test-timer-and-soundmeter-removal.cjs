@@ -65,14 +65,13 @@ it('AppContext and appContextTypes must not include showNoiseMeterModal', () => 
 // 2. TIMER VISIBILITY & DEFAULT TOOLKIT TESTS
 console.log(`\n${CYAN}2. TIMER VISIBILITY & DEFAULT TOOLKIT CONFIGURATION${RESET}`);
 
-it('DEFAULT_TOOLKIT_CARDS must have pie-timer enabled by default', () => {
+it('DEFAULT_TOOLKIT_CARDS must include pie-timer in toolkit catalog', () => {
   const content = fs.readFileSync(path.join(__dirname, '..', 'src', 'components', 'ToolkitCustomizerModal.tsx'), 'utf8');
-  assert(content.includes("{ id: 'pie-timer', enabled: true }"), 'pie-timer must be enabled: true in DEFAULT_TOOLKIT_CARDS');
+  assert(content.includes("{ id: 'pie-timer'"), 'pie-timer must be in DEFAULT_TOOLKIT_CARDS');
 });
 
-it('ToolsView.tsx must initialize with DEFAULT_TOOLKIT_CARDS so timer is clearly seen', () => {
+it('ToolsView.tsx must define pie-timer tool and launch Pie Timer on click', () => {
   const content = fs.readFileSync(path.join(__dirname, '..', 'src', 'components', 'ToolsView.tsx'), 'utf8');
-  assert(content.includes('return DEFAULT_TOOLKIT_CARDS;'), 'ToolsView must return DEFAULT_TOOLKIT_CARDS when not customized');
   assert(content.includes("id: 'pie-timer'"), 'ToolsView must define pie-timer tool');
   assert(content.includes("setShowPieTimerModal(true)"), 'ToolsView must launch Pie Timer on click');
 });
