@@ -9,6 +9,7 @@ import {
   getDatabase, 
   ref, 
   set, 
+  get,
   onValue, 
   push, 
   serverTimestamp,
@@ -16,22 +17,9 @@ import {
   Unsubscribe 
 } from 'firebase/database';
 import { CaregiverAlert, CaregiverChildStatus, CaregiverMessage, PredefinedCaregiverResponseId } from '../types';
-import { getStoredFamilyAccount } from './authService';
-
-export const firebaseConfig = {
-  apiKey: (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_FIREBASE_API_KEY) || "AIzaSyBQ9VPr9uSiJrOHrybnT4K24INfP9BIYHg",
-  authDomain: (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_FIREBASE_AUTH_DOMAIN) || "beeyou-23d7d.firebaseapp.com",
-  databaseURL: (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_FIREBASE_DATABASE_URL) || "https://beeyou-23d7d-default-rtdb.firebaseio.com",
-  projectId: (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_FIREBASE_PROJECT_ID) || "beeyou-23d7d",
-  storageBucket: (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_FIREBASE_STORAGE_BUCKET) || "beeyou-23d7d.firebasestorage.app",
-  messagingSenderId: (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_FIREBASE_MESSAGING_SENDER_ID) || "985183179557",
-  appId: (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_FIREBASE_APP_ID) || "1:985183179557:web:085de960ef227a087f40cc",
-  measurementId: (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_FIREBASE_MEASUREMENT_ID) || "G-VR0VWBRJ7J"
-};
-
-export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-export const db = getDatabase(app);
-export const auth = getAuth(app);
+import { getStoredFamilyAccount } from './auth/authTokens';
+import { app, db, auth, firebaseConfig } from './firebaseApp';
+export { app, db, auth, firebaseConfig };
 
 // Event Callbacks
 type AlertCallback = (alert: CaregiverAlert) => void;
@@ -498,6 +486,51 @@ export function onFirebaseStatus(listener: StatusCallback): () => void {
 export function onFirebaseGenericEvent(listener: GenericEventCallback): () => void {
   eventListeners.add(listener);
   return () => eventListeners.delete(listener);
+}
+
+/**
+ * Clears real-time chat messages for a specific child profile in Firebase.
+ * Preserves other children's messages and unassigned shared legacy records.
+ */
+export async function clearFirebaseMessagesForProfile(code: string, profileId: string): Promise<boolean> {
+  const fam = getStoredFamilyAccount();
+  if (!fam || !fam.familyCode || !auth?.currentUser) {
+    return false;
+  }
+  const c = cleanCode(fam.familyCode);
+  const targetPid = (profileId || '').trim();
+  if (!c || !targetPid) return false;
+
+  try {
+    const sessionMsgsRef = ref(db, `beeyou/sessions/${c}/messages`);
+    const snap = await get(sessionMsgsRef);
+    if (!snap.exists()) return true;
+
+    const val = snap.val();
+    if (!val || typeof val !== 'object') return true;
+
+    // Filter out only messages belonging to this child profile
+    const remaining: Record<string, any> = {};
+    let removedAny = false;
+
+    for (const [key, msg] of Object.entries(val)) {
+      const msgObj = msg as any;
+      const msgProfileId = msgObj?.childProfileId || msgObj?.profileId;
+      if (msgProfileId === targetPid) {
+        removedAny = true;
+      } else {
+        remaining[key] = msg;
+      }
+    }
+
+    if (removedAny) {
+      await set(sessionMsgsRef, Object.keys(remaining).length > 0 ? remaining : null);
+    }
+    return true;
+  } catch (err) {
+    console.warn('clearFirebaseMessagesForProfile error:', err);
+    return false;
+  }
 }
 
 /**

@@ -283,15 +283,19 @@ export async function confirmCaregiverAlertDelivered(
  * Sets a custom pairing code and subscribes to cloud channel
  */
 export function setPairingCode(newCode: string): void {
-  if (typeof window !== 'undefined' && newCode) {
-    const fam = getStoredFamilyAccount();
-    // Strictly lock pairing to the authenticated family account code
-    const safe = fam?.familyCode ? fam.familyCode.trim().toUpperCase() : newCode.trim().toUpperCase();
-    localStorage.setItem(PAIRING_KEY, safe);
-    try {
-      localStorage.setItem('beeyou_device_linked_code', safe);
-    } catch {}
-    subscribeToCloudChannel(safe);
+  if (typeof window !== 'undefined' || typeof localStorage !== 'undefined') {
+    if (newCode && newCode.trim()) {
+      const fam = getStoredFamilyAccount();
+      // Strictly lock pairing to the authenticated family account code
+      const safe = fam?.familyCode ? fam.familyCode.trim().toUpperCase() : newCode.trim().toUpperCase();
+      try {
+        localStorage.setItem(PAIRING_KEY, safe);
+        localStorage.setItem('beeyou_device_linked_code', safe);
+      } catch {}
+      subscribeToCloudChannel(safe);
+    } else {
+      unlinkCaregiverDevice();
+    }
   }
 }
 
@@ -327,6 +331,27 @@ export function disconnectCloudSync(): void {
   });
   firebaseUnsubs = [];
   currentSubscribedCode = '';
+}
+
+/**
+ * Cleanly unlinks and disconnects caregiver companion device:
+ * 1. Detaches active listeners, subscriptions, polling timers and WebRTC peers
+ * 2. Clears local pairing code keys and active companion session
+ * 3. Notifies connection status as 'disconnected'
+ * 4. Preserves family login and does NOT revoke family members
+ */
+export function unlinkCaregiverDevice(): void {
+  disconnectCloudSync();
+  if (typeof window !== 'undefined' || typeof localStorage !== 'undefined') {
+    try {
+      localStorage.removeItem(PAIRING_KEY);
+      localStorage.removeItem('beeyou_device_linked_code');
+      localStorage.removeItem('beeyou_temporary_pairing_session');
+      localStorage.removeItem(LOCAL_SESSION_KEY);
+      localStorage.removeItem('beeyou_active_caregiver_alert');
+    } catch {}
+  }
+  notifyConnectionStatus();
 }
 
 /**
@@ -1046,4 +1071,4 @@ if (typeof window !== 'undefined') {
   });
 }
 
-export { clearFirebaseMessages } from '../firebaseSync';
+export { clearFirebaseMessages, clearFirebaseMessagesForProfile } from '../firebaseSync';

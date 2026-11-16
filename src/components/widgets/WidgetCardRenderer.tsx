@@ -1153,7 +1153,7 @@ export const WidgetCardRenderer: React.FC<WidgetCardRendererProps> = ({
               </div>
 
               <div className="w-full px-2.5 py-1 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-900/50 flex items-center justify-between text-[11px] text-rose-900 dark:text-rose-200 font-semibold shrink-0">
-                <span>Non-Verbal / Communicates using Lumina AAC</span>
+                <span>Non-Verbal / Communicates using BeeYou AAC</span>
                 <span className="text-[10px] text-rose-600 dark:text-rose-400 font-bold">1-Tap Caregiver SOS</span>
               </div>
             </div>

@@ -14,7 +14,7 @@ import {
   sanitizeAndMigrateFavoriteSentences,
 } from '../utils/aacGrammar';
 import { resolveAacImageUrl } from '../services/symbolService';
-import { syncChildStatusToCaregiver } from '../services/caregiverSync';
+import { syncChildStatusToCaregiver, canCaregiverEditAac } from '../services/caregiverSync';
 import { recordSpokenSentenceFrequency } from '../utils/smartFlowFrequency';
 import { recordDeletedAacId, clearDeletedAacId } from '../utils/aacHelpers';
 
@@ -584,6 +584,10 @@ export function useAacCommunication({
   const addAacItem = (
     item: Omit<AACItem, 'id' | 'motorIndex'> & { id?: string; isFavorite?: boolean }
   ) => {
+    if (!canCaregiverEditAac()) {
+      console.warn('[Security] Caregiver permission denied: cannot add AAC items.');
+      return;
+    }
     if (item.id) {
       clearDeletedAacId(item.id);
     }
@@ -647,6 +651,10 @@ export function useAacCommunication({
   };
 
   const updateAacItem = (updated: AACItem) => {
+    if (!canCaregiverEditAac()) {
+      console.warn('[Security] Caregiver permission denied: cannot update AAC items.');
+      return;
+    }
     const itemWithTimestamp: AACItem = {
       ...updated,
       updatedAt: Date.now(),
@@ -656,6 +664,10 @@ export function useAacCommunication({
   };
 
   const toggleAacFavorite = (id: string) => {
+    if (!canCaregiverEditAac()) {
+      console.warn('[Security] Caregiver permission denied: cannot modify AAC favorites.');
+      return;
+    }
     setAacItems((prev) =>
       prev.map((item) => (item.id === id ? { ...item, isFavorite: !item.isFavorite, updatedAt: Date.now() } : item))
     );
@@ -663,6 +675,10 @@ export function useAacCommunication({
   };
 
   const importAacPack = (items: Array<Omit<AACItem, 'id' | 'motorIndex'>>) => {
+    if (!canCaregiverEditAac()) {
+      console.warn('[Security] Caregiver permission denied: cannot import AAC pack.');
+      return;
+    }
     setAacItems((prev) => {
       const existingLabelMap = new Map<string, AACItem>();
       prev.forEach((item) => {
@@ -718,6 +734,10 @@ export function useAacCommunication({
   };
 
   const upgradeAllAacToClinicalSymbols = () => {
+    if (!canCaregiverEditAac()) {
+      console.warn('[Security] Caregiver permission denied: cannot upgrade AAC symbols.');
+      return;
+    }
     const defaultLabelMap = new Map(
       DEFAULT_AAC_ITEMS.map((item) => [item.label.toLowerCase().trim(), item.photoUrl])
     );
@@ -737,6 +757,10 @@ export function useAacCommunication({
   };
 
   const deleteAacItem = (id: string) => {
+    if (!canCaregiverEditAac()) {
+      console.warn('[Security] Caregiver permission denied: cannot delete AAC items.');
+      return;
+    }
     recordDeletedAacId(id);
     setAacItems((prev) => prev.filter((item) => item.id !== id));
   };

@@ -7,6 +7,7 @@ import { pushFamilyStateUpdate } from '../services/familySync';
 import { updateWatchSyncState, subscribeToWatchActions } from '../services/smartwatchSyncService';
 import { getLocalDateKey } from '../utils/dateHelper';
 import { recordDeletedRoutineId, clearDeletedRoutineId, getDeletedRoutineIds } from '../utils/aacHelpers';
+import { canCaregiverEditRoutines } from '../services/caregiverSync';
 
 interface UseRoutinesScheduleProps {
   soundEffects: boolean;
@@ -737,6 +738,10 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
   };
 
   const addRoutine = (routine: Omit<Routine, 'id'> & { id?: string }): Routine => {
+    if (!canCaregiverEditRoutines()) {
+      console.warn('[Security] Caregiver permission denied: cannot add routines.');
+      return routines[0] || (routine as Routine);
+    }
     if (isPremium === false && routines.length >= 1) {
       if (triggerUpgrade) {
         triggerUpgrade('BeeYou Basic includes 1 free daily active routine. Upgrade to BeeYou Plus to unlock our library of pre-built 1-tap routine packs and unlimited routines!');
@@ -771,6 +776,10 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
   };
 
   const updateRoutine = (routine: Routine) => {
+    if (!canCaregiverEditRoutines()) {
+      console.warn('[Security] Caregiver permission denied: cannot edit routines.');
+      return;
+    }
     clearDeletedRoutineId(routine.id);
     const routineWithTimestamp: Routine = {
       ...routine,
@@ -794,6 +803,10 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
   };
 
   const deleteRoutine = (id: string) => {
+    if (!canCaregiverEditRoutines()) {
+      console.warn('[Security] Caregiver permission denied: cannot delete routines.');
+      return;
+    }
     recordDeletedRoutineId(id);
     setRoutines((prev) => {
       const updated = prev.filter((r) => r.id !== id);

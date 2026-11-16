@@ -47,6 +47,10 @@
             ".validate": "newData.isString() && newData.val().length <= 254 && (!root.child('beeyou/families/' + $familyCode).exists() || root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid || (auth.token.email === 'demo@beeyou.app' && $familyCode === 'BEE-DEMO'))"
           },
 
+          "vaultKey": {
+            ".validate": "newData.isString() && newData.val().length <= 256 && (!root.child('beeyou/families/' + $familyCode).exists() || root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid || root.child('beeyou/families/' + $familyCode + '/members/' + auth.uid).val() === true || (auth.token.email === 'demo@beeyou.app' && $familyCode === 'BEE-DEMO'))"
+          },
+
           "members": {
             ".read": "auth != null && (auth.token.email === 'demo@beeyou.app' ? $familyCode === 'BEE-DEMO' : ($familyCode !== 'BEE-DEMO' && !root.child('beeyou/families/' + $familyCode + '/revokedMembers/' + auth.uid).exists() && (data.parent().child('members/' + auth.uid).val() === true || data.parent().child('ownerUid').val() === auth.uid)))",
             ".write": "auth != null && (auth.token.email === 'demo@beeyou.app' ? $familyCode === 'BEE-DEMO' : ($familyCode !== 'BEE-DEMO' && !root.child('beeyou/families/' + $familyCode + '/revokedMembers/' + auth.uid).exists() && (!root.child('beeyou/families/' + $familyCode).exists() || root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid)))",

@@ -173,19 +173,26 @@ export async function sendCaregiverMessage(
   senderName = 'Caregiver',
   emoji = '',
   responseId?: PredefinedCaregiverResponseId,
-  senderRole?: 'caregiver' | 'child'
+  senderRole?: 'caregiver' | 'child',
+  childProfileId?: string,
+  existingId?: string
 ): Promise<CaregiverMessage> {
   const fam = getStoredFamilyAccount();
+  const effectiveId = existingId || ('msg-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7));
+
   if (!fam || !fam.familyCode || !auth?.currentUser) {
     console.warn('[Security] Blocked sendCaregiverMessage: Device is not signed in to a verified family account.');
     return {
-      id: 'blocked-' + Date.now(),
+      id: effectiveId,
       senderName,
       text,
       emoji: emoji || '',
       timestamp: new Date().toISOString(),
       read: false,
       senderRole: senderRole || 'caregiver',
+      childProfileId,
+      profileId: childProfileId,
+      deliveryStatus: 'failed',
     };
   }
   const safeCode = fam.familyCode.trim().toUpperCase();
@@ -215,8 +222,25 @@ export async function sendCaregiverMessage(
       : 'child'
   );
 
+  const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  if (isOffline) {
+    return {
+      id: effectiveId,
+      senderName: finalSender,
+      text: finalText,
+      emoji: emoji || '',
+      timestamp: new Date().toISOString(),
+      read: false,
+      responseId,
+      senderRole: determinedRole,
+      childProfileId,
+      profileId: childProfileId,
+      deliveryStatus: 'failed',
+    };
+  }
+
   const newMsg: CaregiverMessage = {
-    id: 'msg-' + Date.now(),
+    id: effectiveId,
     senderName: finalSender,
     text: finalText,
     emoji: emoji || '',
@@ -224,34 +248,55 @@ export async function sendCaregiverMessage(
     read: false,
     responseId,
     senderRole: determinedRole,
+    childProfileId,
+    profileId: childProfileId,
+    deliveryStatus: 'sending',
   };
 
-  // 1. Send to server message endpoint
+  let serverSubmitted = false;
+  let cloudPublished = false;
+
+  // 1. Authoritative server message submission
   try {
     const token = await getClientAuthToken(safeCode);
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    apiFetch('/api/caregiver/message', {
+    const res = await apiFetch('/api/caregiver/message', {
       method: 'POST',
       headers,
       body: JSON.stringify({
+        id: effectiveId,
         pairingCode: safeCode,
         senderName: finalSender,
         text: finalText,
         emoji: emoji || '',
         responseId,
         senderRole: determinedRole,
+        childProfileId,
+        profileId: childProfileId,
       }),
-    }).catch(() => {});
-  } catch {}
+    });
 
-  // 2. Publish to live event stream
-  await publishCloudEvent(safeCode, {
-    type: 'CAREGIVER_MESSAGE',
-    message: newMsg,
-  });
+    if (res && res.ok) {
+      serverSubmitted = true;
+    }
+  } catch (err) {
+    console.warn('sendCaregiverMessage server apiFetch error:', err);
+  }
 
+  // 2. Publish to live event stream / Firebase Realtime Channel
+  try {
+    await publishCloudEvent(safeCode, {
+      type: 'CAREGIVER_MESSAGE',
+      message: { ...newMsg, deliveryStatus: 'sent_to_server' },
+    });
+    cloudPublished = true;
+  } catch (err) {
+    console.warn('sendCaregiverMessage publishCloudEvent error:', err);
+  }
+
+  newMsg.deliveryStatus = (serverSubmitted || cloudPublished) ? 'sent_to_server' : 'failed';
   return newMsg;
 }
 

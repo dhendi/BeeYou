@@ -668,10 +668,13 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     saveProfileSnapshot(profileSettings.activeProfileId, snap);
   }, [profileSettings.activeProfileId, takeCurrentSnapshot]);
 
+  const profileSwitchRequestIdRef = useRef<number>(0);
+
   const handleSwitchChildProfile = useCallback(
     (profileId: string) => {
       if (profileId === profileSettings.activeProfileId) return;
       isSwitchingProfileRef.current = true;
+      const requestId = ++profileSwitchRequestIdRef.current;
 
       // 1. Snapshot current profile state before switching
       if (profileSettings.activeProfileId) {
@@ -684,20 +687,27 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       const targetName = target?.name || 'Child';
       const targetEmoji = target?.avatarEmoji || 'bee';
 
-      // 3. Load or create target snapshot (checking cloud first if local is absent)
+      // 3. Load or create target snapshot (checking cloud first before creating default)
       let targetSnap = getProfileSnapshot(profileId);
       if (!targetSnap) {
         const fam = getStoredFamilyAccount();
         if (fam?.familyCode) {
-          fetchEncryptedProfileSnapshot(fam.familyCode, profileId).then((cloudSnap) => {
-            if (cloudSnap) {
-              applySnapshot(cloudSnap);
-              saveProfileSnapshot(profileId, cloudSnap, false);
-            }
-          }).catch(() => {});
+          fetchEncryptedProfileSnapshot(fam.familyCode, profileId)
+            .then((cloudSnap) => {
+              if (cloudSnap) {
+                // Cache downloaded cloud profile locally without overwriting remote data
+                saveProfileSnapshot(profileId, cloudSnap, false);
+                // Safe async handling: discard outdated response if active profile changed
+                if (profileSwitchRequestIdRef.current === requestId) {
+                  applySnapshot(cloudSnap);
+                }
+              }
+            })
+            .catch(() => {});
         }
+        // Initialize default snapshot in local storage ONLY; NEVER overwrite cloud data with blank default
         targetSnap = createDefaultProfileSnapshot(profileId, targetName, targetEmoji);
-        saveProfileSnapshot(profileId, targetSnap);
+        saveProfileSnapshot(profileId, targetSnap, false);
       }
 
       // 4. Update active profile ID

@@ -748,6 +748,7 @@ export interface EmergencySupportContact {
 export interface TemporaryPairingSession {
   pairingCode: string; // e.g. "BEE-K7P492"
   token: string;
+  targetFamilyCode?: string;
   createdAt: number;
   expiresAt: number; // Expiration timestamp
   status: 'pending' | 'awaiting_approval' | 'paired' | 'rejected' | 'expired' | 'revoked';
@@ -861,6 +862,8 @@ export interface BreathingPacerConfig {
   soundTheme: 'chime' | 'soft_bell' | 'ocean' | 'silent';
 }
 
+export type MessageDeliveryStatus = 'sending' | 'sent_to_server' | 'delivered' | 'failed';
+
 export interface CaregiverMessage {
   id: string;
   senderName: string;
@@ -870,6 +873,9 @@ export interface CaregiverMessage {
   read: boolean;
   responseId?: PredefinedCaregiverResponseId;
   senderRole?: 'caregiver' | 'child';
+  childProfileId?: string;
+  profileId?: string;
+  deliveryStatus?: MessageDeliveryStatus;
 }
 
 export type AlertDeliveryStatus = 
@@ -901,6 +907,8 @@ export interface CaregiverAlert {
   responseMessage?: string;
   responseId?: PredefinedCaregiverResponseId;
   silent?: boolean;
+  childProfileId?: string;
+  profileId?: string;
 }
 
 export interface CaregiverChildStatus {

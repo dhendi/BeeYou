@@ -1,7 +1,7 @@
-import { getAuth, GoogleAuthProvider, OAuthProvider } from 'firebase/auth';
-import { app } from '../firebaseSync';
+import { GoogleAuthProvider, OAuthProvider } from 'firebase/auth';
+import { auth } from '../firebaseApp';
 
-export const auth = getAuth(app);
+export { auth };
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({
   prompt: 'select_account',

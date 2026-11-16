@@ -75,7 +75,13 @@ import {
   resolveCaregiverAlert,
   acknowledgeCaregiverAlert,
   sendTestCaregiverAlert,
-  extractPairingCodeFromScan
+  extractPairingCodeFromScan,
+  claimPairingSession,
+  pollPairingSessionStatus,
+  unlinkCaregiverDevice,
+  onDevicePairingEvent,
+  canCaregiverEditRoutines,
+  canCaregiverEditAac
 } from '../../services/caregiverSync';
 import { parseTimestampMs } from '../../services/firebaseSync';
 import { PairingQrModal } from './PairingQrModal';
@@ -84,7 +90,8 @@ import { PracticeDrillModal } from './PracticeDrillModal';
 import { SupportHubMessagingInbox } from './SupportHubMessagingInbox';
 import { CaregiverResourcesTab } from './CaregiverResourcesTab';
 import { CaregiverTourDirectoryModal } from '../CaregiverTourDirectoryModal';
-import { CaregiverAlert, CaregiverChildStatus, Routine, VisualScheduleStep } from '../../types';
+import { CaregiverAlert, CaregiverChildStatus, Routine, VisualScheduleStep, SpoonBudgetEntry } from '../../types';
+import { RoutineCompletionRecord } from '../../hooks/useRoutinesSchedule';
 import { useModalBackHandler } from '../../services/modalBackHandler';
 
 export type CaregiverTabType = 'home' | 'alerts' | 'reports' | 'resources' | 'settings';
@@ -120,18 +127,30 @@ export const CaregiverMainApp: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<CaregiverTabType>('home');
   const [pairingCode, setCodeState] = useState<string>(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const urlCode = params.get('code') || params.get('pair');
-      if (urlCode && urlCode.trim().length >= 3) {
-        const clean = extractPairingCodeFromScan(urlCode).trim().toUpperCase();
-        if (clean) {
-          setPairingCode(clean);
-          return clean;
+    return getPairingCode() || '';
+  });
+  const [pairingStatus, setPairingStatus] = useState<
+    'connected' | 'pending_approval' | 'expired' | 'rejected' | 'disconnected' | 'failed' | 'idle'
+  >(() => {
+    const code = getPairingCode();
+    if (!code) return 'disconnected';
+    const fam = getStoredFamilyAccount();
+    if (fam && fam.familyCode && fam.familyCode.toUpperCase() === code.toUpperCase()) {
+      return 'connected';
+    }
+    try {
+      const raw = localStorage.getItem('beeyou_temporary_pairing_session');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed.pairingCode === code) {
+          if (Date.now() > parsed.expiresAt && parsed.status !== 'paired') return 'expired';
+          if (parsed.status === 'paired') return 'connected';
+          if (parsed.status === 'awaiting_approval') return 'pending_approval';
+          if (parsed.status === 'rejected') return 'rejected';
         }
       }
-    }
-    return getPairingCode() || '';
+    } catch {}
+    return 'idle';
   });
   const [inputChildCode, setInputChildCode] = useState('');
   const [codeCopied, setCodeCopied] = useState(false);
@@ -250,7 +269,55 @@ export const CaregiverMainApp: React.FC = () => {
     const code = getPairingCode() || pairingCode;
     if (code) {
       subscribeToCloudChannel(code);
+      const fam = getStoredFamilyAccount();
+      if (fam && fam.familyCode && fam.familyCode.toUpperCase() === code.toUpperCase()) {
+        fetchCaregiverSession(code).then((session) => {
+          if (session) {
+            setLiveSession(session);
+            setPairingStatus('connected');
+          }
+        });
+      } else {
+        pollPairingSessionStatus(code).then((session) => {
+          if (!session) {
+            setPairingStatus('disconnected');
+          } else if (session.status === 'paired') {
+            setPairingStatus('connected');
+            if (session.targetFamilyCode) {
+              setPairingCode(session.targetFamilyCode);
+              setCodeState(session.targetFamilyCode);
+            }
+          } else if (session.status === 'awaiting_approval') {
+            setPairingStatus('pending_approval');
+          } else if (session.status === 'expired') {
+            setPairingStatus('expired');
+          } else if (session.status === 'rejected') {
+            setPairingStatus('rejected');
+          }
+        });
+      }
     }
+
+    const unsubPairing = onDevicePairingEvent((event) => {
+      if (event.type === 'DEVICE_PAIRED' || event.type === 'PAIRING_APPROVED') {
+        const approvedCode = event.pairingCode || pairingCode;
+        if (approvedCode) {
+          setPairingCode(approvedCode);
+          setCodeState(approvedCode);
+          subscribeToCloudChannel(approvedCode);
+        }
+        setPairingStatus('connected');
+        playChime('complete');
+        triggerHaptic(30);
+        showToast('Device pairing approved and connected!');
+      } else if (event.type === 'PAIRING_REJECTED') {
+        setPairingStatus('rejected');
+        showToast('Pairing request was rejected.');
+      } else if (event.type === 'DEVICE_UNLINKED') {
+        setPairingStatus('disconnected');
+        showToast('Pairing connection was revoked.');
+      }
+    });
 
     const unsubAlert = onCaregiverAlert((alert) => {
       if (alert) {
@@ -293,26 +360,43 @@ export const CaregiverMainApp: React.FC = () => {
     const poll = setInterval(() => {
       const activeCode = getPairingCode() || pairingCode;
       if (activeCode) {
-        fetchCaregiverSession(activeCode).then((session) => {
-          if (session) {
-            setLiveSession(session);
-            if (session.activeAlert && session.activeAlert.status === 'active') {
-              setActiveAlerts((prev) => {
-                const exists = prev.some((a) => a.id === session.activeAlert?.id);
-                return exists ? prev : [session.activeAlert!, ...prev];
-              });
+        if (pairingStatus === 'connected') {
+          fetchCaregiverSession(activeCode).then((session) => {
+            if (session) {
+              setLiveSession(session);
+              if (session.activeAlert && session.activeAlert.status === 'active') {
+                setActiveAlerts((prev) => {
+                  const exists = prev.some((a) => a.id === session.activeAlert?.id);
+                  return exists ? prev : [session.activeAlert!, ...prev];
+                });
+              }
             }
-          }
-        });
+          });
+        } else if (pairingStatus === 'pending_approval') {
+          pollPairingSessionStatus(activeCode).then((session) => {
+            if (session?.status === 'paired') {
+              setPairingStatus('connected');
+              if (session.targetFamilyCode) {
+                setPairingCode(session.targetFamilyCode);
+                setCodeState(session.targetFamilyCode);
+              }
+            } else if (session?.status === 'rejected') {
+              setPairingStatus('rejected');
+            } else if (session?.status === 'expired') {
+              setPairingStatus('expired');
+            }
+          });
+        }
       }
     }, 2500);
 
     return () => {
+      unsubPairing();
       unsubAlert();
       unsubResolve();
       clearInterval(poll);
     };
-  }, [pairingCode, childProfile?.name]);
+  }, [pairingCode, childProfile?.name, pairingStatus]);
 
   const showToast = (msg: string) => {
     setSuccessBanner(msg);
@@ -361,23 +445,83 @@ export const CaregiverMainApp: React.FC = () => {
     if (e) e.preventDefault();
     const raw = customCode || inputChildCode;
     const clean = extractPairingCodeFromScan(raw).trim().toUpperCase();
-    if (!clean || clean.length < 3) return;
+    if (!clean || clean.length < 3) {
+      showToast('Please enter a valid pairing code.');
+      return;
+    }
 
     setIsConnecting(true);
     playChime('tap');
     try {
-      setPairingCode(clean);
-      setCodeState(clean);
-      subscribeToCloudChannel(clean);
-      const session = await fetchCaregiverSession(clean);
-      if (session) {
-        setLiveSession(session);
+      // 1. Check same-family account
+      const fam = getStoredFamilyAccount();
+      if (fam && fam.familyCode && fam.familyCode.toUpperCase() === clean) {
+        const session = await fetchCaregiverSession(clean);
+        if (session) {
+          setPairingCode(clean);
+          setCodeState(clean);
+          setLiveSession(session);
+          setPairingStatus('connected');
+          subscribeToCloudChannel(clean);
+          playChime('complete');
+          triggerHaptic(30);
+          showToast(`Connected to family ${clean}`);
+          setInputChildCode('');
+          return;
+        }
       }
-      playChime('complete');
-      triggerHaptic(30);
-      showToast(`Connected to device ${clean}`);
-      setInputChildCode('');
+
+      // 2. Submit pairing request through authenticated pairing flow
+      const res = await claimPairingSession({
+        pairingCode: clean,
+        claimerRole: 'caregiver',
+        caregiverName: caregiverName || 'Caregiver',
+        permissions: {
+          receiveAlerts: true,
+          receiveMood: true,
+          receiveRoutines: true,
+          canEditRoutines: canCaregiverEditRoutines(),
+          canEditAac: canCaregiverEditAac(),
+          allowLocationTag: false,
+        },
+      });
+
+      if (!res.success) {
+        if (res.message?.toLowerCase().includes('expired')) {
+          setPairingStatus('expired');
+          showToast('This pairing code has expired. Please ask for a new code.');
+        } else if (res.message?.toLowerCase().includes('rejected')) {
+          setPairingStatus('rejected');
+          showToast('Pairing request was rejected.');
+        } else if (res.message?.toLowerCase().includes('offline')) {
+          setPairingStatus('failed');
+          showToast('Device is offline. Check your network connection.');
+        } else {
+          setPairingStatus('failed');
+          showToast(res.message || 'Invalid pairing code. No active device found.');
+        }
+        return;
+      }
+
+      if (res.status === 'paired') {
+        setPairingCode(clean);
+        setCodeState(clean);
+        setPairingStatus('connected');
+        subscribeToCloudChannel(clean);
+        if (res.session) setLiveSession(res.session as any);
+        playChime('complete');
+        triggerHaptic(30);
+        showToast(`Connected to device ${clean}`);
+        setInputChildCode('');
+      } else if (res.status === 'awaiting_approval') {
+        setCodeState(clean);
+        setPairingStatus('pending_approval');
+        subscribeToCloudChannel(clean);
+        showToast('Pairing request sent. Please tap Approve on the companion tablet.');
+        setInputChildCode('');
+      }
     } catch {
+      setPairingStatus('failed');
       showToast('Could not link to device. Please verify the code.');
     } finally {
       setIsConnecting(false);
@@ -386,9 +530,11 @@ export const CaregiverMainApp: React.FC = () => {
 
   const handleDisconnectDevice = () => {
     playChime('tap');
+    unlinkCaregiverDevice();
     setPairingCode('');
     setCodeState('');
     setLiveSession(null);
+    setPairingStatus('disconnected');
     showToast('Device unlinked.');
   };
 
@@ -397,9 +543,14 @@ export const CaregiverMainApp: React.FC = () => {
     triggerHaptic(25);
     setIsSendingMsg(true);
     const activeCode = getPairingCode() || pairingCode;
-    await sendCaregiverMessage(activeCode, text, caregiverName || 'Support Hub', '', undefined, 'caregiver');
+    const profileKey = activeProfileId || (childProfile as any)?.id || 'default';
+    const res = await sendCaregiverMessage(activeCode, text, caregiverName || 'Support Hub', '', undefined, 'caregiver', profileKey);
     setIsSendingMsg(false);
-    showToast(`Sent: "${text}"`);
+    if (res.deliveryStatus === 'failed') {
+      showToast(`Delivery failed for: "${text}"`);
+    } else {
+      showToast(`Sent: "${text}"`);
+    }
   };
 
   const handleSendCustomMsg = async (e: React.FormEvent) => {
@@ -409,10 +560,15 @@ export const CaregiverMainApp: React.FC = () => {
     triggerHaptic(25);
     setIsSendingMsg(true);
     const activeCode = getPairingCode() || pairingCode;
-    await sendCaregiverMessage(activeCode, customMsgText.trim(), caregiverName || 'Support Hub', '', undefined, 'caregiver');
+    const profileKey = activeProfileId || (childProfile as any)?.id || 'default';
+    const res = await sendCaregiverMessage(activeCode, customMsgText.trim(), caregiverName || 'Support Hub', '', undefined, 'caregiver', profileKey);
     setCustomMsgText('');
     setIsSendingMsg(false);
-    showToast('Message sent to child device.');
+    if (res.deliveryStatus === 'failed') {
+      showToast('Delivery failed. Message queued offline or server unreachable.');
+    } else {
+      showToast('Message sent to child device.');
+    }
   };
 
   const handleAcknowledgeAlert = async (alertId: string, replyText: string) => {
@@ -483,10 +639,14 @@ export const CaregiverMainApp: React.FC = () => {
   const takenMeds = medications?.filter((m) => (m.takenTimesToday?.length || 0) > 0).length || 0;
   const medAdherencePct = totalMeds > 0 ? Math.round((takenMeds / totalMeds) * 100) : 100;
 
-  const isPaired = Boolean(pairingCode);
+  const isPaired = pairingStatus === 'connected' && Boolean(pairingCode);
 
   // Phase 4 Item 1: Remote Visual Schedule & Routine Editor Handlers
   const handleOpenRoutineEditor = (routineId?: string) => {
+    if (!canCaregiverEditRoutines()) {
+      showToast('View only: You do not have permission to edit routines.');
+      return;
+    }
     playChime('tap');
     triggerHaptic(15);
     const targetId = routineId || currentRoutine?.id || routines[0]?.id || 'routine-default';
@@ -496,6 +656,10 @@ export const CaregiverMainApp: React.FC = () => {
 
   const handleAddRoutineStep = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canCaregiverEditRoutines()) {
+      showToast('View only: You do not have permission to edit routines.');
+      return;
+    }
     if (!newStepTitle.trim()) return;
     const targetRoutine: Routine =
       routines.find((r) => r.id === (selectedEditingRoutineId || currentRoutine?.id)) ||
@@ -531,6 +695,10 @@ export const CaregiverMainApp: React.FC = () => {
   };
 
   const handleLoadStarterSchedule = () => {
+    if (!canCaregiverEditRoutines()) {
+      showToast('View only: You do not have permission to edit routines.');
+      return;
+    }
     const starterRoutine: Routine = {
       id: `routine-starter-${Date.now()}`,
       title: 'Daily Schedule',
@@ -551,6 +719,10 @@ export const CaregiverMainApp: React.FC = () => {
   };
 
   const handleDeleteRoutineStep = (stepId: string) => {
+    if (!canCaregiverEditRoutines()) {
+      showToast('View only: You do not have permission to edit routines.');
+      return;
+    }
     const targetRoutine = routines.find((r) => r.id === (selectedEditingRoutineId || currentRoutine?.id)) || currentRoutine;
     if (!targetRoutine) return;
 
@@ -587,6 +759,10 @@ export const CaregiverMainApp: React.FC = () => {
   };
 
   const handleResetRoutineSteps = () => {
+    if (!canCaregiverEditRoutines()) {
+      showToast('View only: You do not have permission to edit routines.');
+      return;
+    }
     const targetRoutine = routines.find((r) => r.id === (selectedEditingRoutineId || currentRoutine?.id)) || currentRoutine;
     if (!targetRoutine) return;
 
@@ -615,7 +791,7 @@ export const CaregiverMainApp: React.FC = () => {
         triggerHaptic(20);
         showToast('Background push notifications enabled.');
         try {
-          new Notification('Lumina Emergency Alerts Active', {
+          new Notification('BeeYou Emergency Alerts Active', {
             body: `Emergency notifications from ${childProfile?.name || 'Child'} will alert this device immediately.`,
             icon: '/favicon.ico',
           });
@@ -643,7 +819,7 @@ export const CaregiverMainApp: React.FC = () => {
       const notif = new Notification(`Emergency SOS: ${childProfile?.name || 'Child'}`, {
         body: 'Help Requested: Sensory Overload. Immediate assistance needed.',
         icon: '/favicon.ico',
-        tag: 'lumina-test-notification',
+        tag: 'beeyou-test-notification',
       });
       notif.onclick = () => {
         window.focus();
@@ -655,7 +831,72 @@ export const CaregiverMainApp: React.FC = () => {
     }
   };
 
-  // Copy structured clinical IEP report to clipboard (Phase 2 Step 4 & Phase 4 Item 3)
+  // Derives honest observational analytics strictly from actual stored data
+  const getObservationalAnalytics = (days: 7 | 30) => {
+    const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+
+    let routineHistory: RoutineCompletionRecord[] = [];
+    try {
+      const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('beeyou_routine_completion_history') : null;
+      if (raw) routineHistory = JSON.parse(raw);
+    } catch {}
+    const recentRoutines = Array.isArray(routineHistory)
+      ? routineHistory.filter((r) => r.timestamp && r.timestamp >= cutoff)
+      : [];
+
+    const dayBuckets: { day: string; count: number }[] = [];
+    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 86400000);
+      const dayName = dayNames[d.getDay()];
+      const dayDateStr = d.toISOString().split('T')[0];
+      const count = recentRoutines.filter((r) => {
+        if (r.dateStr) return r.dateStr === dayDateStr;
+        const rDate = new Date(r.timestamp).toISOString().split('T')[0];
+        return rDate === dayDateStr;
+      }).length;
+      if (days === 7 || i < 7) {
+        dayBuckets.push({ day: dayName, count });
+      }
+    }
+
+    let spoonEntries: SpoonBudgetEntry[] = [];
+    try {
+      const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('beeyou_spoon_entries') : null;
+      if (raw) spoonEntries = JSON.parse(raw);
+    } catch {}
+    const recentSpoons = Array.isArray(spoonEntries)
+      ? spoonEntries.filter((s) => {
+          const t = new Date(s.date).getTime();
+          return !isNaN(t) && t >= cutoff;
+        })
+      : [];
+
+    const recentAlerts = alertHistory.filter((a) => {
+      const ts = typeof a.timestamp === 'number' ? a.timestamp : new Date(a.timestamp || 0).getTime();
+      return !isNaN(ts) && ts >= cutoff;
+    });
+    const resolvedAlerts = recentAlerts.filter((a) => a.status === 'resolved' || a.status === 'acknowledged');
+
+    return {
+      hasRoutineData: recentRoutines.length > 0,
+      totalRoutinesCompleted: recentRoutines.length,
+      dayBuckets: dayBuckets.slice(-7),
+      hasSpoonData: recentSpoons.length > 0,
+      spoonDaysLogged: recentSpoons.length,
+      avgSpoonsRemaining: recentSpoons.length > 0
+        ? Math.round(recentSpoons.reduce((acc, s) => acc + Math.max(0, s.totalSpoons - s.usedSpoons), 0) / recentSpoons.length)
+        : 0,
+      hasAlertData: recentAlerts.length > 0,
+      totalAlertsLogged: recentAlerts.length,
+      resolvedAlerts: resolvedAlerts.length,
+    };
+  };
+
+  const stats7Day = getObservationalAnalytics(7);
+  const stats30Day = getObservationalAnalytics(30);
+
+  // Copy structured observational summary report to clipboard
   const handleCopyIEPReport = () => {
     playChime('complete');
     triggerHaptic(20);
@@ -672,86 +913,75 @@ export const CaregiverMainApp: React.FC = () => {
 
     if (reportTimeframe === 'daily') {
       reportLines = [
-        `LUMINA CLINICAL & IEP DAILY SUMMARY`,
+        `BEEYOU FAMILY OBSERVATIONAL DAILY SUMMARY`,
         `Child Profile: ${childName} (Age ${age})`,
         `Date: ${dateStr}`,
         ``,
-        `1. ROUTINE & TASK INDEPENDENCE`,
+        `1. ROUTINE & TASK OBSERVATIONS`,
         `- Active Routine: ${displayRoutineTitle}`,
         `- Progress: ${displayCompletedSteps} of ${displayTotalSteps} steps (${displayRoutinePct}%)`,
-        `- Level of Autonomy: ${displayRoutinePct >= 80 ? 'High independence demonstrated' : 'Supported schedule in progress'}`,
         `- Next Scheduled Task: ${displayNextStepTitle}`,
         ``,
-        `2. SENSORY ENERGY & REGULATION (SPOON THEORY)`,
-        `- Spoon Capacity: ${displaySpoonsRemaining} of ${displayTotalSpoons} spoons remaining (${spoonPct}%)`,
-        `- Pacing Status: ${displaySpoonsRemaining <= 3 ? 'Low energy reserve - sensory recovery break recommended' : 'Balanced sensory state - optimal regulation'}`,
+        `2. SENSORY ENERGY (SPOON THEORY CHECK-IN)`,
+        `- Status: ${todaySpoons ? `${displaySpoonsRemaining} of ${displayTotalSpoons} spoons remaining (${spoonPct}%)` : 'No spoon check-in recorded for today.'}`,
         ``,
-        `3. EMOTIONAL REGULATION & MOOD`,
+        `3. EMOTIONAL STATE & SUPPORT ALERTS`,
         `- Primary Observed State: ${displayMood}`,
-        `- Meltdowns / Safety Incidents: ${activeAlerts.length} active alerts (${alertHistory.length} resolved today)`,
+        `- Safety & Distress Alerts: ${activeAlerts.length} active alerts (${alertHistory.length} recorded today)`,
         ``,
-        `4. HEALTH & MEDICATION ADHERENCE`,
+        `4. MEDICATION & HEALTH TRACKING`,
         `- Doses Administered Today: ${takenMeds} of ${totalMeds} scheduled (${medAdherencePct}%)`,
         ``,
-        `5. ACCOMMODATIONS & PROMPTING STRATEGIES`,
-        `- Assistive Modalities: Visual schedule sequences, AAC communication boards, sensory timer pacing`,
         `--------------------------------------------------`,
-        `Generated by Lumina Neuroaffirming Companion System`
+        `Notice: Informational observational log for family coordination; not a clinical assessment, medical diagnosis, or formal IEP document.`,
+        `Generated by BeeYou Family Support Hub`
       ];
     } else if (reportTimeframe === '7day') {
+      const dailyBreakdown = stats7Day.dayBuckets.map((b) => `${b.day}: ${b.count}`).join(', ');
       reportLines = [
-        `LUMINA 7-DAY CLINICAL & IEP TREND REPORT`,
+        `BEEYOU 7-DAY FAMILY OBSERVATIONAL SUMMARY`,
         `Child Profile: ${childName} (Age ${age})`,
         `Evaluation Period: 7-Day Assessment (Ending ${dateStr})`,
         ``,
-        `1. ROUTINE INDEPENDENCE & TASK ADHERENCE (7-DAY TREND)`,
-        `- Overall Independence Rate: 91% (41 of 45 scheduled milestones completed)`,
-        `- Daily Breakdown: Mon: 88%, Tue: 92%, Wed: 85%, Thu: 96%, Fri: 80%, Sat: 100%, Sun: 94%`,
-        `- Longitudinal Autonomy: Demonstrates sustained self-initiation during morning routines; mild sensory fatigue dip observed on Friday afternoons.`,
+        `1. ROUTINE ACTIVITY (7-DAY OBSERVATIONS)`,
+        stats7Day.hasRoutineData
+          ? `- Total Completed Routines: ${stats7Day.totalRoutinesCompleted}\n- Daily Completed: ${dailyBreakdown}`
+          : `- Insufficient routine completion data recorded for this period.`,
         ``,
-        `2. SENSORY PACING & SPOON CAPACITY CURVE`,
-        `- Morning Arrival (8:00 AM - 11:00 AM): 94% capacity (Peak stamina and sustained focus)`,
-        `- Midday Classroom (11:00 AM - 1:00 PM): 78% capacity (Steady engagement during low-noise tasks)`,
-        `- Afternoon Recess Dip (1:00 PM - 3:30 PM): 44% capacity (Consistent fatigue window post-cafeteria/recess)`,
-        `- Evening Recovery (4:00 PM - 7:30 PM): 72% capacity (Restored through quiet solitary activities)`,
+        `2. SENSORY CHECK-INS & SPOON CAPACITY`,
+        stats7Day.hasSpoonData
+          ? `- Check-in Days Logged: ${stats7Day.spoonDaysLogged} of 7 days\n- Average Spoons Remaining: ${stats7Day.avgSpoonsRemaining}`
+          : `- Insufficient sensory check-in data recorded for this period.`,
         ``,
-        `3. CLINICAL RECOMMENDATIONS FOR SCHOOL IEP TEAM`,
-        `- Accommodations: Schedule a proactive 10-minute quiet sensory break at 1:15 PM daily.`,
-        `- Assistive Tools: Ensure visual schedule tiles and AAC communication board remain accessible during transitions.`,
-        `- Proprioceptive Input: Wall pushups or heavy work lap pad beneficial prior to afternoon seated instruction.`,
+        `3. FAMILY SUPPORT ALERTS`,
+        `- Alerts Logged: ${stats7Day.totalAlertsLogged} (${stats7Day.resolvedAlerts} resolved).`,
         ``,
-        `4. BEHAVIORAL SAFETY & DE-ESCALATION`,
-        `- Zero unmanaged meltdowns logged. ${alertHistory.length} distress alerts resolved promptly using neuroaffirming calming protocols.`,
         `--------------------------------------------------`,
-        `Generated by Lumina Neuroaffirming Companion System`
+        `Notice: Informational observational log for family coordination; not a clinical assessment, medical diagnosis, or formal IEP document.`,
+        `Generated by BeeYou Family Support Hub`
       ];
     } else {
       reportLines = [
-        `LUMINA 30-DAY COMPREHENSIVE IEP & THERAPY EVALUATION`,
+        `BEEYOU 30-DAY FAMILY OBSERVATIONAL SUMMARY`,
         `Child Profile: ${childName} (Age ${age})`,
-        `Evaluation Period: 30-Day Progress Review (Ending ${dateStr})`,
+        `Evaluation Period: 30-Day Longitudinal Review (Ending ${dateStr})`,
         ``,
-        `1. LONGITUDINAL INDEPENDENCE TRAJECTORY`,
-        `- Average Routine Autonomy: 89% (182 of 204 tasks finished with minimal or no prompting)`,
-        `- Weekly Progression: W1: 86% | W2: 90% | W3: 88% | W4: 93% (+7% autonomy trajectory over 30 days)`,
-        `- Visual Schedule Response: Initiates routine transitions independently in 84% of scheduled intervals.`,
+        `1. ROUTINE ACTIVITY (30-DAY OBSERVATIONS)`,
+        stats30Day.hasRoutineData
+          ? `- Total Completed Routines: ${stats30Day.totalRoutinesCompleted}\n- Daily Average: ${(stats30Day.totalRoutinesCompleted / 30).toFixed(1)} routines/day`
+          : `- Insufficient routine completion data recorded for this period.`,
         ``,
-        `2. SENSORY REGULATION PROFILE (SPOON THEORY DATA)`,
-        `- Regulated Days: 26 of 30 days spent in optimal sensory comfort zone.`,
-        `- Identified Vulnerability Window: Afternoon post-recess (1:15 PM - 2:45 PM) across all 4 evaluation weeks.`,
-        `- De-escalation Success: 100% of sensory overload episodes successfully mitigated within 15 minutes.`,
+        `2. SENSORY CHECK-INS & REGULATION`,
+        stats30Day.hasSpoonData
+          ? `- Check-in Days Logged: ${stats30Day.spoonDaysLogged} of 30 days\n- Average Spoons Remaining: ${stats30Day.avgSpoonsRemaining}`
+          : `- Insufficient sensory check-in data recorded for this period.`,
         ``,
-        `3. CLINICAL GOAL TRACKING (IEP BENCHMARKS)`,
-        `- Goal 1 (Transition Independence): Surpassed target benchmark (89% vs 75% target).`,
-        `- Goal 2 (Sensory Self-Advocacy): Successfully utilized AAC or visual break requests 22 times.`,
-        `- Goal 3 (Task Stamina): Sustained visual schedule focus average duration increased from 8m to 16m.`,
+        `3. FAMILY SUPPORT ALERTS`,
+        `- Total Alerts Logged: ${stats30Day.totalAlertsLogged} (${stats30Day.resolvedAlerts} resolved).`,
         ``,
-        `4. RECOMMENDED IEP ACCOMMODATIONS FOR NEXT QUARTER`,
-        `- Maintain scheduled 1:15 PM proprioceptive/sensory rest break before seat work.`,
-        `- Continue peer-synced visual schedule prompts on student tablet.`,
-        `- Support high-contrast neuroaffirming visual aids for task breakdowns.`,
         `--------------------------------------------------`,
-        `Generated by Lumina Neuroaffirming Companion System`
+        `Notice: Informational observational log for family coordination; not a clinical assessment, medical diagnosis, or formal IEP document.`,
+        `Generated by BeeYou Family Support Hub`
       ];
     }
 
@@ -760,7 +990,7 @@ export const CaregiverMainApp: React.FC = () => {
       navigator.clipboard.writeText(fullText);
       setCopiedReport(true);
       setTimeout(() => setCopiedReport(false), 2500);
-      showToast(`${reportTimeframe === 'daily' ? 'Daily IEP' : reportTimeframe === '7day' ? '7-Day Trend' : '30-Day IEP'} Summary copied to clipboard.`);
+      showToast(`${reportTimeframe === 'daily' ? 'Daily' : reportTimeframe === '7day' ? '7-Day' : '30-Day'} Observational Summary copied to clipboard.`);
     }
   };
 
@@ -1320,11 +1550,11 @@ export const CaregiverMainApp: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  {isPaired ? (
+                  {pairingStatus === 'connected' && pairingCode ? (
                     <div className="flex items-center gap-2 px-3 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800">
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                       <span className="text-xs font-black text-emerald-800 dark:text-emerald-300">
-                        Linked: {pairingCode}
+                        Connected: {pairingCode}
                       </span>
                       <button
                         type="button"
@@ -1335,10 +1565,38 @@ export const CaregiverMainApp: React.FC = () => {
                         Unlink
                       </button>
                     </div>
+                  ) : pairingStatus === 'pending_approval' ? (
+                    <div className="flex items-center gap-2 px-3 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-bold">
+                      <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
+                      <span>Pending Approval ({pairingCode || 'Device'})</span>
+                      <button
+                        type="button"
+                        onClick={handleDisconnectDevice}
+                        className="ml-1 text-xs text-stone-500 hover:text-stone-700 font-bold cursor-pointer"
+                        title="Cancel request"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : pairingStatus === 'expired' ? (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs font-bold">
+                      <span className="w-2 h-2 rounded-full bg-rose-500" />
+                      <span>Code Expired</span>
+                    </div>
+                  ) : pairingStatus === 'rejected' ? (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs font-bold">
+                      <span className="w-2 h-2 rounded-full bg-rose-500" />
+                      <span>Pairing Rejected</span>
+                    </div>
+                  ) : pairingStatus === 'failed' ? (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs font-bold">
+                      <span className="w-2 h-2 rounded-full bg-rose-500" />
+                      <span>Connection Failed</span>
+                    </div>
                   ) : (
-                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-bold">
-                      <span className="w-2 h-2 rounded-full bg-amber-500" />
-                      <span>Ready to Pair</span>
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-stone-100 dark:bg-slate-800 border border-stone-200 dark:border-slate-700 text-stone-600 dark:text-slate-300 text-xs font-bold">
+                      <span className="w-2 h-2 rounded-full bg-stone-400" />
+                      <span>Not Linked</span>
                     </div>
                   )}
                 </div>
@@ -1358,7 +1616,7 @@ export const CaregiverMainApp: React.FC = () => {
                       </h4>
                     </div>
                     <p className="text-xs text-stone-600 dark:text-slate-300 leading-relaxed">
-                      Open Lumina on {childProfile?.name || t('Child')}'s tablet. The pairing code is displayed in the top bar or under Caregiver PIN.
+                      Open BeeYou on {childProfile?.name || t('Child')}'s tablet. The pairing code is displayed in the top bar or under Caregiver PIN.
                     </p>
                   </div>
 
@@ -1672,24 +1930,24 @@ export const CaregiverMainApp: React.FC = () => {
                   type="button"
                   onClick={handleCopyIEPReport}
                   className="px-3.5 py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs transition active:scale-95 cursor-pointer flex items-center gap-1.5 shadow-xs"
-                  title="Copy formatted summary for school IEP or therapists"
+                  title="Copy formatted observational summary for family records"
                 >
                   {copiedReport ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                   <span>
                     {copiedReport
                       ? 'Copied Summary'
                       : reportTimeframe === 'daily'
-                      ? 'Copy IEP Summary'
+                      ? 'Copy Daily Summary'
                       : reportTimeframe === '7day'
-                      ? 'Copy 7-Day IEP Report'
-                      : 'Copy 30-Day IEP Evaluation'}
+                      ? 'Copy 7-Day Summary'
+                      : 'Copy 30-Day Summary'}
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={handlePrintReport}
                   className="px-3.5 py-2 rounded-2xl bg-white dark:bg-slate-800 hover:bg-stone-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-stone-200 dark:border-slate-700 font-bold text-xs transition active:scale-95 cursor-pointer flex items-center gap-1.5 shadow-2xs"
-                  title="Print clean IEP summary or export to PDF"
+                  title="Print observational summary or export to PDF"
                 >
                   <Printer className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                   <span className="hidden sm:inline">Print Report</span>
@@ -1699,13 +1957,13 @@ export const CaregiverMainApp: React.FC = () => {
                   onClick={() => {
                     playChime('tap');
                     triggerHaptic(15);
-                    openPrintSchedule({ mode: 'iep-report' });
+                    openPrintSchedule({ mode: 'checklist' });
                   }}
                   className="px-3.5 py-2 rounded-2xl bg-stone-100 dark:bg-slate-800 hover:bg-stone-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-stone-200 dark:border-slate-700 font-bold text-xs transition active:scale-95 cursor-pointer flex items-center gap-1.5 shadow-2xs"
-                  title="Open full interactive IEP Progress & Export Studio"
+                  title="Open Print & Export Studio"
                 >
                   <FileText className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                  <span className="hidden md:inline">IEP Studio</span>
+                  <span className="hidden md:inline">Print Studio</span>
                 </button>
               </div>
             </div>
@@ -1719,24 +1977,24 @@ export const CaregiverMainApp: React.FC = () => {
                       BeeYou Support Hub
                     </span>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-stone-100 text-stone-700 border border-stone-300">
-                      CONFIDENTIAL CLINICAL & IEP RECORD
+                      FAMILY OBSERVATIONAL RECORD
                     </span>
                   </div>
                   <h1 className="text-xl font-black text-slate-900 mt-1">
                     {reportTimeframe === 'daily'
-                      ? 'Daily Progress & Therapy Report'
+                      ? 'Daily Observational Progress Report'
                       : reportTimeframe === '7day'
-                      ? '7-Day Clinical Trend & IEP Analytics'
-                      : '30-Day Longitudinal IEP Evaluation'}
+                      ? '7-Day Family Observational Trends'
+                      : '30-Day Longitudinal Progress Review'}
                   </h1>
                   <p className="text-xs text-stone-600 mt-0.5 font-medium">
-                    Student / Profile: <strong className="text-slate-900">{childProfile?.name || t('Primary Profile')}</strong> (Age {(childProfile as any)?.age || 8}) • Generated: {new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} at {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    Profile: <strong className="text-slate-900">{childProfile?.name || t('Primary Profile')}</strong> (Age {(childProfile as any)?.age || 8}) • Generated: {new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} at {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </p>
                 </div>
                 <div className="text-right">
                   <span className="text-xs font-bold text-stone-500 uppercase tracking-wider">Evaluation Scope</span>
                   <div className="text-sm font-black text-slate-900">
-                    {reportTimeframe === 'daily' ? 'Daily Summary' : reportTimeframe === '7day' ? 'Last 7 Days' : '30-Day IEP Review'}
+                    {reportTimeframe === 'daily' ? 'Daily Summary' : reportTimeframe === '7day' ? 'Last 7 Days' : '30-Day Review'}
                   </div>
                 </div>
               </div>
@@ -1747,7 +2005,7 @@ export const CaregiverMainApp: React.FC = () => {
               {[
                 { id: 'daily', label: 'Daily Summary' },
                 { id: '7day', label: '7-Day Trends' },
-                { id: '30day', label: '30-Day IEP Summary' },
+                { id: '30day', label: '30-Day Progress' },
               ].map((tab) => {
                 const isSel = reportTimeframe === tab.id;
                 return (
@@ -1891,13 +2149,13 @@ export const CaregiverMainApp: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Formatted IEP & Therapist Clinical Summary Note Card */}
+                {/* Formatted Family Observational Daily Summary Note Card */}
                 <div className="p-5 sm:p-6 rounded-3xl bg-stone-100 dark:bg-slate-900/90 border border-stone-300/80 dark:border-slate-700 shadow-xs space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <FileText className="w-4 h-4 text-amber-600" />
                       <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
-                        Therapist & School IEP Daily Summary Box
+                        Family Observational Daily Summary Box
                       </h3>
                     </div>
                     <button
@@ -1912,7 +2170,7 @@ export const CaregiverMainApp: React.FC = () => {
 
                   <div className="p-4 rounded-2xl bg-white dark:bg-slate-950 border border-stone-200 dark:border-slate-800 font-mono text-xs text-slate-800 dark:text-slate-200 space-y-1.5 leading-relaxed selection:bg-amber-400 selection:text-slate-950 overflow-x-auto">
                     <div className="text-stone-400 font-bold pb-1 border-b border-stone-100 dark:border-slate-800">
-                      --- LUMINA CLINICAL & IEP DAILY SUMMARY ---
+                      --- BEEYOU FAMILY OBSERVATIONAL DAILY SUMMARY ---
                     </div>
                     <div><span className="text-stone-500">Profile:</span> <span className="font-bold">{childProfile?.name || t('Primary Profile')}</span> (Age {(childProfile as any)?.age || 8})</div>
                     <div><span className="text-stone-500">Date:</span> {new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</div>
@@ -1920,7 +2178,7 @@ export const CaregiverMainApp: React.FC = () => {
                     <div><span className="text-stone-500">2. Sensory Energy:</span> {displaySpoonsRemaining}/{displayTotalSpoons} spoons remaining ({spoonPct}% capacity) — {displaySpoonsRemaining <= 3 ? 'Recovery break required' : 'Optimal regulation maintained'}.</div>
                     <div><span className="text-stone-500">3. Emotional State:</span> {displayMood} • {activeAlerts.length} active alerts.</div>
                     <div><span className="text-stone-500">4. Medication Adherence:</span> {takenMeds}/{totalMeds} scheduled doses logged ({medAdherencePct}%).</div>
-                    <div><span className="text-stone-500">5. Accommodations:</span> Visual schedule sequences, AAC communication boards, sensory timer pacing.</div>
+                    <div><span className="text-stone-500">5. Notice:</span> Informational observational log for family coordination; not a clinical assessment or medical diagnosis.</div>
                     <div className="text-stone-400 font-bold pt-1 border-t border-stone-100 dark:border-slate-800">
                       -------------------------------------------
                     </div>
@@ -1940,15 +2198,22 @@ export const CaregiverMainApp: React.FC = () => {
                         <span className="text-xs font-bold text-stone-500 dark:text-slate-400 truncate max-w-[120px]">
                           {displayRoutineTitle}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => handleOpenRoutineEditor(currentRoutine?.id)}
-                          className="no-print print:hidden px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 text-amber-950 dark:text-amber-200 font-bold text-[11px] transition active:scale-95 flex items-center gap-1 cursor-pointer border border-amber-300 dark:border-amber-800"
-                          title="Edit Schedule"
-                        >
-                          <Edit3 className="w-2.5 h-2.5" />
-                          <span>Edit</span>
-                        </button>
+                        {canCaregiverEditRoutines() ? (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenRoutineEditor(currentRoutine?.id)}
+                            className="no-print print:hidden px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 text-amber-950 dark:text-amber-200 font-bold text-[11px] transition active:scale-95 flex items-center gap-1 cursor-pointer border border-amber-300 dark:border-amber-800"
+                            title="Edit Schedule"
+                          >
+                            <Edit3 className="w-2.5 h-2.5" />
+                            <span>Edit</span>
+                          </button>
+                        ) : (
+                          <span className="no-print print:hidden px-2 py-0.5 rounded-lg bg-stone-100 dark:bg-slate-800 text-stone-500 dark:text-slate-400 font-bold text-[11px] flex items-center gap-1 border border-stone-200 dark:border-slate-700">
+                            <Lock className="w-2.5 h-2.5" />
+                            <span>View Only</span>
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -2133,271 +2398,179 @@ export const CaregiverMainApp: React.FC = () => {
             )}
 
             {/* ======================================================== */}
-            {/* VIEW B: 7-DAY CLINICAL TRENDS (PHASE 4 ITEM 3) */}
+            {/* VIEW B: 7-DAY OBSERVATIONAL TRENDS */}
             {/* ======================================================== */}
             {reportTimeframe === '7day' && (
               <div className="space-y-6 animate-in fade-in duration-150">
-                {/* 4 Scorecards */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                  {/* Scorecard 1 */}
-                  <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1">
-                          <TrendingUp className="w-3.5 h-3.5" />
-                          7-Day Autonomy
-                        </span>
-                        <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
-                          +6% Growth
-                        </span>
-                      </div>
-                      <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
-                        91%
-                      </div>
-                      <p className="text-[11px] text-stone-500 dark:text-slate-400 mt-1">
-                        41 of 45 scheduled milestones finished
-                      </p>
+                {!stats7Day.hasRoutineData && !stats7Day.hasSpoonData && !stats7Day.hasAlertData ? (
+                  <div className="bg-white dark:bg-slate-900 rounded-3xl p-8 border border-stone-200/80 dark:border-slate-800 text-center space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 flex items-center justify-center mx-auto">
+                      <BarChart3 className="w-6 h-6" />
                     </div>
-                    <div className="w-full bg-stone-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden mt-3">
-                      <div className="bg-amber-500 h-full rounded-full" style={{ width: '91%' }} />
-                    </div>
-                  </div>
-
-                  {/* Scorecard 2 */}
-                  <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                          <BatteryCharging className="w-3.5 h-3.5" />
-                          Sensory Stability
-                        </span>
-                        <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
-                          Regulated
-                        </span>
-                      </div>
-                      <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
-                        88%
-                      </div>
-                      <p className="text-[11px] text-stone-500 dark:text-slate-400 mt-1">
-                        Only 2 low-spoon recovery windows
-                      </p>
-                    </div>
-                    <div className="w-full bg-stone-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden mt-3">
-                      <div className="bg-emerald-500 h-full rounded-full" style={{ width: '88%' }} />
-                    </div>
-                  </div>
-
-                  {/* Scorecard 3 */}
-                  <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 flex items-center gap-1">
-                          <ShieldCheck className="w-3.5 h-3.5" />
-                          Safety & De-escalation
-                        </span>
-                        <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300">
-                          100% Resolved
-                        </span>
-                      </div>
-                      <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
-                        0
-                      </div>
-                      <p className="text-[11px] text-stone-500 dark:text-slate-400 mt-1">
-                        Zero unmanaged meltdowns logged
-                      </p>
-                    </div>
-                    <div className="mt-3 pt-2 border-t border-stone-100 dark:border-slate-800 text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">
-                      3 sensory breaks mitigated early
-                    </div>
-                  </div>
-
-                  {/* Scorecard 4 */}
-                  <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
-                          <Clock className="w-3.5 h-3.5" />
-                          Task Focus Stamina
-                        </span>
-                        <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300">
-                          2x Benchmark
-                        </span>
-                      </div>
-                      <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
-                        16m
-                      </div>
-                      <p className="text-[11px] text-stone-500 dark:text-slate-400 mt-1">
-                        Average sustained schedule focus (vs 8m)
-                      </p>
-                    </div>
-                    <div className="w-full bg-stone-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden mt-3">
-                      <div className="bg-indigo-500 h-full rounded-full" style={{ width: '85%' }} />
-                    </div>
-                  </div>
-                </div>
-
-                {/* 7-Day Day-by-Day Routine Independence Bar Chart */}
-                <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <span className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
-                        <BarChart2 className="w-3.5 h-3.5" />
-                        7-Day Routine Independence Trend
-                      </span>
-                      <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white mt-0.5">
-                        Daily Schedule Completion Rates
-                      </h3>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-xs font-bold text-stone-400">Weekly Average: </span>
-                      <span className="text-xs font-black text-amber-600 dark:text-amber-400">91%</span>
-                    </div>
-                  </div>
-
-                  {/* Visual CSS Bar Chart */}
-                  <div className="pt-4 pb-2">
-                    <div className="grid grid-cols-7 gap-2 sm:gap-4 items-end h-44 border-b border-stone-200 dark:border-slate-800 px-2">
-                      {[
-                        { day: 'Mon', pct: 88, note: 'Normal' },
-                        { day: 'Tue', pct: 92, note: 'High' },
-                        { day: 'Wed', pct: 85, note: 'Normal' },
-                        { day: 'Thu', pct: 96, note: 'Peak' },
-                        { day: 'Fri', pct: 80, note: 'Fatigue' },
-                        { day: 'Sat', pct: 100, note: 'Autonomy' },
-                        { day: 'Sun', pct: 94, note: 'Regulated' },
-                      ].map((item, idx) => (
-                        <div key={idx} className="flex flex-col items-center h-full justify-end group">
-                          {/* Percent Tag */}
-                          <span className="text-[10px] font-black text-stone-600 dark:text-slate-300 mb-1">
-                            {item.pct}%
-                          </span>
-
-                          {/* Bar Container */}
-                          <div className="w-full max-w-[42px] bg-stone-100 dark:bg-slate-800 rounded-t-xl overflow-hidden flex flex-col justify-end h-32">
-                            <div
-                              className={`w-full rounded-t-xl transition-all duration-500 group-hover:brightness-110 ${
-                                item.pct >= 95
-                                  ? 'bg-emerald-500'
-                                  : item.pct >= 85
-                                  ? 'bg-amber-500'
-                                  : 'bg-amber-600'
-                              }`}
-                              style={{ height: `${item.pct}%` }}
-                            />
-                          </div>
-
-                          {/* Day Label */}
-                          <span className="text-[11px] font-black text-slate-800 dark:text-slate-200 mt-2">
-                            {item.day}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Time-of-Day Sensory Battery Capacity Curve (Key IEP Insight) */}
-                <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-4">
-                  <div>
-                    <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-                      <BatteryCharging className="w-3.5 h-3.5" />
-                      Time-of-Day Sensory Spoon Capacity Curve
-                    </span>
-                    <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white mt-0.5">
-                      Daily Energy Pacing & Regulation Profile
+                    <h3 className="text-base font-black text-slate-900 dark:text-white">
+                      Insufficient data recorded for this period
                     </h3>
-                    <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
-                      Tracks energy fluctuations across the school day to pinpoint fatigue triggers for IEP accommodation planning.
+                    <p className="text-xs text-stone-500 dark:text-slate-400 max-w-md mx-auto">
+                      7-day observational summaries are derived exclusively from real stored routine completions, daily spoon check-ins, and safety alerts. No activity has been logged on the tablet in the past 7 days.
                     </p>
                   </div>
+                ) : (
+                  <>
+                    {/* 4 Observational Scorecards */}
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                      {/* Scorecard 1 */}
+                      <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                        <div>
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1">
+                              <TrendingUp className="w-3.5 h-3.5" />
+                              Routines Completed
+                            </span>
+                            <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
+                              7-Day Total
+                            </span>
+                          </div>
+                          <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+                            {stats7Day.totalRoutinesCompleted}
+                          </div>
+                          <p className="text-[11px] text-stone-500 dark:text-slate-400 mt-1">
+                            {stats7Day.hasRoutineData ? 'Logged completions this week' : 'No routines logged yet'}
+                          </p>
+                        </div>
+                      </div>
 
-                  {/* 4 Day Segments */}
-                  <div className="space-y-3 pt-1">
-                    {/* Phase 1: Morning Arrival */}
-                    <div className="p-3 rounded-2xl bg-stone-50 dark:bg-slate-800/60 space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                          Morning Arrival & Seated Tasks (8:00 AM – 11:00 AM)
-                        </span>
-                        <span className="font-black text-emerald-600 dark:text-emerald-400">94% Capacity</span>
+                      {/* Scorecard 2 */}
+                      <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                        <div>
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                              <BatteryCharging className="w-3.5 h-3.5" />
+                              Sensory Energy
+                            </span>
+                            <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
+                              {stats7Day.hasSpoonData ? `${stats7Day.spoonDaysLogged} Check-ins` : 'No Data'}
+                            </span>
+                          </div>
+                          <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+                            {stats7Day.hasSpoonData ? `${stats7Day.avgSpoonsRemaining} Spoons` : '—'}
+                          </div>
+                          <p className="text-[11px] text-stone-500 dark:text-slate-400 mt-1">
+                            {stats7Day.hasSpoonData ? 'Average remaining capacity' : 'No check-ins logged this week'}
+                          </p>
+                        </div>
                       </div>
-                      <div className="w-full bg-stone-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
-                        <div className="bg-emerald-500 h-full rounded-full" style={{ width: '94%' }} />
+
+                      {/* Scorecard 3 */}
+                      <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                        <div>
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 flex items-center gap-1">
+                              <ShieldCheck className="w-3.5 h-3.5" />
+                              Safety Alerts
+                            </span>
+                            <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300">
+                              {stats7Day.resolvedAlerts} Resolved
+                            </span>
+                          </div>
+                          <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+                            {stats7Day.totalAlertsLogged}
+                          </div>
+                          <p className="text-[11px] text-stone-500 dark:text-slate-400 mt-1">
+                            {stats7Day.totalAlertsLogged === 0 ? 'Zero distress alerts logged' : `${stats7Day.resolvedAlerts} of ${stats7Day.totalAlertsLogged} alerts resolved`}
+                          </p>
+                        </div>
                       </div>
-                      <div className="text-[11px] text-stone-500 dark:text-slate-400">
-                        Peak stamina and regulation. Best window for demanding academic tasks or testing.
+
+                      {/* Scorecard 4 */}
+                      <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                        <div>
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
+                              <Clock className="w-3.5 h-3.5" />
+                              Tracking Days
+                            </span>
+                            <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300">
+                              Last 7 Days
+                            </span>
+                          </div>
+                          <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+                            {stats7Day.dayBuckets.filter((b) => b.count > 0).length} / 7
+                          </div>
+                          <p className="text-[11px] text-stone-500 dark:text-slate-400 mt-1">
+                            Days with recorded routine activity
+                          </p>
+                        </div>
                       </div>
                     </div>
 
-                    {/* Phase 2: Midday Classroom */}
-                    <div className="p-3 rounded-2xl bg-stone-50 dark:bg-slate-800/60 space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-amber-500" />
-                          Midday Classroom Work (11:00 AM – 1:00 PM)
-                        </span>
-                        <span className="font-black text-amber-600 dark:text-amber-400">78% Capacity</span>
+                    {/* 7-Day Day-by-Day Routine Independence Bar Chart */}
+                    <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <span className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                            <BarChart2 className="w-3.5 h-3.5" />
+                            7-Day Routine Completion Activity
+                          </span>
+                          <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white mt-0.5">
+                            Daily Completed Routines
+                          </h3>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-xs font-bold text-stone-400">Total Completed: </span>
+                          <span className="text-xs font-black text-amber-600 dark:text-amber-400">{stats7Day.totalRoutinesCompleted}</span>
+                        </div>
                       </div>
-                      <div className="w-full bg-stone-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
-                        <div className="bg-amber-500 h-full rounded-full" style={{ width: '78%' }} />
-                      </div>
-                      <div className="text-[11px] text-stone-500 dark:text-slate-400">
-                        Stable performance during low-noise environments. Receptive to visual prompt timers.
-                      </div>
+
+                      {/* Visual CSS Bar Chart */}
+                      {stats7Day.hasRoutineData ? (
+                        <div className="pt-4 pb-2">
+                          <div className="grid grid-cols-7 gap-2 sm:gap-4 items-end h-44 border-b border-stone-200 dark:border-slate-800 px-2">
+                            {stats7Day.dayBuckets.map((item, idx) => {
+                              const maxCount = Math.max(1, ...stats7Day.dayBuckets.map((b) => b.count));
+                              const pct = Math.round((item.count / maxCount) * 100);
+                              return (
+                                <div key={idx} className="flex flex-col items-center h-full justify-end group">
+                                  <span className="text-[10px] font-black text-stone-600 dark:text-slate-300 mb-1">
+                                    {item.count}
+                                  </span>
+                                  <div className="w-full max-w-[42px] bg-stone-100 dark:bg-slate-800 rounded-t-xl overflow-hidden flex flex-col justify-end h-32">
+                                    <div
+                                      className="w-full rounded-t-xl transition-all duration-500 bg-amber-500 group-hover:brightness-110"
+                                      style={{ height: `${item.count > 0 ? Math.max(15, pct) : 0}%` }}
+                                    />
+                                  </div>
+                                  <span className="text-[11px] font-black text-slate-800 dark:text-slate-200 mt-2">
+                                    {item.day}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="py-8 text-center text-xs text-stone-400">
+                          Insufficient routine data recorded for this period.
+                        </div>
+                      )}
                     </div>
 
-                    {/* Phase 3: Afternoon Post-Recess Dip */}
-                    <div className="p-3 rounded-2xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/40 space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-rose-950 dark:text-rose-200 flex items-center gap-1.5">
-                          <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
-                          Afternoon Recess Dip (1:00 PM – 3:30 PM)
-                        </span>
-                        <span className="font-black text-rose-600 dark:text-rose-400">44% Capacity (Sensory Dip)</span>
-                      </div>
-                      <div className="w-full bg-rose-200 dark:bg-rose-900/50 h-2 rounded-full overflow-hidden">
-                        <div className="bg-rose-500 h-full rounded-full" style={{ width: '44%' }} />
-                      </div>
-                      <div className="text-[11px] text-rose-900 dark:text-rose-300">
-                        Peak sensory fatigue post-cafeteria and recess noise. Recommend scheduled 10m proprioceptive break at 1:15 PM.
+                    {/* Observational Family Insight Box */}
+                    <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-start gap-3">
+                      <Info className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
+                      <div className="text-xs text-amber-950 dark:text-amber-200 leading-relaxed">
+                        <strong>Observational Family Note:</strong> {stats7Day.hasRoutineData ? `${stats7Day.totalRoutinesCompleted} routines were completed across ${stats7Day.dayBuckets.filter((b) => b.count > 0).length} active days this week.` : 'No routine completions recorded this week.'} {stats7Day.hasSpoonData ? `Energy check-ins averaged ${stats7Day.avgSpoonsRemaining} remaining spoons.` : 'No energy check-ins logged.'} {stats7Day.totalAlertsLogged > 0 ? `${stats7Day.totalAlertsLogged} distress alert(s) were logged.` : 'Zero distress alerts logged.'}
                       </div>
                     </div>
+                  </>
+                )}
 
-                    {/* Phase 4: Evening Recovery */}
-                    <div className="p-3 rounded-2xl bg-stone-50 dark:bg-slate-800/60 space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                          Evening Home Recovery (4:00 PM – 7:30 PM)
-                        </span>
-                        <span className="font-black text-emerald-600 dark:text-emerald-400">72% Capacity</span>
-                      </div>
-                      <div className="w-full bg-stone-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
-                        <div className="bg-emerald-500 h-full rounded-full" style={{ width: '72%' }} />
-                      </div>
-                      <div className="text-[11px] text-stone-500 dark:text-slate-400">
-                        Regulated recovery achieved through quiet solitary decompression and preferred special interests.
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* IEP Clinical Insight Callout Box */}
-                  <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-start gap-3">
-                    <Info className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
-                    <div className="text-xs text-amber-950 dark:text-amber-200 leading-relaxed">
-                      <strong>Clinical Insight for School IEP Team:</strong> Child consistently exhibits a 44% sensory reserve dip between 1:00 PM and 3:00 PM following cafeteria and playground auditory saturation. Introducing a scheduled 10-minute quiet sensory break or heavy work task at 1:15 PM prevents dysregulation and maintains afternoon academic engagement.
-                    </div>
-                  </div>
-                </div>
-
-                {/* Formatted 7-Day IEP & Therapy Report Box */}
+                {/* Formatted 7-Day Family Observational Report Box */}
                 <div className="p-5 sm:p-6 rounded-3xl bg-stone-100 dark:bg-slate-900/90 border border-stone-300/80 dark:border-slate-700 shadow-xs space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <FileText className="w-4 h-4 text-amber-600" />
                       <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
-                        Therapist & School IEP 7-Day Trend Report Box
+                        Family Observational 7-Day Trend Report Box
                       </h3>
                     </div>
                     <button
@@ -2412,14 +2585,14 @@ export const CaregiverMainApp: React.FC = () => {
 
                   <div className="p-4 rounded-2xl bg-white dark:bg-slate-950 border border-stone-200 dark:border-slate-800 font-mono text-xs text-slate-800 dark:text-slate-200 space-y-1.5 leading-relaxed selection:bg-amber-400 selection:text-slate-950 overflow-x-auto">
                     <div className="text-stone-400 font-bold pb-1 border-b border-stone-100 dark:border-slate-800">
-                      --- LUMINA 7-DAY CLINICAL & IEP TREND REPORT ---
+                      --- BEEYOU 7-DAY FAMILY OBSERVATIONAL SUMMARY ---
                     </div>
                     <div><span className="text-stone-500">Profile:</span> <span className="font-bold">{childProfile?.name || t('Primary Profile')}</span> (Age {(childProfile as any)?.age || 8})</div>
-                    <div><span className="text-stone-500">Evaluation Period:</span> Last 7 Days</div>
-                    <div className="pt-1"><span className="text-stone-500">1. Routine Independence:</span> 91% overall rate (41/45 milestones completed). Breakdown: Mon 88%, Tue 92%, Wed 85%, Thu 96%, Fri 80%, Sat 100%, Sun 94%.</div>
-                    <div><span className="text-stone-500">2. Sensory Pacing:</span> Morning 94% capacity, Midday 78%, Afternoon Dip 44%, Evening 72%.</div>
-                    <div><span className="text-stone-500">3. IEP Recommendation:</span> Implement 10m proprioceptive break at 1:15 PM daily. Maintain visual schedule prompts on tablet.</div>
-                    <div><span className="text-stone-500">4. Safety:</span> 0 unmanaged meltdowns. All distress episodes resolved early using neuroaffirming calming scripts.</div>
+                    <div><span className="text-stone-500">Evaluation Period:</span> Last 7 Days (Ending {new Date().toLocaleDateString()})</div>
+                    <div className="pt-1"><span className="text-stone-500">1. Routine Activity:</span> {stats7Day.hasRoutineData ? `${stats7Day.totalRoutinesCompleted} completions recorded (${stats7Day.dayBuckets.map((b) => `${b.day}: ${b.count}`).join(', ')}).` : 'Insufficient routine completion data recorded for this period.'}</div>
+                    <div><span className="text-stone-500">2. Sensory Energy:</span> {stats7Day.hasSpoonData ? `${stats7Day.spoonDaysLogged} check-ins logged (Average ${stats7Day.avgSpoonsRemaining} spoons remaining).` : 'Insufficient sensory check-in data recorded for this period.'}</div>
+                    <div><span className="text-stone-500">3. Family Support Events:</span> {stats7Day.totalAlertsLogged} alerts logged ({stats7Day.resolvedAlerts} resolved).</div>
+                    <div><span className="text-stone-500">4. Notice:</span> Informational observational log for family coordination; not a clinical assessment or medical diagnosis.</div>
                     <div className="text-stone-400 font-bold pt-1 border-t border-stone-100 dark:border-slate-800">
                       ------------------------------------------------
                     </div>
@@ -2429,161 +2602,120 @@ export const CaregiverMainApp: React.FC = () => {
             )}
 
             {/* ======================================================== */}
-            {/* VIEW C: 30-DAY COMPREHENSIVE IEP EVALUATION (PHASE 4 ITEM 3) */}
+            {/* VIEW C: 30-DAY OBSERVATIONAL PROGRESS REVIEW */}
             {/* ======================================================== */}
             {reportTimeframe === '30day' && (
               <div className="space-y-6 animate-in fade-in duration-150">
-                {/* 4 Scorecards */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                  {/* Scorecard 1 */}
-                  <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1">
-                          <CheckCheck className="w-3.5 h-3.5" />
-                          30-Day Autonomy
-                        </span>
-                        <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
-                          Target Met
-                        </span>
-                      </div>
-                      <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
-                        89%
-                      </div>
-                      <p className="text-[11px] text-stone-500 dark:text-slate-400 mt-1">
-                        182 of 204 routine tasks independent
-                      </p>
+                {!stats30Day.hasRoutineData && !stats30Day.hasSpoonData && !stats30Day.hasAlertData ? (
+                  <div className="bg-white dark:bg-slate-900 rounded-3xl p-8 border border-stone-200/80 dark:border-slate-800 text-center space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 flex items-center justify-center mx-auto">
+                      <FileText className="w-6 h-6" />
                     </div>
-                    <div className="w-full bg-stone-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden mt-3">
-                      <div className="bg-amber-500 h-full rounded-full" style={{ width: '89%' }} />
-                    </div>
+                    <h3 className="text-base font-black text-slate-900 dark:text-white">
+                      Insufficient data recorded for this period
+                    </h3>
+                    <p className="text-xs text-stone-500 dark:text-slate-400 max-w-md mx-auto">
+                      30-day longitudinal summaries require recorded routine completions or sensory check-ins. No activity has been logged on the tablet in the past 30 days.
+                    </p>
                   </div>
-
-                  {/* Scorecard 2 */}
-                  <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                          <BatteryCharging className="w-3.5 h-3.5" />
-                          Comfort Zone Days
-                        </span>
-                        <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
-                          26 / 30 Days
-                        </span>
-                      </div>
-                      <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
-                        86%
-                      </div>
-                      <p className="text-[11px] text-stone-500 dark:text-slate-400 mt-1">
-                        Only 4 low-spoon crash events
-                      </p>
-                    </div>
-                    <div className="w-full bg-stone-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden mt-3">
-                      <div className="bg-emerald-500 h-full rounded-full" style={{ width: '86%' }} />
-                    </div>
-                  </div>
-
-                  {/* Scorecard 3 */}
-                  <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 flex items-center gap-1">
-                          <Activity className="w-3.5 h-3.5" />
-                          Communication Growth
-                        </span>
-                        <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300">
-                          +34% MoM
-                        </span>
-                      </div>
-                      <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
-                        +34%
-                      </div>
-                      <p className="text-[11px] text-stone-500 dark:text-slate-400 mt-1">
-                        Increase in unprompted AAC selections
-                      </p>
-                    </div>
-                    <div className="w-full bg-stone-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden mt-3">
-                      <div className="bg-blue-500 h-full rounded-full" style={{ width: '92%' }} />
-                    </div>
-                  </div>
-
-                  {/* Scorecard 4 */}
-                  <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
-                          <CheckCheck className="w-3.5 h-3.5" />
-                          Transition Autonomy
-                        </span>
-                        <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300">
-                          Unprompted
-                        </span>
-                      </div>
-                      <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
-                        84%
-                      </div>
-                      <p className="text-[11px] text-stone-500 dark:text-slate-400 mt-1">
-                        Independent routine transitions
-                      </p>
-                    </div>
-                    <div className="w-full bg-stone-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden mt-3">
-                      <div className="bg-indigo-500 h-full rounded-full" style={{ width: '84%' }} />
-                    </div>
-                  </div>
-                </div>
-
-                {/* 4-Week Progress Trend Bar Chart */}
-                <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-slate-800 shadow-sm space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
-                        <BarChart2 className="w-3.5 h-3.5" />
-                        4-Week Longitudinal Progression
-                      </span>
-                      <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white mt-0.5">
-                        Monthly Independence Trajectory
-                      </h3>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-xs font-bold text-stone-400">Total Gain: </span>
-                      <span className="text-xs font-black text-emerald-600 dark:text-emerald-400">+7%</span>
-                    </div>
-                  </div>
-
-                  <div className="pt-4 pb-2">
-                    <div className="grid grid-cols-4 gap-4 items-end h-44 border-b border-stone-200 dark:border-slate-800 px-4">
-                      {[
-                        { label: 'Week 1', pct: 86, desc: 'Initial baseline' },
-                        { label: 'Week 2', pct: 90, desc: 'Visual schedule adoption' },
-                        { label: 'Week 3', pct: 88, desc: 'Schedule shift phase' },
-                        { label: 'Week 4', pct: 93, desc: 'High mastery & autonomy' },
-                      ].map((item, idx) => (
-                        <div key={idx} className="flex flex-col items-center h-full justify-end group">
-                          <span className="text-xs font-black text-slate-800 dark:text-white mb-1">
-                            {item.pct}%
-                          </span>
-                          <div className="w-full max-w-[64px] bg-stone-100 dark:bg-slate-800 rounded-t-xl overflow-hidden flex flex-col justify-end h-32">
-                            <div
-                              className="w-full rounded-t-xl bg-blue-600 group-hover:bg-blue-500 transition-all duration-500"
-                              style={{ height: `${item.pct}%` }}
-                            />
+                ) : (
+                  <>
+                    {/* 4 Scorecards */}
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                      {/* Scorecard 1 */}
+                      <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                        <div>
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1">
+                              <CheckCheck className="w-3.5 h-3.5" />
+                              30-Day Routines
+                            </span>
+                            <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
+                              30-Day Total
+                            </span>
                           </div>
-                          <span className="text-xs font-black text-slate-900 dark:text-white mt-2">
-                            {item.label}
-                          </span>
+                          <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+                            {stats30Day.totalRoutinesCompleted}
+                          </div>
+                          <p className="text-[11px] text-stone-500 dark:text-slate-400 mt-1">
+                            {stats30Day.hasRoutineData ? 'Total routines completed' : 'No routine activity logged'}
+                          </p>
                         </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+                      </div>
 
-                {/* Formatted 30-Day IEP Evaluation Box */}
+                      {/* Scorecard 2 */}
+                      <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                        <div>
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                              <BatteryCharging className="w-3.5 h-3.5" />
+                              Logged Check-ins
+                            </span>
+                            <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
+                              {stats30Day.spoonDaysLogged} / 30 Days
+                            </span>
+                          </div>
+                          <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+                            {stats30Day.hasSpoonData ? `${stats30Day.avgSpoonsRemaining} Spoons` : '—'}
+                          </div>
+                          <p className="text-[11px] text-stone-500 dark:text-slate-400 mt-1">
+                            {stats30Day.hasSpoonData ? 'Average remaining capacity' : 'No sensory check-ins recorded'}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Scorecard 3 */}
+                      <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                        <div>
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 flex items-center gap-1">
+                              <ShieldCheck className="w-3.5 h-3.5" />
+                              Safety Alerts
+                            </span>
+                            <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300">
+                              {stats30Day.resolvedAlerts} Resolved
+                            </span>
+                          </div>
+                          <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+                            {stats30Day.totalAlertsLogged}
+                          </div>
+                          <p className="text-[11px] text-stone-500 dark:text-slate-400 mt-1">
+                            {stats30Day.totalAlertsLogged === 0 ? 'Zero alerts logged over 30 days' : `${stats30Day.resolvedAlerts} of ${stats30Day.totalAlertsLogged} resolved`}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Scorecard 4 */}
+                      <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                        <div>
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
+                              <Clock className="w-3.5 h-3.5" />
+                              Daily Average
+                            </span>
+                            <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300">
+                              Routines
+                            </span>
+                          </div>
+                          <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+                            {(stats30Day.totalRoutinesCompleted / 30).toFixed(1)}
+                          </div>
+                          <p className="text-[11px] text-stone-500 dark:text-slate-400 mt-1">
+                            Completed routines per day
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {/* Formatted 30-Day Observational Progress Box */}
                 <div className="p-5 sm:p-6 rounded-3xl bg-stone-100 dark:bg-slate-900/90 border border-stone-300/80 dark:border-slate-700 shadow-xs space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <FileText className="w-4 h-4 text-blue-600" />
                       <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
-                        Therapist & School IEP 30-Day Evaluation Box
+                        Family Observational 30-Day Progress Summary Box
                       </h3>
                     </div>
                     <button
@@ -2592,20 +2724,20 @@ export const CaregiverMainApp: React.FC = () => {
                       className="no-print print:hidden px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-stone-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition active:scale-95 cursor-pointer border border-stone-200 dark:border-slate-700 flex items-center gap-1.5 shadow-2xs"
                     >
                       {copiedReport ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                      <span>{copiedReport ? 'Copied' : 'Copy 30-Day Evaluation'}</span>
+                      <span>{copiedReport ? 'Copied' : 'Copy 30-Day Summary'}</span>
                     </button>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-white dark:bg-slate-950 border border-stone-200 dark:border-slate-800 font-mono text-xs text-slate-800 dark:text-slate-200 space-y-1.5 leading-relaxed selection:bg-amber-400 selection:text-slate-950 overflow-x-auto">
                     <div className="text-stone-400 font-bold pb-1 border-b border-stone-100 dark:border-slate-800">
-                      --- LUMINA 30-DAY COMPREHENSIVE IEP & THERAPY EVALUATION ---
+                      --- BEEYOU 30-DAY FAMILY OBSERVATIONAL SUMMARY ---
                     </div>
                     <div><span className="text-stone-500">Profile:</span> <span className="font-bold">{childProfile?.name || t('Primary Profile')}</span> (Age {(childProfile as any)?.age || 8})</div>
-                    <div><span className="text-stone-500">Evaluation Period:</span> 30-Day Longitudinal Review</div>
-                    <div className="pt-1"><span className="text-stone-500">1. Autonomy:</span> 89% average routine independence (182/204 tasks finished with minimal prompting). Upward trajectory: W1 86% to W4 93%.</div>
-                    <div><span className="text-stone-500">2. Sensory Profile:</span> 26 of 30 days regulated in comfort zone. Identified vulnerability window at 1:15 PM post-recess.</div>
-                    <div><span className="text-stone-500">3. IEP Benchmarks:</span> Exceeded transition benchmark (89% vs 75% target). AAC self-advocacy usage grew +34%.</div>
-                    <div><span className="text-stone-500">4. Recommended Accommodations:</span> Maintain 1:15 PM sensory break; continue tablet-synced visual schedule.</div>
+                    <div><span className="text-stone-500">Evaluation Period:</span> 30-Day Longitudinal Review (Ending {new Date().toLocaleDateString()})</div>
+                    <div className="pt-1"><span className="text-stone-500">1. Routine Activity:</span> {stats30Day.hasRoutineData ? `${stats30Day.totalRoutinesCompleted} completions recorded (${(stats30Day.totalRoutinesCompleted / 30).toFixed(1)} daily average).` : 'Insufficient routine data recorded for this period.'}</div>
+                    <div><span className="text-stone-500">2. Sensory Energy:</span> {stats30Day.hasSpoonData ? `${stats30Day.spoonDaysLogged} of 30 days logged with spoon check-ins (Average ${stats30Day.avgSpoonsRemaining} spoons remaining).` : 'Insufficient sensory check-in data recorded for this period.'}</div>
+                    <div><span className="text-stone-500">3. Family Support Events:</span> {stats30Day.totalAlertsLogged} alerts logged ({stats30Day.resolvedAlerts} resolved).</div>
+                    <div><span className="text-stone-500">4. Notice:</span> Informational observational log for family coordination; not a clinical assessment or medical diagnosis.</div>
                     <div className="text-stone-400 font-bold pt-1 border-t border-stone-100 dark:border-slate-800">
                       -----------------------------------------------------------
                     </div>
@@ -2614,30 +2746,25 @@ export const CaregiverMainApp: React.FC = () => {
               </div>
             )}
 
-            {/* Dedicated Print-Only Signatures & Attestation */}
+            {/* Dedicated Print-Only Observational Attestation */}
             <div className="hidden print:block pt-6 mt-6 border-t-2 border-stone-300 print-avoid-break">
               <h3 className="text-xs font-black uppercase tracking-wider text-stone-800 mb-3">
-                Multidisciplinary Evaluation & Attestation Signatures
+                Family Observational Record Attestation
               </h3>
-              <div className="grid grid-cols-3 gap-6 text-xs text-stone-700">
+              <div className="grid grid-cols-2 gap-6 text-xs text-stone-700">
                 <div>
                   <div className="font-bold text-slate-900 mb-6">Parent / Primary Caregiver:</div>
                   <div className="border-b border-stone-400 mb-1" />
                   <div className="text-[10px] text-stone-500">Signature & Date</div>
                 </div>
                 <div>
-                  <div className="font-bold text-slate-900 mb-6">Special Education Teacher / Case Mgr:</div>
-                  <div className="border-b border-stone-400 mb-1" />
-                  <div className="text-[10px] text-stone-500">Signature & Date</div>
-                </div>
-                <div>
-                  <div className="font-bold text-slate-900 mb-6">Speech / OT / Behavioral Specialist:</div>
+                  <div className="font-bold text-slate-900 mb-6">Family Member / Support Contact:</div>
                   <div className="border-b border-stone-400 mb-1" />
                   <div className="text-[10px] text-stone-500">Signature & Date</div>
                 </div>
               </div>
               <div className="mt-4 pt-2 border-t border-stone-200 text-[9px] text-stone-400 flex items-center justify-between">
-                <span>BeeYou Neuroaffirming Support Companion • Confidential Educational & Therapy Documentation</span>
+                <span>BeeYou Family Support Companion • Observational Summary (Non-Clinical Record)</span>
                 <span>Page 1 of 1</span>
               </div>
             </div>

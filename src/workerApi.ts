@@ -2143,6 +2143,8 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
         id: messageId,
         text,
         senderName: body.senderName || body.from || 'Caregiver',
+        senderRole: body.senderRole || 'caregiver',
+        childProfileId: body.childProfileId || body.profileId || null,
         timestamp: Date.now(),
       };
 

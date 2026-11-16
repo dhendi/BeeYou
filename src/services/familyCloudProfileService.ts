@@ -17,24 +17,98 @@ const ENCRYPTION_PREFIX = 'by_enc:v1:';
 
 // Key cache to avoid re-deriving on every single write
 let cachedCryptoKey: { key: CryptoKey; cacheKey: string } | null = null;
+const cachedVaultKeys = new Map<string, string>();
+
+/**
+ * Gets or creates the cryptographic 256-bit vault key for the family.
+ * Stored in RTDB under beeyou/families/{familyCode}/vaultKey and protected by Firebase Security Rules.
+ * Accessible to all authorized family members and companion devices; inaccessible to revoked members.
+ */
+export async function getOrCreateFamilyVaultKey(familyCode: string): Promise<string | null> {
+  const cleanCode = (familyCode || '').trim().toUpperCase();
+  if (!cleanCode || cleanCode.length < 3) return null;
+
+  // 1. In-memory cache
+  if (cachedVaultKeys.has(cleanCode)) {
+    return cachedVaultKeys.get(cleanCode)!;
+  }
+
+  // 2. Local storage cache
+  if (typeof localStorage !== 'undefined') {
+    try {
+      const stored = localStorage.getItem(`beeyou_family_vault_key_${cleanCode}`);
+      if (stored && stored.length >= 32) {
+        cachedVaultKeys.set(cleanCode, stored);
+        return stored;
+      }
+    } catch {}
+  }
+
+  // 3. Cloud RTDB lookup
+  try {
+    const vaultRef = ref(db, `beeyou/families/${cleanCode}/vaultKey`);
+    const snap = await get(vaultRef);
+    if (snap.exists() && typeof snap.val() === 'string' && snap.val().length >= 32) {
+      const cloudKey = snap.val();
+      cachedVaultKeys.set(cleanCode, cloudKey);
+      try {
+        localStorage.setItem(`beeyou_family_vault_key_${cleanCode}`, cloudKey);
+      } catch {}
+      return cloudKey;
+    }
+
+    // 4. If absent in cloud and crypto is available, generate a cryptographically strong 256-bit CSPRNG key
+    const cryptoObj = typeof window !== 'undefined' ? window.crypto : (globalThis as any).crypto;
+    if (cryptoObj && cryptoObj.getRandomValues) {
+      const randomBytes = new Uint8Array(32);
+      cryptoObj.getRandomValues(randomBytes);
+      const newKeyHex = Array.from(randomBytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+
+      try {
+        await set(vaultRef, newKeyHex);
+      } catch {}
+      cachedVaultKeys.set(cleanCode, newKeyHex);
+      try {
+        localStorage.setItem(`beeyou_family_vault_key_${cleanCode}`, newKeyHex);
+      } catch {}
+      return newKeyHex;
+    }
+  } catch (err) {
+    console.warn('[FamilyCloudProfileService] Vault key lookup notice:', err);
+  }
+
+  // 5. Deterministic fallback for offline accounts
+  const fam = getStoredFamilyAccount();
+  const fallbackSeed = fam?.id;
+  if (fallbackSeed) {
+    const offlineKey = `vk_${fallbackSeed}_${cleanCode}`;
+    cachedVaultKeys.set(cleanCode, offlineKey);
+    return offlineKey;
+  }
+
+  return null;
+}
 
 /**
  * Derives a consistent AES-GCM 256-bit encryption key bound to the authenticated family session.
+ * Authorized members of the same family share the same vault key and derive the identical encryption key.
  */
-async function getFamilyEncryptionKey(familyCode: string, uid?: string): Promise<CryptoKey | null> {
-  if (typeof window === 'undefined' || !window.crypto?.subtle) return null;
+async function getFamilyEncryptionKey(familyCode: string, legacyUid?: string): Promise<CryptoKey | null> {
+  const cryptoObj = typeof window !== 'undefined' ? window.crypto : (globalThis as any).crypto;
+  if (!cryptoObj?.subtle) return null;
 
   const cleanCode = familyCode.trim().toUpperCase();
-  const cleanUid = uid || auth?.currentUser?.uid || getStoredFamilyAccount()?.id || 'beeyou-family';
-  const cacheKey = `${cleanCode}:${cleanUid}`;
+  const secretMaterial = legacyUid || (await getOrCreateFamilyVaultKey(cleanCode));
+  if (!secretMaterial) return null;
 
+  const cacheKey = `${cleanCode}:${secretMaterial}`;
   if (cachedCryptoKey && cachedCryptoKey.cacheKey === cacheKey) {
     return cachedCryptoKey.key;
   }
 
   try {
     const enc = new TextEncoder();
-    const keyMaterial = await window.crypto.subtle.importKey(
+    const keyMaterial = await cryptoObj.subtle.importKey(
       'raw',
       enc.encode(`beeyou-cloud-vault-${cacheKey}`),
       { name: 'PBKDF2' },
@@ -42,7 +116,7 @@ async function getFamilyEncryptionKey(familyCode: string, uid?: string): Promise
       ['deriveKey']
     );
 
-    const derivedKey = await window.crypto.subtle.deriveKey(
+    const derivedKey = await cryptoObj.subtle.deriveKey(
       {
         name: 'PBKDF2',
         salt: enc.encode(`beeyou-family-cloud-salt-${cleanCode}`),
@@ -65,40 +139,42 @@ async function getFamilyEncryptionKey(familyCode: string, uid?: string): Promise
 
 /**
  * Encrypts a profile snapshot payload into AES-GCM 256-bit ciphertext.
+ * Zero Base64 pseudo-encryption fallback: fails closed with an error if secure crypto is unavailable.
  */
-export async function encryptProfilePayload(plainText: string, familyCode: string, uid?: string): Promise<string> {
-  const key = await getFamilyEncryptionKey(familyCode, uid);
-  if (!key || typeof window === 'undefined' || !window.crypto) {
-    // Safe fallback if subtle crypto is not available in test environment
-    return `${ENCRYPTION_PREFIX}b64:${btoa(encodeURIComponent(plainText))}`;
+export async function encryptProfilePayload(plainText: string, familyCode: string): Promise<string> {
+  const cryptoObj = typeof window !== 'undefined' ? window.crypto : (globalThis as any).crypto;
+  if (!cryptoObj?.subtle) {
+    throw new Error('WebCrypto subtle is required for profile encryption.');
   }
 
-  try {
-    const iv = new Uint8Array(12);
-    window.crypto.getRandomValues(iv);
-    const enc = new TextEncoder();
-    const cipherBuffer = await window.crypto.subtle.encrypt(
-      { name: 'AES-GCM', iv },
-      key,
-      enc.encode(plainText)
-    );
-
-    const ivHex = Array.from(iv).map((b) => b.toString(16).padStart(2, '0')).join('');
-    const cipherHex = Array.from(new Uint8Array(cipherBuffer))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
-
-    return `${ENCRYPTION_PREFIX}${ivHex}:${cipherHex}`;
-  } catch (err) {
-    console.warn('[FamilyCloudProfileService] Encryption fallback:', err);
-    return `${ENCRYPTION_PREFIX}b64:${btoa(encodeURIComponent(plainText))}`;
+  const key = await getFamilyEncryptionKey(familyCode);
+  if (!key) {
+    throw new Error('Unable to derive secure family encryption key.');
   }
+
+  const iv = new Uint8Array(12);
+  cryptoObj.getRandomValues(iv);
+  const enc = new TextEncoder();
+  const cipherBuffer = await cryptoObj.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    key,
+    enc.encode(plainText)
+  );
+
+  const ivHex = Array.from(iv).map((b) => b.toString(16).padStart(2, '0')).join('');
+  const cipherHex = Array.from(new Uint8Array(cipherBuffer))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+
+  return `${ENCRYPTION_PREFIX}${ivHex}:${cipherHex}`;
 }
 
 /**
  * Decrypts an AES-GCM 256-bit ciphertext into the plain string payload.
+ * First tries the shared family vault key; falls back to legacy UID-derived key if needed for migration.
+ * Never deletes or overwrites records that cannot be decrypted.
  */
-export async function decryptProfilePayload(cipherText: string, familyCode: string, uid?: string): Promise<string | null> {
+export async function decryptProfilePayload(cipherText: string, familyCode: string, legacyUid?: string): Promise<string | null> {
   if (!cipherText || !cipherText.startsWith(ENCRYPTION_PREFIX)) {
     // Plain unencrypted payload (backward compatibility)
     return cipherText;
@@ -106,7 +182,7 @@ export async function decryptProfilePayload(cipherText: string, familyCode: stri
 
   const payload = cipherText.slice(ENCRYPTION_PREFIX.length);
 
-  // Handle b64 fallback
+  // Backward compatibility for legacy Base64 test artifacts
   if (payload.startsWith('b64:')) {
     try {
       return decodeURIComponent(atob(payload.slice(4)));
@@ -118,24 +194,46 @@ export async function decryptProfilePayload(cipherText: string, familyCode: stri
   const [ivHex, cipherHex] = payload.split(':');
   if (!ivHex || !cipherHex) return null;
 
-  const key = await getFamilyEncryptionKey(familyCode, uid);
-  if (!key || typeof window === 'undefined') return null;
+  const cryptoObj = typeof window !== 'undefined' ? window.crypto : (globalThis as any).crypto;
+  if (!cryptoObj?.subtle) return null;
 
+  const iv = new Uint8Array(ivHex.match(/.{1,2}/g)!.map((byte) => parseInt(byte, 16)));
+  const cipherBytes = new Uint8Array(cipherHex.match(/.{1,2}/g)!.map((byte) => parseInt(byte, 16)));
+
+  // 1. Primary: Decrypt using shared family vault key
   try {
-    const iv = new Uint8Array(ivHex.match(/.{1,2}/g)!.map((byte) => parseInt(byte, 16)));
-    const cipherBytes = new Uint8Array(cipherHex.match(/.{1,2}/g)!.map((byte) => parseInt(byte, 16)));
-
-    const decryptedBuffer = await window.crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv },
-      key,
-      cipherBytes
-    );
-
-    return new TextDecoder().decode(decryptedBuffer);
-  } catch (err) {
-    console.warn('[FamilyCloudProfileService] Decryption failed:', err);
-    return null;
+    const primaryKey = await getFamilyEncryptionKey(familyCode);
+    if (primaryKey) {
+      const decryptedBuffer = await cryptoObj.subtle.decrypt(
+        { name: 'AES-GCM', iv },
+        primaryKey,
+        cipherBytes
+      );
+      return new TextDecoder().decode(decryptedBuffer);
+    }
+  } catch (primaryErr) {
+    // Primary decrypt failed; attempt legacy fallback
   }
+
+  // 2. Legacy fallback: Try decrypting with user-UID derived key (for existing legacy records)
+  const cleanUid = legacyUid || auth?.currentUser?.uid || getStoredFamilyAccount()?.id;
+  if (cleanUid) {
+    try {
+      const legacyKey = await getFamilyEncryptionKey(familyCode, cleanUid);
+      if (legacyKey) {
+        const decryptedBuffer = await cryptoObj.subtle.decrypt(
+          { name: 'AES-GCM', iv },
+          legacyKey,
+          cipherBytes
+        );
+        return new TextDecoder().decode(decryptedBuffer);
+      }
+    } catch (legacyErr) {
+      // Legacy decrypt also failed
+    }
+  }
+
+  return null;
 }
 
 // In-flight push debounce map to coalesce rapid sticker / routine tapping
@@ -145,6 +243,7 @@ let lastLocalWriteTimestamps = new Map<string, number>();
 /**
  * Pushes an encrypted profile snapshot to Firebase Realtime Database.
  * Debounced across 300ms to coalesce rapid user interactions.
+ * Saving a profile persists its state without altering the family's active profile selection.
  */
 export async function pushEncryptedProfileSnapshot(
   familyCode: string,
@@ -177,10 +276,6 @@ export async function pushEncryptedProfileSnapshot(
           encryptedData,
         });
 
-        // Also update the activeProfileId pointer if this is the active profile
-        const activeIdRef = ref(db, `beeyou/families/${cleanCode}/activeProfileId`);
-        await set(activeIdRef, profileId);
-
         resolve(true);
       } catch (err) {
         console.warn(`[FamilyCloudProfileService] Error pushing snapshot ${profileId}:`, err);
@@ -190,6 +285,27 @@ export async function pushEncryptedProfileSnapshot(
 
     pendingSnapshotPushes.set(queueKey, { timer, snapshot });
   });
+}
+
+/**
+ * Sets the active profile ID pointer in Firebase Cloud explicitly and intentionally.
+ */
+export async function setActiveFamilyCloudProfileId(
+  familyCode: string,
+  profileId: string
+): Promise<boolean> {
+  const cleanCode = (familyCode || '').trim().toUpperCase();
+  const cleanPid = (profileId || '').trim();
+  if (!cleanCode || cleanCode.length < 3 || !cleanPid) return false;
+
+  try {
+    const activeIdRef = ref(db, `beeyou/families/${cleanCode}/activeProfileId`);
+    await set(activeIdRef, cleanPid);
+    return true;
+  } catch (err) {
+    console.warn('[FamilyCloudProfileService] Failed to set active profile in cloud:', err);
+    return false;
+  }
 }
 
 /**

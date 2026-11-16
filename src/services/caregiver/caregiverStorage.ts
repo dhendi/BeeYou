@@ -59,6 +59,9 @@ export interface SupportChatFeedItem {
   alertId?: string;
   alertStatus?: 'active' | 'acknowledged' | 'resolved';
   read?: boolean;
+  childProfileId?: string;
+  profileId?: string;
+  deliveryStatus?: 'sending' | 'sent_to_server' | 'delivered' | 'failed';
 }
 
 export function getSupportChatHistory(profileId: string = 'default'): SupportChatFeedItem[] {
@@ -240,4 +243,67 @@ export function saveStoredEmergencyContact(contact: EmergencySupportContact | nu
       localStorage.removeItem(EMERGENCY_CONTACT_KEY);
     }
   } catch {}
+}
+
+/**
+ * Checks whether the current session has permission to edit routines.
+ * Enforced at the hook and handler layer to prevent unauthorized caregiver edits.
+ */
+export function canCaregiverEditRoutines(): boolean {
+  if (typeof window === 'undefined' && typeof localStorage === 'undefined') return true;
+  try {
+    const view = typeof localStorage !== 'undefined' ? localStorage.getItem('beeyou_active_device_view') : null;
+    if (view !== 'caregiver') return true;
+
+    // Check temporary pairing session permissions
+    const rawSession = typeof localStorage !== 'undefined'
+      ? (localStorage.getItem('beeyou_temporary_pairing_session') || localStorage.getItem(LOCAL_SESSION_KEY))
+      : null;
+    if (rawSession) {
+      const parsed = JSON.parse(rawSession);
+      if (parsed?.permissions && (parsed.permissions.canEditRoutines === false || parsed.permissions.canEditSchedules === false)) {
+        return false;
+      }
+    }
+
+    // Check explicitly saved caregiver permissions
+    const rawPerms = typeof localStorage !== 'undefined' ? localStorage.getItem('beeyou_caregiver_permissions') : null;
+    if (rawPerms) {
+      const perms = JSON.parse(rawPerms);
+      if (perms?.canEditRoutines === false || perms?.canEditSchedules === false) {
+        return false;
+      }
+    }
+  } catch {}
+  return true;
+}
+
+/**
+ * Checks whether the current session has permission to edit AAC words, tiles, and categories.
+ */
+export function canCaregiverEditAac(): boolean {
+  if (typeof window === 'undefined' && typeof localStorage === 'undefined') return true;
+  try {
+    const view = typeof localStorage !== 'undefined' ? localStorage.getItem('beeyou_active_device_view') : null;
+    if (view !== 'caregiver') return true;
+
+    const rawSession = typeof localStorage !== 'undefined'
+      ? (localStorage.getItem('beeyou_temporary_pairing_session') || localStorage.getItem(LOCAL_SESSION_KEY))
+      : null;
+    if (rawSession) {
+      const parsed = JSON.parse(rawSession);
+      if (parsed?.permissions && (parsed.permissions.canEditAac === false || parsed.permissions.canEditAAC === false)) {
+        return false;
+      }
+    }
+
+    const rawPerms = typeof localStorage !== 'undefined' ? localStorage.getItem('beeyou_caregiver_permissions') : null;
+    if (rawPerms) {
+      const perms = JSON.parse(rawPerms);
+      if (perms?.canEditAac === false || perms?.canEditAAC === false) {
+        return false;
+      }
+    }
+  } catch {}
+  return true;
 }
