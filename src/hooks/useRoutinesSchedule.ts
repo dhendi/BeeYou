@@ -454,7 +454,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
       });
 
       const updatedStep = newSteps[targetIndex];
-      const updatedRoutine = { ...targetRoutine, steps: newSteps };
+      const updatedRoutine = { ...targetRoutine, steps: newSteps, updatedAt: Date.now() };
       const nextRoutines = [...prev];
       nextRoutines[routineIndex] = updatedRoutine;
 
@@ -548,7 +548,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
         idx === targetIndex ? updatedStep : s
       );
 
-      const updatedRoutine = { ...targetRoutine, steps: newSteps };
+      const updatedRoutine = { ...targetRoutine, steps: newSteps, updatedAt: Date.now() };
       const nextRoutines = [...prev];
       nextRoutines[routineIndex] = updatedRoutine;
 
@@ -729,6 +729,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
               firstThen: r.firstThen
                 ? { ...r.firstThen, completedFirst: false, completedThen: false }
                 : undefined,
+              updatedAt: Date.now(),
             }
           : r
       )
@@ -749,6 +750,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
           ? routine.assignedDays
           : [0, 1, 2, 3, 4, 5, 6],
       ...routine,
+      updatedAt: routine.updatedAt || Date.now(),
     };
     clearDeletedRoutineId(newR.id);
     setRoutines((prev) => {
@@ -770,11 +772,15 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
 
   const updateRoutine = (routine: Routine) => {
     clearDeletedRoutineId(routine.id);
+    const routineWithTimestamp: Routine = {
+      ...routine,
+      updatedAt: Date.now(),
+    };
     setRoutines((prev) => {
-      const exists = prev.some((r) => r.id === routine.id);
+      const exists = prev.some((r) => r.id === routineWithTimestamp.id);
       const updated = exists
-        ? prev.map((r) => (r.id === routine.id ? routine : r))
-        : [...prev, routine];
+        ? prev.map((r) => (r.id === routineWithTimestamp.id ? routineWithTimestamp : r))
+        : [...prev, routineWithTimestamp];
       try {
         localStorage.setItem('beeyou_routines', JSON.stringify(updated));
         localStorage.setItem('beeyou_routines_customized', 'true');
@@ -814,7 +820,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
         if (updated.completedFirst && updated.completedThen) {
           if (soundEffects) playChime('complete');
         }
-        return { ...r, firstThen: updated };
+        return { ...r, firstThen: updated, updatedAt: Date.now() };
       })
     );
   };
@@ -830,6 +836,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
       category: 'special',
       emoji: 'star',
       time: target.newSteps[0]?.time || 'Now',
+      updatedAt: Date.now(),
       firstThen: {
         first: target.newSteps[0]?.title || 'First step',
         firstEmoji: target.newSteps[0]?.emoji || '/assets/stickers/star_gold.webp',
@@ -878,6 +885,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
               ...origRoutine,
               title: `${origRoutine.title} (Updated)`,
               steps: newSteps,
+              updatedAt: Date.now(),
             };
           } else {
             // Replace the entire routine
@@ -885,6 +893,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
               ...origRoutine,
               title: `New Plan: ${target.newPlanTitle || origRoutine.title}`,
               time: target.newSteps[0]?.time || origRoutine.time,
+              updatedAt: Date.now(),
               steps: target.newSteps.map((step, idx) => ({
                 id: `pc-step-${idx}-${Date.now()}`,
                 title: step.title,

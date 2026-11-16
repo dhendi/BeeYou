@@ -143,6 +143,7 @@ export function reconcileAacItems(
         photoUrl: lItem.photoUrl || existing.photoUrl,
         isCustom: lItem.isCustom || existing.isCustom,
         isFavorite: lItem.isFavorite !== undefined ? lItem.isFavorite : existing.isFavorite,
+        updatedAt: Math.max(existing.updatedAt || 0, lItem.updatedAt || 0) || Date.now(),
       });
     } else if (lItem.isCustom) {
       // Legitimate offline custom creation
@@ -230,6 +231,7 @@ export function reconcileRoutines(
         ...base,
         ...overlay,
         steps: mergedSteps.length > 0 ? mergedSteps : (overlay.steps || base.steps),
+        updatedAt: Math.max(existing.updatedAt || 0, l.updatedAt || 0) || Date.now(),
       });
     } else if (l.isCustom) {
       // Local custom routine created offline

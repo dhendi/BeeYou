@@ -41,6 +41,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { 
   sendCaregiverAlert, 
+  retryCaregiverAlert,
   sendCaregiverMessage,
   onCaregiverAlertAck,
   onCaregiverAlertDelivered,
@@ -54,7 +55,7 @@ import {
   SupportChatFeedItem
 } from '../services/caregiverSync';
 import { playChime } from '../utils/audio';
-import { PredefinedAlertId, PredefinedCaregiverResponseId, HelpAlertPreset, AlertDeliveryStatus } from '../types';
+import { PredefinedAlertId, PredefinedCaregiverResponseId, HelpAlertPreset, AlertDeliveryStatus, CaregiverAlert } from '../types';
 import { DEFAULT_HELP_ALERT_PRESETS } from '../data/defaultData';
 import { BeeMascot } from './BeeYouLogo';
 import { ContextualHelpButton } from './ContextualHelpButton';
@@ -416,9 +417,66 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
   const handleRetryOfflineAlert = async () => {
     setIsRetryingOffline(true);
     try {
-      await flushOfflineAlertQueue();
-      if (typeof navigator !== 'undefined' && navigator.onLine) {
+      let targetAlert: CaregiverAlert | null = null;
+      try {
+        const activeRaw = localStorage.getItem('beeyou_active_caregiver_alert');
+        if (activeRaw) {
+          targetAlert = JSON.parse(activeRaw);
+        }
+      } catch {}
+
+      if (!targetAlert) {
+        const queue = getOfflineAlertQueue();
+        if (queue.length > 0) {
+          targetAlert = queue[0];
+        }
+      }
+
+      if (!targetAlert && sentAlert) {
+        targetAlert = {
+          id: sentAlert.alertId.startsWith('alert-') ? sentAlert.alertId : `alert-${Date.now()}`,
+          childName: childProfile?.name || 'Child',
+          pairingCode: getPairingCode(),
+          emotion: (sentAlert.alertId as any) || 'need_help',
+          alertId: sentAlert.alertId,
+          label: sentAlert.label,
+          emoji: '',
+          location: (sentAlert.location || selectedLocation) as any,
+          note: '',
+          silent: sentAlert.alertId === 'sensory_overload',
+          timestamp: new Date().toISOString(),
+          status: 'active',
+          deliveryStatus: 'queued_offline',
+        };
+      }
+
+      let finalStatus: AlertDeliveryStatus = 'failed';
+
+      if (targetAlert) {
+        const retried = await retryCaregiverAlert(targetAlert);
+        await flushOfflineAlertQueue();
+        finalStatus = retried.deliveryStatus || 'failed';
+      } else {
+        await flushOfflineAlertQueue();
+        const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : false;
+        finalStatus = isOnline ? 'failed' : 'queued_offline';
+      }
+
+      if (finalStatus === 'dispatched') {
         setDeliveryStage('dispatched');
+        if (sentAlert?.alertId !== 'sensory_overload' && settings?.spokenAlerts !== false) {
+          speak(t('Alert sent to your caregiver. You are safe. Take a slow breath.'));
+        }
+      } else if (finalStatus === 'queued_offline') {
+        setDeliveryStage('queued_offline');
+        if (sentAlert?.alertId !== 'sensory_overload' && settings?.spokenAlerts !== false) {
+          speak(t('You are offline. Your alert is saved and will send when connected.'));
+        }
+      } else {
+        setDeliveryStage('failed');
+        if (sentAlert?.alertId !== 'sensory_overload' && settings?.spokenAlerts !== false) {
+          speak(t('Alert could not be sent. Please find an adult or call for help.'));
+        }
       }
     } finally {
       setIsRetryingOffline(false);

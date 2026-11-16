@@ -147,6 +147,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     soundEffects: profileSettings.settings.soundEffects,
     autoSpeakSentence: profileSettings.settings.autoSpeakSentence,
     childName: profileSettings.childProfile.name,
+    profileId: profileSettings.activeProfileId,
     currentMood: gamification.currentMood,
     speak: speechEngine.speak,
   });

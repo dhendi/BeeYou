@@ -157,6 +157,56 @@ async function runPart2ReliabilityTests() {
     'Retrying without authentication safely fails closed'
   );
 
+  // Test A5: Retry confirmation strictly verifies server/Firebase delivery
+  // Even if device is online, failed server delivery must yield 'failed' rather than 'dispatched'
+  (globalThis as any).navigator.onLine = true;
+  const retryFailed = await retryCaregiverAlert({
+    id: 'alert-retry-test-1',
+    childName: 'Alex',
+    emotion: 'need_help',
+    alertId: 'need_help',
+    label: 'I Need Help',
+    emoji: '🚨',
+    location: 'school',
+    note: '',
+    silent: false,
+    timestamp: new Date().toISOString(),
+    deliveryStatus: 'failed',
+  });
+  assert(
+    retryFailed.deliveryStatus === 'failed',
+    'Retry with failed server delivery strictly yields "failed" status and NEVER falsely claims "dispatched"'
+  );
+  assert(
+    resolveSpokenConfirmation(retryFailed.deliveryStatus).includes('could not be sent'),
+    'Spoken confirmation for failed retry strictly instructs finding adult or calling for help'
+  );
+
+  // Test A6: Offline retry sets queued_offline and speaks queued notification
+  (globalThis as any).navigator.onLine = false;
+  const retryOffline = await retryCaregiverAlert({
+    id: 'alert-retry-test-2',
+    childName: 'Alex',
+    emotion: 'need_help',
+    alertId: 'need_help',
+    label: 'I Need Help',
+    emoji: '🚨',
+    location: 'school',
+    note: '',
+    silent: false,
+    timestamp: new Date().toISOString(),
+    deliveryStatus: 'queued_offline',
+  });
+  assert(
+    retryOffline.deliveryStatus === 'queued_offline',
+    'Offline retry marks alert as "queued_offline" and queues locally'
+  );
+  assert(
+    resolveSpokenConfirmation(retryOffline.deliveryStatus).includes('offline'),
+    'Spoken confirmation for offline retry accurately reflects offline state'
+  );
+  (globalThis as any).navigator.onLine = true;
+
   // ===========================================================================
   // SECTION B: AAC & Routine Synchronization (Tombstones & Conflict-Free Reconcile)
   // ===========================================================================
@@ -289,6 +339,112 @@ async function runPart2ReliabilityTests() {
     'Legitimate offline custom routines are preserved during cloud synchronization'
   );
 
+  // Test B6: Timestamp assignment on AAC edits and creations
+  const now = Date.now();
+  const testAacItem: AACItem = {
+    id: 'aac-ts-1',
+    label: 'Water',
+    category: 'core',
+    colorType: 'noun',
+    motorIndex: 0,
+    updatedAt: now,
+  };
+  assert(typeof testAacItem.updatedAt === 'number' && testAacItem.updatedAt > 0, 'AAC items support numeric updatedAt timestamp');
+
+  // Test B7: Conflicting AAC edits from two devices (reconcileAacItems)
+  const device1Item: AACItem = {
+    id: 'aac-conflict-item',
+    label: 'Cold Water',
+    category: 'core',
+    colorType: 'noun',
+    motorIndex: 0,
+    audioDataUrl: 'data:audio/webm;base64,device1audio',
+    updatedAt: 1000,
+  };
+  const device2Item: AACItem = {
+    id: 'aac-conflict-item',
+    label: 'Sparkling Water',
+    category: 'core',
+    colorType: 'noun',
+    motorIndex: 0,
+    audioDataUrl: undefined,
+    updatedAt: 2000, // Newer edit on device 2
+  };
+  // Reconcile: device 2 is remote, device 1 is local
+  const reconciledRemoteNewer = reconcileAacItems([device1Item], [device2Item]);
+  const resItem = reconciledRemoteNewer.find((i) => i.id === 'aac-conflict-item');
+  assert(
+    resItem?.label === 'Sparkling Water',
+    'Newer remote AAC edit (updatedAt=2000) supersedes older local edit (updatedAt=1000)'
+  );
+  assert(
+    resItem?.audioDataUrl === 'data:audio/webm;base64,device1audio',
+    'Personal audio recording on AAC tile is preserved during conflict resolution'
+  );
+  assert(
+    resItem?.updatedAt === 2000,
+    'Reconciled AAC item carries the latest updatedAt timestamp'
+  );
+
+  // Reverse conflict: local is newer (t=3000) than remote (t=2000)
+  const device1ItemNewer: AACItem = {
+    ...device1Item,
+    label: 'Fresh Cold Water',
+    updatedAt: 3000,
+  };
+  const reconciledLocalNewer = reconcileAacItems([device1ItemNewer], [device2Item]);
+  const resItemLocal = reconciledLocalNewer.find((i) => i.id === 'aac-conflict-item');
+  assert(
+    resItemLocal?.label === 'Fresh Cold Water',
+    'Newer local AAC edit (updatedAt=3000) supersedes older remote edit (updatedAt=2000)'
+  );
+
+  // Test B8: Conflicting routine edits from two devices (reconcileRoutines)
+  const dev1Routine: Routine = {
+    id: 'routine-conflict-1',
+    title: 'Morning Plan A',
+    category: 'morning',
+    emoji: '☀️',
+    steps: [
+      { id: 'st1', title: 'Brush teeth', completed: true },
+      { id: 'st2', title: 'Wash face', completed: true },
+    ],
+    updatedAt: 1000,
+  };
+  const dev2Routine: Routine = {
+    id: 'routine-conflict-1',
+    title: 'Morning Plan B (Caregiver Revised)',
+    category: 'morning',
+    emoji: '☀️',
+    steps: [
+      { id: 'st1', title: 'Brush teeth', completed: false },
+      { id: 'st2', title: 'Wash face', completed: false },
+      { id: 'st3', title: 'Put on shoes', completed: false },
+    ],
+    updatedAt: 2000, // Newer remote edit
+  };
+
+  const reconciledRoutineConflict = reconcileRoutines([dev1Routine], [dev2Routine]);
+  const mergedRoutine = reconciledRoutineConflict.find((r) => r.id === 'routine-conflict-1');
+  assert(
+    mergedRoutine?.title === 'Morning Plan B (Caregiver Revised)',
+    'Newer remote routine edit (updatedAt=2000) updates title and routine configuration'
+  );
+  assert(
+    mergedRoutine?.steps.length === 3,
+    'Caregiver-added step (st3) is incorporated into routine'
+  );
+  const st1Merged = mergedRoutine?.steps.find((s) => s.id === 'st1');
+  const st2Merged = mergedRoutine?.steps.find((s) => s.id === 'st2');
+  assert(
+    st1Merged?.completed === true && st2Merged?.completed === true,
+    'Local step completion progress is preserved and never wiped out by remote synchronization'
+  );
+  assert(
+    mergedRoutine?.updatedAt === 2000,
+    'Reconciled routine carries latest updatedAt timestamp'
+  );
+
   // ===========================================================================
   // SECTION C: AAC Backup and Restoration
   // ===========================================================================
@@ -339,10 +495,8 @@ async function runPart2ReliabilityTests() {
       exportedBlobContent = contentParts.join('');
     }
   };
-  (global as any).URL = {
-    createObjectURL: () => 'blob:mock-url',
-    revokeObjectURL: () => {},
-  };
+  (global as any).URL.createObjectURL = () => 'blob:mock-url';
+  (global as any).URL.revokeObjectURL = () => {};
   (global as any).document = {
     body: {
       appendChild: () => {},
@@ -443,46 +597,127 @@ async function runPart2ReliabilityTests() {
   assert(caughtStructureError, 'Invalid customItems structure throws descriptive error');
 
   // ===========================================================================
-  // SECTION D: Custom Quick Phrases Disappearing
+  // SECTION D: Custom Quick Phrases Persistence & Lifecycle (Profile ID Isolation)
   // ===========================================================================
-  console.log('\n--- [Section D] Custom Quick Phrases Persistence & Lifecycle ---');
+  console.log('\n--- [Section D] Custom Quick Phrases Persistence & Profile ID Isolation ---');
+
+  const {
+    getQuickPhrasesProfileStorageKey,
+    getLegacyQuickPhrasesNameStorageKey,
+    loadSavedQuickPhrases,
+  } = await import('../src/hooks/useAacCommunication');
 
   localStorage.clear();
 
-  // Test D1: Persistence across app restart
+  // Test D1: Key formatting
+  assert(
+    getQuickPhrasesProfileStorageKey('prof-1') === 'beeyou_quick_phrases_profile_prof-1',
+    'getQuickPhrasesProfileStorageKey keys by unique profile ID'
+  );
+  assert(
+    getLegacyQuickPhrasesNameStorageKey('Alex') === 'beeyou_quick_phrases_alex',
+    'getLegacyQuickPhrasesNameStorageKey keys by normalized child name'
+  );
+
+  // Test D2: Profiles with IDENTICAL child names ("Alex") NEVER share or overwrite quick phrases
+  const profile1Phrases: QuickPhrase[] = [
+    { id: 'qp-p1-1', text: 'Alex 1 wants tablet', emoji: '📱', isCustom: true },
+  ];
+  const profile2Phrases: QuickPhrase[] = [
+    { id: 'qp-p2-1', text: 'Alex 2 wants coloring book', emoji: '🎨', isCustom: true },
+  ];
+
+  localStorage.setItem(getQuickPhrasesProfileStorageKey('profile-id-1'), JSON.stringify(profile1Phrases));
+  localStorage.setItem(getQuickPhrasesProfileStorageKey('profile-id-2'), JSON.stringify(profile2Phrases));
+
+  // Both profiles have the identical child name "Alex"
+  const loadedP1 = loadSavedQuickPhrases('profile-id-1', 'Alex');
+  const loadedP2 = loadSavedQuickPhrases('profile-id-2', 'Alex');
+
+  assert(
+    loadedP1.length === 1 && loadedP1[0].text === 'Alex 1 wants tablet',
+    'Profile 1 loads its own unique quick phrases'
+  );
+  assert(
+    loadedP2.length === 1 && loadedP2[0].text === 'Alex 2 wants coloring book',
+    'Profile 2 loads its own unique quick phrases'
+  );
+  assert(
+    loadedP1[0].text !== loadedP2[0].text,
+    'Profiles with identical names ("Alex") NEVER share or mix quick phrases'
+  );
+
+  // Test D3: Migration of existing name-based saved phrases without losing data
+  const legacyAlexPhrases: QuickPhrase[] = [
+    { id: 'qp-legacy-1', text: 'Alex needs bathroom', emoji: '🚻', isCustom: true },
+  ];
+  localStorage.setItem('beeyou_quick_phrases_alex', JSON.stringify(legacyAlexPhrases));
+
+  // First load for newly profiled child "Alex" with unique ID 'profile-migrated'
+  const migrated = loadSavedQuickPhrases('profile-migrated', 'Alex');
+  assert(
+    migrated.length === 1 && migrated[0].text === 'Alex needs bathroom',
+    'Legacy name-based quick phrases are successfully read during migration'
+  );
+  const storedInProfileKey = JSON.parse(
+    localStorage.getItem(getQuickPhrasesProfileStorageKey('profile-migrated')) || '[]'
+  );
+  assert(
+    storedInProfileKey.length === 1 && storedInProfileKey[0].text === 'Alex needs bathroom',
+    'Legacy quick phrases are automatically migrated and persisted into the unique profile ID key'
+  );
+
+  // Test D4: Persistence across app restart
   const testPhrases: QuickPhrase[] = [
     { id: 'qp-1', text: 'I need water', emoji: '💧', isCustom: true },
     { id: 'qp-2', text: 'Where is Mom?', emoji: '👩', isCustom: true },
   ];
 
-  const profileKey = 'beeyou_quick_phrases_alex';
+  const profileKey = getQuickPhrasesProfileStorageKey('profile-alex');
   localStorage.setItem(profileKey, JSON.stringify(testPhrases));
   localStorage.setItem('beeyou_quick_phrases', JSON.stringify(testPhrases));
 
   // Verify retrieval
-  const loadedPhrases = JSON.parse(localStorage.getItem(profileKey) || '[]');
+  const loadedPhrases = loadSavedQuickPhrases('profile-alex', 'Alex');
   assert(
     loadedPhrases.length === 2 && loadedPhrases[0].text === 'I need water',
-    'Custom quick phrases persist and are restored from localStorage'
+    'Custom quick phrases persist and are restored from localStorage by profile ID'
   );
 
-  // Test D2: Profile switching
+  // Test D5: Profile switching
   const samPhrases: QuickPhrase[] = [
     { id: 'qp-sam-1', text: 'Quiet space please', emoji: '🎧', isCustom: true },
   ];
-  localStorage.setItem('beeyou_quick_phrases_sam', JSON.stringify(samPhrases));
+  localStorage.setItem(getQuickPhrasesProfileStorageKey('profile-sam'), JSON.stringify(samPhrases));
 
-  const alexLoaded = JSON.parse(localStorage.getItem('beeyou_quick_phrases_alex') || '[]');
-  const samLoaded = JSON.parse(localStorage.getItem('beeyou_quick_phrases_sam') || '[]');
+  const alexLoaded = loadSavedQuickPhrases('profile-alex', 'Alex');
+  const samLoaded = loadSavedQuickPhrases('profile-sam', 'Sam');
 
   assert(
     alexLoaded[0].text === 'I need water' && samLoaded[0].text === 'Quiet space please',
-    'Quick phrases remain isolated and accurately restored per child profile'
+    'Quick phrases remain isolated and accurately restored per unique profile ID'
   );
 
-  // Test D3: Fallback when profile-specific key is not yet set
-  const fallbackLoaded = JSON.parse(localStorage.getItem('beeyou_quick_phrases') || '[]');
-  assert(fallbackLoaded.length === 2, 'Fallback global quick phrases accessible when profile key not present');
+  // Test D6: Fallback when profile-specific key is not yet set
+  localStorage.removeItem(getQuickPhrasesProfileStorageKey('profile-fresh'));
+  localStorage.removeItem(getLegacyQuickPhrasesNameStorageKey('FreshChild'));
+  const fallbackPhrases: QuickPhrase[] = [
+    { id: 'qp-glob-1', text: 'Global quick phrase', emoji: '🌐', isCustom: true },
+  ];
+  localStorage.setItem('beeyou_quick_phrases', JSON.stringify(fallbackPhrases));
+  const fallbackLoaded = loadSavedQuickPhrases('profile-fresh', 'FreshChild');
+  assert(
+    fallbackLoaded.length === 1 && fallbackLoaded[0].text === 'Global quick phrase',
+    'Fallback global quick phrases accessible when profile key not present'
+  );
+
+  // Test D7: Default fallback
+  localStorage.clear();
+  const defaults = loadSavedQuickPhrases('profile-empty', 'Taylor');
+  assert(
+    defaults.length > 0 && defaults[0].id === DEFAULT_QUICK_PHRASES[0].id,
+    'DEFAULT_QUICK_PHRASES returned when no saved phrases exist in storage'
+  );
 
   // ===========================================================================
   // SECTION E: Saved Routines Disappearing

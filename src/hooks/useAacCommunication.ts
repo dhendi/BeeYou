@@ -18,22 +18,59 @@ import { syncChildStatusToCaregiver } from '../services/caregiverSync';
 import { recordSpokenSentenceFrequency } from '../utils/smartFlowFrequency';
 import { recordDeletedAacId, clearDeletedAacId } from '../utils/aacHelpers';
 
-const getQuickPhrasesStorageKey = (name?: string) => {
-  const clean = (name || '').trim().toLowerCase();
+export const getQuickPhrasesProfileStorageKey = (profileId?: string): string => {
+  const clean = (profileId || '').trim();
+  return clean ? `beeyou_quick_phrases_profile_${clean}` : 'beeyou_quick_phrases';
+};
+
+export const getLegacyQuickPhrasesNameStorageKey = (childName?: string): string => {
+  const clean = (childName || '').trim().toLowerCase();
   return clean ? `beeyou_quick_phrases_${clean}` : 'beeyou_quick_phrases';
 };
 
-const loadSavedQuickPhrases = (name?: string): QuickPhrase[] => {
+export const loadSavedQuickPhrases = (profileId?: string, childName?: string): QuickPhrase[] => {
   try {
     if (typeof localStorage === 'undefined') return DEFAULT_QUICK_PHRASES;
-    const key = getQuickPhrasesStorageKey(name);
-    let saved = localStorage.getItem(key);
-    if (!saved && key !== 'beeyou_quick_phrases') {
-      saved = localStorage.getItem('beeyou_quick_phrases');
+
+    // 1. Primary: Load from unique profile ID storage
+    const profileKey = getQuickPhrasesProfileStorageKey(profileId);
+    if (profileId) {
+      const saved = localStorage.getItem(profileKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed;
+        }
+      }
     }
-    if (saved) {
-      const parsed = JSON.parse(saved);
+
+    // 2. Migration: Check legacy child-name storage key and migrate into profile ID storage
+    const legacyNameKey = getLegacyQuickPhrasesNameStorageKey(childName);
+    if (legacyNameKey !== 'beeyou_quick_phrases') {
+      const legacySaved = localStorage.getItem(legacyNameKey);
+      if (legacySaved) {
+        const parsed = JSON.parse(legacySaved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          if (profileId) {
+            try {
+              localStorage.setItem(profileKey, legacySaved);
+            } catch {}
+          }
+          return parsed;
+        }
+      }
+    }
+
+    // 3. Fallback: Check global quick phrases storage
+    const globalSaved = localStorage.getItem('beeyou_quick_phrases');
+    if (globalSaved) {
+      const parsed = JSON.parse(globalSaved);
       if (Array.isArray(parsed) && parsed.length > 0) {
+        if (profileId) {
+          try {
+            localStorage.setItem(profileKey, globalSaved);
+          } catch {}
+        }
         return parsed;
       }
     }
@@ -46,6 +83,7 @@ interface UseAacCommunicationProps {
   soundEffects: boolean;
   autoSpeakSentence: boolean;
   childName: string;
+  profileId?: string;
   currentMood: string | null;
   speak: (text: string, options?: { force?: boolean; voicePersona?: string; previewAudio?: boolean; voiceURI?: string; sentenceWords?: string[]; gestureTime?: number; lang?: string }) => Promise<void>;
 }
@@ -55,6 +93,7 @@ export function useAacCommunication({
   soundEffects,
   autoSpeakSentence,
   childName,
+  profileId,
   currentMood,
   speak,
 }: UseAacCommunicationProps) {
@@ -76,21 +115,24 @@ export function useAacCommunication({
   });
 
   const [sentence, setSentence] = useState<AACItem[]>([]);
-  const [quickPhrases, setQuickPhrases] = useState<QuickPhrase[]>(() => loadSavedQuickPhrases(childName));
+  const [quickPhrases, setQuickPhrases] = useState<QuickPhrase[]>(() =>
+    loadSavedQuickPhrases(profileId, childName)
+  );
 
   useEffect(() => {
-    setQuickPhrases(loadSavedQuickPhrases(childName));
-  }, [childName]);
+    setQuickPhrases(loadSavedQuickPhrases(profileId, childName));
+  }, [profileId, childName]);
 
   useEffect(() => {
     try {
-      if (typeof localStorage !== 'undefined') {
+      if (typeof localStorage !== 'undefined' && quickPhrases && quickPhrases.length > 0) {
         const serialized = JSON.stringify(quickPhrases);
-        localStorage.setItem(getQuickPhrasesStorageKey(childName), serialized);
+        const profileKey = getQuickPhrasesProfileStorageKey(profileId);
+        localStorage.setItem(profileKey, serialized);
         localStorage.setItem('beeyou_quick_phrases', serialized);
       }
     } catch (e) {}
-  }, [quickPhrases, childName]);
+  }, [quickPhrases, profileId]);
   const [favoriteSentences, setFavoriteSentences] = useState<FavoriteSentence[]>(() => {
     try {
       const saved = localStorage.getItem('beeyou_favorite_sentences');
@@ -502,6 +544,7 @@ export function useAacCommunication({
                 audioRecordedBy: item.audioRecordedBy !== undefined ? item.audioRecordedBy : it.audioRecordedBy,
                 audioRecordedAt: item.audioRecordedAt !== undefined ? item.audioRecordedAt : it.audioRecordedAt,
                 customDrawingUrl: item.customDrawingUrl !== undefined ? item.customDrawingUrl : it.customDrawingUrl,
+                updatedAt: Date.now(),
               }
             : it
         );
@@ -525,6 +568,7 @@ export function useAacCommunication({
         audioRecordedBy: item.audioRecordedBy,
         audioRecordedAt: item.audioRecordedAt,
         customDrawingUrl: item.customDrawingUrl,
+        updatedAt: item.updatedAt || Date.now(),
       };
       return [...prev, newItem];
     });
@@ -533,13 +577,17 @@ export function useAacCommunication({
   };
 
   const updateAacItem = (updated: AACItem) => {
-    setAacItems((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+    const itemWithTimestamp: AACItem = {
+      ...updated,
+      updatedAt: Date.now(),
+    };
+    setAacItems((prev) => prev.map((item) => (item.id === updated.id ? itemWithTimestamp : item)));
     if (soundEffects) playChime('tap');
   };
 
   const toggleAacFavorite = (id: string) => {
     setAacItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, isFavorite: !item.isFavorite } : item))
+      prev.map((item) => (item.id === id ? { ...item, isFavorite: !item.isFavorite, updatedAt: Date.now() } : item))
     );
     if (soundEffects) playChime('star');
   };
@@ -569,6 +617,7 @@ export function useAacCommunication({
             motorIndex: nextIndex++,
             isCustom: true,
             isFavorite: true,
+            updatedAt: Date.now(),
           };
           newItemsToAdd.push(newItem);
           existingLabelMap.set(key, newItem);
@@ -587,6 +636,7 @@ export function useAacCommunication({
             photoUrl: matchingPackItem.photoUrl || item.photoUrl,
             speechText: matchingPackItem.speechText || item.speechText || item.label,
             colorType: matchingPackItem.colorType || item.colorType,
+            updatedAt: Date.now(),
           };
         }
         return item;
@@ -610,7 +660,7 @@ export function useAacCommunication({
           defaultIdMap.get(item.id) ||
           defaultLabelMap.get((item.label || '').toLowerCase().trim()) ||
           resolveAacImageUrl(item);
-        return { ...item, photoUrl: verifiedPhoto };
+        return { ...item, photoUrl: verifiedPhoto, updatedAt: Date.now() };
       })
     );
     if (soundEffects) playChime('complete');

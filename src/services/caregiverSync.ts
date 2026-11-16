@@ -19,7 +19,8 @@ import {
   LOCAL_SESSION_KEY,
   ACTIVE_ALERT_KEY,
   saveAlertToHistory,
-  queueOfflineAlert
+  queueOfflineAlert,
+  removeAlertFromOfflineQueue
 } from './caregiver/caregiverStorage';
 import {
   publishCloudEvent,
@@ -460,6 +461,15 @@ export async function sendCaregiverAlert(alertData: {
  * Retries an existing caregiver alert that failed or was queued offline
  */
 export async function retryCaregiverAlert(alert: CaregiverAlert): Promise<CaregiverAlert> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    alert.deliveryStatus = 'queued_offline';
+    queueOfflineAlert(alert);
+    try {
+      localStorage.setItem(ACTIVE_ALERT_KEY, JSON.stringify(alert));
+    } catch {}
+    return alert;
+  }
+
   const fam = getStoredFamilyAccount();
   if (!fam || !fam.familyCode || !auth?.currentUser) {
     alert.deliveryStatus = 'failed';
@@ -471,15 +481,6 @@ export async function retryCaregiverAlert(alert: CaregiverAlert): Promise<Caregi
   const code = fam.familyCode.trim().toUpperCase();
   alert.pairingCode = code;
 
-  if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    alert.deliveryStatus = 'queued_offline';
-    queueOfflineAlert(alert);
-    try {
-      localStorage.setItem(ACTIVE_ALERT_KEY, JSON.stringify(alert));
-    } catch {}
-    return alert;
-  }
-
   let fbSent = false;
   try {
     await publishCloudEvent(code, {
@@ -490,6 +491,7 @@ export async function retryCaregiverAlert(alert: CaregiverAlert): Promise<Caregi
     fbSent = true;
     alert.deliveryStatus = 'dispatched';
     alert.dispatchedAt = new Date().toISOString();
+    removeAlertFromOfflineQueue(alert.id);
   } catch {}
 
   try {
@@ -517,12 +519,16 @@ export async function retryCaregiverAlert(alert: CaregiverAlert): Promise<Caregi
     if (res.ok) {
       alert.deliveryStatus = 'dispatched';
       alert.dispatchedAt = new Date().toISOString();
+      removeAlertFromOfflineQueue(alert.id);
     } else if (!fbSent) {
       alert.deliveryStatus = 'failed';
     }
   } catch {
     if (!fbSent) {
       alert.deliveryStatus = typeof navigator !== 'undefined' && !navigator.onLine ? 'queued_offline' : 'failed';
+      if (alert.deliveryStatus === 'queued_offline') {
+        queueOfflineAlert(alert);
+      }
     }
   }
 
