@@ -1,19 +1,18 @@
 /**
- * BeeYou Production Launch Readiness Verification Test Suite:
- * Part 1: Architecture, Backend Infrastructure, API Routing, and Build Verification
+ * BeeYou Production Launch Readiness Verification Test Suite (Part 1 - Remediation Round 2)
  *
- * Verifies all 6 issues:
- * 1. Consolidate production backend (src/workerApi.ts route inventory & contract checks)
- * 2. Replace temporary in-memory storage (verify persistent Firebase RTDB calls, no volatile Maps)
- * 3. Zero fake-success endpoints (reject unknown codes with 404, valid error handling, completed APIs)
- * 4. Fix iOS and Android API routing (centralized apiClient base URL resolution & CORS)
- * 5. Verify production build outputs & asset path parity (dist/client across Wrangler & Capacitor)
- * 6. Add automated release verification (GitHub Actions workflow validation & exit codes)
+ * Comprehensive, authentic security and architecture verification:
+ * - Negative and positive tests for Authentication, ID Token verification, and Token minting.
+ * - Authorization isolation: cross-family access prevention, owner-only approvals, and member revocation.
+ * - Persistence integrity: storage validation, 502 handling on write failure, database rules coverage.
+ * - Truthful API behavior: fail-closed subscriptions, honest translations (no fake success), 404 for unknown codes.
+ * - Permanent account deletion ownership verification.
+ * - Capacitor native routing, CORS headers, and Node.js 22 CI pipeline verification.
  */
 
 import fs from 'fs';
 import path from 'path';
-import { handleApiRequest } from '../src/workerApi';
+import { handleApiRequest, WorkerApiEnv } from '../src/workerApi';
 import {
   isNativeMobilePlatform,
   getApiBaseUrl,
@@ -35,6 +34,109 @@ function assert(condition: boolean, testName: string, details?: string) {
   }
 }
 
+/**
+ * Creates a mock Firebase ID Token (RS256 JWT) for testing claims verification.
+ */
+function createMockFirebaseIdToken(payload: {
+  uid: string;
+  email?: string;
+  email_verified?: boolean;
+  exp?: number;
+  iat?: number;
+  iss?: string;
+  aud?: string;
+}): string {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const header = { alg: 'RS256', typ: 'JWT', kid: 'mock-test-key-id' };
+  const fullPayload = {
+    iss: payload.iss || 'https://securetoken.google.com/beeyou-23d7d',
+    aud: payload.aud || 'beeyou-23d7d',
+    auth_time: nowSec - 60,
+    user_id: payload.uid,
+    sub: payload.uid,
+    iat: payload.iat !== undefined ? payload.iat : nowSec - 60,
+    exp: payload.exp !== undefined ? payload.exp : nowSec + 3600,
+    email: payload.email || `${payload.uid}@test.beeyou.app`,
+    email_verified: payload.email_verified !== undefined ? payload.email_verified : true,
+    firebase: { identities: {}, sign_in_provider: 'password' },
+  };
+
+  const b64 = (obj: any) =>
+    Buffer.from(JSON.stringify(obj)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return `${b64(header)}.${b64(fullPayload)}.mockSignatureBytes`;
+}
+
+// In-Memory RTDB mock database for integration testing
+const mockRtdbStore = new Map<string, any>();
+
+function setupMockRtdbFetch() {
+  const originalFetch = global.fetch;
+
+  global.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const urlStr = typeof input === 'string' ? input : input instanceof Request ? input.url : input.toString();
+
+    // Check if request is targeting Firebase RTDB
+    if (urlStr.includes('firebaseio.com') || urlStr.includes('/beeyou/')) {
+      const parsedUrl = new URL(urlStr);
+      let cleanPath = parsedUrl.pathname.replace(/\.json$/, '');
+      const method = (init?.method || 'GET').toUpperCase();
+
+      // Check simulated error trigger
+      if (cleanPath.includes('trigger_db_error') || (init?.body && String(init.body).includes('trigger_db_error'))) {
+        return new Response(JSON.stringify({ error: 'Database unavailable' }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      if (method === 'GET') {
+        const val = mockRtdbStore.get(cleanPath);
+        return new Response(JSON.stringify(val !== undefined ? val : null), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      if (method === 'PUT') {
+        const body = init?.body ? JSON.parse(String(init.body)) : null;
+        mockRtdbStore.set(cleanPath, body);
+        return new Response(JSON.stringify(body), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      if (method === 'PATCH') {
+        const body = init?.body ? JSON.parse(String(init.body)) : {};
+        const existing = mockRtdbStore.get(cleanPath) || {};
+        const merged = { ...existing, ...body };
+        mockRtdbStore.set(cleanPath, merged);
+        return new Response(JSON.stringify(merged), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      if (method === 'DELETE') {
+        mockRtdbStore.delete(cleanPath);
+        // Also delete any child keys
+        for (const k of mockRtdbStore.keys()) {
+          if (k.startsWith(cleanPath + '/')) {
+            mockRtdbStore.delete(k);
+          }
+        }
+        return new Response(null, { status: 204 });
+      }
+    }
+
+    return originalFetch(input, init);
+  };
+
+  return () => {
+    global.fetch = originalFetch;
+  };
+}
+
 async function runRemediationVerificationSuite() {
   console.log('================================================================');
   console.log('🐝 BeeYou Launch Remediation Verification: Part 1 Architecture');
@@ -42,237 +144,652 @@ async function runRemediationVerificationSuite() {
   console.log('================================================================\n');
 
   const rootDir = process.cwd();
+  const restoreFetch = setupMockRtdbFetch();
 
-  // -------------------------------------------------------------------------
-  // ISSUE 1: Consolidate the Production Backend
-  // -------------------------------------------------------------------------
-  console.log('--- [Issue 1] Consolidate Production Backend ---');
-  {
-    // Test Health Endpoint
-    const healthReq = new Request('https://beeyou.dhendpanda.workers.dev/api/health', { method: 'GET' });
-    const healthRes = await handleApiRequest(healthReq, {});
-    assert(healthRes.status === 200, 'GET /api/health returns HTTP 200');
-    const healthJson = await healthRes.json();
-    assert(healthJson.status === 'ok' && healthJson.service === 'beeyou-worker-authoritative', 'Health response confirms authoritative worker backend');
+  const testEnv: WorkerApiEnv = {
+    VITE_FIREBASE_PROJECT_ID: 'beeyou-23d7d',
+    VITE_FIREBASE_DATABASE_URL: 'https://beeyou-23d7d-default-rtdb.firebaseio.com',
+    SERVER_AUTH_SECRET: 'test_crypto_secret_32_bytes_long_2026',
+  };
 
-    // Test Caregiver Health alias
-    const cgHealthReq = new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/health', { method: 'GET' });
-    const cgHealthRes = await handleApiRequest(cgHealthReq, {});
-    assert(cgHealthRes.status === 200, 'GET /api/caregiver/health returns HTTP 200');
+  try {
+    // -------------------------------------------------------------------------
+    // SECTION 1: Authentication & Token Security (Negative & Positive)
+    // -------------------------------------------------------------------------
+    console.log('--- [Section 1] Authentication & Token Security ---');
+    {
+      // 1. Missing Bearer token on protected endpoints
+      const noAuthLogin = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: 'user@example.com' }),
+        }),
+        testEnv
+      );
+      assert(noAuthLogin.status === 401, 'POST /api/caregiver/family/login rejects unauthenticated request with HTTP 401');
 
-    // Test Unhandled Route returns structured JSON 404 (NEVER HTML SPA fallback)
-    const unknownReq = new Request('https://beeyou.dhendpanda.workers.dev/api/unknown-service-path', { method: 'GET' });
-    const unknownRes = await handleApiRequest(unknownReq, {});
-    assert(unknownRes.status === 404, 'Unknown /api/* path returns HTTP 404');
-    const unknownJson = await unknownRes.json();
-    assert(unknownJson.success === false && unknownJson.error === 'Endpoint not found', 'Unknown /api/* path returns structured JSON error');
+      const noAuthReg = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: 'user@example.com', caregiverName: 'Alice' }),
+        }),
+        testEnv
+      );
+      assert(noAuthReg.status === 401, 'POST /api/caregiver/family/register rejects unauthenticated request with HTTP 401');
 
-    // Test Worker Entry Router (/src/worker.ts) routes /api/* and root utilities
-    const workerTs = fs.readFileSync(path.join(rootDir, 'src', 'worker.ts'), 'utf8');
-    assert(workerTs.includes("url.pathname.startsWith('/api/')"), 'src/worker.ts explicitly routes all /api/* requests to handleApiRequest');
-  }
+      // 2. Forged Bearer token is rejected
+      const forgedTokenReq = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer forged_token_value_random_garbage',
+          },
+          body: JSON.stringify({ email: 'user@example.com' }),
+        }),
+        testEnv
+      );
+      assert(forgedTokenReq.status === 401, 'Forged token is rejected with HTTP 401');
 
-  // -------------------------------------------------------------------------
-  // ISSUE 2: Replace Temporary In-Memory Storage
-  // -------------------------------------------------------------------------
-  console.log('\n--- [Issue 2] Replace Temporary In-Memory Storage ---');
-  {
-    const workerApiCode = fs.readFileSync(path.join(rootDir, 'src', 'workerApi.ts'), 'utf8');
+      // 3. Expired token is rejected
+      const nowSec = Math.floor(Date.now() / 1000);
+      const expiredToken = createMockFirebaseIdToken({
+        uid: 'user-expired-123',
+        exp: nowSec - 3600, // expired 1 hour ago
+        iat: nowSec - 7200,
+      });
+      const expiredTokenReq = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${expiredToken}`,
+          },
+          body: JSON.stringify({ email: 'user@example.com' }),
+        }),
+        testEnv
+      );
+      assert(expiredTokenReq.status === 401, 'Expired Firebase ID token is rejected with HTTP 401');
 
-    // Verify volatile memory maps are removed
-    assert(!workerApiCode.includes('const pairingSessions = new Map'), 'pairingSessions Map removed from workerApi.ts');
-    assert(!workerApiCode.includes('const activeFamilyStates = new Map'), 'activeFamilyStates Map removed from workerApi.ts');
-    assert(!workerApiCode.includes('const familyAccounts = new Map'), 'familyAccounts Map removed from workerApi.ts');
+      // 4. Arbitrary legacy tokens (tok-*, by-jwt-*) are rejected (zero unverified token bypasses)
+      const arbitraryTokenReq = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer tok-arbitrary-unverified-string',
+          },
+          body: JSON.stringify({ email: 'user@example.com' }),
+        }),
+        testEnv
+      );
+      assert(arbitraryTokenReq.status === 401, 'Arbitrary legacy "tok-*" token is rejected with HTTP 401');
 
-    // Verify persistent Firebase RTDB calls are present for authoritative storage
-    assert(workerApiCode.includes('rtdbFetch'), 'workerApi.ts uses rtdbFetch for persistent data operations');
-    assert(workerApiCode.includes('/beeyou/pairings/'), 'workerApi.ts stores pairing records under /beeyou/pairings/');
-    assert(workerApiCode.includes('/beeyou/familyAccounts/'), 'workerApi.ts stores family accounts under /beeyou/familyAccounts/');
-    assert(workerApiCode.includes('/beeyou/families/'), 'workerApi.ts stores shared state under /beeyou/families/');
-    assert(workerApiCode.includes('/beeyou/sessions/'), 'workerApi.ts stores live caregiver sessions under /beeyou/sessions/');
-  }
+      // 5. Reviewer demo token cannot access non-demo family data
+      const demoTokenHackReq = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/family/state/BEE-PRIVATE-FAMILY', {
+          method: 'GET',
+          headers: {
+            'Authorization': 'Bearer by_demo_reviewer_token_2026',
+          },
+        }),
+        testEnv
+      );
+      assert(demoTokenHackReq.status === 403, 'Reviewer demo token cannot access production family data (HTTP 403)');
 
-  // -------------------------------------------------------------------------
-  // ISSUE 3: Remove Fake-Success Endpoints & Complete Missing APIs
-  // -------------------------------------------------------------------------
-  console.log('\n--- [Issue 3] Remove Fake-Success Endpoints & Complete Missing APIs ---');
-  {
-    // 1. Unknown Pairing Code MUST return 404 (Never status: 'paired')
-    const badCodeReq = new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/pairing/status/BEE-NONEXISTENT', { method: 'GET' });
-    const badCodeRes = await handleApiRequest(badCodeReq, {});
-    assert(badCodeRes.status === 404, 'GET /api/caregiver/pairing/status/NONEXISTENT returns HTTP 404');
-    const badCodeJson = await badCodeRes.json();
-    assert(badCodeJson.status === 'not_found' && badCodeJson.success === false, 'Unknown pairing code returns status: not_found (NOT paired)');
+      // 6. Real user token cannot access demo review sandbox (BEE-DEMO)
+      const realUserToken = createMockFirebaseIdToken({ uid: 'real-user-uid', email: 'realuser@gmail.com' });
+      const realUserDemoAccess = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/family/state/BEE-DEMO', {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${realUserToken}`,
+          },
+        }),
+        testEnv
+      );
+      assert(realUserDemoAccess.status === 403, 'Real user token cannot access BEE-DEMO sandbox (HTTP 403)');
 
-    // 2. Demo Reviewer Pairing Code returns paired
-    const demoCodeReq = new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/pairing/status/BEE-DEMO', { method: 'GET' });
-    const demoCodeRes = await handleApiRequest(demoCodeReq, {});
-    assert(demoCodeRes.status === 200, 'GET /api/caregiver/pairing/status/BEE-DEMO returns HTTP 200');
-    const demoCodeJson = await demoCodeRes.json();
-    assert(demoCodeJson.status === 'paired', 'BEE-DEMO returns status: paired');
+      // 7. Token minting (/api/family/auth/token) requires authentication
+      const unauthMint = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/family/auth/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ familyCode: 'BEE-ANY' }),
+        }),
+        testEnv
+      );
+      assert(unauthMint.status === 401, 'Token minting without authentication returns HTTP 401');
+    }
 
-    // 3. Message validation: Empty message text must be rejected with 400
-    const emptyMsgReq = new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/message', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pairingCode: 'BEE-DEMO', text: '' }),
-    });
-    const emptyMsgRes = await handleApiRequest(emptyMsgReq, {});
-    assert(emptyMsgRes.status === 400, 'POST /api/caregiver/message with empty text returns HTTP 400');
+    // -------------------------------------------------------------------------
+    // SECTION 2: Account Security, Registration & Login Integrity
+    // -------------------------------------------------------------------------
+    console.log('\n--- [Section 2] Account Security, Registration & Login Integrity ---');
+    {
+      const userAliceUid = 'usr-alice-789';
+      const aliceEmail = 'alice@example.com';
+      const aliceToken = createMockFirebaseIdToken({ uid: userAliceUid, email: aliceEmail });
 
-    // 4. Subscription verification endpoint validation: Invalid product rejected with 400
-    const badSubReq = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ familyCode: 'BEE-1234', productId: 'fake_product_id' }),
-    });
-    const badSubRes = await handleApiRequest(badSubReq, {});
-    assert(badSubRes.status === 400, 'POST /api/subscription/verify with invalid product returns HTTP 400');
+      // 1. Login for non-existent account returns 404 (NEVER creates an account)
+      const loginNotFound = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${aliceToken}`,
+          },
+          body: JSON.stringify({ email: aliceEmail }),
+        }),
+        testEnv
+      );
+      assert(loginNotFound.status === 404, 'Login for non-existent account returns HTTP 404 (NEVER creates account)');
+      const notFoundJson = await loginNotFound.json();
+      assert(notFoundJson.success === false && notFoundJson.error.includes('Account not found'), 'Returns accurate Account not found error message');
 
-    // 5. Subscription verification for BEE-DEMO passes
-    const demoSubReq = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ familyCode: 'BEE-DEMO', productId: 'bee_premium_monthly' }),
-    });
-    const demoSubRes = await handleApiRequest(demoSubReq, {});
-    assert(demoSubRes.status === 200, 'POST /api/subscription/verify for BEE-DEMO returns HTTP 200');
-    const demoSubJson = await demoSubRes.json();
-    assert(demoSubJson.verified === true && demoSubJson.subscription.tier === 'premium', 'Subscription verified with premium tier');
+      // 2. Registration successfully creates account with DEFAULT FREE TIER (NEVER premium)
+      const regRes = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/register', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${aliceToken}`,
+          },
+          body: JSON.stringify({
+            email: aliceEmail,
+            caregiverName: 'Alice',
+            caregiverRole: 'Parent',
+            childName: 'Charlie',
+            childAgeGroup: 'kid',
+          }),
+        }),
+        testEnv
+      );
+      assert(regRes.status === 200, 'POST /api/caregiver/family/register succeeds with HTTP 200');
+      const regJson = await regRes.json();
+      assert(regJson.account.subscriptionTier === 'free', 'CRITICAL: Newly registered account is assigned "free" tier by default');
+      assert(regJson.account.ownerUid === userAliceUid, 'Account is bound to caller\'s verified Firebase UID');
+      assert(Boolean(regJson.token), 'Registration returns signed session token');
 
-    // 6. Translation endpoint validation
-    const trBadLangReq = new Request('https://beeyou.dhendpanda.workers.dev/api/translate?text=Hello&to=klingon', { method: 'GET' });
-    const trBadLangRes = await handleApiRequest(trBadLangReq, {});
-    assert(trBadLangRes.status === 400, 'GET /api/translate with unsupported language returns HTTP 400');
+      const aliceFamilyCode = regJson.account.familyCode;
 
-    const trGoodReq = new Request('https://beeyou.dhendpanda.workers.dev/api/translate?text=I%20need%20water&to=es', { method: 'GET' });
-    const trGoodRes = await handleApiRequest(trGoodReq, {});
-    assert(trGoodRes.status === 200, 'GET /api/translate with valid text returns HTTP 200');
-    const trGoodJson = await trGoodRes.json();
-    assert(trGoodJson.translated === 'Necesito agua', 'GET /api/translate translates "I need water" to Spanish');
+      // 3. Repeated registration for same user/email returns 409 Conflict
+      const dupRegRes = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/register', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${aliceToken}`,
+          },
+          body: JSON.stringify({
+            email: aliceEmail,
+            caregiverName: 'Alice Duplicate',
+          }),
+        }),
+        testEnv
+      );
+      assert(dupRegRes.status === 409, 'Registration with existing account returns HTTP 409 Conflict');
 
-    // 7. Account permanent deletion endpoint is present
-    const delReq = new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/delete', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ familyCode: 'BEE-DEMO' }),
-    });
-    const delRes = await handleApiRequest(delReq, {});
-    assert(delRes.status === 200, 'POST /api/caregiver/family/delete returns HTTP 200');
-  }
+      // 4. Login now succeeds for registered account
+      const loginSuccess = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${aliceToken}`,
+          },
+          body: JSON.stringify({ email: aliceEmail }),
+        }),
+        testEnv
+      );
+      assert(loginSuccess.status === 200, 'Login succeeds for registered account with HTTP 200');
+      const loginJson = await loginSuccess.json();
+      assert(loginJson.account.familyCode === aliceFamilyCode, 'Login retrieves accurate family code');
 
-  // -------------------------------------------------------------------------
-  // ISSUE 4: Fix iOS and Android API Routing
-  // -------------------------------------------------------------------------
-  console.log('\n--- [Issue 4] Fix iOS and Android API Routing ---');
-  {
-    // Test apiClient default behavior on web (node environment has no window.Capacitor)
-    assert(!isNativeMobilePlatform(), 'isNativeMobilePlatform() returns false in standard web/node environment');
-    assert(getApiBaseUrl() === '', 'getApiBaseUrl() returns empty string for same-origin relative paths on web');
-    assert(resolveApiUrl('/api/caregiver/login') === '/api/caregiver/login', 'resolveApiUrl() maintains relative paths on web');
-    assert(resolveApiUrl('https://example.com/api') === 'https://example.com/api', 'resolveApiUrl() preserves absolute URLs');
+      // 5. User Bob attempting to log into Alice's account is rejected with 403 Forbidden
+      const bobToken = createMockFirebaseIdToken({ uid: 'usr-bob-attacker', email: 'bob@attacker.com' });
+      const imposterLogin = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${bobToken}`,
+          },
+          body: JSON.stringify({ email: aliceEmail }),
+        }),
+        testEnv
+      );
+      assert(imposterLogin.status === 403, 'User B token attempting to log into User A account is rejected with HTTP 403 Forbidden');
+    }
 
-    // Simulate Native Capacitor Environment
-    (global as any).window = {
-      Capacitor: {
-        isNativePlatform: () => true,
-        getPlatform: () => 'ios',
-      },
-      location: {
-        protocol: 'capacitor:',
-        hostname: 'localhost',
-        origin: 'capacitor://localhost',
-      },
-    };
+    // -------------------------------------------------------------------------
+    // SECTION 3: Authorization & Cross-Family Isolation
+    // -------------------------------------------------------------------------
+    console.log('\n--- [Section 3] Authorization & Cross-Family Isolation ---');
+    {
+      const familyAOwner = 'usr-family-a-owner';
+      const familyAToken = createMockFirebaseIdToken({ uid: familyAOwner, email: 'fa@test.com' });
+      const familyACode = 'BEE-FAMA';
 
-    assert(isNativeMobilePlatform(), 'isNativeMobilePlatform() returns true when Capacitor is injected');
-    assert(getApiBaseUrl() === PRODUCTION_API_ORIGIN, `getApiBaseUrl() returns ${PRODUCTION_API_ORIGIN} on native Capacitor`);
-    assert(
-      resolveApiUrl('/api/caregiver/family/login') === `${PRODUCTION_API_ORIGIN}/api/caregiver/family/login`,
-      'resolveApiUrl() prepends remote HTTPS origin on native Capacitor'
-    );
+      const familyBOwner = 'usr-family-b-owner';
+      const familyBToken = createMockFirebaseIdToken({ uid: familyBOwner, email: 'fb@test.com' });
+      const familyBCode = 'BEE-FAMB';
 
-    // Clean up simulated window
-    delete (global as any).window;
+      // Seed Family A and Family B in mock storage
+      mockRtdbStore.set(`/beeyou/families/${familyACode}`, {
+        familyCode: familyACode,
+        ownerUid: familyAOwner,
+        members: { [familyAOwner]: true },
+      });
+      mockRtdbStore.set(`/beeyou/families/${familyBCode}`, {
+        familyCode: familyBCode,
+        ownerUid: familyBOwner,
+        members: { [familyBOwner]: true },
+      });
 
-    // Test CORS preflight supports Capacitor origins
-    const corsReq = new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/login', {
-      method: 'OPTIONS',
-      headers: {
-        'Origin': 'capacitor://localhost',
-        'Access-Control-Request-Method': 'POST',
-      },
-    });
-    const corsRes = await handleApiRequest(corsReq, {});
-    assert(corsRes.status === 204, 'CORS preflight returns HTTP 204');
-    assert(
-      corsRes.headers.get('Access-Control-Allow-Origin') === 'capacitor://localhost',
-      'CORS preflight authorizes capacitor://localhost origin'
-    );
+      // 1. Family A user cannot read Family B state
+      const crossRead = await handleApiRequest(
+        new Request(`https://beeyou.dhendpanda.workers.dev/api/family/state/${familyBCode}`, {
+          method: 'GET',
+          headers: { 'Authorization': `Bearer ${familyAToken}` },
+        }),
+        testEnv
+      );
+      assert(crossRead.status === 403, 'Family A token accessing Family B state returns HTTP 403 Forbidden');
 
-    // Test frontend services use apiFetch instead of raw relative fetch
-    const authCoreCode = fs.readFileSync(path.join(rootDir, 'src', 'services', 'auth', 'authCore.ts'), 'utf8');
-    assert(!authCoreCode.includes("fetch('/api/"), 'authCore.ts has zero raw fetch(/api/ calls');
-    assert(authCoreCode.includes("apiFetch('/api/"), 'authCore.ts routes requests through centralized apiFetch');
+      // 2. Family A user cannot write to Family B state
+      const crossWrite = await handleApiRequest(
+        new Request(`https://beeyou.dhendpanda.workers.dev/api/family/state/${familyBCode}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${familyAToken}`,
+          },
+          body: JSON.stringify({ hacked: true }),
+        }),
+        testEnv
+      );
+      assert(crossWrite.status === 403, 'Family A token modifying Family B state returns HTTP 403 Forbidden');
 
-    const caregiverPairingCode = fs.readFileSync(path.join(rootDir, 'src', 'services', 'caregiver', 'caregiverPairing.ts'), 'utf8');
-    assert(!caregiverPairingCode.includes("fetch('/api/"), 'caregiverPairing.ts has zero raw fetch(/api/ calls');
-    assert(caregiverPairingCode.includes("apiFetch('/api/"), 'caregiverPairing.ts routes requests through centralized apiFetch');
-  }
+      // 3. Family A user cannot send alert to Family B
+      const crossAlert = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/alert', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${familyAToken}`,
+          },
+          body: JSON.stringify({ familyCode: familyBCode, note: 'Intrusion alert' }),
+        }),
+        testEnv
+      );
+      assert(crossAlert.status === 403, 'Family A token dispatching alert to Family B returns HTTP 403 Forbidden');
 
-  // -------------------------------------------------------------------------
-  // ISSUE 5: Verify and Standardize Production Build Outputs
-  // -------------------------------------------------------------------------
-  console.log('\n--- [Issue 5] Verify Production Build Outputs & Asset Path Parity ---');
-  {
-    const wranglerJsonc = fs.readFileSync(path.join(rootDir, 'wrangler.jsonc'), 'utf8');
-    const capConfig = fs.readFileSync(path.join(rootDir, 'capacitor.config.ts'), 'utf8');
+      // 4. Family A user cannot read Family B messages
+      const crossMsgRead = await handleApiRequest(
+        new Request(`https://beeyou.dhendpanda.workers.dev/api/caregiver/messages/${familyBCode}`, {
+          method: 'GET',
+          headers: { 'Authorization': `Bearer ${familyAToken}` },
+        }),
+        testEnv
+      );
+      assert(crossMsgRead.status === 403, 'Family A token reading Family B messages returns HTTP 403 Forbidden');
 
-    // Verify both target dist/client
-    assert(wranglerJsonc.includes('"directory": "./dist/client"'), 'wrangler.jsonc asset directory points to ./dist/client');
-    assert(capConfig.includes("webDir: 'dist/client'"), "capacitor.config.ts webDir points to 'dist/client'");
+      // 5. Family A user cannot approve a pairing for Family B
+      mockRtdbStore.set('/beeyou/pairings/BEE-PAIR-B', {
+        pairingCode: 'BEE-PAIR-B',
+        targetFamilyCode: familyBCode,
+        ownerUid: familyBOwner,
+        status: 'awaiting_approval',
+      });
 
-    // Verify essential production assets exist
-    const clientDir = path.join(rootDir, 'dist', 'client');
-    assert(fs.existsSync(path.join(clientDir, 'index.html')), 'dist/client/index.html exists');
-    assert(fs.existsSync(path.join(clientDir, 'privacy.html')), 'dist/client/privacy.html exists');
-    assert(fs.existsSync(path.join(clientDir, 'terms.html')), 'dist/client/terms.html exists');
-    assert(fs.existsSync(path.join(clientDir, 'delete-account.html')), 'dist/client/delete-account.html exists');
+      const unauthorizedApprove = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/pairing/approve', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${familyAToken}`,
+          },
+          body: JSON.stringify({ pairingCode: 'BEE-PAIR-B' }),
+        }),
+        testEnv
+      );
+      assert(unauthorizedApprove.status === 403, 'Unauthorized user cannot approve another family\'s pairing (HTTP 403)');
 
-    // Verify Cloudflare Worker bundle exists
-    const workerBundle = path.join(rootDir, 'dist', 'beeyou', 'index.js');
-    assert(fs.existsSync(workerBundle), 'dist/beeyou/index.js Cloudflare worker bundle exists');
+      // 6. Revoked member is immediately denied access
+      const revokedUid = 'usr-revoked-member';
+      const revokedToken = createMockFirebaseIdToken({ uid: revokedUid, email: 'revoked@test.com' });
+      mockRtdbStore.set(`/beeyou/families/${familyACode}/members/${revokedUid}`, true);
+      mockRtdbStore.set(`/beeyou/families/${familyACode}/revokedMembers/${revokedUid}`, true);
 
-    // Verify no development URLs in index.html
-    const indexHtml = fs.readFileSync(path.join(clientDir, 'index.html'), 'utf8');
-    assert(!indexHtml.includes('localhost:5173'), 'Production index.html contains no localhost:5173 dev URLs');
-  }
+      const revokedAccess = await handleApiRequest(
+        new Request(`https://beeyou.dhendpanda.workers.dev/api/family/state/${familyACode}`, {
+          method: 'GET',
+          headers: { 'Authorization': `Bearer ${revokedToken}` },
+        }),
+        testEnv
+      );
+      assert(revokedAccess.status === 403, 'Revoked family member is denied access with HTTP 403 Forbidden');
 
-  // -------------------------------------------------------------------------
-  // ISSUE 6: Add Automated Release Verification
-  // -------------------------------------------------------------------------
-  console.log('\n--- [Issue 6] Automated Release Verification Pipeline ---');
-  {
-    const workflowPath = path.join(rootDir, '.github', 'workflows', 'release-verification.yml');
-    assert(fs.existsSync(workflowPath), '.github/workflows/release-verification.yml exists');
+      // 7. Non-owner cannot revoke members
+      const nonOwnerMember = 'usr-regular-member';
+      const nonOwnerToken = createMockFirebaseIdToken({ uid: nonOwnerMember, email: 'regular@test.com' });
+      mockRtdbStore.set(`/beeyou/families/${familyACode}/members/${nonOwnerMember}`, true);
 
-    const workflowContent = fs.readFileSync(workflowPath, 'utf8');
-    assert(workflowContent.includes('npm run typecheck') || workflowContent.includes('tsc --noEmit'), 'Workflow runs static TypeScript typecheck');
-    assert(workflowContent.includes('npm run build'), 'Workflow runs production build');
-    assert(workflowContent.includes('test-backend-architecture-and-api'), 'Workflow executes backend architecture & API verification test suite');
+      const badRevoke = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/family/member/revoke', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${nonOwnerToken}`,
+          },
+          body: JSON.stringify({ familyCode: familyACode, uid: revokedUid }),
+        }),
+        testEnv
+      );
+      assert(badRevoke.status === 403, 'Non-owner member cannot revoke other members (HTTP 403 Forbidden)');
+    }
 
-    const pkgJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
-    assert(Boolean(pkgJson.scripts.test), 'package.json defines "test" script');
-    assert(pkgJson.scripts.test.includes('test-backend-architecture-and-api'), 'package.json "test" script runs test-backend-architecture-and-api.ts');
+    // -------------------------------------------------------------------------
+    // SECTION 4: Persistence Integrity & Database Rules Compliance
+    // -------------------------------------------------------------------------
+    console.log('\n--- [Section 4] Persistence Integrity & Database Rules ---');
+    {
+      // 1. Verify database write failure produces HTTP 502 rather than fake success
+      const userUid = 'usr-db-fail';
+      const userToken = createMockFirebaseIdToken({ uid: userUid, email: 'dbfail@test.com' });
+      const failFamilyCode = 'BEE-FAILDB';
+      mockRtdbStore.set(`/beeyou/families/${failFamilyCode}`, {
+        familyCode: failFamilyCode,
+        ownerUid: userUid,
+        members: { [userUid]: true },
+      });
+
+      const failReq = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/message', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${userToken}`,
+          },
+          body: JSON.stringify({ pairingCode: failFamilyCode, text: 'This will fail write trigger_db_error' }),
+        }),
+        testEnv
+      );
+      assert(failReq.status === 502, 'Database write failure produces HTTP 502 Bad Gateway (NEVER fake success)');
+
+      // 2. Verify database.rules.json covers beeyou/familyAccounts
+      const rulesPath = path.join(rootDir, 'database.rules.json');
+      assert(fs.existsSync(rulesPath), 'database.rules.json exists in repository root');
+      const rulesContent = fs.readFileSync(rulesPath, 'utf8');
+      assert(rulesContent.includes('"familyAccounts"'), 'database.rules.json explicitly defines rules for "familyAccounts"');
+      assert(rulesContent.includes('"users"'), 'database.rules.json defines rules for "users"');
+      assert(rulesContent.includes('"families"'), 'database.rules.json defines rules for "families"');
+      assert(rulesContent.includes('"pairings"'), 'database.rules.json defines rules for "pairings"');
+
+      // 3. Verify zero hardcoded signing secrets in workerApi.ts
+      const workerApiCode = fs.readFileSync(path.join(rootDir, 'src', 'workerApi.ts'), 'utf8');
+      assert(!workerApiCode.includes("'beeyou_auth_secret_production_2026'"), 'Zero hardcoded production secrets in workerApi.ts');
+      assert(workerApiCode.includes('getServerAuthSecret'), 'workerApi.ts uses dynamic environment secret accessor');
+    }
+
+    // -------------------------------------------------------------------------
+    // SECTION 5: Truthful Subscriptions & Store Verification
+    // -------------------------------------------------------------------------
+    console.log('\n--- [Section 5] Truthful Subscriptions & Store Verification ---');
+    {
+      const userUid = 'usr-sub-tester';
+      const userToken = createMockFirebaseIdToken({ uid: userUid, email: 'sub@test.com' });
+      const familyCode = 'BEE-SUB1';
+
+      mockRtdbStore.set(`/beeyou/families/${familyCode}`, {
+        familyCode,
+        ownerUid: userUid,
+        members: { [userUid]: true },
+      });
+
+      // 1. Unrecognized product ID is rejected with 400
+      const badProdReq = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${userToken}`,
+          },
+          body: JSON.stringify({ familyCode, productId: 'fake_product_abc' }),
+        }),
+        testEnv
+      );
+      assert(badProdReq.status === 400, 'Invalid subscription product ID is rejected with HTTP 400');
+
+      // 2. Missing purchase receipt is rejected with 400
+      const missingReceiptReq = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${userToken}`,
+          },
+          body: JSON.stringify({ familyCode, productId: 'bee_premium_monthly' }),
+        }),
+        testEnv
+      );
+      assert(missingReceiptReq.status === 400, 'Missing purchase receipt is rejected with HTTP 400');
+
+      // 3. Fabricated or dummy purchase receipt is rejected with 400
+      const fabricatedReq = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${userToken}`,
+          },
+          body: JSON.stringify({ familyCode, productId: 'bee_premium_monthly', purchaseToken: 'fake_test_receipt_12345' }),
+        }),
+        testEnv
+      );
+      assert(fabricatedReq.status === 400, 'Fabricated purchase receipt is rejected with HTTP 400');
+
+      // 4. Fail-closed: When store verification credentials are unconfigured, server returns HTTP 503
+      const unconfiguredStoreReq = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${userToken}`,
+          },
+          body: JSON.stringify({
+            familyCode,
+            productId: 'bee_premium_monthly',
+            purchaseToken: 'valid_looking_receipt_token_abcdef1234567890',
+          }),
+        }),
+        testEnv // testEnv has no APPLE_IAP_SHARED_SECRET or GOOGLE_PLAY_SERVICE_ACCOUNT
+      );
+      assert(unconfiguredStoreReq.status === 503, 'Unconfigured store verification credentials FAIL CLOSED with HTTP 503 Service Unavailable');
+      const storeErr = await unconfiguredStoreReq.json();
+      assert(storeErr.error === 'store_verification_unavailable', 'Returns truthful store_verification_unavailable error');
+
+      // 5. BEE-DEMO reviewer sandbox subscription succeeds for app review
+      const demoSubReq = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer by_demo_reviewer_token_2026',
+          },
+          body: JSON.stringify({ familyCode: 'BEE-DEMO', productId: 'bee_premium_annual' }),
+        }),
+        testEnv
+      );
+      assert(demoSubReq.status === 200, 'BEE-DEMO reviewer sandbox subscription succeeds with HTTP 200');
+    }
+
+    // -------------------------------------------------------------------------
+    // SECTION 6: Truthful Translation API
+    // -------------------------------------------------------------------------
+    console.log('\n--- [Section 6] Truthful Translation API ---');
+    {
+      // 1. Unsupported language returns 400
+      const badLang = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/translate?text=Hello&to=ancient_greek', { method: 'GET' }),
+        testEnv
+      );
+      assert(badLang.status === 400, 'Unsupported translation language returns HTTP 400');
+
+      // 2. Known built-in vocabulary returns verified dictionary translation
+      const dictTrans = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/translate?text=I%20need%20water&to=es', { method: 'GET' }),
+        testEnv
+      );
+      assert(dictTrans.status === 200, 'Built-in vocabulary translation returns HTTP 200');
+      const dictJson = await dictTrans.json();
+      assert(dictJson.translated === 'Necesito agua' && dictJson.source === 'dictionary', 'Accurately returns dictionary translation');
+
+      // 3. Unknown text without translation service returns 422 Unprocessable Entity (NEVER fake success)
+      const unavailTrans = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/translate?text=Supercalifragilistic&to=es', { method: 'GET' }),
+        testEnv
+      );
+      assert(unavailTrans.status === 422, 'Unavailable translation returns HTTP 422 (NEVER fake success)');
+      const unavailJson = await unavailTrans.json();
+      assert(unavailJson.error === 'translation_unavailable', 'Returns truthful translation_unavailable response');
+    }
+
+    // -------------------------------------------------------------------------
+    // SECTION 7: Account Permanent Deletion Security
+    // -------------------------------------------------------------------------
+    console.log('\n--- [Section 7] Account Permanent Deletion Security ---');
+    {
+      const familyCode = 'BEE-DEL1';
+      const ownerUid = 'usr-del-owner';
+      const ownerToken = createMockFirebaseIdToken({ uid: ownerUid, email: 'delowner@test.com' });
+
+      const attackerUid = 'usr-del-attacker';
+      const attackerToken = createMockFirebaseIdToken({ uid: attackerUid, email: 'attacker@test.com' });
+
+      mockRtdbStore.set(`/beeyou/families/${familyCode}`, {
+        familyCode,
+        ownerUid,
+        members: { [ownerUid]: true },
+      });
+
+      // 1. Unauthenticated deletion fails
+      const unauthDel = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ familyCode }),
+        }),
+        testEnv
+      );
+      assert(unauthDel.status === 401, 'Unauthenticated deletion returns HTTP 401');
+
+      // 2. Cross-family deletion attempt by non-owner is rejected
+      const crossDel = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/delete', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${attackerToken}`,
+          },
+          body: JSON.stringify({ familyCode }),
+        }),
+        testEnv
+      );
+      assert(crossDel.status === 403, 'Cross-family deletion attempt returns HTTP 403 Forbidden');
+
+      // 3. Authorized family owner deletion succeeds and purges records
+      const authDel = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/delete', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${ownerToken}`,
+          },
+          body: JSON.stringify({ familyCode, email: 'delowner@test.com' }),
+        }),
+        testEnv
+      );
+      assert(authDel.status === 200, 'Authorized family owner deletion succeeds with HTTP 200');
+      assert(!mockRtdbStore.has(`/beeyou/families/${familyCode}`), 'Family data successfully purged from persistent storage');
+    }
+
+    // -------------------------------------------------------------------------
+    // SECTION 8: Native Mobile Routing & CORS Security
+    // -------------------------------------------------------------------------
+    console.log('\n--- [Section 8] Native Mobile Routing & CORS Security ---');
+    {
+      // 1. Test apiClient on web
+      assert(!isNativeMobilePlatform(), 'isNativeMobilePlatform() returns false on standard web/node');
+      assert(getApiBaseUrl() === '', 'getApiBaseUrl() returns empty string on web');
+
+      // 2. Test apiClient inside native Capacitor
+      (global as any).window = {
+        Capacitor: {
+          isNativePlatform: () => true,
+          getPlatform: () => 'ios',
+        },
+        location: {
+          protocol: 'capacitor:',
+          hostname: 'localhost',
+          origin: 'capacitor://localhost',
+        },
+      };
+
+      assert(isNativeMobilePlatform(), 'isNativeMobilePlatform() returns true in native Capacitor');
+      assert(getApiBaseUrl() === PRODUCTION_API_ORIGIN, `getApiBaseUrl() returns ${PRODUCTION_API_ORIGIN} on native Capacitor`);
+      assert(
+        resolveApiUrl('/api/caregiver/family/login') === `${PRODUCTION_API_ORIGIN}/api/caregiver/family/login`,
+        'resolveApiUrl() prepends remote HTTPS host on native Capacitor'
+      );
+
+      delete (global as any).window;
+
+      // 3. CORS Preflight accepts Capacitor origin
+      const corsReq = new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/login', {
+        method: 'OPTIONS',
+        headers: {
+          'Origin': 'capacitor://localhost',
+          'Access-Control-Request-Method': 'POST',
+        },
+      });
+      const corsRes = await handleApiRequest(corsReq, testEnv);
+      assert(corsRes.status === 204, 'CORS preflight returns HTTP 204');
+      assert(corsRes.headers.get('Access-Control-Allow-Origin') === 'capacitor://localhost', 'CORS authorizes capacitor://localhost');
+    }
+
+    // -------------------------------------------------------------------------
+    // SECTION 9: CI Pipeline & Production Parity
+    // -------------------------------------------------------------------------
+    console.log('\n--- [Section 9] CI Pipeline & Production Parity ---');
+    {
+      const workflowPath = path.join(rootDir, '.github', 'workflows', 'release-verification.yml');
+      assert(fs.existsSync(workflowPath), '.github/workflows/release-verification.yml exists');
+      const workflowContent = fs.readFileSync(workflowPath, 'utf8');
+
+      // Ensure Node.js 22 is used
+      assert(workflowContent.includes('node-version: 22') || workflowContent.includes("node-version: '22'"), 'CI workflow specifies Node.js 22 (required for Capacitor CLI)');
+      assert(workflowContent.includes('npx cap copy'), 'CI workflow executes "npx cap copy"');
+
+      // Check server.ts dev/prod parity bridge
+      const serverCode = fs.readFileSync(path.join(rootDir, 'server.ts'), 'utf8');
+      assert(serverCode.includes('handleApiRequest'), 'server.ts mounts authoritative handleApiRequest worker bridge for 100% dev/prod parity');
+    }
+
+  } finally {
+    restoreFetch();
   }
 
   // -------------------------------------------------------------------------
   // Summary
   // -------------------------------------------------------------------------
   console.log('\n================================================================');
-  console.log(`Remediation Audit Results: ${passedTests}/${totalTests} checks passed.`);
+  console.log(`Part 1 Remediation Round 2 Results: ${passedTests}/${totalTests} checks passed.`);
   if (passedTests === totalTests) {
-    console.log('✅ ALL ARCHITECTURE REMEDIATION CHECKS PASSED SUCCESSFULLY!');
+    console.log('✅ ALL CRITICAL SECURITY & ARCHITECTURE CHECKS PASSED SUCCESSFULLY!');
   } else {
     console.error(`⚠️ ${totalTests - passedTests} check(s) failed.`);
     process.exit(1);

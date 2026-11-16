@@ -18,6 +18,7 @@ import {
   createCompositeRateLimiter,
   createSingleRateLimiter,
 } from './src/services/sharedRateLimitStore';
+import { handleApiRequest } from './src/workerApi';
 import {
   handleTranslateRequest,
   handleTtsRequest,
@@ -374,6 +375,65 @@ app.use('/api/family', apiLimiter);
 app.use('/api/caregiver', apiLimiter);
 app.use('/api/subscription', apiLimiter);
 app.use('/api/admin', apiLimiter);
+
+// Authoritative Worker API Bridge (Dev/Prod Parity)
+// Delegates all API routing directly to handleApiRequest to ensure 100% parity between local dev and Cloudflare Worker
+app.all(['/api/caregiver/*', '/api/family/*', '/api/subscription/*'], async (req, res, next) => {
+  if (req.path === '/api/tts' || req.path.startsWith('/api/admin') || req.path.startsWith('/api/piper-model')) {
+    return next();
+  }
+  try {
+    const protocol = req.protocol || 'http';
+    const host = req.get('host') || 'localhost:3000';
+    const fullUrl = `${protocol}://${host}${req.originalUrl || req.url}`;
+
+    const headers = new Headers();
+    for (const [key, val] of Object.entries(req.headers)) {
+      if (val !== undefined) {
+        if (Array.isArray(val)) {
+          for (const v of val) headers.append(key, v);
+        } else {
+          headers.set(key, val);
+        }
+      }
+    }
+
+    const init: RequestInit = {
+      method: req.method,
+      headers,
+    };
+
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      init.body = typeof req.body === 'object' ? JSON.stringify(req.body) : req.body;
+    }
+
+    const webReq = new Request(fullUrl, init);
+    const workerEnv = {
+      VITE_FIREBASE_DATABASE_URL: process.env.VITE_FIREBASE_DATABASE_URL,
+      VITE_FIREBASE_PROJECT_ID: process.env.VITE_FIREBASE_PROJECT_ID,
+      FIREBASE_ADMIN_TOKEN: process.env.FIREBASE_ADMIN_TOKEN,
+      FIREBASE_DATABASE_SECRET: process.env.FIREBASE_DATABASE_SECRET,
+      SERVER_AUTH_SECRET: process.env.SERVER_AUTH_SECRET,
+      JWT_SECRET: process.env.JWT_SECRET,
+      APPLE_IAP_SHARED_SECRET: process.env.APPLE_IAP_SHARED_SECRET,
+      GOOGLE_PLAY_SERVICE_ACCOUNT: process.env.GOOGLE_PLAY_SERVICE_ACCOUNT,
+      GOOGLE_TRANSLATE_API_KEY: process.env.GOOGLE_TRANSLATE_API_KEY,
+    };
+
+    const webRes = await handleApiRequest(webReq, workerEnv);
+
+    res.status(webRes.status);
+    webRes.headers.forEach((value, key) => {
+      res.setHeader(key, value);
+    });
+
+    const responseBody = await webRes.text();
+    res.send(responseBody);
+  } catch (err: any) {
+    console.error('Express workerApi delegation error:', err);
+    res.status(500).json({ success: false, error: 'Internal Server Error', message: err?.message });
+  }
+});
 
 // Global Express route param handler for :code across all family and caregiver endpoints
 app.param('code', (req, res, next, rawCode) => {

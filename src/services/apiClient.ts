@@ -92,7 +92,10 @@ export function getStoredAuthToken(): string | null {
   if (typeof window === 'undefined' || !window.localStorage) return null;
 
   try {
-    const directToken = localStorage.getItem('beeyou_family_auth_token') || localStorage.getItem('beeyou_token');
+    const directToken =
+      localStorage.getItem('beeyou_family_token') ||
+      localStorage.getItem('beeyou_family_auth_token') ||
+      localStorage.getItem('beeyou_token');
     if (directToken) return directToken;
 
     // Check account state payload

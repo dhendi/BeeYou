@@ -12,6 +12,16 @@
         }
       },
 
+      "familyAccounts": {
+        ".read": false,
+        ".write": false,
+        "$accountKey": {
+          ".read": "auth != null && (auth.token.admin === true || auth.token.backend === true || (data.exists() && data.child('ownerUid').val() === auth.uid) || (auth.token.email === 'demo@beeyou.app' && $accountKey.contains('demo')))",
+          ".write": "auth != null && (auth.token.admin === true || auth.token.backend === true || (!data.exists() && newData.child('ownerUid').val() === auth.uid) || (data.exists() && data.child('ownerUid').val() === auth.uid) || (auth.token.email === 'demo@beeyou.app' && $accountKey.contains('demo')))",
+          ".validate": "newData.hasChildren(['email', 'familyCode', 'ownerUid']) && newData.child('ownerUid').isString() && newData.child('familyCode').isString() && (!newData.child('subscriptionTier').exists() || newData.child('subscriptionTier').val() === 'free' || newData.child('subscriptionTier').val() === 'premium' || (data.exists() && newData.child('subscriptionTier').val() === data.child('subscriptionTier').val()) || auth.token.admin === true || auth.token.backend === true)"
+        }
+      },
+
       "families": {
         ".read": false,
         ".write": false,
