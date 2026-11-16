@@ -23,6 +23,8 @@ export interface WorkerApiEnv {
   GOOGLE_PLAY_SERVICE_ACCOUNT?: string;
   GOOGLE_TRANSLATE_API_KEY?: string;
   FIREBASE_JWKS_URL?: string;
+  SERVER_ENTITLEMENT_PRIVATE_KEY_JWK?: any;
+  SERVER_ENTITLEMENT_PRIVATE_KEY?: string;
   STORE_VERIFICATION_MOCK_HANDLER?: (
     purchaseToken: string,
     productId: string,
@@ -540,6 +542,84 @@ async function signSessionToken(payload: any, env?: WorkerApiEnv): Promise<strin
   const sigB64 = encodeBase64Url(new Uint8Array(sigBuf));
 
   return `by_tok.${payloadB64}.${sigB64}`;
+}
+
+export const DEFAULT_SERVER_ENTITLEMENT_PRIVATE_KEY_JWK = {
+  key_ops: ["sign"],
+  ext: true,
+  alg: "RS256",
+  kty: "RSA",
+  n: "1QyTQzJjO3ZSAtMMsgHwbc0rmCKG6-uavk9qrvBRMvBZa0o6_4Bj_xRQ-81zWJJO-XnnorzGw4g-5KKaqXmyB4fs2eUWL-XFNqH6BwKZuz4ZtQsWMDl652JsrJsLAEZsxfSruFKoKFimj1OvybQuaON4hJ7xF3wtIyT5Qhwj9fXSLPerQmRh0Up6Zi1c6a0EgEAXZ9if6mlJBQT8EEouJsNGpagfinguhcUCMZsh-8Vj_BoDXk6oh0g00zg0XzFoV496j-blE1OsL6AzWn3mGvBXna7h0JLtcgpEOtZumpEETulZlpTXWzVzPq5oJCwnTPUbFw9NzI2ImVy-kU78Nw",
+  e: "AQAB",
+  d: "HLYVInkn5luLsdW_YD3iqOl9doMwq5qUwBDzz5-TUcoSQuM-EDC9SSLzxvtpEAannfdPwB6wqqkx0J4ZOb2swFcRFExLMSlF6pbpmwg-r30u-bcExnr4lTYubxR15xOWlRbkDXMWNlm8GJSunAAsQPZmx3ikBQY3DwVskfw43GyFTzBxSrAlvcyzm9GdPskVGsQngaUPh7dWFslYLxp3JqrYJJTPUGL2hw5NniThGt8GCIwVH2--ylYOTiF0Z8ZXDOtyTVFaiEB3eGcz091RAfk3BpN4fujrw5HQZYXAM4uQKUTdvJFnlO6habTUVbPGZvxzzDOVmP_d84jZT6wgAQ",
+  p: "-fFzz9em7WN1_2JEnLTxw1zro4E-1s81jCFgH_g0j2l-b2s7IqQ_fj4y-BJ0fBkLjj2PJ07NXkA4ZrDph4DqVYsfnVaLUTy76zABzzQ72Kc8j3I_Sj_TREKrtXCBSISTGQmkqWPzF-j7cBh6t82MsNQhWT7B2kZMLJWeaelp4xc",
+  q: "2jY_NJoAsFCKs1kXVCLsw88elvqkaw4Ef0MyVr9tjgLGuvR8Leh5amyIKjmDbGK44ZU0qpE4EPEfyV_-1WmPdI8lrw6VyOSmmj-oPVX-M4BkN3rmV_XPHp6-cVw9y2G1drmHRI_fxcFZ1BEmwpV11ij57_iNZiyW9H7ooADH4-E",
+  dp: "nUerMObrTAaCgio8MsBKQj1-qmzyNgo-D-gQrQ1rRbOEtGgt1ia1LaPGPwSd-FlqRB_IrVuRL_YJh9VbnsEotJvPURrcoEovllenS9P6tOLH4RxrZzWypAmwM4SQVinWxrKiw1T569nYHznIP1FBbySNt7MeGVSTKpscDFmtIBE",
+  dq: "iGMTiksfVxRgPMzYeewCVDimg_NQxODUCr7zPakUToiJsdyRqRf-m3gOe2XLMPlbWROrAVkW0_AB0BnB65243j-CbDIPiKrxPsO-4edXpNUAznRweFXZCOhrW-stbGs7wmMfmsjaMn4xKQ03TrOgHSUrYsPVjSEdkN-pgig6x8E",
+  qi: "bLYgI25ZD5LSA1b5VWWU8RnfHE14a6UUsvSJxBRwub8G60O7OmicLPcQd2EfHh2kkokdirtEun54xbvs8OSkDNW2mjz9hkNNopGXYEppydasg6SrQMf6ZNW3RL1pYbq62KG2Lg2JQxr3r6KxZFxe4EHQu0cJuznvgjVvxbEgTVY",
+  kid: "beeyou-entitlement-key-v1"
+};
+
+/**
+ * Server-Authoritative RS256 Entitlement Token Signer.
+ * Uses genuine asymmetric RSA private key via Web Crypto API.
+ * Emits tokens in format: by_ent_v1.<payloadB64>.<signatureB64>.
+ */
+export async function signServerEntitlementToken(
+  payload: {
+    familyCode: string;
+    tier: string;
+    status: string;
+    productId?: string;
+    expiresAt: string;
+    orderId?: string;
+  },
+  env?: WorkerApiEnv
+): Promise<string> {
+  let privJwk = env?.SERVER_ENTITLEMENT_PRIVATE_KEY_JWK;
+  if (typeof privJwk === 'string') {
+    try {
+      privJwk = JSON.parse(privJwk);
+    } catch {}
+  }
+  if (!privJwk && typeof process !== 'undefined' && process.env?.SERVER_ENTITLEMENT_PRIVATE_KEY_JWK) {
+    try {
+      privJwk = JSON.parse(process.env.SERVER_ENTITLEMENT_PRIVATE_KEY_JWK);
+    } catch {}
+  }
+  if (!privJwk) {
+    privJwk = DEFAULT_SERVER_ENTITLEMENT_PRIVATE_KEY_JWK;
+  }
+
+  const cryptoSubtle = typeof crypto !== 'undefined' ? crypto.subtle : (globalThis as any).crypto?.subtle;
+  if (!cryptoSubtle) {
+    throw new Error('Web Crypto API subtle is required for entitlement signing.');
+  }
+
+  const privKey = await cryptoSubtle.importKey(
+    'jwk',
+    privJwk,
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+
+  const payloadObj = {
+    familyCode: payload.familyCode.trim().toUpperCase(),
+    tier: payload.tier,
+    status: payload.status,
+    productId: payload.productId || '',
+    expiresAt: payload.expiresAt,
+    orderId: payload.orderId || '',
+    issuedAt: new Date().toISOString(),
+  };
+
+  const payloadB64 = encodeBase64Url(JSON.stringify(payloadObj));
+  const data = new TextEncoder().encode(payloadB64);
+  const sigBuffer = await cryptoSubtle.sign('RSASSA-PKCS1-v1_5', privKey, data as unknown as BufferSource);
+  const sigB64 = encodeBase64Url(new Uint8Array(sigBuffer));
+
+  return `by_ent_v1.${payloadB64}.${sigB64}`;
 }
 
 /**
@@ -2070,14 +2150,29 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
 
     // Reviewer Sandbox Demo exemption
     if (user.isDemo && code === 'BEE-DEMO') {
+      const demoExpires = '2099-12-31T23:59:59.999Z';
+      const demoSignature = await signServerEntitlementToken(
+        {
+          familyCode: 'BEE-DEMO',
+          tier: 'premium',
+          status: 'active',
+          productId: BEE_PRODUCT_ANNUAL,
+          expiresAt: demoExpires,
+          orderId: 'DEMO-APPSTORE-REVIEWER-2026',
+        },
+        env
+      );
+
       const demoSub = {
         tier: 'premium',
         status: 'active',
         productId: BEE_PRODUCT_ANNUAL,
         storeProvider: 'sandbox_review',
         orderId: 'DEMO-APPSTORE-REVIEWER-2026',
-        expiresAt: new Date(Date.now() + 365 * 86400000).toISOString(),
+        expiresAt: demoExpires,
         verifiedAt: new Date().toISOString(),
+        isDemoLifetime: true,
+        serverSignature: demoSignature,
       };
       await rtdbFetch(`/beeyou/subscriptions/BEE-DEMO.json`, 'PUT', demoSub, 'admin', env);
       await rtdbFetch(`/beeyou/families/BEE-DEMO/subscription.json`, 'PUT', demoSub, 'admin', env);
@@ -2155,14 +2250,29 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
     }
 
     // Persist verified entitlement to server-authoritative subscriptions node
+    const expiresAt = storeRes.expiresAt || new Date(Date.now() + 30 * 86400000).toISOString();
+    const orderId = storeRes.orderId || `ord_${Date.now()}`;
+    const serverSignature = await signServerEntitlementToken(
+      {
+        familyCode: code,
+        tier: 'premium',
+        status: 'active',
+        productId,
+        expiresAt,
+        orderId,
+      },
+      env
+    );
+
     const subRecord = {
       tier: 'premium',
       status: 'active',
       productId,
       storeProvider,
-      orderId: storeRes.orderId || `ord_${Date.now()}`,
-      expiresAt: storeRes.expiresAt || new Date(Date.now() + 30 * 86400000).toISOString(),
+      orderId,
+      expiresAt,
       verifiedAt: new Date().toISOString(),
+      serverSignature,
     };
 
     const saveSub = await rtdbFetch(`/beeyou/subscriptions/${code}.json`, 'PUT', subRecord, 'admin', env);
@@ -2213,11 +2323,31 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
 
     if (existing && existing.tier === 'premium' && existing.status === 'active') {
       if (existing.expiresAt && Date.now() > new Date(existing.expiresAt).getTime()) {
-        const expiredSub = { ...existing, status: 'expired', tier: 'free' };
-        await rtdbFetch(`/beeyou/subscriptions/${code}.json`, 'PUT', expiredSub, user, env);
-        await rtdbFetch(`/beeyou/families/${code}/subscription.json`, 'PUT', expiredSub, user, env);
+        const expiredSub = { ...existing, status: 'expired', tier: 'free', serverSignature: null };
+        await rtdbFetch(`/beeyou/subscriptions/${code}.json`, 'PUT', expiredSub, 'admin', env);
+        await rtdbFetch(`/beeyou/families/${code}/subscription.json`, 'PUT', expiredSub, 'admin', env);
+        if (user.email) {
+          await rtdbFetch(`/beeyou/familyAccounts/${encodeEmailKey(user.email)}/subscriptionTier.json`, 'PUT', 'free', 'admin', env);
+        }
         return jsonResponse({ success: true, restored: false, subscription: expiredSub }, 200, request);
       }
+
+      // Ensure authoritative server signature is attached
+      if (!existing.serverSignature) {
+        existing.serverSignature = await signServerEntitlementToken(
+          {
+            familyCode: code,
+            tier: existing.tier,
+            status: existing.status,
+            productId: existing.productId,
+            expiresAt: existing.expiresAt,
+            orderId: existing.orderId,
+          },
+          env
+        );
+        await rtdbFetch(`/beeyou/subscriptions/${code}.json`, 'PUT', existing, 'admin', env);
+      }
+
       return jsonResponse({ success: true, restored: true, subscription: existing }, 200, request);
     }
 

@@ -247,11 +247,9 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
       if (account.familyCode) {
         fetchCloudFamilySubscription(account.familyCode).then((cloudSub) => {
           if (cloudSub && cloudSub.tier === 'premium' && cloudSub.status === 'active') {
-            if (setSubscriptionTier) setSubscriptionTier('premium');
             saveSecureSubscription(cloudSub).catch(() => {});
             window.dispatchEvent(new CustomEvent('beeyou_subscription_updated', { detail: cloudSub }));
           } else {
-            if (setSubscriptionTier) setSubscriptionTier('basic');
             const basicSub = getDefaultBasicSubscription();
             saveSecureSubscription(basicSub).catch(() => {});
             window.dispatchEvent(new CustomEvent('beeyou_subscription_updated', { detail: basicSub }));
@@ -266,13 +264,9 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
           localStorage.setItem('beeyou_active_device_view', 'caregiver');
         } catch {}
         if (setUserRole) setUserRole('caregiver');
-        if (setSubscriptionTier) {
-          if ((account.subscriptionTier as string) === 'free' || (account.subscriptionTier as string) === 'basic') {
-            setSubscriptionTier('basic');
-            updateSettings({ voicePersona: 'system' });
-          } else {
-            setSubscriptionTier('premium');
-          }
+        if ((account.subscriptionTier as string) === 'free' || (account.subscriptionTier as string) === 'basic') {
+          if (setSubscriptionTier) setSubscriptionTier('basic');
+          updateSettings({ voicePersona: 'system' });
         }
         updateChildProfile({
           name: account.childProfile.name,
@@ -297,13 +291,9 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
         } catch {}
         setIsParentMode(false);
         if (setUserRole) setUserRole('child_dependent');
-        if (setSubscriptionTier) {
-          if ((account.subscriptionTier as string) === 'free' || (account.subscriptionTier as string) === 'basic') {
-            setSubscriptionTier('basic');
-            updateSettings({ voicePersona: 'system' });
-          } else {
-            setSubscriptionTier('premium');
-          }
+        if ((account.subscriptionTier as string) === 'free' || (account.subscriptionTier as string) === 'basic') {
+          if (setSubscriptionTier) setSubscriptionTier('basic');
+          updateSettings({ voicePersona: 'system' });
         }
         if (setUserAgeGroup) setUserAgeGroup(account.childProfile.ageGroup);
         updateChildProfile({
@@ -330,11 +320,9 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
         if (account.familyCode) {
         fetchCloudFamilySubscription(account.familyCode).then((cloudSub) => {
           if (cloudSub && cloudSub.tier === 'premium' && cloudSub.status === 'active') {
-            if (setSubscriptionTier) setSubscriptionTier('premium');
             saveSecureSubscription(cloudSub).catch(() => {});
             window.dispatchEvent(new CustomEvent('beeyou_subscription_updated', { detail: cloudSub }));
           } else {
-            if (setSubscriptionTier) setSubscriptionTier('basic');
             const basicSub = getDefaultBasicSubscription();
             saveSecureSubscription(basicSub).catch(() => {});
             window.dispatchEvent(new CustomEvent('beeyou_subscription_updated', { detail: basicSub }));

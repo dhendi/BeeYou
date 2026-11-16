@@ -23,6 +23,7 @@ import {
   rtdbFetch,
   BEE_PRODUCT_MONTHLY,
   BEE_PRODUCT_ANNUAL,
+  signServerEntitlementToken,
 } from '../src/workerApi';
 import {
   isNativeMobilePlatform,
@@ -1210,11 +1211,25 @@ async function runRemediationVerificationSuite() {
       assert(demoSubReq.status === 200, 'BEE-DEMO reviewer sandbox subscription succeeds with HTTP 200');
 
       // 10. Client-Side Entitlement Integrity & Lifecycle Verification
+      const validExpiry = new Date(Date.now() + 30 * 86400000).toISOString();
+      const validServerSig = await signServerEntitlementToken(
+        {
+          familyCode,
+          tier: 'premium',
+          status: 'active',
+          productId: BEE_PRODUCT_ANNUAL,
+          expiresAt: validExpiry,
+          orderId: 'GPA.1234-5678-9012',
+        },
+        testEnv
+      );
+
       const validSub = signSubscriptionEntitlement({
         tier: 'premium',
         status: 'active',
         billingCycle: 'yearly',
-        expiresAt: new Date(Date.now() + 30 * 86400000).toISOString(),
+        expiresAt: validExpiry,
+        serverSignature: validServerSig,
       });
       assert(isPremiumSubscription(validSub), 'isPremiumSubscription returns true for valid, signed, non-expired subscription');
 
@@ -1222,7 +1237,8 @@ async function runRemediationVerificationSuite() {
         tier: 'premium',
         status: 'expired',
         billingCycle: 'yearly',
-        expiresAt: new Date(Date.now() + 30 * 86400000).toISOString(),
+        expiresAt: validExpiry,
+        serverSignature: validServerSig,
       });
       assert(!isPremiumSubscription(expiredStatusSub), 'isPremiumSubscription returns false when status is expired');
 
@@ -1231,6 +1247,7 @@ async function runRemediationVerificationSuite() {
         status: 'active',
         billingCycle: 'yearly',
         expiresAt: '2020-01-01T00:00:00.000Z',
+        serverSignature: validServerSig,
       });
       assert(!isPremiumSubscription(expiredDateSub), 'isPremiumSubscription returns false when expiresAt date is in the past');
 

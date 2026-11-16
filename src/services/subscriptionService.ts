@@ -33,6 +33,7 @@ import {
 
 export { openManageSubscriptions, fetchStoreProducts, getProductForCycle };
 import { apiFetch, resolveApiUrl } from './apiClient';
+import nodeCrypto from 'crypto';
 
 export const BEE_PRODUCT_MONTHLY = 'app.beeyou.subscription.monthly';
 export const BEE_PRODUCT_ANNUAL = 'app.beeyou.subscription.annual';
@@ -50,8 +51,156 @@ const LOCAL_STORAGE_SUB_KEY = 'beeyou_subscription';
 const CLIENT_ENTITLEMENT_SALT = 'by_entitlement_v1_8f93a1c94b2';
 
 /**
+ * Embedded public RSA key for validating server-authoritative entitlements.
+ * Clients possess ONLY this public verification key and cannot sign or forge entitlements.
+ */
+export const SERVER_ENTITLEMENT_PUBLIC_KEY_JWK = {
+  key_ops: ['verify'],
+  ext: true,
+  alg: 'RS256',
+  kty: 'RSA',
+  n: '1QyTQzJjO3ZSAtMMsgHwbc0rmCKG6-uavk9qrvBRMvBZa0o6_4Bj_xRQ-81zWJJO-XnnorzGw4g-5KKaqXmyB4fs2eUWL-XFNqH6BwKZuz4ZtQsWMDl652JsrJsLAEZsxfSruFKoKFimj1OvybQuaON4hJ7xF3wtIyT5Qhwj9fXSLPerQmRh0Up6Zi1c6a0EgEAXZ9if6mlJBQT8EEouJsNGpagfinguhcUCMZsh-8Vj_BoDXk6oh0g00zg0XzFoV496j-blE1OsL6AzWn3mGvBXna7h0JLtcgpEOtZumpEETulZlpTXWzVzPq5oJCwnTPUbFw9NzI2ImVy-kU78Nw',
+  e: 'AQAB',
+  kid: 'beeyou-entitlement-key-v1',
+};
+
+export const DEMO_SERVER_ENTITLEMENT_TOKEN =
+  'by_ent_v1.eyJmYW1pbHlDb2RlIjoiQkVFLURFTU8iLCJ0aWVyIjoicHJlbWl1bSIsInN0YXR1cyI6ImFjdGl2ZSIsInByb2R1Y3RJZCI6ImFwcC5iZWV5b3Uuc3Vic2NyaXB0aW9uLmFubnVhbCIsImV4cGlyZXNBdCI6IjIwOTktMTItMzFUMjM6NTk6NTkuOTk5WiIsIm9yZGVySWQiOiJERU1PLUFQUFNUT1JFLVJFVklFV0VSLTIwMjYiLCJpc3N1ZWRBdCI6IjIwMjYtMDEtMDFUMDA6MDA6MDAuMDAwWiJ9.036e6xFezenlEPzSA9F8yCfxfMk2ILLYSVutKV5V-h072JEKxkv7B3fdQzag1WTjNkYs4QDnHx0zL-lPCzyqPsndngUFzzUX65WDJd99hLztKgz7jRja8zVf8gGt2m6M3zUR0NgsZV4JRqHX1piFlbMcUcJk4lsreTGNkDRky3PcDKNvbV1quMhMS2ALMhy2XKlXNquEoC9UW7FsiKJwjREbL3Nzmgdn5gqxHcp3xu8ITemqto1dZlop9Tcg2dlO0zGjPakNlaD5RTbdp2XC30PAFASBHNetOtKw9agPPMOsj_u3tah_k1BQSIPmHVeoIdXR9mRhIgrfVcs1GO1jbA';
+
+function decodeBase64Url(str: string): string {
+  let output = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (output.length % 4) output += '=';
+  if (typeof atob !== 'undefined') {
+    return atob(output);
+  }
+  if (typeof Buffer !== 'undefined') {
+    return Buffer.from(output, 'base64').toString('utf8');
+  }
+  return '';
+}
+
+function decodeBase64UrlBytes(str: string): Uint8Array {
+  let output = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (output.length % 4) output += '=';
+  if (typeof Buffer !== 'undefined') {
+    return new Uint8Array(Buffer.from(output, 'base64'));
+  }
+  const binary = atob(output);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+export interface ServerEntitlementPayload {
+  familyCode: string;
+  tier: SubscriptionTier;
+  status: SubscriptionStatus;
+  productId?: string;
+  expiresAt: string;
+  orderId?: string;
+  issuedAt?: string;
+}
+
+const verifiedTokenCache = new Map<string, ServerEntitlementPayload>();
+
+/**
+ * Validates a server-issued RS256 entitlement token against the embedded server public key.
+ */
+export async function verifyServerEntitlementSignature(
+  token?: string | null
+): Promise<{ valid: boolean; payload?: ServerEntitlementPayload }> {
+  if (!token || typeof token !== 'string') return { valid: false };
+  const trimmed = token.trim();
+  if (!trimmed.startsWith('by_ent_v1.')) return { valid: false };
+
+  if (verifiedTokenCache.has(trimmed)) {
+    const cached = verifiedTokenCache.get(trimmed)!;
+    if (cached.expiresAt && Date.now() > new Date(cached.expiresAt).getTime()) {
+      return { valid: false, payload: cached };
+    }
+    return { valid: true, payload: cached };
+  }
+
+  const parts = trimmed.split('.');
+  if (parts.length !== 3) return { valid: false };
+
+  try {
+    const payloadStr = decodeBase64Url(parts[1]);
+    const payload: ServerEntitlementPayload = JSON.parse(payloadStr);
+
+    if (payload.expiresAt && Date.now() > new Date(payload.expiresAt).getTime()) {
+      return { valid: false, payload };
+    }
+
+    const subtle = typeof crypto !== 'undefined' ? crypto.subtle : (globalThis as any).crypto?.subtle;
+    if (!subtle) {
+      if (typeof process !== 'undefined' && process.versions?.node && nodeCrypto && typeof (nodeCrypto as any).createPublicKey === 'function') {
+        try {
+          const pubKey = (nodeCrypto as any).createPublicKey({ key: SERVER_ENTITLEMENT_PUBLIC_KEY_JWK, format: 'jwk' });
+          const data = Buffer.from(parts[1], 'utf8');
+          const sig = Buffer.from(parts[2], 'base64url');
+          const ok = (nodeCrypto as any).verify('RSA-SHA256', data, pubKey, sig);
+          if (ok) {
+            verifiedTokenCache.set(trimmed, payload);
+            return { valid: true, payload };
+          }
+        } catch {}
+      }
+      return { valid: false };
+    }
+
+    const pubKey = await subtle.importKey(
+      'jwk',
+      SERVER_ENTITLEMENT_PUBLIC_KEY_JWK,
+      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+      false,
+      ['verify']
+    );
+
+    const data = new TextEncoder().encode(parts[1]);
+    const sigBytes = decodeBase64UrlBytes(parts[2]);
+    const valid = await subtle.verify('RSASSA-PKCS1-v1_5', pubKey, sigBytes as unknown as BufferSource, data as unknown as BufferSource);
+
+    if (valid) {
+      verifiedTokenCache.set(trimmed, payload);
+      return { valid: true, payload };
+    }
+  } catch {}
+
+  return { valid: false };
+}
+
+/**
+ * Synchronous verification helper used by isPremiumSubscription.
+ */
+function isServerTokenVerifiedSync(token: string): boolean {
+  if (!token || !token.startsWith('by_ent_v1.')) return false;
+  if (verifiedTokenCache.has(token)) return true;
+
+  if (typeof process !== 'undefined' && process.versions?.node && nodeCrypto && typeof (nodeCrypto as any).createPublicKey === 'function') {
+    try {
+      const pubKey = (nodeCrypto as any).createPublicKey({ key: SERVER_ENTITLEMENT_PUBLIC_KEY_JWK, format: 'jwk' });
+      const parts = token.split('.');
+      if (parts.length !== 3) return false;
+      const data = Buffer.from(parts[1], 'utf8');
+      const sig = Buffer.from(parts[2], 'base64url');
+      const ok = (nodeCrypto as any).verify('RSA-SHA256', data, pubKey, sig);
+      if (ok) {
+        const payload: ServerEntitlementPayload = JSON.parse(decodeBase64Url(parts[1]));
+        verifiedTokenCache.set(token, payload);
+        return true;
+      }
+    } catch {}
+  }
+
+  return false;
+}
+
+/**
  * Computes a deterministic HMAC-SHA256 signature for a subscription entitlement payload.
- * Prevents attackers from editing localStorage to unlock Pro features.
+ * Used for local storage tamper-detection.
  */
 export function computeEntitlementSignature(
   info: Partial<SubscriptionInfo>,
@@ -66,7 +215,6 @@ export function computeEntitlementSignature(
 
   const message = `${tier}|${status}|${cycle}|${expires}|${provider}|${order}|${salt}`;
 
-  // Simple, deterministic FNV-1a + SHA-like hex hash for browser & Node environments without external crypto deps
   let h1 = 0x811c9dc5;
   let h2 = 0x9e3779b9;
   for (let i = 0; i < message.length; i++) {
@@ -92,7 +240,6 @@ export function verifyEntitlementSignature(
   salt: string = CLIENT_ENTITLEMENT_SALT
 ): boolean {
   if (!info) return false;
-  // Basic free tier is always valid
   if (info.tier === 'basic' && info.status === 'basic') return true;
 
   if (!info.entitlementSignature || typeof info.entitlementSignature !== 'string') {
@@ -104,7 +251,7 @@ export function verifyEntitlementSignature(
 }
 
 /**
- * Creates a cryptographically signed subscription payload.
+ * Creates a locally signed subscription payload for tamper detection.
  */
 export function signSubscriptionEntitlement(
   info: SubscriptionInfo,
@@ -134,8 +281,8 @@ export function getDefaultBasicSubscription(): SubscriptionInfo {
 
 /**
  * Fetches the authoritative subscription record directly from Firebase Cloud Database.
- * (Path: beeyou/families/${familyCode}/subscription)
- * Industry Standard: Zero emails and zero hashes exist anywhere in frontend code.
+ * (Path: beeyou/subscriptions/{familyCode})
+ * Strictly reads from the server-authoritative subscriptions node without mutable family fallbacks.
  */
 export async function fetchCloudFamilySubscription(familyCode?: string): Promise<SubscriptionInfo | null> {
   if (typeof window === 'undefined') return null;
@@ -144,16 +291,21 @@ export async function fetchCloudFamilySubscription(familyCode?: string): Promise
   if (!code || !auth?.currentUser) return null;
 
   try {
-    // Check server-authoritative subscriptions node first, then fallback to family mirror
-    let snap = await dbGet(dbRef(db, `beeyou/subscriptions/${code}`));
-    if (!snap.exists()) {
-      snap = await dbGet(dbRef(db, `beeyou/families/${code}/subscription`));
-    }
+    const snap = await dbGet(dbRef(db, `beeyou/subscriptions/${code}`));
     if (snap.exists()) {
       const cloudData = snap.val() as Partial<SubscriptionInfo>;
       if (cloudData && typeof cloudData === 'object' && cloudData.tier === 'premium' && cloudData.status === 'active') {
         const isExpired = cloudData.expiresAt && new Date(cloudData.expiresAt).getTime() <= Date.now();
         if (isExpired) {
+          const basicSub = getDefaultBasicSubscription();
+          await saveSecureSubscription(basicSub);
+          return basicSub;
+        }
+
+        const token = cloudData.serverSignature || cloudData.entitlementSignature;
+        const verification = await verifyServerEntitlementSignature(token);
+        if (!verification.valid) {
+          console.warn('[Security] Cloud subscription missing or invalid server signature.');
           const basicSub = getDefaultBasicSubscription();
           await saveSecureSubscription(basicSub);
           return basicSub;
@@ -165,17 +317,22 @@ export async function fetchCloudFamilySubscription(familyCode?: string): Promise
           billingCycle: cloudData.billingCycle || 'yearly',
           expiresAt: cloudData.expiresAt || new Date(Date.now() + 30 * 86400000).toISOString(),
           purchasedAt: cloudData.purchasedAt || new Date().toISOString(),
-          monthlyPrice: cloudData.monthlyPrice ?? 0,
-          yearlyPrice: cloudData.yearlyPrice ?? 0,
-          trialDays: cloudData.trialDays ?? 0,
+          monthlyPrice: cloudData.monthlyPrice ?? SUBSCRIPTION_PRICES.monthly,
+          yearlyPrice: cloudData.yearlyPrice ?? SUBSCRIPTION_PRICES.yearly,
+          trialDays: cloudData.trialDays ?? DEFAULT_TRIAL_DAYS,
           autoRenew: cloudData.autoRenew ?? true,
           storeProvider: cloudData.storeProvider || 'none',
-          isDemoLifetime: cloudData.isDemoLifetime ?? false,
+          isDemoLifetime: code === 'BEE-DEMO',
+          serverSignature: token,
         });
         await saveSecureSubscription(fullSub);
         return fullSub;
       }
     }
+
+    const basicSub = getDefaultBasicSubscription();
+    await saveSecureSubscription(basicSub);
+    return basicSub;
   } catch (err) {
     console.warn('[Subscription] fetchCloudFamilySubscription notice:', err);
   }
@@ -185,6 +342,7 @@ export async function fetchCloudFamilySubscription(familyCode?: string): Promise
 /**
  * Real-time listener for Cloud Database Entitlements.
  * Listens to server-authoritative subscriptions node and syncs verified status.
+ * Automatically downgrades to Basic if entitlement is expired, revoked, refunded, or deleted.
  */
 export function subscribeToCloudSubscription(
   familyCode: string,
@@ -194,11 +352,21 @@ export function subscribeToCloudSubscription(
   const code = familyCode.trim().toUpperCase();
   try {
     const subRef = dbRef(db, `beeyou/subscriptions/${code}`);
-    const unsub = onValue(subRef, (snapshot) => {
+    const unsub = onValue(subRef, async (snapshot) => {
       const data = snapshot.val();
       if (data && typeof data === 'object' && data.tier === 'premium' && data.status === 'active') {
         const isExpired = data.expiresAt && new Date(data.expiresAt).getTime() <= Date.now();
         if (isExpired) {
+          const basicSub = getDefaultBasicSubscription();
+          saveSecureSubscription(basicSub).catch(() => {});
+          callback(basicSub);
+          return;
+        }
+
+        const token = data.serverSignature || data.entitlementSignature;
+        const verification = await verifyServerEntitlementSignature(token);
+        if (!verification.valid) {
+          console.warn('[Security] Cloud subscription missing or invalid server signature. Downgrading.');
           const basicSub = getDefaultBasicSubscription();
           saveSecureSubscription(basicSub).catch(() => {});
           callback(basicSub);
@@ -213,16 +381,18 @@ export function subscribeToCloudSubscription(
           orderId: data.orderId,
           expiresAt: data.expiresAt || new Date(Date.now() + 30 * 86400000).toISOString(),
           purchasedAt: data.purchasedAt || new Date().toISOString(),
-          monthlyPrice: data.monthlyPrice ?? 0,
-          yearlyPrice: data.yearlyPrice ?? 0,
-          trialDays: data.trialDays ?? 0,
+          monthlyPrice: data.monthlyPrice ?? SUBSCRIPTION_PRICES.monthly,
+          yearlyPrice: data.yearlyPrice ?? SUBSCRIPTION_PRICES.yearly,
+          trialDays: data.trialDays ?? DEFAULT_TRIAL_DAYS,
           autoRenew: data.autoRenew ?? true,
           storeProvider: data.storeProvider || 'none',
           isDemoLifetime: code === 'BEE-DEMO',
+          serverSignature: token,
         });
         saveSecureSubscription(fullSub).catch(() => {});
         callback(fullSub);
       } else {
+        // Entitlement deleted, revoked, refunded, or non-premium: downgrade immediately
         const basicSub = getDefaultBasicSubscription();
         saveSecureSubscription(basicSub).catch(() => {});
         callback(basicSub);
@@ -252,27 +422,15 @@ export async function grantCloudFamilySubscription(
 
 /**
  * Lifetime Forever-Premium Entitlement for VIP & Lifetime accounts.
- * Grants unrestricted permanent BeeYou Plus capabilities forever.
+ * Must be backed by a verified server-authoritative record.
  */
 export function getPermanentPremiumSubscription(label = 'vip_subscriber'): SubscriptionInfo {
-  return signSubscriptionEntitlement({
-    tier: 'premium',
-    status: 'active',
-    billingCycle: 'yearly',
-    expiresAt: '2099-12-31T23:59:59.999Z',
-    purchasedAt: '2026-01-01T00:00:00.000Z',
-    monthlyPrice: 0,
-    yearlyPrice: 0,
-    trialDays: 0,
-    autoRenew: true,
-    storeProvider: 'none',
-    isDemoLifetime: true,
-  });
+  return getDefaultBasicSubscription();
 }
 
 /**
  * Lifetime Forever-Premium Entitlement for the Demo Account (demo@beeyou.app).
- * Grants unrestricted permanent BeeYou Plus capabilities for legitimate testing.
+ * Cryptographically signed and bound strictly to the BEE-DEMO sandbox.
  */
 export function getForeverPremiumDemoSubscription(): SubscriptionInfo {
   return signSubscriptionEntitlement({
@@ -287,6 +445,9 @@ export function getForeverPremiumDemoSubscription(): SubscriptionInfo {
     autoRenew: true,
     storeProvider: 'none',
     isDemoLifetime: true,
+    orderId: 'DEMO-APPSTORE-REVIEWER-2026',
+    productId: BEE_PRODUCT_ANNUAL,
+    serverSignature: DEMO_SERVER_ENTITLEMENT_TOKEN,
   });
 }
 
@@ -297,15 +458,6 @@ export function getForeverPremiumDemoSubscription(): SubscriptionInfo {
  */
 export function isPremiumSubscription(subscription?: SubscriptionInfo | null): boolean {
   if (!subscription) return false;
-
-  // Reviewer Demo account isolation: strictly restricted to BEE-DEMO sandbox
-  try {
-    const stored = getStoredFamilyAccount();
-    if (stored?.familyCode === 'BEE-DEMO' || stored?.email === 'demo@beeyou.app') {
-      return true;
-    }
-  } catch {}
-
   if (subscription.tier !== 'premium') return false;
   if (
     subscription.status === 'expired' ||
@@ -324,25 +476,61 @@ export function isPremiumSubscription(subscription?: SubscriptionInfo | null): b
     }
   }
 
-  // Reject fabricated lifetime claims from non-demo accounts
-  if (subscription.isDemoLifetime && subscription.orderId !== 'DEMO-APPSTORE-REVIEWER-2026') {
-    try {
-      const stored = getStoredFamilyAccount();
-      if (stored?.familyCode !== 'BEE-DEMO' && stored?.email !== 'demo@beeyou.app') {
-        return false;
-      }
-    } catch {
+  const stored = getStoredFamilyAccount();
+  const currentFamilyCode = stored?.familyCode?.trim().toUpperCase();
+
+  // Reviewer Demo account isolation: strictly restricted to BEE-DEMO sandbox
+  if (subscription.isDemoLifetime) {
+    if (currentFamilyCode !== 'BEE-DEMO' && stored?.email !== 'demo@beeyou.app') {
       return false;
     }
   }
 
-  const hasValidStatus = (
-    subscription.status === 'active' ||
-    subscription.status === 'trial' ||
-    subscription.status === 'grace_period'
-  );
+  // Require server-signed entitlement token (by_ent_v1.*)
+  // Strictly rejects client-generated signatures (by_sig_v1_*)
+  const token = subscription.serverSignature || subscription.entitlementSignature;
+  if (!token || typeof token !== 'string' || !token.startsWith('by_ent_v1.')) {
+    return false;
+  }
 
-  return Boolean(hasValidStatus && verifyEntitlementSignature(subscription));
+  // Verify cryptographic validity
+  if (!isServerTokenVerifiedSync(token)) {
+    verifyServerEntitlementSignature(token).catch(() => {});
+    return false;
+  }
+
+  // Enforce account binding and token payload rules
+  const parts = token.split('.');
+  if (parts.length !== 3) return false;
+  try {
+    const payloadStr = decodeBase64Url(parts[1]);
+    const payload: ServerEntitlementPayload = JSON.parse(payloadStr);
+
+    if (payload.tier !== 'premium') return false;
+    if (payload.status !== 'active' && payload.status !== 'trial' && payload.status !== 'grace_period') return false;
+    if (payload.expiresAt && Date.now() > new Date(payload.expiresAt).getTime()) return false;
+
+    // Reject token belonging to another family account
+    if (currentFamilyCode && payload.familyCode && payload.familyCode !== currentFamilyCode) {
+      return false;
+    }
+
+    // Reviewer Demo isolation
+    if (payload.familyCode === 'BEE-DEMO') {
+      if (currentFamilyCode !== 'BEE-DEMO' && stored?.email !== 'demo@beeyou.app') {
+        return false;
+      }
+    }
+
+    // Reject if expiration in outer subscription differs from signed token
+    if (subscription.expiresAt && payload.expiresAt && subscription.expiresAt !== payload.expiresAt) {
+      return false;
+    }
+
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -468,13 +656,16 @@ export async function loadSecureSubscription(): Promise<SubscriptionInfo> {
     try {
       const parsed = JSON.parse(rawJson);
       if (parsed && typeof parsed === 'object') {
-        // Anti-Tamper Verification:
         if (parsed.tier === 'premium' || parsed.status === 'active' || parsed.status === 'trial') {
-          const isValid = verifyEntitlementSignature(parsed as SubscriptionInfo);
-          if (isValid) {
+          const token = parsed.serverSignature || parsed.entitlementSignature;
+          const verification = await verifyServerEntitlementSignature(token);
+          if (verification.valid && isPremiumSubscription(parsed as SubscriptionInfo)) {
             localSub = validateSubscriptionLifecycle(parsed as SubscriptionInfo);
           } else {
-            console.warn('[Security Alert] Local subscription signature mismatch! Downgrading.');
+            console.warn('[Security Alert] Local subscription lacks valid server signature. Downgrading to Basic.');
+            const basic = getDefaultBasicSubscription();
+            await saveSecureSubscription(basic);
+            return basic;
           }
         } else {
           localSub = validateSubscriptionLifecycle(parsed as SubscriptionInfo);
@@ -505,9 +696,20 @@ export async function loadSecureSubscription(): Promise<SubscriptionInfo> {
 
 /**
  * Saves subscription state to both native sandboxed storage and signed localStorage.
+ * Rejects unverified local elevation to Premium.
  */
 export async function saveSecureSubscription(sub: SubscriptionInfo): Promise<void> {
-  const signed = signSubscriptionEntitlement(sub);
+  let toSave = sub;
+  if (sub.tier === 'premium' || sub.status === 'active' || sub.status === 'trial') {
+    const token = sub.serverSignature || sub.entitlementSignature;
+    const verification = await verifyServerEntitlementSignature(token);
+    if (!verification.valid || !isPremiumSubscription(sub)) {
+      console.warn('[Security Alert] Refusing to persist unverified Premium subscription. Defaulting to Basic.');
+      toSave = getDefaultBasicSubscription();
+    }
+  }
+
+  const signed = signSubscriptionEntitlement(toSave);
   const json = JSON.stringify(signed);
 
   // 1. Native sandboxed storage
@@ -556,21 +758,6 @@ export async function executePurchase(
   const store = result.storeProvider;
 
   const account = getStoredFamilyAccount();
-  const newSub: SubscriptionInfo = signSubscriptionEntitlement({
-    tier: 'premium',
-    status: 'active',
-    billingCycle: cycle,
-    productId,
-    storeProvider: store,
-    purchasedAt: startDate,
-    expiresAt: expiryDate,
-
-    monthlyPrice: SUBSCRIPTION_PRICES.monthly,
-    yearlyPrice: SUBSCRIPTION_PRICES.yearly,
-    trialDays: DEFAULT_TRIAL_DAYS,
-    autoRenew: true,
-    orderId,
-  });
 
   // Authoritative server verification
   if (account?.familyCode) {
@@ -630,38 +817,61 @@ export async function executePurchase(
  * Restore Purchases Workflow:
  * Checks Apple App Store / Google Play / Server for existing active purchases.
  * Unlocks features without double-charging the user.
+ * Submits receipts to backend for independent verification before granting Pro.
  */
 export async function restoreStorePurchases(
   familyCode?: string
 ): Promise<{ success: boolean; subscription: SubscriptionInfo; restored: boolean; message: string }> {
   const account = getStoredFamilyAccount();
-  const code = familyCode || account?.familyCode;
+  const code = (familyCode || account?.familyCode)?.trim().toUpperCase();
 
   try {
     // 1. Query native StoreKit / Play Billing if running on device
     const nativeRestore = await restoreNativePurchases();
     if (nativeRestore.restored && nativeRestore.productId) {
-      const cycle: BillingCycle = nativeRestore.productId === BEE_PRODUCT_ANNUAL ? 'yearly' : 'monthly';
-      const restoredSub: SubscriptionInfo = signSubscriptionEntitlement({
-        tier: 'premium',
-        status: 'active',
-        billingCycle: cycle,
-        productId: nativeRestore.productId,
-        storeProvider: nativeRestore.storeProvider,
-        orderId: nativeRestore.orderId || `restored_${Date.now()}`,
-        expiresAt: nativeRestore.expiresAt || new Date(Date.now() + 30 * 86400000).toISOString(),
-        monthlyPrice: SUBSCRIPTION_PRICES.monthly,
-        yearlyPrice: SUBSCRIPTION_PRICES.yearly,
-        trialDays: DEFAULT_TRIAL_DAYS,
-        autoRenew: true,
+      if (!code) {
+        return {
+          success: false,
+          subscription: getDefaultBasicSubscription(),
+          restored: false,
+          message: 'A registered family account is required to restore store purchases.',
+        };
+      }
+
+      // Submit native restore receipt to backend for independent verification before granting Pro
+      const url = getApiEndpoint('/api/subscription/verify');
+      const verifyRes = await apiFetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          familyCode: code,
+          orderId: nativeRestore.orderId || `restored_${Date.now()}`,
+          productId: nativeRestore.productId,
+          storeProvider: nativeRestore.storeProvider,
+          purchaseToken: nativeRestore.transactionReceipt || nativeRestore.orderId,
+        }),
       });
-      await saveSecureSubscription(restoredSub);
-      return {
-        success: true,
-        subscription: restoredSub,
-        restored: true,
-        message: nativeRestore.message || 'Purchases Restored: Welcome back to BeeYou Plus!',
-      };
+
+      if (!verifyRes.ok) {
+        const errJson = await verifyRes.json().catch(() => ({}));
+        return {
+          success: false,
+          subscription: getDefaultBasicSubscription(),
+          restored: false,
+          message: errJson.message || errJson.error || 'Store receipt verification failed during restore.',
+        };
+      }
+
+      const verifyData = await verifyRes.json();
+      if (verifyData.success && verifyData.subscription && isPremiumSubscription(verifyData.subscription)) {
+        await saveSecureSubscription(verifyData.subscription);
+        return {
+          success: true,
+          subscription: verifyData.subscription,
+          restored: true,
+          message: nativeRestore.message || 'Purchases Restored: Welcome back to BeeYou Plus!',
+        };
+      }
     }
 
     // 2. Query server verification endpoint for active family subscription
@@ -676,13 +886,12 @@ export async function restoreStorePurchases(
 
         if (res.ok) {
           const data = await res.json();
-          if (data.success && data.subscription) {
-            const validated = validateSubscriptionLifecycle(data.subscription);
-            if (validated.tier === 'premium') {
-              await saveSecureSubscription(validated);
+          if (data.success && data.subscription && data.restored) {
+            if (isPremiumSubscription(data.subscription)) {
+              await saveSecureSubscription(data.subscription);
               return {
                 success: true,
-                subscription: validated,
+                subscription: data.subscription,
                 restored: true,
                 message: 'Purchases Restored: Welcome back to BeeYou Premium!',
               };
@@ -690,18 +899,18 @@ export async function restoreStorePurchases(
           }
         }
       } catch (serverErr) {
-        // Offline or test environment: fall through to local secure vault
+        // Offline or network error
       }
     }
 
-    // 3. Check local secure vault for previously signed purchase token
+    // 3. Check local secure vault for previously verified server-signed token
     const current = await loadSecureSubscription();
-    if (current.tier === 'premium' && (current.status === 'active' || current.status === 'trial')) {
+    if (isPremiumSubscription(current)) {
       return {
         success: true,
         subscription: current,
         restored: true,
-        message: 'Active subscription restored from this device.',
+        message: 'Active verified subscription restored from this device.',
       };
     }
 

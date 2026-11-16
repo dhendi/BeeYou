@@ -47,6 +47,7 @@ export interface NativeRestoreResult {
   productId?: string;
   storeProvider: StoreProvider;
   expiresAt?: string;
+  transactionReceipt?: string;
   message: string;
 }
 

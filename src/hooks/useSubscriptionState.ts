@@ -71,12 +71,27 @@ export function useSubscriptionState() {
     // Real-time Cloud Database Entitlement Sync (Industry Standard)
     const fam = getStoredFamilyAccount();
     let unsubCloud: (() => void) | null = null;
+
+    const bindCloudListener = (familyCode?: string) => {
+      if (unsubCloud) {
+        unsubCloud();
+        unsubCloud = null;
+      }
+      if (familyCode) {
+        unsubCloud = subscribeToCloudSubscription(familyCode, (cloudSub) => {
+          if (isMounted) {
+            if (isPremiumSubscription(cloudSub)) {
+              setSubscription(cloudSub);
+            } else {
+              setSubscription(getDefaultBasicSubscription());
+            }
+          }
+        });
+      }
+    };
+
     if (fam?.familyCode) {
-      unsubCloud = subscribeToCloudSubscription(fam.familyCode, (cloudSub) => {
-        if (isMounted && isPremiumSubscription(cloudSub)) {
-          setSubscription(cloudSub);
-        }
-      });
+      bindCloudListener(fam.familyCode);
     }
 
     // Check lifecycle on focus/resume (e.g. app returning from background)
@@ -104,33 +119,64 @@ export function useSubscriptionState() {
       });
     };
 
+    const handleAccountChanged = () => {
+      // Critical: Immediately discard previous account's Premium state
+      if (isMounted) {
+        setSubscription(getDefaultBasicSubscription());
+      }
+      const newFam = getStoredFamilyAccount();
+      if (newFam?.email === 'demo@beeyou.app' || newFam?.familyCode === 'BEE-DEMO') {
+        if (isMounted) setSubscription(getForeverPremiumDemoSubscription());
+        return;
+      }
+      bindCloudListener(newFam?.familyCode);
+      loadSecureSubscription().then((verified) => {
+        if (isMounted) {
+          setSubscription(verified);
+        }
+      });
+    };
+
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('beeyou_subscription_updated', handleSubscriptionRefresh);
-    window.addEventListener('beeyou_family_account_changed', handleSubscriptionRefresh);
+    window.addEventListener('beeyou_family_account_changed', handleAccountChanged);
     return () => {
       isMounted = false;
       if (unsubCloud) unsubCloud();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('beeyou_subscription_updated', handleSubscriptionRefresh);
-      window.removeEventListener('beeyou_family_account_changed', handleSubscriptionRefresh);
+      window.removeEventListener('beeyou_family_account_changed', handleAccountChanged);
     };
   }, []);
 
   // Save changes to signed storage
   const updateAndSaveSubscription = useCallback(async (newSub: SubscriptionInfo) => {
+    // Prohibit elevating access using a locally constructed entitlement
+    if (newSub.tier === 'premium') {
+      if (!isPremiumSubscription(newSub)) {
+        console.warn('[Security] Refusing to elevate to Premium from local update.');
+        const basic = getDefaultBasicSubscription();
+        setSubscription(basic);
+        await saveSecureSubscription(basic);
+        return;
+      }
+    }
     const signed = signSubscriptionEntitlement(newSub);
     setSubscription(signed);
     await saveSecureSubscription(signed);
   }, []);
 
   const activateForeverDemo = useCallback(async () => {
-    const demoSub = getForeverPremiumDemoSubscription();
-    setSubscription(demoSub);
-    try {
-      localStorage.setItem('beeyou_subscription', JSON.stringify(demoSub));
-      await saveSecureSubscription(demoSub);
-      window.dispatchEvent(new Event('beeyou_subscription_updated'));
-    } catch {}
+    const fam = getStoredFamilyAccount();
+    if (fam?.email === 'demo@beeyou.app' || fam?.familyCode === 'BEE-DEMO') {
+      const demoSub = getForeverPremiumDemoSubscription();
+      setSubscription(demoSub);
+      try {
+        localStorage.setItem('beeyou_subscription', JSON.stringify(demoSub));
+        await saveSecureSubscription(demoSub);
+        window.dispatchEvent(new Event('beeyou_subscription_updated'));
+      } catch {}
+    }
     setShowPaywallModal(false);
   }, []);
 
@@ -145,46 +191,12 @@ export function useSubscriptionState() {
 
   const startFreeTrial = (cycle?: BillingCycle) => {
     const chosenCycle = cycle || subscription.billingCycle || 'monthly';
-    const startDate = new Date();
-    const endDate = new Date(startDate.getTime() + DEFAULT_TRIAL_DAYS * 24 * 60 * 60 * 1000);
-    const newSub: SubscriptionInfo = {
-      tier: 'premium',
-      status: 'trial',
-      billingCycle: chosenCycle,
-      trialStartDate: startDate.toISOString(),
-      trialEndDate: endDate.toISOString(),
-      monthlyPrice: SUBSCRIPTION_PRICES.monthly,
-      yearlyPrice: SUBSCRIPTION_PRICES.yearly,
-      trialDays: DEFAULT_TRIAL_DAYS,
-      autoRenew: true,
-      storeProvider: 'none',
-    };
-    updateAndSaveSubscription(newSub);
-    setShowPaywallModal(false);
+    purchaseSubscription(chosenCycle);
   };
 
   const activateSubscription = (cycle?: BillingCycle) => {
     const chosenCycle = cycle || subscription.billingCycle || 'monthly';
-    const startDate = new Date();
-    const daysToAdd = chosenCycle === 'yearly' ? 365 : 30;
-    const expiresAt = new Date(startDate.getTime() + daysToAdd * 24 * 60 * 60 * 1000).toISOString();
-    const productId = chosenCycle === 'yearly' ? BEE_PRODUCT_ANNUAL : BEE_PRODUCT_MONTHLY;
-
-    const newSub: SubscriptionInfo = {
-      ...subscription,
-      tier: 'premium',
-      status: 'active',
-      billingCycle: chosenCycle,
-      productId,
-      purchasedAt: startDate.toISOString(),
-      expiresAt,
-      monthlyPrice: SUBSCRIPTION_PRICES.monthly,
-      yearlyPrice: SUBSCRIPTION_PRICES.yearly,
-      trialDays: DEFAULT_TRIAL_DAYS,
-      autoRenew: true,
-    };
-    updateAndSaveSubscription(newSub);
-    setShowPaywallModal(false);
+    purchaseSubscription(chosenCycle);
   };
 
   const cancelSubscription = () => {
@@ -241,7 +253,7 @@ export function useSubscriptionState() {
 
   const setSubscriptionTier = (tier: SubscriptionTier) => {
     if (tier === 'premium') {
-      startFreeTrial();
+      triggerUpgrade('Unlock BeeYou Premium');
     } else {
       try {
         localStorage.removeItem('beeyou_free_trial_activated');

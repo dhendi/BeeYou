@@ -1013,6 +1013,7 @@ export interface SubscriptionInfo {
   autoRenew: boolean;
   orderId?: string;
   entitlementSignature?: string; // Cryptographic anti-tamper signature
+  serverSignature?: string; // Authoritative RS256 server-signed entitlement token (by_ent_v1.<payload>.<sig>)
   lastVerifiedAt?: string;
   gracePeriodEndDate?: string;
   cancellationReason?: string;
