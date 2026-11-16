@@ -109,6 +109,7 @@ export const getStickerForAlert = (alertItem: { stickerSrc?: string; iconName?: 
 export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen, onClose }) => {
   const { 
     childProfile, 
+    activeProfileId,
     speak, 
     emergencyContact, 
     userAgeGroup, 
@@ -336,9 +337,12 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
     });
 
     const alertUid = 'alert-' + Date.now();
+    const resolvedProfileId = activeProfileId || (childProfile as any)?.id || 'default';
     const result = await sendCaregiverAlert({
       id: alertUid,
       childName: childProfile.name || 'Child',
+      childProfileId: resolvedProfileId,
+      profileId: resolvedProfileId,
       emotion: choice.id as any,
       alertId: choice.id,
       label: choice.label,

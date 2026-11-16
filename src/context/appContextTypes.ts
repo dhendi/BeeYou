@@ -420,7 +420,7 @@ export interface AppContextType {
   spoonEntries: SpoonBudgetEntry[];
   addSpoonEntry: (entry: Omit<SpoonBudgetEntry, 'id'>) => void;
   updateSpoonEntry: (id: string, updates: Partial<SpoonBudgetEntry>) => void;
-  getTodaySpoonEntry: () => SpoonBudgetEntry | null;
+  getTodaySpoonEntry: (filterChildProfileId?: string) => SpoonBudgetEntry | null;
   showSpoonModal: boolean;
   setShowSpoonModal: (val: boolean) => void;
   adaptiveSpoonDepletion: boolean;

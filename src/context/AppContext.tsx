@@ -22,6 +22,7 @@ import {
   applySnapshotToLocalStorage,
   markProfileRestorationUnresolved,
   clearProfileRestorationUnresolved,
+  isProfileRestorationUnresolved,
 } from './profileSnapshotManager';
 import { playChime } from '../utils/audio';
 import { UserPersona } from '../types';
@@ -134,6 +135,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
   const routinesSchedule = useRoutinesSchedule({
     soundEffects: profileSettings.settings.soundEffects,
     isPremium: subscriptionState.isPremium,
+    activeProfileId: profileSettings.activeProfileId,
     triggerUpgrade: handleSafeTriggerUpgrade,
     onRoutineCompleted: (routine) => {
       gamification.awardRoutineSticker(routine);
@@ -278,6 +280,8 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
 
       syncChildStatusToCaregiver({
         childName: profileSettings.childProfile.name,
+        childProfileId: profileSettings.activeProfileId,
+        profileId: profileSettings.activeProfileId,
         currentMood: gamification.currentMood,
         habitsCompletedToday: gamification.habits.filter((h) => h.completedToday).length,
         totalHabits: gamification.habits.length,
@@ -617,33 +621,71 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     ]
   );
 
+  const startupRequestIdRef = useRef<number>(0);
+
   // Initialize active profile snapshot on initial mount (checking cloud first if local is absent)
   useEffect(() => {
-    if (!profileSettings.activeProfileId) return;
-    const existing = getProfileSnapshot(profileSettings.activeProfileId);
+    const activeId = profileSettings.activeProfileId;
+    if (!activeId) return;
+    const existing = getProfileSnapshot(activeId);
+    const fam = getStoredFamilyAccount();
+
     if (!existing) {
-      const fam = getStoredFamilyAccount();
       if (fam?.familyCode) {
-        fetchEncryptedProfileSnapshot(fam.familyCode, profileSettings.activeProfileId)
-          .then((cloudSnap) => {
-            if (cloudSnap) {
-              applySnapshot(cloudSnap);
-              saveProfileSnapshot(profileSettings.activeProfileId, cloudSnap, false);
+        const reqId = ++startupRequestIdRef.current;
+        markProfileRestorationUnresolved(activeId);
+        fetchProfileSnapshotWithStatus(fam.familyCode, activeId)
+          .then((result) => {
+            // Guard against stale response if active profile changed in the meantime
+            if (profileSettings.activeProfileId !== activeId || startupRequestIdRef.current !== reqId) {
+              return;
+            }
+            if (result.status === 'loaded' && result.snapshot) {
+              clearProfileRestorationUnresolved(activeId);
+              applySnapshot(result.snapshot);
+              saveProfileSnapshot(activeId, result.snapshot, false);
+            } else if (result.status === 'confirmed_missing') {
+              clearProfileRestorationUnresolved(activeId);
+              const target = profileSettings.savedProfiles.find((p) => p.id === activeId);
+              const targetName = target?.name || profileSettings.childProfile.name || 'Child';
+              const targetEmoji = target?.avatarEmoji || profileSettings.childProfile.avatarEmoji || 'bee';
+              const freshSnap = createDefaultProfileSnapshot(activeId, targetName, targetEmoji);
+              saveProfileSnapshot(activeId, freshSnap, false);
+              applySnapshot(freshSnap);
             } else {
-              const snap = takeCurrentSnapshot(profileSettings.activeProfileId);
-              saveProfileSnapshot(profileSettings.activeProfileId, snap);
+              // Network or decryption failure: keep restoration unresolved and DO NOT overwrite cloud with default!
+              console.warn(`[AppContext] Startup cloud profile restoration failed for ${activeId}: ${result.error}. Preserving remote data.`);
             }
           })
-          .catch(() => {
-            const snap = takeCurrentSnapshot(profileSettings.activeProfileId);
-            saveProfileSnapshot(profileSettings.activeProfileId, snap);
+          .catch((err) => {
+            console.warn(`[AppContext] Unexpected error in startup profile restoration for ${activeId}:`, err);
           });
       } else {
-        const snap = takeCurrentSnapshot(profileSettings.activeProfileId);
-        saveProfileSnapshot(profileSettings.activeProfileId, snap);
+        const target = profileSettings.savedProfiles.find((p) => p.id === activeId);
+        const targetName = target?.name || profileSettings.childProfile.name || 'Child';
+        const targetEmoji = target?.avatarEmoji || profileSettings.childProfile.avatarEmoji || 'bee';
+        const snap = createDefaultProfileSnapshot(activeId, targetName, targetEmoji);
+        saveProfileSnapshot(activeId, snap, false);
+      }
+    } else {
+      // Local snapshot exists: check in background if remote has newer data
+      if (fam?.familyCode) {
+        fetchProfileSnapshotWithStatus(fam.familyCode, activeId)
+          .then((result) => {
+            if (profileSettings.activeProfileId !== activeId) return;
+            if (result.status === 'loaded' && result.snapshot) {
+              const remoteTime = new Date(result.snapshot.updatedAt || 0).getTime();
+              const localTime = new Date(existing.updatedAt || 0).getTime();
+              if (remoteTime > localTime) {
+                saveProfileSnapshot(activeId, result.snapshot, false);
+                applySnapshot(result.snapshot);
+              }
+            }
+          })
+          .catch(() => {});
       }
     }
-  }, [profileSettings.activeProfileId, takeCurrentSnapshot, applySnapshot]);
+  }, [profileSettings.activeProfileId, profileSettings.savedProfiles, profileSettings.childProfile.name, profileSettings.childProfile.avatarEmoji, applySnapshot]);
 
   // Real-time synchronization of remote snapshot changes (e.g. from caregiver phone to child tablet)
   useEffect(() => {
@@ -665,9 +707,11 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
   // Continuously sync active profile state to its dedicated snapshot
   useEffect(() => {
     if (isSwitchingProfileRef.current) return;
-    if (!profileSettings.activeProfileId) return;
-    const snap = takeCurrentSnapshot(profileSettings.activeProfileId);
-    saveProfileSnapshot(profileSettings.activeProfileId, snap);
+    const activeId = profileSettings.activeProfileId;
+    if (!activeId) return;
+    if (isProfileRestorationUnresolved(activeId)) return;
+    const snap = takeCurrentSnapshot(activeId);
+    saveProfileSnapshot(activeId, snap);
   }, [profileSettings.activeProfileId, takeCurrentSnapshot]);
 
   const profileSwitchRequestIdRef = useRef<number>(0);

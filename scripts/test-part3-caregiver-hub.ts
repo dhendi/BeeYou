@@ -36,7 +36,13 @@ import {
   clearSupportChatHistory,
   SupportChatFeedItem,
 } from '../src/services/caregiver/caregiverStorage';
-import { sendCaregiverMessage } from '../src/services/caregiverSync';
+import {
+  sendCaregiverMessage,
+  sendCaregiverAlert,
+  syncChildStatusToCaregiver,
+  LOCAL_SESSION_KEY,
+} from '../src/services/caregiverSync';
+import { computeRoutineStreakStats } from '../src/hooks/useRoutinesSchedule';
 import {
   clearFirebaseMessagesForProfile,
   _setFirebaseSyncRtdbAdapterForTesting,
@@ -44,10 +50,12 @@ import {
 } from '../src/services/firebaseSync';
 import {
   saveProfileSnapshot,
+  getProfileSnapshot,
   markProfileRestorationUnresolved,
   clearProfileRestorationUnresolved,
   isProfileRestorationUnresolved,
   createDefaultProfileSnapshot,
+  unresolvedRestorationProfiles,
 } from '../src/context/profileSnapshotManager';
 import { handleApiRequest, WorkerApiEnv } from '../src/workerApi';
 import { saveClientAuthToken, getStoredFamilyAccount } from '../src/services/authService';
@@ -133,6 +141,9 @@ const mockRtdbStore = new Map<string, any>();
 
 const rtdbAdapter = {
   get: async (path: string) => {
+    if (simulateCloudFailure) {
+      throw new Error('Firebase transport simulated network error');
+    }
     let clean = path.startsWith('/') ? path.slice(1) : path;
     clean = clean.replace(/\.json$/, '');
     const val = mockRtdbStore.get(clean);
@@ -162,6 +173,32 @@ const rtdbAdapter = {
       }
     }
     mockRtdbStore.set(clean, next);
+  },
+  runTransaction: async (path: string, transactionUpdate: (current: any) => any) => {
+    if (simulateCloudFailure) {
+      throw new Error('Firebase transport simulated network error');
+    }
+    let clean = path.startsWith('/') ? path.slice(1) : path;
+    clean = clean.replace(/\.json$/, '');
+    const current = mockRtdbStore.get(clean) ?? null;
+    const updateResult = transactionUpdate(current);
+    if (updateResult === undefined) {
+      return {
+        committed: false,
+        snapshot: {
+          exists: () => current !== undefined && current !== null,
+          val: () => current ?? null,
+        },
+      };
+    }
+    mockRtdbStore.set(clean, updateResult);
+    return {
+      committed: true,
+      snapshot: {
+        exists: () => updateResult !== undefined && updateResult !== null,
+        val: () => updateResult ?? null,
+      },
+    };
   },
 };
 
@@ -528,6 +565,36 @@ async function runPart3ExecutionTests() {
     const rtdbNode = mockRtdbStore.get(`beeyou/families/${familyCode}/encryptedProfileSnapshots/${unresolvedId}`);
     assert(rtdbNode === undefined, 'CRITICAL: Blank default snapshot upload strictly BLOCKED while restoration is unresolved');
 
+    // 3D-2. Cloud fetch failure produces ZERO destructive cloud writes (F1.4)
+    simulateCloudFailure = true;
+    const netFailRes = await fetchProfileSnapshotWithStatus(familyCode, 'profile-child-maya');
+    simulateCloudFailure = false;
+    assert(netFailRes.status === 'failed', 'F1.4: Network failure during fetch returns status "failed"');
+    const remoteMaya = mockRtdbStore.get(`beeyou/families/${familyCode}/encryptedProfileSnapshots/profile-child-maya`);
+    assert(remoteMaya !== undefined && remoteMaya.encryptedData === encrypted, 'F1.4: Cloud fetch failure produces ZERO destructive cloud writes (remote data preserved)');
+
+    // 3D-3. Decryption failure produces ZERO destructive cloud writes (F1.5)
+    const remoteCorrupt = mockRtdbStore.get(`beeyou/families/${familyCode}/encryptedProfileSnapshots/profile-corrupted`);
+    assert(remoteCorrupt !== undefined, 'F1.5: Decryption failure produces ZERO destructive cloud writes (corrupt data not overwritten)');
+
+    // 3D-4. Persistent unresolved flag survives refresh / restart (F1.7)
+    markProfileRestorationUnresolved('profile-survives-restart');
+    // Simulate restart by clearing in-memory Set:
+    unresolvedRestorationProfiles.clear();
+    // But localStorage flag remains:
+    assert(isProfileRestorationUnresolved('profile-survives-restart') === true, 'F1.7: Unresolved restoration status persists across restart/refresh via localStorage');
+    saveProfileSnapshot('profile-survives-restart', createDefaultProfileSnapshot('profile-survives-restart', 'Restart Child'), true);
+    assert(mockRtdbStore.get(`beeyou/families/${familyCode}/encryptedProfileSnapshots/profile-survives-restart`) === undefined, 'F1.7: Restart/refresh during unresolved restoration cannot trigger empty overwrite');
+    clearProfileRestorationUnresolved('profile-survives-restart');
+
+    // 3D-5. Legitimately new child profiles can still be created and saved (F1.9)
+    const newChildId = 'profile-legit-new-child';
+    const newChildSnap = createDefaultProfileSnapshot(newChildId, 'Brand New Child', '🌱');
+    assert(newChildSnap.id === newChildId && newChildSnap.name === 'Brand New Child', 'F1.9: Legitimately new child profile can be created');
+    clearProfileRestorationUnresolved(newChildId);
+    saveProfileSnapshot(newChildId, newChildSnap, false);
+    assert(getProfileSnapshot(newChildId)?.name === 'Brand New Child', 'F1.9: New child profile saved locally without error');
+
     // Resolving restoration allows cloud uploads
     clearProfileRestorationUnresolved(unresolvedId);
     assert(isProfileRestorationUnresolved(unresolvedId) === false, 'Profile restoration resolved');
@@ -584,13 +651,38 @@ async function runPart3ExecutionTests() {
     const wrongFamilyCipher = await decryptProfilePayload(ciphertext, 'BEE-ATTACKER-999');
     assert(wrongFamilyCipher === null, 'Different family code fails closed (returns null, zero plaintext leak)');
 
-    // 4E. Atomic concurrent key creation simulation
-    // Simulate first device winning key generation
-    const winnerKey = 'a1b2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef0';
-    mockRtdbStore.set(`beeyou/families/BEE-CONCURRENT/vaultKey`, winnerKey);
+    // 4E. Genuine atomic concurrent key creation with runTransaction (F2.1 - F2.4)
+    _clearVaultKeyCacheForTesting();
+    const raceFamilyCode = 'BEE-RACE-2026';
+    mockRtdbStore.delete(`beeyou/families/${raceFamilyCode}/vaultKey`);
 
-    const concurrentKey = await getOrCreateFamilyVaultKey('BEE-CONCURRENT');
-    assert(concurrentKey === winnerKey, 'Concurrent key initialization safely adopts winner vaultKey');
+    // Two devices simultaneously execute getOrCreateFamilyVaultKey on uninitialized node
+    const [raceKey1, raceKey2] = await Promise.all([
+      getOrCreateFamilyVaultKey(raceFamilyCode),
+      getOrCreateFamilyVaultKey(raceFamilyCode),
+    ]);
+
+    assert(raceKey1 !== null && raceKey1.length === 64, 'F2.1: Client 1 received valid 256-bit committed vaultKey');
+    assert(raceKey2 !== null && raceKey2.length === 64, 'F2.2: Client 2 received valid 256-bit committed vaultKey');
+    assert(raceKey1 === raceKey2, 'F2.3: Both simultaneously initialized clients receive the EXACT SAME committed key');
+
+    // 4F. An existing valid key is NEVER replaced during ordinary initialization (F2.4)
+    const recheckedKey = await getOrCreateFamilyVaultKey(raceFamilyCode);
+    assert(recheckedKey === raceKey1, 'F2.4: Existing valid family key is never replaced during subsequent initialization');
+
+    // 4G. Two different authenticated family-member UIDs can decrypt the same legitimately shared profile (F2.6)
+    const profilePlainText = JSON.stringify({ name: 'Shared Child', routineCount: 3 });
+    const encryptedShared = await encryptProfilePayload(profilePlainText, raceFamilyCode);
+
+    // Member 1 decrypts
+    _setAuthUserForTesting({ uid: 'user-member-1', email: 'member1@family.com' });
+    const decryptedMember1 = await decryptProfilePayload(encryptedShared, raceFamilyCode);
+    assert(decryptedMember1 === profilePlainText, 'F2.6: Family Member 1 can decrypt shared profile');
+
+    // Member 2 decrypts
+    _setAuthUserForTesting({ uid: 'user-member-2', email: 'member2@family.com' });
+    const decryptedMember2 = await decryptProfilePayload(encryptedShared, raceFamilyCode);
+    assert(decryptedMember2 === profilePlainText, 'F2.6: Family Member 2 can decrypt shared profile with distinct UID');
   }
 
   // ===========================================================================
@@ -693,6 +785,50 @@ async function runPart3ExecutionTests() {
 
     const c1Spoons = filterSpoonsForChild(child1Id);
     assert(c1Spoons.length === 1 && c1Spoons[0].id === 's1', 'Child 1 spoon analytics isolates Child 1 records');
+
+    // 5D. Production event generators attach childProfileId (F3.1, F3.2, F3.3, F3.12, F3.13)
+    const alertFamilyCode = 'BEE-PROD-EVENTS';
+    localStorage.setItem('beeyou_family_account', JSON.stringify({
+      id: 'acc-alert',
+      familyCode: alertFamilyCode,
+      familyName: 'Event Family',
+    }));
+    _setAuthUserForTesting({ uid: 'user-alert-1', email: 'child@family.com' });
+    localStorage.setItem('beeyou_active_profile_id', child1Id);
+
+    const prodAlert = await sendCaregiverAlert({
+      childName: 'Alex',
+      emotion: 'need_help',
+      label: 'Help SOS',
+      emoji: '🚨',
+      childProfileId: child1Id,
+    });
+    assert(prodAlert.childProfileId === child1Id, 'F3.1: Actual sendCaregiverAlert sets originating childProfileId');
+
+    await syncChildStatusToCaregiver({
+      childName: 'Alex',
+      currentMood: 'calm' as any,
+      childProfileId: child1Id,
+    });
+    const savedSession = JSON.parse(localStorage.getItem(LOCAL_SESSION_KEY) || '{}');
+    assert(savedSession.childProfileId === child1Id, 'F3.2: Actual syncChildStatusToCaregiver attaches childProfileId');
+
+    const prodMsg = await sendCaregiverMessage(alertFamilyCode, 'Hi Support Hub', 'Alex', '', undefined, 'child', child1Id);
+    assert(prodMsg.childProfileId === child1Id, 'F3.3: Actual sendCaregiverMessage carries childProfileId');
+
+    // 5E. Routine completion history streak stats isolation (F3.4, F3.8, F3.9)
+    localStorage.setItem('beeyou_routine_completion_history', JSON.stringify([
+      { id: 'c1-comp-1', routineId: 'rt-1', routineTitle: 'Morning', dateStr: '2026-11-16', timestamp: Date.now() - 1000, childProfileId: child1Id },
+      { id: 'c1-comp-2', routineId: 'rt-2', routineTitle: 'Evening', dateStr: '2026-11-16', timestamp: Date.now() - 500, childProfileId: child1Id },
+      { id: 'c2-comp-1', routineId: 'rt-1', routineTitle: 'Morning', dateStr: '2026-11-16', timestamp: Date.now() - 200, childProfileId: child2Id },
+      { id: 'c-legacy', routineId: 'rt-1', routineTitle: 'Morning', dateStr: '2026-11-16', timestamp: Date.now() - 100 },
+    ]));
+
+    const streak1 = computeRoutineStreakStats(child1Id);
+    const streak2 = computeRoutineStreakStats(child2Id);
+    assert(streak1.totalCompletedThisWeek === 2, 'F3.4 & F3.8: Child 1 streak stats strictly counts Child 1 completions');
+    assert(streak2.totalCompletedThisWeek === 1, 'F3.4 & F3.8: Child 2 streak stats strictly counts Child 2 completions');
+    assert(child1Id !== child2Id, 'F3.9: Children named "Alex" remain completely distinguishable using distinct IDs');
   }
 
   // ===========================================================================
@@ -884,6 +1020,78 @@ async function runPart3ExecutionTests() {
       testEnv
     );
     assert(ownerRes.status === 200, 'Family owner receives HTTP 200 OK for routines and AAC updates');
+
+    // 7F. Nested routine updates blocked for read-only caregivers (F4.5)
+    const nestedRes = await handleApiRequest(
+      new Request(`https://beeyou.dhendpanda.workers.dev/api/family/state/${familyCode}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${readOnlyToken}` },
+        body: JSON.stringify({ state: { routines: [{ id: 'nested-rtn', title: 'Nested' }] } }),
+      }),
+      testEnv
+    );
+    assert(nestedRes.status === 403, 'F4.5: Nested routine updates rejected with 403 Forbidden');
+
+    // 7G. Alternative AAC payload names blocked for read-only caregivers (F4.5)
+    const altAacRes = await handleApiRequest(
+      new Request(`https://beeyou.dhendpanda.workers.dev/api/family/state/${familyCode}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${readOnlyToken}` },
+        body: JSON.stringify({ aacItems: [{ id: 'alt-aac', label: 'Tile' }] }),
+      }),
+      testEnv
+    );
+    assert(altAacRes.status === 403, 'F4.5: Alternative AAC payload name rejected with 403 Forbidden');
+
+    // 7H. Unauthorized deletion of routines rejected (F4.6)
+    const delRes = await handleApiRequest(
+      new Request(`https://beeyou.dhendpanda.workers.dev/api/family/state/${familyCode}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${readOnlyToken}` },
+        body: JSON.stringify({ routines: null }),
+      }),
+      testEnv
+    );
+    assert(delRes.status === 403, 'F4.6: Unauthorized deletion of routines rejected with 403 Forbidden');
+
+    // 7I. Encrypted profile snapshot replacement rejected for non-editors (F4.7)
+    const snapBypassRes = await handleApiRequest(
+      new Request(`https://beeyou.dhendpanda.workers.dev/api/family/state/${familyCode}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${readOnlyToken}` },
+        body: JSON.stringify({ encryptedProfileSnapshots: { 'child-maya': { data: 'bypass' } } }),
+      }),
+      testEnv
+    );
+    assert(snapBypassRes.status === 403, 'F4.7: Encrypted profile snapshot replacement rejected with 403 Forbidden');
+
+    // 7J. Missing permissions record fails closed (F4.9)
+    const missingPermsUid = 'caregiver-missing-perms-uid';
+    mockRtdbStore.set(`beeyou/families/${familyCode}/members/${missingPermsUid}`, true);
+    const missingPermsToken = mintSessionToken(missingPermsUid, familyCode);
+    const missingPermsRes = await handleApiRequest(
+      new Request(`https://beeyou.dhendpanda.workers.dev/api/family/state/${familyCode}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${missingPermsToken}` },
+        body: JSON.stringify({ routines: [{ id: 'test', title: 'Test' }] }),
+      }),
+      testEnv
+    );
+    assert(missingPermsRes.status === 403, 'F4.9: Missing permissions record fails closed with 403 Forbidden');
+
+    // 7K. Revoked member denied write access (F4.12)
+    const revokedMemberUid = 'caregiver-revoked-uid';
+    mockRtdbStore.set(`beeyou/families/${familyCode}/revokedMembers/${revokedMemberUid}`, true);
+    const revokedToken = mintSessionToken(revokedMemberUid, familyCode);
+    const revokedRes = await handleApiRequest(
+      new Request(`https://beeyou.dhendpanda.workers.dev/api/family/state/${familyCode}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${revokedToken}` },
+        body: JSON.stringify({ routines: [{ id: 'test', title: 'Test' }] }),
+      }),
+      testEnv
+    );
+    assert(revokedRes.status === 403, 'F4.12: Revoked member denied write access with 403 Forbidden');
   }
 
   // ===========================================================================

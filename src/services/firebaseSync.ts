@@ -322,7 +322,18 @@ export async function sendFirebaseHeartbeat(params: {
       name: params.name,
       timestamp: Date.now(),
     });
-    const sessionPingRef = ref(db, `beeyou/sessions/${code}/pings/${roleKey}`);
+    const pingPath = `beeyou/sessions/${code}/pings/${roleKey}`;
+    if (firebaseSyncRtdbAdapter?.set) {
+      await firebaseSyncRtdbAdapter.set(pingPath, pingData);
+      if (params.childStatus) {
+        await firebaseSyncRtdbAdapter.set(`beeyou/sessions/${code}/childStatus`, removeUndefined({
+          ...params.childStatus,
+          lastActiveTime: new Date().toISOString(),
+        }));
+      }
+      return;
+    }
+    const sessionPingRef = ref(db, pingPath);
     await set(sessionPingRef, pingData);
 
     if (params.childStatus) {
@@ -342,7 +353,8 @@ export async function sendFirebaseHeartbeat(params: {
  */
 export async function sendFirebaseAlert(alert: CaregiverAlert): Promise<boolean> {
   const fam = getStoredFamilyAccount();
-  if (!fam || !fam.familyCode || !auth?.currentUser) {
+  const activeUser = testAuthUser || auth?.currentUser;
+  if (!fam || !fam.familyCode || !activeUser) {
     console.warn('[Security] Blocked outgoing alert: Device is not signed in to a family account.');
     return false;
   }
@@ -356,7 +368,12 @@ export async function sendFirebaseAlert(alert: CaregiverAlert): Promise<boolean>
       sentAt: Date.now(),
       timestamp: alert.timestamp || new Date().toISOString(),
     });
-    const sessionAlertRef = ref(db, `beeyou/sessions/${code}/activeAlert`);
+    const sessionAlertPath = `beeyou/sessions/${code}/activeAlert`;
+    if (firebaseSyncRtdbAdapter?.set) {
+      await firebaseSyncRtdbAdapter.set(sessionAlertPath, payload);
+      return true;
+    }
+    const sessionAlertRef = ref(db, sessionAlertPath);
     await set(sessionAlertRef, payload);
     return true;
   } catch (err) {
@@ -376,7 +393,8 @@ export async function acknowledgeFirebaseAlert(params: {
   responseId?: PredefinedCaregiverResponseId;
 }): Promise<boolean> {
   const fam = getStoredFamilyAccount();
-  if (!fam || !fam.familyCode || !auth?.currentUser) {
+  const activeUser = testAuthUser || auth?.currentUser;
+  if (!fam || !fam.familyCode || !activeUser) {
     return false;
   }
   const code = cleanCode(fam.familyCode);
@@ -391,7 +409,12 @@ export async function acknowledgeFirebaseAlert(params: {
       acknowledgedAt: new Date().toISOString(),
       sentAt: Date.now(),
     });
-    const sessionAlertRef = ref(db, `beeyou/sessions/${code}/activeAlert`);
+    const sessionAlertPath = `beeyou/sessions/${code}/activeAlert`;
+    if (firebaseSyncRtdbAdapter?.set) {
+      await firebaseSyncRtdbAdapter.set(sessionAlertPath, payload);
+      return true;
+    }
+    const sessionAlertRef = ref(db, sessionAlertPath);
     await set(sessionAlertRef, payload);
     return true;
   } catch (err) {
@@ -405,13 +428,19 @@ export async function acknowledgeFirebaseAlert(params: {
  */
 export async function resolveFirebaseAlert(code: string): Promise<boolean> {
   const fam = getStoredFamilyAccount();
-  if (!fam || !fam.familyCode || !auth?.currentUser) {
+  const activeUser = testAuthUser || auth?.currentUser;
+  if (!fam || !fam.familyCode || !activeUser) {
     return false;
   }
   const c = cleanCode(fam.familyCode);
   if (!c) return false;
   try {
-    const sessionAlertRef = ref(db, `beeyou/sessions/${c}/activeAlert`);
+    const sessionAlertPath = `beeyou/sessions/${c}/activeAlert`;
+    if (firebaseSyncRtdbAdapter?.set) {
+      await firebaseSyncRtdbAdapter.set(sessionAlertPath, null);
+      return true;
+    }
+    const sessionAlertRef = ref(db, sessionAlertPath);
     await set(sessionAlertRef, null);
     return true;
   } catch (err) {

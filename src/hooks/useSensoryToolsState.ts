@@ -299,16 +299,26 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
   }, [spoonEntries]);
 
   const addSpoonEntry = (entry: Omit<SpoonBudgetEntry, 'id'>) => {
-    setSpoonEntries((prev) => [{ ...entry, id: `spoon-${Date.now()}` }, ...prev.slice(0, 29)]);
+    const activeProfId = entry.childProfileId || (typeof localStorage !== 'undefined' ? localStorage.getItem('beeyou_active_profile_id') : undefined) || 'default';
+    setSpoonEntries((prev) => [
+      {
+        ...entry,
+        childProfileId: activeProfId,
+        profileId: activeProfId,
+        id: `spoon-${Date.now()}`,
+      },
+      ...prev.slice(0, 29),
+    ]);
   };
 
   const updateSpoonEntry = (id: string, updates: Partial<SpoonBudgetEntry>) => {
     setSpoonEntries((prev) => prev.map((e) => (e.id === id ? { ...e, ...updates } : e)));
   };
 
-  const getTodaySpoonEntry = (): SpoonBudgetEntry | null => {
+  const getTodaySpoonEntry = (filterChildProfileId?: string): SpoonBudgetEntry | null => {
     const todayStr = getLocalDateKey();
-    return spoonEntries.find((e) => e.date === todayStr) || null;
+    const activeProfId = filterChildProfileId || (typeof localStorage !== 'undefined' ? localStorage.getItem('beeyou_active_profile_id') : undefined);
+    return spoonEntries.find((e) => e.date === todayStr && (!activeProfId || (e.childProfileId || e.profileId) === activeProfId)) || null;
   };
 
   // Adaptive Spoon Depletion (auto-sync with routines)

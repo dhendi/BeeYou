@@ -15,6 +15,7 @@ interface UseRoutinesScheduleProps {
   onStepToggled?: (routine: Routine, step: VisualScheduleStep, willBeCompleted: boolean) => void;
   isPremium?: boolean;
   triggerUpgrade?: (reason?: string) => void;
+  activeProfileId?: string;
 }
 
 export interface RoutineCompletionRecord {
@@ -23,6 +24,8 @@ export interface RoutineCompletionRecord {
   routineTitle: string;
   dateStr: string;
   timestamp: number;
+  childProfileId?: string;
+  profileId?: string;
 }
 
 export interface RoutineStreakStats {
@@ -34,7 +37,7 @@ export interface RoutineStreakStats {
 
 export { getLocalDateKey } from '../utils/dateHelper';
 
-export function computeRoutineStreakStats(): RoutineStreakStats {
+export function computeRoutineStreakStats(filterChildProfileId?: string): RoutineStreakStats {
   if (typeof window === 'undefined') {
     return { completedDaysThisWeek: 0, currentStreakDays: 0, totalCompletedThisWeek: 0, routineCountsThisWeek: {} };
   }
@@ -47,14 +50,17 @@ export function computeRoutineStreakStats(): RoutineStreakStats {
     }
 
     const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-    const recent = history.filter((h) => h.timestamp >= sevenDaysAgo);
+    const scopedHistory = filterChildProfileId
+      ? history.filter((h) => (h.childProfileId || h.profileId) === filterChildProfileId)
+      : history;
+    const recent = scopedHistory.filter((h) => h.timestamp >= sevenDaysAgo);
     const uniqueDaysThisWeek = new Set(recent.map((r) => r.dateStr));
     const routineCountsThisWeek: Record<string, number> = {};
     recent.forEach((r) => {
       routineCountsThisWeek[r.routineId] = (routineCountsThisWeek[r.routineId] || 0) + 1;
     });
 
-    const allUniqueDates = Array.from(new Set(history.map((r) => r.dateStr))).sort().reverse();
+    const allUniqueDates = Array.from(new Set(scopedHistory.map((r) => r.dateStr))).sort().reverse();
     const todayStr = getLocalDateKey();
     const yesterdayStr = getLocalDateKey(new Date(Date.now() - 24 * 60 * 60 * 1000));
 
@@ -93,12 +99,12 @@ export function computeRoutineStreakStats(): RoutineStreakStats {
   }
 }
 
-export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepToggled, isPremium, triggerUpgrade }: UseRoutinesScheduleProps) {
+export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepToggled, isPremium, triggerUpgrade, activeProfileId }: UseRoutinesScheduleProps) {
   const [showMyDayGuideModal, setShowMyDayGuideModal] = useState<boolean>(false);
   const [showPlansChangedModal, setShowPlansChangedModal] = useState<boolean>(false);
   const [showMorningBrief, setShowMorningBrief] = useState<boolean>(false);
   const [showScheduleSetupModal, setShowScheduleSetupModal] = useState<boolean>(false);
-  const [routineStreakStats, setRoutineStreakStats] = useState<RoutineStreakStats>(computeRoutineStreakStats);
+  const [routineStreakStats, setRoutineStreakStats] = useState<RoutineStreakStats>(() => computeRoutineStreakStats(activeProfileId));
 
   // Hands-free auto-advance timer for sequential routines
   const [autoAdvanceRoutineSteps, setAutoAdvanceRoutineSteps] = useState<boolean>(() => {
@@ -478,17 +484,20 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
           const todayStr = getLocalDateKey();
           const rawHist = localStorage.getItem('beeyou_routine_completion_history');
           const hist: RoutineCompletionRecord[] = rawHist ? JSON.parse(rawHist) : [];
+          const activeProfId = activeProfileId || (typeof localStorage !== 'undefined' ? localStorage.getItem('beeyou_active_profile_id') : undefined) || 'default';
           hist.push({
             id: `comp-${Date.now()}`,
             routineId: updatedRoutine.id,
             routineTitle: updatedRoutine.title,
             dateStr: todayStr,
             timestamp: Date.now(),
+            childProfileId: activeProfId,
+            profileId: activeProfId,
           });
           const cutoff = Date.now() - 90 * 24 * 60 * 60 * 1000;
           const pruned = hist.filter((h) => h.timestamp > cutoff);
           localStorage.setItem('beeyou_routine_completion_history', JSON.stringify(pruned));
-          setRoutineStreakStats(computeRoutineStreakStats());
+          setRoutineStreakStats(computeRoutineStreakStats(activeProfId));
         } catch {}
 
         if (onRoutineCompleted) {

@@ -2294,11 +2294,47 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
         const permsRes = await rtdbFetch<any>(`/beeyou/families/${code}/memberPermissions/${user.uid}.json`, 'GET', undefined, user, env);
         const perms = permsRes.data;
 
-        if (body.routines !== undefined && perms?.canEditRoutines === false) {
+        // F4.9: Fail closed - missing or unavailable permission data does NOT grant editing rights
+        const canEditRoutines = Boolean(permsRes.ok && perms && perms.canEditRoutines === true);
+        const canEditAac = Boolean(permsRes.ok && perms && perms.canEditAac === true);
+
+        // F4.1, F4.4, F4.5, F4.6: Protect routines against direct, nested, deletion, or alternative payloads
+        const attemptsRoutineEdit =
+          body.routines !== undefined ||
+          body.routine !== undefined ||
+          body.routineSchedule !== undefined ||
+          body.sharedRoutines !== undefined ||
+          body.state?.routines !== undefined ||
+          body.data?.routines !== undefined;
+
+        if (attemptsRoutineEdit && !canEditRoutines) {
           return jsonResponse({ success: false, error: 'Forbidden: Caregiver does not have permission to edit routines.' }, 403, request);
         }
-        if ((body.aac !== undefined || body.aacItems !== undefined || body.aacCustomTiles !== undefined) && perms?.canEditAac === false) {
+
+        // F4.2, F4.4, F4.5, F4.6: Protect AAC against direct, nested, deletion, or alternative payloads
+        const attemptsAacEdit =
+          body.aac !== undefined ||
+          body.aacItems !== undefined ||
+          body.aacCustomTiles !== undefined ||
+          body.aacFolders !== undefined ||
+          body.quickPhrases !== undefined ||
+          body.favoriteSentences !== undefined ||
+          body.state?.aac !== undefined ||
+          body.data?.aac !== undefined;
+
+        if (attemptsAacEdit && !canEditAac) {
           return jsonResponse({ success: false, error: 'Forbidden: Caregiver does not have permission to edit AAC.' }, 403, request);
+        }
+
+        // F4.7: Prevent encrypted profile snapshot bypass by non-editors
+        const attemptsSnapshotEdit =
+          body.encryptedProfileSnapshots !== undefined ||
+          body.profileSnapshots !== undefined ||
+          body.snapshots !== undefined ||
+          body.state?.encryptedProfileSnapshots !== undefined;
+
+        if (attemptsSnapshotEdit && (!canEditRoutines || !canEditAac)) {
+          return jsonResponse({ success: false, error: 'Forbidden: Caregiver does not have permission to replace profile snapshots.' }, 403, request);
         }
       }
 

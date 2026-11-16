@@ -912,6 +912,8 @@ export interface CaregiverAlert {
 }
 
 export interface CaregiverChildStatus {
+  childProfileId?: string;
+  profileId?: string;
   childName: string;
   pairingCode: string;
   lastActiveTime: string;
@@ -1184,6 +1186,8 @@ export interface SpoonToast {
 
 export interface SpoonBudgetEntry {
   id: string;
+  childProfileId?: string;
+  profileId?: string;
   date: string; // YYYY-MM-DD
   totalSpoons: number; // morning check-in
   usedSpoons: number;

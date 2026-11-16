@@ -162,6 +162,8 @@ export const CaregiverChatWidget: React.FC<CaregiverChatWidgetProps> = ({
       await sendCaregiverAlert({
         id: `alert-${Date.now()}`,
         childName,
+        childProfileId: profileId,
+        profileId: profileId,
         emotion: 'overwhelmed' as any,
         alertId: 'need_help',
         label: messageText,
@@ -170,7 +172,7 @@ export const CaregiverChatWidget: React.FC<CaregiverChatWidgetProps> = ({
       });
       setSentNotice(t('Help SOS alert sent to Caregiver!'));
     } else {
-      await sendCaregiverMessage(code, messageText, childName, '', undefined, 'child');
+      await sendCaregiverMessage(code, messageText, childName, '', undefined, 'child', profileId);
       setSentNotice(t('Message delivered to Support Hub!'));
     }
 

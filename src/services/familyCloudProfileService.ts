@@ -1,14 +1,15 @@
 /**
- * BeeYou End-to-End Encrypted Family Cloud Profile Synchronization Service
+ * BeeYou Envelope Encrypted Family Cloud Profile Synchronization Service
  * 
  * Provides secure, encrypted cloud persistence for multi-profile child settings:
  * 1. Synchronizes full profile state (routines, themes, widgets, AAC, medications, mood journal)
- * 2. Encrypts payload with Web Crypto AES-GCM 256-bit before transmitting to Firebase Cloud
- * 3. Restores exact profile configuration across any logged-in device (Phone, Tablet, Web)
- * 4. Zero sensitive user data or credentials stored in the codebase
+ * 2. Encrypts payload with Web Crypto AES-GCM 256-bit envelope encryption before transmitting to Firebase Cloud
+ * 3. Cryptographic 256-bit vault keys are managed per family, access-controlled via Firebase Authentication and Realtime Database Security Rules
+ * 4. Restores exact profile configuration across verified family devices (Phone, Tablet, Web)
+ * 5. Zero sensitive user data or credentials stored in the codebase; fails closed on revoked or unauthorized access
  */
 
-import { ref, get, set, update, onValue, Unsubscribe } from 'firebase/database';
+import { ref, get, set, update, runTransaction, onValue, Unsubscribe } from 'firebase/database';
 import { db } from './firebaseSync';
 import { auth, getStoredFamilyAccount } from './authService';
 import { ProfileSnapshot, applySnapshotToLocalStorage } from '../context/profileSnapshotManager';
@@ -23,6 +24,7 @@ export interface RtdbAdapterForTesting {
   get: (path: string) => Promise<{ exists: () => boolean; val: () => any }>;
   set: (path: string, val: any) => Promise<void>;
   update?: (path: string, updates: Record<string, any>) => Promise<void>;
+  runTransaction?: (path: string, transactionUpdate: (current: any) => any) => Promise<{ committed: boolean; snapshot: { exists: () => boolean; val: () => any } }>;
 }
 
 let rtdbAdapterForTesting: RtdbAdapterForTesting | null = null;
@@ -40,6 +42,7 @@ export function _clearVaultKeyCacheForTesting(): void {
  * Gets or creates the cryptographic 256-bit vault key for the family.
  * Stored in RTDB under beeyou/families/{familyCode}/vaultKey and protected by Firebase Security Rules.
  * Accessible to all authorized family members and companion devices; inaccessible to revoked members.
+ * Uses atomic Realtime Database transactions (runTransaction) to guarantee conflict-free single-key initialization.
  */
 export async function getOrCreateFamilyVaultKey(familyCode: string): Promise<string | null> {
   const cleanCode = (familyCode || '').trim().toUpperCase();
@@ -61,7 +64,7 @@ export async function getOrCreateFamilyVaultKey(familyCode: string): Promise<str
     } catch {}
   }
 
-  // 3. Cloud RTDB lookup
+  // 3. Cloud RTDB lookup & atomic creation
   try {
     const vaultPath = `beeyou/families/${cleanCode}/vaultKey`;
     const snap = rtdbAdapterForTesting ? await rtdbAdapterForTesting.get(vaultPath) : await get(ref(db, vaultPath));
@@ -74,37 +77,43 @@ export async function getOrCreateFamilyVaultKey(familyCode: string): Promise<str
       return cloudKey;
     }
 
-    // 4. If absent in cloud and crypto is available, generate a cryptographically strong 256-bit CSPRNG key
+    // 4. If absent in cloud and crypto is available, atomically initialize via RTDB transaction
     const cryptoObj = typeof window !== 'undefined' ? window.crypto : (globalThis as any).crypto;
     if (cryptoObj && cryptoObj.getRandomValues) {
       const randomBytes = new Uint8Array(32);
       cryptoObj.getRandomValues(randomBytes);
-      const newKeyHex = Array.from(randomBytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+      const candidateKeyHex = Array.from(randomBytes).map((b) => b.toString(16).padStart(2, '0')).join('');
 
+      let committedKey: string | null = null;
       try {
-        if (rtdbAdapterForTesting) {
-          await rtdbAdapterForTesting.set(vaultPath, newKeyHex);
-        } else {
-          await set(ref(db, vaultPath), newKeyHex);
+        const txnResult = rtdbAdapterForTesting?.runTransaction
+          ? await rtdbAdapterForTesting.runTransaction(vaultPath, (currentVal) => {
+              if (typeof currentVal === 'string' && currentVal.length >= 32) {
+                return; // Abort: valid key already committed
+              }
+              return candidateKeyHex;
+            })
+          : await runTransaction(ref(db, vaultPath), (currentVal) => {
+              if (typeof currentVal === 'string' && currentVal.length >= 32) {
+                return; // Abort: valid key already committed
+              }
+              return candidateKeyHex;
+            });
+
+        const snapVal = txnResult?.snapshot?.val();
+        if (typeof snapVal === 'string' && snapVal.length >= 32) {
+          committedKey = snapVal;
         }
-        cachedVaultKeys.set(cleanCode, newKeyHex);
+      } catch (txnErr) {
+        console.warn('[FamilyCloudProfileService] Vault key transaction warning:', txnErr);
+      }
+
+      if (committedKey) {
+        cachedVaultKeys.set(cleanCode, committedKey);
         try {
-          localStorage.setItem(`beeyou_family_vault_key_${cleanCode}`, newKeyHex);
+          localStorage.setItem(`beeyou_family_vault_key_${cleanCode}`, committedKey);
         } catch {}
-        return newKeyHex;
-      } catch {
-        // Race condition / concurrency resolution: if another device initialized simultaneously, fetch winner's key
-        try {
-          const recheck = rtdbAdapterForTesting ? await rtdbAdapterForTesting.get(vaultPath) : await get(ref(db, vaultPath));
-          if (recheck.exists() && typeof recheck.val() === 'string' && recheck.val().length >= 32) {
-            const winnerKey = recheck.val();
-            cachedVaultKeys.set(cleanCode, winnerKey);
-            try {
-              localStorage.setItem(`beeyou_family_vault_key_${cleanCode}`, winnerKey);
-            } catch {}
-            return winnerKey;
-          }
-        } catch {}
+        return committedKey;
       }
     }
   } catch (err) {
@@ -294,6 +303,9 @@ export async function pushEncryptedProfileSnapshot(
       try {
         const plainJson = JSON.stringify(snapshot);
         const encryptedData = await encryptProfilePayload(plainJson, cleanCode);
+        if (!encryptedData || !encryptedData.startsWith(ENCRYPTION_PREFIX)) {
+          throw new Error('Encrypted payload creation failed; aborting cloud write to prevent data corruption');
+        }
 
         const record = {
           profileId,

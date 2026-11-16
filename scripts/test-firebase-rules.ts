@@ -1614,6 +1614,152 @@ async function runRulesVerification() {
       assert(false, 'Unrelated user CANNOT read another family subscription', e?.message);
     }
 
+    // -------------------------------------------------------------------------
+    // Suite 12: Caregiver Hub Permissions, Atomic Vault Key & Encrypted Profile Snapshots
+    // -------------------------------------------------------------------------
+    console.log('\n--- Suite 12: Caregiver Hub Permissions, Atomic Vault Key & Snapshots ---');
+
+    const permFamilyCode = 'BEE-PRM12';
+    const permOwnerUid = 'perm-owner-12';
+    const permReadOnlyUid = 'perm-readonly-12';
+    const permEditorUid = 'perm-editor-12';
+    const permMissingUid = 'perm-missing-12';
+    const permRevokedUid = 'perm-revoked-12';
+    const permOtherUid = 'perm-other-12';
+
+    // Seed RTDB with family, members, permissions, and vaultKey
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.database();
+      await db.ref(`beeyou/families/${permFamilyCode}`).set({
+        familyCode: permFamilyCode,
+        ownerUid: permOwnerUid,
+        caregiverName: 'Perm Parent',
+        subscription: { tier: 'free', status: 'active' },
+        vaultKey: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+        members: {
+          [permOwnerUid]: true,
+          [permReadOnlyUid]: true,
+          [permEditorUid]: true,
+          [permMissingUid]: true,
+        },
+        memberPermissions: {
+          [permReadOnlyUid]: { canEditRoutines: false, canEditAac: false },
+          [permEditorUid]: { canEditRoutines: true, canEditAac: true },
+        },
+        revokedMembers: {
+          [permRevokedUid]: true,
+        },
+      });
+    });
+
+    const permOwnerDb = testEnv.authenticatedContext(permOwnerUid, { email: 'owner@perm.com' }).database();
+    const permReadOnlyDb = testEnv.authenticatedContext(permReadOnlyUid, { email: 'readonly@perm.com' }).database();
+    const permEditorDb = testEnv.authenticatedContext(permEditorUid, { email: 'editor@perm.com' }).database();
+    const permMissingDb = testEnv.authenticatedContext(permMissingUid, { email: 'missing@perm.com' }).database();
+    const permRevokedDb = testEnv.authenticatedContext(permRevokedUid, { email: 'revoked@perm.com' }).database();
+    const permOtherDb = testEnv.authenticatedContext(permOtherUid, { email: 'other@other.com' }).database();
+
+    // 12.1 Read-only caregiver direct write to /routines is DENIED
+    try {
+      await assertFails(permReadOnlyDb.ref(`beeyou/families/${permFamilyCode}/routines`).set({ id: 'rtn-hacked', title: 'Hacked' }));
+      assert(true, 'Read-only caregiver direct write to /routines is denied by Firebase rules');
+    } catch (e: any) {
+      assert(false, 'Read-only caregiver direct write to /routines is denied by Firebase rules', e?.message);
+    }
+
+    // 12.2 Read-only caregiver direct write to /aac is DENIED
+    try {
+      await assertFails(permReadOnlyDb.ref(`beeyou/families/${permFamilyCode}/aac`).set({ id: 'aac-hacked', label: 'Hacked' }));
+      assert(true, 'Read-only caregiver direct write to /aac is denied by Firebase rules');
+    } catch (e: any) {
+      assert(false, 'Read-only caregiver direct write to /aac is denied by Firebase rules', e?.message);
+    }
+
+    // 12.3 Read-only caregiver write to /encryptedProfileSnapshots is DENIED
+    try {
+      await assertFails(permReadOnlyDb.ref(`beeyou/families/${permFamilyCode}/encryptedProfileSnapshots/child-1`).set({
+        profileId: 'child-1',
+        encryptedData: 'by_enc:v1:sample',
+      }));
+      assert(true, 'Read-only caregiver write to /encryptedProfileSnapshots is denied by Firebase rules');
+    } catch (e: any) {
+      assert(false, 'Read-only caregiver write to /encryptedProfileSnapshots is denied by Firebase rules', e?.message);
+    }
+
+    // 12.4 Member with missing permission data (fails closed) write to /routines is DENIED
+    try {
+      await assertFails(permMissingDb.ref(`beeyou/families/${permFamilyCode}/routines`).set({ id: 'rtn-missing', title: 'Missing' }));
+      assert(true, 'Member with missing permission data write to /routines is denied (fails closed)');
+    } catch (e: any) {
+      assert(false, 'Member with missing permission data write to /routines is denied (fails closed)', e?.message);
+    }
+
+    // 12.5 Authorized editor caregiver write to /routines is ALLOWED
+    try {
+      await assertSucceeds(permEditorDb.ref(`beeyou/families/${permFamilyCode}/routines`).set({ id: 'rtn-valid', title: 'Morning Routine' }));
+      assert(true, 'Authorized editor caregiver write to /routines is allowed');
+    } catch (e: any) {
+      assert(false, 'Authorized editor caregiver write to /routines is allowed', e?.message);
+    }
+
+    // 12.6 Authorized editor caregiver write to /aac is ALLOWED
+    try {
+      await assertSucceeds(permEditorDb.ref(`beeyou/families/${permFamilyCode}/aac`).set({ id: 'aac-valid', label: 'More water' }));
+      assert(true, 'Authorized editor caregiver write to /aac is allowed');
+    } catch (e: any) {
+      assert(false, 'Authorized editor caregiver write to /aac is allowed', e?.message);
+    }
+
+    // 12.7 Authorized editor caregiver write to /encryptedProfileSnapshots is ALLOWED
+    try {
+      await assertSucceeds(permEditorDb.ref(`beeyou/families/${permFamilyCode}/encryptedProfileSnapshots/child-1`).set({
+        profileId: 'child-1',
+        encryptedData: 'by_enc:v1:sample_editor_payload',
+      }));
+      assert(true, 'Authorized editor caregiver write to /encryptedProfileSnapshots is allowed');
+    } catch (e: any) {
+      assert(false, 'Authorized editor caregiver write to /encryptedProfileSnapshots is allowed', e?.message);
+    }
+
+    // 12.8 Family owner has full editing rights on routines, aac, and encryptedProfileSnapshots
+    try {
+      await assertSucceeds(permOwnerDb.ref(`beeyou/families/${permFamilyCode}/routines`).set({ id: 'rtn-owner', title: 'Owner Routine' }));
+      await assertSucceeds(permOwnerDb.ref(`beeyou/families/${permFamilyCode}/aac`).set({ id: 'aac-owner', label: 'Owner AAC' }));
+      await assertSucceeds(permOwnerDb.ref(`beeyou/families/${permFamilyCode}/encryptedProfileSnapshots/child-1`).set({
+        profileId: 'child-1',
+        encryptedData: 'by_enc:v1:sample_owner_payload',
+      }));
+      assert(true, 'Family owner has full rights on routines, aac, and snapshots');
+    } catch (e: any) {
+      assert(false, 'Family owner has full rights on routines, aac, and snapshots', e?.message);
+    }
+
+    // 12.9 Revoked member cannot read /vaultKey
+    try {
+      await assertFails(permRevokedDb.ref(`beeyou/families/${permFamilyCode}/vaultKey`).get());
+      assert(true, 'Revoked member cannot read family vaultKey');
+    } catch (e: any) {
+      assert(false, 'Revoked member cannot read family vaultKey', e?.message);
+    }
+
+    // 12.10 Unrelated user cannot read /vaultKey
+    try {
+      await assertFails(permOtherDb.ref(`beeyou/families/${permFamilyCode}/vaultKey`).get());
+      assert(true, 'Unrelated user cannot read family vaultKey');
+    } catch (e: any) {
+      assert(false, 'Unrelated user cannot read family vaultKey', e?.message);
+    }
+
+    // 12.11 Two distinct authorized family members can both read the shared vaultKey
+    try {
+      const ownerSnap = await assertSucceeds(permOwnerDb.ref(`beeyou/families/${permFamilyCode}/vaultKey`).get());
+      const editorSnap = await assertSucceeds(permEditorDb.ref(`beeyou/families/${permFamilyCode}/vaultKey`).get());
+      const keyVal = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+      assert(ownerSnap.val() === keyVal && editorSnap.val() === keyVal, 'Two distinct authenticated family members can both read identical shared vaultKey');
+    } catch (e: any) {
+      assert(false, 'Two distinct authenticated family members can both read identical shared vaultKey', e?.message);
+    }
+
     // Cleanup environment
     await testEnv.cleanup();
 

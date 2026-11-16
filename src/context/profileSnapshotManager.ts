@@ -93,14 +93,25 @@ export const unresolvedRestorationProfiles = new Set<string>();
 
 export function markProfileRestorationUnresolved(profileId: string): void {
   unresolvedRestorationProfiles.add(profileId);
+  try {
+    localStorage.setItem(`beeyou_profile_restoration_unresolved_${profileId}`, 'true');
+  } catch {}
 }
 
 export function clearProfileRestorationUnresolved(profileId: string): void {
   unresolvedRestorationProfiles.delete(profileId);
+  try {
+    localStorage.removeItem(`beeyou_profile_restoration_unresolved_${profileId}`);
+  } catch {}
 }
 
 export function isProfileRestorationUnresolved(profileId: string): boolean {
-  return unresolvedRestorationProfiles.has(profileId);
+  if (unresolvedRestorationProfiles.has(profileId)) return true;
+  try {
+    return localStorage.getItem(`beeyou_profile_restoration_unresolved_${profileId}`) === 'true';
+  } catch {
+    return false;
+  }
 }
 
 export function saveProfileSnapshot(profileId: string, snapshot: ProfileSnapshot, syncCloud = true): void {
@@ -116,7 +127,7 @@ export function saveProfileSnapshot(profileId: string, snapshot: ProfileSnapshot
     }
 
     // Encrypted cloud synchronization (strictly blocked while cloud restoration is unresolved to prevent blank overwrites)
-    if (syncCloud && !unresolvedRestorationProfiles.has(profileId)) {
+    if (syncCloud && !isProfileRestorationUnresolved(profileId)) {
       const fam = getStoredFamilyAccount();
       if (fam?.familyCode) {
         pushEncryptedProfileSnapshot(fam.familyCode, profileId, snapshot).catch(() => {});

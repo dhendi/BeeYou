@@ -66,7 +66,11 @@ export async function syncChildStatusToCaregiver(status: Partial<CaregiverChildS
     } catch {}
   }
 
+  const resolvedPid = status.childProfileId || status.profileId || (typeof localStorage !== 'undefined' ? localStorage.getItem('beeyou_active_profile_id') : undefined) || 'default';
+
   const payload: CaregiverChildStatus = {
+    childProfileId: resolvedPid,
+    profileId: resolvedPid,
     childName: status.childName || 'Child',
     pairingCode: code,
     lastActiveTime: new Date().toISOString(),
@@ -108,6 +112,8 @@ export async function syncChildStatusToCaregiver(status: Partial<CaregiverChildS
   await publishCloudEvent(code, {
     type: 'CHILD_STATUS_UPDATE',
     status: payload,
+    childProfileId: resolvedPid,
+    profileId: resolvedPid,
   });
 }
 
@@ -179,6 +185,7 @@ export async function sendCaregiverMessage(
 ): Promise<CaregiverMessage> {
   const fam = getStoredFamilyAccount();
   const effectiveId = existingId || ('msg-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7));
+  const resolvedPid = childProfileId || (typeof localStorage !== 'undefined' ? localStorage.getItem('beeyou_active_profile_id') : undefined) || 'default';
 
   if (!fam || !fam.familyCode || !auth?.currentUser) {
     console.warn('[Security] Blocked sendCaregiverMessage: Device is not signed in to a verified family account.');
@@ -190,8 +197,8 @@ export async function sendCaregiverMessage(
       timestamp: new Date().toISOString(),
       read: false,
       senderRole: senderRole || 'caregiver',
-      childProfileId,
-      profileId: childProfileId,
+      childProfileId: resolvedPid,
+      profileId: resolvedPid,
       deliveryStatus: 'failed',
     };
   }
@@ -233,8 +240,8 @@ export async function sendCaregiverMessage(
       read: false,
       responseId,
       senderRole: determinedRole,
-      childProfileId,
-      profileId: childProfileId,
+      childProfileId: resolvedPid,
+      profileId: resolvedPid,
       deliveryStatus: 'failed',
     };
   }
@@ -248,8 +255,8 @@ export async function sendCaregiverMessage(
     read: false,
     responseId,
     senderRole: determinedRole,
-    childProfileId,
-    profileId: childProfileId,
+    childProfileId: resolvedPid,
+    profileId: resolvedPid,
     deliveryStatus: 'sending',
   };
 
@@ -273,8 +280,8 @@ export async function sendCaregiverMessage(
         emoji: emoji || '',
         responseId,
         senderRole: determinedRole,
-        childProfileId,
-        profileId: childProfileId,
+        childProfileId: resolvedPid,
+        profileId: resolvedPid,
       }),
     });
 
@@ -350,8 +357,12 @@ export async function sendCaregiverAlert(alertData: {
   note?: string;
   id?: string;
   silent?: boolean;
+  childProfileId?: string;
+  profileId?: string;
 }): Promise<CaregiverAlert> {
   const fam = getStoredFamilyAccount();
+  const resolvedPid = alertData.childProfileId || alertData.profileId || (typeof localStorage !== 'undefined' ? localStorage.getItem('beeyou_active_profile_id') : undefined) || 'default';
+
   if (!fam || !fam.familyCode || !auth?.currentUser) {
     console.warn('[Security] Blocked alert: Device is not signed in to a verified family account.');
     const alertUniqueId = alertData.id || ('alert-' + Date.now());
@@ -361,6 +372,8 @@ export async function sendCaregiverAlert(alertData: {
       timestamp: new Date().toISOString(),
       status: 'active',
       deliveryStatus: 'failed',
+      childProfileId: resolvedPid,
+      profileId: resolvedPid,
       ...alertData,
       silent: true,
     };
@@ -385,6 +398,8 @@ export async function sendCaregiverAlert(alertData: {
     deliveryStatus: isOffline ? 'queued_offline' : 'dispatching',
     dispatchedAt: isOffline ? undefined : new Date().toISOString(),
     ...alertData,
+    childProfileId: resolvedPid,
+    profileId: resolvedPid,
     silent: isSilent,
   };
   lastCaregiverAlertObj = alert;
@@ -407,6 +422,8 @@ export async function sendCaregiverAlert(alertData: {
       type: 'CAREGIVER_ALERT',
       alert,
       pairingCode: code,
+      childProfileId: resolvedPid,
+      profileId: resolvedPid,
     });
     fbSent = true;
     alert.deliveryStatus = 'dispatched';
