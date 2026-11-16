@@ -243,30 +243,23 @@ async function runVerification() {
     });
     await new Promise((r) => setTimeout(r, 1500));
 
-    // Wait for either the expanded coach pill or collapsed helper trigger
-    await page.waitForSelector('[data-testid="aac-expansion-coach-pill"], [data-testid="aac-open-coach-bar-btn"]', { timeout: 12000 });
-    const isCollapsed = Boolean(await page.$('[data-testid="aac-open-coach-bar-btn"]'));
-    if (isCollapsed) {
-      await page.click('[data-testid="aac-open-coach-bar-btn"]');
-      await page.waitForSelector('[data-testid="aac-expansion-coach-pill"]', { timeout: 5000 });
-    }
+    // Verify coach bar is cleanly removed from AAC grid
+    const coachPill = await page.$('[data-testid="aac-expansion-coach-pill"]');
+    assert(!coachPill, 'AAC expansion coach bar should be removed from grid view');
+    console.log('  [PASS] Unneeded expansion coach bar is removed from AAC grid view');
 
-    const hasMatrixBtn = Boolean(await page.$('[data-testid="aac-coach-matrix-btn"]'));
-    const hasSymbolsBtn = Boolean(await page.$('[data-testid="aac-coach-symbols-btn"]'));
-    const hasModelBtn = Boolean(await page.$('[data-testid="aac-coach-modeling-btn"]'));
-    assert(hasMatrixBtn && hasSymbolsBtn && hasModelBtn, `Missing coach buttons: matrix=${hasMatrixBtn}, symbols=${hasSymbolsBtn}, model=${hasModelBtn}`);
-    console.log('  [PASS] AAC coach bar displays Switch to 60/84 Words, Search 3,000+ Mulberry Symbols & Model Together Prompts');
+    // Open Tools & Settings from AAC toolbar
+    await page.waitForSelector('[data-testid="aac-toolbar-tools-settings-btn"]', { timeout: 8000 });
+    await page.click('[data-testid="aac-toolbar-tools-settings-btn"]');
+    await page.waitForSelector('[data-testid="tools-model-together-card"]', { timeout: 6000 });
+    console.log('  [PASS] Tools & Settings opened, displaying featured Model Together Prompts card');
 
-    // Open Model Together Prompts modal
-    await page.evaluate(() => {
-      const btn = document.querySelector('[data-testid="aac-coach-modeling-btn"]') as HTMLElement | null;
-      btn?.scrollIntoView();
-      btn?.click();
-    });
+    // Open Model Together Prompts modal from Tools & Settings
+    await page.click('[data-testid="open-model-together-prompts-btn"]');
     await page.waitForSelector('[data-testid="parent-modeling-modal"]', { timeout: 6000 });
     const promptCount = await page.evaluate(() => document.querySelectorAll('[data-testid^="modeling-prompt-card-"]').length);
     assert(promptCount === 4, `Expected 4 modeling routine cards, got ${promptCount}`);
-    console.log(`  [PASS] Model Together Prompts modal opened with ${promptCount} routine cards`);
+    console.log(`  [PASS] Model Together Prompts modal opened from Tools & Settings with ${promptCount} routine cards`);
     await page.screenshot({ path: path.join(EVIDENCE_DIR, '03_aac_modeling_modal.png') });
 
     await page.evaluate(() => {

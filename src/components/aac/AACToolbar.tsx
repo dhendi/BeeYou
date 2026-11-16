@@ -329,25 +329,28 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
             );
           })()}
 
-          {/* Option 4: Tools */}
+          {/* Option 4: Tools & Settings */}
           <button
             type="button"
+            data-testid="aac-toolbar-tools-settings-btn"
             onClick={() => {
               onOpenTools();
               playChime('tap');
             }}
-            className={`w-full min-w-0 max-w-full px-0.5 sm:px-2.5 py-1 sm:py-2 rounded-lg sm:rounded-xl text-[9.5px] min-[360px]:text-[10.5px] sm:text-xs md:text-sm font-black min-h-[36px] sm:min-h-[46px] border-2 transition-all cursor-pointer shadow-2xs active:scale-95 flex items-center justify-center gap-1 sm:gap-1.5 touch-manipulation overflow-hidden ${
+            className={`w-full min-w-0 max-w-full px-0.5 sm:px-2 py-1 sm:py-2 rounded-lg sm:rounded-xl text-[9px] min-[360px]:text-[10px] sm:text-xs md:text-sm font-black min-h-[36px] sm:min-h-[46px] border-2 transition-all cursor-pointer shadow-2xs active:scale-95 flex items-center justify-center gap-1 sm:gap-1.5 touch-manipulation overflow-hidden ${
               isKioskLocked
                 ? 'bg-amber-100 border-amber-400 text-amber-950'
                 : isMaskingMode || instantSpeakMode
                 ? 'bg-amber-500 text-slate-950 border-amber-600'
                 : 'bg-white hover:bg-stone-50 border-stone-300 text-stone-800'
             }`}
-            title="Caregiver & Clinical Tools (Edit, Masking, Matrix Stage, Backup)"
-            aria-label="Caregiver and SLP Tools"
+            title="Tools & Settings (Vocabulary, Matrix Stage, Model Together Prompts, Display)"
+            aria-label={t('Tools & Settings')}
           >
             <Wrench className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 text-indigo-600 shrink-0" />
-            <span className="truncate">{t('Tools')}</span>
+            <span className="whitespace-nowrap tracking-tight">
+              {t('Tools & Settings')}
+            </span>
             {isKioskLocked && (
               <Lock className="w-3 h-3 text-amber-600 shrink-0" />
             )}

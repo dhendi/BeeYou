@@ -86,7 +86,7 @@ export const CaregiverToolsModal: React.FC<CaregiverToolsModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={t('Caregiver & Clinical Tools')}
+      aria-label={t('Tools & Settings')}
       className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-slate-950/75 backdrop-blur-xs animate-in fade-in select-none"
       onClick={onClose}
     >
@@ -101,9 +101,9 @@ export const CaregiverToolsModal: React.FC<CaregiverToolsModalProps> = ({
               <Wrench className="w-5 h-5" />
             </span>
             <div>
-              <h3 className="font-black text-sm sm:text-base">{t('Caregiver & Clinical Tools')}</h3>
+              <h3 className="font-black text-sm sm:text-base">{t('Tools & Settings')}</h3>
               <p className="text-[11px] sm:text-xs text-indigo-100 font-medium">
-                {t('Vocabulary management, matrix pacing, and display controls')}
+                {t('Vocabulary management, Model Together Prompts, and display settings')}
               </p>
             </div>
           </div>
@@ -120,6 +120,40 @@ export const CaregiverToolsModal: React.FC<CaregiverToolsModalProps> = ({
         {/* Modal Body */}
         <div className="flex-1 overflow-y-auto p-3 sm:p-5 [@media(max-height:500px)]:p-2.5 space-y-3 sm:space-y-4">
           
+          {/* FEATURED: MODEL TOGETHER PROMPTS CARD */}
+          {onOpenModelingPrompts && (
+            <div
+              data-testid="tools-model-together-card"
+              className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/30 border-2 border-amber-300 dark:border-amber-700/60 rounded-2xl p-3 sm:p-3.5 shadow-2xs flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/60 border border-amber-300 dark:border-amber-600 flex items-center justify-center text-amber-700 dark:text-amber-300 shrink-0">
+                  <HeartHandshake className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-xs sm:text-sm font-black text-amber-950 dark:text-amber-100 leading-tight">
+                    {t('Model Together Prompts')}
+                  </h4>
+                  <p className="text-[10.5px] sm:text-[11px] text-amber-800/90 dark:text-amber-300/80 font-medium">
+                    {t('Everyday routine conversation tips & Aided Language Stimulation')}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                data-testid="open-model-together-prompts-btn"
+                onClick={() => {
+                  onClose();
+                  onOpenModelingPrompts();
+                  playChime('tap');
+                }}
+                className="px-3 py-1.5 sm:py-2 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 font-black text-xs shrink-0 shadow-2xs cursor-pointer transition-all whitespace-nowrap"
+              >
+                {t('Open Prompts')}
+              </button>
+            </div>
+          )}
+
           {/* SECTION A: VOCABULARY & CONTENT CREATION */}
           <div className="bg-amber-50/70 dark:bg-amber-950/20 border-2 border-amber-200 dark:border-amber-900/50 rounded-2xl p-3.5 space-y-2.5">
             <h4 className="text-xs font-black text-amber-950 dark:text-amber-100 uppercase tracking-wider">
@@ -190,6 +224,7 @@ export const CaregiverToolsModal: React.FC<CaregiverToolsModalProps> = ({
               {onOpenModelingPrompts && (
                 <button
                   type="button"
+                  data-testid="tools-modeling-prompts-btn"
                   onClick={() => {
                     onClose();
                     onOpenModelingPrompts();
@@ -198,7 +233,7 @@ export const CaregiverToolsModal: React.FC<CaregiverToolsModalProps> = ({
                   className="p-2.5 rounded-xl border border-amber-300 bg-white dark:bg-slate-800 text-amber-950 dark:text-amber-100 font-black text-xs flex items-center gap-2 shadow-2xs hover:bg-amber-100 active:scale-95 cursor-pointer touch-manipulation col-span-2 sm:col-span-1"
                 >
                   <HeartHandshake className="w-4 h-4 text-amber-600" />
-                  <span>{t('Modeling Prompts')}</span>
+                  <span>{t('Model Together Prompts')}</span>
                 </button>
               )}
 

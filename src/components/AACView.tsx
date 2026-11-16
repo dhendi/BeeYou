@@ -23,7 +23,6 @@ import {
   AACKioskModal,
   AacVoiceSettingsModal,
   FOLDER_TILES,
-  AacExpansionCoachPill,
   ParentModelingPromptsModal,
 } from './aac';
 import { useAacScanning } from '../hooks/useAacScanning';
@@ -1320,17 +1319,6 @@ export const AACView: React.FC = () => {
         onTouchMove={handleLongPressEnd}
         className="flex-1 overflow-y-auto min-h-0 pr-0.5 pb-8 sm:pb-10 scrollbar-thin mt-1"
       >
-        {!isEditMode && !isMaskingMode && !isKioskLocked && !activeSceneData && (
-          <div className="hidden md:block">
-            <AacExpansionCoachPill
-              gridStage={gridStage}
-              onOpenCaregiverTools={() => setShowCaregiverToolsModal(true)}
-              onOpenSymbols={() => setShowSymbolPicker(true)}
-              onOpenModelingPrompts={() => setShowModelingPrompts(true)}
-            />
-          </div>
-        )}
-
         {/* Active Scene Banner */}
         {activeSceneData && (
           <div className="bg-gradient-to-r from-indigo-700 via-indigo-600 to-purple-700 text-white rounded-2xl p-2.5 sm:p-3 flex items-center justify-between shadow-xs mb-2 animate-in fade-in">
