@@ -105,8 +105,18 @@
           },
 
           "subscription": {
-            ".validate": "newData.val() === null || (newData.hasChildren(['tier', 'status']) && (newData.child('tier').val() === 'premium' || newData.child('tier').val() === 'basic'))"
+            ".validate": "auth.token.admin === true || auth.token.backend === true || (!newData.exists()) || (data.exists() && newData.child('tier').val() === data.child('tier').val() && newData.child('status').val() === data.child('status').val() && (!newData.child('expiresAt').exists() || newData.child('expiresAt').val() === data.child('expiresAt').val()))"
           }
+        }
+      },
+
+      "subscriptions": {
+        ".read": false,
+        ".write": false,
+        "$familyCode": {
+          ".read": "auth != null && (auth.token.email === 'demo@beeyou.app' ? $familyCode === 'BEE-DEMO' : ($familyCode !== 'BEE-DEMO' && !root.child('beeyou/families/' + $familyCode + '/revokedMembers/' + auth.uid).exists() && (root.child('beeyou/families/' + $familyCode + '/members/' + auth.uid).val() === true || root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid)))",
+          ".write": "auth != null && (auth.token.admin === true || auth.token.backend === true)",
+          ".validate": "$familyCode.matches(/^BEE-[A-Z0-9-]{3,16}$/) && newData.hasChildren(['tier', 'status'])"
         }
       },
 

@@ -144,22 +144,33 @@ export async function fetchCloudFamilySubscription(familyCode?: string): Promise
   if (!code || !auth?.currentUser) return null;
 
   try {
-    const snap = await dbGet(dbRef(db, `beeyou/families/${code}/subscription`));
+    // Check server-authoritative subscriptions node first, then fallback to family mirror
+    let snap = await dbGet(dbRef(db, `beeyou/subscriptions/${code}`));
+    if (!snap.exists()) {
+      snap = await dbGet(dbRef(db, `beeyou/families/${code}/subscription`));
+    }
     if (snap.exists()) {
       const cloudData = snap.val() as Partial<SubscriptionInfo>;
-      if (cloudData && typeof cloudData === 'object' && cloudData.tier === 'premium') {
+      if (cloudData && typeof cloudData === 'object' && cloudData.tier === 'premium' && cloudData.status === 'active') {
+        const isExpired = cloudData.expiresAt && new Date(cloudData.expiresAt).getTime() <= Date.now();
+        if (isExpired) {
+          const basicSub = getDefaultBasicSubscription();
+          await saveSecureSubscription(basicSub);
+          return basicSub;
+        }
+
         const fullSub = signSubscriptionEntitlement({
           tier: 'premium',
-          status: cloudData.status || 'active',
+          status: 'active',
           billingCycle: cloudData.billingCycle || 'yearly',
-          expiresAt: cloudData.expiresAt || '2099-12-31T23:59:59.999Z',
+          expiresAt: cloudData.expiresAt || new Date(Date.now() + 30 * 86400000).toISOString(),
           purchasedAt: cloudData.purchasedAt || new Date().toISOString(),
           monthlyPrice: cloudData.monthlyPrice ?? 0,
           yearlyPrice: cloudData.yearlyPrice ?? 0,
           trialDays: cloudData.trialDays ?? 0,
           autoRenew: cloudData.autoRenew ?? true,
           storeProvider: cloudData.storeProvider || 'none',
-          isDemoLifetime: cloudData.isDemoLifetime ?? true,
+          isDemoLifetime: cloudData.isDemoLifetime ?? false,
         });
         await saveSecureSubscription(fullSub);
         return fullSub;

@@ -1,24 +1,38 @@
 /**
- * BeeYou Production Launch Readiness Verification Test Suite (Part 1 - Remediation Round 2)
+ * BeeYou Production Launch Readiness Verification Test Suite (Part 1 - Final Security Corrections)
  *
- * Comprehensive, authentic security and architecture verification:
- * - Negative and positive tests for Authentication, ID Token verification, and Token minting.
+ * Comprehensive, authentic cryptographic security and architecture verification:
+ * - Genuine Web Crypto RS256 RSA keypair generation & JWT signature verification.
+ * - Negative cryptographic signature tests: fabricated, missing, altered, unknown keys, missing kid, expired, skew.
+ * - Credential separation: rtdbFetch never forwards session tokens (by_tok.*) to Firebase RTDB.
  * - Authorization isolation: cross-family access prevention, owner-only approvals, and member revocation.
  * - Persistence integrity: storage validation, 502 handling on write failure, database rules coverage.
- * - Truthful API behavior: fail-closed subscriptions, honest translations (no fake success), 404 for unknown codes.
+ * - Truthful subscriptions: server-authoritative entitlements, native product IDs, fail-closed store verification.
+ * - Truthful translation: dictionary lookups, honest 422 for unserviceable texts (no fake success).
  * - Permanent account deletion ownership verification.
  * - Capacitor native routing, CORS headers, and Node.js 22 CI pipeline verification.
  */
 
 import fs from 'fs';
 import path from 'path';
-import { handleApiRequest, WorkerApiEnv } from '../src/workerApi';
+import {
+  handleApiRequest,
+  WorkerApiEnv,
+  _clearJwksCacheForTesting,
+  BEE_PRODUCT_MONTHLY,
+  BEE_PRODUCT_ANNUAL,
+} from '../src/workerApi';
 import {
   isNativeMobilePlatform,
   getApiBaseUrl,
   resolveApiUrl,
   PRODUCTION_API_ORIGIN,
 } from '../src/services/apiClient';
+import {
+  verifyEntitlementSignature,
+  computeEntitlementSignature,
+  SubscriptionInfo,
+} from '../src/services/subscriptionService';
 
 let passedTests = 0;
 let totalTests = 0;
@@ -34,50 +48,132 @@ function assert(condition: boolean, testName: string, details?: string) {
   }
 }
 
+// Global test RSA key pairs for genuine cryptographic verification
+let testKeyPair: CryptoKeyPair;
+let testPublicKeyJwk: any;
+let unknownKeyPair: CryptoKeyPair;
+let unknownPublicKeyJwk: any;
+
 /**
- * Creates a mock Firebase ID Token (RS256 JWT) for testing claims verification.
+ * Creates an authentic, cryptographically signed Firebase ID Token (RS256 JWT)
+ * using Web Crypto API, or deliberately creates malformed/tampered tokens for negative tests.
  */
-function createMockFirebaseIdToken(payload: {
+async function createRealSignedFirebaseIdToken(options: {
   uid: string;
   email?: string;
   email_verified?: boolean;
   exp?: number;
   iat?: number;
+  auth_time?: number;
   iss?: string;
   aud?: string;
-}): string {
+  sub?: string;
+  kid?: string | null;
+  alg?: string;
+  keyPair?: CryptoKeyPair;
+  corruptSignature?: boolean;
+  missingSignature?: boolean;
+  alterPayloadAfterSign?: boolean;
+}): Promise<string> {
   const nowSec = Math.floor(Date.now() / 1000);
-  const header = { alg: 'RS256', typ: 'JWT', kid: 'mock-test-key-id' };
-  const fullPayload = {
-    iss: payload.iss || 'https://securetoken.google.com/beeyou-23d7d',
-    aud: payload.aud || 'beeyou-23d7d',
-    auth_time: nowSec - 60,
-    user_id: payload.uid,
-    sub: payload.uid,
-    iat: payload.iat !== undefined ? payload.iat : nowSec - 60,
-    exp: payload.exp !== undefined ? payload.exp : nowSec + 3600,
-    email: payload.email || `${payload.uid}@test.beeyou.app`,
-    email_verified: payload.email_verified !== undefined ? payload.email_verified : true,
+  const header: any = {
+    alg: options.alg || 'RS256',
+    typ: 'JWT',
+  };
+  if (options.kid !== null && options.kid !== undefined) {
+    header.kid = options.kid;
+  } else if (options.kid === undefined) {
+    header.kid = 'test-trusted-key-id-1';
+  }
+
+  const fullPayload: any = {
+    iss: options.iss || 'https://securetoken.google.com/beeyou-23d7d',
+    aud: options.aud || 'beeyou-23d7d',
+    auth_time: options.auth_time !== undefined ? options.auth_time : nowSec - 60,
+    user_id: options.uid,
+    sub: options.sub !== undefined ? options.sub : options.uid,
+    iat: options.iat !== undefined ? options.iat : nowSec - 60,
+    exp: options.exp !== undefined ? options.exp : nowSec + 3600,
+    email: options.email || `${options.uid}@test.beeyou.app`,
+    email_verified: options.email_verified !== undefined ? options.email_verified : true,
     firebase: { identities: {}, sign_in_provider: 'password' },
   };
 
   const b64 = (obj: any) =>
-    Buffer.from(JSON.stringify(obj)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  return `${b64(header)}.${b64(fullPayload)}.mockSignatureBytes`;
+    Buffer.from(JSON.stringify(obj))
+      .toString('base64')
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+
+  const headerB64 = b64(header);
+  let payloadB64 = b64(fullPayload);
+  const signingInput = `${headerB64}.${payloadB64}`;
+
+  if (options.missingSignature) {
+    return `${signingInput}.`;
+  }
+
+  const enc = new TextEncoder();
+  const kp = options.keyPair || testKeyPair;
+  const sigBuf = await crypto.subtle.sign(
+    'RSASSA-PKCS1-v1_5',
+    kp.privateKey,
+    enc.encode(signingInput)
+  );
+
+  let sigB64 = Buffer.from(sigBuf)
+    .toString('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+
+  if (options.corruptSignature) {
+    // Tamper signature bytes completely
+    sigB64 = Buffer.from('corrupted_signature_random_bytes_that_fail_verification_completely')
+      .toString('base64')
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+  }
+
+  if (options.alterPayloadAfterSign) {
+    // Change payload after signing so signature no longer matches payload
+    const alteredPayload = { ...fullPayload, sub: 'attacker-substituted-uid', user_id: 'attacker-substituted-uid' };
+    payloadB64 = b64(alteredPayload);
+  }
+
+  return `${headerB64}.${payloadB64}.${sigB64}`;
 }
 
 // In-Memory RTDB mock database for integration testing
 const mockRtdbStore = new Map<string, any>();
+const rtdbAuthParamsSeen: (string | null)[] = [];
+let jwksNetworkDown = false;
 
-function setupMockRtdbFetch() {
+function setupMockFetch() {
   const originalFetch = global.fetch;
 
   global.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const urlStr = typeof input === 'string' ? input : input instanceof Request ? input.url : input.toString();
 
-    // Check if request is targeting Firebase RTDB
+    // 1. Google JWKS public key endpoint mock
+    if (urlStr.includes('securetoken@system.gserviceaccount.com') || urlStr.includes('google-jwks-test')) {
+      if (jwksNetworkDown) {
+        return new Response(JSON.stringify({ error: 'Service Unavailable' }), { status: 503 });
+      }
+      return new Response(JSON.stringify({ keys: [testPublicKeyJwk] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    // 2. Firebase RTDB mock storage
     if (urlStr.includes('firebaseio.com') || urlStr.includes('/beeyou/')) {
       const parsedUrl = new URL(urlStr);
+      const authParam = parsedUrl.searchParams.get('auth');
+      rtdbAuthParamsSeen.push(authParam);
+
       let cleanPath = parsedUrl.pathname.replace(/\.json$/, '');
       const method = (init?.method || 'GET').toUpperCase();
 
@@ -119,7 +215,6 @@ function setupMockRtdbFetch() {
 
       if (method === 'DELETE') {
         mockRtdbStore.delete(cleanPath);
-        // Also delete any child keys
         for (const k of mockRtdbStore.keys()) {
           if (k.startsWith(cleanPath + '/')) {
             mockRtdbStore.delete(k);
@@ -139,24 +234,58 @@ function setupMockRtdbFetch() {
 
 async function runRemediationVerificationSuite() {
   console.log('================================================================');
-  console.log('🐝 BeeYou Launch Remediation Verification: Part 1 Architecture');
+  console.log('🐝 BeeYou Final Launch Remediation Verification: Part 1 Security');
   console.log('Timestamp: ' + new Date().toISOString());
   console.log('================================================================\n');
 
   const rootDir = process.cwd();
-  const restoreFetch = setupMockRtdbFetch();
+
+  // 1. Generate real RSA test key pair
+  testKeyPair = await crypto.subtle.generateKey(
+    {
+      name: 'RSASSA-PKCS1-v1_5',
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: 'SHA-256',
+    },
+    true,
+    ['sign', 'verify']
+  );
+  testPublicKeyJwk = await crypto.subtle.exportKey('jwk', testKeyPair.publicKey);
+  testPublicKeyJwk.kid = 'test-trusted-key-id-1';
+  testPublicKeyJwk.alg = 'RS256';
+  testPublicKeyJwk.use = 'sig';
+
+  // 2. Generate a separate unknown RSA key pair for testing untrusted signer
+  unknownKeyPair = await crypto.subtle.generateKey(
+    {
+      name: 'RSASSA-PKCS1-v1_5',
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: 'SHA-256',
+    },
+    true,
+    ['sign', 'verify']
+  );
+  unknownPublicKeyJwk = await crypto.subtle.exportKey('jwk', unknownKeyPair.publicKey);
+  unknownPublicKeyJwk.kid = 'unknown-rogue-key-id';
+  unknownPublicKeyJwk.alg = 'RS256';
+  unknownPublicKeyJwk.use = 'sig';
+
+  const restoreFetch = setupMockFetch();
 
   const testEnv: WorkerApiEnv = {
     VITE_FIREBASE_PROJECT_ID: 'beeyou-23d7d',
     VITE_FIREBASE_DATABASE_URL: 'https://beeyou-23d7d-default-rtdb.firebaseio.com',
     SERVER_AUTH_SECRET: 'test_crypto_secret_32_bytes_long_2026',
+    FIREBASE_JWKS_URL: 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com',
   };
 
   try {
     // -------------------------------------------------------------------------
-    // SECTION 1: Authentication & Token Security (Negative & Positive)
+    // SECTION 1: Authentication & Cryptographic Token Security
     // -------------------------------------------------------------------------
-    console.log('--- [Section 1] Authentication & Token Security ---');
+    console.log('--- [Section 1] Authentication & Cryptographic Token Security ---');
     {
       // 1. Missing Bearer token on protected endpoints
       const noAuthLogin = await handleApiRequest(
@@ -179,7 +308,7 @@ async function runRemediationVerificationSuite() {
       );
       assert(noAuthReg.status === 401, 'POST /api/caregiver/family/register rejects unauthenticated request with HTTP 401');
 
-      // 2. Forged Bearer token is rejected
+      // 2. Arbitrary garbage Bearer token is rejected
       const forgedTokenReq = await handleApiRequest(
         new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/login', {
           method: 'POST',
@@ -191,11 +320,141 @@ async function runRemediationVerificationSuite() {
         }),
         testEnv
       );
-      assert(forgedTokenReq.status === 401, 'Forged token is rejected with HTTP 401');
+      assert(forgedTokenReq.status === 401, 'Forged arbitrary token string is rejected with HTTP 401');
 
-      // 3. Expired token is rejected
+      // 3. MANDATORY CRYPTOGRAPHIC CHECK A: Token with fabricated/corrupted signature is rejected
+      const fabricatedSigToken = await createRealSignedFirebaseIdToken({
+        uid: 'user-fabricated-sig',
+        corruptSignature: true,
+      });
+      const fabricatedSigReq = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${fabricatedSigToken}`,
+          },
+          body: JSON.stringify({ email: 'user-fabricated-sig@test.beeyou.app' }),
+        }),
+        testEnv
+      );
+      assert(fabricatedSigReq.status === 401, 'CRITICAL: JWT with fabricated signature is cryptographically rejected with HTTP 401');
+
+      // 4. MANDATORY CRYPTOGRAPHIC CHECK B: Token with missing signature is rejected
+      const missingSigToken = await createRealSignedFirebaseIdToken({
+        uid: 'user-missing-sig',
+        missingSignature: true,
+      });
+      const missingSigReq = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${missingSigToken}`,
+          },
+          body: JSON.stringify({ email: 'user-missing-sig@test.beeyou.app' }),
+        }),
+        testEnv
+      );
+      assert(missingSigReq.status === 401, 'CRITICAL: JWT with missing signature part is rejected with HTTP 401');
+
+      // 5. MANDATORY CRYPTOGRAPHIC CHECK C: Token with altered payload after signing is rejected
+      const alteredPayloadToken = await createRealSignedFirebaseIdToken({
+        uid: 'user-original-owner',
+        alterPayloadAfterSign: true,
+      });
+      const alteredPayloadReq = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${alteredPayloadToken}`,
+          },
+          body: JSON.stringify({ email: 'user-original-owner@test.beeyou.app' }),
+        }),
+        testEnv
+      );
+      assert(alteredPayloadReq.status === 401, 'CRITICAL: JWT with altered payload is cryptographically rejected with HTTP 401');
+
+      // 6. MANDATORY CRYPTOGRAPHIC CHECK D: Token signed with unknown/untrusted key is rejected
+      const unknownKeyToken = await createRealSignedFirebaseIdToken({
+        uid: 'user-unknown-key',
+        keyPair: unknownKeyPair,
+        kid: 'unknown-rogue-key-id',
+      });
+      const unknownKeyReq = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${unknownKeyToken}`,
+          },
+          body: JSON.stringify({ email: 'user-unknown-key@test.beeyou.app' }),
+        }),
+        testEnv
+      );
+      assert(unknownKeyReq.status === 401, 'CRITICAL: JWT signed with unknown key is rejected with HTTP 401');
+
+      // 7. MANDATORY CRYPTOGRAPHIC CHECK E: Token missing 'kid' header is rejected
+      const missingKidToken = await createRealSignedFirebaseIdToken({
+        uid: 'user-missing-kid',
+        kid: null,
+      });
+      const missingKidReq = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${missingKidToken}`,
+          },
+          body: JSON.stringify({ email: 'user-missing-kid@test.beeyou.app' }),
+        }),
+        testEnv
+      );
+      assert(missingKidReq.status === 401, 'CRITICAL: JWT without key ID (kid) is rejected with HTTP 401');
+
+      // 8. MANDATORY CRYPTOGRAPHIC CHECK F: Algorithm confusion / non-RS256 algorithm is rejected
+      const nonRs256Token = await createRealSignedFirebaseIdToken({
+        uid: 'user-hs256',
+        alg: 'HS256',
+      });
+      const nonRs256Req = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${nonRs256Token}`,
+          },
+          body: JSON.stringify({ email: 'user-hs256@test.beeyou.app' }),
+        }),
+        testEnv
+      );
+      assert(nonRs256Req.status === 401, 'CRITICAL: JWT with non-RS256 algorithm (HS256/none) is rejected with HTTP 401');
+
+      // 9. MANDATORY CRYPTOGRAPHIC CHECK G: Fail-closed when JWKS service is down without cached key
+      _clearJwksCacheForTesting();
+      jwksNetworkDown = true;
+      const validTokenDuringOutage = await createRealSignedFirebaseIdToken({
+        uid: 'user-outage-test',
+      });
+      const outageReq = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${validTokenDuringOutage}`,
+          },
+          body: JSON.stringify({ email: 'user-outage-test@test.beeyou.app' }),
+        }),
+        testEnv
+      );
+      assert(outageReq.status === 401, 'CRITICAL: Token verification FAILS CLOSED with HTTP 401 when public JWKS is unavailable');
+      jwksNetworkDown = false;
+      _clearJwksCacheForTesting();
+
+      // 10. Expired token is rejected
       const nowSec = Math.floor(Date.now() / 1000);
-      const expiredToken = createMockFirebaseIdToken({
+      const expiredToken = await createRealSignedFirebaseIdToken({
         uid: 'user-expired-123',
         exp: nowSec - 3600, // expired 1 hour ago
         iat: nowSec - 7200,
@@ -207,13 +466,51 @@ async function runRemediationVerificationSuite() {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${expiredToken}`,
           },
-          body: JSON.stringify({ email: 'user@example.com' }),
+          body: JSON.stringify({ email: 'user-expired-123@test.beeyou.app' }),
         }),
         testEnv
       );
       assert(expiredTokenReq.status === 401, 'Expired Firebase ID token is rejected with HTTP 401');
 
-      // 4. Arbitrary legacy tokens (tok-*, by-jwt-*) are rejected (zero unverified token bypasses)
+      // 11. Token with future iat or auth_time beyond tolerance is rejected
+      const futureToken = await createRealSignedFirebaseIdToken({
+        uid: 'user-future-timestamp',
+        iat: nowSec + 3600, // 1 hour in future
+        auth_time: nowSec + 3600,
+      });
+      const futureTokenReq = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${futureToken}`,
+          },
+          body: JSON.stringify({ email: 'user-future-timestamp@test.beeyou.app' }),
+        }),
+        testEnv
+      );
+      assert(futureTokenReq.status === 401, 'Token with future timestamp beyond tolerance is rejected with HTTP 401');
+
+      // 12. Token for a different Firebase Project ID is rejected
+      const wrongProjectToken = await createRealSignedFirebaseIdToken({
+        uid: 'user-wrong-project',
+        aud: 'malicious-other-project-id',
+        iss: 'https://securetoken.google.com/malicious-other-project-id',
+      });
+      const wrongProjectReq = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${wrongProjectToken}`,
+          },
+          body: JSON.stringify({ email: 'user-wrong-project@test.beeyou.app' }),
+        }),
+        testEnv
+      );
+      assert(wrongProjectReq.status === 401, 'Token issued for another Firebase project is rejected with HTTP 401');
+
+      // 13. Arbitrary legacy tokens (tok-*, by-jwt-*) are rejected (zero unverified token bypasses)
       const arbitraryTokenReq = await handleApiRequest(
         new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/login', {
           method: 'POST',
@@ -227,7 +524,7 @@ async function runRemediationVerificationSuite() {
       );
       assert(arbitraryTokenReq.status === 401, 'Arbitrary legacy "tok-*" token is rejected with HTTP 401');
 
-      // 5. Reviewer demo token cannot access non-demo family data
+      // 14. Reviewer demo token cannot access non-demo family data
       const demoTokenHackReq = await handleApiRequest(
         new Request('https://beeyou.dhendpanda.workers.dev/api/family/state/BEE-PRIVATE-FAMILY', {
           method: 'GET',
@@ -239,8 +536,8 @@ async function runRemediationVerificationSuite() {
       );
       assert(demoTokenHackReq.status === 403, 'Reviewer demo token cannot access production family data (HTTP 403)');
 
-      // 6. Real user token cannot access demo review sandbox (BEE-DEMO)
-      const realUserToken = createMockFirebaseIdToken({ uid: 'real-user-uid', email: 'realuser@gmail.com' });
+      // 15. Real user token cannot access demo review sandbox (BEE-DEMO)
+      const realUserToken = await createRealSignedFirebaseIdToken({ uid: 'real-user-uid', email: 'realuser@gmail.com' });
       const realUserDemoAccess = await handleApiRequest(
         new Request('https://beeyou.dhendpanda.workers.dev/api/family/state/BEE-DEMO', {
           method: 'GET',
@@ -252,7 +549,7 @@ async function runRemediationVerificationSuite() {
       );
       assert(realUserDemoAccess.status === 403, 'Real user token cannot access BEE-DEMO sandbox (HTTP 403)');
 
-      // 7. Token minting (/api/family/auth/token) requires authentication
+      // 16. Token minting (/api/family/auth/token) requires authentication
       const unauthMint = await handleApiRequest(
         new Request('https://beeyou.dhendpanda.workers.dev/api/family/auth/token', {
           method: 'POST',
@@ -271,7 +568,7 @@ async function runRemediationVerificationSuite() {
     {
       const userAliceUid = 'usr-alice-789';
       const aliceEmail = 'alice@example.com';
-      const aliceToken = createMockFirebaseIdToken({ uid: userAliceUid, email: aliceEmail });
+      const aliceToken = await createRealSignedFirebaseIdToken({ uid: userAliceUid, email: aliceEmail });
 
       // 1. Login for non-existent account returns 404 (NEVER creates an account)
       const loginNotFound = await handleApiRequest(
@@ -311,7 +608,7 @@ async function runRemediationVerificationSuite() {
       const regJson = await regRes.json();
       assert(regJson.account.subscriptionTier === 'free', 'CRITICAL: Newly registered account is assigned "free" tier by default');
       assert(regJson.account.ownerUid === userAliceUid, 'Account is bound to caller\'s verified Firebase UID');
-      assert(Boolean(regJson.token), 'Registration returns signed session token');
+      assert(Boolean(regJson.token), 'Registration returns signed session token (by_tok.*)');
 
       const aliceFamilyCode = regJson.account.familyCode;
 
@@ -349,7 +646,7 @@ async function runRemediationVerificationSuite() {
       assert(loginJson.account.familyCode === aliceFamilyCode, 'Login retrieves accurate family code');
 
       // 5. User Bob attempting to log into Alice's account is rejected with 403 Forbidden
-      const bobToken = createMockFirebaseIdToken({ uid: 'usr-bob-attacker', email: 'bob@attacker.com' });
+      const bobToken = await createRealSignedFirebaseIdToken({ uid: 'usr-bob-attacker', email: 'bob@attacker.com' });
       const imposterLogin = await handleApiRequest(
         new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/login', {
           method: 'POST',
@@ -370,11 +667,11 @@ async function runRemediationVerificationSuite() {
     console.log('\n--- [Section 3] Authorization & Cross-Family Isolation ---');
     {
       const familyAOwner = 'usr-family-a-owner';
-      const familyAToken = createMockFirebaseIdToken({ uid: familyAOwner, email: 'fa@test.com' });
+      const familyAToken = await createRealSignedFirebaseIdToken({ uid: familyAOwner, email: 'fa@test.com' });
       const familyACode = 'BEE-FAMA';
 
       const familyBOwner = 'usr-family-b-owner';
-      const familyBToken = createMockFirebaseIdToken({ uid: familyBOwner, email: 'fb@test.com' });
+      const familyBToken = await createRealSignedFirebaseIdToken({ uid: familyBOwner, email: 'fb@test.com' });
       const familyBCode = 'BEE-FAMB';
 
       // Seed Family A and Family B in mock storage
@@ -460,7 +757,7 @@ async function runRemediationVerificationSuite() {
 
       // 6. Revoked member is immediately denied access
       const revokedUid = 'usr-revoked-member';
-      const revokedToken = createMockFirebaseIdToken({ uid: revokedUid, email: 'revoked@test.com' });
+      const revokedToken = await createRealSignedFirebaseIdToken({ uid: revokedUid, email: 'revoked@test.com' });
       mockRtdbStore.set(`/beeyou/families/${familyACode}/members/${revokedUid}`, true);
       mockRtdbStore.set(`/beeyou/families/${familyACode}/revokedMembers/${revokedUid}`, true);
 
@@ -475,7 +772,7 @@ async function runRemediationVerificationSuite() {
 
       // 7. Non-owner cannot revoke members
       const nonOwnerMember = 'usr-regular-member';
-      const nonOwnerToken = createMockFirebaseIdToken({ uid: nonOwnerMember, email: 'regular@test.com' });
+      const nonOwnerToken = await createRealSignedFirebaseIdToken({ uid: nonOwnerMember, email: 'regular@test.com' });
       mockRtdbStore.set(`/beeyou/families/${familyACode}/members/${nonOwnerMember}`, true);
 
       const badRevoke = await handleApiRequest(
@@ -493,13 +790,17 @@ async function runRemediationVerificationSuite() {
     }
 
     // -------------------------------------------------------------------------
-    // SECTION 4: Persistence Integrity & Database Rules Compliance
+    // SECTION 4: Persistence Integrity, Credential Separation & Database Rules
     // -------------------------------------------------------------------------
-    console.log('\n--- [Section 4] Persistence Integrity & Database Rules ---');
+    console.log('\n--- [Section 4] Persistence Integrity, Credential Separation & Database Rules ---');
     {
-      // 1. Verify database write failure produces HTTP 502 rather than fake success
+      // 1. Verify rtdbFetch never forwards by_tok.* session tokens to Firebase RTDB ?auth=
+      const hasLeakedSessionToken = rtdbAuthParamsSeen.some((auth) => auth && auth.startsWith('by_tok.'));
+      assert(!hasLeakedSessionToken, 'CRITICAL: rtdbFetch NEVER sends session tokens (by_tok.*) to Firebase RTDB ?auth=');
+
+      // 2. Verify database write failure produces HTTP 502 across state mutation endpoints
       const userUid = 'usr-db-fail';
-      const userToken = createMockFirebaseIdToken({ uid: userUid, email: 'dbfail@test.com' });
+      const userToken = await createRealSignedFirebaseIdToken({ uid: userUid, email: 'dbfail@test.com' });
       const failFamilyCode = 'BEE-FAILDB';
       mockRtdbStore.set(`/beeyou/families/${failFamilyCode}`, {
         familyCode: failFamilyCode,
@@ -507,7 +808,8 @@ async function runRemediationVerificationSuite() {
         members: { [userUid]: true },
       });
 
-      const failReq = await handleApiRequest(
+      // 2a. Message write failure -> 502
+      const failMsgReq = await handleApiRequest(
         new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/message', {
           method: 'POST',
           headers: {
@@ -518,18 +820,63 @@ async function runRemediationVerificationSuite() {
         }),
         testEnv
       );
-      assert(failReq.status === 502, 'Database write failure produces HTTP 502 Bad Gateway (NEVER fake success)');
+      assert(failMsgReq.status === 502, 'Database write failure on message produces HTTP 502 Bad Gateway');
 
-      // 2. Verify database.rules.json covers beeyou/familyAccounts
+      // 2b. Alert write failure -> 502
+      const failAlertReq = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/alert', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${userToken}`,
+          },
+          body: JSON.stringify({ familyCode: failFamilyCode, note: 'trigger_db_error' }),
+        }),
+        testEnv
+      );
+      assert(failAlertReq.status === 502, 'Database write failure on alert produces HTTP 502 Bad Gateway');
+
+      // 2c. State update write failure -> 502
+      const failStateReq = await handleApiRequest(
+        new Request(`https://beeyou.dhendpanda.workers.dev/api/family/state/${failFamilyCode}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${userToken}`,
+          },
+          body: JSON.stringify({ trigger_db_error: true }),
+        }),
+        testEnv
+      );
+      assert(failStateReq.status === 502, 'Database write failure on state produces HTTP 502 Bad Gateway');
+
+      // 3. Verify database.rules.json protects subscriptions and family accounts
       const rulesPath = path.join(rootDir, 'database.rules.json');
       assert(fs.existsSync(rulesPath), 'database.rules.json exists in repository root');
       const rulesContent = fs.readFileSync(rulesPath, 'utf8');
-      assert(rulesContent.includes('"familyAccounts"'), 'database.rules.json explicitly defines rules for "familyAccounts"');
-      assert(rulesContent.includes('"users"'), 'database.rules.json defines rules for "users"');
-      assert(rulesContent.includes('"families"'), 'database.rules.json defines rules for "families"');
-      assert(rulesContent.includes('"pairings"'), 'database.rules.json defines rules for "pairings"');
+      const rulesJson = JSON.parse(rulesContent);
 
-      // 3. Verify zero hardcoded signing secrets in workerApi.ts
+      assert(Boolean(rulesJson.rules?.beeyou?.subscriptions), 'database.rules.json defines server-only node "beeyou/subscriptions"');
+      const subWriteRule = rulesJson.rules.beeyou.subscriptions['$familyCode']['.write'];
+      assert(
+        subWriteRule.includes('auth.token.admin === true') || subWriteRule.includes('auth.token.backend === true'),
+        'beeyou/subscriptions writes require admin/backend token (blocks regular client writes)'
+      );
+
+      const familySubValidate =
+        rulesJson.rules?.beeyou?.families?.['$familyCode']?.subscription?.['.validate'] ||
+        rulesJson.rules?.families?.['$familyCode']?.subscription?.['.validate'];
+      assert(
+        familySubValidate && (familySubValidate.includes('auth.token.admin === true') || familySubValidate.includes('auth.token.backend === true')),
+        'beeyou/families/$familyCode/subscription validates that tier/status changes require admin/backend token'
+      );
+
+      assert(Boolean(rulesJson.rules?.beeyou?.familyAccounts), 'database.rules.json defines rules for "familyAccounts"');
+      assert(Boolean(rulesJson.rules?.beeyou?.users), 'database.rules.json defines rules for "users"');
+      assert(Boolean(rulesJson.rules?.beeyou?.families), 'database.rules.json defines rules for "families"');
+      assert(Boolean(rulesJson.rules?.beeyou?.pairings), 'database.rules.json defines rules for "pairings"');
+
+      // 4. Verify zero hardcoded signing secrets in workerApi.ts
       const workerApiCode = fs.readFileSync(path.join(rootDir, 'src', 'workerApi.ts'), 'utf8');
       assert(!workerApiCode.includes("'beeyou_auth_secret_production_2026'"), 'Zero hardcoded production secrets in workerApi.ts');
       assert(workerApiCode.includes('getServerAuthSecret'), 'workerApi.ts uses dynamic environment secret accessor');
@@ -541,7 +888,7 @@ async function runRemediationVerificationSuite() {
     console.log('\n--- [Section 5] Truthful Subscriptions & Store Verification ---');
     {
       const userUid = 'usr-sub-tester';
-      const userToken = createMockFirebaseIdToken({ uid: userUid, email: 'sub@test.com' });
+      const userToken = await createRealSignedFirebaseIdToken({ uid: userUid, email: 'sub@test.com' });
       const familyCode = 'BEE-SUB1';
 
       mockRtdbStore.set(`/beeyou/families/${familyCode}`, {
@@ -550,7 +897,17 @@ async function runRemediationVerificationSuite() {
         members: { [userUid]: true },
       });
 
-      // 1. Unrecognized product ID is rejected with 400
+      // 1. Anti-Tamper Entitlement Verification: Client-side localStorage modification cannot grant premium
+      const tamperedLocalSub: Partial<SubscriptionInfo> = {
+        tier: 'premium',
+        status: 'active',
+        billingCycle: 'annual',
+        signature: 'invalid_or_missing_tampered_signature_string',
+      };
+      const isTamperedValid = verifyEntitlementSignature(tamperedLocalSub);
+      assert(!isTamperedValid, 'Anti-Tamper HMAC rejects client-side localStorage modification attempting to claim Premium');
+
+      // 2. Unrecognized product ID is rejected with 400
       const badProdReq = await handleApiRequest(
         new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
           method: 'POST',
@@ -564,7 +921,7 @@ async function runRemediationVerificationSuite() {
       );
       assert(badProdReq.status === 400, 'Invalid subscription product ID is rejected with HTTP 400');
 
-      // 2. Missing purchase receipt is rejected with 400
+      // 3. Missing purchase receipt is rejected with 400
       const missingReceiptReq = await handleApiRequest(
         new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
           method: 'POST',
@@ -572,13 +929,13 @@ async function runRemediationVerificationSuite() {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${userToken}`,
           },
-          body: JSON.stringify({ familyCode, productId: 'bee_premium_monthly' }),
+          body: JSON.stringify({ familyCode, productId: BEE_PRODUCT_MONTHLY }),
         }),
         testEnv
       );
       assert(missingReceiptReq.status === 400, 'Missing purchase receipt is rejected with HTTP 400');
 
-      // 3. Fabricated or dummy purchase receipt is rejected with 400
+      // 4. Fabricated purchase receipt is rejected with 400
       const fabricatedReq = await handleApiRequest(
         new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
           method: 'POST',
@@ -586,13 +943,13 @@ async function runRemediationVerificationSuite() {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${userToken}`,
           },
-          body: JSON.stringify({ familyCode, productId: 'bee_premium_monthly', purchaseToken: 'fake_test_receipt_12345' }),
+          body: JSON.stringify({ familyCode, productId: BEE_PRODUCT_MONTHLY, purchaseToken: 'fake_receipt' }),
         }),
         testEnv
       );
       assert(fabricatedReq.status === 400, 'Fabricated purchase receipt is rejected with HTTP 400');
 
-      // 4. Fail-closed: When store verification credentials are unconfigured, server returns HTTP 503
+      // 5. Fail-closed: When store verification credentials are unconfigured, server returns HTTP 503
       const unconfiguredStoreReq = await handleApiRequest(
         new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
           method: 'POST',
@@ -602,7 +959,7 @@ async function runRemediationVerificationSuite() {
           },
           body: JSON.stringify({
             familyCode,
-            productId: 'bee_premium_monthly',
+            productId: BEE_PRODUCT_MONTHLY,
             purchaseToken: 'valid_looking_receipt_token_abcdef1234567890',
           }),
         }),
@@ -612,7 +969,90 @@ async function runRemediationVerificationSuite() {
       const storeErr = await unconfiguredStoreReq.json();
       assert(storeErr.error === 'store_verification_unavailable', 'Returns truthful store_verification_unavailable error');
 
-      // 5. BEE-DEMO reviewer sandbox subscription succeeds for app review
+      // 6. Authoritative Store Verification Adapter: Valid receipt grants Premium
+      const mockStoreEnv: WorkerApiEnv = {
+        ...testEnv,
+        STORE_VERIFICATION_MOCK_HANDLER: async (token, prod, store) => {
+          if (token === 'store_valid_receipt_123' && prod === BEE_PRODUCT_ANNUAL) {
+            return {
+              verified: true,
+              status: 'active',
+              orderId: 'GPA.1234-5678-9012',
+              expiresAt: new Date(Date.now() + 365 * 86400000).toISOString(),
+            };
+          }
+          if (token === 'store_expired_receipt') {
+            return { verified: false, status: 'expired', error: 'receipt_expired' };
+          }
+          if (token === 'store_revoked_receipt') {
+            return { verified: false, status: 'revoked', error: 'receipt_revoked' };
+          }
+          return { verified: false, error: 'invalid_receipt' };
+        },
+      };
+
+      const validStoreReq = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${userToken}`,
+          },
+          body: JSON.stringify({
+            familyCode,
+            productId: BEE_PRODUCT_ANNUAL,
+            purchaseToken: 'store_valid_receipt_123',
+            storeProvider: 'google_play',
+          }),
+        }),
+        mockStoreEnv
+      );
+      assert(validStoreReq.status === 200, 'Valid store verification grants Premium with HTTP 200');
+      const validStoreJson = await validStoreReq.json();
+      assert(validStoreJson.subscription.tier === 'premium', 'Subscription record tier is set to "premium"');
+      assert(validStoreJson.subscription.status === 'active', 'Subscription record status is set to "active"');
+      assert(
+        mockRtdbStore.has(`/beeyou/subscriptions/${familyCode}`),
+        'Verified subscription record is persisted to authoritative /beeyou/subscriptions node'
+      );
+
+      // 7. Store verification with expired receipt is rejected with HTTP 400
+      const expiredStoreReq = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${userToken}`,
+          },
+          body: JSON.stringify({
+            familyCode,
+            productId: BEE_PRODUCT_ANNUAL,
+            purchaseToken: 'store_expired_receipt',
+          }),
+        }),
+        mockStoreEnv
+      );
+      assert(expiredStoreReq.status === 400, 'Expired store receipt is rejected with HTTP 400 (subscription_expired)');
+
+      // 8. Store verification with revoked receipt is rejected with HTTP 400
+      const revokedStoreReq = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${userToken}`,
+          },
+          body: JSON.stringify({
+            familyCode,
+            productId: BEE_PRODUCT_ANNUAL,
+            purchaseToken: 'store_revoked_receipt',
+          }),
+        }),
+        mockStoreEnv
+      );
+      assert(revokedStoreReq.status === 400, 'Revoked store receipt is rejected with HTTP 400 (subscription_revoked)');
+
+      // 9. BEE-DEMO reviewer sandbox subscription succeeds for app review
       const demoSubReq = await handleApiRequest(
         new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
           method: 'POST',
@@ -620,7 +1060,7 @@ async function runRemediationVerificationSuite() {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer by_demo_reviewer_token_2026',
           },
-          body: JSON.stringify({ familyCode: 'BEE-DEMO', productId: 'bee_premium_annual' }),
+          body: JSON.stringify({ familyCode: 'BEE-DEMO', productId: BEE_PRODUCT_ANNUAL }),
         }),
         testEnv
       );
@@ -665,10 +1105,10 @@ async function runRemediationVerificationSuite() {
     {
       const familyCode = 'BEE-DEL1';
       const ownerUid = 'usr-del-owner';
-      const ownerToken = createMockFirebaseIdToken({ uid: ownerUid, email: 'delowner@test.com' });
+      const ownerToken = await createRealSignedFirebaseIdToken({ uid: ownerUid, email: 'delowner@test.com' });
 
       const attackerUid = 'usr-del-attacker';
-      const attackerToken = createMockFirebaseIdToken({ uid: attackerUid, email: 'attacker@test.com' });
+      const attackerToken = await createRealSignedFirebaseIdToken({ uid: attackerUid, email: 'attacker@test.com' });
 
       mockRtdbStore.set(`/beeyou/families/${familyCode}`, {
         familyCode,
@@ -787,7 +1227,7 @@ async function runRemediationVerificationSuite() {
   // Summary
   // -------------------------------------------------------------------------
   console.log('\n================================================================');
-  console.log(`Part 1 Remediation Round 2 Results: ${passedTests}/${totalTests} checks passed.`);
+  console.log(`Part 1 Final Security Results: ${passedTests}/${totalTests} checks passed.`);
   if (passedTests === totalTests) {
     console.log('✅ ALL CRITICAL SECURITY & ARCHITECTURE CHECKS PASSED SUCCESSFULLY!');
   } else {
