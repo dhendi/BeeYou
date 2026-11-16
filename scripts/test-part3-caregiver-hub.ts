@@ -456,7 +456,11 @@ async function runPart3Suite() {
   console.log('================================================================');
 }
 
-runPart3Suite().catch((err) => {
-  console.error('\n❌ Part 3 test suite failed:', err);
-  process.exit(1);
-});
+runPart3Suite()
+  .then(() => {
+    process.exit(0);
+  })
+  .catch((err) => {
+    console.error('\n❌ Part 3 test suite failed:', err);
+    process.exit(1);
+  });
