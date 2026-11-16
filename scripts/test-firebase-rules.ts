@@ -1401,6 +1401,179 @@ async function runRulesVerification() {
       assert(false, 'User with UID owner CAN read their own document where ownerUid matches', e?.message);
     }
 
+    // -------------------------------------------------------------------------
+    // Suite 11: Realtime Database Subscription & Entitlement Security
+    // -------------------------------------------------------------------------
+    console.log('\n--- Suite 11: Realtime Database Subscription & Entitlement Security ---');
+
+    const subFamilyCode = 'BEE-SUB101';
+    const subOwnerUid = 'sub-owner-101';
+    const subMemberUid = 'sub-member-102';
+    const subAttackerUid = 'sub-attacker-103';
+
+    // Seed test family in Realtime Database with security rules disabled
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.database();
+      await db.ref(`beeyou/families/${subFamilyCode}`).set({
+        familyCode: subFamilyCode,
+        ownerUid: subOwnerUid,
+        caregiverName: 'Owner Parent',
+        members: {
+          [subOwnerUid]: true,
+          [subMemberUid]: true,
+        },
+      });
+      await db.ref(`beeyou/familyAccounts/sub_owner_at_test_dot_com`).set({
+        email: 'sub_owner@test.com',
+        familyCode: subFamilyCode,
+        ownerUid: subOwnerUid,
+        subscriptionTier: 'free',
+      });
+    });
+
+    const subOwnerContext = testEnv.authenticatedContext(subOwnerUid, { email: 'sub_owner@test.com' });
+    const subMemberContext = testEnv.authenticatedContext(subMemberUid, { email: 'sub_member@test.com' });
+    const subAttackerContext = testEnv.authenticatedContext(subAttackerUid, { email: 'sub_attacker@test.com' });
+    const subAdminContext = testEnv.authenticatedContext('backend-admin-service', { admin: true });
+    const subBackendContext = testEnv.authenticatedContext('backend-worker-service', { backend: true });
+
+    // 11.1 Ordinary family member CANNOT write directly to beeyou/subscriptions/$familyCode
+    try {
+      await assertFails(
+        subMemberContext.database().ref(`beeyou/subscriptions/${subFamilyCode}`).set({
+          tier: 'premium',
+          status: 'active',
+        })
+      );
+      assert(true, 'Ordinary family member CANNOT write directly to beeyou/subscriptions/$familyCode');
+    } catch (e: any) {
+      assert(false, 'Ordinary family member CANNOT write directly to beeyou/subscriptions/$familyCode', e?.message);
+    }
+
+    // 11.2 Family owner CANNOT write directly to beeyou/subscriptions/$familyCode
+    try {
+      await assertFails(
+        subOwnerContext.database().ref(`beeyou/subscriptions/${subFamilyCode}`).set({
+          tier: 'premium',
+          status: 'active',
+        })
+      );
+      assert(true, 'Family owner CANNOT write directly to beeyou/subscriptions/$familyCode');
+    } catch (e: any) {
+      assert(false, 'Family owner CANNOT write directly to beeyou/subscriptions/$familyCode', e?.message);
+    }
+
+    // 11.3 Ordinary family member CANNOT write or alter subscription under beeyou/families/$familyCode/subscription
+    try {
+      await assertFails(
+        subMemberContext.database().ref(`beeyou/families/${subFamilyCode}/subscription`).set({
+          tier: 'premium',
+          status: 'active',
+        })
+      );
+      assert(true, 'Ordinary family member CANNOT write or alter beeyou/families/$familyCode/subscription');
+    } catch (e: any) {
+      assert(false, 'Ordinary family member CANNOT write or alter beeyou/families/$familyCode/subscription', e?.message);
+    }
+
+    // 11.4 Family owner parent-node write CANNOT inject or change subscription to premium
+    try {
+      await assertFails(
+        subOwnerContext.database().ref(`beeyou/families/${subFamilyCode}`).update({
+          subscription: {
+            tier: 'premium',
+            status: 'active',
+          },
+        })
+      );
+      assert(true, 'Parent-node write CANNOT inject or escalate subscription to premium');
+    } catch (e: any) {
+      assert(false, 'Parent-node write CANNOT inject or escalate subscription to premium', e?.message);
+    }
+
+    // 11.5 Account owner CANNOT change their own account subscriptionTier to premium
+    try {
+      await assertFails(
+        subOwnerContext.database().ref(`beeyou/familyAccounts/sub_owner_at_test_dot_com`).update({
+          subscriptionTier: 'premium',
+        })
+      );
+      assert(true, 'Account owner CANNOT elevate their own account subscriptionTier to premium');
+    } catch (e: any) {
+      assert(false, 'Account owner CANNOT elevate their own account subscriptionTier to premium', e?.message);
+    }
+
+    // 11.6 Account owner CAN update their account while keeping subscriptionTier as free
+    try {
+      await assertSucceeds(
+        subOwnerContext.database().ref(`beeyou/familyAccounts/sub_owner_at_test_dot_com`).update({
+          caregiverName: 'Updated Name',
+          subscriptionTier: 'free',
+        })
+      );
+      assert(true, 'Account owner CAN update their account with free tier');
+    } catch (e: any) {
+      assert(false, 'Account owner CAN update their account with free tier', e?.message);
+    }
+
+    // 11.7 Authorized backend service (admin: true) CAN write to beeyou/subscriptions/$familyCode
+    try {
+      await assertSucceeds(
+        subAdminContext.database().ref(`beeyou/subscriptions/${subFamilyCode}`).set({
+          tier: 'premium',
+          status: 'active',
+          productId: 'app.beeyou.subscription.annual',
+          expiresAt: '2027-12-31T23:59:59.999Z',
+        })
+      );
+      assert(true, 'Authorized backend service (admin: true) CAN write to beeyou/subscriptions/$familyCode');
+    } catch (e: any) {
+      assert(false, 'Authorized backend service (admin: true) CAN write to beeyou/subscriptions/$familyCode', e?.message);
+    }
+
+    // 11.8 Authorized backend service (backend: true) CAN write to beeyou/families/$familyCode/subscription
+    try {
+      await assertSucceeds(
+        subBackendContext.database().ref(`beeyou/families/${subFamilyCode}/subscription`).set({
+          tier: 'premium',
+          status: 'active',
+          productId: 'app.beeyou.subscription.annual',
+          expiresAt: '2027-12-31T23:59:59.999Z',
+        })
+      );
+      assert(true, 'Authorized backend service (backend: true) CAN write to beeyou/families/$familyCode/subscription');
+    } catch (e: any) {
+      assert(false, 'Authorized backend service (backend: true) CAN write to beeyou/families/$familyCode/subscription', e?.message);
+    }
+
+    // 11.9 Authorized backend service CAN update familyAccount subscriptionTier to premium
+    try {
+      await assertSucceeds(
+        subAdminContext.database().ref(`beeyou/familyAccounts/sub_owner_at_test_dot_com`).update({
+          subscriptionTier: 'premium',
+        })
+      );
+      assert(true, 'Authorized backend service CAN update familyAccount subscriptionTier to premium');
+    } catch (e: any) {
+      assert(false, 'Authorized backend service CAN update familyAccount subscriptionTier to premium', e?.message);
+    }
+
+    // 11.10 Authorized family member CAN read their family's subscription
+    try {
+      await assertSucceeds(subMemberContext.database().ref(`beeyou/subscriptions/${subFamilyCode}`).get());
+      assert(true, 'Authorized family member CAN read their family subscription');
+    } catch (e: any) {
+      assert(false, 'Authorized family member CAN read their family subscription', e?.message);
+    }
+
+    // 11.11 Unrelated attacker CANNOT read another family's subscription
+    try {
+      await assertFails(subAttackerContext.database().ref(`beeyou/subscriptions/${subFamilyCode}`).get());
+      assert(true, 'Unrelated user CANNOT read another family subscription');
+    } catch (e: any) {
+      assert(false, 'Unrelated user CANNOT read another family subscription', e?.message);
+    }
+
     // Cleanup environment
     await testEnv.cleanup();
 

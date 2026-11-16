@@ -57,18 +57,18 @@ const VALID_STORE_PRODUCTS = new Set([
 
 /**
  * Retrieves the cryptographic signing secret for internal session tokens.
- * In production, SERVER_AUTH_SECRET or JWT_SECRET must be configured.
- * In development or test environments, a shared deterministic secret is used so sessions survive restarts.
+ * Production mandates SERVER_AUTH_SECRET or JWT_SECRET (minimum 16 characters).
+ * Fails closed (returns null) when credentials are absent, preventing predictable fallbacks.
  */
-function getServerAuthSecret(env?: WorkerApiEnv): string {
+function getServerAuthSecret(env?: WorkerApiEnv): string | null {
   const secret =
     env?.SERVER_AUTH_SECRET ||
     env?.JWT_SECRET ||
     (typeof process !== 'undefined' ? process.env?.SERVER_AUTH_SECRET || process.env?.JWT_SECRET : undefined);
-  if (secret && secret.length >= 16) {
-    return secret;
+  if (secret && typeof secret === 'string' && secret.trim().length >= 16) {
+    return secret.trim();
   }
-  return 'beeyou_shared_signing_secret_for_local_testing_only_2026';
+  return null;
 }
 
 // Permitted translation languages
@@ -191,7 +191,7 @@ function getRtdbBaseUrl(env?: WorkerApiEnv): string {
  * Enforces separation between verified user Firebase ID tokens and server admin credentials.
  * Never forwards application session tokens (by_tok.*) to Firebase RTDB.
  */
-async function rtdbFetch<T = any>(
+export async function rtdbFetch<T = any>(
   path: string,
   method: 'GET' | 'PUT' | 'POST' | 'PATCH' | 'DELETE' = 'GET',
   body?: any,
@@ -205,8 +205,22 @@ async function rtdbFetch<T = any>(
 
   if (authContext) {
     if (typeof authContext === 'string') {
-      // Only pass if it is a genuine Firebase ID token (JWT) or server secret, NEVER a BeeYou session token
-      if (
+      if (authContext === 'admin' || authContext === 'server_admin') {
+        authToken =
+          env?.FIREBASE_ADMIN_TOKEN ||
+          env?.FIREBASE_DATABASE_SECRET ||
+          (typeof process !== 'undefined'
+            ? process.env?.FIREBASE_ADMIN_TOKEN || process.env?.FIREBASE_DATABASE_SECRET
+            : undefined);
+        if (!authToken) {
+          return {
+            ok: false,
+            status: 500,
+            data: null,
+            error: 'Privileged server database credentials (FIREBASE_ADMIN_TOKEN / FIREBASE_DATABASE_SECRET) are not configured.',
+          };
+        }
+      } else if (
         !authContext.startsWith('by_tok.') &&
         !authContext.startsWith('tok-') &&
         !authContext.startsWith('by-jwt-')
@@ -503,10 +517,14 @@ async function verifyFirebaseIdToken(token: string, env?: WorkerApiEnv): Promise
 
 /**
  * HMAC-SHA256 Token Signing via Web Crypto API with environment secret.
+ * Fails closed if SERVER_AUTH_SECRET is not configured.
  */
 async function signSessionToken(payload: any, env?: WorkerApiEnv): Promise<string> {
-  const enc = new TextEncoder();
   const secret = getServerAuthSecret(env);
+  if (!secret) {
+    throw new Error('SERVER_AUTH_SECRET is required to sign session tokens.');
+  }
+  const enc = new TextEncoder();
   const secretKeyBytes = enc.encode(secret);
 
   const payloadB64 = encodeBase64Url(JSON.stringify(payload));
@@ -526,6 +544,7 @@ async function signSessionToken(payload: any, env?: WorkerApiEnv): Promise<strin
 
 /**
  * HMAC-SHA256 Session Token Verification via Web Crypto API.
+ * Fails closed if SERVER_AUTH_SECRET is absent or signature does not match.
  */
 async function verifySessionToken(token: string, env?: WorkerApiEnv): Promise<AuthenticatedUser | null> {
   if (!token || typeof token !== 'string') return null;
@@ -551,8 +570,12 @@ async function verifySessionToken(token: string, env?: WorkerApiEnv): Promise<Au
     if (parts.length === 3) {
       const [, payloadB64, sigB64] = parts;
       try {
-        const enc = new TextEncoder();
         const secret = getServerAuthSecret(env);
+        if (!secret) {
+          // Fail closed when required signing secret is absent
+          return null;
+        }
+        const enc = new TextEncoder();
         const secretKeyBytes = enc.encode(secret);
 
         const key = await crypto.subtle.importKey(
@@ -994,17 +1017,22 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
     }
 
     // Issue cryptographic session token with 30-day TTL
-    const token = await signSessionToken(
-      {
-        familyCode: account.familyCode,
-        email: account.email,
-        uid: user.uid,
-        role: 'caregiver',
-        iat: Date.now(),
-        exp: Date.now() + 30 * 24 * 60 * 60 * 1000,
-      },
-      env
-    );
+    let token: string;
+    try {
+      token = await signSessionToken(
+        {
+          familyCode: account.familyCode,
+          email: account.email,
+          uid: user.uid,
+          role: 'caregiver',
+          iat: Date.now(),
+          exp: Date.now() + 30 * 24 * 60 * 60 * 1000,
+        },
+        env
+      );
+    } catch {
+      return jsonResponse({ success: false, error: 'Server authentication configuration error.' }, 500, request);
+    }
 
     return jsonResponse(
       {
@@ -1144,17 +1172,22 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
       );
     }
 
-    const token = await signSessionToken(
-      {
-        familyCode,
-        email,
-        uid: user.uid,
-        role: 'caregiver',
-        iat: Date.now(),
-        exp: Date.now() + 30 * 24 * 60 * 60 * 1000,
-      },
-      env
-    );
+    let token: string;
+    try {
+      token = await signSessionToken(
+        {
+          familyCode,
+          email,
+          uid: user.uid,
+          role: 'caregiver',
+          iat: Date.now(),
+          exp: Date.now() + 30 * 24 * 60 * 60 * 1000,
+        },
+        env
+      );
+    } catch {
+      return jsonResponse({ success: false, error: 'Server authentication configuration error.' }, 500, request);
+    }
 
     return jsonResponse(
       {
@@ -1188,15 +1221,20 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
     }
 
     const now = Date.now();
-    const token = await signSessionToken(
-      {
-        pairingCode,
-        uid: user.uid,
-        role: 'pairing_session',
-        exp: now + 15 * 60 * 1000,
-      },
-      env
-    );
+    let token: string;
+    try {
+      token = await signSessionToken(
+        {
+          pairingCode,
+          uid: user.uid,
+          role: 'pairing_session',
+          exp: now + 15 * 60 * 1000,
+        },
+        env
+      );
+    } catch {
+      return jsonResponse({ success: false, error: 'Server authentication configuration error.' }, 500, request);
+    }
 
     const session = {
       pairingCode,
@@ -1356,6 +1394,13 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
 
     if (session.status === 'revoked') {
       return jsonResponse({ success: false, error: 'This pairing session has been revoked.' }, 403, request);
+    }
+
+    const claimantUser = await authenticateRequest(request, env);
+    if (claimantUser?.uid) {
+      session.requestingUid = claimantUser.uid;
+    } else if (body.requestingUid) {
+      session.requestingUid = body.requestingUid;
     }
 
     const nextStatus = session.initiatedBy === 'caregiver' ? 'paired' : 'awaiting_approval';
@@ -2034,8 +2079,8 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
         expiresAt: new Date(Date.now() + 365 * 86400000).toISOString(),
         verifiedAt: new Date().toISOString(),
       };
-      await rtdbFetch(`/beeyou/subscriptions/BEE-DEMO.json`, 'PUT', demoSub, user, env);
-      await rtdbFetch(`/beeyou/families/BEE-DEMO/subscription.json`, 'PUT', demoSub, user, env);
+      await rtdbFetch(`/beeyou/subscriptions/BEE-DEMO.json`, 'PUT', demoSub, 'admin', env);
+      await rtdbFetch(`/beeyou/families/BEE-DEMO/subscription.json`, 'PUT', demoSub, 'admin', env);
       return jsonResponse({ success: true, verified: true, subscription: demoSub }, 200, request);
     }
 
@@ -2120,10 +2165,14 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
       verifiedAt: new Date().toISOString(),
     };
 
-    const saveSub = await rtdbFetch(`/beeyou/subscriptions/${code}.json`, 'PUT', subRecord, user, env);
-    await rtdbFetch(`/beeyou/families/${code}/subscription.json`, 'PUT', subRecord, user, env);
+    const saveSub = await rtdbFetch(`/beeyou/subscriptions/${code}.json`, 'PUT', subRecord, 'admin', env);
+    const saveFamSub = await rtdbFetch(`/beeyou/families/${code}/subscription.json`, 'PUT', subRecord, 'admin', env);
 
-    if (!saveSub.ok) {
+    if (user.email) {
+      await rtdbFetch(`/beeyou/familyAccounts/${encodeEmailKey(user.email)}/subscriptionTier.json`, 'PUT', 'premium', 'admin', env);
+    }
+
+    if (!saveSub.ok || !saveFamSub.ok) {
       return jsonResponse({ success: false, error: 'Database failed while saving verified subscription entitlement.' }, 502, request);
     }
 
@@ -2348,7 +2397,7 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
     // Purge records across all RTDB locations
     const delFamily = await rtdbFetch(`/beeyou/families/${code}.json`, 'DELETE', undefined, user, env);
     const delSession = await rtdbFetch(`/beeyou/sessions/${code}.json`, 'DELETE', undefined, user, env);
-    const delSub = await rtdbFetch(`/beeyou/subscriptions/${code}.json`, 'DELETE', undefined, user, env);
+    const delSub = await rtdbFetch(`/beeyou/subscriptions/${code}.json`, 'DELETE', undefined, 'admin', env);
     const delUser = await rtdbFetch(`/beeyou/users/${user.uid}.json`, 'DELETE', undefined, user, env);
     if (email) {
       await rtdbFetch(`/beeyou/familyAccounts/${encodeEmailKey(email)}.json`, 'DELETE', undefined, user, env);
@@ -2403,16 +2452,21 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
     const isOwner = familyRes.data?.ownerUid === user.uid;
     const authoritativeRole = isOwner ? 'owner' : 'caregiver';
 
-    const token = await signSessionToken(
-      {
-        familyCode: code,
-        uid: user.uid,
-        role: authoritativeRole,
-        iat: Date.now(),
-        exp: Date.now() + 7 * 86400000,
-      },
-      env
-    );
+    let token: string;
+    try {
+      token = await signSessionToken(
+        {
+          familyCode: code,
+          uid: user.uid,
+          role: authoritativeRole,
+          iat: Date.now(),
+          exp: Date.now() + 7 * 86400000,
+        },
+        env
+      );
+    } catch {
+      return jsonResponse({ success: false, error: 'Server authentication configuration error.' }, 500, request);
+    }
 
     return jsonResponse({ success: true, token }, 200, request);
   }

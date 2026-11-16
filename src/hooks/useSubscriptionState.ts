@@ -26,23 +26,20 @@ export function useSubscriptionState() {
     if (typeof localStorage !== 'undefined') {
       try {
         const storedAccount = getStoredFamilyAccount();
-        if (storedAccount?.email === 'demo@beeyou.app' || storedAccount?.familyCode === 'BEE-DEMO' || storedAccount?.subscriptionTier === 'premium') {
+        if (storedAccount?.email === 'demo@beeyou.app' || storedAccount?.familyCode === 'BEE-DEMO') {
           return getForeverPremiumDemoSubscription();
         }
         const saved = localStorage.getItem('beeyou_subscription');
         if (saved) {
           const parsed = JSON.parse(saved);
           if (parsed && typeof parsed === 'object') {
-            if (parsed.isDemoLifetime || parsed.expiresAt === '2099-12-31T23:59:59.999Z') {
-              return getForeverPremiumDemoSubscription();
-            }
             // Anti-tamper verification on initial synchronous load
             if (parsed.tier === 'premium' || parsed.status === 'active' || parsed.status === 'trial') {
-              if (verifyEntitlementSignature(parsed as SubscriptionInfo)) {
+              if (verifyEntitlementSignature(parsed as SubscriptionInfo) && isPremiumSubscription(parsed as SubscriptionInfo)) {
                 return validateSubscriptionLifecycle(parsed as SubscriptionInfo);
               }
-              // Signature mismatch! Tampering detected. Return Basic.
-              console.warn('[Security] Entitlement signature mismatch on initial load. Defaulting to Basic.');
+              // Signature mismatch or expired! Tampering detected. Return Basic.
+              console.warn('[Security] Entitlement invalid on initial load. Defaulting to Basic.');
               return getDefaultBasicSubscription();
             }
             return validateSubscriptionLifecycle(parsed as SubscriptionInfo);
@@ -96,7 +93,7 @@ export function useSubscriptionState() {
     // Re-check when subscription or family account is updated
     const handleSubscriptionRefresh = () => {
       const storedAccount = getStoredFamilyAccount();
-      if (storedAccount?.email === 'demo@beeyou.app' || storedAccount?.familyCode === 'BEE-DEMO' || storedAccount?.subscriptionTier === 'premium') {
+      if (storedAccount?.email === 'demo@beeyou.app' || storedAccount?.familyCode === 'BEE-DEMO') {
         if (isMounted) setSubscription(getForeverPremiumDemoSubscription());
         return;
       }

@@ -13,12 +13,14 @@
  * - Capacitor native routing, CORS headers, and Node.js 22 CI pipeline verification.
  */
 
+import cryptoNode from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import {
   handleApiRequest,
   WorkerApiEnv,
   _clearJwksCacheForTesting,
+  rtdbFetch,
   BEE_PRODUCT_MONTHLY,
   BEE_PRODUCT_ANNUAL,
 } from '../src/workerApi';
@@ -31,6 +33,10 @@ import {
 import {
   verifyEntitlementSignature,
   computeEntitlementSignature,
+  signSubscriptionEntitlement,
+  getDefaultBasicSubscription,
+  isPremiumSubscription,
+  validateSubscriptionLifecycle,
   SubscriptionInfo,
 } from '../src/services/subscriptionService';
 
@@ -186,7 +192,32 @@ function setupMockFetch() {
       }
 
       if (method === 'GET') {
-        const val = mockRtdbStore.get(cleanPath);
+        let val = mockRtdbStore.get(cleanPath);
+        if (val === undefined) {
+          // Check if parent object has the subpath
+          const parts = cleanPath.split('/').filter(Boolean);
+          for (let i = parts.length - 1; i >= 1; i--) {
+            const parentPath = '/' + parts.slice(0, i).join('/');
+            const parentObj = mockRtdbStore.get(parentPath);
+            if (parentObj && typeof parentObj === 'object') {
+              const relParts = parts.slice(i);
+              let curr = parentObj;
+              let found = true;
+              for (const part of relParts) {
+                if (curr && typeof curr === 'object' && part in curr) {
+                  curr = curr[part];
+                } else {
+                  found = false;
+                  break;
+                }
+              }
+              if (found) {
+                val = curr;
+                break;
+              }
+            }
+          }
+        }
         return new Response(JSON.stringify(val !== undefined ? val : null), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
@@ -196,6 +227,23 @@ function setupMockFetch() {
       if (method === 'PUT') {
         const body = init?.body ? JSON.parse(String(init.body)) : null;
         mockRtdbStore.set(cleanPath, body);
+
+        // Also update nested properties on parent objects in mock store
+        const parts = cleanPath.split('/').filter(Boolean);
+        for (let i = 1; i < parts.length; i++) {
+          const parentPath = '/' + parts.slice(0, i).join('/');
+          const parentObj = mockRtdbStore.get(parentPath);
+          if (parentObj && typeof parentObj === 'object') {
+            const relParts = parts.slice(i);
+            let curr = parentObj;
+            for (let j = 0; j < relParts.length - 1; j++) {
+              if (!curr[relParts[j]]) curr[relParts[j]] = {};
+              curr = curr[relParts[j]];
+            }
+            curr[relParts[relParts.length - 1]] = body;
+          }
+        }
+
         return new Response(JSON.stringify(body), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
@@ -278,6 +326,7 @@ async function runRemediationVerificationSuite() {
     VITE_FIREBASE_PROJECT_ID: 'beeyou-23d7d',
     VITE_FIREBASE_DATABASE_URL: 'https://beeyou-23d7d-default-rtdb.firebaseio.com',
     SERVER_AUTH_SECRET: 'test_crypto_secret_32_bytes_long_2026',
+    FIREBASE_ADMIN_TOKEN: 'test_crypto_admin_token_2026',
     FIREBASE_JWKS_URL: 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com',
   };
 
@@ -559,6 +608,85 @@ async function runRemediationVerificationSuite() {
         testEnv
       );
       assert(unauthMint.status === 401, 'Token minting without authentication returns HTTP 401');
+
+      // 17. Fail closed when SERVER_AUTH_SECRET is unconfigured (HTTP 500)
+      const noSecretEnv: WorkerApiEnv = {
+        ...testEnv,
+        SERVER_AUTH_SECRET: '',
+      };
+      const noSecretToken = await createRealSignedFirebaseIdToken({ uid: 'usr-nosecret', email: 'nosecret@test.com' });
+      const noSecretRes = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/register', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${noSecretToken}`,
+          },
+          body: JSON.stringify({ email: 'nosecret@test.com', caregiverName: 'No Secret' }),
+        }),
+        noSecretEnv
+      );
+      assert(noSecretRes.status === 500, 'CRITICAL: Token minting FAILS CLOSED with HTTP 500 when SERVER_AUTH_SECRET is missing');
+
+      // 18. Token signed with old predictable fallback secret is rejected with HTTP 401
+      const oldSecret = 'beeyou_shared_signing_secret_for_local_testing_only_2026';
+      const predictPayload = {
+        uid: 'attacker-predictable',
+        familyCode: 'BEE-SEC1',
+        email: 'attacker@predictable.com',
+        role: 'caregiver',
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      };
+      const predictPayloadStr = Buffer.from(JSON.stringify(predictPayload)).toString('base64url');
+      const predictSig = cryptoNode.createHmac('sha256', oldSecret).update(predictPayloadStr).digest('base64url');
+      const predictableToken = `by_tok.${predictPayloadStr}.${predictSig}`;
+
+      const predictableRes = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/family/state/BEE-SEC1', {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${predictableToken}`,
+          },
+        }),
+        testEnv
+      );
+      assert(predictableRes.status === 401, 'CRITICAL: Token signed with old predictable fallback secret is rejected with HTTP 401');
+
+      // 19. Session token with corrupted/invalid HMAC signature is rejected with HTTP 401
+      const corruptedSigToken = `by_tok.${predictPayloadStr}.corrupted_hmac_signature_value`;
+      const corruptedSigRes = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/family/state/BEE-SEC1', {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${corruptedSigToken}`,
+          },
+        }),
+        testEnv
+      );
+      assert(corruptedSigRes.status === 401, 'CRITICAL: Session token with invalid HMAC signature is rejected with HTTP 401');
+
+      // 20. Expired session token is rejected with HTTP 401
+      const expiredPayload = {
+        uid: 'usr-expired-session',
+        familyCode: 'BEE-SEC1',
+        email: 'expired@session.com',
+        role: 'caregiver',
+        exp: Math.floor(Date.now() / 1000) - 3600,
+      };
+      const expPayloadStr = Buffer.from(JSON.stringify(expiredPayload)).toString('base64url');
+      const expSig = cryptoNode.createHmac('sha256', testEnv.SERVER_AUTH_SECRET!).update(expPayloadStr).digest('base64url');
+      const expiredSessionToken = `by_tok.${expPayloadStr}.${expSig}`;
+
+      const expiredSessionRes = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/family/state/BEE-SEC1', {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${expiredSessionToken}`,
+          },
+        }),
+        testEnv
+      );
+      assert(expiredSessionRes.status === 401, 'CRITICAL: Expired session token is rejected with HTTP 401');
     }
 
     // -------------------------------------------------------------------------
@@ -880,6 +1008,21 @@ async function runRemediationVerificationSuite() {
       const workerApiCode = fs.readFileSync(path.join(rootDir, 'src', 'workerApi.ts'), 'utf8');
       assert(!workerApiCode.includes("'beeyou_auth_secret_production_2026'"), 'Zero hardcoded production secrets in workerApi.ts');
       assert(workerApiCode.includes('getServerAuthSecret'), 'workerApi.ts uses dynamic environment secret accessor');
+
+      // 5. Privileged RTDB Persistence: rtdbFetch with 'admin' FAILS CLOSED with status 500 when server admin token is missing
+      const noAdminTokenEnv: WorkerApiEnv = {
+        ...testEnv,
+        FIREBASE_ADMIN_TOKEN: '',
+        FIREBASE_DATABASE_SECRET: '',
+      };
+      const unauthAdminWrite = await rtdbFetch(
+        '/beeyou/subscriptions/BEE-TEST.json',
+        'PUT',
+        { tier: 'premium' },
+        'admin',
+        noAdminTokenEnv
+      );
+      assert(!unauthAdminWrite.ok && unauthAdminWrite.status === 500, 'CRITICAL: rtdbFetch with admin auth FAILS CLOSED (status 500) when server admin credentials are absent');
     }
 
     // -------------------------------------------------------------------------
@@ -1065,6 +1208,51 @@ async function runRemediationVerificationSuite() {
         testEnv
       );
       assert(demoSubReq.status === 200, 'BEE-DEMO reviewer sandbox subscription succeeds with HTTP 200');
+
+      // 10. Client-Side Entitlement Integrity & Lifecycle Verification
+      const validSub = signSubscriptionEntitlement({
+        tier: 'premium',
+        status: 'active',
+        billingCycle: 'yearly',
+        expiresAt: new Date(Date.now() + 30 * 86400000).toISOString(),
+      });
+      assert(isPremiumSubscription(validSub), 'isPremiumSubscription returns true for valid, signed, non-expired subscription');
+
+      const expiredStatusSub = signSubscriptionEntitlement({
+        tier: 'premium',
+        status: 'expired',
+        billingCycle: 'yearly',
+        expiresAt: new Date(Date.now() + 30 * 86400000).toISOString(),
+      });
+      assert(!isPremiumSubscription(expiredStatusSub), 'isPremiumSubscription returns false when status is expired');
+
+      const expiredDateSub = signSubscriptionEntitlement({
+        tier: 'premium',
+        status: 'active',
+        billingCycle: 'yearly',
+        expiresAt: '2020-01-01T00:00:00.000Z',
+      });
+      assert(!isPremiumSubscription(expiredDateSub), 'isPremiumSubscription returns false when expiresAt date is in the past');
+
+      const freeSub = getDefaultBasicSubscription();
+      assert(!isPremiumSubscription(freeSub), 'isPremiumSubscription returns false for basic/free subscription');
+
+      const fakeLifetimeSub = signSubscriptionEntitlement({
+        tier: 'premium',
+        status: 'active',
+        billingCycle: 'yearly',
+        expiresAt: '2099-12-31T23:59:59.999Z',
+        isDemoLifetime: true,
+        orderId: 'fake_order',
+      });
+      assert(!isPremiumSubscription(fakeLifetimeSub), 'isPremiumSubscription rejects isDemoLifetime claim for non-demo family');
+
+      const lifecycleExpired = validateSubscriptionLifecycle({
+        ...validSub,
+        status: 'cancelled',
+        expiresAt: '2020-01-01T00:00:00.000Z',
+      });
+      assert(lifecycleExpired.tier === 'basic' && lifecycleExpired.status === 'expired', 'validateSubscriptionLifecycle downgrades expired subscription to basic');
     }
 
     // -------------------------------------------------------------------------
@@ -1217,6 +1405,168 @@ async function runRemediationVerificationSuite() {
       // Check server.ts dev/prod parity bridge
       const serverCode = fs.readFileSync(path.join(rootDir, 'server.ts'), 'utf8');
       assert(serverCode.includes('handleApiRequest'), 'server.ts mounts authoritative handleApiRequest worker bridge for 100% dev/prod parity');
+    }
+
+    // -------------------------------------------------------------------------
+    // SECTION 10: Full End-to-End Runtime Flows (Scenarios A through E)
+    // -------------------------------------------------------------------------
+    console.log('\n--- [Section 10] Full End-to-End Runtime Flows (Scenarios A through E) ---');
+    {
+      // SCENARIO A: Firebase Sign-In -> Worker Authentication -> Family Authorization -> Firebase Access
+      const scenA_Uid = 'usr-scen-a-owner';
+      const scenA_Email = 'scenario_a@test.beeyou.app';
+      const scenA_FamilyCode = 'BEE-SCENA';
+      const scenA_FbToken = await createRealSignedFirebaseIdToken({ uid: scenA_Uid, email: scenA_Email });
+
+      // Step A1: Register family account
+      const scenAReg = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${scenA_FbToken}` },
+          body: JSON.stringify({ email: scenA_Email, caregiverName: 'Caregiver A' }),
+        }),
+        testEnv
+      );
+      assert(scenAReg.status === 200, '[Scenario A] Step 1: Firebase ID Token authenticates registration with HTTP 200');
+      const scenARegJson = await scenAReg.json();
+      const scenASessionToken = scenARegJson.token;
+      assert(Boolean(scenASessionToken && scenASessionToken.startsWith('by_tok.')), '[Scenario A] Step 2: Worker issues cryptographically signed session token');
+      const scenAFamilyCode = scenARegJson.account.familyCode;
+      assert(Boolean(scenAFamilyCode), '[Scenario A] Step 2b: Family code accurately generated');
+
+      // Step A2: Use session token to read family state
+      const scenAStateRes = await handleApiRequest(
+        new Request(`https://beeyou.dhendpanda.workers.dev/api/family/state/${scenAFamilyCode}`, {
+          method: 'GET',
+          headers: { 'Authorization': `Bearer ${scenASessionToken}` },
+        }),
+        testEnv
+      );
+      assert(scenAStateRes.status === 200, '[Scenario A] Step 3: Session token authorizes family state access with HTTP 200');
+
+      // SCENARIO B: Native Purchase -> Purchase Verification -> Authoritative Entitlement -> Premium Access
+      const scenBPurchaseToken = 'store_valid_receipt_scenario_b_123';
+      const scenBMockEnv: WorkerApiEnv = {
+        ...testEnv,
+        STORE_VERIFICATION_MOCK_HANDLER: async (token, prod, store) => {
+          if (token === scenBPurchaseToken) {
+            return {
+              verified: true,
+              status: 'active',
+              orderId: 'GPA.SCENARIO-B-9999',
+              expiresAt: new Date(Date.now() + 365 * 86400000).toISOString(),
+            };
+          }
+          return { verified: false, error: 'invalid_receipt' };
+        },
+      };
+
+      const scenBVerify = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${scenASessionToken}` },
+          body: JSON.stringify({
+            familyCode: scenAFamilyCode,
+            productId: BEE_PRODUCT_ANNUAL,
+            purchaseToken: scenBPurchaseToken,
+            storeProvider: 'google_play',
+          }),
+        }),
+        scenBMockEnv
+      );
+      assert(scenBVerify.status === 200, '[Scenario B] Step 1: Store receipt verified and Premium granted with HTTP 200');
+      const scenBJson = await scenBVerify.json();
+      assert(scenBJson.subscription.tier === 'premium' && scenBJson.subscription.status === 'active', '[Scenario B] Step 2: Entitlement marked active premium');
+      assert(mockRtdbStore.has(`/beeyou/subscriptions/${scenAFamilyCode}`), '[Scenario B] Step 3: Authoritative subscription saved to /beeyou/subscriptions');
+
+      // SCENARIO C: Caregiver Action -> Worker Authorization -> RTDB Write -> Response to App
+      const scenCMsg = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/message', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${scenASessionToken}` },
+          body: JSON.stringify({
+            pairingCode: scenAFamilyCode,
+            text: 'Time for dinner!',
+            senderName: 'Caregiver A',
+          }),
+        }),
+        testEnv
+      );
+      assert(scenCMsg.status === 200, '[Scenario C] Caregiver action authorized, persisted, and confirmed with HTTP 200');
+
+      // SCENARIO D: Child Device Pairing -> Owner Approval -> Family Synchronization
+      // Step D1: Owner creates pairing code
+      const scenDPairCreate = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/pairing/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${scenASessionToken}` },
+          body: JSON.stringify({
+            familyCode: scenAFamilyCode,
+            initiatedBy: 'child_device',
+            targetFamilyCode: scenAFamilyCode,
+          }),
+        }),
+        testEnv
+      );
+      assert(scenDPairCreate.status === 200, '[Scenario D] Step 1: Caregiver creates pairing code with HTTP 200');
+      const scenDPairJson = await scenDPairCreate.json();
+      const scenDPairCode = scenDPairJson.session?.pairingCode;
+      assert(Boolean(scenDPairCode), '[Scenario D] Step 2: Unique pairing code returned');
+
+      // Step D2: Companion device claims pairing
+      const scenDChildUid = 'usr-child-companion-456';
+      const scenDChildToken = await createRealSignedFirebaseIdToken({ uid: scenDChildUid, email: 'child_dev@test.beeyou.app' });
+      const scenDClaim = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/pairing/claim', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${scenDChildToken}` },
+          body: JSON.stringify({ pairingCode: scenDPairCode, deviceName: 'Leo Tablet', requestingUid: scenDChildUid }),
+        }),
+        testEnv
+      );
+      assert(scenDClaim.status === 200, '[Scenario D] Step 3: Companion device successfully claims pairing code');
+
+      // Step D3: Caregiver approves pairing
+      const scenDApprove = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/pairing/approve', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${scenASessionToken}` },
+          body: JSON.stringify({ pairingCode: scenDPairCode }),
+        }),
+        testEnv
+      );
+      assert(scenDApprove.status === 200, '[Scenario D] Step 4: Family owner approves pairing with HTTP 200');
+
+      // Step D4: Companion device can now access family state
+      const scenDChildAccess = await handleApiRequest(
+        new Request(`https://beeyou.dhendpanda.workers.dev/api/family/state/${scenAFamilyCode}`, {
+          method: 'GET',
+          headers: { 'Authorization': `Bearer ${scenDChildToken}` },
+        }),
+        testEnv
+      );
+      assert(scenDChildAccess.status === 200, '[Scenario D] Step 5: Approved companion device accesses family synchronization with HTTP 200');
+
+      // SCENARIO E: Revoked Member -> Immediate Denial
+      const scenERevoke = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/family/member/revoke', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${scenASessionToken}` },
+          body: JSON.stringify({ familyCode: scenAFamilyCode, uid: scenDChildUid }),
+        }),
+        testEnv
+      );
+      assert(scenERevoke.status === 200, '[Scenario E] Step 1: Owner successfully revokes member with HTTP 200');
+
+      // Revoked companion device immediately rejected on subsequent requests
+      const scenEBlocked = await handleApiRequest(
+        new Request(`https://beeyou.dhendpanda.workers.dev/api/family/state/${scenAFamilyCode}`, {
+          method: 'GET',
+          headers: { 'Authorization': `Bearer ${scenDChildToken}` },
+        }),
+        testEnv
+      );
+      assert(scenEBlocked.status === 403, '[Scenario E] Step 2: Revoked member is immediately denied access with HTTP 403 Forbidden');
     }
 
   } finally {

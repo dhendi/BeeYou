@@ -40,6 +40,7 @@ import {
   getPermanentPremiumSubscription,
   fetchCloudFamilySubscription,
   saveSecureSubscription,
+  isPremiumSubscription,
 } from '../subscriptionService';
 import { fetchAllEncryptedProfileSnapshots } from '../familyCloudProfileService';
 import { apiFetch } from '../apiClient';
@@ -252,7 +253,7 @@ export async function loginWithSharedEmail(
     caregiverRole: resolvedCaregiverRole,
     familyCode: resolvedFamilyCode,
     childProfile: resolvedChildProfile,
-    subscriptionTier: serverAccount?.subscriptionTier || (isEmailVerified ? 'premium' : 'free'),
+    subscriptionTier: serverAccount?.subscriptionTier === 'premium' ? 'premium' : 'free',
     emailVerified: isEmailVerified,
     createdAt: serverAccount?.createdAt || (existingMatches ? existing.createdAt : new Date().toISOString()),
     lastSyncedAt: new Date().toISOString(),
@@ -262,19 +263,16 @@ export async function loginWithSharedEmail(
   setPairingCode(account.familyCode);
   await syncUserFamilyMembership(firebaseUid, account.familyCode, serverAccount?.ownerUid === firebaseUid);
 
-  // Explicitly fetch family profiles & cloud subscription entitlement from Firebase
+  // Authoritatively fetch cloud subscription entitlement from server
   try {
+    const cloudSub = await fetchCloudFamilySubscription(account.familyCode);
+    if (cloudSub && isPremiumSubscription(cloudSub)) {
+      account.subscriptionTier = 'premium';
+      saveStoredFamilyAccount(account);
+    }
     const familySnapshot = await dbGet(dbRef(db, `beeyou/families/${account.familyCode}`));
     if (familySnapshot.exists()) {
       const familyData = familySnapshot.val();
-      if (familyData?.subscription && familyData.subscription.tier === 'premium') {
-        account.subscriptionTier = 'premium';
-        const cloudSub = getPermanentPremiumSubscription();
-        saveSecureSubscription(cloudSub).catch(() => {});
-        try {
-          localStorage.setItem('beeyou_subscription', JSON.stringify(cloudSub));
-        } catch {}
-      }
       if (familyData?.savedProfiles && Array.isArray(familyData.savedProfiles) && familyData.savedProfiles.length > 0) {
         account.savedProfiles = familyData.savedProfiles;
         if (familyData.activeProfileId) {
@@ -409,7 +407,7 @@ export async function processSocialUser(
     caregiverRole: serverAccount?.caregiverRole || 'Parent / Caregiver',
     familyCode: resolvedFamilyCode,
     childProfile: resolvedChildProfile,
-    subscriptionTier: 'premium',
+    subscriptionTier: serverAccount?.subscriptionTier === 'premium' ? 'premium' : 'free',
     emailVerified: true,
     createdAt: serverAccount?.createdAt || new Date().toISOString(),
     lastSyncedAt: new Date().toISOString(),
@@ -419,19 +417,16 @@ export async function processSocialUser(
   setPairingCode(account.familyCode);
   await syncUserFamilyMembership(user.uid, account.familyCode, serverAccount?.ownerUid === user.uid);
 
-  // Explicitly fetch family profiles & cloud subscription entitlement from Firebase
+  // Authoritatively fetch cloud subscription entitlement from server
   try {
+    const cloudSub = await fetchCloudFamilySubscription(account.familyCode);
+    if (cloudSub && isPremiumSubscription(cloudSub)) {
+      account.subscriptionTier = 'premium';
+      saveStoredFamilyAccount(account);
+    }
     const familySnapshot = await dbGet(dbRef(db, `beeyou/families/${account.familyCode}`));
     if (familySnapshot.exists()) {
       const familyData = familySnapshot.val();
-      if (familyData?.subscription && familyData.subscription.tier === 'premium') {
-        account.subscriptionTier = 'premium';
-        const cloudSub = getPermanentPremiumSubscription();
-        saveSecureSubscription(cloudSub).catch(() => {});
-        try {
-          localStorage.setItem('beeyou_subscription', JSON.stringify(cloudSub));
-        } catch {}
-      }
       if (familyData?.savedProfiles && Array.isArray(familyData.savedProfiles) && familyData.savedProfiles.length > 0) {
         account.savedProfiles = familyData.savedProfiles;
         if (familyData.activeProfileId) {

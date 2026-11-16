@@ -23,6 +23,7 @@ import {
   FamilyAccount
 } from '../services/authService';
 import {
+  getDefaultBasicSubscription,
   getPermanentPremiumSubscription,
   fetchCloudFamilySubscription,
   saveSecureSubscription,
@@ -243,19 +244,17 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
         setShowOnboardingModal(false);
       }
 
-      if (account.subscriptionTier === 'premium') {
-        if (setSubscriptionTier) setSubscriptionTier('premium');
-        const permSub = getPermanentPremiumSubscription();
-        saveSecureSubscription(permSub).catch(() => {});
-        try {
-          localStorage.setItem('beeyou_subscription', JSON.stringify(permSub));
-        } catch {}
-        window.dispatchEvent(new CustomEvent('beeyou_subscription_updated', { detail: permSub }));
-      } else if (account.familyCode) {
+      if (account.familyCode) {
         fetchCloudFamilySubscription(account.familyCode).then((cloudSub) => {
-          if (cloudSub && cloudSub.tier === 'premium') {
+          if (cloudSub && cloudSub.tier === 'premium' && cloudSub.status === 'active') {
             if (setSubscriptionTier) setSubscriptionTier('premium');
+            saveSecureSubscription(cloudSub).catch(() => {});
             window.dispatchEvent(new CustomEvent('beeyou_subscription_updated', { detail: cloudSub }));
+          } else {
+            if (setSubscriptionTier) setSubscriptionTier('basic');
+            const basicSub = getDefaultBasicSubscription();
+            saveSecureSubscription(basicSub).catch(() => {});
+            window.dispatchEvent(new CustomEvent('beeyou_subscription_updated', { detail: basicSub }));
           }
         }).catch(() => {});
       }
@@ -328,19 +327,17 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
       onClose();
       const safeCode = account.familyCode || '';
       if (typeof window !== 'undefined') {
-        if (account.subscriptionTier === 'premium') {
-        if (setSubscriptionTier) setSubscriptionTier('premium');
-        const permSub = getPermanentPremiumSubscription();
-        saveSecureSubscription(permSub).catch(() => {});
-        try {
-          localStorage.setItem('beeyou_subscription', JSON.stringify(permSub));
-        } catch {}
-        window.dispatchEvent(new CustomEvent('beeyou_subscription_updated', { detail: permSub }));
-      } else if (account.familyCode) {
+        if (account.familyCode) {
         fetchCloudFamilySubscription(account.familyCode).then((cloudSub) => {
-          if (cloudSub && cloudSub.tier === 'premium') {
+          if (cloudSub && cloudSub.tier === 'premium' && cloudSub.status === 'active') {
             if (setSubscriptionTier) setSubscriptionTier('premium');
+            saveSecureSubscription(cloudSub).catch(() => {});
             window.dispatchEvent(new CustomEvent('beeyou_subscription_updated', { detail: cloudSub }));
+          } else {
+            if (setSubscriptionTier) setSubscriptionTier('basic');
+            const basicSub = getDefaultBasicSubscription();
+            saveSecureSubscription(basicSub).catch(() => {});
+            window.dispatchEvent(new CustomEvent('beeyou_subscription_updated', { detail: basicSub }));
           }
         }).catch(() => {});
       }

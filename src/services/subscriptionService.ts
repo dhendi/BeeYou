@@ -184,7 +184,7 @@ export async function fetchCloudFamilySubscription(familyCode?: string): Promise
 
 /**
  * Real-time listener for Cloud Database Entitlements.
- * Automatically synchronizes status across parent phone, child tablet, and web in real-time.
+ * Listens to server-authoritative subscriptions node and syncs verified status.
  */
 export function subscribeToCloudSubscription(
   familyCode: string,
@@ -193,25 +193,39 @@ export function subscribeToCloudSubscription(
   if (typeof window === 'undefined' || !familyCode) return () => {};
   const code = familyCode.trim().toUpperCase();
   try {
-    const subRef = dbRef(db, `beeyou/families/${code}/subscription`);
+    const subRef = dbRef(db, `beeyou/subscriptions/${code}`);
     const unsub = onValue(subRef, (snapshot) => {
       const data = snapshot.val();
-      if (data && typeof data === 'object' && data.tier === 'premium') {
+      if (data && typeof data === 'object' && data.tier === 'premium' && data.status === 'active') {
+        const isExpired = data.expiresAt && new Date(data.expiresAt).getTime() <= Date.now();
+        if (isExpired) {
+          const basicSub = getDefaultBasicSubscription();
+          saveSecureSubscription(basicSub).catch(() => {});
+          callback(basicSub);
+          return;
+        }
+
         const fullSub = signSubscriptionEntitlement({
           tier: 'premium',
-          status: data.status || 'active',
+          status: 'active',
           billingCycle: data.billingCycle || 'yearly',
-          expiresAt: data.expiresAt || '2099-12-31T23:59:59.999Z',
+          productId: data.productId || BEE_PRODUCT_ANNUAL,
+          orderId: data.orderId,
+          expiresAt: data.expiresAt || new Date(Date.now() + 30 * 86400000).toISOString(),
           purchasedAt: data.purchasedAt || new Date().toISOString(),
           monthlyPrice: data.monthlyPrice ?? 0,
           yearlyPrice: data.yearlyPrice ?? 0,
           trialDays: data.trialDays ?? 0,
           autoRenew: data.autoRenew ?? true,
           storeProvider: data.storeProvider || 'none',
-          isDemoLifetime: data.isDemoLifetime ?? true,
+          isDemoLifetime: code === 'BEE-DEMO',
         });
         saveSecureSubscription(fullSub).catch(() => {});
         callback(fullSub);
+      } else {
+        const basicSub = getDefaultBasicSubscription();
+        saveSecureSubscription(basicSub).catch(() => {});
+        callback(basicSub);
       }
     });
     return unsub;
@@ -222,8 +236,9 @@ export function subscribeToCloudSubscription(
 }
 
 /**
- * Grants or updates cloud family subscription in Firebase Realtime Database.
- * Allows you or an admin to easily grant permanent BeeYou Plus entitlements to any family.
+ * Grants or updates cloud family subscription.
+ * Direct client-side database writes are rejected by database rules.
+ * Entitlements must be granted through verified backend administration.
  */
 export async function grantCloudFamilySubscription(
   familyCode: string,
@@ -231,25 +246,8 @@ export async function grantCloudFamilySubscription(
 ): Promise<boolean> {
   const code = familyCode.trim().toUpperCase();
   if (!code) return false;
-  try {
-    const entitlement: Record<string, any> = {
-      tier: 'premium',
-      status: 'active',
-      billingCycle: options?.billingCycle || 'yearly',
-      expiresAt: options?.expiresAt || '2099-12-31T23:59:59.999Z',
-      purchasedAt: options?.purchasedAt || new Date().toISOString(),
-      isDemoLifetime: options?.isDemoLifetime ?? true,
-      autoRenew: true,
-      storeProvider: options?.storeProvider || 'none',
-      lastUpdated: Date.now(),
-      ...options,
-    };
-    await dbSet(dbRef(db, `beeyou/families/${code}/subscription`), entitlement);
-    return true;
-  } catch (err) {
-    console.error('[Subscription] Failed to grant cloud family subscription:', err);
-    return false;
-  }
+  console.warn('[Subscription] Direct client write blocked: cloud subscriptions require backend verification.');
+  return false;
 }
 
 /**
@@ -294,38 +292,53 @@ export function getForeverPremiumDemoSubscription(): SubscriptionInfo {
 
 /**
  * Validates whether a subscription object grants active Premium tier privileges.
+ * Enforces server-authoritative entitlements. Local storage or modified account flags
+ * cannot independently unlock Premium.
  */
 export function isPremiumSubscription(subscription?: SubscriptionInfo | null): boolean {
-  if (!subscription) {
-    try {
-      const stored = getStoredFamilyAccount();
-      if (stored?.subscriptionTier === 'premium') return true;
-    } catch {}
-    return false;
-  }
-  if (subscription.isDemoLifetime || subscription.expiresAt === '2099-12-31T23:59:59.999Z') {
-    return true;
-  }
+  if (!subscription) return false;
+
+  // Reviewer Demo account isolation: strictly restricted to BEE-DEMO sandbox
   try {
     const stored = getStoredFamilyAccount();
-    if (stored?.email === 'demo@beeyou.app' || stored?.familyCode === 'BEE-DEMO' || stored?.subscriptionTier === 'premium') {
+    if (stored?.familyCode === 'BEE-DEMO' || stored?.email === 'demo@beeyou.app') {
       return true;
     }
   } catch {}
 
-  if (subscription.tier === 'basic' || subscription.status === 'basic') return false;
+  if (subscription.tier !== 'premium') return false;
   if (
     subscription.status === 'expired' ||
     subscription.status === 'refunded' ||
-    subscription.status === 'revoked'
+    subscription.status === 'revoked' ||
+    subscription.status === 'basic'
   ) {
     return false;
   }
 
+  // Check expiration timestamp
+  if (subscription.expiresAt) {
+    const expiry = new Date(subscription.expiresAt).getTime();
+    if (!isNaN(expiry) && Date.now() > expiry) {
+      return false;
+    }
+  }
+
+  // Reject fabricated lifetime claims from non-demo accounts
+  if (subscription.isDemoLifetime && subscription.orderId !== 'DEMO-APPSTORE-REVIEWER-2026') {
+    try {
+      const stored = getStoredFamilyAccount();
+      if (stored?.familyCode !== 'BEE-DEMO' && stored?.email !== 'demo@beeyou.app') {
+        return false;
+      }
+    } catch {
+      return false;
+    }
+  }
+
   const hasValidStatus = (
-    subscription.tier === 'premium' ||
-    subscription.status === 'trial' ||
     subscription.status === 'active' ||
+    subscription.status === 'trial' ||
     subscription.status === 'grace_period'
   );
 
@@ -337,12 +350,9 @@ export function isPremiumSubscription(subscription?: SubscriptionInfo | null): b
  * Automatically downgrades expired or revoked subscriptions to Basic tier.
  */
 export function validateSubscriptionLifecycle(sub: SubscriptionInfo): SubscriptionInfo {
-  if (sub.isDemoLifetime || sub.expiresAt === '2099-12-31T23:59:59.999Z') {
-    return sub;
-  }
   try {
     const stored = getStoredFamilyAccount();
-    if (stored?.email === 'demo@beeyou.app' || stored?.familyCode === 'BEE-DEMO' || stored?.subscriptionTier === 'premium') {
+    if (stored?.familyCode === 'BEE-DEMO' || stored?.email === 'demo@beeyou.app') {
       return getForeverPremiumDemoSubscription();
     }
   } catch {}
@@ -487,11 +497,6 @@ export async function loadSecureSubscription(): Promise<SubscriptionInfo> {
       if (cloudSub && isPremiumSubscription(cloudSub)) {
         return cloudSub;
       }
-      if (fam.subscriptionTier === 'premium') {
-        const permSub = getPermanentPremiumSubscription();
-        await saveSecureSubscription(permSub);
-        return permSub;
-      }
     }
   } catch {}
 
@@ -567,11 +572,11 @@ export async function executePurchase(
     orderId,
   });
 
-  // Verify and save to server if connected
-  try {
-    if (account?.familyCode) {
+  // Authoritative server verification
+  if (account?.familyCode) {
+    try {
       const url = getApiEndpoint('/api/subscription/verify');
-      await apiFetch(url, {
+      const verifyRes = await apiFetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -579,18 +584,46 @@ export async function executePurchase(
           orderId,
           productId,
           storeProvider: store,
-          tier: 'premium',
-          status: 'active',
-          billingCycle: cycle,
-          expiresAt: expiryDate,
-          entitlementSignature: newSub.entitlementSignature,
+          purchaseToken: result.transactionReceipt || orderId,
         }),
-      }).catch(() => {});
-    }
-  } catch {}
+      });
 
-  await saveSecureSubscription(newSub);
-  return { success: true, subscription: newSub };
+      if (!verifyRes.ok) {
+        const errJson = await verifyRes.json().catch(() => ({}));
+        return {
+          success: false,
+          subscription: getDefaultBasicSubscription(),
+          error: errJson.message || errJson.error || 'Server purchase verification failed.',
+          errorCode: errJson.error || 'VERIFICATION_FAILED',
+        };
+      }
+
+      const verifyData = await verifyRes.json();
+      if (verifyData.success && verifyData.subscription) {
+        const validatedSub = validateSubscriptionLifecycle(verifyData.subscription);
+        await saveSecureSubscription(validatedSub);
+        return { success: true, subscription: validatedSub };
+      }
+    } catch (netErr: any) {
+      return {
+        success: false,
+        subscription: getDefaultBasicSubscription(),
+        error: 'Network connection failed during purchase verification. Please restore purchases once connected.',
+        errorCode: 'NETWORK_INTERRUPTED',
+      };
+    }
+  } else if (account?.email === 'demo@beeyou.app' || account?.familyCode === 'BEE-DEMO') {
+    const demoSub = getForeverPremiumDemoSubscription();
+    await saveSecureSubscription(demoSub);
+    return { success: true, subscription: demoSub };
+  }
+
+  return {
+    success: false,
+    subscription: getDefaultBasicSubscription(),
+    error: 'A registered family account is required to activate an in-app subscription.',
+    errorCode: 'ACCOUNT_REQUIRED',
+  };
 }
 
 /**

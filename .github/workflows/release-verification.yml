@@ -54,8 +54,23 @@ jobs:
           test -f dist/beeyou/index.js || { echo "Missing dist/beeyou/index.js"; exit 1; }
           echo "All production release assets verified."
 
+      - name: Setup Java (for Firebase Emulators)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Execute Firebase Security Rules Test Suite
+        run: npm run test:rules
+
       - name: Execute Authoritative Backend & API Architecture Tests
-        run: npx tsx scripts/test-backend-architecture-and-api.ts
+        run: npm test
+
+      - name: Execute TTS Abuse Protection Tests
+        run: npm run test:tts
+
+      - name: Execute Privacy and Data Safety Tests
+        run: npm run test:privacy
 
       - name: Verify Capacitor Asset Synchronization
         run: npx cap copy

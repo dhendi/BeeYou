@@ -18,7 +18,7 @@
         "$accountKey": {
           ".read": "auth != null && (auth.token.admin === true || auth.token.backend === true || (data.exists() && data.child('ownerUid').val() === auth.uid) || (auth.token.email === 'demo@beeyou.app' && $accountKey.contains('demo')))",
           ".write": "auth != null && (auth.token.admin === true || auth.token.backend === true || (!data.exists() && newData.child('ownerUid').val() === auth.uid) || (data.exists() && data.child('ownerUid').val() === auth.uid) || (auth.token.email === 'demo@beeyou.app' && $accountKey.contains('demo')))",
-          ".validate": "newData.hasChildren(['email', 'familyCode', 'ownerUid']) && newData.child('ownerUid').isString() && newData.child('familyCode').isString() && (!newData.child('subscriptionTier').exists() || newData.child('subscriptionTier').val() === 'free' || newData.child('subscriptionTier').val() === 'premium' || (data.exists() && newData.child('subscriptionTier').val() === data.child('subscriptionTier').val()) || auth.token.admin === true || auth.token.backend === true)"
+          ".validate": "newData.hasChildren(['email', 'familyCode', 'ownerUid']) && newData.child('ownerUid').isString() && newData.child('familyCode').isString() && (!newData.child('subscriptionTier').exists() || newData.child('subscriptionTier').val() === 'free' || (data.exists() && newData.child('subscriptionTier').val() === data.child('subscriptionTier').val()) || auth.token.admin === true || auth.token.backend === true)"
         }
       },
 
@@ -27,8 +27,8 @@
         ".write": false,
 
         "$familyCode": {
-          ".read": "auth != null && (auth.token.email === 'demo@beeyou.app' ? $familyCode === 'BEE-DEMO' : ($familyCode !== 'BEE-DEMO' && !data.child('revokedMembers/' + auth.uid).exists() && (data.child('members/' + auth.uid).val() === true || data.child('ownerUid').val() === auth.uid)))",
-          ".write": "auth != null && (auth.token.email === 'demo@beeyou.app' ? $familyCode === 'BEE-DEMO' : ($familyCode !== 'BEE-DEMO' && !data.child('revokedMembers/' + auth.uid).exists() && (data.child('members/' + auth.uid).val() === true || data.child('ownerUid').val() === auth.uid || (!data.exists() && newData.child('ownerUid').val() === auth.uid && newData.child('members/' + auth.uid).val() === true))))",
+          ".read": "auth != null && (auth.token.admin === true || auth.token.backend === true || (auth.token.email === 'demo@beeyou.app' ? $familyCode === 'BEE-DEMO' : ($familyCode !== 'BEE-DEMO' && !data.child('revokedMembers/' + auth.uid).exists() && (data.child('members/' + auth.uid).val() === true || data.child('ownerUid').val() === auth.uid))))",
+          ".write": "auth != null && (auth.token.admin === true || auth.token.backend === true || (auth.token.email === 'demo@beeyou.app' ? $familyCode === 'BEE-DEMO' : ($familyCode !== 'BEE-DEMO' && !data.child('revokedMembers/' + auth.uid).exists() && (data.child('members/' + auth.uid).val() === true || data.child('ownerUid').val() === auth.uid || (!data.exists() && newData.child('ownerUid').val() === auth.uid && newData.child('members/' + auth.uid).val() === true)))))",
           ".validate": "$familyCode.matches(/^BEE-[A-Z0-9-]{3,16}$/) && newData.hasChildren(['familyCode']) && newData.child('familyCode').val() === $familyCode",
 
           "ownerUid": {
@@ -105,7 +105,7 @@
           },
 
           "subscription": {
-            ".validate": "auth.token.admin === true || auth.token.backend === true || (!newData.exists()) || (data.exists() && newData.child('tier').val() === data.child('tier').val() && newData.child('status').val() === data.child('status').val() && (!newData.child('expiresAt').exists() || newData.child('expiresAt').val() === data.child('expiresAt').val()))"
+            ".validate": "auth.token.admin === true || auth.token.backend === true || (data.exists() && newData.val() === data.val())"
           }
         }
       },
