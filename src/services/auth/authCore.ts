@@ -684,37 +684,59 @@ export async function registerSharedFamilyAccount(params: {
   const effectiveCaregiverRole = (params.caregiverRole || '').trim() || (isAdult ? 'Self' : 'Parent');
   const effectiveChildName = (localChildProfile?.name || params.childName || '').trim() || (isAdult ? effectiveCaregiverName : 'Child');
 
-  // Register authoritatively with server
+  // Hash PIN client-side with salted SHA-256 before network transmission (SEC-12)
+  const hashedPin = isAdult || !params.pin ? '' : await hashPin(params.pin);
+
+  // Register authoritatively with server (SEC-04)
   let serverAccount: any = null;
-  if (idToken) {
-    try {
-      const regRes = await apiFetch('/api/caregiver/family/register', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${idToken}`,
-        },
-        body: JSON.stringify({
-          email: cleanEmail,
-          caregiverName: effectiveCaregiverName,
-          caregiverRole: effectiveCaregiverRole,
-          childName: effectiveChildName,
-          childAgeGroup: params.childAgeGroup,
-          pin: params.pin,
-        }),
-      });
-      if (regRes.ok) {
-        const regData = await regRes.json();
-        if (regData?.account) serverAccount = regData.account;
-        if (regData?.token) saveClientAuthToken(regData.token);
-      }
-    } catch (netErr) {
-      console.warn('Server registration sync notice:', netErr);
-    }
+  if (!idToken) {
+    return {
+      success: false,
+      message: 'Authentication required. Please complete sign-in before registering family.',
+    };
   }
 
-  const hashedPin = isAdult || !params.pin ? '' : await hashPin(params.pin);
-  const resolvedFamilyCode = serverAccount?.familyCode || deterministicCode;
+  try {
+    const regRes = await apiFetch('/api/caregiver/family/register', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({
+        email: cleanEmail,
+        caregiverName: effectiveCaregiverName,
+        caregiverRole: effectiveCaregiverRole,
+        childName: effectiveChildName,
+        childAgeGroup: params.childAgeGroup,
+        pin: hashedPin,
+      }),
+    });
+    if (regRes.ok) {
+      const regData = await regRes.json();
+      if (regData?.account) serverAccount = regData.account;
+      if (regData?.token) saveClientAuthToken(regData.token);
+    } else {
+      const errJson = await regRes.json().catch(() => ({}));
+      return {
+        success: false,
+        message: errJson.error || errJson.message || 'Server failed to register family account. Please try again.',
+      };
+    }
+  } catch (netErr: any) {
+    return {
+      success: false,
+      message: `Network error during account registration: ${netErr?.message || 'Please check your connection.'}`,
+    };
+  }
+
+  const resolvedFamilyCode = serverAccount?.familyCode;
+  if (!resolvedFamilyCode) {
+    return {
+      success: false,
+      message: 'Server registration did not return a valid family code.',
+    };
+  }
   const resolvedChildProfile = localChildProfile || serverAccount?.childProfile || {
     name: effectiveChildName,
     ageGroup: params.childAgeGroup || 'kid',

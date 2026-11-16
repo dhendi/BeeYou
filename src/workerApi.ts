@@ -205,15 +205,20 @@ export async function rtdbFetch<T = any>(
 
   let authToken: string | undefined;
 
+  const getServerAdminToken = () => {
+    return (
+      env?.FIREBASE_ADMIN_TOKEN ||
+      env?.FIREBASE_DATABASE_SECRET ||
+      (typeof process !== 'undefined'
+        ? process.env?.FIREBASE_ADMIN_TOKEN || process.env?.FIREBASE_DATABASE_SECRET
+        : undefined)
+    );
+  };
+
   if (authContext) {
     if (typeof authContext === 'string') {
       if (authContext === 'admin' || authContext === 'server_admin') {
-        authToken =
-          env?.FIREBASE_ADMIN_TOKEN ||
-          env?.FIREBASE_DATABASE_SECRET ||
-          (typeof process !== 'undefined'
-            ? process.env?.FIREBASE_ADMIN_TOKEN || process.env?.FIREBASE_DATABASE_SECRET
-            : undefined);
+        authToken = getServerAdminToken();
         if (!authToken) {
           return {
             ok: false,
@@ -231,25 +236,29 @@ export async function rtdbFetch<T = any>(
       }
     } else if (authContext.authType === 'firebase' && authContext.rawToken) {
       authToken = authContext.rawToken;
+    } else if (authContext.authType === 'session') {
+      // Session token: Worker performs authorized backend proxy persistence (SEC-08)
+      authToken = getServerAdminToken();
     }
   }
 
-  // If no user-scoped Firebase token, use configured server admin token for trusted backend persistence
-  if (!authToken) {
-    authToken =
-      env?.FIREBASE_ADMIN_TOKEN ||
-      env?.FIREBASE_DATABASE_SECRET ||
-      (typeof process !== 'undefined'
-        ? process.env?.FIREBASE_ADMIN_TOKEN || process.env?.FIREBASE_DATABASE_SECRET
-        : undefined);
+  if (!authToken && !authContext) {
+    authToken = getServerAdminToken();
   }
-
-  const authQuery = authToken ? `?auth=${encodeURIComponent(authToken)}` : '';
-  const url = `${baseUrl}${cleanPath}${authQuery}`;
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
+
+  let url: string;
+  // If authToken is a Google OAuth access token (ya29.*), send Bearer header rather than ?auth= (SEC-08)
+  if (authToken && authToken.startsWith('ya29.')) {
+    headers['Authorization'] = `Bearer ${authToken}`;
+    url = `${baseUrl}${cleanPath}`;
+  } else {
+    const authQuery = authToken ? `?auth=${encodeURIComponent(authToken)}` : '';
+    url = `${baseUrl}${cleanPath}${authQuery}`;
+  }
 
   try {
     const res = await fetch(url, {
@@ -306,13 +315,21 @@ function getDeterministicFamilyCode(email: string): string {
 }
 
 /**
- * Generates a random 4-character pairing code using unambiguous characters.
+ * Generates a high-entropy 6-character pairing code using unambiguous characters and crypto.getRandomValues (SEC-10).
  */
 function generateRandomPairingCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = new Uint8Array(6);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    crypto.getRandomValues(bytes);
+  } else if (typeof (globalThis as any).crypto !== 'undefined' && (globalThis as any).crypto.getRandomValues) {
+    (globalThis as any).crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < 6; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
   let result = 'BEE-';
-  for (let i = 0; i < 4; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  for (let i = 0; i < 6; i++) {
+    result += chars.charAt(bytes[i] % chars.length);
   }
   return result;
 }
@@ -370,6 +387,8 @@ export interface AuthenticatedUser {
   emailVerified?: boolean;
   familyCode?: string;
   role?: string;
+  scope?: string;
+  isPairingScoped?: boolean;
   isDemo?: boolean;
   authType: 'firebase' | 'session' | 'demo';
   rawToken: string;
@@ -544,26 +563,11 @@ async function signSessionToken(payload: any, env?: WorkerApiEnv): Promise<strin
   return `by_tok.${payloadB64}.${sigB64}`;
 }
 
-export const DEFAULT_SERVER_ENTITLEMENT_PRIVATE_KEY_JWK = {
-  key_ops: ["sign"],
-  ext: true,
-  alg: "RS256",
-  kty: "RSA",
-  n: "1QyTQzJjO3ZSAtMMsgHwbc0rmCKG6-uavk9qrvBRMvBZa0o6_4Bj_xRQ-81zWJJO-XnnorzGw4g-5KKaqXmyB4fs2eUWL-XFNqH6BwKZuz4ZtQsWMDl652JsrJsLAEZsxfSruFKoKFimj1OvybQuaON4hJ7xF3wtIyT5Qhwj9fXSLPerQmRh0Up6Zi1c6a0EgEAXZ9if6mlJBQT8EEouJsNGpagfinguhcUCMZsh-8Vj_BoDXk6oh0g00zg0XzFoV496j-blE1OsL6AzWn3mGvBXna7h0JLtcgpEOtZumpEETulZlpTXWzVzPq5oJCwnTPUbFw9NzI2ImVy-kU78Nw",
-  e: "AQAB",
-  d: "HLYVInkn5luLsdW_YD3iqOl9doMwq5qUwBDzz5-TUcoSQuM-EDC9SSLzxvtpEAannfdPwB6wqqkx0J4ZOb2swFcRFExLMSlF6pbpmwg-r30u-bcExnr4lTYubxR15xOWlRbkDXMWNlm8GJSunAAsQPZmx3ikBQY3DwVskfw43GyFTzBxSrAlvcyzm9GdPskVGsQngaUPh7dWFslYLxp3JqrYJJTPUGL2hw5NniThGt8GCIwVH2--ylYOTiF0Z8ZXDOtyTVFaiEB3eGcz091RAfk3BpN4fujrw5HQZYXAM4uQKUTdvJFnlO6habTUVbPGZvxzzDOVmP_d84jZT6wgAQ",
-  p: "-fFzz9em7WN1_2JEnLTxw1zro4E-1s81jCFgH_g0j2l-b2s7IqQ_fj4y-BJ0fBkLjj2PJ07NXkA4ZrDph4DqVYsfnVaLUTy76zABzzQ72Kc8j3I_Sj_TREKrtXCBSISTGQmkqWPzF-j7cBh6t82MsNQhWT7B2kZMLJWeaelp4xc",
-  q: "2jY_NJoAsFCKs1kXVCLsw88elvqkaw4Ef0MyVr9tjgLGuvR8Leh5amyIKjmDbGK44ZU0qpE4EPEfyV_-1WmPdI8lrw6VyOSmmj-oPVX-M4BkN3rmV_XPHp6-cVw9y2G1drmHRI_fxcFZ1BEmwpV11ij57_iNZiyW9H7ooADH4-E",
-  dp: "nUerMObrTAaCgio8MsBKQj1-qmzyNgo-D-gQrQ1rRbOEtGgt1ia1LaPGPwSd-FlqRB_IrVuRL_YJh9VbnsEotJvPURrcoEovllenS9P6tOLH4RxrZzWypAmwM4SQVinWxrKiw1T569nYHznIP1FBbySNt7MeGVSTKpscDFmtIBE",
-  dq: "iGMTiksfVxRgPMzYeewCVDimg_NQxODUCr7zPakUToiJsdyRqRf-m3gOe2XLMPlbWROrAVkW0_AB0BnB65243j-CbDIPiKrxPsO-4edXpNUAznRweFXZCOhrW-stbGs7wmMfmsjaMn4xKQ03TrOgHSUrYsPVjSEdkN-pgig6x8E",
-  qi: "bLYgI25ZD5LSA1b5VWWU8RnfHE14a6UUsvSJxBRwub8G60O7OmicLPcQd2EfHh2kkokdirtEun54xbvs8OSkDNW2mjz9hkNNopGXYEppydasg6SrQMf6ZNW3RL1pYbq62KG2Lg2JQxr3r6KxZFxe4EHQu0cJuznvgjVvxbEgTVY",
-  kid: "beeyou-entitlement-key-v1"
-};
-
 /**
- * Server-Authoritative RS256 Entitlement Token Signer.
+ * Server-Authoritative RS256 Entitlement Token Signer (SEC-01).
  * Uses genuine asymmetric RSA private key via Web Crypto API.
  * Emits tokens in format: by_ent_v1.<payloadB64>.<signatureB64>.
+ * Fails closed if secure Cloudflare secret SERVER_ENTITLEMENT_PRIVATE_KEY_JWK is absent.
  */
 export async function signServerEntitlementToken(
   payload: {
@@ -588,7 +592,7 @@ export async function signServerEntitlementToken(
     } catch {}
   }
   if (!privJwk) {
-    privJwk = DEFAULT_SERVER_ENTITLEMENT_PRIVATE_KEY_JWK;
+    throw new Error('SERVER_ENTITLEMENT_SIGNING_UNAVAILABLE: SERVER_ENTITLEMENT_PRIVATE_KEY_JWK is required.');
   }
 
   const cryptoSubtle = typeof crypto !== 'undefined' ? crypto.subtle : (globalThis as any).crypto?.subtle;
@@ -612,6 +616,7 @@ export async function signServerEntitlementToken(
     expiresAt: payload.expiresAt,
     orderId: payload.orderId || '',
     issuedAt: new Date().toISOString(),
+    keyId: privJwk.kid || 'beeyou-entitlement-key-v2',
   };
 
   const payloadB64 = encodeBase64Url(JSON.stringify(payloadObj));
@@ -682,7 +687,13 @@ async function verifySessionToken(token: string, env?: WorkerApiEnv): Promise<Au
         const payload = JSON.parse(jsonStr);
 
         if (!payload || !payload.uid) return null;
-        if (payload.exp && Date.now() >= payload.exp) return null;
+        // SEC-03: Enforce token expiration metadata
+        if (!payload.exp || typeof payload.exp !== 'number' || Date.now() >= payload.exp) return null;
+        const nowSec = Math.floor(Date.now() / 1000);
+        const iatSec = typeof payload.iat === 'number' ? (payload.iat > 1e11 ? Math.floor(payload.iat / 1000) : payload.iat) : undefined;
+        if (iatSec !== undefined && iatSec > nowSec + 300) return null;
+
+        const isPairingScope = payload.scope === 'pairing' || payload.role === 'pairing_session' || payload.role === 'child_device' || payload.role === 'companion_device';
 
         return {
           uid: payload.uid,
@@ -690,6 +701,8 @@ async function verifySessionToken(token: string, env?: WorkerApiEnv): Promise<Au
           emailVerified: !!payload.emailVerified,
           familyCode: payload.familyCode,
           role: payload.role || 'caregiver',
+          scope: isPairingScope ? 'pairing' : (payload.scope || 'family'),
+          isPairingScoped: isPairingScope,
           authType: 'session',
           rawToken: trimmed,
         };
@@ -729,7 +742,7 @@ async function authenticateRequest(request: Request, env?: WorkerApiEnv): Promis
 }
 
 /**
- * Reusable Family Authorization Middleware.
+ * Reusable Family Authorization Middleware (SEC-03, SEC-05).
  */
 async function authorizeFamilyMember(
   user: AuthenticatedUser,
@@ -755,19 +768,35 @@ async function authorizeFamilyMember(
     return { authorized: false, reason: 'Real user accounts cannot access the demo sandbox.', status: 403 };
   }
 
+  // Pairing-scoped credentials can never perform owner operations (SEC-03)
+  if (user.isPairingScoped || user.scope === 'pairing') {
+    if (requireOwner) {
+      return {
+        authorized: false,
+        reason: 'Forbidden: Pairing-scoped credentials cannot perform owner operations.',
+        status: 403,
+      };
+    }
+  }
+
   // 1. Check authoritative revocation status in Firebase RTDB
-  const revokedRes = await rtdbFetch<boolean>(
+  const revokedRes = await rtdbFetch<any>(
     `/beeyou/families/${safeCode}/revokedMembers/${user.uid}.json`,
     'GET',
     undefined,
     user,
     env
   );
-  if (revokedRes.data === true) {
+  if (!revokedRes.ok && revokedRes.status !== 404) {
+    // Fail closed if revocation check fails unexpectedly
+    return { authorized: false, reason: 'Failed to verify revocation status.', status: 502 };
+  }
+  // Recognize both boolean and structured revocation records
+  if (revokedRes.data === true || (revokedRes.data && typeof revokedRes.data === 'object')) {
     return { authorized: false, reason: 'Access revoked by family administrator.', status: 403 };
   }
 
-  // 2. Query family record
+  // 2. Query authoritative family record
   const familyRes = await rtdbFetch<any>(
     `/beeyou/families/${safeCode}.json`,
     'GET',
@@ -775,24 +804,17 @@ async function authorizeFamilyMember(
     user,
     env
   );
+  if (!familyRes.ok && familyRes.status !== 404) {
+    return { authorized: false, reason: 'Database error verifying family permissions.', status: 502 };
+  }
   const family = familyRes.data;
 
+  // SEC-05: Missing family record must NOT trigger profile-based authorization fallback!
   if (!family) {
-    // Check if user was registered with this family code in their user profile
-    const userProfile = await rtdbFetch<any>(
-      `/beeyou/users/${user.uid}.json`,
-      'GET',
-      undefined,
-      user,
-      env
-    );
-    if (userProfile.data?.familyCode === safeCode) {
-      return { authorized: true };
-    }
     return { authorized: false, reason: 'Family not found.', status: 404 };
   }
 
-  const isOwner = family.ownerUid === user.uid;
+  const isOwner = family.ownerUid === user.uid && !user.isPairingScoped;
   if (requireOwner && !isOwner) {
     return {
       authorized: false,
@@ -1190,6 +1212,15 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
       familyCode = `${familyCode}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
     }
 
+    let storedPin = (body.pin || '').trim();
+    if (storedPin && !storedPin.startsWith('pbkdf2:v1:') && storedPin.length < 64) {
+      // Plaintext PIN received: hash with legacy salt before saving into child profile (SEC-12)
+      const pinBytes = new TextEncoder().encode(`beeyou_secure_caregiver_pin_salt_v1_${storedPin}`);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', pinBytes);
+      const hashBytes = new Uint8Array(hashBuffer);
+      storedPin = Array.from(hashBytes).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
     const account = {
       id: user.uid,
       email,
@@ -1200,7 +1231,7 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
       childProfile: {
         name: (body.childName || '').trim() || 'Child',
         ageGroup: body.childAgeGroup || 'kid',
-        pin: body.pin || '',
+        pin: storedPin,
         interests: [],
         pronouns: '',
       },
@@ -1233,6 +1264,7 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
         caregiverName: account.caregiverName,
         caregiverRole: account.caregiverRole,
         email,
+        childProfile: account.childProfile,
         account,
         members: { [user.uid]: true },
         subscription: { tier: 'free', status: 'active' },
@@ -1289,6 +1321,15 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
       return jsonResponse({ success: false, error: 'Authentication required to initiate pairing.' }, 401, request);
     }
 
+    // SEC-03: Pairing-scoped credentials cannot create pairing codes
+    if (user.isPairingScoped || user.scope === 'pairing') {
+      return jsonResponse(
+        { success: false, error: 'Forbidden: Pairing-scoped credentials cannot create pairing codes.' },
+        403,
+        request
+      );
+    }
+
     let pairingCode = generateRandomPairingCode();
     let attempts = 0;
     while (attempts < 5) {
@@ -1301,24 +1342,8 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
     }
 
     const now = Date.now();
-    let token: string;
-    try {
-      token = await signSessionToken(
-        {
-          pairingCode,
-          uid: user.uid,
-          role: 'pairing_session',
-          exp: now + 15 * 60 * 1000,
-        },
-        env
-      );
-    } catch {
-      return jsonResponse({ success: false, error: 'Server authentication configuration error.' }, 500, request);
-    }
-
     const session = {
       pairingCode,
-      token,
       creatorUid: user.uid,
       ownerUid: user.uid,
       createdAt: now,
@@ -1347,7 +1372,26 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
       return jsonResponse({ success: false, error: 'Database unavailable while creating pairing session.' }, 502, request);
     }
 
-    return jsonResponse({ success: true, session }, 200, request);
+    // SEC-02: Never return owner token or session token in pairing response
+    return jsonResponse(
+      {
+        success: true,
+        pairingCode,
+        status: 'pending',
+        expiresAt: session.expiresAt,
+        initiatedBy: session.initiatedBy,
+        targetFamilyCode: session.targetFamilyCode,
+        session: {
+          pairingCode,
+          status: 'pending',
+          expiresAt: session.expiresAt,
+          initiatedBy: session.initiatedBy,
+          targetFamilyCode: session.targetFamilyCode,
+        },
+      },
+      200,
+      request
+    );
   }
 
   // =========================================================================
@@ -1366,7 +1410,8 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
         {
           success: true,
           status: 'paired',
-          session: { pairingCode: 'BEE-DEMO', status: 'paired', expiresAt: Date.now() + 86400000 },
+          pairingCode: 'BEE-DEMO',
+          expiresAt: Date.now() + 86400000,
         },
         200,
         request
@@ -1408,11 +1453,15 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
       return jsonResponse({ success: false, status: 'revoked', error: 'Pairing was revoked.' }, 403, request);
     }
 
+    // SEC-02, SEC-10: Return ONLY necessary non-sensitive status information
     return jsonResponse(
       {
         success: true,
         status: session.status,
-        session,
+        pairingCode: rawCode,
+        initiatedBy: session.initiatedBy,
+        expiresAt: session.expiresAt,
+        targetFamilyCode: session.targetFamilyCode,
       },
       200,
       request
@@ -1476,39 +1525,98 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
       return jsonResponse({ success: false, error: 'This pairing session has been revoked.' }, 403, request);
     }
 
-    const claimantUser = await authenticateRequest(request, env);
-    if (claimantUser?.uid) {
-      session.requestingUid = claimantUser.uid;
-    } else if (body.requestingUid) {
-      session.requestingUid = body.requestingUid;
+    // SEC-10: Prevent replay of claimed/completed codes
+    if (session.status !== 'pending') {
+      return jsonResponse(
+        {
+          success: false,
+          error: 'This pairing invitation has already been claimed or completed.',
+        },
+        409,
+        request
+      );
     }
 
-    const nextStatus = session.initiatedBy === 'caregiver' ? 'paired' : 'awaiting_approval';
-    session.status = nextStatus;
+    const claimantUser = await authenticateRequest(request, env);
+    let claimantUid: string;
+    if (claimantUser?.uid) {
+      claimantUid = claimantUser.uid;
+    } else {
+      // Unauthenticated child device: generate a unique device UID
+      // Never trust arbitrary requestingUid supplied by unauthenticated caller (SEC-03)
+      const randomHex = Array.from(crypto.getRandomValues(new Uint8Array(8)))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+      claimantUid = `dev_child_${randomHex}`;
+    }
+
+    session.requestingUid = claimantUid;
     session.claimedAt = Date.now();
     if (body.caregiverName) session.caregiverName = body.caregiverName;
     if (body.childName) session.childName = body.childName;
 
-    const saveRes = await rtdbFetch(`/beeyou/pairings/${rawCode}.json`, 'PUT', session, undefined, env);
-    if (!saveRes.ok) {
-      return jsonResponse({ success: false, error: 'Failed to record claimed pairing session.' }, 502, request);
-    }
+    const targetFamily = session.targetFamilyCode || rawCode;
 
-    return jsonResponse(
-      {
-        success: true,
-        status: nextStatus,
-        session,
-        familyCode: session.targetFamilyCode || rawCode,
-        token: session.token,
-        message:
-          nextStatus === 'paired'
-            ? 'Device connected successfully!'
-            : 'Pairing request sent. Awaiting caregiver approval.',
-      },
-      200,
-      request
-    );
+    if (session.initiatedBy === 'caregiver') {
+      session.status = 'paired';
+
+      const saveRes = await rtdbFetch(`/beeyou/pairings/${rawCode}.json`, 'PUT', session, undefined, env);
+      const saveMem = await rtdbFetch(`/beeyou/families/${targetFamily}/members/${claimantUid}.json`, 'PUT', true, 'admin', env);
+      const saveRole = await rtdbFetch(`/beeyou/families/${targetFamily}/memberRoles/${claimantUid}.json`, 'PUT', 'child_device', 'admin', env);
+
+      if (!saveRes.ok || !saveMem.ok || !saveRole.ok) {
+        return jsonResponse({ success: false, error: 'Failed to record claimed pairing session.' }, 502, request);
+      }
+
+      // Mint restricted pairing-scoped token for the companion device (SEC-02, SEC-03)
+      let companionToken: string;
+      try {
+        companionToken = await signSessionToken(
+          {
+            uid: claimantUid,
+            familyCode: targetFamily,
+            role: 'child_device',
+            scope: 'pairing',
+            exp: Date.now() + 30 * 86400000,
+          },
+          env
+        );
+      } catch {
+        return jsonResponse({ success: false, error: 'Failed to mint device token.' }, 500, request);
+      }
+
+      return jsonResponse(
+        {
+          success: true,
+          status: 'paired',
+          familyCode: targetFamily,
+          token: companionToken,
+          deviceUid: claimantUid,
+          role: 'child_device',
+          message: 'Device connected successfully!',
+        },
+        200,
+        request
+      );
+    } else {
+      session.status = 'awaiting_approval';
+      const saveRes = await rtdbFetch(`/beeyou/pairings/${rawCode}.json`, 'PUT', session, undefined, env);
+      if (!saveRes.ok) {
+        return jsonResponse({ success: false, error: 'Failed to record claimed pairing session.' }, 502, request);
+      }
+
+      return jsonResponse(
+        {
+          success: true,
+          status: 'awaiting_approval',
+          familyCode: targetFamily,
+          deviceUid: claimantUid,
+          message: 'Pairing request sent. Awaiting caregiver approval.',
+        },
+        200,
+        request
+      );
+    }
   }
 
   // =========================================================================
@@ -1518,6 +1626,14 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
     const user = await authenticateRequest(request, env);
     if (!user) {
       return jsonResponse({ success: false, error: 'Authentication required to approve pairing.' }, 401, request);
+    }
+
+    if (user.isPairingScoped || user.scope === 'pairing') {
+      return jsonResponse(
+        { success: false, error: 'Forbidden: Pairing-scoped credentials cannot approve pairings.' },
+        403,
+        request
+      );
     }
 
     const rawCode = (body.pairingCode || '').trim().toUpperCase();
@@ -1548,15 +1664,15 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
     session.approvedAt = Date.now();
 
     const savePair = await rtdbFetch(`/beeyou/pairings/${rawCode}.json`, 'PUT', session, user, env);
-    if (!savePair.ok) {
-      return jsonResponse({ success: false, error: 'Database failed to update pairing approval status.' }, 502, request);
-    }
-
+    let saveMemberOk = true;
     if (session.requestingUid) {
       const saveMember = await rtdbFetch(`/beeyou/families/${targetFamily}/members/${session.requestingUid}.json`, 'PUT', true, user, env);
-      if (!saveMember.ok) {
-        return jsonResponse({ success: false, error: 'Database failed to persist new family membership.' }, 502, request);
-      }
+      const saveRole = await rtdbFetch(`/beeyou/families/${targetFamily}/memberRoles/${session.requestingUid}.json`, 'PUT', 'companion_device', user, env);
+      saveMemberOk = saveMember.ok && saveRole.ok;
+    }
+
+    if (!savePair.ok || !saveMemberOk) {
+      return jsonResponse({ success: false, error: 'Database failed to persist pairing approval.' }, 502, request);
     }
 
     return jsonResponse(
@@ -1737,9 +1853,9 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
       user,
       env
     );
-    await rtdbFetch(`/beeyou/sessions/${code}/activeAlert/deliveredAt.json`, 'PUT', Date.now(), user, env);
+    const saveTime = await rtdbFetch(`/beeyou/sessions/${code}/activeAlert/deliveredAt.json`, 'PUT', Date.now(), user, env);
 
-    if (!saveDelivered.ok) {
+    if (!saveDelivered.ok || !saveTime.ok) {
       return jsonResponse({ success: false, error: 'Database failed to record delivery confirmation.' }, 502, request);
     }
 
@@ -1961,7 +2077,7 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
     }
 
     if (body.data) {
-      await rtdbFetch(
+      const p1 = await rtdbFetch(
         `/beeyou/sessions/${code}/pings/caregiver.json`,
         'PUT',
         {
@@ -1971,7 +2087,10 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
         user,
         env
       );
-      await rtdbFetch(`/beeyou/families/${code}/childState.json`, 'PATCH', body.data, user, env);
+      const p2 = await rtdbFetch(`/beeyou/families/${code}/childState.json`, 'PATCH', body.data, user, env);
+      if (!p1.ok || !p2.ok) {
+        return jsonResponse({ success: false, error: 'Failed to persist child sync state.' }, 502, request);
+      }
     }
 
     return jsonResponse({ success: true, syncedAt: Date.now() }, 200, request);
@@ -2065,6 +2184,14 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
       return jsonResponse({ success: false, error: 'Authentication required.' }, 401, request);
     }
 
+    if (user.isPairingScoped || user.scope === 'pairing') {
+      return jsonResponse(
+        { success: false, error: 'Forbidden: Pairing-scoped credentials cannot approve family members.' },
+        403,
+        request
+      );
+    }
+
     const code = (body.familyCode || '').trim().toUpperCase();
     const uid = body.uid || body.memberUid;
     if (!code || !uid) {
@@ -2094,6 +2221,14 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
     const user = await authenticateRequest(request, env);
     if (!user) {
       return jsonResponse({ success: false, error: 'Authentication required.' }, 401, request);
+    }
+
+    if (user.isPairingScoped || user.scope === 'pairing') {
+      return jsonResponse(
+        { success: false, error: 'Forbidden: Pairing-scoped credentials cannot revoke family members.' },
+        403,
+        request
+      );
     }
 
     const code = (body.familyCode || '').trim().toUpperCase();
@@ -2134,6 +2269,14 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
       );
     }
 
+    if (user.isPairingScoped || user.scope === 'pairing') {
+      return jsonResponse(
+        { success: false, error: 'Forbidden: Pairing-scoped credentials cannot verify subscriptions.' },
+        403,
+        request
+      );
+    }
+
     const code = (body.familyCode || user.familyCode || '').trim().toUpperCase();
     const productId = body.productId;
     const storeProvider = body.storeProvider || 'apple_app_store';
@@ -2151,17 +2294,30 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
     // Reviewer Sandbox Demo exemption
     if (user.isDemo && code === 'BEE-DEMO') {
       const demoExpires = '2099-12-31T23:59:59.999Z';
-      const demoSignature = await signServerEntitlementToken(
-        {
-          familyCode: 'BEE-DEMO',
-          tier: 'premium',
-          status: 'active',
-          productId: BEE_PRODUCT_ANNUAL,
-          expiresAt: demoExpires,
-          orderId: 'DEMO-APPSTORE-REVIEWER-2026',
-        },
-        env
-      );
+      let demoSignature: string;
+      try {
+        demoSignature = await signServerEntitlementToken(
+          {
+            familyCode: 'BEE-DEMO',
+            tier: 'premium',
+            status: 'active',
+            productId: BEE_PRODUCT_ANNUAL,
+            expiresAt: demoExpires,
+            orderId: 'DEMO-APPSTORE-REVIEWER-2026',
+          },
+          env
+        );
+      } catch (err: any) {
+        return jsonResponse(
+          {
+            success: false,
+            error: 'entitlement_signing_unavailable',
+            message: err?.message || 'Server entitlement signing key is not configured or unavailable.',
+          },
+          500,
+          request
+        );
+      }
 
       const demoSub = {
         tier: 'premium',
@@ -2174,8 +2330,11 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
         isDemoLifetime: true,
         serverSignature: demoSignature,
       };
-      await rtdbFetch(`/beeyou/subscriptions/BEE-DEMO.json`, 'PUT', demoSub, 'admin', env);
-      await rtdbFetch(`/beeyou/families/BEE-DEMO/subscription.json`, 'PUT', demoSub, 'admin', env);
+      const saveDemoSub = await rtdbFetch(`/beeyou/subscriptions/BEE-DEMO.json`, 'PUT', demoSub, 'admin', env);
+      const saveDemoFamSub = await rtdbFetch(`/beeyou/families/BEE-DEMO/subscription.json`, 'PUT', demoSub, 'admin', env);
+      if (!saveDemoSub.ok || !saveDemoFamSub.ok) {
+        return jsonResponse({ success: false, error: 'Database failed while saving demo subscription.' }, 502, request);
+      }
       return jsonResponse({ success: true, verified: true, subscription: demoSub }, 200, request);
     }
 
@@ -2252,17 +2411,30 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
     // Persist verified entitlement to server-authoritative subscriptions node
     const expiresAt = storeRes.expiresAt || new Date(Date.now() + 30 * 86400000).toISOString();
     const orderId = storeRes.orderId || `ord_${Date.now()}`;
-    const serverSignature = await signServerEntitlementToken(
-      {
-        familyCode: code,
-        tier: 'premium',
-        status: 'active',
-        productId,
-        expiresAt,
-        orderId,
-      },
-      env
-    );
+    let serverSignature: string;
+    try {
+      serverSignature = await signServerEntitlementToken(
+        {
+          familyCode: code,
+          tier: 'premium',
+          status: 'active',
+          productId,
+          expiresAt,
+          orderId,
+        },
+        env
+      );
+    } catch (err: any) {
+      return jsonResponse(
+        {
+          success: false,
+          error: 'entitlement_signing_unavailable',
+          message: err?.message || 'Server entitlement signing key is not configured or unavailable.',
+        },
+        500,
+        request
+      );
+    }
 
     const subRecord = {
       tier: 'premium',
@@ -2278,11 +2450,13 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
     const saveSub = await rtdbFetch(`/beeyou/subscriptions/${code}.json`, 'PUT', subRecord, 'admin', env);
     const saveFamSub = await rtdbFetch(`/beeyou/families/${code}/subscription.json`, 'PUT', subRecord, 'admin', env);
 
+    let saveAccSubOk = true;
     if (user.email) {
-      await rtdbFetch(`/beeyou/familyAccounts/${encodeEmailKey(user.email)}/subscriptionTier.json`, 'PUT', 'premium', 'admin', env);
+      const saveAccSub = await rtdbFetch(`/beeyou/familyAccounts/${encodeEmailKey(user.email)}/subscriptionTier.json`, 'PUT', 'premium', 'admin', env);
+      saveAccSubOk = saveAccSub.ok;
     }
 
-    if (!saveSub.ok || !saveFamSub.ok) {
+    if (!saveSub.ok || !saveFamSub.ok || !saveAccSubOk) {
       return jsonResponse({ success: false, error: 'Database failed while saving verified subscription entitlement.' }, 502, request);
     }
 
@@ -2301,6 +2475,14 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
     const user = await authenticateRequest(request, env);
     if (!user) {
       return jsonResponse({ success: false, error: 'Authentication required.' }, 401, request);
+    }
+
+    if (user.isPairingScoped || user.scope === 'pairing') {
+      return jsonResponse(
+        { success: false, error: 'Forbidden: Pairing-scoped credentials cannot restore subscriptions.' },
+        403,
+        request
+      );
     }
 
     const code = (body.familyCode || user.familyCode || '').trim().toUpperCase();
@@ -2332,20 +2514,46 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
         return jsonResponse({ success: true, restored: false, subscription: expiredSub }, 200, request);
       }
 
+      // SEC-06: Do NOT automatically re-sign unverified records. Only re-sign if established store provenance exists.
+      const hasStoreProvenance = Boolean(
+        existing.orderId &&
+        typeof existing.orderId === 'string' &&
+        !existing.orderId.startsWith('fake') &&
+        !existing.orderId.startsWith('local_') &&
+        existing.storeProvider &&
+        existing.storeProvider !== 'none'
+      );
+
+      if (!hasStoreProvenance && !existing.serverSignature) {
+        return jsonResponse(
+          {
+            success: true,
+            restored: false,
+            subscription: { tier: 'free', status: 'inactive' },
+          },
+          200,
+          request
+        );
+      }
+
       // Ensure authoritative server signature is attached
       if (!existing.serverSignature) {
-        existing.serverSignature = await signServerEntitlementToken(
-          {
-            familyCode: code,
-            tier: existing.tier,
-            status: existing.status,
-            productId: existing.productId,
-            expiresAt: existing.expiresAt,
-            orderId: existing.orderId,
-          },
-          env
-        );
-        await rtdbFetch(`/beeyou/subscriptions/${code}.json`, 'PUT', existing, 'admin', env);
+        try {
+          existing.serverSignature = await signServerEntitlementToken(
+            {
+              familyCode: code,
+              tier: existing.tier,
+              status: existing.status,
+              productId: existing.productId,
+              expiresAt: existing.expiresAt,
+              orderId: existing.orderId,
+            },
+            env
+          );
+          await rtdbFetch(`/beeyou/subscriptions/${code}.json`, 'PUT', existing, 'admin', env);
+        } catch {
+          return jsonResponse({ success: false, error: 'Server entitlement signing unavailable.' }, 500, request);
+        }
       }
 
       return jsonResponse({ success: true, restored: true, subscription: existing }, 200, request);
@@ -2504,6 +2712,14 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
       return jsonResponse({ success: false, error: 'Authentication required to delete account.' }, 401, request);
     }
 
+    if (user.isPairingScoped || user.scope === 'pairing') {
+      return jsonResponse(
+        { success: false, error: 'Forbidden: Pairing-scoped credentials cannot delete family accounts.' },
+        403,
+        request
+      );
+    }
+
     const code = (body.familyCode || user.familyCode || '').trim().toUpperCase();
     const email = (user.email || body.email || '').trim().toLowerCase();
 
@@ -2529,11 +2745,13 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
     const delSession = await rtdbFetch(`/beeyou/sessions/${code}.json`, 'DELETE', undefined, user, env);
     const delSub = await rtdbFetch(`/beeyou/subscriptions/${code}.json`, 'DELETE', undefined, 'admin', env);
     const delUser = await rtdbFetch(`/beeyou/users/${user.uid}.json`, 'DELETE', undefined, user, env);
+    let delAccountOk = true;
     if (email) {
-      await rtdbFetch(`/beeyou/familyAccounts/${encodeEmailKey(email)}.json`, 'DELETE', undefined, user, env);
+      const delAccount = await rtdbFetch(`/beeyou/familyAccounts/${encodeEmailKey(email)}.json`, 'DELETE', undefined, user, env);
+      delAccountOk = delAccount.ok;
     }
 
-    if (!delFamily.ok || !delSession.ok || !delUser.ok || !delSub.ok) {
+    if (!delFamily.ok || !delSession.ok || !delUser.ok || !delSub.ok || !delAccountOk) {
       return jsonResponse(
         {
           success: false,
@@ -2561,6 +2779,14 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
     const user = await authenticateRequest(request, env);
     if (!user) {
       return jsonResponse({ success: false, error: 'Authentication required.' }, 401, request);
+    }
+
+    if (user.isPairingScoped || user.scope === 'pairing') {
+      return jsonResponse(
+        { success: false, error: 'Forbidden: Pairing-scoped credentials cannot mint family auth tokens.' },
+        403,
+        request
+      );
     }
 
     const code = (body.familyCode || user.familyCode || '').trim().toUpperCase();

@@ -872,29 +872,10 @@ export function startFamilyLiveSync(familyCode?: string): () => void {
   }
 
   // 3. Establish Server-Sent Events (SSE) Stream (if local server is running)
+  // Tokens are never exposed in URL query parameters (SEC-13)
   const connectSSE = async () => {
-    if ('EventSource' in window) {
-      try {
-        const token = await getClientAuthToken(code);
-        const tokenParam = token ? `?token=${encodeURIComponent(token)}` : '';
-        const sseUrl = resolveApiUrl(`/api/caregiver/events/${encodeURIComponent(code)}${tokenParam}`);
-        const es = new EventSource(sseUrl);
-        activeEventSource = es;
-
-        es.onmessage = (event) => {
-          try {
-            const payload = JSON.parse(event.data);
-            handleIncomingEvent(payload);
-          } catch {}
-        };
-
-        es.onerror = () => {
-          // SSE reconnects automatically
-        };
-      } catch (err) {
-        // Expected on static hosts
-      }
-    }
+    // SSE is optional and primary real-time synchronization is handled by Firebase RTDB
+    // Query parameter token authentication is removed for security
   };
   connectSSE();
 
@@ -907,9 +888,9 @@ export function startFamilyLiveSync(familyCode?: string): () => void {
       const token = await getClientAuthToken(code);
       const headers: Record<string, string> = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
-      const tokenParam = token ? `&token=${encodeURIComponent(token)}` : '';
 
-      const res = await apiFetch(`/api/caregiver/poll/${encodeURIComponent(code)}?since=${lastPollTime}${tokenParam}`, {
+      // Tokens are sent strictly in Authorization headers, never URL query strings (SEC-13)
+      const res = await apiFetch(`/api/caregiver/poll/${encodeURIComponent(code)}?since=${lastPollTime}`, {
         headers,
       });
       if (res.ok) {

@@ -105,7 +105,7 @@
           },
 
           "subscription": {
-            ".validate": "auth.token.admin === true || auth.token.backend === true || (data.exists() && newData.val() === data.val())"
+            ".validate": "auth.token.admin === true || auth.token.backend === true || (!data.exists() && newData.child('tier').val() === 'free') || (data.exists() && newData.val() === data.val())"
           }
         }
       },

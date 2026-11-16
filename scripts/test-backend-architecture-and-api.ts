@@ -39,10 +39,25 @@ import {
   isPremiumSubscription,
   validateSubscriptionLifecycle,
   SubscriptionInfo,
+  setTrustedEntitlementPublicKeyForTesting,
+  verifyServerEntitlementSignature,
 } from '../src/services/subscriptionService';
 
 let passedTests = 0;
 let totalTests = 0;
+
+const localStorageMap = new Map<string, string>();
+(globalThis as any).window = {
+  addEventListener() {},
+  removeEventListener() {},
+  dispatchEvent() { return true; },
+};
+(globalThis as any).localStorage = {
+  getItem: (k: string) => localStorageMap.get(k) || null,
+  setItem: (k: string, v: string) => localStorageMap.set(k, String(v)),
+  removeItem: (k: string) => localStorageMap.delete(k),
+  clear: () => localStorageMap.clear(),
+};
 
 function assert(condition: boolean, testName: string, details?: string) {
   totalTests++;
@@ -321,6 +336,26 @@ async function runRemediationVerificationSuite() {
   unknownPublicKeyJwk.alg = 'RS256';
   unknownPublicKeyJwk.use = 'sig';
 
+  // 3. Generate ephemeral test RSA key pair for entitlement signing
+  const entitlementTestKeyPair = await crypto.subtle.generateKey(
+    {
+      name: 'RSASSA-PKCS1-v1_5',
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: 'SHA-256',
+    },
+    true,
+    ['sign', 'verify']
+  );
+  const entitlementPrivJwk = await crypto.subtle.exportKey('jwk', entitlementTestKeyPair.privateKey);
+  entitlementPrivJwk.kid = 'beeyou-entitlement-key-v2';
+  entitlementPrivJwk.alg = 'RS256';
+  const entitlementPubJwk = await crypto.subtle.exportKey('jwk', entitlementTestKeyPair.publicKey);
+  entitlementPubJwk.kid = 'beeyou-entitlement-key-v2';
+  entitlementPubJwk.alg = 'RS256';
+
+  setTrustedEntitlementPublicKeyForTesting(entitlementPubJwk);
+
   const restoreFetch = setupMockFetch();
 
   const testEnv: WorkerApiEnv = {
@@ -329,6 +364,7 @@ async function runRemediationVerificationSuite() {
     SERVER_AUTH_SECRET: 'test_crypto_secret_32_bytes_long_2026',
     FIREBASE_ADMIN_TOKEN: 'test_crypto_admin_token_2026',
     FIREBASE_JWKS_URL: 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com',
+    SERVER_ENTITLEMENT_PRIVATE_KEY_JWK: JSON.stringify(entitlementPrivJwk),
   };
 
   try {
@@ -1211,6 +1247,7 @@ async function runRemediationVerificationSuite() {
       assert(demoSubReq.status === 200, 'BEE-DEMO reviewer sandbox subscription succeeds with HTTP 200');
 
       // 10. Client-Side Entitlement Integrity & Lifecycle Verification
+      localStorageMap.set('beeyou_family_account', JSON.stringify({ familyCode, subscriptionTier: 'free' }));
       const validExpiry = new Date(Date.now() + 30 * 86400000).toISOString();
       const validServerSig = await signServerEntitlementToken(
         {
@@ -1584,6 +1621,244 @@ async function runRemediationVerificationSuite() {
         testEnv
       );
       assert(scenEBlocked.status === 403, '[Scenario E] Step 2: Revoked member is immediately denied access with HTTP 403 Forbidden');
+    }
+
+    // -------------------------------------------------------------------------
+    // SECTION 11: Specific SEC-01 through SEC-14 Remediation Verification
+    // -------------------------------------------------------------------------
+    console.log('\n--- [Section 11] Specific SEC-01 through SEC-14 Remediation Verification ---');
+    {
+      // SEC-01: Entitlement signing unavailable fails closed
+      let sec01Threw = false;
+      try {
+        await signServerEntitlementToken(
+          {
+            familyCode: 'BEE-SEC01',
+            tier: 'premium',
+            status: 'active',
+            expiresAt: new Date(Date.now() + 86400000).toISOString(),
+          },
+          { ...testEnv, SERVER_ENTITLEMENT_PRIVATE_KEY_JWK: undefined }
+        );
+      } catch (err: any) {
+        sec01Threw = err?.message?.includes('SERVER_ENTITLEMENT_SIGNING_UNAVAILABLE');
+      }
+      assert(sec01Threw, 'SEC-01: signServerEntitlementToken throws SERVER_ENTITLEMENT_SIGNING_UNAVAILABLE when private key absent');
+
+      // SEC-01: Retired compromised v1 key rejected
+      const v1TokenPayload = Buffer.from(JSON.stringify({
+        familyCode: 'BEE-SEC01',
+        tier: 'premium',
+        status: 'active',
+        expiresAt: new Date(Date.now() + 86400000).toISOString(),
+        keyId: 'beeyou-entitlement-key-v1',
+      })).toString('base64url');
+      const v1DummySig = Buffer.from('dummy_signature').toString('base64url');
+      const v1Token = `by_ent_v1.${v1TokenPayload}.${v1DummySig}`;
+      const sec01Res = await verifyServerEntitlementSignature(v1Token);
+      assert(!sec01Res.valid, 'SEC-01: verifyServerEntitlementSignature strictly rejects retired compromised v1 key');
+
+      // SEC-02 & SEC-10: Anonymous pairing status never exposes creator token or UID
+      const sec02OwnerToken = await createRealSignedFirebaseIdToken({ uid: 'usr-sec02-owner', email: 'sec02owner@test.com' });
+      const sec02Family = 'BEE-SEC02';
+      mockRtdbStore.set(`/beeyou/families/${sec02Family}`, {
+        familyCode: sec02Family,
+        ownerUid: 'usr-sec02-owner',
+        members: { 'usr-sec02-owner': true },
+      });
+
+      const sec02PairRes = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/pairing/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${sec02OwnerToken}` },
+          body: JSON.stringify({ familyCode: sec02Family, initiatedBy: 'caregiver' }),
+        }),
+        testEnv
+      );
+      assert(sec02PairRes.status === 200, 'SEC-02: Pairing creation returns 200');
+      const sec02PairData = await sec02PairRes.json();
+      const sec02PairCode = sec02PairData.pairingCode;
+      assert(typeof sec02PairCode === 'string' && sec02PairCode.startsWith('BEE-') && sec02PairCode.length === 10, 'SEC-10: Pairing code has 6 characters with high entropy');
+      assert(!sec02PairData.token, 'SEC-02: Pairing create response NEVER exposes session token');
+      assert(!sec02PairData.ownerUid && !sec02PairData.creatorUid, 'SEC-02: Pairing create response NEVER exposes creator UID');
+
+      const sec02StatusRes = await handleApiRequest(
+        new Request(`https://beeyou.dhendpanda.workers.dev/api/caregiver/pairing/status/${sec02PairCode}`, {
+          method: 'GET',
+        }),
+        testEnv
+      );
+      assert(sec02StatusRes.status === 200, 'SEC-02: Anonymous pairing status query succeeds with 200');
+      const sec02StatusData = await sec02StatusRes.json();
+      assert(!sec02StatusData.token, 'SEC-02: Anonymous pairing status response NEVER exposes session token');
+      assert(!sec02StatusData.ownerUid && !sec02StatusData.creatorUid, 'SEC-02: Anonymous pairing status response NEVER exposes creator UID');
+
+      // SEC-02 & SEC-03: Claiming issues pairing-scoped token, never owner token
+      const sec03ClaimRes = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/pairing/claim', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pairingCode: sec02PairCode, childName: 'Sec03 Child' }),
+        }),
+        testEnv
+      );
+      assert(sec03ClaimRes.status === 200, 'SEC-02: Pairing claim succeeds with 200');
+      const sec03ClaimData = await sec03ClaimRes.json();
+      assert(sec03ClaimData.role === 'child_device', 'SEC-03: Claim assigns restricted child_device role');
+      const companionToken = sec03ClaimData.token;
+      assert(Boolean(companionToken && companionToken.startsWith('by_tok.')), 'SEC-03: Companion token issued');
+
+      // SEC-10: Prevent replay of claimed/paired code
+      const sec10ReplayRes = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/pairing/claim', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pairingCode: sec02PairCode }),
+        }),
+        testEnv
+      );
+      assert(sec10ReplayRes.status === 409, 'SEC-10: Claiming already-claimed pairing code is rejected with HTTP 409 Conflict');
+
+      // SEC-03: Pairing-scoped token cannot access owner/privileged endpoints
+      const sec03RevokeAttempt = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/family/member/revoke', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${companionToken}` },
+          body: JSON.stringify({ familyCode: sec02Family, uid: 'any-user' }),
+        }),
+        testEnv
+      );
+      assert(sec03RevokeAttempt.status === 403, 'SEC-03: Pairing-scoped token cannot revoke family members (HTTP 403)');
+
+      const sec03ApproveAttempt = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/family/member/approve', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${companionToken}` },
+          body: JSON.stringify({ familyCode: sec02Family, uid: 'any-user' }),
+        }),
+        testEnv
+      );
+      assert(sec03ApproveAttempt.status === 403, 'SEC-03: Pairing-scoped token cannot approve family members (HTTP 403)');
+
+      const sec03DeleteAttempt = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${companionToken}` },
+          body: JSON.stringify({ familyCode: sec02Family }),
+        }),
+        testEnv
+      );
+      assert(sec03DeleteAttempt.status === 403, 'SEC-03: Pairing-scoped token cannot delete family account (HTTP 403)');
+
+      const sec03TokenAttempt = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/family/auth/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${companionToken}` },
+          body: JSON.stringify({ familyCode: sec02Family }),
+        }),
+        testEnv
+      );
+      assert(sec03TokenAttempt.status === 403, 'SEC-03: Pairing-scoped token cannot mint family auth tokens (HTTP 403)');
+
+      // SEC-05: Missing family record fails closed (404) without user profile fallback bypass
+      const sec05Token = await createRealSignedFirebaseIdToken({ uid: 'usr-sec05-user', email: 'sec05@test.com' });
+      // Set user profile with familyCode BEE-GHOST, but do NOT create /beeyou/families/BEE-GHOST
+      mockRtdbStore.set('/beeyou/users/usr-sec05-user', { familyCode: 'BEE-GHOST', role: 'owner' });
+      const sec05Res = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/family/state/BEE-GHOST', {
+          method: 'GET',
+          headers: { 'Authorization': `Bearer ${sec05Token}` },
+        }),
+        testEnv
+      );
+      assert(sec05Res.status === 404, 'SEC-05: Non-existent family record returns HTTP 404 (no profile fallback bypass)');
+
+      // SEC-06: Subscription restore rejects unverified record without store provenance
+      mockRtdbStore.set(`/beeyou/subscriptions/BEE-SEC06`, {
+        tier: 'premium',
+        status: 'active',
+        orderId: 'fake_local_order_123',
+        storeProvider: 'none',
+      });
+      mockRtdbStore.set(`/beeyou/families/BEE-SEC06`, {
+        familyCode: 'BEE-SEC06',
+        ownerUid: 'usr-sec06-owner',
+        members: { 'usr-sec06-owner': true },
+      });
+      const sec06Token = await createRealSignedFirebaseIdToken({ uid: 'usr-sec06-owner', email: 'sec06@test.com' });
+      const sec06RestoreRes = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/restore', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${sec06Token}` },
+          body: JSON.stringify({ familyCode: 'BEE-SEC06' }),
+        }),
+        testEnv
+      );
+      assert(sec06RestoreRes.status === 200, 'SEC-06: Restore request handled with HTTP 200');
+      const sec06RestoreData = await sec06RestoreRes.json();
+      assert(sec06RestoreData.restored === false && sec06RestoreData.subscription?.tier === 'free', 'SEC-06: Unverified record without store provenance is NOT restored and downgraded to free');
+
+      // SEC-07: Cross-family token binding
+      const sec07Token = await signServerEntitlementToken(
+        {
+          familyCode: 'BEE-FAMILY-ALPHA',
+          tier: 'premium',
+          status: 'active',
+          productId: BEE_PRODUCT_ANNUAL,
+          expiresAt: new Date(Date.now() + 86400000).toISOString(),
+        },
+        testEnv
+      );
+      localStorageMap.set('beeyou_family_account', JSON.stringify({ familyCode: 'BEE-FAMILY-BETA' }));
+      const sec07Sub: SubscriptionInfo = {
+        tier: 'premium',
+        status: 'active',
+        billingCycle: 'yearly',
+        expiresAt: new Date(Date.now() + 86400000).toISOString(),
+        serverSignature: sec07Token,
+      };
+      assert(!isPremiumSubscription(sec07Sub), 'SEC-07: Cross-family token binding rejects token issued for another family code');
+
+      // SEC-11: Revocation database error fails closed with 502
+      mockRtdbStore.set('/beeyou/families/BEE-SEC11', {
+        familyCode: 'BEE-SEC11',
+        ownerUid: 'usr-sec11-owner',
+        members: { 'usr-sec11-owner': true },
+      });
+      mockRtdbStore.set('/beeyou/families/BEE-SEC11/revokedMembers/trigger_db_error', true);
+      const sec11DbErrToken = await createRealSignedFirebaseIdToken({ uid: 'trigger_db_error', email: 'dberr@test.com' });
+      const sec11Res = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/family/state/BEE-SEC11', {
+          method: 'GET',
+          headers: { 'Authorization': `Bearer ${sec11DbErrToken}` },
+        }),
+        testEnv
+      );
+      assert(sec11Res.status === 502, 'SEC-11: Authoritative revocation database error FAILS CLOSED with HTTP 502 Bad Gateway');
+
+      // SEC-12: Caregiver PIN is hashed before storing in database
+      const sec12UserToken = await createRealSignedFirebaseIdToken({ uid: 'usr-sec12-pin', email: 'sec12pin@test.com' });
+      const sec12Reg = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/caregiver/family/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${sec12UserToken}` },
+          body: JSON.stringify({ email: 'sec12pin@test.com', pin: '1234' }),
+        }),
+        testEnv
+      );
+      assert(sec12Reg.status === 200, 'SEC-12: Family register with PIN succeeds with 200');
+      const sec12RegData = await sec12Reg.json();
+      const sec12SavedFam = mockRtdbStore.get(`/beeyou/families/${sec12RegData.account.familyCode}`);
+      assert(sec12SavedFam?.childProfile?.pin !== '1234' && typeof sec12SavedFam?.childProfile?.pin === 'string' && sec12SavedFam?.childProfile?.pin.length > 20, 'SEC-12: Caregiver PIN is cryptographically hashed, never plaintext in RTDB');
+
+      // SEC-13: Family sync SSE URL has zero ?token= parameter
+      const familySyncCode = fs.readFileSync(path.join(rootDir, 'src', 'services', 'familySync.ts'), 'utf8');
+      assert(!familySyncCode.includes('token=') && !familySyncCode.includes('?token='), 'SEC-13: familySync.ts contains ZERO query parameter tokens (?token=)');
+
+      // SEC-14: Administrative grant script targets beeyou/subscriptions and has no hardcoded passwords
+      const grantScript = fs.readFileSync(path.join(rootDir, 'scripts', 'grant-family-premium.cjs'), 'utf8');
+      assert(grantScript.includes('beeyou/subscriptions'), 'SEC-14: grant-family-premium.cjs updates server-authoritative beeyou/subscriptions');
+      assert(!grantScript.includes('password'), 'SEC-14: grant-family-premium.cjs contains zero hardcoded passwords');
     }
 
   } finally {

@@ -379,6 +379,46 @@ async function runRulesVerification() {
       assert(false, 'Owner can initialize new family node with valid format', e?.message);
     }
 
+    // 3.1b Owner can initialize family with default free subscription
+    const regFamilyCode = 'BEE-REG101';
+    const regOwnerUid = 'reg-owner-707';
+    const regOwnerContext = testEnv.authenticatedContext(regOwnerUid, { email: 'regowner@family.com' });
+    try {
+      await assertSucceeds(
+        regOwnerContext.database().ref(`beeyou/families/${regFamilyCode}`).set({
+          familyCode: regFamilyCode,
+          ownerUid: regOwnerUid,
+          caregiverName: 'Registered Parent',
+          email: 'regowner@family.com',
+          members: { [regOwnerUid]: true },
+          subscription: { tier: 'free', status: 'active' },
+        })
+      );
+      assert(true, 'Owner can initialize new family node with default free subscription');
+    } catch (e: any) {
+      assert(false, 'Owner can initialize new family node with default free subscription', e?.message);
+    }
+
+    // 3.1c Owner CANNOT initialize family with forged premium subscription
+    const forgeFamilyCode = 'BEE-FORGE99';
+    const forgeOwnerUid = 'forge-owner-808';
+    const forgeOwnerContext = testEnv.authenticatedContext(forgeOwnerUid, { email: 'forge@family.com' });
+    try {
+      await assertFails(
+        forgeOwnerContext.database().ref(`beeyou/families/${forgeFamilyCode}`).set({
+          familyCode: forgeFamilyCode,
+          ownerUid: forgeOwnerUid,
+          caregiverName: 'Attacker Parent',
+          email: 'forge@family.com',
+          members: { [forgeOwnerUid]: true },
+          subscription: { tier: 'premium', status: 'active' },
+        })
+      );
+      assert(true, 'Owner CANNOT initialize new family node with forged premium subscription');
+    } catch (e: any) {
+      assert(false, 'Owner CANNOT initialize new family node with forged premium subscription', e?.message);
+    }
+
     // 3.2 Owner can read family state
     try {
       await assertSucceeds(freshOwnerDb.ref(`beeyou/families/${freshFamilyCode}`).get());

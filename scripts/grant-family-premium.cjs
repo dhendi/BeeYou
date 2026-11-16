@@ -34,17 +34,18 @@ async function main() {
 
   if (!targetCode) {
     console.error('Error: Please provide a family code.');
-    console.log('Usage: node scripts/grant-family-premium.cjs <FAMILY_CODE> [AUTH_EMAIL] [AUTH_PASSWORD]');
+    console.log('Usage: node scripts/grant-family-premium.cjs <FAMILY_CODE> [ADMIN_EMAIL] [ADMIN_PASSWORD]');
     process.exit(1);
   }
 
-  if (authEmail && authPassword) {
-    console.log(`Authenticating as ${authEmail}...`);
-    await signInWithEmailAndPassword(auth, authEmail, authPassword);
-    console.log('✓ Authenticated successfully.');
-  } else if (targetCode === 'BEE-DEMO') {
-    await signInWithEmailAndPassword(auth, 'demo@beeyou.app', 'beeyou2026');
+  if (!authEmail || !authPassword) {
+    console.error('Error: Admin credentials are required. Set ADMIN_EMAIL and ADMIN_PASSWORD environment variables or pass as arguments.');
+    process.exit(1);
   }
+
+  console.log(`Authenticating as ${authEmail}...`);
+  await signInWithEmailAndPassword(auth, authEmail, authPassword);
+  console.log('✓ Authenticated successfully.');
 
   console.log(`Granting permanent BeeYou Plus cloud entitlement to: ${targetCode}...`);
 
@@ -54,17 +55,23 @@ async function main() {
     billingCycle: 'yearly',
     expiresAt: '2099-12-31T23:59:59.999Z',
     purchasedAt: new Date().toISOString(),
-    isDemoLifetime: true,
+    isDemoLifetime: targetCode === 'BEE-DEMO',
     autoRenew: true,
-    storeProvider: 'cloud_grant',
+    storeProvider: 'admin_grant',
+    orderId: `ADMIN-GRANT-${Date.now()}`,
     lastUpdated: Date.now(),
   };
 
   try {
-    const subRef = ref(db, `beeyou/families/${targetCode}/subscription`);
+    // Write directly to server-authoritative subscriptions node (SEC-14)
+    const subRef = ref(db, `beeyou/subscriptions/${targetCode}`);
     await set(subRef, entitlement);
 
-    console.log(`✓ Success! Cloud entitlement granted to ${targetCode} at beeyou/families/${targetCode}/subscription`);
+    // Mirror to family subscription node
+    const familySubRef = ref(db, `beeyou/families/${targetCode}/subscription`);
+    await set(familySubRef, entitlement);
+
+    console.log(`✓ Success! Cloud entitlement granted to ${targetCode} at beeyou/subscriptions/${targetCode}`);
     console.log('Entitlement details:', JSON.stringify(entitlement, null, 2));
 
     // Verify

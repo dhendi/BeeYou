@@ -24,6 +24,7 @@ import {
   SERVER_ENTITLEMENT_PUBLIC_KEY_JWK,
   BEE_PRODUCT_ANNUAL,
   SubscriptionInfo,
+  setTrustedEntitlementPublicKeyForTesting,
 } from '../src/services/subscriptionService';
 import { useSubscriptionState } from '../src/hooks/useSubscriptionState';
 import {
@@ -83,6 +84,31 @@ const eventListeners = new Map<string, Array<(event: any) => void>>();
 
 // React 19 Hook Execution Harness
 const internals = (React as any).__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+
+const mockRtdbStore = new Map<string, any>();
+const originalFetch = global.fetch;
+global.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  const urlStr = typeof input === 'string' ? input : input instanceof Request ? input.url : input.toString();
+  if (urlStr.includes('firebaseio.com') || urlStr.includes('/beeyou/')) {
+    const method = (init?.method || 'GET').toUpperCase();
+    const parsedUrl = new URL(urlStr);
+    const cleanPath = parsedUrl.pathname.replace(/\.json$/, '');
+    if (method === 'GET') {
+      const val = mockRtdbStore.get(cleanPath) || null;
+      return new Response(JSON.stringify(val), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (method === 'PUT' || method === 'PATCH') {
+      const body = init?.body ? JSON.parse(String(init.body)) : null;
+      mockRtdbStore.set(cleanPath, body);
+      return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (method === 'DELETE') {
+      mockRtdbStore.delete(cleanPath);
+      return new Response(null, { status: 204 });
+    }
+  }
+  return originalFetch(input, init);
+};
 
 function createHookTestRunner() {
   const stateSlots: any[] = [];
@@ -162,6 +188,31 @@ async function runAttackSuite() {
   console.log('🐝 BeeYou Attack Verification Suite: Client-Side Premium Bypass Elimination');
   console.log(`Timestamp: ${new Date().toISOString()}`);
   console.log('========================================================================\n');
+
+  // Ephemeral test RSA keypair for authentic entitlement signing in test environment
+  const cryptoSubtle = typeof crypto !== 'undefined' ? crypto.subtle : (globalThis as any).crypto?.subtle;
+  const testEntitlementKeyPair = await cryptoSubtle.generateKey(
+    {
+      name: 'RSASSA-PKCS1-v1_5',
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: 'SHA-256',
+    },
+    true,
+    ['sign', 'verify']
+  );
+  const testEntitlementPrivJwk = await cryptoSubtle.exportKey('jwk', testEntitlementKeyPair.privateKey);
+  testEntitlementPrivJwk.kid = 'beeyou-entitlement-key-v2';
+  testEntitlementPrivJwk.alg = 'RS256';
+  const testEntitlementPubJwk = await cryptoSubtle.exportKey('jwk', testEntitlementKeyPair.publicKey);
+  testEntitlementPubJwk.kid = 'beeyou-entitlement-key-v2';
+  testEntitlementPubJwk.alg = 'RS256';
+
+  setTrustedEntitlementPublicKeyForTesting(testEntitlementPubJwk);
+  const testWorkerEnv: WorkerApiEnv = {
+    SERVER_ENTITLEMENT_PRIVATE_KEY_JWK: JSON.stringify(testEntitlementPrivJwk),
+    SERVER_AUTH_SECRET: 'test_secure_auth_secret_1234567890',
+  };
 
   // Set up test family account in localStorage
   const testFamilyCode = 'BEE-SEC999';
@@ -290,14 +341,17 @@ async function runAttackSuite() {
   // Scenario 7: User sets expiry to 2099
   // -----------------------------------------------------------------------
   const realExpiry = new Date(Date.now() + 30 * 86400000).toISOString();
-  const legitServerSig = await signServerEntitlementToken({
-    familyCode: testFamilyCode,
-    tier: 'premium',
-    status: 'active',
-    productId: BEE_PRODUCT_ANNUAL,
-    expiresAt: realExpiry,
-    orderId: 'GPA.valid-order-1234',
-  });
+  const legitServerSig = await signServerEntitlementToken(
+    {
+      familyCode: testFamilyCode,
+      tier: 'premium',
+      status: 'active',
+      productId: BEE_PRODUCT_ANNUAL,
+      expiresAt: realExpiry,
+      orderId: 'GPA.valid-order-1234',
+    },
+    testWorkerEnv
+  );
   const tamperedExpirySub: SubscriptionInfo = {
     tier: 'premium',
     status: 'active',
@@ -354,14 +408,17 @@ async function runAttackSuite() {
     })
   );
   // Attempt to use demo credentials against production family endpoint
-  const realProdToken = await signServerEntitlementToken({
-    familyCode: 'BEE-PROD-REAL',
-    tier: 'premium',
-    status: 'active',
-    productId: BEE_PRODUCT_ANNUAL,
-    expiresAt: new Date(Date.now() + 30 * 86400000).toISOString(),
-    orderId: 'GPA.real-prod-1234',
-  });
+  const realProdToken = await signServerEntitlementToken(
+    {
+      familyCode: 'BEE-PROD-REAL',
+      tier: 'premium',
+      status: 'active',
+      productId: BEE_PRODUCT_ANNUAL,
+      expiresAt: new Date(Date.now() + 30 * 86400000).toISOString(),
+      orderId: 'GPA.real-prod-1234',
+    },
+    testWorkerEnv
+  );
   const prodSubClaimedByDemo: SubscriptionInfo = {
     tier: 'premium',
     status: 'active',
@@ -425,14 +482,17 @@ async function runAttackSuite() {
   runner12.render();
   // Simulate legitimate active premium
   const legitimateExpiry = new Date(Date.now() + 30 * 86400000).toISOString();
-  const legitToken12 = await signServerEntitlementToken({
-    familyCode: testFamilyCode,
-    tier: 'premium',
-    status: 'active',
-    productId: BEE_PRODUCT_ANNUAL,
-    expiresAt: legitimateExpiry,
-    orderId: 'GPA.legit-order-12',
-  });
+  const legitToken12 = await signServerEntitlementToken(
+    {
+      familyCode: testFamilyCode,
+      tier: 'premium',
+      status: 'active',
+      productId: BEE_PRODUCT_ANNUAL,
+      expiresAt: legitimateExpiry,
+      orderId: 'GPA.legit-order-12',
+    },
+    testWorkerEnv
+  );
   const legitSub12: SubscriptionInfo = {
     tier: 'premium',
     status: 'active',
@@ -518,7 +578,9 @@ async function runAttackSuite() {
     })
   );
   const mockEnv: WorkerApiEnv = {
+    FIREBASE_ADMIN_TOKEN: 'mock_admin_token_2026',
     SERVER_AUTH_SECRET: 'test_secure_auth_secret_1234567890',
+    SERVER_ENTITLEMENT_PRIVATE_KEY_JWK: JSON.stringify(testEntitlementPrivJwk),
     STORE_VERIFICATION_MOCK_HANDLER: async (token, prod, store) => {
       return {
         verified: true,
@@ -561,14 +623,17 @@ async function runAttackSuite() {
   // Scenario 16: Server reports an active, authorized entitlement
   // -----------------------------------------------------------------------
   const authorizedExpiry = new Date(Date.now() + 30 * 86400000).toISOString();
-  const authorizedToken = await signServerEntitlementToken({
-    familyCode: testFamilyCode,
-    tier: 'premium',
-    status: 'active',
-    productId: BEE_PRODUCT_ANNUAL,
-    expiresAt: authorizedExpiry,
-    orderId: 'GPA.authorized-order-16',
-  });
+  const authorizedToken = await signServerEntitlementToken(
+    {
+      familyCode: testFamilyCode,
+      tier: 'premium',
+      status: 'active',
+      productId: BEE_PRODUCT_ANNUAL,
+      expiresAt: authorizedExpiry,
+      orderId: 'GPA.authorized-order-16',
+    },
+    testWorkerEnv
+  );
   const authorizedCloudSub: SubscriptionInfo = {
     tier: 'premium',
     status: 'active',

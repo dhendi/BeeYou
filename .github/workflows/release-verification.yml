@@ -66,6 +66,9 @@ jobs:
       - name: Execute Authoritative Backend & API Architecture Tests
         run: npm test
 
+      - name: Execute Client Entitlement Security & Bypass Attack Suite
+        run: npm run test:entitlements
+
       - name: Execute TTS Abuse Protection Tests
         run: npm run test:tts
 

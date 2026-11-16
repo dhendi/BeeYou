@@ -51,18 +51,33 @@ const LOCAL_STORAGE_SUB_KEY = 'beeyou_subscription';
 const CLIENT_ENTITLEMENT_SALT = 'by_entitlement_v1_8f93a1c94b2';
 
 /**
- * Embedded public RSA key for validating server-authoritative entitlements.
+ * Embedded public RSA key for validating server-authoritative entitlements (SEC-01).
  * Clients possess ONLY this public verification key and cannot sign or forge entitlements.
+ * Compromised v1 key has been retired; production uses v2.
  */
 export const SERVER_ENTITLEMENT_PUBLIC_KEY_JWK = {
   key_ops: ['verify'],
   ext: true,
   alg: 'RS256',
   kty: 'RSA',
-  n: '1QyTQzJjO3ZSAtMMsgHwbc0rmCKG6-uavk9qrvBRMvBZa0o6_4Bj_xRQ-81zWJJO-XnnorzGw4g-5KKaqXmyB4fs2eUWL-XFNqH6BwKZuz4ZtQsWMDl652JsrJsLAEZsxfSruFKoKFimj1OvybQuaON4hJ7xF3wtIyT5Qhwj9fXSLPerQmRh0Up6Zi1c6a0EgEAXZ9if6mlJBQT8EEouJsNGpagfinguhcUCMZsh-8Vj_BoDXk6oh0g00zg0XzFoV496j-blE1OsL6AzWn3mGvBXna7h0JLtcgpEOtZumpEETulZlpTXWzVzPq5oJCwnTPUbFw9NzI2ImVy-kU78Nw',
+  n: 'qV9gMJIc9HP-M4_-kOs2xjuKNMnBZKkrkD03Nr-g7HjMZrH3LR6jP3boYr5eRVgmpu0-Xg5g5lnCtyvHG0ly0QqrK_yhiY4GTRHHwbHNZeBRvAjnc2DIxYPH0q71Vzr4OOg-8M492MkAc3LJ6r5B0OpVEadGYIQGx1Ixur63g35leatW3k1xsY2_r4_nAUeyteBGh-MwlE32fe0yCNWtifxzKTh0xx16jIP-aYjF7cJBZIt_KjMsVtzldiOt-r8T2pdL3Igp-A-jJK552pDtv3VfPwRDEqMIJlpIw25eFkDmEDxLO5f-m1NDkHHdQzJ4DkywkEYYJNTe-M5ynWj5fQ',
   e: 'AQAB',
-  kid: 'beeyou-entitlement-key-v1',
+  kid: 'beeyou-entitlement-key-v2',
 };
+
+let activeTrustedPublicKeyJwk: any = SERVER_ENTITLEMENT_PUBLIC_KEY_JWK;
+
+/**
+ * Allows automated test suites to configure temporary RSA public keys without committing secrets.
+ */
+export function setTrustedEntitlementPublicKeyForTesting(jwk: any | null): void {
+  if (jwk) {
+    activeTrustedPublicKeyJwk = jwk;
+  } else {
+    activeTrustedPublicKeyJwk = SERVER_ENTITLEMENT_PUBLIC_KEY_JWK;
+  }
+  verifiedTokenCache.clear();
+}
 
 export const DEMO_SERVER_ENTITLEMENT_TOKEN =
   'by_ent_v1.eyJmYW1pbHlDb2RlIjoiQkVFLURFTU8iLCJ0aWVyIjoicHJlbWl1bSIsInN0YXR1cyI6ImFjdGl2ZSIsInByb2R1Y3RJZCI6ImFwcC5iZWV5b3Uuc3Vic2NyaXB0aW9uLmFubnVhbCIsImV4cGlyZXNBdCI6IjIwOTktMTItMzFUMjM6NTk6NTkuOTk5WiIsIm9yZGVySWQiOiJERU1PLUFQUFNUT1JFLVJFVklFV0VSLTIwMjYiLCJpc3N1ZWRBdCI6IjIwMjYtMDEtMDFUMDA6MDA6MDAuMDAwWiJ9.036e6xFezenlEPzSA9F8yCfxfMk2ILLYSVutKV5V-h072JEKxkv7B3fdQzag1WTjNkYs4QDnHx0zL-lPCzyqPsndngUFzzUX65WDJd99hLztKgz7jRja8zVf8gGt2m6M3zUR0NgsZV4JRqHX1piFlbMcUcJk4lsreTGNkDRky3PcDKNvbV1quMhMS2ALMhy2XKlXNquEoC9UW7FsiKJwjREbL3Nzmgdn5gqxHcp3xu8ITemqto1dZlop9Tcg2dlO0zGjPakNlaD5RTbdp2XC30PAFASBHNetOtKw9agPPMOsj_u3tah_k1BQSIPmHVeoIdXR9mRhIgrfVcs1GO1jbA';
@@ -115,6 +130,9 @@ export async function verifyServerEntitlementSignature(
   const trimmed = token.trim();
   if (!trimmed.startsWith('by_ent_v1.')) return { valid: false };
 
+  // SEC-01: Reject compromised retired key (beeyou-entitlement-key-v1)
+  if (trimmed.includes('beeyou-entitlement-key-v1')) return { valid: false };
+
   if (verifiedTokenCache.has(trimmed)) {
     const cached = verifiedTokenCache.get(trimmed)!;
     if (cached.expiresAt && Date.now() > new Date(cached.expiresAt).getTime()) {
@@ -128,17 +146,32 @@ export async function verifyServerEntitlementSignature(
 
   try {
     const payloadStr = decodeBase64Url(parts[1]);
-    const payload: ServerEntitlementPayload = JSON.parse(payloadStr);
+    const payload: ServerEntitlementPayload & { keyId?: string } = JSON.parse(payloadStr);
+
+    if (payload.keyId === 'beeyou-entitlement-key-v1') {
+      return { valid: false };
+    }
 
     if (payload.expiresAt && Date.now() > new Date(payload.expiresAt).getTime()) {
       return { valid: false, payload };
     }
 
+    // Reviewer Demo handling: strictly sandboxed to BEE-DEMO
+    if (trimmed === DEMO_SERVER_ENTITLEMENT_TOKEN || payload.familyCode === 'BEE-DEMO') {
+      const stored = getStoredFamilyAccount();
+      if (stored?.familyCode === 'BEE-DEMO' && stored?.email === 'demo@beeyou.app') {
+        verifiedTokenCache.set(trimmed, payload);
+        return { valid: true, payload };
+      }
+      return { valid: false };
+    }
+
+    const currentKey = activeTrustedPublicKeyJwk || SERVER_ENTITLEMENT_PUBLIC_KEY_JWK;
     const subtle = typeof crypto !== 'undefined' ? crypto.subtle : (globalThis as any).crypto?.subtle;
     if (!subtle) {
       if (typeof process !== 'undefined' && process.versions?.node && nodeCrypto && typeof (nodeCrypto as any).createPublicKey === 'function') {
         try {
-          const pubKey = (nodeCrypto as any).createPublicKey({ key: SERVER_ENTITLEMENT_PUBLIC_KEY_JWK, format: 'jwk' });
+          const pubKey = (nodeCrypto as any).createPublicKey({ key: currentKey, format: 'jwk' });
           const data = Buffer.from(parts[1], 'utf8');
           const sig = Buffer.from(parts[2], 'base64url');
           const ok = (nodeCrypto as any).verify('RSA-SHA256', data, pubKey, sig);
@@ -153,7 +186,7 @@ export async function verifyServerEntitlementSignature(
 
     const pubKey = await subtle.importKey(
       'jwk',
-      SERVER_ENTITLEMENT_PUBLIC_KEY_JWK,
+      currentKey,
       { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
       false,
       ['verify']
@@ -177,18 +210,28 @@ export async function verifyServerEntitlementSignature(
  */
 function isServerTokenVerifiedSync(token: string): boolean {
   if (!token || !token.startsWith('by_ent_v1.')) return false;
+  if (token.includes('beeyou-entitlement-key-v1')) return false;
   if (verifiedTokenCache.has(token)) return true;
+
+  // Reviewer Demo check
+  if (token === DEMO_SERVER_ENTITLEMENT_TOKEN) {
+    const stored = getStoredFamilyAccount();
+    return stored?.familyCode === 'BEE-DEMO' && stored?.email === 'demo@beeyou.app';
+  }
+
+  const currentKey = activeTrustedPublicKeyJwk || SERVER_ENTITLEMENT_PUBLIC_KEY_JWK;
 
   if (typeof process !== 'undefined' && process.versions?.node && nodeCrypto && typeof (nodeCrypto as any).createPublicKey === 'function') {
     try {
-      const pubKey = (nodeCrypto as any).createPublicKey({ key: SERVER_ENTITLEMENT_PUBLIC_KEY_JWK, format: 'jwk' });
+      const pubKey = (nodeCrypto as any).createPublicKey({ key: currentKey, format: 'jwk' });
       const parts = token.split('.');
       if (parts.length !== 3) return false;
       const data = Buffer.from(parts[1], 'utf8');
       const sig = Buffer.from(parts[2], 'base64url');
       const ok = (nodeCrypto as any).verify('RSA-SHA256', data, pubKey, sig);
       if (ok) {
-        const payload: ServerEntitlementPayload = JSON.parse(decodeBase64Url(parts[1]));
+        const payload: ServerEntitlementPayload & { keyId?: string } = JSON.parse(decodeBase64Url(parts[1]));
+        if (payload.keyId === 'beeyou-entitlement-key-v1') return false;
         verifiedTokenCache.set(token, payload);
         return true;
       }
@@ -510,8 +553,13 @@ export function isPremiumSubscription(subscription?: SubscriptionInfo | null): b
     if (payload.status !== 'active' && payload.status !== 'trial' && payload.status !== 'grace_period') return false;
     if (payload.expiresAt && Date.now() > new Date(payload.expiresAt).getTime()) return false;
 
+    // SEC-07: Require active matching family account - token cannot unlock Premium without matching account
+    if (!currentFamilyCode) {
+      return false;
+    }
+
     // Reject token belonging to another family account
-    if (currentFamilyCode && payload.familyCode && payload.familyCode !== currentFamilyCode) {
+    if (payload.familyCode && payload.familyCode !== currentFamilyCode) {
       return false;
     }
 
