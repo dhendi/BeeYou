@@ -700,11 +700,11 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
         saveProfileSnapshot(profileId, targetSnap);
       }
 
-      // 4. Apply target profile's snapshot to all states and localStorage
-      applySnapshot(targetSnap);
-
-      // 5. Update active profile ID
+      // 4. Update active profile ID
       profileSettings.setActiveProfileId(profileId);
+
+      // 5. Apply target profile's snapshot to all states and localStorage
+      applySnapshot(targetSnap);
 
       // Sync active profile switch to Firebase Cloud
       syncProfilesToCloud(profileSettings.savedProfiles, profileId).catch((err) => {

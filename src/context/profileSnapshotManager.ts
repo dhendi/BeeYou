@@ -191,11 +191,8 @@ export function applySnapshotToLocalStorage(snapshot: ProfileSnapshot): void {
     if (Array.isArray(snapshot.aacFolders)) {
       localStorage.setItem('beeyou_aac_folders', JSON.stringify(snapshot.aacFolders));
     }
-    if (Array.isArray(snapshot.quickPhrases)) {
-      localStorage.setItem('beeyou_quick_phrases', JSON.stringify(snapshot.quickPhrases));
-      if (snapshot.id) {
-        localStorage.setItem(`beeyou_quick_phrases_profile_${snapshot.id}`, JSON.stringify(snapshot.quickPhrases));
-      }
+    if (Array.isArray(snapshot.quickPhrases) && snapshot.id) {
+      localStorage.setItem(`beeyou_quick_phrases_profile_${snapshot.id}`, JSON.stringify(snapshot.quickPhrases));
     }
     if (Array.isArray(snapshot.favoriteSentences)) {
       localStorage.setItem('beeyou_favorite_sentences', JSON.stringify(snapshot.favoriteSentences));

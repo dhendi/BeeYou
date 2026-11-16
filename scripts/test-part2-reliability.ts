@@ -58,6 +58,10 @@ const mockStorage: Record<string, string> = {};
   clear: () => {
     for (const k in mockStorage) delete mockStorage[k];
   },
+  key: (i: number) => Object.keys(mockStorage)[i] ?? null,
+  get length() {
+    return Object.keys(mockStorage).length;
+  },
 };
 
 (global as any).sessionStorage = {
@@ -597,7 +601,7 @@ async function runPart2ReliabilityTests() {
   assert(caughtStructureError, 'Invalid customItems structure throws descriptive error');
 
   // ===========================================================================
-  // SECTION D: Custom Quick Phrases Persistence & Lifecycle (Profile ID Isolation)
+  // SECTION D: Custom Quick Phrases Persistence & Profile ID Isolation
   // ===========================================================================
   console.log('\n--- [Section D] Custom Quick Phrases Persistence & Profile ID Isolation ---');
 
@@ -605,6 +609,8 @@ async function runPart2ReliabilityTests() {
     getQuickPhrasesProfileStorageKey,
     getLegacyQuickPhrasesNameStorageKey,
     loadSavedQuickPhrases,
+    saveQuickPhrasesForProfile,
+    QUICK_PHRASES_MIGRATED_KEY,
   } = await import('../src/hooks/useAacCommunication');
 
   localStorage.clear();
@@ -619,7 +625,8 @@ async function runPart2ReliabilityTests() {
     'getLegacyQuickPhrasesNameStorageKey keys by normalized child name'
   );
 
-  // Test D2: Profiles with IDENTICAL child names ("Alex") NEVER share or overwrite quick phrases
+  // Test D2: Two profiles with identical names ("Alex") but different phrases
+  localStorage.clear();
   const profile1Phrases: QuickPhrase[] = [
     { id: 'qp-p1-1', text: 'Alex 1 wants tablet', emoji: '📱', isCustom: true },
   ];
@@ -627,8 +634,8 @@ async function runPart2ReliabilityTests() {
     { id: 'qp-p2-1', text: 'Alex 2 wants coloring book', emoji: '🎨', isCustom: true },
   ];
 
-  localStorage.setItem(getQuickPhrasesProfileStorageKey('profile-id-1'), JSON.stringify(profile1Phrases));
-  localStorage.setItem(getQuickPhrasesProfileStorageKey('profile-id-2'), JSON.stringify(profile2Phrases));
+  saveQuickPhrasesForProfile('profile-id-1', profile1Phrases);
+  saveQuickPhrasesForProfile('profile-id-2', profile2Phrases);
 
   // Both profiles have the identical child name "Alex"
   const loadedP1 = loadSavedQuickPhrases('profile-id-1', 'Alex');
@@ -647,13 +654,82 @@ async function runPart2ReliabilityTests() {
     'Profiles with identical names ("Alex") NEVER share or mix quick phrases'
   );
 
-  // Test D3: Migration of existing name-based saved phrases without losing data
+  // Test D3: Creating a new profile after another profile has saved custom phrases
+  // Profile 1 already saved custom phrases in D2 ('profile-id-1')
+  // Now create a brand new profile without saved phrases
+  const newProfilePhrases = loadSavedQuickPhrases('profile-new-child', 'Robin');
+  assert(
+    newProfilePhrases.length > 0 && newProfilePhrases[0].id === DEFAULT_QUICK_PHRASES[0].id,
+    'Newly created profile gets clean DEFAULT_QUICK_PHRASES'
+  );
+  assert(
+    !newProfilePhrases.some((p) => p.text === 'Alex 1 wants tablet' || p.text === 'Alex 2 wants coloring book'),
+    'Newly created profile NEVER inherits another profile custom phrases'
+  );
+  assert(
+    localStorage.getItem(getQuickPhrasesProfileStorageKey('profile-new-child')) === null,
+    'Storage key for new profile remains unpolluted until saved'
+  );
+
+  // Test D4: Deleting every quick phrase, restarting the app, and confirming the list remains empty
+  saveQuickPhrasesForProfile('profile-empty-test', []);
+  assert(
+    localStorage.getItem(getQuickPhrasesProfileStorageKey('profile-empty-test')) === '[]',
+    'Empty array [] is successfully saved to profile storage'
+  );
+  // Simulate app restart / re-loading phrases
+  const reloadedEmpty = loadSavedQuickPhrases('profile-empty-test', 'Jordan');
+  assert(
+    Array.isArray(reloadedEmpty) && reloadedEmpty.length === 0,
+    'Intentionally saved empty array [] is preserved and NOT replaced with default phrases'
+  );
+
+  // Test D5: Switching between profiles repeatedly without mixing or overwriting phrases
+  const profA_Phrases: QuickPhrase[] = [
+    { id: 'qp-a-1', text: 'Phrase for Profile A', emoji: '🅰️', isCustom: true },
+  ];
+  const profB_Phrases: QuickPhrase[] = [
+    { id: 'qp-b-1', text: 'Phrase for Profile B', emoji: '🅱️', isCustom: true },
+  ];
+  saveQuickPhrasesForProfile('prof-switch-a', profA_Phrases);
+  saveQuickPhrasesForProfile('prof-switch-b', profB_Phrases);
+  saveQuickPhrasesForProfile('prof-switch-c', []); // Intentionally empty profile
+
+  // Simulate multiple profile switches in sequence: A -> B -> C -> A -> C -> B -> A
+  const switch1_A = loadSavedQuickPhrases('prof-switch-a', 'Child A');
+  assert(switch1_A.length === 1 && switch1_A[0].text === 'Phrase for Profile A', 'Switch 1 (A) returns Profile A phrases');
+
+  const switch2_B = loadSavedQuickPhrases('prof-switch-b', 'Child B');
+  assert(switch2_B.length === 1 && switch2_B[0].text === 'Phrase for Profile B', 'Switch 2 (B) returns Profile B phrases');
+
+  const switch3_C = loadSavedQuickPhrases('prof-switch-c', 'Child C');
+  assert(Array.isArray(switch3_C) && switch3_C.length === 0, 'Switch 3 (C) returns empty phrases');
+
+  // Modify Profile A during session
+  const profA_Updated: QuickPhrase[] = [
+    { id: 'qp-a-1', text: 'Phrase for Profile A', emoji: '🅰️', isCustom: true },
+    { id: 'qp-a-2', text: 'New phrase added to A', emoji: '⭐', isCustom: true },
+  ];
+  saveQuickPhrasesForProfile('prof-switch-a', profA_Updated);
+
+  // Switch back to A, then C, then B, then A
+  const switch4_A = loadSavedQuickPhrases('prof-switch-a', 'Child A');
+  assert(switch4_A.length === 2 && switch4_A[1].text === 'New phrase added to A', 'Switch 4 (A) returns updated Profile A phrases');
+
+  const switch5_C = loadSavedQuickPhrases('prof-switch-c', 'Child C');
+  assert(Array.isArray(switch5_C) && switch5_C.length === 0, 'Switch 5 (C) still strictly empty');
+
+  const switch6_B = loadSavedQuickPhrases('prof-switch-b', 'Child B');
+  assert(switch6_B.length === 1 && switch6_B[0].text === 'Phrase for Profile B', 'Switch 6 (B) untouched by modifications to A');
+
+  // Test D6: Migrating legacy saved phrases without duplication or data loss
+  localStorage.clear();
   const legacyAlexPhrases: QuickPhrase[] = [
     { id: 'qp-legacy-1', text: 'Alex needs bathroom', emoji: '🚻', isCustom: true },
   ];
   localStorage.setItem('beeyou_quick_phrases_alex', JSON.stringify(legacyAlexPhrases));
 
-  // First load for newly profiled child "Alex" with unique ID 'profile-migrated'
+  // 1. First load for newly profiled child "Alex" with unique ID 'profile-migrated'
   const migrated = loadSavedQuickPhrases('profile-migrated', 'Alex');
   assert(
     migrated.length === 1 && migrated[0].text === 'Alex needs bathroom',
@@ -666,57 +742,53 @@ async function runPart2ReliabilityTests() {
     storedInProfileKey.length === 1 && storedInProfileKey[0].text === 'Alex needs bathroom',
     'Legacy quick phrases are automatically migrated and persisted into the unique profile ID key'
   );
-
-  // Test D4: Persistence across app restart
-  const testPhrases: QuickPhrase[] = [
-    { id: 'qp-1', text: 'I need water', emoji: '💧', isCustom: true },
-    { id: 'qp-2', text: 'Where is Mom?', emoji: '👩', isCustom: true },
-  ];
-
-  const profileKey = getQuickPhrasesProfileStorageKey('profile-alex');
-  localStorage.setItem(profileKey, JSON.stringify(testPhrases));
-  localStorage.setItem('beeyou_quick_phrases', JSON.stringify(testPhrases));
-
-  // Verify retrieval
-  const loadedPhrases = loadSavedQuickPhrases('profile-alex', 'Alex');
   assert(
-    loadedPhrases.length === 2 && loadedPhrases[0].text === 'I need water',
-    'Custom quick phrases persist and are restored from localStorage by profile ID'
+    localStorage.getItem(QUICK_PHRASES_MIGRATED_KEY) === 'true',
+    'Migration key is set so migration is never repeated'
+  );
+  assert(
+    localStorage.getItem('beeyou_quick_phrases_alex') === null,
+    'Legacy key is safely cleaned up after migration'
   );
 
-  // Test D5: Profile switching
-  const samPhrases: QuickPhrase[] = [
-    { id: 'qp-sam-1', text: 'Quiet space please', emoji: '🎧', isCustom: true },
-  ];
-  localStorage.setItem(getQuickPhrasesProfileStorageKey('profile-sam'), JSON.stringify(samPhrases));
-
-  const alexLoaded = loadSavedQuickPhrases('profile-alex', 'Alex');
-  const samLoaded = loadSavedQuickPhrases('profile-sam', 'Sam');
-
+  // 2. Creating an additional profile with identical name "Alex" must NEVER re-migrate or inherit
+  const secondAlexProfile = loadSavedQuickPhrases('profile-second-alex', 'Alex');
   assert(
-    alexLoaded[0].text === 'I need water' && samLoaded[0].text === 'Quiet space please',
-    'Quick phrases remain isolated and accurately restored per unique profile ID'
+    secondAlexProfile.length > 0 && secondAlexProfile[0].id === DEFAULT_QUICK_PHRASES[0].id,
+    'Second profile with same name gets clean defaults without repeating migration'
+  );
+  assert(
+    !secondAlexProfile.some((p) => p.text === 'Alex needs bathroom'),
+    'Second profile does NOT inherit migrated phrases'
   );
 
-  // Test D6: Fallback when profile-specific key is not yet set
-  localStorage.removeItem(getQuickPhrasesProfileStorageKey('profile-fresh'));
-  localStorage.removeItem(getLegacyQuickPhrasesNameStorageKey('FreshChild'));
-  const fallbackPhrases: QuickPhrase[] = [
-    { id: 'qp-glob-1', text: 'Global quick phrase', emoji: '🌐', isCustom: true },
-  ];
-  localStorage.setItem('beeyou_quick_phrases', JSON.stringify(fallbackPhrases));
-  const fallbackLoaded = loadSavedQuickPhrases('profile-fresh', 'FreshChild');
+  // 3. Original migrated profile retains its phrases intact
+  const reloadedOriginalMigrated = loadSavedQuickPhrases('profile-migrated', 'Alex');
   assert(
-    fallbackLoaded.length === 1 && fallbackLoaded[0].text === 'Global quick phrase',
-    'Fallback global quick phrases accessible when profile key not present'
+    reloadedOriginalMigrated.length === 1 && reloadedOriginalMigrated[0].text === 'Alex needs bathroom',
+    'Original migrated profile retains custom phrases without data loss'
   );
 
-  // Test D7: Default fallback
+  // 4. Legacy global storage migration
   localStorage.clear();
-  const defaults = loadSavedQuickPhrases('profile-empty', 'Taylor');
+  const legacyGlobalPhrases: QuickPhrase[] = [
+    { id: 'qp-glob-1', text: 'Global legacy phrase', emoji: '🌐', isCustom: true },
+  ];
+  localStorage.setItem('beeyou_quick_phrases', JSON.stringify(legacyGlobalPhrases));
+
+  const migratedGlobal = loadSavedQuickPhrases('profile-glob-migrated', 'Taylor');
   assert(
-    defaults.length > 0 && defaults[0].id === DEFAULT_QUICK_PHRASES[0].id,
-    'DEFAULT_QUICK_PHRASES returned when no saved phrases exist in storage'
+    migratedGlobal.length === 1 && migratedGlobal[0].text === 'Global legacy phrase',
+    'Global legacy phrases are migrated into first profile'
+  );
+  assert(
+    localStorage.getItem('beeyou_quick_phrases') === null,
+    'Global legacy key is removed after migration'
+  );
+  const secondAfterGlobal = loadSavedQuickPhrases('profile-after-glob', 'Taylor');
+  assert(
+    secondAfterGlobal.length > 0 && secondAfterGlobal[0].id === DEFAULT_QUICK_PHRASES[0].id,
+    'Subsequent profiles do NOT inherit global migrated phrases'
   );
 
   // ===========================================================================

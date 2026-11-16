@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { AACItem, QuickPhrase, FavoriteSentence, AACCategory, AACFolder } from '../types';
 import {
   DEFAULT_AAC_ITEMS,
@@ -18,6 +18,8 @@ import { syncChildStatusToCaregiver } from '../services/caregiverSync';
 import { recordSpokenSentenceFrequency } from '../utils/smartFlowFrequency';
 import { recordDeletedAacId, clearDeletedAacId } from '../utils/aacHelpers';
 
+export const QUICK_PHRASES_MIGRATED_KEY = 'beeyou_quick_phrases_legacy_migrated';
+
 export const getQuickPhrasesProfileStorageKey = (profileId?: string): string => {
   const clean = (profileId || '').trim();
   return clean ? `beeyou_quick_phrases_profile_${clean}` : 'beeyou_quick_phrases';
@@ -28,54 +30,110 @@ export const getLegacyQuickPhrasesNameStorageKey = (childName?: string): string 
   return clean ? `beeyou_quick_phrases_${clean}` : 'beeyou_quick_phrases';
 };
 
-export const loadSavedQuickPhrases = (profileId?: string, childName?: string): QuickPhrase[] => {
+export const saveQuickPhrasesForProfile = (profileId: string, phrases: QuickPhrase[]): void => {
   try {
-    if (typeof localStorage === 'undefined') return DEFAULT_QUICK_PHRASES;
-
-    // 1. Primary: Load from unique profile ID storage
-    const profileKey = getQuickPhrasesProfileStorageKey(profileId);
-    if (profileId) {
-      const saved = localStorage.getItem(profileKey);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed;
-        }
-      }
-    }
-
-    // 2. Migration: Check legacy child-name storage key and migrate into profile ID storage
-    const legacyNameKey = getLegacyQuickPhrasesNameStorageKey(childName);
-    if (legacyNameKey !== 'beeyou_quick_phrases') {
-      const legacySaved = localStorage.getItem(legacyNameKey);
-      if (legacySaved) {
-        const parsed = JSON.parse(legacySaved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          if (profileId) {
-            try {
-              localStorage.setItem(profileKey, legacySaved);
-            } catch {}
-          }
-          return parsed;
-        }
-      }
-    }
-
-    // 3. Fallback: Check global quick phrases storage
-    const globalSaved = localStorage.getItem('beeyou_quick_phrases');
-    if (globalSaved) {
-      const parsed = JSON.parse(globalSaved);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        if (profileId) {
-          try {
-            localStorage.setItem(profileKey, globalSaved);
-          } catch {}
-        }
-        return parsed;
-      }
+    if (typeof localStorage === 'undefined' || !profileId) return;
+    if (Array.isArray(phrases)) {
+      const profileKey = getQuickPhrasesProfileStorageKey(profileId);
+      localStorage.setItem(profileKey, JSON.stringify(phrases));
+      localStorage.setItem(QUICK_PHRASES_MIGRATED_KEY, 'true');
     }
   } catch (e) {}
-  return DEFAULT_QUICK_PHRASES;
+};
+
+export const loadSavedQuickPhrases = (profileId?: string, childName?: string): QuickPhrase[] => {
+  try {
+    if (typeof localStorage === 'undefined') {
+      return JSON.parse(JSON.stringify(DEFAULT_QUICK_PHRASES));
+    }
+
+    const cleanProfileId = (profileId || '').trim();
+    const profileKey = getQuickPhrasesProfileStorageKey(cleanProfileId);
+
+    // 1. Primary: Load exclusively from profile ID storage if key exists.
+    // NOTE: Treat an intentionally saved empty array [] as completely valid!
+    if (cleanProfileId) {
+      const saved = localStorage.getItem(profileKey);
+      if (saved !== null) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            return parsed;
+          }
+        } catch {}
+      }
+    }
+
+    // Check if migration has already been completed globally
+    const alreadyMigrated = localStorage.getItem(QUICK_PHRASES_MIGRATED_KEY) === 'true';
+
+    // 2. Safe one-time legacy migration for existing users:
+    // Only migrate if migration has NOT yet been performed on this device.
+    // Once migrated, no subsequent or newly created profile will ever inherit legacy phrases.
+    if (!alreadyMigrated && cleanProfileId) {
+      const legacyNameKey = getLegacyQuickPhrasesNameStorageKey(childName);
+      let legacyData: string | null = null;
+      let sourceKey: string | null = null;
+
+      if (legacyNameKey !== 'beeyou_quick_phrases') {
+        const found = localStorage.getItem(legacyNameKey);
+        if (found !== null) {
+          legacyData = found;
+          sourceKey = legacyNameKey;
+        }
+      }
+
+      if (!legacyData) {
+        const globalFound = localStorage.getItem('beeyou_quick_phrases');
+        if (globalFound !== null) {
+          legacyData = globalFound;
+          sourceKey = 'beeyou_quick_phrases';
+        }
+      }
+
+      if (legacyData !== null) {
+        try {
+          const parsed = JSON.parse(legacyData);
+          if (Array.isArray(parsed)) {
+            // Save migrated phrases strictly to this profile's unique storage key
+            localStorage.setItem(profileKey, JSON.stringify(parsed));
+            // Mark migration completed so no other profile will ever inherit them
+            localStorage.setItem(QUICK_PHRASES_MIGRATED_KEY, 'true');
+            // Clean up legacy keys
+            if (sourceKey) {
+              try {
+                localStorage.removeItem(sourceKey);
+              } catch {}
+            }
+            try {
+              localStorage.removeItem('beeyou_quick_phrases');
+            } catch {}
+            return parsed;
+          }
+        } catch {}
+      }
+
+      // If no legacy data was present at all, mark migrated so future new profiles never search legacy
+      localStorage.setItem(QUICK_PHRASES_MIGRATED_KEY, 'true');
+    }
+
+    // 3. Fallback when profileId is missing/standalone
+    if (!cleanProfileId) {
+      const globalSaved = localStorage.getItem('beeyou_quick_phrases');
+      if (globalSaved !== null) {
+        try {
+          const parsed = JSON.parse(globalSaved);
+          if (Array.isArray(parsed)) {
+            return parsed;
+          }
+        } catch {}
+      }
+    }
+
+    // 4. Default quick phrases for new profile
+    return JSON.parse(JSON.stringify(DEFAULT_QUICK_PHRASES));
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_QUICK_PHRASES));
 };
 
 interface UseAacCommunicationProps {
@@ -115,24 +173,36 @@ export function useAacCommunication({
   });
 
   const [sentence, setSentence] = useState<AACItem[]>([]);
+  const [currentProfileId, setCurrentProfileId] = useState<string | undefined>(profileId);
   const [quickPhrases, setQuickPhrases] = useState<QuickPhrase[]>(() =>
     loadSavedQuickPhrases(profileId, childName)
   );
 
-  useEffect(() => {
+  // Synchronize state immediately during render if profileId prop changes
+  if (profileId !== currentProfileId) {
+    setCurrentProfileId(profileId);
     setQuickPhrases(loadSavedQuickPhrases(profileId, childName));
-  }, [profileId, childName]);
+  }
 
+  // Ref to track which profileId the current quickPhrases in-memory state belongs to
+  const activeProfileIdRef = useRef<string | undefined>(profileId);
   useEffect(() => {
+    activeProfileIdRef.current = profileId;
+  }, [profileId]);
+
+  // Persist quick phrases exclusively to the owning profile ID
+  useEffect(() => {
+    // Prevent saving if profileId is missing, or if a profile switch is in flight
+    if (!profileId || profileId !== currentProfileId || activeProfileIdRef.current !== profileId) {
+      return;
+    }
+
     try {
-      if (typeof localStorage !== 'undefined' && quickPhrases && quickPhrases.length > 0) {
-        const serialized = JSON.stringify(quickPhrases);
-        const profileKey = getQuickPhrasesProfileStorageKey(profileId);
-        localStorage.setItem(profileKey, serialized);
-        localStorage.setItem('beeyou_quick_phrases', serialized);
+      if (typeof localStorage !== 'undefined' && Array.isArray(quickPhrases)) {
+        saveQuickPhrasesForProfile(profileId, quickPhrases);
       }
     } catch (e) {}
-  }, [quickPhrases, profileId]);
+  }, [quickPhrases, profileId, currentProfileId]);
   const [favoriteSentences, setFavoriteSentences] = useState<FavoriteSentence[]>(() => {
     try {
       const saved = localStorage.getItem('beeyou_favorite_sentences');
