@@ -102,15 +102,40 @@ export const AACBackupSyncModal: React.FC<AACBackupSyncModalProps> = ({
         restoredItemsCount++;
       }
 
-      // Restore folders
+      // Restore standard item overrides & personal recordings on standard tiles
+      if (Array.isArray(parsedBundle.standardItemOverrides)) {
+        for (const override of parsedBundle.standardItemOverrides) {
+          const audioUrl = parsedBundle.audioRecordings[override.id] || override.audioDataUrl;
+          addAacItem({
+            ...override,
+            audioDataUrl: audioUrl,
+          } as any);
+        }
+      } else if (parsedBundle.audioRecordings) {
+        for (const [id, audioUrl] of Object.entries(parsedBundle.audioRecordings)) {
+          const matchingStandard = (aacItems || []).find((i) => i.id === id && !i.isCustom);
+          if (matchingStandard) {
+            addAacItem({
+              ...matchingStandard,
+              audioDataUrl: audioUrl,
+            });
+          }
+        }
+      }
+
+      // Restore folders (deduplicated automatically by id/name/category)
       for (const folder of parsedBundle.folders) {
         addAacFolder(folder);
         restoredFoldersCount++;
       }
 
-      // Restore favorite sentences
+      // Restore favorite sentences (deduplicated automatically, preserving audio recordings)
       for (const fav of parsedBundle.favoriteSentences) {
-        addFavoriteSentence(fav);
+        const audioUrl = parsedBundle.audioRecordings[fav.id] || fav.audioDataUrl;
+        addFavoriteSentence({
+          ...fav,
+          audioDataUrl: audioUrl,
+        });
         restoredSentencesCount++;
       }
 

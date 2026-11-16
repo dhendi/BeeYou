@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx scripts/test-backend-architecture-and-api.ts",
     "test:backend": "tsx scripts/test-backend-architecture-and-api.ts",
+    "test:part2": "tsx scripts/test-part2-reliability.ts",
     "test:entitlements": "tsx scripts/test-client-entitlement-security.ts",
     "test:tts": "tsx scripts/test-tts-abuse-protection.ts",
     "test:privacy": "tsx scripts/test-privacy-data-disclosure.ts",

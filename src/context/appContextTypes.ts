@@ -155,6 +155,7 @@ export interface AppContextType {
   upgradeAllAacToClinicalSymbols: () => void;
   deleteAacItem: (id: string) => void;
   addQuickPhrase: (phrase: Omit<QuickPhrase, 'id'>) => void;
+  updateQuickPhrase: (phrase: QuickPhrase) => void;
   deleteQuickPhrase: (id: string) => void;
 
   // Routines & My Day

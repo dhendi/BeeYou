@@ -13,8 +13,10 @@ export interface BeeYouAacBackupBundle {
     folderCount: number;
     favoriteSentencesCount: number;
     audioRecordingsCount: number;
+    standardOverridesCount?: number;
   };
   customItems: AACItem[];
+  standardItemOverrides?: Array<Partial<AACItem> & { id: string }>;
   folders: AACFolder[];
   favoriteSentences: FavoriteSentence[];
   audioRecordings: Record<string, string>; // Map of itemId/sentenceId -> audioDataUrl
@@ -64,6 +66,23 @@ export function exportAacBackupBundle(
     }
   });
 
+  // Extract standard items with customizations or recordings
+  const standardItemOverrides = (aacItems || [])
+    .filter((i) => !i.isCustom && (i.audioDataUrl || i.photoUrl || i.customDrawingUrl || i.symbolId || i.isFavorite))
+    .map((i) => ({
+      id: i.id,
+      label: i.label,
+      category: i.category,
+      colorType: i.colorType,
+      audioDataUrl: i.audioDataUrl,
+      audioRecordedBy: i.audioRecordedBy,
+      audioRecordedAt: i.audioRecordedAt,
+      photoUrl: i.photoUrl,
+      symbolId: i.symbolId,
+      customDrawingUrl: i.customDrawingUrl,
+      isFavorite: i.isFavorite,
+    }));
+
   let savedGridStage: GridStage = 3;
   let savedDwellMode: DwellMode = 'direct';
   let savedButtonSize: AACButtonSize = 'medium';
@@ -87,8 +106,10 @@ export function exportAacBackupBundle(
       folderCount: (aacFolders || []).length,
       favoriteSentencesCount: (favoriteSentences || []).length,
       audioRecordingsCount: Object.keys(audioRecordings).length,
+      standardOverridesCount: standardItemOverrides.length,
     },
     customItems,
+    standardItemOverrides,
     folders: aacFolders || [],
     favoriteSentences: favoriteSentences || [],
     audioRecordings,
@@ -123,19 +144,56 @@ export function exportAacBackupBundle(
 }
 
 /**
- * Validates and parses a `.beeyou` backup file from disk.
+ * Validates and parses a `.beeyou` backup JSON string with strict structure checks.
  */
-export async function parseAacBackupFile(file: File): Promise<BeeYouAacBackupBundle> {
-  const text = await file.text();
-  const parsed = JSON.parse(text);
+export function parseAacBackupJson(jsonString: string): BeeYouAacBackupBundle {
+  if (!jsonString || typeof jsonString !== 'string') {
+    throw new Error('Corrupt backup file: empty or invalid content.');
+  }
 
-  if (!parsed || (parsed.format !== 'beeyou-aac-backup' && !parsed.customItems && !parsed.folders)) {
+  let parsed: any;
+  try {
+    parsed = JSON.parse(jsonString);
+  } catch (err: any) {
+    throw new Error(`Corrupt backup file: Invalid JSON syntax (${err?.message || 'parse error'}).`);
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Invalid BeeYou AAC backup archive: Root element must be an object.');
+  }
+
+  if (parsed.format && parsed.format !== 'beeyou-aac-backup') {
+    throw new Error(`Invalid BeeYou AAC backup archive: Unsupported format "${parsed.format}".`);
+  }
+
+  if (parsed.customItems !== undefined && !Array.isArray(parsed.customItems)) {
+    throw new Error('Corrupt backup file: customItems must be an array.');
+  }
+
+  if (parsed.folders !== undefined && !Array.isArray(parsed.folders)) {
+    throw new Error('Corrupt backup file: folders must be an array.');
+  }
+
+  if (parsed.favoriteSentences !== undefined && !Array.isArray(parsed.favoriteSentences)) {
+    throw new Error('Corrupt backup file: favoriteSentences must be an array.');
+  }
+
+  if (parsed.audioRecordings !== undefined && (typeof parsed.audioRecordings !== 'object' || Array.isArray(parsed.audioRecordings))) {
+    throw new Error('Corrupt backup file: audioRecordings must be a key-value object.');
+  }
+
+  if (
+    !parsed.format &&
+    !Array.isArray(parsed.customItems) &&
+    !Array.isArray(parsed.folders) &&
+    !Array.isArray(parsed.favoriteSentences)
+  ) {
     throw new Error('Invalid BeeYou AAC backup archive. File format not recognized.');
   }
 
   return {
     format: 'beeyou-aac-backup',
-    version: parsed.version || 1,
+    version: typeof parsed.version === 'number' ? parsed.version : 1,
     exportedAt: parsed.exportedAt || new Date().toISOString(),
     childName: parsed.childName || 'Child',
     stats: parsed.stats || {
@@ -143,11 +201,21 @@ export async function parseAacBackupFile(file: File): Promise<BeeYouAacBackupBun
       folderCount: (parsed.folders || []).length,
       favoriteSentencesCount: (parsed.favoriteSentences || []).length,
       audioRecordingsCount: Object.keys(parsed.audioRecordings || {}).length,
+      standardOverridesCount: (parsed.standardItemOverrides || []).length,
     },
     customItems: Array.isArray(parsed.customItems) ? parsed.customItems : [],
+    standardItemOverrides: Array.isArray(parsed.standardItemOverrides) ? parsed.standardItemOverrides : [],
     folders: Array.isArray(parsed.folders) ? parsed.folders : [],
     favoriteSentences: Array.isArray(parsed.favoriteSentences) ? parsed.favoriteSentences : [],
     audioRecordings: parsed.audioRecordings || {},
     settings: parsed.settings || {},
   };
+}
+
+/**
+ * Validates and parses a `.beeyou` backup file from disk.
+ */
+export async function parseAacBackupFile(file: File): Promise<BeeYouAacBackupBundle> {
+  const text = await file.text();
+  return parseAacBackupJson(text);
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Routine, PlansChangedState, ActiveRoutineTimer, TimerAlertSound, VisualScheduleStep } from '../types';
 import { DEFAULT_ROUTINES, DEFAULT_PLANS_CHANGED } from '../data/defaultData';
 import { playChime, playTimerAlertSound, startTimerAlertLoop, stopTimerAlertLoop } from '../utils/audio';
@@ -6,6 +6,7 @@ import { triggerHaptic } from '../services/haptics';
 import { pushFamilyStateUpdate } from '../services/familySync';
 import { updateWatchSyncState, subscribeToWatchActions } from '../services/smartwatchSyncService';
 import { getLocalDateKey } from '../utils/dateHelper';
+import { recordDeletedRoutineId, clearDeletedRoutineId, getDeletedRoutineIds } from '../utils/aacHelpers';
 
 interface UseRoutinesScheduleProps {
   soundEffects: boolean;
@@ -107,9 +108,15 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
     }
   });
 
+  const autoAdvanceRef = useRef(autoAdvanceRoutineSteps);
+  autoAdvanceRef.current = autoAdvanceRoutineSteps;
+
+  const isAdvancingStepRef = useRef(false);
+
   const toggleAutoAdvanceRoutineSteps = () => {
     setAutoAdvanceRoutineSteps((prev) => {
       const next = !prev;
+      autoAdvanceRef.current = next;
       try {
         localStorage.setItem('beeyou_auto_advance_routine_steps', String(next));
       } catch {}
@@ -180,7 +187,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
             'routine-school-full',
           ]);
           parsed = parsed.filter(
-            (r: Routine) => !DEMO_ROUTINE_IDS.has(r.id) && (r.steps?.length || 0) < 18
+            (r: Routine) => !DEMO_ROUTINE_IDS.has(r.id)
           );
           if (parsed.length > 0) return parsed;
         }
@@ -296,7 +303,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
         const remaining = Math.max(0, Math.round((prev.targetEndTime - now) / 1000));
 
         if (remaining <= 0) {
-          if (autoAdvanceRoutineSteps) {
+          if (autoAdvanceRef.current) {
             setTimeout(() => {
               advanceRoutineTimerStep(true);
             }, 0);
@@ -342,7 +349,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
           const now = Date.now();
           const remaining = Math.max(0, Math.round((prev.targetEndTime - now) / 1000));
           if (remaining <= 0) {
-            if (autoAdvanceRoutineSteps) {
+            if (autoAdvanceRef.current) {
               setTimeout(() => {
                 advanceRoutineTimerStep(true);
               }, 0);
@@ -648,6 +655,12 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
   };
 
   const advanceRoutineTimerStep = (markDone: boolean = true) => {
+    if (isAdvancingStepRef.current) return;
+    isAdvancingStepRef.current = true;
+    setTimeout(() => {
+      isAdvancingStepRef.current = false;
+    }, 400);
+
     stopTimerAlertLoop();
     if (!activeRoutineTimer) return;
     const routine = routines.find((r) => r.id === activeRoutineTimer.routineId);
@@ -672,8 +685,8 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
         totalSeconds: nextDuration,
         secondsLeft: nextDuration,
         targetEndTime: Date.now() + nextDuration * 1000,
-        isRunning: autoAdvanceRoutineSteps,
-        isWaitingForNext: !autoAdvanceRoutineSteps,
+        isRunning: autoAdvanceRef.current,
+        isWaitingForNext: !autoAdvanceRef.current,
       });
     } else {
       // Routine completed!
@@ -737,6 +750,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
           : [0, 1, 2, 3, 4, 5, 6],
       ...routine,
     };
+    clearDeletedRoutineId(newR.id);
     setRoutines((prev) => {
       const exists = prev.some((r) => r.id === newR.id);
       const updated = exists ? prev.map((r) => (r.id === newR.id ? newR : r)) : [...prev, newR];
@@ -744,7 +758,10 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
         localStorage.setItem('beeyou_routines', JSON.stringify(updated));
         localStorage.setItem('beeyou_routines_customized', 'true');
       } catch {}
-      pushFamilyStateUpdate({ routines: updated });
+      pushFamilyStateUpdate({
+        routines: updated,
+        deletedRoutineIds: Array.from(getDeletedRoutineIds()),
+      });
       return updated;
     });
     if (soundEffects) playChime('star');
@@ -752,6 +769,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
   };
 
   const updateRoutine = (routine: Routine) => {
+    clearDeletedRoutineId(routine.id);
     setRoutines((prev) => {
       const exists = prev.some((r) => r.id === routine.id);
       const updated = exists
@@ -761,19 +779,26 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
         localStorage.setItem('beeyou_routines', JSON.stringify(updated));
         localStorage.setItem('beeyou_routines_customized', 'true');
       } catch {}
-      pushFamilyStateUpdate({ routines: updated });
+      pushFamilyStateUpdate({
+        routines: updated,
+        deletedRoutineIds: Array.from(getDeletedRoutineIds()),
+      });
       return updated;
     });
   };
 
   const deleteRoutine = (id: string) => {
+    recordDeletedRoutineId(id);
     setRoutines((prev) => {
       const updated = prev.filter((r) => r.id !== id);
       try {
         localStorage.setItem('beeyou_routines', JSON.stringify(updated));
         localStorage.setItem('beeyou_routines_customized', 'true');
       } catch {}
-      pushFamilyStateUpdate({ routines: updated });
+      pushFamilyStateUpdate({
+        routines: updated,
+        deletedRoutineIds: Array.from(getDeletedRoutineIds()),
+      });
       return updated;
     });
   };

@@ -401,45 +401,134 @@ export async function sendCaregiverAlert(alertData: {
       } catch {}
     } else if (res.status === 401 || res.status === 403) {
       clearClientAuthToken();
-      const freshToken = await getClientAuthToken(code);
-      if (freshToken) {
-        const retryHeaders: Record<string, string> = { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${freshToken}`
-        };
-        const retryRes = await apiFetch('/api/caregiver/alert', {
-          method: 'POST',
-          headers: retryHeaders,
-          body: JSON.stringify({ id: alertUniqueId, pairingCode: code, ...alertData }),
-          signal: AbortSignal.timeout(3000),
-        });
-        if (retryRes.ok) {
-          alert.deliveryStatus = 'dispatched';
-          alert.dispatchedAt = new Date().toISOString();
-          try {
-            localStorage.setItem(ACTIVE_ALERT_KEY, JSON.stringify(alert));
-          } catch {}
+      let refreshed = false;
+      try {
+        const freshToken = await getClientAuthToken(code);
+        if (freshToken) {
+          const retryHeaders: Record<string, string> = { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${freshToken}`
+          };
+          const retryRes = await apiFetch('/api/caregiver/alert', {
+            method: 'POST',
+            headers: retryHeaders,
+            body: JSON.stringify({ id: alertUniqueId, pairingCode: code, ...alertData }),
+            signal: AbortSignal.timeout(3000),
+          });
+          if (retryRes.ok) {
+            refreshed = true;
+            alert.deliveryStatus = 'dispatched';
+            alert.dispatchedAt = new Date().toISOString();
+            try {
+              localStorage.setItem(ACTIVE_ALERT_KEY, JSON.stringify(alert));
+            } catch {}
+          }
         }
+      } catch {}
+      if (!refreshed && !fbSent) {
+        alert.deliveryStatus = 'failed';
+        try {
+          localStorage.setItem(ACTIVE_ALERT_KEY, JSON.stringify(alert));
+        } catch {}
       }
     } else if (!fbSent) {
-      // Only queue offline if Firebase cloud also failed
-      alert.deliveryStatus = 'queued_offline';
-      queueOfflineAlert(alert);
+      alert.deliveryStatus = (res.status >= 400 && res.status < 500) ? 'failed' : 'queued_offline';
+      if (alert.deliveryStatus === 'queued_offline') {
+        queueOfflineAlert(alert);
+      }
       try {
         localStorage.setItem(ACTIVE_ALERT_KEY, JSON.stringify(alert));
       } catch {}
     }
   } catch (err) {
     if (!fbSent) {
-      console.warn('Server alert sync error (queuing offline):', err);
-      alert.deliveryStatus = 'queued_offline';
-      queueOfflineAlert(alert);
+      const isActuallyOffline = typeof navigator !== 'undefined' && !navigator.onLine;
+      alert.deliveryStatus = isActuallyOffline ? 'queued_offline' : 'failed';
+      if (alert.deliveryStatus === 'queued_offline') {
+        queueOfflineAlert(alert);
+      }
       try {
         localStorage.setItem(ACTIVE_ALERT_KEY, JSON.stringify(alert));
       } catch {}
     }
   }
 
+  return alert;
+}
+
+/**
+ * Retries an existing caregiver alert that failed or was queued offline
+ */
+export async function retryCaregiverAlert(alert: CaregiverAlert): Promise<CaregiverAlert> {
+  const fam = getStoredFamilyAccount();
+  if (!fam || !fam.familyCode || !auth?.currentUser) {
+    alert.deliveryStatus = 'failed';
+    try {
+      localStorage.setItem(ACTIVE_ALERT_KEY, JSON.stringify(alert));
+    } catch {}
+    return alert;
+  }
+  const code = fam.familyCode.trim().toUpperCase();
+  alert.pairingCode = code;
+
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    alert.deliveryStatus = 'queued_offline';
+    queueOfflineAlert(alert);
+    try {
+      localStorage.setItem(ACTIVE_ALERT_KEY, JSON.stringify(alert));
+    } catch {}
+    return alert;
+  }
+
+  let fbSent = false;
+  try {
+    await publishCloudEvent(code, {
+      type: 'CAREGIVER_ALERT',
+      alert,
+      pairingCode: code,
+    });
+    fbSent = true;
+    alert.deliveryStatus = 'dispatched';
+    alert.dispatchedAt = new Date().toISOString();
+  } catch {}
+
+  try {
+    const token = await getClientAuthToken(code);
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await apiFetch('/api/caregiver/alert', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        id: alert.id,
+        pairingCode: code,
+        childName: alert.childName,
+        emotion: alert.emotion,
+        alertId: alert.alertId,
+        label: alert.label,
+        location: alert.location,
+        note: alert.note,
+        silent: alert.silent,
+      }),
+      signal: AbortSignal.timeout(4000),
+    });
+
+    if (res.ok) {
+      alert.deliveryStatus = 'dispatched';
+      alert.dispatchedAt = new Date().toISOString();
+    } else if (!fbSent) {
+      alert.deliveryStatus = 'failed';
+    }
+  } catch {
+    if (!fbSent) {
+      alert.deliveryStatus = typeof navigator !== 'undefined' && !navigator.onLine ? 'queued_offline' : 'failed';
+    }
+  }
+
+  try {
+    localStorage.setItem(ACTIVE_ALERT_KEY, JSON.stringify(alert));
+  } catch {}
   return alert;
 }
 

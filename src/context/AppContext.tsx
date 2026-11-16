@@ -962,6 +962,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     upgradeAllAacToClinicalSymbols: aacComm.upgradeAllAacToClinicalSymbols,
     deleteAacItem: aacComm.deleteAacItem,
     addQuickPhrase: aacComm.addQuickPhrase,
+    updateQuickPhrase: aacComm.updateQuickPhrase,
     deleteQuickPhrase: aacComm.deleteQuickPhrase,
 
     // Routines & My Day

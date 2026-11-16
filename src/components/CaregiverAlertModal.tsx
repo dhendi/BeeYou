@@ -129,7 +129,7 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
   } | null>(null);
   const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
   
-  const [deliveryStage, setDeliveryStage] = useState<'idle' | 'sending' | 'queued_offline' | 'dispatched' | 'delivered_to_device' | 'acknowledged'>('idle');
+  const [deliveryStage, setDeliveryStage] = useState<'idle' | 'sending' | 'queued_offline' | 'dispatched' | 'delivered_to_device' | 'acknowledged' | 'failed'>('idle');
   const [deliveredAtTime, setDeliveredAtTime] = useState<string | null>(null);
   const [secondsElapsed, setSecondsElapsed] = useState(0);
   const [isRetryingOffline, setIsRetryingOffline] = useState(false);
@@ -397,12 +397,19 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
 
     if (result.deliveryStatus === 'queued_offline') {
       setDeliveryStage('queued_offline');
+      if (choice.id !== 'sensory_overload' && settings?.spokenAlerts !== false) {
+        speak(t('You are offline. Your alert is saved and will send when connected.'));
+      }
+    } else if (result.deliveryStatus === 'failed') {
+      setDeliveryStage('failed');
+      if (choice.id !== 'sensory_overload' && settings?.spokenAlerts !== false) {
+        speak(t('Alert could not be sent. Please find an adult or call for help.'));
+      }
     } else {
       setDeliveryStage('dispatched');
-    }
-
-    if (choice.id !== 'sensory_overload' && settings?.spokenAlerts !== false) {
-      speak(choice.ttsAnnouncement || `Alert sent to your caregiver. You are safe. Take a slow breath.`);
+      if (choice.id !== 'sensory_overload' && settings?.spokenAlerts !== false) {
+        speak(choice.ttsAnnouncement || t('Alert sent to your caregiver. You are safe. Take a slow breath.'));
+      }
     }
   };
 
@@ -441,7 +448,13 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
       location: selectedLocation,
     });
 
-    await sendCaregiverMessage(code, formattedText, childName, '', undefined, 'child');
+    let msgSent = false;
+    try {
+      const msgRes = await sendCaregiverMessage(code, formattedText, childName, '', undefined, 'child');
+      msgSent = !!msgRes && !msgRes.id.startsWith('blocked-');
+    } catch {
+      msgSent = false;
+    }
 
     const chatItem: SupportChatFeedItem = {
       id: `chat-msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -457,7 +470,13 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
       window.dispatchEvent(new CustomEvent('beeyou_support_chat_updated', { detail: chatItem }));
     }
 
-    setDeliveryStage('dispatched');
+    if (msgSent) {
+      setDeliveryStage('dispatched');
+    } else if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setDeliveryStage('queued_offline');
+    } else {
+      setDeliveryStage('failed');
+    }
     setCustomText('');
   };
 
@@ -536,12 +555,14 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
                     Live Delivery Status:
                   </span>
                   <span className={`px-2.5 py-0.5 rounded-full font-bold text-xs flex items-center gap-1.5 ${
+                    deliveryStage === 'failed' ? 'bg-rose-100 text-rose-950 border border-rose-300' :
                     deliveryStage === 'queued_offline' ? 'bg-amber-100 text-amber-950 border border-amber-300' :
                     deliveryStage === 'sending' ? 'bg-amber-100 text-amber-900 animate-pulse' :
                     deliveryStage === 'dispatched' ? 'bg-blue-100 text-blue-900' :
                     deliveryStage === 'delivered_to_device' ? 'bg-teal-100 text-teal-900' :
                     'bg-emerald-100 text-emerald-900'
                   }`}>
+                    {deliveryStage === 'failed' && <><AlertTriangle className="w-3.5 h-3.5 inline text-rose-700" /><span>Alert Delivery Failed</span></>}
                     {deliveryStage === 'queued_offline' && <><WifiOff className="w-3.5 h-3.5 inline text-amber-700" /><AlertTriangle className="w-3.5 h-3.5 inline text-amber-700" /><span>Offline • Queued on Device</span></>}
                     {deliveryStage === 'sending' && <><span><Clock className="w-3.5 h-3.5 inline" /></span><span>1. Sending to Cloud Relay...</span></>}
                     {deliveryStage === 'dispatched' && <><span><Smartphone className="w-3.5 h-3.5 inline animate-pulse" /></span><span>1. Dispatched • Awaiting Device...</span></>}
@@ -553,9 +574,12 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
                 <div className="relative flex items-center justify-between px-4 py-1">
                   <div className="absolute top-1/2 left-8 right-8 -translate-y-1/2 h-1.5 bg-slate-100 rounded-full overflow-hidden">
                     <div 
-                      className="h-full bg-gradient-to-r from-amber-400 via-blue-500 to-emerald-500 transition-all duration-700 rounded-full"
+                      className={`h-full transition-all duration-700 rounded-full ${
+                        deliveryStage === 'failed' ? 'bg-rose-500' : 'bg-gradient-to-r from-amber-400 via-blue-500 to-emerald-500'
+                      }`}
                       style={{
                         width: 
+                          deliveryStage === 'failed' ? '30%' :
                           deliveryStage === 'queued_offline' ? '15%' :
                           deliveryStage === 'sending' ? '25%' :
                           deliveryStage === 'dispatched' ? '50%' :
@@ -566,14 +590,17 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
 
                   <div className="flex flex-col items-center gap-1 relative z-10">
                     <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${
+                      deliveryStage === 'failed' ? 'bg-rose-600 text-white' :
                       deliveryStage === 'queued_offline' ? 'bg-amber-500 text-white' :
                       deliveryStage === 'sending' ? 'bg-amber-500 text-white animate-pulse' : 'bg-emerald-600 text-white'
                     }`}>
-                      {deliveryStage === 'queued_offline' ? <WifiOff className="w-3.5 h-3.5" /> :
+                      {deliveryStage === 'failed' ? <AlertTriangle className="w-3.5 h-3.5" /> :
+                       deliveryStage === 'queued_offline' ? <WifiOff className="w-3.5 h-3.5" /> :
                        deliveryStage === 'sending' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
                     </div>
                     <span className="text-[10px] font-bold text-slate-700">
-                      {deliveryStage === 'queued_offline' ? 'Queued' : 'Dispatched'}
+                      {deliveryStage === 'failed' ? 'Failed' :
+                       deliveryStage === 'queued_offline' ? 'Queued' : 'Dispatched'}
                     </span>
                   </div>
 
@@ -642,8 +669,42 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
                 </div>
               )}
 
+              {/* Failed Delivery Notice */}
+              {deliveryStage === 'failed' && (
+                <div className="p-4 rounded-3xl bg-rose-50 border-2 border-rose-300 text-rose-950 space-y-2 shadow-xs animate-in fade-in">
+                  <div className="flex items-center gap-2 font-black text-xs uppercase tracking-wider text-rose-900">
+                    <AlertTriangle className="w-4 h-4 text-rose-700" />
+                    <span>{t('Alert Delivery Failed')}</span>
+                  </div>
+                  <p className="text-xs text-rose-900 leading-relaxed font-medium">
+                    {t('We could not deliver your alert to your caregiver. Please check your account connection, retry, or call them directly.')}
+                  </p>
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={handleRetryOfflineAlert}
+                      disabled={isRetryingOffline}
+                      className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-50"
+                    >
+                      {isRetryingOffline ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
+                      <span>{t('Retry Alert Now')}</span>
+                    </button>
+                    {activePhone && (
+                      <button
+                        type="button"
+                        onClick={() => launchNativePhoneCall(activePhone)}
+                        className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center gap-1.5 shadow-xs cursor-pointer"
+                      >
+                        <Phone className="w-3.5 h-3.5" />
+                        <span>{t('Direct Phone Call')}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* Unacknowledged Timeout Notice (If >30s without response and not acknowledged) */}
-              {secondsElapsed >= 30 && deliveryStage !== 'acknowledged' && deliveryStage !== 'queued_offline' && (
+              {secondsElapsed >= 30 && deliveryStage !== 'acknowledged' && deliveryStage !== 'queued_offline' && deliveryStage !== 'failed' && (
                 <div className="p-4 rounded-3xl bg-amber-50 border-2 border-amber-400 text-slate-900 space-y-2 shadow-xs animate-in fade-in">
                   <div className="flex items-center justify-between text-xs font-black text-amber-900">
                     <div className="flex items-center gap-1.5">
@@ -713,13 +774,15 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
                 </div>
 
                 <div className={`px-3 py-1.5 rounded-full text-xs font-black shrink-0 border ${
+                  deliveryStage === 'failed' ? 'bg-rose-100 border-rose-300 text-rose-900' :
                   deliveryStage === 'queued_offline' ? 'bg-amber-100 border-amber-300 text-amber-900' :
                   deliveryStage === 'sending' ? 'bg-amber-100 border-amber-300 text-amber-900' :
                   deliveryStage === 'dispatched' ? 'bg-blue-100 border-blue-300 text-blue-900' :
                   deliveryStage === 'delivered_to_device' ? 'bg-teal-100 border-teal-300 text-teal-900' :
                   'bg-emerald-100 border-emerald-300 text-emerald-900'
                 }`}>
-                  {deliveryStage === 'queued_offline' ? 'Queued Offline' :
+                  {deliveryStage === 'failed' ? 'Failed' :
+                   deliveryStage === 'queued_offline' ? 'Queued Offline' :
                    deliveryStage === 'sending' ? 'Sending...' :
                    deliveryStage === 'dispatched' ? 'Dispatched' :
                    deliveryStage === 'delivered_to_device' ? 'Delivered to Phone' : 'Replied'}
@@ -764,7 +827,9 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
                   <p className="text-xs sm:text-sm text-slate-600 font-bold flex items-center justify-center gap-2">
                     <BeeMascot size="xs" pose="listening" />
                     <span>
-                      {deliveryStage === 'queued_offline' 
+                      {deliveryStage === 'failed'
+                        ? 'Alert delivery failed. Please retry or call caregiver directly.'
+                        : deliveryStage === 'queued_offline' 
                         ? 'Waiting for internet connection to reach caregiver...'
                         : deliveryStage === 'delivered_to_device'
                         ? 'Caregiver phone received the notification! Waiting for reply...'

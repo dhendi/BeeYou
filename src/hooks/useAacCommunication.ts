@@ -16,6 +16,30 @@ import {
 import { resolveAacImageUrl } from '../services/symbolService';
 import { syncChildStatusToCaregiver } from '../services/caregiverSync';
 import { recordSpokenSentenceFrequency } from '../utils/smartFlowFrequency';
+import { recordDeletedAacId, clearDeletedAacId } from '../utils/aacHelpers';
+
+const getQuickPhrasesStorageKey = (name?: string) => {
+  const clean = (name || '').trim().toLowerCase();
+  return clean ? `beeyou_quick_phrases_${clean}` : 'beeyou_quick_phrases';
+};
+
+const loadSavedQuickPhrases = (name?: string): QuickPhrase[] => {
+  try {
+    if (typeof localStorage === 'undefined') return DEFAULT_QUICK_PHRASES;
+    const key = getQuickPhrasesStorageKey(name);
+    let saved = localStorage.getItem(key);
+    if (!saved && key !== 'beeyou_quick_phrases') {
+      saved = localStorage.getItem('beeyou_quick_phrases');
+    }
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed;
+      }
+    }
+  } catch (e) {}
+  return DEFAULT_QUICK_PHRASES;
+};
 
 interface UseAacCommunicationProps {
   language: string;
@@ -52,7 +76,21 @@ export function useAacCommunication({
   });
 
   const [sentence, setSentence] = useState<AACItem[]>([]);
-  const [quickPhrases, setQuickPhrases] = useState<QuickPhrase[]>(DEFAULT_QUICK_PHRASES);
+  const [quickPhrases, setQuickPhrases] = useState<QuickPhrase[]>(() => loadSavedQuickPhrases(childName));
+
+  useEffect(() => {
+    setQuickPhrases(loadSavedQuickPhrases(childName));
+  }, [childName]);
+
+  useEffect(() => {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const serialized = JSON.stringify(quickPhrases);
+        localStorage.setItem(getQuickPhrasesStorageKey(childName), serialized);
+        localStorage.setItem('beeyou_quick_phrases', serialized);
+      }
+    } catch (e) {}
+  }, [quickPhrases, childName]);
   const [favoriteSentences, setFavoriteSentences] = useState<FavoriteSentence[]>(() => {
     try {
       const saved = localStorage.getItem('beeyou_favorite_sentences');
@@ -298,12 +336,14 @@ export function useAacCommunication({
   };
 
   const addFavoriteSentence = (
-    fav: Omit<FavoriteSentence, 'id' | 'usageCount'> & { usageCount?: number }
+    fav: Omit<FavoriteSentence, 'id' | 'usageCount'> & { usageCount?: number; id?: string }
   ) => {
     const cleanText = fav.text.trim();
     if (!cleanText) return;
     setFavoriteSentences((prev) => {
-      const existingIdx = prev.findIndex((s) => s.text.toLowerCase() === cleanText.toLowerCase());
+      const existingIdx = prev.findIndex(
+        (s) => (fav.id && s.id === fav.id) || s.text.toLowerCase() === cleanText.toLowerCase()
+      );
       if (existingIdx >= 0) {
         const updated = [...prev];
         updated[existingIdx] = {
@@ -314,12 +354,14 @@ export function useAacCommunication({
           emoji: fav.emoji || updated[existingIdx].emoji,
           stickerSrc: fav.stickerSrc || getFavoriteSentenceSticker(fav) || updated[existingIdx].stickerSrc,
           speechText: fav.speechText || updated[existingIdx].speechText,
+          audioDataUrl: fav.audioDataUrl || updated[existingIdx].audioDataUrl,
+          audioRecordedBy: fav.audioRecordedBy || updated[existingIdx].audioRecordedBy,
           lastUsedAt: new Date().toISOString(),
         };
         return updated;
       } else {
         const newFav: FavoriteSentence = {
-          id: `fav-custom-${Date.now()}`,
+          id: fav.id || `fav-custom-${Date.now()}`,
           text: cleanText,
           speechText: fav.speechText || cleanText,
           emoji: fav.emoji || 'message',
@@ -327,6 +369,8 @@ export function useAacCommunication({
           usageCount: fav.usageCount || 1,
           isParentPinned: fav.isParentPinned !== undefined ? fav.isParentPinned : true,
           isCustom: true,
+          audioDataUrl: fav.audioDataUrl,
+          audioRecordedBy: fav.audioRecordedBy,
           lastUsedAt: new Date().toISOString(),
           category: fav.category || 'favorites',
         };
@@ -428,6 +472,9 @@ export function useAacCommunication({
   const addAacItem = (
     item: Omit<AACItem, 'id' | 'motorIndex'> & { id?: string; isFavorite?: boolean }
   ) => {
+    if (item.id) {
+      clearDeletedAacId(item.id);
+    }
     const cleanLabel = (item.label || '').trim().toLowerCase();
 
     setAacItems((prev) => {
@@ -570,6 +617,7 @@ export function useAacCommunication({
   };
 
   const deleteAacItem = (id: string) => {
+    recordDeletedAacId(id);
     setAacItems((prev) => prev.filter((item) => item.id !== id));
   };
 
@@ -583,22 +631,51 @@ export function useAacCommunication({
     if (soundEffects) playChime('star');
   };
 
+  const updateQuickPhrase = (phrase: QuickPhrase) => {
+    setQuickPhrases((prev) => prev.map((qp) => (qp.id === phrase.id ? phrase : qp)));
+    if (soundEffects) playChime('tap');
+  };
+
   const deleteQuickPhrase = (id: string) => {
     setQuickPhrases((prev) => prev.filter((qp) => qp.id !== id));
   };
 
   const addAacFolder = (folderData: Omit<AACFolder, 'id'> & { id?: string }) => {
-    const newFolder: AACFolder = {
-      id: folderData.id || `folder-custom-${Date.now()}`,
+    const targetId = folderData.id;
+    const targetLabel = (folderData.label || '').trim().toLowerCase();
+    const targetCategory = folderData.category;
+
+    let createdOrUpdated: AACFolder = {
+      id: targetId || `folder-custom-${Date.now()}`,
       parentBoard: folderData.parentBoard || 'core',
       isCustom: true,
       colorType: folderData.colorType || 'noun',
       ...folderData,
-      category: folderData.category || folderData.id || `folder-cat-${Date.now()}`,
+      category: targetCategory || targetId || `folder-cat-${Date.now()}`,
     };
-    setAacFolders((prev) => [...prev, newFolder]);
+
+    setAacFolders((prev) => {
+      const existingIdx = prev.findIndex(
+        (f) =>
+          (targetId && f.id === targetId) ||
+          (targetCategory && f.category === targetCategory) ||
+          (targetLabel && f.label.trim().toLowerCase() === targetLabel)
+      );
+
+      if (existingIdx !== -1) {
+        createdOrUpdated = {
+          ...prev[existingIdx],
+          ...folderData,
+          id: prev[existingIdx].id,
+          category: prev[existingIdx].category || createdOrUpdated.category,
+        };
+        return prev.map((f, idx) => (idx === existingIdx ? createdOrUpdated : f));
+      }
+      return [...prev, createdOrUpdated];
+    });
+
     if (soundEffects) playChime('complete');
-    return newFolder;
+    return createdOrUpdated;
   };
 
   const updateAacFolder = (folder: AACFolder) => {
@@ -648,6 +725,7 @@ export function useAacCommunication({
     upgradeAllAacToClinicalSymbols,
     deleteAacItem,
     addQuickPhrase,
+    updateQuickPhrase,
     deleteQuickPhrase,
   };
 }

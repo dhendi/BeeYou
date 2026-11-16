@@ -46,6 +46,7 @@ export interface AACFolder {
   colorType?: 'noun' | 'subject' | 'social';
   description?: string;
   isCustom?: boolean;
+  updatedAt?: number;
 }
 
 export interface AACItem {
@@ -67,6 +68,7 @@ export interface AACItem {
   audioRecordedBy?: string; // e.g. "Mom", "Dad", "Caregiver", "Child"
   audioRecordedAt?: string; // ISO date timestamp
   customDrawingUrl?: string; // Base64 image from canvas doodle pad
+  updatedAt?: number;
   grammars?: {
     present: string;
     past: string;
@@ -139,6 +141,8 @@ export interface Routine {
     completedFirst: boolean;
     completedThen: boolean;
   };
+  isCustom?: boolean;
+  updatedAt?: number;
 }
 
 export interface ActiveRoutineTimer {
@@ -274,6 +278,7 @@ export interface DailyHabit {
   timesCompletedToday?: number;
   encouragement: string;
   isCustom?: boolean;
+  updatedAt?: number;
 }
 
 export interface SocialStoryPage {
@@ -294,6 +299,7 @@ export interface SocialStory {
   keyTakeaways: string[];
   suggestedPhrases: string[];
   isCustom?: boolean;
+  updatedAt?: number;
 }
 
 export interface PlansChangedState {
@@ -832,6 +838,7 @@ export interface CaregiverResponsePreset {
   text: string;
   emoji: string;
   isCustom?: boolean;
+  updatedAt?: number;
 }
 
 export interface CalmCopingStrategy {
@@ -842,6 +849,7 @@ export interface CalmCopingStrategy {
   category: 'breathing' | 'sensory' | 'movement' | 'comfort' | 'grounding';
   durationMin?: number;
   isCustom?: boolean;
+  updatedAt?: number;
 }
 
 export interface BreathingPacerConfig {

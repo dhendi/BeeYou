@@ -28,6 +28,12 @@ import {
   pushFamilyStateUpdate,
 } from '../services/familySync';
 import { playChime } from '../utils/audio';
+import {
+  getDeletedRoutineIds,
+  getDeletedAacIds,
+  recordDeletedRoutineId,
+  recordDeletedAacId,
+} from '../utils/aacHelpers';
 
 const seenAlertKeys = new Set<string>();
 const seenAckKeys = new Set<string>();
@@ -194,7 +200,14 @@ export function useFamilyCloudSync({
 
       isSyncingFromRemoteRef.current = true;
 
-      if (Array.isArray(remoteState.routines) && remoteState.routines.length > 0) {
+      if (Array.isArray(remoteState.deletedRoutineIds)) {
+        remoteState.deletedRoutineIds.forEach((id) => recordDeletedRoutineId(id));
+      }
+      if (Array.isArray(remoteState.deletedAacIds)) {
+        remoteState.deletedAacIds.forEach((id) => recordDeletedAacId(id));
+      }
+
+      if (Array.isArray(remoteState.routines)) {
         onRemoteRoutinesSync(remoteState.routines);
       }
 
@@ -206,7 +219,7 @@ export function useFamilyCloudSync({
         onRemoteSocialStoriesSync(remoteState.socialStories);
       }
 
-      if (Array.isArray(remoteState.aacItems) && remoteState.aacItems.length > 0) {
+      if (Array.isArray(remoteState.aacItems)) {
         onRemoteAacSync(remoteState.aacItems);
       }
 
@@ -239,6 +252,8 @@ export function useFamilyCloudSync({
         socialStories,
         aacItems,
         plansChanged,
+        deletedRoutineIds: Array.from(getDeletedRoutineIds()),
+        deletedAacIds: Array.from(getDeletedAacIds()),
         childProfile: {
           name: childName || 'Child',
           ageGroup: 'kid',

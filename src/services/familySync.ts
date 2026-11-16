@@ -88,6 +88,8 @@ export interface SharedFamilyState {
   socialStories?: any[];
   medicationLogs?: any[];
   aacItems: any[];
+  deletedRoutineIds?: string[];
+  deletedAacIds?: string[];
   plansChanged: RemotePlansChanged;
   activeAlert: RemoteFamilyAlert | null;
   alertHistory: RemoteFamilyAlert[];

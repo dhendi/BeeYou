@@ -82,5 +82,8 @@ jobs:
       - name: Execute Privacy and Data Safety Tests
         run: npm run test:privacy
 
+      - name: Execute Part 2 Reliability & Sync Test Suite
+        run: npm run test:part2
+
       - name: Verify Capacitor Asset Synchronization
         run: npx cap copy
