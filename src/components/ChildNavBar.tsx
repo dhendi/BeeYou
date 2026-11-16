@@ -95,7 +95,7 @@ export const ChildNavBar: React.FC<ChildNavBarProps> = ({ previewTheme }) => {
     },
     {
       id: 'tools',
-      label: userAgeGroup === 'adult' ? 'Toolkit' : 'Toolkit',
+      label: userAgeGroup === 'adult' ? 'Toolkit' : 'Tools',
       icon: LayoutGrid,
       show: true,
       desktopOnly: false,
@@ -152,9 +152,9 @@ export const ChildNavBar: React.FC<ChildNavBarProps> = ({ previewTheme }) => {
     <nav
       aria-label={t('Primary navigation')}
       style={{ boxShadow: navStyles.dockShadow }}
-      className={`fixed bottom-[max(1rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))] sm:bottom-[max(1.25rem,calc(env(safe-area-inset-bottom,0px)+0.85rem))] left-2 right-2 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 w-auto max-w-[calc(100vw-1rem)] sm:max-w-2xl md:max-w-3xl mx-auto rounded-[28px] ${navStyles.dockBg} backdrop-blur-xl border-2 ${navStyles.dockBorder} ${isLargeNav ? 'px-2 sm:px-5 py-2' : 'px-1.5 sm:px-4 py-1.5 sm:py-2'} select-none transition-all duration-300 z-50`}
+      className={`fixed bottom-[max(1rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))] sm:bottom-[max(1.25rem,calc(env(safe-area-inset-bottom,0px)+0.85rem))] left-2 right-2 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 w-auto sm:min-w-[480px] md:min-w-[560px] max-w-lg sm:max-w-2xl md:max-w-3xl mx-auto rounded-[28px] ${navStyles.dockBg} backdrop-blur-xl border-2 ${navStyles.dockBorder} ${isLargeNav ? 'px-1.5 sm:px-4 py-1.5 sm:py-2' : 'px-1 sm:px-3 py-1 sm:py-1.5'} select-none transition-all duration-300 z-50`}
     >
-      <div className="flex items-stretch justify-between gap-1 sm:gap-2.5 md:gap-4 w-full">
+      <div className="flex items-stretch justify-between gap-1 sm:gap-2 md:gap-3 w-full">
         {navItems.map((item) => {
           const isActive = isItemActive(item.id);
           const Icon = item.icon;
@@ -168,7 +168,7 @@ export const ChildNavBar: React.FC<ChildNavBarProps> = ({ previewTheme }) => {
               onClick={() => handleNav(item)}
               data-compact="true"
               aria-current={isActive ? 'page' : undefined}
-              className={`${item.desktopOnly ? 'hidden md:flex' : 'flex'} flex-1 min-w-0 flex-col items-center justify-center ${isLargeNav ? 'py-2 px-1 sm:px-3.5' : 'py-1.5 px-1 sm:px-3'} rounded-2xl border transition-all active:scale-95 cursor-pointer group ${
+              className={`${item.desktopOnly ? 'hidden md:flex' : 'flex'} flex-1 min-w-0 flex-col items-center justify-center ${isLargeNav ? 'py-1.5 px-0.5 sm:px-2' : 'py-1 sm:py-1.5 px-0.5 sm:px-1.5'} rounded-2xl border transition-all active:scale-95 cursor-pointer touch-manipulation group ${
                 isActive
                   ? `${navStyles.activePillBg} ${navStyles.cardBorder} shadow-xs`
                   : isCvi
@@ -178,7 +178,7 @@ export const ChildNavBar: React.FC<ChildNavBarProps> = ({ previewTheme }) => {
                       : `bg-stone-100/80 border-stone-200/90 ${navStyles.hoverBg}`
               }`}
             >
-              <div className={`flex items-center justify-center transition-transform group-hover:scale-105 ${isLargeNav ? 'h-8' : 'h-6 sm:h-7'}`}>
+              <div className={`flex items-center justify-center transition-transform group-hover:scale-105 ${isLargeNav ? 'h-7 sm:h-8' : 'h-6 sm:h-7'}`}>
                 <Icon
                   className={`${iconSizeClass} stroke-[2.3] transition-colors ${
                     isActive
@@ -192,7 +192,7 @@ export const ChildNavBar: React.FC<ChildNavBarProps> = ({ previewTheme }) => {
                 />
               </div>
               <span
-                className={`${labelSizeClass} leading-tight tracking-tight mt-0.5 truncate max-w-full text-center px-0.5 transition-colors ${
+                className={`${labelSizeClass} leading-tight tracking-tight mt-0.5 whitespace-nowrap text-center transition-colors ${
                   isActive
                     ? `${isCvi ? 'text-[#FFD600]' : activeColor} font-black`
                     : `${isCvi ? 'text-[#FFE55C]' : isDark ? 'text-slate-200 group-hover:text-white' : 'text-stone-700 group-hover:text-stone-900'} font-bold`
