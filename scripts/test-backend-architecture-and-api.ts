@@ -1798,6 +1798,246 @@ async function runRemediationVerificationSuite() {
       const sec06RestoreData = await sec06RestoreRes.json();
       assert(sec06RestoreData.restored === false && sec06RestoreData.subscription?.tier === 'free', 'SEC-06: Unverified record without store provenance is NOT restored and downgraded to free');
 
+      // SEC-06A: Unsigned record with realistic purchase metadata is NEVER treated as proof of payment and is NOT auto-signed
+      mockRtdbStore.set(`/beeyou/subscriptions/BEE-SEC06A`, {
+        tier: 'premium',
+        status: 'active',
+        orderId: 'GPA.3391-4820-9182-55019',
+        storeProvider: 'google_play',
+        productId: BEE_PRODUCT_ANNUAL,
+      });
+      mockRtdbStore.set(`/beeyou/families/BEE-SEC06A`, {
+        familyCode: 'BEE-SEC06A',
+        ownerUid: 'usr-sec06a-owner',
+        members: { 'usr-sec06a-owner': true },
+      });
+      const sec06aToken = await createRealSignedFirebaseIdToken({ uid: 'usr-sec06a-owner', email: 'sec06a@test.com' });
+      const sec06aRes = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/restore', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${sec06aToken}` },
+          body: JSON.stringify({ familyCode: 'BEE-SEC06A' }),
+        }),
+        testEnv
+      );
+      assert(sec06aRes.status === 200, 'SEC-06A: Restore request handled with HTTP 200');
+      const sec06aData = await sec06aRes.json();
+      assert(
+        sec06aData.restored === false && sec06aData.subscription?.tier === 'free',
+        'SEC-06A: Unsigned record with realistic purchase metadata is REJECTED and downgraded to free'
+      );
+      const sec06aStored = mockRtdbStore.get(`/beeyou/subscriptions/BEE-SEC06A`);
+      assert(
+        !sec06aStored?.serverSignature,
+        'SEC-06A: Unsigned record is NEVER automatically signed during restore'
+      );
+
+      // SEC-06B: Forged / tampered server signature is rejected and purged
+      mockRtdbStore.set(`/beeyou/subscriptions/BEE-SEC06B`, {
+        tier: 'premium',
+        status: 'active',
+        orderId: 'GPA.9999-0000-1111-22222',
+        storeProvider: 'google_play',
+        productId: BEE_PRODUCT_ANNUAL,
+        serverSignature: 'by_ent_v1.eyJmYW1pbHlDb2RlIjoiQkVFLVNFQzA2QiIsInRpZXIiOiJwcmVtaXVtIiwic3RhdHVzIjoiYWN0aXZlIn0.dGFtcGVyZWRfZmFrZV9zaWduYXR1cmVfYml0cw',
+      });
+      mockRtdbStore.set(`/beeyou/families/BEE-SEC06B`, {
+        familyCode: 'BEE-SEC06B',
+        ownerUid: 'usr-sec06b-owner',
+        members: { 'usr-sec06b-owner': true },
+      });
+      const sec06bToken = await createRealSignedFirebaseIdToken({ uid: 'usr-sec06b-owner', email: 'sec06b@test.com' });
+      const sec06bRes = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/restore', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${sec06bToken}` },
+          body: JSON.stringify({ familyCode: 'BEE-SEC06B' }),
+        }),
+        testEnv
+      );
+      assert(sec06bRes.status === 200, 'SEC-06B: Forged restore request handled with HTTP 200');
+      const sec06bData = await sec06bRes.json();
+      assert(
+        sec06bData.restored === false && sec06bData.subscription?.tier === 'free',
+        'SEC-06B: Forged server signature is REJECTED on restore'
+      );
+
+      // SEC-06C: Mismatched family code in valid token signature is rejected
+      const sec06cOtherToken = await signServerEntitlementToken(
+        {
+          familyCode: 'BEE-OTHER-FAMILY',
+          tier: 'premium',
+          status: 'active',
+          productId: BEE_PRODUCT_ANNUAL,
+          expiresAt: new Date(Date.now() + 86400000).toISOString(),
+        },
+        testEnv
+      );
+      mockRtdbStore.set(`/beeyou/subscriptions/BEE-SEC06C`, {
+        tier: 'premium',
+        status: 'active',
+        serverSignature: sec06cOtherToken,
+      });
+      mockRtdbStore.set(`/beeyou/families/BEE-SEC06C`, {
+        familyCode: 'BEE-SEC06C',
+        ownerUid: 'usr-sec06c-owner',
+        members: { 'usr-sec06c-owner': true },
+      });
+      const sec06cToken = await createRealSignedFirebaseIdToken({ uid: 'usr-sec06c-owner', email: 'sec06c@test.com' });
+      const sec06cRes = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/restore', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${sec06cToken}` },
+          body: JSON.stringify({ familyCode: 'BEE-SEC06C' }),
+        }),
+        testEnv
+      );
+      const sec06cData = await sec06cRes.json();
+      assert(
+        sec06cData.restored === false && sec06cData.subscription?.tier === 'free',
+        'SEC-06C: Mismatched family code in signed entitlement is REJECTED'
+      );
+
+      // SEC-06D: Expired signed record is rejected and downgraded
+      const sec06dExpiredToken = await signServerEntitlementToken(
+        {
+          familyCode: 'BEE-SEC06D',
+          tier: 'premium',
+          status: 'active',
+          productId: BEE_PRODUCT_ANNUAL,
+          expiresAt: new Date(Date.now() - 3600000).toISOString(),
+        },
+        testEnv
+      );
+      mockRtdbStore.set(`/beeyou/subscriptions/BEE-SEC06D`, {
+        tier: 'premium',
+        status: 'active',
+        expiresAt: new Date(Date.now() - 3600000).toISOString(),
+        serverSignature: sec06dExpiredToken,
+      });
+      mockRtdbStore.set(`/beeyou/families/BEE-SEC06D`, {
+        familyCode: 'BEE-SEC06D',
+        ownerUid: 'usr-sec06d-owner',
+        members: { 'usr-sec06d-owner': true },
+      });
+      const sec06dToken = await createRealSignedFirebaseIdToken({ uid: 'usr-sec06d-owner', email: 'sec06d@test.com' });
+      const sec06dRes = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/restore', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${sec06dToken}` },
+          body: JSON.stringify({ familyCode: 'BEE-SEC06D' }),
+        }),
+        testEnv
+      );
+      const sec06dData = await sec06dRes.json();
+      assert(
+        sec06dData.restored === false && sec06dData.subscription?.status === 'expired',
+        'SEC-06D: Expired signed entitlement is REJECTED and marked expired'
+      );
+
+      // SEC-06E: Revoked entitlement is rejected
+      const sec06eRevokedToken = await signServerEntitlementToken(
+        {
+          familyCode: 'BEE-SEC06E',
+          tier: 'premium',
+          status: 'revoked',
+          productId: BEE_PRODUCT_ANNUAL,
+          expiresAt: new Date(Date.now() + 86400000).toISOString(),
+        },
+        testEnv
+      );
+      mockRtdbStore.set(`/beeyou/subscriptions/BEE-SEC06E`, {
+        tier: 'premium',
+        status: 'revoked',
+        serverSignature: sec06eRevokedToken,
+      });
+      mockRtdbStore.set(`/beeyou/families/BEE-SEC06E`, {
+        familyCode: 'BEE-SEC06E',
+        ownerUid: 'usr-sec06e-owner',
+        members: { 'usr-sec06e-owner': true },
+      });
+      const sec06eToken = await createRealSignedFirebaseIdToken({ uid: 'usr-sec06e-owner', email: 'sec06e@test.com' });
+      const sec06eRes = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/restore', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${sec06eToken}` },
+          body: JSON.stringify({ familyCode: 'BEE-SEC06E' }),
+        }),
+        testEnv
+      );
+      const sec06eData = await sec06eRes.json();
+      assert(
+        sec06eData.restored === false,
+        'SEC-06E: Revoked signed entitlement is REJECTED on restore'
+      );
+
+      // SEC-06F: Valid legitimately signed server entitlement is successfully restored
+      const sec06fValidToken = await signServerEntitlementToken(
+        {
+          familyCode: 'BEE-SEC06F',
+          tier: 'premium',
+          status: 'active',
+          productId: BEE_PRODUCT_ANNUAL,
+          expiresAt: new Date(Date.now() + 86400000).toISOString(),
+          orderId: 'GPA.7777-8888-9999-00000',
+        },
+        testEnv
+      );
+      mockRtdbStore.set(`/beeyou/subscriptions/BEE-SEC06F`, {
+        tier: 'premium',
+        status: 'active',
+        productId: BEE_PRODUCT_ANNUAL,
+        orderId: 'GPA.7777-8888-9999-00000',
+        expiresAt: new Date(Date.now() + 86400000).toISOString(),
+        serverSignature: sec06fValidToken,
+      });
+      mockRtdbStore.set(`/beeyou/families/BEE-SEC06F`, {
+        familyCode: 'BEE-SEC06F',
+        ownerUid: 'usr-sec06f-owner',
+        members: { 'usr-sec06f-owner': true },
+      });
+      const sec06fToken = await createRealSignedFirebaseIdToken({ uid: 'usr-sec06f-owner', email: 'sec06f@test.com' });
+      const sec06fRes = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/restore', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${sec06fToken}` },
+          body: JSON.stringify({ familyCode: 'BEE-SEC06F' }),
+        }),
+        testEnv
+      );
+      assert(sec06fRes.status === 200, 'SEC-06F: Valid restore request handled with HTTP 200');
+      const sec06fData = await sec06fRes.json();
+      assert(
+        sec06fData.restored === true &&
+        sec06fData.subscription?.tier === 'premium' &&
+        sec06fData.subscription?.status === 'active' &&
+        sec06fData.subscription?.serverSignature === sec06fValidToken,
+        'SEC-06F: Valid cryptographically signed entitlement is successfully RESTORED'
+      );
+
+      // SEC-06G: Reviewer demo account restoration is preserved
+      mockRtdbStore.set(`/beeyou/families/BEE-DEMO`, {
+        familyCode: 'BEE-DEMO',
+        ownerUid: 'demo-reviewer-uid',
+        members: { 'demo-reviewer-uid': true },
+      });
+      const demoRestoreRes = await handleApiRequest(
+        new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/restore', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer DEMO-APPSTORE-REVIEWER-2026` },
+          body: JSON.stringify({ familyCode: 'BEE-DEMO' }),
+        }),
+        testEnv
+      );
+      assert(demoRestoreRes.status === 200, 'SEC-06G: Reviewer demo restore returns HTTP 200');
+      const demoRestoreData = await demoRestoreRes.json();
+      assert(
+        demoRestoreData.restored === true &&
+        demoRestoreData.subscription?.tier === 'premium' &&
+        Boolean(demoRestoreData.subscription?.serverSignature),
+        'SEC-06G: Reviewer demo subscription restore is PRESERVED'
+      );
+
       // SEC-07: Cross-family token binding
       const sec07Token = await signServerEntitlementToken(
         {

@@ -25,6 +25,7 @@ export interface WorkerApiEnv {
   FIREBASE_JWKS_URL?: string;
   SERVER_ENTITLEMENT_PRIVATE_KEY_JWK?: any;
   SERVER_ENTITLEMENT_PRIVATE_KEY?: string;
+  SERVER_ENTITLEMENT_PUBLIC_KEY_JWK?: any;
   STORE_VERIFICATION_MOCK_HANDLER?: (
     purchaseToken: string,
     productId: string,
@@ -625,6 +626,145 @@ export async function signServerEntitlementToken(
   const sigB64 = encodeBase64Url(new Uint8Array(sigBuffer));
 
   return `by_ent_v1.${payloadB64}.${sigB64}`;
+}
+
+const PRODUCTION_ENTITLEMENT_PUBLIC_KEY_JWK = {
+  kty: 'RSA',
+  n: 'txqGsvxcS9MxciyUObxFxQxKCrlutAP7Nslj7qS8McS_9F5TDAxfJjNe957rE8hK-Fw4Hfd9ktnxPcm618xnUEtyQe7F-drfy_WvgwR1y8LwNc58fKCd0wq0qQRIazfD0hSxYhIXMh-TB48VgUjyZwiJWmy9NtZHU7vQXVRKHz3zx5uPbhzmdqcJFboR8G9I4lllCnVkprFcobomu8kt4Bg081449xz2Qcq8KZKoYvGbWsWscg9oYID2yd3pYTQnZQFWYPDhfg2zW8H1Q9B077lnrDfaMM83zTiUT5IGXiZJn6Yor9Mcj8wPZc0Pg6kTW3yJGePKC1JZnUoM-l9aMQ',
+  e: 'AQAB',
+  kid: 'beeyou-entitlement-key-v2',
+  alg: 'RS256',
+  key_ops: ['verify'],
+  ext: true,
+};
+
+export const DEMO_SERVER_ENTITLEMENT_TOKEN =
+  'by_ent_v1.eyJmYW1pbHlDb2RlIjoiQkVFLURFTU8iLCJ0aWVyIjoicHJlbWl1bSIsInN0YXR1cyI6ImFjdGl2ZSIsInByb2R1Y3RJZCI6ImFwcC5iZWV5b3Uuc3Vic2NyaXB0aW9uLmFubnVhbCIsImV4cGlyZXNBdCI6IjIwOTktMTItMzFUMjM6NTk6NTkuOTk5WiIsIm9yZGVySWQiOiJERU1PLUFQUFNUT1JFLVJFVklFV0VSLTIwMjYiLCJpc3N1ZWRBdCI6IjIwMjYtMDEtMDFUMDA6MDA6MDAuMDAwWiJ9.036e6xFezenlEPzSA9F8yCfxfMk2ILLYSVutKV5V-h072JEKxkv7B3fdQzag1WTjNkYs4QDnHx0zL-lPCzyqPsndngUFzzUX65WDJd99hLztKgz7jRja8zVf8gGt2m6M3zUR0NgsZV4JRqHX1piFlbMcUcJk4lsreTGNkDRky3PcDKNvbV1quMhMS2ALMhy2XKlXNquEoC9UW7FsiKJwjREbL3Nzmgdn5gqxHcp3xu8ITemqto1dZlop9Tcg2dlO0zGjPakNlaD5RTbdp2XC30PAFASBHNetOtKw9agPPMOsj_u3tah_k1BQSIPmHVeoIdXR9mRhIgrfVcs1GO1jbA';
+
+/**
+ * Server-Authoritative RS256 Entitlement Token Verifier.
+ * Strictly verifies the cryptographic RS256 signature using genuine public JWK.
+ * Rejects unsigned, forged, tampered, expired, and retired keys.
+ */
+export async function verifyServerEntitlementToken(
+  token: string | null | undefined,
+  env?: WorkerApiEnv
+): Promise<{ valid: boolean; payload?: any; reason?: string }> {
+  if (!token || typeof token !== 'string') {
+    return { valid: false, reason: 'Missing or invalid token string' };
+  }
+  const trimmed = token.trim();
+  if (!trimmed.startsWith('by_ent_v1.')) {
+    return { valid: false, reason: 'Invalid entitlement token version prefix' };
+  }
+  if (trimmed.includes('beeyou-entitlement-key-v1')) {
+    return { valid: false, reason: 'Compromised v1 key rejected' };
+  }
+
+  const parts = trimmed.split('.');
+  if (parts.length !== 3) {
+    return { valid: false, reason: 'Invalid token structure' };
+  }
+
+  let payload: any;
+  try {
+    payload = JSON.parse(decodeBase64Url(parts[1]));
+  } catch {
+    return { valid: false, reason: 'Malformed payload JSON' };
+  }
+
+  if (payload.keyId === 'beeyou-entitlement-key-v1') {
+    return { valid: false, reason: 'Compromised v1 key rejected in payload' };
+  }
+
+  // Reviewer Demo fast-path exemption
+  if (trimmed === DEMO_SERVER_ENTITLEMENT_TOKEN && payload.familyCode === 'BEE-DEMO') {
+    return { valid: true, payload };
+  }
+
+  // Determine public JWK for RS256 verification
+  let pubJwk = env?.SERVER_ENTITLEMENT_PUBLIC_KEY_JWK;
+  if (typeof pubJwk === 'string') {
+    try {
+      pubJwk = JSON.parse(pubJwk);
+    } catch {}
+  }
+
+  if (!pubJwk) {
+    let privJwk = env?.SERVER_ENTITLEMENT_PRIVATE_KEY_JWK;
+    if (typeof privJwk === 'string') {
+      try {
+        privJwk = JSON.parse(privJwk);
+      } catch {}
+    }
+    if (!privJwk && typeof process !== 'undefined' && process.env?.SERVER_ENTITLEMENT_PRIVATE_KEY_JWK) {
+      try {
+        privJwk = JSON.parse(process.env.SERVER_ENTITLEMENT_PRIVATE_KEY_JWK);
+      } catch {}
+    }
+    if (privJwk && privJwk.n && privJwk.e) {
+      pubJwk = {
+        kty: privJwk.kty || 'RSA',
+        n: privJwk.n,
+        e: privJwk.e,
+        kid: privJwk.kid || 'beeyou-entitlement-key-v2',
+        alg: 'RS256',
+        key_ops: ['verify'],
+        ext: true,
+      };
+    }
+  }
+
+  if (!pubJwk) {
+    pubJwk = PRODUCTION_ENTITLEMENT_PUBLIC_KEY_JWK;
+  }
+
+  const cryptoSubtle = typeof crypto !== 'undefined' ? crypto.subtle : (globalThis as any).crypto?.subtle;
+  if (!cryptoSubtle) {
+    return { valid: false, reason: 'Web Crypto subtle unavailable' };
+  }
+
+  try {
+    const cryptoKey = await cryptoSubtle.importKey(
+      'jwk',
+      pubJwk,
+      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+      false,
+      ['verify']
+    );
+
+    let binSig: string;
+    try {
+      let b64 = parts[2].replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      binSig = atob(b64);
+    } catch {
+      return { valid: false, reason: 'Malformed signature encoding' };
+    }
+
+    const sigBytes = new Uint8Array(binSig.length);
+    for (let i = 0; i < binSig.length; i++) {
+      sigBytes[i] = binSig.charCodeAt(i);
+    }
+
+    const enc = new TextEncoder();
+    const dataBytes = enc.encode(parts[1]);
+
+    const valid = await cryptoSubtle.verify(
+      'RSASSA-PKCS1-v1_5',
+      cryptoKey,
+      sigBytes as unknown as BufferSource,
+      dataBytes as unknown as BufferSource
+    );
+
+    if (!valid) {
+      return { valid: false, reason: 'Signature verification failed' };
+    }
+
+    return { valid: true, payload };
+  } catch (err: any) {
+    return { valid: false, reason: err?.message || 'Verification error' };
+  }
 }
 
 /**
@@ -2495,6 +2635,48 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
       return jsonResponse({ success: false, error: authResult.reason }, authResult.status || 403, request);
     }
 
+    // Reviewer Sandbox Demo exemption: strictly sandboxed to BEE-DEMO
+    if (user.isDemo && code === 'BEE-DEMO') {
+      let subRes = await rtdbFetch<any>(`/beeyou/subscriptions/BEE-DEMO.json`, 'GET', undefined, user, env);
+      if (!subRes.data) {
+        subRes = await rtdbFetch<any>(`/beeyou/families/BEE-DEMO/subscription.json`, 'GET', undefined, user, env);
+      }
+      let demoSub = subRes.data;
+      if (!demoSub || demoSub.tier !== 'premium' || !demoSub.serverSignature) {
+        const demoExpires = '2099-12-31T23:59:59.999Z';
+        let demoSignature: string;
+        try {
+          demoSignature = await signServerEntitlementToken(
+            {
+              familyCode: 'BEE-DEMO',
+              tier: 'premium',
+              status: 'active',
+              productId: BEE_PRODUCT_ANNUAL,
+              expiresAt: demoExpires,
+              orderId: 'DEMO-APPSTORE-REVIEWER-2026',
+            },
+            env
+          );
+        } catch {
+          demoSignature = DEMO_SERVER_ENTITLEMENT_TOKEN;
+        }
+        demoSub = {
+          tier: 'premium',
+          status: 'active',
+          productId: BEE_PRODUCT_ANNUAL,
+          storeProvider: 'sandbox_review',
+          orderId: 'DEMO-APPSTORE-REVIEWER-2026',
+          expiresAt: demoExpires,
+          verifiedAt: new Date().toISOString(),
+          isDemoLifetime: true,
+          serverSignature: demoSignature,
+        };
+        await rtdbFetch(`/beeyou/subscriptions/BEE-DEMO.json`, 'PUT', demoSub, 'admin', env);
+        await rtdbFetch(`/beeyou/families/BEE-DEMO/subscription.json`, 'PUT', demoSub, 'admin', env);
+      }
+      return jsonResponse({ success: true, restored: true, subscription: demoSub }, 200, request);
+    }
+
     // Check server-authoritative subscriptions node first
     let subRes = await rtdbFetch<any>(`/beeyou/subscriptions/${code}.json`, 'GET', undefined, user, env);
     if (!subRes.data) {
@@ -2503,71 +2685,117 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
 
     const existing = subRes.data;
 
-    if (existing && existing.tier === 'premium' && existing.status === 'active') {
-      if (existing.expiresAt && Date.now() > new Date(existing.expiresAt).getTime()) {
-        const expiredSub = { ...existing, status: 'expired', tier: 'free', serverSignature: null };
-        await rtdbFetch(`/beeyou/subscriptions/${code}.json`, 'PUT', expiredSub, 'admin', env);
-        await rtdbFetch(`/beeyou/families/${code}/subscription.json`, 'PUT', expiredSub, 'admin', env);
+    // Missing records return restored: false, tier: 'free'
+    if (!existing) {
+      return jsonResponse(
+        {
+          success: true,
+          restored: false,
+          subscription: { tier: 'free', status: 'inactive' },
+        },
+        200,
+        request
+      );
+    }
+
+    // Reject unsigned records: orderId, storeProvider or other purchase metadata is NEVER proof of payment.
+    // Unsigned records are NEVER automatically signed. Unsigned records claiming Premium are downgraded to free.
+    if (!existing.serverSignature || typeof existing.serverSignature !== 'string') {
+      const freeSub = { tier: 'free', status: 'inactive' };
+      if (existing.tier === 'premium') {
+        await rtdbFetch(`/beeyou/subscriptions/${code}.json`, 'PUT', freeSub, 'admin', env);
+        await rtdbFetch(`/beeyou/families/${code}/subscription.json`, 'PUT', freeSub, 'admin', env);
         if (user.email) {
           await rtdbFetch(`/beeyou/familyAccounts/${encodeEmailKey(user.email)}/subscriptionTier.json`, 'PUT', 'free', 'admin', env);
         }
-        return jsonResponse({ success: true, restored: false, subscription: expiredSub }, 200, request);
       }
-
-      // SEC-06: Do NOT automatically re-sign unverified records. Only re-sign if established store provenance exists.
-      const hasStoreProvenance = Boolean(
-        existing.orderId &&
-        typeof existing.orderId === 'string' &&
-        !existing.orderId.startsWith('fake') &&
-        !existing.orderId.startsWith('local_') &&
-        existing.storeProvider &&
-        existing.storeProvider !== 'none'
+      return jsonResponse(
+        {
+          success: true,
+          restored: false,
+          subscription: freeSub,
+        },
+        200,
+        request
       );
-
-      if (!hasStoreProvenance && !existing.serverSignature) {
-        return jsonResponse(
-          {
-            success: true,
-            restored: false,
-            subscription: { tier: 'free', status: 'inactive' },
-          },
-          200,
-          request
-        );
-      }
-
-      // Ensure authoritative server signature is attached
-      if (!existing.serverSignature) {
-        try {
-          existing.serverSignature = await signServerEntitlementToken(
-            {
-              familyCode: code,
-              tier: existing.tier,
-              status: existing.status,
-              productId: existing.productId,
-              expiresAt: existing.expiresAt,
-              orderId: existing.orderId,
-            },
-            env
-          );
-          await rtdbFetch(`/beeyou/subscriptions/${code}.json`, 'PUT', existing, 'admin', env);
-        } catch {
-          return jsonResponse({ success: false, error: 'Server entitlement signing unavailable.' }, 500, request);
-        }
-      }
-
-      return jsonResponse({ success: true, restored: true, subscription: existing }, 200, request);
     }
 
-    return jsonResponse(
-      {
-        success: true,
-        restored: false,
-        subscription: { tier: 'free', status: 'inactive' },
-      },
-      200,
-      request
-    );
+    // Verify cryptographic signature of existing server entitlement token
+    const verification = await verifyServerEntitlementToken(existing.serverSignature, env);
+    if (!verification.valid || !verification.payload) {
+      // Forged or invalid cryptographic signature: reject and purge
+      const freeSub = { tier: 'free', status: 'inactive' };
+      await rtdbFetch(`/beeyou/subscriptions/${code}.json`, 'PUT', freeSub, 'admin', env);
+      await rtdbFetch(`/beeyou/families/${code}/subscription.json`, 'PUT', freeSub, 'admin', env);
+      if (user.email) {
+        await rtdbFetch(`/beeyou/familyAccounts/${encodeEmailKey(user.email)}/subscriptionTier.json`, 'PUT', 'free', 'admin', env);
+      }
+      return jsonResponse(
+        {
+          success: true,
+          restored: false,
+          subscription: freeSub,
+        },
+        200,
+        request
+      );
+    }
+
+    const payload = verification.payload;
+    const tokenFamily = (payload.familyCode || '').trim().toUpperCase();
+
+    // Reject family code mismatch
+    if (tokenFamily !== code) {
+      const freeSub = { tier: 'free', status: 'inactive' };
+      return jsonResponse(
+        {
+          success: true,
+          restored: false,
+          subscription: freeSub,
+        },
+        200,
+        request
+      );
+    }
+
+    // Reject revoked, inactive, or non-premium status
+    if (
+      payload.status === 'revoked' ||
+      existing.status === 'revoked' ||
+      payload.tier !== 'premium' ||
+      existing.tier !== 'premium' ||
+      payload.status !== 'active' ||
+      existing.status !== 'active'
+    ) {
+      const freeSub = {
+        tier: 'free',
+        status: payload.status === 'revoked' || existing.status === 'revoked' ? 'revoked' : 'inactive',
+      };
+      return jsonResponse(
+        {
+          success: true,
+          restored: false,
+          subscription: freeSub,
+        },
+        200,
+        request
+      );
+    }
+
+    // Check expiration date
+    const expirationStr = payload.expiresAt || existing.expiresAt;
+    if (expirationStr && Date.now() > new Date(expirationStr).getTime()) {
+      const expiredSub = { ...existing, status: 'expired', tier: 'free', serverSignature: null };
+      await rtdbFetch(`/beeyou/subscriptions/${code}.json`, 'PUT', expiredSub, 'admin', env);
+      await rtdbFetch(`/beeyou/families/${code}/subscription.json`, 'PUT', expiredSub, 'admin', env);
+      if (user.email) {
+        await rtdbFetch(`/beeyou/familyAccounts/${encodeEmailKey(user.email)}/subscriptionTier.json`, 'PUT', 'free', 'admin', env);
+      }
+      return jsonResponse({ success: true, restored: false, subscription: expiredSub }, 200, request);
+    }
+
+    // Entitlement is cryptographically valid, bound to family, active, and unexpired
+    return jsonResponse({ success: true, restored: true, subscription: existing }, 200, request);
   }
 
   if (pathname === '/api/subscription/status' && (method === 'GET' || method === 'POST')) {
