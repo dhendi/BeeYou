@@ -439,7 +439,7 @@ const ChildAppContent: React.FC = () => {
   // render ONLY the full-screen onboarding flow so users never see a glimpse of the dashboard.
   if (showOnboardingModal) {
     return (
-      <div className="fixed inset-0 bg-[#FAF7EE] dark:bg-slate-950 overflow-hidden z-[9000]">
+      <div className="fixed inset-0 bg-[#FAF7EE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden z-[9000]">
         <AdaptiveOnboardingFlow
           isOpen={true}
           onClose={() => setShowOnboardingModal(false)}

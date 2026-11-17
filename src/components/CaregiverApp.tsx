@@ -79,7 +79,7 @@ const CaregiverAppContent: React.FC = () => {
 
   if (showOnboardingModal) {
     return (
-      <div className="fixed inset-0 bg-[#FAF7EE] dark:bg-slate-950 overflow-hidden z-[9000]">
+      <div className="fixed inset-0 bg-[#FAF7EE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden z-[9000]">
         <AdaptiveOnboardingFlow
           isOpen={true}
           onClose={() => setShowOnboardingModal(false)}
