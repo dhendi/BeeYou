@@ -43,7 +43,8 @@ import {
   isPremiumSubscription,
 } from '../subscriptionService';
 import { fetchAllEncryptedProfileSnapshots, cancelPendingSnapshotPushes } from '../familyCloudProfileService';
-import { closeOfflineDB } from '../../utils/offlineStorage';
+import { invalidateProfileReconciliation } from '../profileReconciliationGate';
+import { closeOfflineDB, wipeOfflineStorage, setStorageQuarantined, isStorageQuarantined } from '../../utils/offlineStorage';
 import { apiFetch } from '../apiClient';
 
 export const DATA_OWNER_KEY = 'beeyou_data_owner';
@@ -80,17 +81,30 @@ export function setDataOwner(owner: string): void {
 /**
  * Purges all private data belonging to a family session.
  * Used upon logout, account switching, or when an interrupted cleanup is detected (P4-01).
+ * Returns true if offline storage was completely and cleanly deleted; false if deletion was blocked or failed.
  */
-export function purgeFamilyLocalData(): void {
-  // Cancel any pending debounced snapshot pushes immediately
+export async function purgeFamilyLocalData(): Promise<boolean> {
+  // 1. Cancel any pending debounced snapshot pushes immediately
   try {
     cancelPendingSnapshotPushes();
   } catch {}
 
-  // Close open IndexedDB connections
+  // 2. Invalidate reconciliation gates to prevent any background writes
   try {
-    closeOfflineDB();
+    invalidateProfileReconciliation();
   } catch {}
+
+  // 3. Close open IndexedDB connections and wipe stored offline records
+  let wipeOk = true;
+  try {
+    wipeOk = await wipeOfflineStorage();
+  } catch {
+    wipeOk = false;
+  }
+
+  if (!wipeOk) {
+    setStorageQuarantined(true);
+  }
 
   if (typeof localStorage !== 'undefined') {
     try {
@@ -122,6 +136,7 @@ export function purgeFamilyLocalData(): void {
         'beeyou_active_device_view',
         'beeyou_user_role',
         'beeyou_family_account',
+        'beeyou_offline_family_code',
       ];
       familyScopedKeys.forEach((k) => localStorage.removeItem(k));
 
@@ -155,6 +170,7 @@ export function purgeFamilyLocalData(): void {
   }
 
   setDataOwner('guest');
+  return wipeOk;
 }
 
 /**
@@ -243,6 +259,13 @@ export async function loginWithSharedEmail(
   email: string,
   password?: string
 ): Promise<{ success: boolean; account?: FamilyAccount; message: string }> {
+  if (isStorageQuarantined()) {
+    return {
+      success: false,
+      message: 'Failed to securely isolate previous account offline storage. Cross-account login blocked.',
+    };
+  }
+
   const cleanEmail = email.trim().toLowerCase();
 
   if (!cleanEmail || !cleanEmail.includes('@')) {
@@ -375,7 +398,13 @@ export async function loginWithSharedEmail(
   const newOwner = `family:${account.familyCode.trim().toUpperCase()}`;
   if (previousOwner !== 'guest' && previousOwner !== newOwner) {
     // Interrupted cleanup or switching from another family: purge previous family data immediately (P4-01)
-    purgeFamilyLocalData();
+    const cleanOk = await purgeFamilyLocalData();
+    if (!cleanOk) {
+      return {
+        success: false,
+        message: 'Failed to securely isolate previous account offline storage. Cross-account login blocked.',
+      };
+    }
   }
   setDataOwner(newOwner);
 
@@ -474,6 +503,13 @@ export async function processSocialUser(
   user: FirebaseUser,
   provider: 'google' | 'apple' = 'google'
 ): Promise<{ success: boolean; account?: FamilyAccount; message: string }> {
+  if (isStorageQuarantined()) {
+    return {
+      success: false,
+      message: 'Failed to securely isolate previous account offline storage. Cross-account login blocked.',
+    };
+  }
+
   const email = user.email || user.providerData?.[0]?.email || `${provider}-${user.uid.slice(0, 8)}@beeyou.app`;
   const deterministicCode = getDeterministicFamilyCode(email);
   let idToken = '';
@@ -536,7 +572,13 @@ export async function processSocialUser(
   const previousOwner = getDataOwner();
   const newOwner = `family:${account.familyCode.trim().toUpperCase()}`;
   if (previousOwner !== 'guest' && previousOwner !== newOwner) {
-    purgeFamilyLocalData();
+    const cleanOk = await purgeFamilyLocalData();
+    if (!cleanOk) {
+      return {
+        success: false,
+        message: 'Failed to securely isolate previous account offline storage. Cross-account login blocked.',
+      };
+    }
   }
   setDataOwner(newOwner);
 
@@ -762,6 +804,14 @@ export async function registerSharedFamilyAccount(params: {
   if (deterministicCode === 'BEE-DEMO') {
     return { success: false, message: 'BEE-DEMO is reserved for App Store review.' };
   }
+
+  if (isStorageQuarantined()) {
+    return {
+      success: false,
+      message: 'Failed to securely isolate previous account offline storage. Cross-account registration blocked.',
+    };
+  }
+
   let firebaseUid: string;
   let idToken = '';
 
@@ -809,7 +859,13 @@ export async function registerSharedFamilyAccount(params: {
     } catch {}
   } else {
     // Interrupted cleanup or switching from another family: purge previous family data immediately
-    purgeFamilyLocalData();
+    const cleanOk = await purgeFamilyLocalData();
+    if (!cleanOk) {
+      return {
+        success: false,
+        message: 'Failed to securely isolate previous account offline storage. Cross-account registration blocked.',
+      };
+    }
   }
 
   const isAdult = params.childAgeGroup === 'adult';
@@ -1062,7 +1118,7 @@ export async function logoutFamilyAccount(): Promise<void> {
   purgeLegacyApiCaches().catch(() => {});
 
   // Comprehensive family data isolation & purge
-  purgeFamilyLocalData();
+  await purgeFamilyLocalData();
 
   try {
     if (typeof window !== 'undefined') {

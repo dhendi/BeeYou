@@ -3,8 +3,68 @@ import { AACItem, Routine, SocialStory, LifeSkill, DailyHabit, OfflineStorageSta
 const DB_NAME = 'beeyou_offline_indexed_db';
 const DB_VERSION = 1;
 const LOCAL_INDEX_KEY = 'beeyou_offline_local_index_v1';
+export const STORAGE_QUARANTINED_KEY = 'beeyou_storage_quarantined';
+export const STORAGE_FAMILY_KEY = 'beeyou_offline_family_code';
 
 let dbInstance: IDBDatabase | null = null;
+
+/**
+ * Returns true if offline storage has been quarantined due to a failed or blocked cleanup.
+ */
+export function isStorageQuarantined(): boolean {
+  if (typeof localStorage === 'undefined') return false;
+  try {
+    return localStorage.getItem(STORAGE_QUARANTINED_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Explicitly marks or clears storage quarantine.
+ */
+export function setStorageQuarantined(quarantined: boolean): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    if (quarantined) {
+      localStorage.setItem(STORAGE_QUARANTINED_KEY, 'true');
+    } else {
+      localStorage.removeItem(STORAGE_QUARANTINED_KEY);
+    }
+  } catch {}
+}
+
+/**
+ * Helper to retrieve currently authenticated family code without circular imports.
+ */
+export function getActiveOfflineFamilyCode(): string {
+  if (typeof localStorage === 'undefined') return '';
+  try {
+    const raw = localStorage.getItem('beeyou_family_account');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return (parsed?.familyCode || '').trim().toUpperCase();
+    }
+  } catch {}
+  return '';
+}
+
+/**
+ * Validates that current session has authorization to read stored offline data.
+ * Blocks access if storage is quarantined or belongs to another family (P4 Final Fix).
+ */
+export function isCrossFamilyAccessBlocked(): boolean {
+  if (isStorageQuarantined()) return true;
+  if (typeof localStorage === 'undefined') return false;
+  try {
+    const currentFamily = getActiveOfflineFamilyCode();
+    const storedFamily = (localStorage.getItem(STORAGE_FAMILY_KEY) || '').trim().toUpperCase();
+    if (storedFamily && currentFamily && storedFamily !== currentFamily) {
+      return true;
+    }
+  } catch {}
+  return false;
+}
 
 /**
  * Explicitly closes any active IndexedDB database handles.
@@ -27,23 +87,46 @@ export async function wipeOfflineStorage(): Promise<boolean> {
   if (typeof localStorage !== 'undefined') {
     try {
       localStorage.removeItem(LOCAL_INDEX_KEY);
+      localStorage.removeItem(STORAGE_FAMILY_KEY);
     } catch {}
   }
 
   if (typeof window === 'undefined' || !window.indexedDB) {
+    setStorageQuarantined(false);
     return true;
   }
 
   return new Promise<boolean>((resolve) => {
     try {
       const req = window.indexedDB.deleteDatabase(DB_NAME);
-      req.onsuccess = () => resolve(true);
-      req.onerror = () => resolve(false);
+      let settled = false;
+
+      req.onsuccess = () => {
+        if (!settled) {
+          settled = true;
+          setStorageQuarantined(false);
+          resolve(true);
+        }
+      };
+      req.onerror = () => {
+        if (!settled) {
+          settled = true;
+          setStorageQuarantined(true);
+          resolve(false);
+        }
+      };
       req.onblocked = () => {
         console.warn(`[OfflineStorage] Database deletion blocked for ${DB_NAME}`);
-        setTimeout(() => resolve(false), 500);
+        setStorageQuarantined(true);
+        setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            resolve(false);
+          }
+        }, 200);
       };
     } catch {
+      setStorageQuarantined(true);
       resolve(false);
     }
   });
@@ -57,13 +140,23 @@ export async function openOfflineDB(): Promise<IDBDatabase | null> {
     return null;
   }
 
+  if (isCrossFamilyAccessBlocked()) {
+    console.warn('[OfflineStorage] Access to offline IndexedDB blocked due to quarantine or cross-family mismatch');
+    return null;
+  }
+
   if (dbInstance) {
     return dbInstance;
   }
 
   return new Promise((resolve) => {
     try {
-      const request = indexedDB.open(DB_NAME, DB_VERSION);
+      const idb = (window.indexedDB || (typeof indexedDB !== 'undefined' ? indexedDB : null));
+      if (!idb) {
+        resolve(null);
+        return;
+      }
+      const request = idb.open(DB_NAME, DB_VERSION);
 
       request.onupgradeneeded = (event) => {
         const db = (event.target as IDBOpenDBRequest).result;
@@ -114,12 +207,20 @@ export interface OfflineIndexPayload {
   skills: LifeSkill[];
   habits?: DailyHabit[];
   childName?: string;
+  familyCode?: string;
 }
 
 /**
  * Indexes all critical AAC, schedules, and social stories into both IndexedDB and LocalStorage Index
  */
 export async function indexOfflineData(payload: OfflineIndexPayload): Promise<OfflineStorageStats> {
+  const activeFamily = payload.familyCode || getActiveOfflineFamilyCode();
+  if (activeFamily && typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem(STORAGE_FAMILY_KEY, activeFamily);
+    } catch {}
+  }
+
   const db = await openOfflineDB();
   const timestamp = new Date().toISOString();
 
@@ -127,6 +228,7 @@ export async function indexOfflineData(payload: OfflineIndexPayload): Promise<Of
   try {
     const compactIndex = {
       timestamp,
+      familyCode: activeFamily,
       aacItems: payload.aacItems,
       routines: payload.routines,
       socialStories: payload.socialStories,
@@ -180,6 +282,7 @@ export async function indexOfflineData(payload: OfflineIndexPayload): Promise<Of
         key: 'sync_info',
         indexedAt: timestamp,
         childName: payload.childName || 'Child',
+        familyCode: activeFamily,
         aacCount: payload.aacItems.length,
         routinesCount: payload.routines.length,
         storiesCount: payload.socialStories.length,
@@ -220,6 +323,10 @@ export async function indexOfflineData(payload: OfflineIndexPayload): Promise<Of
  * Retrieve verified offline AAC items
  */
 export async function getOfflineAAC(): Promise<AACItem[]> {
+  if (isCrossFamilyAccessBlocked()) {
+    return [];
+  }
+
   const db = await openOfflineDB();
   if (db) {
     try {
@@ -251,6 +358,10 @@ export async function getOfflineAAC(): Promise<AACItem[]> {
  * Retrieve verified offline routines and schedule steps
  */
 export async function getOfflineRoutines(): Promise<Routine[]> {
+  if (isCrossFamilyAccessBlocked()) {
+    return [];
+  }
+
   const db = await openOfflineDB();
   if (db) {
     try {
@@ -281,6 +392,10 @@ export async function getOfflineRoutines(): Promise<Routine[]> {
  * Retrieve verified offline social stories
  */
 export async function getOfflineSocialStories(): Promise<SocialStory[]> {
+  if (isCrossFamilyAccessBlocked()) {
+    return [];
+  }
+
   const db = await openOfflineDB();
   if (db) {
     try {
@@ -321,6 +436,20 @@ export async function verifyOfflineIntegrity(): Promise<{
   offlineSpeechReady: boolean;
   storageEngine: string;
 }> {
+  if (isCrossFamilyAccessBlocked()) {
+    return {
+      passed: false,
+      serviceWorkerRegistered: false,
+      indexedDbHealthy: false,
+      localStorageHealthy: false,
+      aacCount: 0,
+      routinesCount: 0,
+      storiesCount: 0,
+      offlineSpeechReady: false,
+      storageEngine: 'Quarantined / Cross-Family Blocked',
+    };
+  }
+
   let indexedDbHealthy = false;
   let serviceWorkerRegistered = false;
   let localStorageHealthy = false;

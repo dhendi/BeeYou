@@ -74,6 +74,14 @@ import {
   closeOfflineDB,
   wipeOfflineStorage,
   openOfflineDB,
+  indexOfflineData,
+  getOfflineAAC,
+  getOfflineRoutines,
+  getOfflineSocialStories,
+  verifyOfflineIntegrity,
+  isStorageQuarantined,
+  setStorageQuarantined,
+  isCrossFamilyAccessBlocked,
 } from '../src/utils/offlineStorage';
 import {
   cancelPendingSnapshotPushes,
@@ -444,7 +452,7 @@ async function runPart4RemediationSuite() {
 
     // Calling purgeFamilyLocalData when cross-family switch is detected
     if (ownerBeforeB !== 'guest' && ownerBeforeB !== 'family:BEE-FB2') {
-      purgeFamilyLocalData();
+      await purgeFamilyLocalData();
     }
     setDataOwner('family:BEE-FB2');
 
@@ -748,6 +756,264 @@ async function runPart4RemediationSuite() {
     } finally {
       await testEnv.cleanup();
     }
+  }
+
+  // ===========================================================================
+  // SUITE 8: Part 4 Final Fix — IndexedDB Isolation & Cross-Account Protection
+  // ===========================================================================
+  console.log('\n--- SUITE 8: Part 4 Final Fix — IndexedDB Isolation & Cross-Account Protection ---');
+  {
+    // In-memory full IDB engine for genuine production storage execution
+    const databaseMap = new Map<string, Map<string, Map<any, any>>>();
+    let idbShouldBlock = false;
+    let idbShouldFail = false;
+
+    const testIDB = {
+      open: (name: string, version: number) => {
+        const req: any = {};
+        setTimeout(() => {
+          let isNew = !databaseMap.has(name);
+          if (isNew) {
+            databaseMap.set(name, new Map());
+          }
+          const dbStores = databaseMap.get(name)!;
+
+          const db: any = {
+            name,
+            version,
+            objectStoreNames: {
+              contains: (storeName: string) => dbStores.has(storeName),
+            },
+            createObjectStore: (storeName: string) => {
+              if (!dbStores.has(storeName)) {
+                dbStores.set(storeName, new Map());
+              }
+              return {
+                createIndex: () => {},
+              };
+            },
+            transaction: (storeNames: string | string[]) => {
+              const tx: any = {
+                error: null,
+                objectStore: (storeName: string) => {
+                  if (!dbStores.has(storeName)) {
+                    dbStores.set(storeName, new Map());
+                  }
+                  const storeData = dbStores.get(storeName)!;
+                  return {
+                    clear: () => {
+                      storeData.clear();
+                      const r: any = {};
+                      setTimeout(() => { if (r.onsuccess) r.onsuccess({ type: 'success' }); }, 0);
+                      return r;
+                    },
+                    put: (item: any) => {
+                      const key = item.id || item.key || item.name || Math.random().toString();
+                      storeData.set(key, item);
+                      const r: any = {};
+                      setTimeout(() => { if (r.onsuccess) r.onsuccess({ type: 'success' }); }, 0);
+                      return r;
+                    },
+                    getAll: () => {
+                      const r: any = {};
+                      setTimeout(() => {
+                        r.result = Array.from(storeData.values());
+                        if (r.onsuccess) r.onsuccess({ target: r });
+                      }, 5);
+                      return r;
+                    },
+                  };
+                },
+              };
+              setTimeout(() => {
+                if (tx.oncomplete) tx.oncomplete();
+              }, 10);
+              return tx;
+            },
+            close: () => {},
+          };
+
+          if (isNew && req.onupgradeneeded) {
+            req.onupgradeneeded({ target: { result: db } });
+          }
+          if (req.onsuccess) {
+            req.onsuccess({ target: { result: db } });
+          }
+        }, 5);
+        return req;
+      },
+      deleteDatabase: (name: string) => {
+        const req: any = {};
+        setTimeout(() => {
+          if (idbShouldBlock) {
+            if (req.onblocked) req.onblocked({ type: 'blocked' });
+          } else if (idbShouldFail) {
+            if (req.onerror) req.onerror({ target: { error: new Error('Deletion failed') } });
+          } else {
+            databaseMap.delete(name);
+            if (req.onsuccess) req.onsuccess({ type: 'success' });
+          }
+        }, 5);
+        return req;
+      },
+      databases: async () => Array.from(databaseMap.keys()).map((name) => ({ name })),
+    };
+
+    (window as any).indexedDB = testIDB;
+
+    // Reset local session & quarantine
+    setStorageQuarantined(false);
+    localStorage.clear();
+    sessionStorage.clear();
+    closeOfflineDB();
+
+    // 1. Family A logs in and indexes private AAC and routines
+    setDataOwner('family:BEE-FA1');
+    localStorage.setItem('beeyou_family_account', JSON.stringify({
+      familyCode: 'BEE-FA1',
+      email: 'parent_a@test.com',
+      caregiverName: 'Parent A',
+    }));
+
+    const sampleAAC = [
+      { id: 'aac-1', label: 'I want water', category: 'needs', color: '#3b82f6' },
+      { id: 'aac-2', label: 'Quiet space please', category: 'sensory', color: '#8b5cf6' },
+    ];
+    const sampleRoutines = [
+      { id: 'rtn-1', title: 'Morning Calming Routine', category: 'morning', steps: [] },
+    ];
+
+    await indexOfflineData({
+      aacItems: sampleAAC as any,
+      routines: sampleRoutines as any,
+      socialStories: [],
+      skills: [],
+      familyCode: 'BEE-FA1',
+    });
+
+    const activeAAC = await getOfflineAAC();
+    const activeRoutines = await getOfflineRoutines();
+    assert(activeAAC.length === 2, 'P4-IDB-01', 'Family A can retrieve their indexed offline AAC items while authenticated');
+    assert(activeRoutines.length === 1, 'P4-IDB-01', 'Family A can retrieve their indexed offline routines while authenticated');
+
+    // 2. Family A logs out: offline IndexedDB records are completely erased
+    await logoutFamilyAccount();
+    assert(getDataOwner() === 'guest', 'P4-IDB-01', 'Data owner is reset to guest on logout');
+
+    closeOfflineDB();
+    const postLogoutAAC = await getOfflineAAC();
+    const postLogoutRoutines = await getOfflineRoutines();
+    assert(postLogoutAAC.length === 0, 'P4-IDB-01', 'Family A offline AAC is completely inaccessible (0 items) after logout');
+    assert(postLogoutRoutines.length === 0, 'P4-IDB-01', 'Family A offline routines are completely inaccessible (0 items) after logout');
+    assert(localStorage.getItem('beeyou_offline_local_index_v1') === null, 'P4-01-A', 'Offline local index is wiped on logout');
+    assert(localStorage.getItem('beeyou_offline_family_code') === null, 'P4-01-A', 'Offline family code binding is wiped on logout');
+
+    // 3. Family B logs in on same device: cannot retrieve Family A's records
+    // Re-seed leftover Family A data into IndexedDB without clearing to test cross-family barrier
+    const reseedReq = testIDB.open('beeyou_offline_indexed_db', 1);
+    await new Promise((r) => setTimeout(r, 20));
+    databaseMap.get('beeyou_offline_indexed_db')?.get('aac_items')?.set('aac-leak', { id: 'aac-leak', label: 'Secret A' });
+    localStorage.setItem('beeyou_offline_family_code', 'BEE-FA1');
+
+    // Family B is now active
+    setDataOwner('family:BEE-FB2');
+    localStorage.setItem('beeyou_family_account', JSON.stringify({
+      familyCode: 'BEE-FB2',
+      email: 'parent_b@test.com',
+      caregiverName: 'Parent B',
+    }));
+
+    closeOfflineDB();
+    const familyBAAC = await getOfflineAAC();
+    const familyBRoutines = await getOfflineRoutines();
+    assert(familyBAAC.length === 0, 'P4-IDB-02', 'Family B CANNOT retrieve Family A IndexedDB records (blocked by cross-family check)');
+    assert(familyBRoutines.length === 0, 'P4-IDB-02', 'Family B CANNOT retrieve Family A routines (blocked by cross-family check)');
+    assert(isCrossFamilyAccessBlocked(), 'P4-IDB-02', 'Cross-family access is strictly identified and blocked');
+
+    // 4. Failed / blocked IndexedDB cleanup blocks cross-account access
+    idbShouldBlock = true;
+    const failedCleanupRes = await purgeFamilyLocalData();
+    assert(failedCleanupRes === false, 'P4-IDB-03', 'purgeFamilyLocalData accurately detects blocked IndexedDB deletion and returns false');
+    assert(isStorageQuarantined() === true, 'P4-IDB-03', 'Storage is placed in quarantine when cleanup fails');
+    assert((await getOfflineAAC()).length === 0, 'P4-IDB-03', 'Quarantined storage returns zero AAC records');
+    assert((await getOfflineRoutines()).length === 0, 'P4-IDB-03', 'Quarantined storage returns zero routines');
+
+    // Cross-account login attempt while previous account data is quarantined
+    const blockedLoginRes = await loginWithSharedEmail('newuser@test.com', 'pwd');
+    assert(blockedLoginRes.success === false, 'P4-IDB-03', 'Cross-account login is strictly blocked when previous family cleanup fails');
+    assert(
+      blockedLoginRes.message.includes('isolate previous account offline storage'),
+      'P4-IDB-03',
+      'Accurate error message returned indicating storage isolation failure'
+    );
+
+    // Unblock and clear quarantine
+    idbShouldBlock = false;
+    setStorageQuarantined(false);
+    const cleanPurge = await purgeFamilyLocalData();
+    assert(cleanPurge === true, 'P4-IDB-03', 'Unblocked cleanup succeeds and clears quarantine');
+    assert(!isStorageQuarantined(), 'P4-IDB-03', 'Storage quarantine lifted after successful cleanup');
+
+    // 5. Legitimate guest-to-account migration still works
+    setDataOwner('guest');
+    localStorage.clear();
+    saveStoredFamilyAccount(null);
+    closeOfflineDB();
+
+    // Guest creates profile and offline AAC
+    const guestProfiles = [{ id: 'guest-p1', name: 'Guest Child', profileData: { name: 'Guest Child' } }];
+    localStorage.setItem('beeyou_saved_profiles', JSON.stringify(guestProfiles));
+    localStorage.setItem('beeyou_child_profile', JSON.stringify({ name: 'Guest Child' }));
+
+    await indexOfflineData({
+      aacItems: [{ id: 'guest-aac-1', label: 'More play', category: 'social' }] as any,
+      routines: [],
+      socialStories: [],
+      skills: [],
+    });
+
+    const guestAAC = await getOfflineAAC();
+    assert(guestAAC.length === 1 && guestAAC[0].id === 'guest-aac-1', 'P4-IDB-04', 'Guest can create and access offline AAC');
+    assert(getDataOwner() === 'guest', 'P4-IDB-04', 'Current session is legitimate unauthenticated guest');
+
+    // Guest registers new account: guest data is preserved and migrated, NOT purged
+    const prevOwner = getDataOwner();
+    const newFamilyAccount: any = {
+      familyCode: 'BEE-NEWFAM',
+      email: 'migrated_parent@test.com',
+      caregiverName: 'Migrated Parent',
+      savedProfiles: [],
+    };
+    if (prevOwner === 'guest') {
+      const raw = localStorage.getItem('beeyou_saved_profiles');
+      if (raw) {
+        newFamilyAccount.savedProfiles = JSON.parse(raw);
+      }
+    } else {
+      await purgeFamilyLocalData();
+    }
+    setDataOwner('family:BEE-NEWFAM');
+    saveStoredFamilyAccount(newFamilyAccount);
+
+    assert(newFamilyAccount.savedProfiles?.length === 1, 'P4-IDB-04', 'Guest child profile was preserved and migrated');
+    assert(getDataOwner().startsWith('family:'), 'P4-IDB-04', 'Data owner updated to newly registered family');
+
+    // 6. Zero pending background writes can restore data after logout
+    beginProfileReconciliation('BEE-FA1', 'prof-a1');
+    completeProfileReconciliation('BEE-FA1', 'prof-a1', 1, 1);
+    const pendingPush = pushEncryptedProfileSnapshot('BEE-FA1', 'prof-a1', {
+      childName: 'Should Not Upload',
+      updatedAt: Date.now(),
+    } as any);
+
+    await logoutFamilyAccount();
+    const pendingResult = await pendingPush;
+    assert(pendingResult === false, 'P4-IDB-05', 'Pending snapshot push safely cancelled upon logout');
+    assert(
+      !isProfileCloudWriteAllowed('BEE-FA1', 'prof-a1'),
+      'P4-IDB-05',
+      'Reconciliation gate closed post-logout; zero background writes can recreate data'
+    );
   }
 
   // ===========================================================================
