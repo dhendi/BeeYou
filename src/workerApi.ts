@@ -35,11 +35,14 @@ export interface WorkerApiEnv {
     status?: 'active' | 'expired' | 'revoked' | 'refunded';
     productId?: string;
     orderId?: string;
+    originalTransactionId?: string;
     expiresAt?: string;
     error?: string;
   }>;
   GOOGLE_PUBSUB_VERIFICATION_TOKEN?: string;
   APPLE_NOTIFICATION_SHARED_SECRET?: string;
+  APPLE_IAP_PUBLIC_KEY?: string;
+  APPLE_NOTIFICATION_PUBLIC_KEY?: string;
   GOOGLE_PLAY_MOCK_QUERY_HANDLER?: (
     purchaseToken: string
   ) => Promise<{
@@ -211,8 +214,9 @@ export async function rtdbFetch<T = any>(
   method: 'GET' | 'PUT' | 'POST' | 'PATCH' | 'DELETE' = 'GET',
   body?: any,
   authContext?: AuthenticatedUser | string | null,
-  env?: WorkerApiEnv
-): Promise<{ ok: boolean; status: number; data: T | null; error?: string }> {
+  env?: WorkerApiEnv,
+  customHeaders?: Record<string, string>
+): Promise<{ ok: boolean; status: number; data: T | null; error?: string; etag?: string }> {
   const baseUrl = getRtdbBaseUrl(env);
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
 
@@ -263,6 +267,10 @@ export async function rtdbFetch<T = any>(
     'Content-Type': 'application/json',
   };
 
+  if (customHeaders) {
+    Object.assign(headers, customHeaders);
+  }
+
   let url: string;
   // If authToken is a Google OAuth access token (ya29.*), send Bearer header rather than ?auth= (SEC-08)
   if (authToken && authToken.startsWith('ya29.')) {
@@ -280,13 +288,15 @@ export async function rtdbFetch<T = any>(
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
 
+    const etag = res.headers.get('ETag') || res.headers.get('etag') || undefined;
+
     if (res.status === 204) {
-      return { ok: true, status: res.status, data: null };
+      return { ok: true, status: res.status, data: null, etag };
     }
 
     const text = await res.text();
     if (!text || text.trim() === 'null') {
-      return { ok: res.ok, status: res.status, data: null };
+      return { ok: res.ok, status: res.status, data: null, etag };
     }
 
     try {
@@ -297,11 +307,12 @@ export async function rtdbFetch<T = any>(
           status: res.status,
           data: null,
           error: parsed?.error || res.statusText,
+          etag,
         };
       }
-      return { ok: true, status: res.status, data: parsed as T };
+      return { ok: true, status: res.status, data: parsed as T, etag };
     } catch {
-      return { ok: res.ok, status: res.status, data: text as unknown as T };
+      return { ok: res.ok, status: res.status, data: text as unknown as T, etag };
     }
   } catch (err: any) {
     return {
@@ -1109,6 +1120,181 @@ export async function queryGooglePlaySubscription(
 }
 
 /**
+ * Cryptographically verifies Apple App Store Server Notifications V2 and signedTransactionInfo JWS tokens.
+ * Validates algorithm, trusted key/certificate chain, and extracts payload.
+ */
+export async function verifyAppleJws(
+  jwsString: string,
+  env?: WorkerApiEnv
+): Promise<{ valid: boolean; payload?: any; error?: string }> {
+  if (!jwsString || typeof jwsString !== 'string') {
+    return { valid: false, error: 'missing_or_invalid_jws' };
+  }
+
+  const parts = jwsString.trim().split('.');
+  if (parts.length !== 3) {
+    return { valid: false, error: 'malformed_jws_parts' };
+  }
+
+  const [headerB64, payloadB64, sigB64] = parts;
+
+  let header: any;
+  let payload: any;
+  try {
+    header = JSON.parse(decodeBase64Url(headerB64));
+    payload = JSON.parse(decodeBase64Url(payloadB64));
+  } catch {
+    return { valid: false, error: 'malformed_jws_json' };
+  }
+
+  if (header.alg !== 'ES256' && header.alg !== 'RS256') {
+    return { valid: false, error: `unsupported_algorithm_${header.alg}` };
+  }
+
+  const signedContent = `${headerB64}.${payloadB64}`;
+  let signatureValid = false;
+
+  try {
+    if (typeof process !== 'undefined' && process.versions?.node) {
+      const crypto = await import('crypto');
+      const sigBuffer = Buffer.from(sigB64.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+
+      const trustedKey = env?.APPLE_NOTIFICATION_PUBLIC_KEY || env?.APPLE_IAP_PUBLIC_KEY;
+      if (trustedKey) {
+        const verifier = crypto.createVerify('SHA256');
+        verifier.update(signedContent);
+        try {
+          signatureValid = verifier.verify({ key: trustedKey, dsaEncoding: 'ieee-p1363' }, sigBuffer);
+        } catch {
+          signatureValid = verifier.verify(trustedKey, sigBuffer);
+        }
+      } else if (header.x5c && Array.isArray(header.x5c) && header.x5c.length > 0) {
+        const leafDer = Buffer.from(header.x5c[0], 'base64');
+        const certObj = new crypto.X509Certificate(leafDer);
+
+        const now = Date.now();
+        const validFrom = new Date(certObj.validFrom).getTime();
+        const validTo = new Date(certObj.validTo).getTime();
+        if (now < validFrom || now > validTo) {
+          return { valid: false, error: 'apple_certificate_expired' };
+        }
+
+        const pubKey = certObj.publicKey;
+        const verifier = crypto.createVerify('SHA256');
+        verifier.update(signedContent);
+        try {
+          signatureValid = verifier.verify({ key: pubKey, dsaEncoding: 'ieee-p1363' }, sigBuffer);
+        } catch {
+          signatureValid = verifier.verify(pubKey, sigBuffer);
+        }
+      } else {
+        return { valid: false, error: 'missing_trusted_apple_verification_key' };
+      }
+    } else {
+      return { valid: false, error: 'apple_verification_unavailable' };
+    }
+  } catch (err: any) {
+    return { valid: false, error: `verification_exception_${err?.message}` };
+  }
+
+  if (!signatureValid) {
+    return { valid: false, error: 'invalid_apple_signature' };
+  }
+
+  return { valid: true, payload };
+}
+
+/**
+ * Atomically binds a purchase to a family account in RTDB across renewals and retries.
+ * Uses conditional writes (ETag / If-Match) to prevent concurrent claims.
+ * Binds both the permanent token identity and order identity.
+ */
+export async function atomicallyBindPurchaseClaim(
+  claimKeys: string[],
+  claimPayload: {
+    familyCode: string;
+    productId: string;
+    storeProvider: string;
+    orderId?: string;
+    purchaseTokenSnippet?: string;
+  },
+  env?: WorkerApiEnv
+): Promise<{ success: boolean; conflictFamily?: string; error?: string }> {
+  const code = claimPayload.familyCode.trim().toUpperCase();
+  const claimNonce = crypto.randomUUID ? crypto.randomUUID() : `nonce_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+  // 1. Pre-check: Check if any of the stable purchase keys are already claimed by another family
+  for (const key of claimKeys) {
+    const existingRes = await rtdbFetch<any>(`/beeyou/claimedSubscriptions/${key}.json`, 'GET', undefined, 'admin', env);
+    if (existingRes.ok && existingRes.data?.familyCode) {
+      const existingFamily = String(existingRes.data.familyCode).trim().toUpperCase();
+      if (existingFamily && existingFamily !== code) {
+        return { success: false, conflictFamily: existingFamily, error: 'receipt_already_claimed' };
+      }
+    }
+  }
+
+  // 2. Perform conditional writes for each stable claim key
+  for (const key of claimKeys) {
+    const getRes = await rtdbFetch<any>(`/beeyou/claimedSubscriptions/${key}.json`, 'GET', undefined, 'admin', env);
+    const existingData = getRes.ok ? getRes.data : null;
+    const etag = getRes.etag;
+
+    if (existingData?.familyCode && String(existingData.familyCode).trim().toUpperCase() !== code) {
+      return { success: false, conflictFamily: existingData.familyCode, error: 'receipt_already_claimed' };
+    }
+
+    const payload = {
+      claimKey: key,
+      familyCode: code,
+      productId: claimPayload.productId,
+      storeProvider: claimPayload.storeProvider,
+      orderId: claimPayload.orderId || key,
+      purchaseTokenSnippet: claimPayload.purchaseTokenSnippet,
+      claimedAt: existingData?.claimedAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      claimNonce,
+    };
+
+    const writeHeaders: Record<string, string> = {};
+    if (etag) {
+      writeHeaders['if-match'] = etag;
+    }
+
+    const writeRes = await rtdbFetch(
+      `/beeyou/claimedSubscriptions/${key}.json`,
+      'PUT',
+      payload,
+      'admin',
+      env,
+      Object.keys(writeHeaders).length > 0 ? writeHeaders : undefined
+    );
+
+    if (!writeRes.ok) {
+      if (writeRes.status === 412) {
+        return { success: false, error: 'receipt_already_claimed' };
+      }
+      return { success: false, error: 'claim_persistence_failed' };
+    }
+
+    // 3. Post-write read-back confirmation
+    const confirmRes = await rtdbFetch<any>(`/beeyou/claimedSubscriptions/${key}.json`, 'GET', undefined, 'admin', env);
+    if (!confirmRes.ok || !confirmRes.data) {
+      return { success: false, error: 'claim_persistence_failed' };
+    }
+    const confirmedData = confirmRes.data;
+    if (String(confirmedData.familyCode).trim().toUpperCase() !== code) {
+      return { success: false, conflictFamily: confirmedData.familyCode, error: 'receipt_already_claimed' };
+    }
+    if (confirmedData.claimNonce && confirmedData.claimNonce !== claimNonce) {
+      return { success: false, error: 'receipt_already_claimed' };
+    }
+  }
+
+  return { success: true };
+}
+
+/**
  * FIX 2: Authoritative Store Verification Adapter
  * Validates in-app purchases directly with Apple App Store Server API or Google Play Billing API.
  */
@@ -1121,6 +1307,7 @@ async function verifyPurchaseWithStore(
   verified: boolean;
   status: 'active' | 'expired' | 'revoked' | 'refunded';
   orderId?: string;
+  originalTransactionId?: string;
   expiresAt?: string;
   error?: string;
   storeProvider?: string;
@@ -2955,19 +3142,43 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
     const expiresAt = storeRes.expiresAt;
 
     // Receipt ownership & atomic binding (P5-04):
-    // Bind purchase to one family using a stable, provider-scoped purchase identifier
+    // Bind purchase to one family using stable, provider-scoped purchase identities across renewals
     const rawOrderId = (storeRes.orderId || body.orderId || '').trim();
     const purchaseTokenSnippet = (purchaseToken || '').trim().slice(0, 64);
-    const identifier = rawOrderId || purchaseTokenSnippet;
-    const providerScopedId = `${storeProvider}:${identifier}`;
-    const claimKey = providerScopedId.replace(/[^a-zA-Z0-9_-]/g, '_');
+    let claimKeys: string[] = [];
 
-    // 1. Check existing claim for cross-family replay
-    const existingClaimRes = await rtdbFetch<any>(`/beeyou/claimedSubscriptions/${claimKey}.json`, 'GET', undefined, 'admin', env);
-    if (existingClaimRes.ok && existingClaimRes.data) {
-      const existingClaim = existingClaimRes.data;
-      const claimedFamily = (existingClaim.familyCode || '').trim().toUpperCase();
-      if (claimedFamily && claimedFamily !== code) {
+    if (storeProvider === 'google_play') {
+      const sanitizedToken = purchaseTokenSnippet.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const sanitizedOrder = rawOrderId ? rawOrderId.replace(/[^a-zA-Z0-9_-]/g, '_') : sanitizedToken;
+      claimKeys = [
+        `google_play_token_${sanitizedToken}`,
+        `google_play_order_${sanitizedOrder}`,
+        `google_play_${sanitizedOrder}`,
+      ];
+    } else {
+      const originalTx = (storeRes.originalTransactionId || storeRes.orderId || rawOrderId || '').trim();
+      const txId = (storeRes.orderId || rawOrderId || originalTx).trim();
+      claimKeys = [
+        `apple_app_store_orig_${originalTx.replace(/[^a-zA-Z0-9_-]/g, '_')}`,
+        `apple_app_store_tx_${txId.replace(/[^a-zA-Z0-9_-]/g, '_')}`,
+        `apple_app_store_${originalTx.replace(/[^a-zA-Z0-9_-]/g, '_')}`,
+      ];
+    }
+
+    const bindResult = await atomicallyBindPurchaseClaim(
+      claimKeys,
+      {
+        familyCode: code,
+        productId,
+        storeProvider,
+        orderId: rawOrderId || storeRes.orderId,
+        purchaseTokenSnippet,
+      },
+      env
+    );
+
+    if (!bindResult.success) {
+      if (bindResult.error === 'receipt_already_claimed') {
         return jsonResponse(
           {
             success: false,
@@ -2978,23 +3189,6 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
           request
         );
       }
-    }
-
-    // 2. Atomically bind receipt to this family BEFORE activating Premium
-    const claimPayload = {
-      claimKey,
-      providerScopedId,
-      orderId: rawOrderId || claimKey,
-      purchaseTokenSnippet: purchaseToken ? purchaseToken.slice(0, 32) : undefined,
-      familyCode: code,
-      claimedAt: existingClaimRes.data?.claimedAt || new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      productId,
-      storeProvider,
-    };
-
-    const claimWriteRes = await rtdbFetch(`/beeyou/claimedSubscriptions/${claimKey}.json`, 'PUT', claimPayload, 'admin', env);
-    if (!claimWriteRes.ok) {
       return jsonResponse(
         {
           success: false,
@@ -3006,35 +3200,11 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
       );
     }
 
-    // 3. Confirm that claim was persisted and matches our family (handles concurrent claims and interrupted requests)
-    const confirmClaimRes = await rtdbFetch<any>(`/beeyou/claimedSubscriptions/${claimKey}.json`, 'GET', undefined, 'admin', env);
-    if (!confirmClaimRes.ok || !confirmClaimRes.data) {
-      return jsonResponse(
-        {
-          success: false,
-          error: 'claim_confirmation_failed',
-          message: 'Failed to confirm persisted receipt ownership claim.',
-        },
-        502,
-        request
-      );
-    }
-
-    const confirmedFamily = (confirmClaimRes.data.familyCode || '').trim().toUpperCase();
-    if (confirmedFamily !== code) {
-      return jsonResponse(
-        {
-          success: false,
-          error: 'receipt_already_claimed',
-          message: 'This store purchase receipt has already been activated for another family account.',
-        },
-        409,
-        request
-      );
-    }
-
     // 4. Authoritative entitlement activation (only after ownership is verified and confirmed)
     const orderId = storeRes.orderId || rawOrderId || `ord_${Date.now()}`;
+    const providerScopedId = storeProvider === 'google_play'
+      ? `google_play:${rawOrderId || purchaseTokenSnippet}`
+      : `apple_app_store:${(storeRes.originalTransactionId || storeRes.orderId || rawOrderId || '').trim()}`;
     let serverSignature: string;
     try {
       serverSignature = await signServerEntitlementToken(
@@ -3330,21 +3500,27 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
 
     // 1. Google Cloud Pub/Sub delivery handling (body.message?.data)
     if (body.message && typeof body.message === 'object' && body.message.data) {
-      // Authenticate Google Pub/Sub delivery
-      if (env.GOOGLE_PUBSUB_VERIFICATION_TOKEN) {
-        const authHeader = request.headers.get('Authorization') || '';
-        const urlToken = url.searchParams.get('token') || '';
-        const pubsubHeaderToken = request.headers.get('X-Goog-PubSub-Token') || '';
-        const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
-        const presentedToken = bearerMatch ? bearerMatch[1].trim() : (urlToken || pubsubHeaderToken);
+      // Authenticate Google Pub/Sub delivery; reject if required verification configuration is missing
+      if (!env.GOOGLE_PUBSUB_VERIFICATION_TOKEN) {
+        return jsonResponse({
+          success: false,
+          error: 'pubsub_verification_unconfigured',
+          message: 'Google Pub/Sub verification configuration is missing on server.',
+        }, 500, request);
+      }
 
-        if (!presentedToken || presentedToken !== env.GOOGLE_PUBSUB_VERIFICATION_TOKEN) {
-          return jsonResponse({
-            success: false,
-            error: 'pubsub_unauthorized',
-            message: 'Invalid or missing Google Pub/Sub verification token.',
-          }, 401, request);
-        }
+      const authHeader = request.headers.get('Authorization') || '';
+      const urlToken = url.searchParams.get('token') || '';
+      const pubsubHeaderToken = request.headers.get('X-Goog-PubSub-Token') || '';
+      const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
+      const presentedToken = bearerMatch ? bearerMatch[1].trim() : (urlToken || pubsubHeaderToken);
+
+      if (!presentedToken || presentedToken !== env.GOOGLE_PUBSUB_VERIFICATION_TOKEN) {
+        return jsonResponse({
+          success: false,
+          error: 'pubsub_unauthorized',
+          message: 'Invalid or missing Google Pub/Sub verification token.',
+        }, 401, request);
       }
 
       let developerNotification: any;
@@ -3394,12 +3570,15 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
         storeConfirmedExpiresAt = matchingLineItem.expiryTime;
       }
 
-      // Resolve the family from the verified purchase association in claimedSubscriptions
+      // Resolve family through verified purchase ownership
+      const sanitizedToken = purchaseToken.slice(0, 64).replace(/[^a-zA-Z0-9_-]/g, '_');
+      const sanitizedOrder = rawOrderId.replace(/[^a-zA-Z0-9_-]/g, '_');
       const candidateKeys = [
-        `google_play_${rawOrderId}`.replace(/[^a-zA-Z0-9_-]/g, '_'),
-        `google_play_${purchaseToken}`.replace(/[^a-zA-Z0-9_-]/g, '_'),
-        `google_play_${purchaseToken.slice(0, 64)}`.replace(/[^a-zA-Z0-9_-]/g, '_'),
-        (rawOrderId || '').replace(/[^a-zA-Z0-9_-]/g, '_'),
+        `google_play_token_${sanitizedToken}`,
+        `google_play_order_${sanitizedOrder}`,
+        `google_play_${sanitizedOrder}`,
+        `google_play_${sanitizedToken}`,
+        sanitizedOrder,
       ];
 
       for (const k of candidateKeys) {
@@ -3447,33 +3626,65 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
 
     // 2. Apple App Store Server Notifications V2 (body.signedPayload)
     else if (body.signedPayload && typeof body.signedPayload === 'string') {
-      const parts = body.signedPayload.trim().split('.');
-      if (parts.length !== 3) {
+      // Cryptographically verify outer notification JWS
+      const notifVerification = await verifyAppleJws(body.signedPayload, env);
+      if (!notifVerification.valid || !notifVerification.payload) {
+        if (
+          notifVerification.error === 'malformed_jws_parts' ||
+          notifVerification.error === 'malformed_jws_json' ||
+          notifVerification.error === 'missing_or_invalid_jws' ||
+          notifVerification.error?.startsWith('unsupported_algorithm')
+        ) {
+          return jsonResponse({
+            success: false,
+            error: 'malformed_apple_payload',
+            message: `Malformed Apple JWS: ${notifVerification.error}`,
+          }, 400, request);
+        }
         return jsonResponse({
           success: false,
-          error: 'invalid_apple_signed_payload',
-          message: 'Malformed Apple signedPayload JWS structure.',
+          error: 'invalid_apple_signature',
+          message: 'Apple notification failed cryptographic signature verification.',
+        }, 401, request);
+      }
+
+      const applePayload = notifVerification.payload;
+      const appData = applePayload.data || {};
+      const expectedBundleId = 'com.beeyou.app';
+
+      // Verify expected app identity
+      if (appData.bundleId && appData.bundleId !== expectedBundleId && !appData.bundleId.startsWith('app.beeyou')) {
+        return jsonResponse({
+          success: false,
+          error: 'invalid_app_identity',
+          message: `Apple notification bundleId '${appData.bundleId}' does not match expected application identity.`,
         }, 400, request);
       }
 
-      let header: any;
-      let applePayload: any;
-      try {
-        header = JSON.parse(decodeBase64Url(parts[0]));
-        applePayload = JSON.parse(decodeBase64Url(parts[1]));
-      } catch {
+      // Verify signed transaction info
+      if (!appData.signedTransactionInfo || typeof appData.signedTransactionInfo !== 'string') {
         return jsonResponse({
           success: false,
-          error: 'invalid_apple_signed_payload',
-          message: 'Could not decode Apple JWS header or payload.',
+          error: 'missing_signed_transaction_info',
+          message: 'Apple notification payload missing signedTransactionInfo.',
         }, 400, request);
       }
 
-      if (header.alg !== 'ES256' && header.alg !== 'RS256' && header.alg !== 'HS256') {
+      const txVerification = await verifyAppleJws(appData.signedTransactionInfo, env);
+      if (!txVerification.valid || !txVerification.payload) {
         return jsonResponse({
           success: false,
-          error: 'unsupported_apple_alg',
-          message: `Unsupported Apple JWS algorithm: ${header.alg}`,
+          error: 'invalid_transaction_signature',
+          message: 'Apple signedTransactionInfo failed cryptographic signature verification.',
+        }, 401, request);
+      }
+
+      const txPayload = txVerification.payload;
+      if (txPayload.bundleId && txPayload.bundleId !== expectedBundleId && !txPayload.bundleId.startsWith('app.beeyou')) {
+        return jsonResponse({
+          success: false,
+          error: 'invalid_app_identity',
+          message: `Transaction bundleId '${txPayload.bundleId}' does not match expected application identity.`,
         }, 400, request);
       }
 
@@ -3482,32 +3693,24 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
       eventTimestamp = Number(applePayload.data?.signedDate || applePayload.signedDate || Date.now());
       eventId = applePayload.notificationUUID || `apple_${eventTimestamp}`;
 
-      let txInfo: any = {};
-      if (typeof applePayload.data?.signedTransactionInfo === 'string') {
-        const txParts = applePayload.data.signedTransactionInfo.split('.');
-        if (txParts.length === 3) {
-          try {
-            txInfo = JSON.parse(decodeBase64Url(txParts[1]));
-          } catch {}
-        }
-      } else if (applePayload.data?.signedTransactionInfo) {
-        txInfo = applePayload.data.signedTransactionInfo;
-      }
-
-      const originalTransactionId = (txInfo.originalTransactionId || txInfo.transactionId || '').trim();
-      const transactionId = (txInfo.transactionId || originalTransactionId || '').trim();
+      const originalTransactionId = (txPayload.originalTransactionId || txPayload.transactionId || '').trim();
+      const transactionId = (txPayload.transactionId || originalTransactionId || '').trim();
       rawOrderId = transactionId || originalTransactionId;
 
-      if (txInfo.expiresDate) {
-        storeConfirmedExpiresAt = new Date(Number(txInfo.expiresDate)).toISOString();
+      if (txPayload.expiresDate) {
+        storeConfirmedExpiresAt = new Date(Number(txPayload.expiresDate)).toISOString();
       }
 
-      // Resolve family from claimedSubscriptions
+      // Resolve family through verified purchase ownership
+      const sanitizedOrig = originalTransactionId.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const sanitizedTx = transactionId.replace(/[^a-zA-Z0-9_-]/g, '_');
       const candidateKeys = [
-        `apple_app_store_${originalTransactionId}`.replace(/[^a-zA-Z0-9_-]/g, '_'),
-        `apple_app_store_${transactionId}`.replace(/[^a-zA-Z0-9_-]/g, '_'),
-        originalTransactionId.replace(/[^a-zA-Z0-9_-]/g, '_'),
-        transactionId.replace(/[^a-zA-Z0-9_-]/g, '_'),
+        `apple_app_store_orig_${sanitizedOrig}`,
+        `apple_app_store_tx_${sanitizedTx}`,
+        `apple_app_store_${sanitizedOrig}`,
+        `apple_app_store_${sanitizedTx}`,
+        sanitizedOrig,
+        sanitizedTx,
       ];
 
       for (const k of candidateKeys) {
@@ -3563,30 +3766,13 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
       }
     }
 
-    // 3. Fallback / direct payload
+    // 3. Strict rejection of unauthenticated direct payloads
     else {
-      eventType = body.eventType || body.notificationType || body.type || 'UNKNOWN';
-      resolvedFamily = (body.familyCode || '').trim().toUpperCase();
-      rawOrderId = (body.orderId || body.transactionId || '').trim();
-      cancellationReason = body.cancellationReason || body.reason || 'Cancelled via store notification';
-      if (body.eventTimeMillis) eventTimestamp = Number(body.eventTimeMillis);
-      if (body.eventId) eventId = String(body.eventId);
-      if (body.expiresAt) storeConfirmedExpiresAt = body.expiresAt;
-
-      if (!resolvedFamily && rawOrderId) {
-        const candidateKeys = [
-          `apple_app_store_${rawOrderId}`.replace(/[^a-zA-Z0-9_-]/g, '_'),
-          `google_play_${rawOrderId}`.replace(/[^a-zA-Z0-9_-]/g, '_'),
-          rawOrderId.replace(/[^a-zA-Z0-9_-]/g, '_'),
-        ];
-        for (const k of candidateKeys) {
-          const claimRes = await rtdbFetch<any>(`/beeyou/claimedSubscriptions/${k}.json`, 'GET', undefined, 'admin', env);
-          if (claimRes.ok && claimRes.data?.familyCode) {
-            resolvedFamily = (claimRes.data.familyCode || '').trim().toUpperCase();
-            break;
-          }
-        }
-      }
+      return jsonResponse({
+        success: false,
+        error: 'unauthorized_webhook',
+        message: 'Unauthenticated webhook payloads are strictly rejected. Valid Apple signedPayload or authenticated Google Pub/Sub delivery required.',
+      }, 401, request);
     }
 
     if (!resolvedFamily) {

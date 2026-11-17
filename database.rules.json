@@ -174,7 +174,7 @@
         ".write": false,
         "$claimKey": {
           ".read": "auth != null && (auth.token.admin === true || auth.token.backend === true)",
-          ".write": "auth != null && (auth.token.admin === true || auth.token.backend === true)"
+          ".write": "auth != null && (auth.token.admin === true || auth.token.backend === true) && (!data.exists() || data.child('familyCode').val() === newData.child('familyCode').val())"
         }
       },
 
