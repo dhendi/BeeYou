@@ -337,7 +337,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
               onOpenTools();
               playChime('tap');
             }}
-            className={`w-full min-w-0 max-w-full px-0.5 sm:px-2 py-1 sm:py-2 rounded-lg sm:rounded-xl text-[9px] min-[360px]:text-[10px] sm:text-xs md:text-sm font-black min-h-[36px] sm:min-h-[46px] border-2 transition-all cursor-pointer shadow-2xs active:scale-95 flex items-center justify-center gap-1 sm:gap-1.5 touch-manipulation overflow-hidden ${
+            className={`w-full min-w-0 max-w-full px-0.5 sm:px-2 py-1 sm:py-2 rounded-lg sm:rounded-xl text-[8px] min-[360px]:text-[9px] min-[400px]:text-[10px] sm:text-xs md:text-sm font-black min-h-[36px] sm:min-h-[46px] border-2 transition-all cursor-pointer shadow-2xs active:scale-95 flex items-center justify-center gap-0.5 min-[360px]:gap-1 sm:gap-1.5 touch-manipulation overflow-hidden ${
               isKioskLocked
                 ? 'bg-amber-100 border-amber-400 text-amber-950'
                 : isMaskingMode || instantSpeakMode

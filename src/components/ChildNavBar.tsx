@@ -146,7 +146,7 @@ export const ChildNavBar: React.FC<ChildNavBarProps> = ({ previewTheme }) => {
 
   const isLargeNav = Boolean(settings?.largeNavBar);
   const iconSizeClass = isLargeNav ? 'w-7 h-7 sm:w-7 sm:h-7' : 'w-[22px] h-[22px] sm:w-6 sm:h-6';
-  const labelSizeClass = isLargeNav ? 'text-[12px] sm:text-[13px]' : 'text-[11px] sm:text-xs';
+  const labelSizeClass = isLargeNav ? 'text-[11px] min-[360px]:text-[12px] sm:text-[13px]' : 'text-[10px] min-[360px]:text-[11px] sm:text-xs';
 
   return (
     <nav
