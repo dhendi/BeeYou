@@ -24,6 +24,14 @@ import {
   clearProfileRestorationUnresolved,
   isProfileRestorationUnresolved,
 } from './profileSnapshotManager';
+import {
+  beginProfileReconciliation,
+  completeProfileReconciliation,
+  failProfileReconciliation,
+  setProfileConflict,
+  isProfileCloudWriteAllowed,
+  invalidateProfileReconciliation,
+} from '../services/profileReconciliationGate';
 import { playChime } from '../utils/audio';
 import { UserPersona } from '../types';
 import { personaToAgeGroup } from '../utils/personaHelpers';
@@ -129,6 +137,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
   const sensoryTools = useSensoryToolsState({
     childName: profileSettings.childProfile.name,
     soundEffects: profileSettings.settings.soundEffects,
+    activeProfileId: profileSettings.activeProfileId,
   });
 
   // 8. Routines & Schedule Hook
@@ -622,30 +631,37 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
   );
 
   const startupRequestIdRef = useRef<number>(0);
+  const activeProfileRef = useRef<string>(profileSettings.activeProfileId);
+  activeProfileRef.current = profileSettings.activeProfileId;
 
   // Initialize active profile snapshot on initial mount (checking cloud first if local is absent)
   useEffect(() => {
     const activeId = profileSettings.activeProfileId;
     if (!activeId) return;
+    activeProfileRef.current = activeId;
     const existing = getProfileSnapshot(activeId);
     const fam = getStoredFamilyAccount();
+    const familyCode = fam?.familyCode || '';
 
     if (!existing) {
-      if (fam?.familyCode) {
-        const reqId = ++startupRequestIdRef.current;
+      if (familyCode) {
+        const reqGen = beginProfileReconciliation(familyCode, activeId);
+        startupRequestIdRef.current = reqGen;
         markProfileRestorationUnresolved(activeId);
-        fetchProfileSnapshotWithStatus(fam.familyCode, activeId)
+        fetchProfileSnapshotWithStatus(familyCode, activeId)
           .then((result) => {
             // Guard against stale response if active profile changed in the meantime
-            if (profileSettings.activeProfileId !== activeId || startupRequestIdRef.current !== reqId) {
+            if (activeProfileRef.current !== activeId || startupRequestIdRef.current !== reqGen) {
               return;
             }
             if (result.status === 'loaded' && result.snapshot) {
               clearProfileRestorationUnresolved(activeId);
+              completeProfileReconciliation(familyCode, activeId, result.revision || 1, reqGen);
               applySnapshot(result.snapshot);
               saveProfileSnapshot(activeId, result.snapshot, false);
             } else if (result.status === 'confirmed_missing') {
               clearProfileRestorationUnresolved(activeId);
+              completeProfileReconciliation(familyCode, activeId, 1, reqGen);
               const target = profileSettings.savedProfiles.find((p) => p.id === activeId);
               const targetName = target?.name || profileSettings.childProfile.name || 'Child';
               const targetEmoji = target?.avatarEmoji || profileSettings.childProfile.avatarEmoji || 'bee';
@@ -654,10 +670,12 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
               applySnapshot(freshSnap);
             } else {
               // Network or decryption failure: keep restoration unresolved and DO NOT overwrite cloud with default!
+              failProfileReconciliation(familyCode, activeId, reqGen);
               console.warn(`[AppContext] Startup cloud profile restoration failed for ${activeId}: ${result.error}. Preserving remote data.`);
             }
           })
           .catch((err) => {
+            failProfileReconciliation(familyCode, activeId, reqGen);
             console.warn(`[AppContext] Unexpected error in startup profile restoration for ${activeId}:`, err);
           });
       } else {
@@ -668,21 +686,36 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
         saveProfileSnapshot(activeId, snap, false);
       }
     } else {
-      // Local snapshot exists: check in background if remote has newer data
-      if (fam?.familyCode) {
-        fetchProfileSnapshotWithStatus(fam.familyCode, activeId)
+      // Local snapshot exists: reconcile with cloud
+      if (familyCode) {
+        const reqGen = beginProfileReconciliation(familyCode, activeId);
+        fetchProfileSnapshotWithStatus(familyCode, activeId)
           .then((result) => {
-            if (profileSettings.activeProfileId !== activeId) return;
+            if (activeProfileRef.current !== activeId) return;
             if (result.status === 'loaded' && result.snapshot) {
+              const remoteRev = result.revision || 1;
               const remoteTime = new Date(result.snapshot.updatedAt || 0).getTime();
               const localTime = new Date(existing.updatedAt || 0).getTime();
               if (remoteTime > localTime) {
                 saveProfileSnapshot(activeId, result.snapshot, false);
                 applySnapshot(result.snapshot);
+                completeProfileReconciliation(familyCode, activeId, remoteRev, reqGen);
+              } else if (localTime > remoteTime) {
+                completeProfileReconciliation(familyCode, activeId, remoteRev, reqGen);
+                saveProfileSnapshot(activeId, existing, true);
+              } else {
+                completeProfileReconciliation(familyCode, activeId, remoteRev, reqGen);
               }
+            } else if (result.status === 'confirmed_missing') {
+              completeProfileReconciliation(familyCode, activeId, 1, reqGen);
+              saveProfileSnapshot(activeId, existing, true);
+            } else {
+              failProfileReconciliation(familyCode, activeId, reqGen);
             }
           })
-          .catch(() => {});
+          .catch(() => {
+            failProfileReconciliation(familyCode, activeId, reqGen);
+          });
       }
     }
   }, [profileSettings.activeProfileId, profileSettings.savedProfiles, profileSettings.childProfile.name, profileSettings.childProfile.avatarEmoji, applySnapshot]);
@@ -709,7 +742,9 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     if (isSwitchingProfileRef.current) return;
     const activeId = profileSettings.activeProfileId;
     if (!activeId) return;
+    const fam = getStoredFamilyAccount();
     if (isProfileRestorationUnresolved(activeId)) return;
+    if (fam?.familyCode && !isProfileCloudWriteAllowed(fam.familyCode, activeId)) return;
     const snap = takeCurrentSnapshot(activeId);
     saveProfileSnapshot(activeId, snap);
   }, [profileSettings.activeProfileId, takeCurrentSnapshot]);
@@ -720,7 +755,11 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     (profileId: string) => {
       if (profileId === profileSettings.activeProfileId) return;
       isSwitchingProfileRef.current = true;
-      const requestId = ++profileSwitchRequestIdRef.current;
+      activeProfileRef.current = profileId;
+      const fam = getStoredFamilyAccount();
+      const familyCode = fam?.familyCode || '';
+      const reqGen = familyCode ? beginProfileReconciliation(familyCode, profileId) : ++profileSwitchRequestIdRef.current;
+      profileSwitchRequestIdRef.current = reqGen;
 
       // 1. Snapshot current profile state before switching
       if (profileSettings.activeProfileId) {
@@ -735,56 +774,69 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
 
       // 3. Load or create target snapshot (checking cloud first before creating default)
       let targetSnap = getProfileSnapshot(profileId);
-      const fam = getStoredFamilyAccount();
 
       if (!targetSnap) {
-        if (fam?.familyCode) {
+        if (familyCode) {
           markProfileRestorationUnresolved(profileId);
-          fetchProfileSnapshotWithStatus(fam.familyCode, profileId)
+          fetchProfileSnapshotWithStatus(familyCode, profileId)
             .then((result) => {
+              if (activeProfileRef.current !== profileId || profileSwitchRequestIdRef.current !== reqGen) {
+                return;
+              }
               if (result.status === 'loaded' && result.snapshot) {
                 clearProfileRestorationUnresolved(profileId);
-                // Cache downloaded cloud profile locally without overwriting remote data
+                completeProfileReconciliation(familyCode, profileId, result.revision || 1, reqGen);
                 saveProfileSnapshot(profileId, result.snapshot, false);
-                // Safe async handling: discard outdated response if active profile changed
-                if (profileSwitchRequestIdRef.current === requestId) {
-                  applySnapshot(result.snapshot);
-                }
+                applySnapshot(result.snapshot);
               } else if (result.status === 'confirmed_missing') {
-                // Confirmed missing from cloud: safe to create and save default snapshot
                 clearProfileRestorationUnresolved(profileId);
+                completeProfileReconciliation(familyCode, profileId, 1, reqGen);
                 const freshSnap = createDefaultProfileSnapshot(profileId, targetName, targetEmoji);
                 saveProfileSnapshot(profileId, freshSnap, false);
-                if (profileSwitchRequestIdRef.current === requestId) {
-                  applySnapshot(freshSnap);
-                }
+                applySnapshot(freshSnap);
               } else {
-                // Network or decryption failure: keep restoration unresolved and DO NOT overwrite cloud with default
+                failProfileReconciliation(familyCode, profileId, reqGen);
                 console.warn(`[AppContext] Cloud profile restoration failed for ${profileId}: ${result.error}. Preserving remote data.`);
               }
             })
-            .catch(() => {});
+            .catch(() => {
+              failProfileReconciliation(familyCode, profileId, reqGen);
+            });
         }
         // Initialize default snapshot in local storage ONLY; NEVER overwrite cloud data with blank default
         targetSnap = createDefaultProfileSnapshot(profileId, targetName, targetEmoji);
         saveProfileSnapshot(profileId, targetSnap, false);
       } else {
         // If local snapshot exists, verify in background whether remote has newer changes
-        if (fam?.familyCode) {
-          fetchProfileSnapshotWithStatus(fam.familyCode, profileId)
+        if (familyCode) {
+          fetchProfileSnapshotWithStatus(familyCode, profileId)
             .then((result) => {
+              if (activeProfileRef.current !== profileId || profileSwitchRequestIdRef.current !== reqGen) {
+                return;
+              }
               if (result.status === 'loaded' && result.snapshot) {
                 const remoteTime = new Date(result.snapshot.updatedAt || 0).getTime();
                 const localTime = new Date(targetSnap?.updatedAt || 0).getTime();
                 if (remoteTime > localTime) {
                   saveProfileSnapshot(profileId, result.snapshot, false);
-                  if (profileSwitchRequestIdRef.current === requestId) {
-                    applySnapshot(result.snapshot);
-                  }
+                  applySnapshot(result.snapshot);
+                  completeProfileReconciliation(familyCode, profileId, result.revision || 1, reqGen);
+                } else if (localTime > remoteTime) {
+                  completeProfileReconciliation(familyCode, profileId, result.revision || 1, reqGen);
+                  saveProfileSnapshot(profileId, targetSnap!, true);
+                } else {
+                  completeProfileReconciliation(familyCode, profileId, result.revision || 1, reqGen);
                 }
+              } else if (result.status === 'confirmed_missing') {
+                completeProfileReconciliation(familyCode, profileId, 1, reqGen);
+                saveProfileSnapshot(profileId, targetSnap!, true);
+              } else {
+                failProfileReconciliation(familyCode, profileId, reqGen);
               }
             })
-            .catch(() => {});
+            .catch(() => {
+              failProfileReconciliation(familyCode, profileId, reqGen);
+            });
         }
       }
 
@@ -824,9 +876,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
         playChime('tap');
       }
 
-      setTimeout(() => {
-        isSwitchingProfileRef.current = false;
-      }, 150);
+      isSwitchingProfileRef.current = false;
     },
     [
       profileSettings.activeProfileId,
@@ -873,6 +923,11 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       if (persona) {
         newSnap.userAgeGroup = personaToAgeGroup(persona);
       }
+      const fam = getStoredFamilyAccount();
+      if (fam?.familyCode) {
+        completeProfileReconciliation(fam.familyCode, newId, 1);
+      }
+      clearProfileRestorationUnresolved(newId);
       saveProfileSnapshot(newId, newSnap);
 
       // 3. Add to saved profiles list
@@ -899,9 +954,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
         playChime('star');
       }
 
-      setTimeout(() => {
-        isSwitchingProfileRef.current = false;
-      }, 150);
+      isSwitchingProfileRef.current = false;
 
       return true;
     },
@@ -923,6 +976,10 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       if (profileSettings.savedProfiles.length <= 1) return;
 
       deleteProfileSnapshot(profileId);
+      const fam = getStoredFamilyAccount();
+      if (fam?.familyCode) {
+        invalidateProfileReconciliation(fam.familyCode, profileId);
+      }
 
       const remaining = profileSettings.savedProfiles.filter((p) => p.id !== profileId);
       profileSettings.setSavedProfiles(remaining);
@@ -940,9 +997,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
         }
         applySnapshot(targetSnap);
         profileSettings.setActiveProfileId(nextActiveId);
-        setTimeout(() => {
-          isSwitchingProfileRef.current = false;
-        }, 150);
+        isSwitchingProfileRef.current = false;
       }
 
       // Sync remaining profiles and active ID to Firebase Cloud RTDB

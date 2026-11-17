@@ -12,11 +12,18 @@
 import { ref, get, set, update, runTransaction, onValue, Unsubscribe } from 'firebase/database';
 import { db } from './firebaseSync';
 import { auth, getStoredFamilyAccount } from './authService';
-import { ProfileSnapshot, applySnapshotToLocalStorage } from '../context/profileSnapshotManager';
+import { ProfileSnapshot } from '../context/profileSnapshotManager';
+import {
+  isProfileCloudWriteAllowed,
+  completeProfileReconciliation,
+  getProfileReconciliationState,
+  setProfileConflict,
+  failProfileReconciliation,
+} from './profileReconciliationGate';
 
 const ENCRYPTION_PREFIX = 'by_enc:v1:';
 
-// Key cache to avoid re-deriving on every single write
+// Key cache bound to authenticated UID and family code
 let cachedCryptoKey: { key: CryptoKey; cacheKey: string } | null = null;
 const cachedVaultKeys = new Map<string, string>();
 
@@ -39,6 +46,29 @@ export function _clearVaultKeyCacheForTesting(): void {
 }
 
 /**
+ * Invalidates the vault key and crypto caches when signing out, switching accounts, or upon revocation.
+ */
+export function invalidateVaultKeyCache(familyCode?: string): void {
+  cachedCryptoKey = null;
+  if (familyCode) {
+    const clean = familyCode.trim().toUpperCase();
+    for (const k of Array.from(cachedVaultKeys.keys())) {
+      if (k.endsWith(`:${clean}`)) {
+        cachedVaultKeys.delete(k);
+      }
+    }
+  } else {
+    cachedVaultKeys.clear();
+  }
+}
+
+// Invalidate cache on account changes or window storage events
+if (typeof window !== 'undefined') {
+  window.addEventListener('beeyou_family_account_changed', () => invalidateVaultKeyCache());
+  window.addEventListener('beeyou_account_revoked', () => invalidateVaultKeyCache());
+}
+
+/**
  * Gets or creates the cryptographic 256-bit vault key for the family.
  * Stored in RTDB under beeyou/families/{familyCode}/vaultKey and protected by Firebase Security Rules.
  * Accessible to all authorized family members and companion devices; inaccessible to revoked members.
@@ -48,71 +78,65 @@ export async function getOrCreateFamilyVaultKey(familyCode: string): Promise<str
   const cleanCode = (familyCode || '').trim().toUpperCase();
   if (!cleanCode || cleanCode.length < 3) return null;
 
-  // 1. In-memory cache
-  if (cachedVaultKeys.has(cleanCode)) {
-    return cachedVaultKeys.get(cleanCode)!;
+  // Bind active cache state to authenticated UID and family session
+  const currentUid = auth?.currentUser?.uid || (rtdbAdapterForTesting ? 'test-user' : null);
+  const cacheKey = currentUid ? `${currentUid}:${cleanCode}` : null;
+
+  // 1. In-memory cache checked ONLY for verified authenticated session
+  if (cacheKey && cachedVaultKeys.has(cacheKey)) {
+    return cachedVaultKeys.get(cacheKey)!;
   }
 
-  // 2. Local storage cache
-  if (typeof localStorage !== 'undefined') {
-    try {
-      const stored = localStorage.getItem(`beeyou_family_vault_key_${cleanCode}`);
-      if (stored && stored.length >= 32) {
-        cachedVaultKeys.set(cleanCode, stored);
-        return stored;
-      }
-    } catch {}
-  }
-
-  // 3. Cloud RTDB lookup & atomic creation
+  // 2. Cloud RTDB lookup & atomic creation (passes through Firebase Security Rules)
   try {
     const vaultPath = `beeyou/families/${cleanCode}/vaultKey`;
     const snap = rtdbAdapterForTesting ? await rtdbAdapterForTesting.get(vaultPath) : await get(ref(db, vaultPath));
-    if (snap.exists() && typeof snap.val() === 'string' && snap.val().length >= 32) {
-      const cloudKey = snap.val();
-      cachedVaultKeys.set(cleanCode, cloudKey);
-      try {
-        localStorage.setItem(`beeyou_family_vault_key_${cleanCode}`, cloudKey);
-      } catch {}
+    if (snap.exists() && typeof snap.val() === 'string' && /^[a-f0-9]{64}$/i.test(snap.val())) {
+      const cloudKey = snap.val().toLowerCase();
+      if (cacheKey) {
+        cachedVaultKeys.set(cacheKey, cloudKey);
+      }
       return cloudKey;
     }
 
-    // 4. If absent in cloud and crypto is available, atomically initialize via RTDB transaction
+    // 3. If absent in cloud and crypto is available, atomically initialize via RTDB transaction
     const cryptoObj = typeof window !== 'undefined' ? window.crypto : (globalThis as any).crypto;
     if (cryptoObj && cryptoObj.getRandomValues) {
       const randomBytes = new Uint8Array(32);
       cryptoObj.getRandomValues(randomBytes);
-      const candidateKeyHex = Array.from(randomBytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+      const candidateKeyHex = Array.from(randomBytes)
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('')
+        .toLowerCase();
 
       let committedKey: string | null = null;
       try {
         const txnResult = rtdbAdapterForTesting?.runTransaction
           ? await rtdbAdapterForTesting.runTransaction(vaultPath, (currentVal) => {
-              if (typeof currentVal === 'string' && currentVal.length >= 32) {
-                return; // Abort: valid key already committed
+              if (typeof currentVal === 'string' && /^[a-f0-9]{64}$/i.test(currentVal)) {
+                return; // Abort: valid 64-hex key already committed
               }
               return candidateKeyHex;
             })
           : await runTransaction(ref(db, vaultPath), (currentVal) => {
-              if (typeof currentVal === 'string' && currentVal.length >= 32) {
-                return; // Abort: valid key already committed
+              if (typeof currentVal === 'string' && /^[a-f0-9]{64}$/i.test(currentVal)) {
+                return; // Abort: valid 64-hex key already committed
               }
               return candidateKeyHex;
             });
 
         const snapVal = txnResult?.snapshot?.val();
-        if (typeof snapVal === 'string' && snapVal.length >= 32) {
-          committedKey = snapVal;
+        if (typeof snapVal === 'string' && /^[a-f0-9]{64}$/i.test(snapVal)) {
+          committedKey = snapVal.toLowerCase();
         }
       } catch (txnErr) {
         console.warn('[FamilyCloudProfileService] Vault key transaction warning:', txnErr);
       }
 
       if (committedKey) {
-        cachedVaultKeys.set(cleanCode, committedKey);
-        try {
-          localStorage.setItem(`beeyou_family_vault_key_${cleanCode}`, committedKey);
-        } catch {}
+        if (cacheKey) {
+          cachedVaultKeys.set(cacheKey, committedKey);
+        }
         return committedKey;
       }
     }
@@ -278,7 +302,7 @@ let lastLocalWriteTimestamps = new Map<string, number>();
 /**
  * Pushes an encrypted profile snapshot to Firebase Realtime Database.
  * Debounced across 300ms to coalesce rapid user interactions.
- * Saving a profile persists its state without altering the family's active profile selection.
+ * Protected by the Profile Reconciliation Gate and atomic revision-checked Firebase transactions.
  */
 export async function pushEncryptedProfileSnapshot(
   familyCode: string,
@@ -287,6 +311,12 @@ export async function pushEncryptedProfileSnapshot(
 ): Promise<boolean> {
   const cleanCode = familyCode.trim().toUpperCase();
   if (!cleanCode || cleanCode.length < 3 || !profileId) return false;
+
+  // 1. Reconciliation gate check before scheduling upload
+  if (!isProfileCloudWriteAllowed(cleanCode, profileId)) {
+    console.warn(`[FamilyCloudProfileService] Cloud write blocked for ${profileId}: reconciliation gate is closed`);
+    return false;
+  }
 
   const queueKey = `${cleanCode}:${profileId}`;
   lastLocalWriteTimestamps.set(profileId, Date.now());
@@ -301,27 +331,83 @@ export async function pushEncryptedProfileSnapshot(
       pendingSnapshotPushes.delete(queueKey);
 
       try {
+        // 2. Reconciliation gate check immediately before executing upload
+        if (!isProfileCloudWriteAllowed(cleanCode, profileId)) {
+          console.warn(`[FamilyCloudProfileService] Cloud write cancelled before upload for ${profileId}: reconciliation gate is closed`);
+          resolve(false);
+          return;
+        }
+
+        const gateState = getProfileReconciliationState(cleanCode, profileId);
+        const baseRevision = gateState.revision || 1;
+
+        // Encrypt the new payload BEFORE the transaction callback (no async crypto inside transaction)
         const plainJson = JSON.stringify(snapshot);
         const encryptedData = await encryptProfilePayload(plainJson, cleanCode);
         if (!encryptedData || !encryptedData.startsWith(ENCRYPTION_PREFIX)) {
           throw new Error('Encrypted payload creation failed; aborting cloud write to prevent data corruption');
         }
 
-        const record = {
-          profileId,
-          updatedAt: snapshot.updatedAt || new Date().toISOString(),
-          encryptedData,
+        const snapshotPath = `beeyou/families/${cleanCode}/encryptedProfileSnapshots/${profileId}`;
+        let uploadSucceeded = false;
+        let conflictDetected = false;
+        let committedRevision = baseRevision + 1;
+
+        const transactionUpdate = (currentRecord: any) => {
+          if (currentRecord) {
+            const currentRev = Number(currentRecord.revision) || 0;
+            // Conflict check: remote revision changed since last successful reconciliation
+            if (currentRev > baseRevision) {
+              conflictDetected = true;
+              return; // Abort transaction
+            }
+            const nextRev = Math.max(currentRev + 1, baseRevision + 1);
+            committedRevision = nextRev;
+            return {
+              profileId,
+              revision: nextRev,
+              updatedAt: snapshot.updatedAt || new Date().toISOString(),
+              encryptedData,
+            };
+          } else {
+            // Create-if-absent semantics for genuinely missing cloud profile
+            committedRevision = 1;
+            return {
+              profileId,
+              revision: 1,
+              updatedAt: snapshot.updatedAt || new Date().toISOString(),
+              encryptedData,
+            };
+          }
         };
 
-        const snapshotPath = `beeyou/families/${cleanCode}/encryptedProfileSnapshots/${profileId}`;
-        if (rtdbAdapterForTesting) {
-          await rtdbAdapterForTesting.set(snapshotPath, record);
+        if (rtdbAdapterForTesting?.runTransaction) {
+          const txnResult = await rtdbAdapterForTesting.runTransaction(snapshotPath, transactionUpdate);
+          uploadSucceeded = Boolean(txnResult?.committed);
+          if (uploadSucceeded && txnResult?.snapshot?.val()?.revision) {
+            committedRevision = txnResult.snapshot.val().revision;
+          }
         } else {
           const snapshotRef = ref(db, snapshotPath);
-          await set(snapshotRef, record);
+          const txnResult = await runTransaction(snapshotRef, transactionUpdate);
+          uploadSucceeded = Boolean(txnResult?.committed);
+          if (uploadSucceeded && txnResult?.snapshot?.val()?.revision) {
+            committedRevision = txnResult.snapshot.val().revision;
+          }
         }
 
-        resolve(true);
+        if (conflictDetected) {
+          setProfileConflict(cleanCode, profileId, baseRevision + 1);
+          console.warn(`[FamilyCloudProfileService] Conflict detected for ${profileId}: remote revision changed since reconciliation`);
+          resolve(false);
+          return;
+        }
+
+        if (uploadSucceeded) {
+          completeProfileReconciliation(cleanCode, profileId, committedRevision);
+        }
+
+        resolve(uploadSucceeded);
       } catch (err) {
         console.warn(`[FamilyCloudProfileService] Error pushing snapshot ${profileId}:`, err);
         resolve(false);
@@ -358,12 +444,14 @@ export type ProfileRetrievalStatus = 'confirmed_missing' | 'loaded' | 'failed';
 export interface ProfileRetrievalResult {
   status: ProfileRetrievalStatus;
   snapshot: ProfileSnapshot | null;
+  revision?: number;
   error?: string;
 }
 
 /**
  * Fetches and decrypts a profile snapshot from Firebase Cloud with explicit outcome status.
  * Distinguishes three states: confirmed missing, successfully loaded, and retrieval/decryption failed.
+ * NOTE: Does NOT write downloaded snapshot to localStorage prematurely; caller reconciles safely.
  */
 export async function fetchProfileSnapshotWithStatus(
   familyCode: string,
@@ -379,7 +467,7 @@ export async function fetchProfileSnapshotWithStatus(
     const snap = rtdbAdapterForTesting ? await rtdbAdapterForTesting.get(snapshotPath) : await get(ref(db, snapshotPath));
 
     if (!snap.exists()) {
-      return { status: 'confirmed_missing', snapshot: null };
+      return { status: 'confirmed_missing', snapshot: null, revision: 0 };
     }
 
     const record = snap.val();
@@ -389,10 +477,9 @@ export async function fetchProfileSnapshotWithStatus(
         try {
           const parsed = JSON.parse(decryptedJson) as ProfileSnapshot;
           if (parsed && parsed.id) {
-            try {
-              localStorage.setItem(`beeyou_profile_snapshot_${profileId}`, JSON.stringify(parsed));
-            } catch {}
-            return { status: 'loaded', snapshot: parsed };
+            const rev = Math.max(1, Math.floor(Number(record.revision) || 1));
+            // Removed premature localStorage write: caller reconciles through gate
+            return { status: 'loaded', snapshot: parsed, revision: rev };
           }
         } catch {
           return { status: 'failed', snapshot: null, error: 'Corrupt snapshot JSON structure' };
@@ -420,13 +507,13 @@ export async function fetchEncryptedProfileSnapshot(
 
 /**
  * Fetches and decrypts ALL profile snapshots for the family from Firebase Cloud.
- * Caches all snapshots into local storage and synchronizes active profile data.
+ * NOTE: Returns raw validated snapshots without unconditionally overwriting local active state.
  */
 export async function fetchAllEncryptedProfileSnapshots(
   familyCode: string
-): Promise<Record<string, ProfileSnapshot>> {
+): Promise<Record<string, { snapshot: ProfileSnapshot; revision: number }>> {
   const cleanCode = familyCode.trim().toUpperCase();
-  const results: Record<string, ProfileSnapshot> = {};
+  const results: Record<string, { snapshot: ProfileSnapshot; revision: number }> = {};
   if (!cleanCode || cleanCode.length < 3) return results;
 
   try {
@@ -447,11 +534,8 @@ export async function fetchAllEncryptedProfileSnapshots(
                 if (decryptedJson) {
                   const parsed = JSON.parse(decryptedJson) as ProfileSnapshot;
                   if (parsed && parsed.id) {
-                    results[pId] = parsed;
-                    // Persist to local cache
-                    try {
-                      localStorage.setItem(`beeyou_profile_snapshot_${pId}`, JSON.stringify(parsed));
-                    } catch {}
+                    const rev = Math.max(1, Math.floor(Number(entry.revision) || 1));
+                    results[pId] = { snapshot: parsed, revision: rev };
                   }
                 }
               } catch (decErr) {
@@ -462,13 +546,6 @@ export async function fetchAllEncryptedProfileSnapshots(
         );
       }
     }
-
-    // Check if active profile snapshot can be applied to localStorage
-    const fam = getStoredFamilyAccount();
-    const activeId = fam?.activeProfileId || localStorage.getItem('beeyou_active_profile_id_v1') || Object.keys(results)[0];
-    if (activeId && results[activeId]) {
-      applySnapshotToLocalStorage(results[activeId]);
-    }
   } catch (err) {
     console.warn('[FamilyCloudProfileService] Error fetching all snapshots:', err);
   }
@@ -478,10 +555,11 @@ export async function fetchAllEncryptedProfileSnapshots(
 
 /**
  * Subscribes to real-time cloud updates for profile snapshots across devices.
+ * Emits validated snapshots without independently overwriting local storage.
  */
 export function listenToRemoteProfileSnapshots(
   familyCode: string,
-  onRemoteUpdate: (profileId: string, snapshot: ProfileSnapshot) => void
+  onRemoteUpdate: (profileId: string, snapshot: ProfileSnapshot, revision: number) => void
 ): Unsubscribe {
   const cleanCode = familyCode.trim().toUpperCase();
   if (!cleanCode || cleanCode.length < 3) return () => {};
@@ -506,10 +584,8 @@ export function listenToRemoteProfileSnapshots(
           if (decryptedJson) {
             const parsed = JSON.parse(decryptedJson) as ProfileSnapshot;
             if (parsed && parsed.id) {
-              try {
-                localStorage.setItem(`beeyou_profile_snapshot_${pId}`, JSON.stringify(parsed));
-              } catch {}
-              onRemoteUpdate(pId, parsed);
+              const rev = Math.max(1, Math.floor(Number(entry.revision) || 1));
+              onRemoteUpdate(pId, parsed, rev);
             }
           }
         } catch {}

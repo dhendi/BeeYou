@@ -89,12 +89,15 @@ export function getProfileSnapshot(profileId: string): ProfileSnapshot | null {
   return null;
 }
 
+import { isProfileCloudWriteAllowed } from '../services/profileReconciliationGate';
+
 export const unresolvedRestorationProfiles = new Set<string>();
 
 export function markProfileRestorationUnresolved(profileId: string): void {
   unresolvedRestorationProfiles.add(profileId);
   try {
     localStorage.setItem(`beeyou_profile_restoration_unresolved_${profileId}`, 'true');
+    localStorage.setItem(`beeyou_profile_reconciliation_state_${profileId}`, 'pending');
   } catch {}
 }
 
@@ -102,16 +105,24 @@ export function clearProfileRestorationUnresolved(profileId: string): void {
   unresolvedRestorationProfiles.delete(profileId);
   try {
     localStorage.removeItem(`beeyou_profile_restoration_unresolved_${profileId}`);
+    localStorage.removeItem(`beeyou_profile_reconciliation_state_${profileId}`);
   } catch {}
 }
 
 export function isProfileRestorationUnresolved(profileId: string): boolean {
   if (unresolvedRestorationProfiles.has(profileId)) return true;
   try {
-    return localStorage.getItem(`beeyou_profile_restoration_unresolved_${profileId}`) === 'true';
+    if (localStorage.getItem(`beeyou_profile_restoration_unresolved_${profileId}`) === 'true') {
+      return true;
+    }
+    const gateState = localStorage.getItem(`beeyou_profile_reconciliation_state_${profileId}`);
+    if (gateState === 'pending' || gateState === 'failed' || gateState === 'conflict') {
+      return true;
+    }
   } catch {
     return false;
   }
+  return false;
 }
 
 export function saveProfileSnapshot(profileId: string, snapshot: ProfileSnapshot, syncCloud = true): void {
@@ -129,7 +140,7 @@ export function saveProfileSnapshot(profileId: string, snapshot: ProfileSnapshot
     // Encrypted cloud synchronization (strictly blocked while cloud restoration is unresolved to prevent blank overwrites)
     if (syncCloud && !isProfileRestorationUnresolved(profileId)) {
       const fam = getStoredFamilyAccount();
-      if (fam?.familyCode) {
+      if (fam?.familyCode && isProfileCloudWriteAllowed(fam.familyCode, profileId)) {
         pushEncryptedProfileSnapshot(fam.familyCode, profileId, snapshot).catch(() => {});
       }
     }

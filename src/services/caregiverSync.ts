@@ -14,6 +14,7 @@ import {
 } from '../types';
 import { resolveFirebaseAlert } from './firebaseSync';
 import { getClientAuthToken, clearClientAuthToken, getStoredFamilyAccount, auth } from './authService';
+import { resolveActiveProfileId } from './profileAttribution';
 import {
   getPairingCode,
   LOCAL_SESSION_KEY,
@@ -66,7 +67,7 @@ export async function syncChildStatusToCaregiver(status: Partial<CaregiverChildS
     } catch {}
   }
 
-  const resolvedPid = status.childProfileId || status.profileId || (typeof localStorage !== 'undefined' ? localStorage.getItem('beeyou_active_profile_id') : undefined) || 'default';
+  const resolvedPid = resolveActiveProfileId(status.childProfileId || status.profileId) || undefined;
 
   const payload: CaregiverChildStatus = {
     childProfileId: resolvedPid,
@@ -185,7 +186,7 @@ export async function sendCaregiverMessage(
 ): Promise<CaregiverMessage> {
   const fam = getStoredFamilyAccount();
   const effectiveId = existingId || ('msg-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7));
-  const resolvedPid = childProfileId || (typeof localStorage !== 'undefined' ? localStorage.getItem('beeyou_active_profile_id') : undefined) || 'default';
+  const resolvedPid = resolveActiveProfileId(childProfileId) || undefined;
 
   if (!fam || !fam.familyCode || !auth?.currentUser) {
     console.warn('[Security] Blocked sendCaregiverMessage: Device is not signed in to a verified family account.');
@@ -361,7 +362,7 @@ export async function sendCaregiverAlert(alertData: {
   profileId?: string;
 }): Promise<CaregiverAlert> {
   const fam = getStoredFamilyAccount();
-  const resolvedPid = alertData.childProfileId || alertData.profileId || (typeof localStorage !== 'undefined' ? localStorage.getItem('beeyou_active_profile_id') : undefined) || 'default';
+  const resolvedPid = resolveActiveProfileId(alertData.childProfileId || alertData.profileId) || undefined;
 
   if (!fam || !fam.familyCode || !auth?.currentUser) {
     console.warn('[Security] Blocked alert: Device is not signed in to a verified family account.');
@@ -451,6 +452,8 @@ export async function sendCaregiverAlert(alertData: {
         id: alertUniqueId,
         pairingCode: code,
         ...alertData,
+        childProfileId: resolvedPid,
+        profileId: resolvedPid,
       }),
       signal: controller.signal,
     });
@@ -475,7 +478,13 @@ export async function sendCaregiverAlert(alertData: {
           const retryRes = await apiFetch('/api/caregiver/alert', {
             method: 'POST',
             headers: retryHeaders,
-            body: JSON.stringify({ id: alertUniqueId, pairingCode: code, ...alertData }),
+            body: JSON.stringify({
+              id: alertUniqueId,
+              pairingCode: code,
+              ...alertData,
+              childProfileId: resolvedPid,
+              profileId: resolvedPid,
+            }),
             signal: AbortSignal.timeout(3000),
           });
           if (retryRes.ok) {
@@ -574,6 +583,8 @@ export async function retryCaregiverAlert(alert: CaregiverAlert): Promise<Caregi
         location: alert.location,
         note: alert.note,
         silent: alert.silent,
+        childProfileId: alert.childProfileId,
+        profileId: alert.childProfileId,
       }),
       signal: AbortSignal.timeout(4000),
     });
@@ -710,9 +721,11 @@ export async function sendEmergencySafeModeEvent(payload: {
   childName: string;
   activatedAt: string;
   reason?: string;
+  childProfileId?: string;
 }): Promise<void> {
   const code = getPairingCode();
   const alertId = 'safemode-' + Date.now();
+  const resolvedPid = resolveActiveProfileId(payload.childProfileId) || undefined;
   
   // 1. Silent alert object for caregiver hub
   const alert: CaregiverAlert = {
@@ -721,6 +734,8 @@ export async function sendEmergencySafeModeEvent(payload: {
     timestamp: payload.activatedAt,
     status: 'active',
     childName: payload.childName,
+    childProfileId: resolvedPid,
+    profileId: resolvedPid,
     emotion: 'sensory_overload',
     alertId: 'sensory_overload',
     label: 'Sensory Safe Mode Triggered',
@@ -741,11 +756,15 @@ export async function sendEmergencySafeModeEvent(payload: {
     timestamp: payload.activatedAt,
     payload: {
       ...payload,
+      childProfileId: resolvedPid,
+      profileId: resolvedPid,
       alertId,
       pairingCode: code,
     },
     alert,
     pairingCode: code,
+    childProfileId: resolvedPid,
+    profileId: resolvedPid,
   });
 
   // Direct server fallback

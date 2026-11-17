@@ -337,7 +337,7 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
     });
 
     const alertUid = 'alert-' + Date.now();
-    const resolvedProfileId = activeProfileId || (childProfile as any)?.id || 'default';
+    const resolvedProfileId = activeProfileId || (childProfile as any)?.id || undefined;
     const result = await sendCaregiverAlert({
       id: alertUid,
       childName: childProfile.name || 'Child',
@@ -377,11 +377,10 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
 
     const code = getPairingCode();
     const childName = childProfile.name || 'Child';
-    const profileId = (childProfile as any)?.id || 'default';
 
     // Dispatch chat message to caregiver support hub
     try {
-      await sendCaregiverMessage(code, messageText, childName, alertEmoji, undefined, 'child');
+      await sendCaregiverMessage(code, messageText, childName, alertEmoji, undefined, 'child', resolvedProfileId);
     } catch (_) {}
 
     // Save to local chat feed for instant display in child and caregiver widgets
@@ -393,8 +392,10 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
       text: `${alertEmoji} ${messageText}`,
       timestamp: timeStr,
       alertId: choice.id,
+      childProfileId: resolvedProfileId,
+      profileId: resolvedProfileId,
     };
-    saveSupportChatItem(profileId, chatItem);
+    saveSupportChatItem(resolvedProfileId || 'unassigned', chatItem);
 
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('beeyou_support_chat_updated', { detail: chatItem }));
@@ -495,7 +496,7 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
     const timeStr = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     const code = getPairingCode();
     const childName = childProfile.name || 'Child';
-    const profileId = (childProfile as any)?.id || 'default';
+    const resolvedProfileId = activeProfileId || (childProfile as any)?.id || undefined;
     const locationLabel = selectedLocation ? ` (📍 ${selectedLocation.charAt(0).toUpperCase() + selectedLocation.slice(1)})` : '';
     const formattedText = customText.trim() + locationLabel;
 
@@ -512,7 +513,7 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
 
     let msgSent = false;
     try {
-      const msgRes = await sendCaregiverMessage(code, formattedText, childName, '', undefined, 'child');
+      const msgRes = await sendCaregiverMessage(code, formattedText, childName, '', undefined, 'child', resolvedProfileId);
       msgSent = !!msgRes && !msgRes.id.startsWith('blocked-');
     } catch {
       msgSent = false;
@@ -525,8 +526,10 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
       senderName: childName,
       text: formattedText,
       timestamp: timeStr,
+      childProfileId: resolvedProfileId,
+      profileId: resolvedProfileId,
     };
-    saveSupportChatItem(profileId, chatItem);
+    saveSupportChatItem(resolvedProfileId || 'unassigned', chatItem);
 
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('beeyou_support_chat_updated', { detail: chatItem }));

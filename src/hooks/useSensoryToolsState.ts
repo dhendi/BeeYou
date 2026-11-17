@@ -13,12 +13,14 @@ import {
 } from '../types';
 import { playChime, stopSoundscape, stopSpeaking } from '../utils/audio';
 import { sendEmergencySafeModeEvent } from '../services/caregiverSync';
+import { resolveActiveProfileId } from '../services/profileAttribution';
 import { deductStepSpoons, refundStepSpoons, rechargeSpoons } from '../utils/spoonHelper';
 import { getLocalDateKey } from '../utils/dateHelper';
 
 interface UseSensoryToolsStateProps {
   childName: string;
   soundEffects: boolean;
+  activeProfileId?: string;
 }
 
 const DEFAULT_FIVE_POINT_LEVELS: FivePointLevelConfig[] = [
@@ -78,7 +80,7 @@ const DEFAULT_WHEEL_OPTIONS: DecisionWheelOption[] = [
   { id: 'opt-6', label: 'Listen Music', emoji: '', color: '#8b5cf6' },
 ];
 
-export function useSensoryToolsState({ childName, soundEffects }: UseSensoryToolsStateProps) {
+export function useSensoryToolsState({ childName, soundEffects, activeProfileId }: UseSensoryToolsStateProps) {
   // 1. Emergency Sensory Mode
   const [emergencyMode, setEmergencyModeState] = useState<EmergencySensorySettings>(() => {
     try {
@@ -130,8 +132,10 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
       localStorage.setItem('beeyou_safe_mode_active', 'true');
     } catch {}
 
+    const resolvedProfId = resolveActiveProfileId(activeProfileId) || undefined;
     sendEmergencySafeModeEvent({
       childName: childName || 'Child',
+      childProfileId: resolvedProfId,
       activatedAt: timestamp,
       reason: 'Sensory Safe Mode Activated (Overload Shield)',
     }).catch((err) => {
@@ -158,8 +162,10 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
     try {
       localStorage.setItem('beeyou_safe_mode_active', 'true');
     } catch {}
+    const resolvedProfId = resolveActiveProfileId(activeProfileId) || undefined;
     sendEmergencySafeModeEvent({
       childName: childName || 'Child',
+      childProfileId: resolvedProfId,
       activatedAt: timestamp,
       reason: 'Sensory Emergency Mode Activated',
     }).catch((err) => {
@@ -299,7 +305,7 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
   }, [spoonEntries]);
 
   const addSpoonEntry = (entry: Omit<SpoonBudgetEntry, 'id'>) => {
-    const activeProfId = entry.childProfileId || (typeof localStorage !== 'undefined' ? localStorage.getItem('beeyou_active_profile_id') : undefined) || 'default';
+    const activeProfId = entry.childProfileId || resolveActiveProfileId(activeProfileId) || undefined;
     setSpoonEntries((prev) => [
       {
         ...entry,
@@ -317,7 +323,7 @@ export function useSensoryToolsState({ childName, soundEffects }: UseSensoryTool
 
   const getTodaySpoonEntry = (filterChildProfileId?: string): SpoonBudgetEntry | null => {
     const todayStr = getLocalDateKey();
-    const activeProfId = filterChildProfileId || (typeof localStorage !== 'undefined' ? localStorage.getItem('beeyou_active_profile_id') : undefined);
+    const activeProfId = filterChildProfileId || resolveActiveProfileId(activeProfileId);
     return spoonEntries.find((e) => e.date === todayStr && (!activeProfId || (e.childProfileId || e.profileId) === activeProfId)) || null;
   };
 

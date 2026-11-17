@@ -1092,6 +1092,72 @@ async function runPart3ExecutionTests() {
       testEnv
     );
     assert(revokedRes.status === 403, 'F4.12: Revoked member denied write access with 403 Forbidden');
+
+    // 7L. PERM-1: Read-only caregiver submits memberPermissions -> 403 Forbidden
+    const perm1Res = await handleApiRequest(
+      new Request(`https://beeyou.dhendpanda.workers.dev/api/family/state/${familyCode}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${readOnlyToken}` },
+        body: JSON.stringify({ memberPermissions: { [readOnlyCaregiverUid]: { canEditRoutines: true } } }),
+      }),
+      testEnv
+    );
+    assert(perm1Res.status === 403, 'PERM-1: Read-only caregiver cannot inject memberPermissions (HTTP 403)');
+
+    // 7M. PERM-2: Read-only caregiver submits ownerUid -> 403 Forbidden
+    const perm2Res = await handleApiRequest(
+      new Request(`https://beeyou.dhendpanda.workers.dev/api/family/state/${familyCode}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${readOnlyToken}` },
+        body: JSON.stringify({ ownerUid: readOnlyCaregiverUid }),
+      }),
+      testEnv
+    );
+    assert(perm2Res.status === 403, 'PERM-2: Caregiver cannot modify ownerUid (HTTP 403)');
+
+    // 7N. PERM-3: Caregiver submits vaultKey -> 403 Forbidden
+    const perm3Res = await handleApiRequest(
+      new Request(`https://beeyou.dhendpanda.workers.dev/api/family/state/${familyCode}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${readOnlyToken}` },
+        body: JSON.stringify({ vaultKey: 'malicious-vault-key' }),
+      }),
+      testEnv
+    );
+    assert(perm3Res.status === 403, 'PERM-3: Caregiver cannot modify vaultKey via state endpoint (HTTP 403)');
+
+    // 7O. PERM-4: Caregiver submits subscription -> 403 Forbidden
+    const perm4Res = await handleApiRequest(
+      new Request(`https://beeyou.dhendpanda.workers.dev/api/family/state/${familyCode}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${readOnlyToken}` },
+        body: JSON.stringify({ subscription: { tier: 'premium' } }),
+      }),
+      testEnv
+    );
+    assert(perm4Res.status === 403, 'PERM-4: Caregiver cannot modify subscription via state endpoint (HTTP 403)');
+
+    // 7P. PERM-5: Slash-style path traversal keys rejected with 403 Forbidden
+    const perm5Res = await handleApiRequest(
+      new Request(`https://beeyou.dhendpanda.workers.dev/api/family/state/${familyCode}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${readOnlyToken}` },
+        body: JSON.stringify({ 'routines/step1': { title: 'hacked' } }),
+      }),
+      testEnv
+    );
+    assert(perm5Res.status === 403, 'PERM-5: Slash-style path traversal keys rejected with 403 Forbidden');
+
+    // 7Q. Arbitrary unallowlisted root keys rejected with 400 Bad Request
+    const unknownKeyRes = await handleApiRequest(
+      new Request(`https://beeyou.dhendpanda.workers.dev/api/family/state/${familyCode}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${readOnlyToken}` },
+        body: JSON.stringify({ arbitrary_injected_root_field: true }),
+      }),
+      testEnv
+    );
+    assert(unknownKeyRes.status === 400, 'PERM-5B: Arbitrary unallowlisted root keys rejected with HTTP 400');
   }
 
   // ===========================================================================

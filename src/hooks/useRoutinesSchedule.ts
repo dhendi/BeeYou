@@ -8,6 +8,7 @@ import { updateWatchSyncState, subscribeToWatchActions } from '../services/smart
 import { getLocalDateKey } from '../utils/dateHelper';
 import { recordDeletedRoutineId, clearDeletedRoutineId, getDeletedRoutineIds } from '../utils/aacHelpers';
 import { canCaregiverEditRoutines } from '../services/caregiverSync';
+import { resolveActiveProfileId } from '../services/profileAttribution';
 
 interface UseRoutinesScheduleProps {
   soundEffects: boolean;
@@ -484,7 +485,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
           const todayStr = getLocalDateKey();
           const rawHist = localStorage.getItem('beeyou_routine_completion_history');
           const hist: RoutineCompletionRecord[] = rawHist ? JSON.parse(rawHist) : [];
-          const activeProfId = activeProfileId || (typeof localStorage !== 'undefined' ? localStorage.getItem('beeyou_active_profile_id') : undefined) || 'default';
+          const activeProfId = resolveActiveProfileId(activeProfileId) || undefined;
           hist.push({
             id: `comp-${Date.now()}`,
             routineId: updatedRoutine.id,
@@ -497,7 +498,7 @@ export function useRoutinesSchedule({ soundEffects, onRoutineCompleted, onStepTo
           const cutoff = Date.now() - 90 * 24 * 60 * 60 * 1000;
           const pruned = hist.filter((h) => h.timestamp > cutoff);
           localStorage.setItem('beeyou_routine_completion_history', JSON.stringify(pruned));
-          setRoutineStreakStats(computeRoutineStreakStats(activeProfId));
+          setRoutineStreakStats(computeRoutineStreakStats(activeProfId || ''));
         } catch {}
 
         if (onRoutineCompleted) {
