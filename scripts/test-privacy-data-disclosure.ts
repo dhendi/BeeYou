@@ -247,6 +247,33 @@ async function runPrivacyDataDisclosureAuditTests() {
     const authServicePath = path.join(rootDir, 'src', 'services', 'authService.ts');
     const authService = fs.readFileSync(authServicePath, 'utf8');
     assert(authService.includes('wipeDeviceStorage') && authService.includes('deleteFamilyAccount'), 'Wipe and permanent account deletion features verified in code');
+
+    // 5. Subscription cancellation obligations disclosure
+    const privacyHtmlPath = path.join(rootDir, 'public', 'privacy.html');
+    const legalModalsPath = path.join(rootDir, 'src', 'components', 'LegalModals.tsx');
+    const privacyHtml = fs.readFileSync(privacyHtmlPath, 'utf8');
+    const legalModals = fs.readFileSync(legalModalsPath, 'utf8');
+
+    assert(
+      privacyHtml.includes('Subscription Cancellation') && privacyHtml.includes('Apple ID or Google Play Store'),
+      'Public Privacy Policy explains that deleting account does not cancel store-level recurring subscriptions'
+    );
+    assert(
+      legalModals.includes('Subscription Cancellation') && legalModals.includes('Apple ID or Google Play Store'),
+      'In-app LegalModal explains that deleting account does not cancel store-level recurring subscriptions'
+    );
+
+    // 6. Secure storage fail-closed encryption without Base64 fallback
+    const secureStoragePath = path.join(rootDir, 'src', 'services', 'secureStorageService.ts');
+    const secureStorageContent = fs.readFileSync(secureStoragePath, 'utf8');
+    assert(
+      !secureStorageContent.includes('b64:${btoa('),
+      'Secure storage service has completely removed Base64 fallback on encrypt'
+    );
+    assert(
+      secureStorageContent.includes('fails closed') || secureStorageContent.includes('fail closed'),
+      'Secure storage service enforces fail-closed behavior when encryption is unavailable'
+    );
   }
 
   // -------------------------------------------------------------

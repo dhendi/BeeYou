@@ -1760,6 +1760,114 @@ async function runRulesVerification() {
       assert(false, 'Two distinct authenticated family members can both read identical shared vaultKey', e?.message);
     }
 
+    // -------------------------------------------------------------------------
+    // Suite 13: Firestore Revocation Collections Access & Isolation (P4-06)
+    // -------------------------------------------------------------------------
+    console.log('\n--- Suite 13: Firestore Revocation Collections Access & Isolation (P4-06) ---');
+    const revFamCodeA = 'BEE-REV1';
+    const revFamCodeB = 'BEE-REV2';
+    const revUserA = 'usr-rev-a';
+    const revUserB = 'usr-rev-b';
+
+    const clientUserA = testEnv.authenticatedContext(revUserA, { familyCode: revFamCodeA });
+    const clientUserB = testEnv.authenticatedContext(revUserB, { familyCode: revFamCodeB });
+    const adminBackendCtx = testEnv.authenticatedContext('admin-worker', { backend: true, admin: true });
+
+    // Seed test documents with admin
+    await adminBackendCtx.firestore().doc(`beeyou_revoked_families/${revFamCodeA}`).set({
+      familyCode: revFamCodeA,
+      revokedAt: Date.now(),
+      reason: 'test_family_revocation',
+    });
+    await adminBackendCtx.firestore().doc(`beeyou_revoked_users/${revUserA}`).set({
+      uid: revUserA,
+      revokedAt: Date.now(),
+      reason: 'test_user_revocation',
+    });
+    await adminBackendCtx.firestore().doc(`beeyou_revoked_tokens/tok_hash_rev_1`).set({
+      tokenHash: 'tok_hash_rev_1',
+      revokedAt: Date.now(),
+      reason: 'test_token_revocation',
+    });
+
+    // 13.1 Cross-family revocation read isolation (P4-06-A)
+    try {
+      await assertFails(clientUserB.firestore().doc(`beeyou_revoked_families/${revFamCodeA}`).get());
+      assert(true, 'User from Family B CANNOT read Family A private revocation document');
+    } catch (e: any) {
+      assert(false, 'User from Family B CANNOT read Family A private revocation document', e?.message);
+    }
+
+    try {
+      await assertFails(clientUserB.firestore().doc(`beeyou_revoked_users/${revUserA}`).get());
+      assert(true, 'User B CANNOT read User A private user-revocation document');
+    } catch (e: any) {
+      assert(false, 'User B CANNOT read User A private user-revocation document', e?.message);
+    }
+
+    try {
+      await assertFails(clientUserA.firestore().doc('beeyou_revoked_tokens/tok_hash_rev_1').get());
+      assert(true, 'Ordinary client CANNOT read arbitrary revoked token documents');
+    } catch (e: any) {
+      assert(false, 'Ordinary client CANNOT read arbitrary revoked token documents', e?.message);
+    }
+
+    // 13.2 Own identity revocation read is permitted
+    try {
+      await assertSucceeds(clientUserA.firestore().doc(`beeyou_revoked_families/${revFamCodeA}`).get());
+      assert(true, 'Family A member can read their own family revocation status');
+    } catch (e: any) {
+      assert(false, 'Family A member can read their own family revocation status', e?.message);
+    }
+
+    try {
+      await assertSucceeds(clientUserA.firestore().doc(`beeyou_revoked_users/${revUserA}`).get());
+      assert(true, 'User A can read their own user revocation document');
+    } catch (e: any) {
+      assert(false, 'User A can read their own user revocation document', e?.message);
+    }
+
+    // 13.3 Unauthorized clients cannot modify revocation records (P4-06-B)
+    try {
+      await assertFails(clientUserA.firestore().doc(`beeyou_revoked_families/${revFamCodeA}`).set({
+        familyCode: revFamCodeA,
+        revokedAt: 0,
+      }));
+      assert(true, 'Ordinary client CANNOT write or alter family revocation documents');
+    } catch (e: any) {
+      assert(false, 'Ordinary client CANNOT write or alter family revocation documents', e?.message);
+    }
+
+    try {
+      await assertFails(clientUserA.firestore().doc(`beeyou_revoked_users/${revUserA}`).set({
+        uid: revUserA,
+        revokedAt: 0,
+      }));
+      assert(true, 'Ordinary client CANNOT write or alter user revocation documents');
+    } catch (e: any) {
+      assert(false, 'Ordinary client CANNOT write or alter user revocation documents', e?.message);
+    }
+
+    try {
+      await assertFails(clientUserA.firestore().doc('beeyou_revoked_tokens/tok_hash_rev_1').set({
+        tokenHash: 'tok_hash_rev_1',
+        revokedAt: 0,
+      }));
+      assert(true, 'Ordinary client CANNOT write or alter token revocation documents');
+    } catch (e: any) {
+      assert(false, 'Ordinary client CANNOT write or alter token revocation documents', e?.message);
+    }
+
+    // 13.4 Backend admin can authoritatively read and write all revocation records (P4-06-C)
+    try {
+      await assertSucceeds(adminBackendCtx.firestore().doc(`beeyou_revoked_families/${revFamCodeA}`).get());
+      await assertSucceeds(adminBackendCtx.firestore().doc(`beeyou_revoked_users/${revUserA}`).get());
+      await assertSucceeds(adminBackendCtx.firestore().doc('beeyou_revoked_tokens/tok_hash_rev_1').get());
+      assert(true, 'Authoritative backend admin can read all revocation collections');
+    } catch (e: any) {
+      assert(false, 'Authoritative backend admin can read all revocation collections', e?.message);
+    }
+
     // Cleanup environment
     await testEnv.cleanup();
 

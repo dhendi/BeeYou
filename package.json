@@ -16,6 +16,8 @@
     "test:part2": "tsx scripts/test-part2-reliability.ts",
     "test:part3": "tsx scripts/test-part3-caregiver-hub.ts",
     "test:part3:corrections": "npx firebase-tools emulators:exec --only database \"tsx scripts/test-part3-corrections-execution.ts\"",
+    "test:part4": "npx firebase-tools emulators:exec --only database,firestore,storage \"tsx scripts/test-part4-remediation.ts\"",
+    "test:deletion": "npx firebase-tools emulators:exec --only database,firestore \"tsx scripts/test-account-deletion.ts\"",
     "test:entitlements": "tsx scripts/test-client-entitlement-security.ts",
     "test:tts": "tsx scripts/test-tts-abuse-protection.ts",
     "test:privacy": "tsx scripts/test-privacy-data-disclosure.ts",

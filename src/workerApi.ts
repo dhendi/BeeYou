@@ -3116,6 +3116,19 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
     const code = (body.familyCode || user.familyCode || '').trim().toUpperCase();
     const email = (user.email || body.email || '').trim().toLowerCase();
 
+    // Protect DEMO reviewer account from permanent destruction
+    if (code === 'BEE-DEMO' || user.isDemo || user.role === 'demo' || email === 'demo@beeyou.app') {
+      return jsonResponse(
+        {
+          success: false,
+          error: 'Demo reviewer account cannot be permanently deleted. Use local device reset instead.',
+          message: 'Demo reviewer account cannot be permanently deleted. Use local device reset instead.',
+        },
+        403,
+        request
+      );
+    }
+
     if (!code) {
       return jsonResponse({ success: false, error: 'familyCode is required.' }, 400, request);
     }

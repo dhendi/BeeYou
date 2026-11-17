@@ -12,4 +12,5 @@ export {
   DEMO_FAMILY_ACCOUNT,
   wipeDeviceStorage,
   deleteFamilyAccount,
+  deleteFamilyAccountPermanently,
 } from './auth';

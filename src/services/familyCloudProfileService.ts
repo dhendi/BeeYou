@@ -319,8 +319,25 @@ export async function decryptProfilePayload(
 }
 
 // In-flight push debounce map to coalesce rapid sticker / routine tapping
-const pendingSnapshotPushes = new Map<string, { timer: any; snapshot: ProfileSnapshot }>();
+const pendingSnapshotPushes = new Map<string, { timer: any; snapshot: ProfileSnapshot; resolve?: (val: boolean) => void }>();
 let lastLocalWriteTimestamps = new Map<string, number>();
+
+/**
+ * Cancels all pending debounced snapshot uploads and clears local write timestamps.
+ * Essential when logging out or deleting an account to prevent post-logout writes (P4-01, P4-02).
+ */
+export function cancelPendingSnapshotPushes(): void {
+  for (const [key, item] of pendingSnapshotPushes.entries()) {
+    if (item.timer) {
+      clearTimeout(item.timer);
+    }
+    if (item.resolve) {
+      item.resolve(false);
+    }
+  }
+  pendingSnapshotPushes.clear();
+  lastLocalWriteTimestamps.clear();
+}
 
 /**
  * Pushes an encrypted profile snapshot to Firebase Realtime Database.
@@ -348,6 +365,9 @@ export async function pushEncryptedProfileSnapshot(
     const existing = pendingSnapshotPushes.get(queueKey);
     if (existing?.timer) {
       clearTimeout(existing.timer);
+    }
+    if (existing?.resolve) {
+      existing.resolve(false);
     }
 
     const timer = setTimeout(async () => {
@@ -453,7 +473,7 @@ export async function pushEncryptedProfileSnapshot(
       }
     }, 300);
 
-    pendingSnapshotPushes.set(queueKey, { timer, snapshot });
+    pendingSnapshotPushes.set(queueKey, { timer, snapshot, resolve });
   });
 }
 

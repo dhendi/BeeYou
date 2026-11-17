@@ -42,8 +42,120 @@ import {
   saveSecureSubscription,
   isPremiumSubscription,
 } from '../subscriptionService';
-import { fetchAllEncryptedProfileSnapshots } from '../familyCloudProfileService';
+import { fetchAllEncryptedProfileSnapshots, cancelPendingSnapshotPushes } from '../familyCloudProfileService';
+import { closeOfflineDB } from '../../utils/offlineStorage';
 import { apiFetch } from '../apiClient';
+
+export const DATA_OWNER_KEY = 'beeyou_data_owner';
+
+/**
+ * Returns the current local data owner identity:
+ * 'guest' or 'family:<FAMILY_CODE>' (P4-01).
+ */
+export function getDataOwner(): string {
+  if (typeof localStorage === 'undefined') return 'guest';
+  try {
+    const owner = localStorage.getItem(DATA_OWNER_KEY);
+    if (owner) return owner;
+    const account = getStoredFamilyAccount();
+    if (account?.familyCode) {
+      const derived = `family:${account.familyCode.trim().toUpperCase()}`;
+      localStorage.setItem(DATA_OWNER_KEY, derived);
+      return derived;
+    }
+  } catch {}
+  return 'guest';
+}
+
+/**
+ * Sets the current local data owner identity.
+ */
+export function setDataOwner(owner: string): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(DATA_OWNER_KEY, owner);
+  } catch {}
+}
+
+/**
+ * Purges all private data belonging to a family session.
+ * Used upon logout, account switching, or when an interrupted cleanup is detected (P4-01).
+ */
+export function purgeFamilyLocalData(): void {
+  // Cancel any pending debounced snapshot pushes immediately
+  try {
+    cancelPendingSnapshotPushes();
+  } catch {}
+
+  // Close open IndexedDB connections
+  try {
+    closeOfflineDB();
+  } catch {}
+
+  if (typeof localStorage !== 'undefined') {
+    try {
+      const familyScopedKeys = [
+        'beeyou_saved_profiles',
+        'beeyou_child_profile',
+        'beeyou_app_state_v1',
+        'beeyou_routines',
+        'beeyou_medications',
+        'beeyou_mood_journal_entries',
+        'beeyou_cycle_settings',
+        'beeyou_cycle_logs',
+        'beeyou_spoon_entries',
+        'beeyou_daily_recollections',
+        'beeyou_calm_strategies',
+        'beeyou_breathing_config',
+        'beeyou_help_alert_presets',
+        'beeyou_caregiver_responses',
+        'beeyou_offline_alert_queue',
+        'beeyou_alert_history',
+        'beeyou_offline_local_index_v1',
+        'beeyou_pairing_code',
+        'beeyou_pending_pin_reset',
+        'beeyou_temporary_pairing_session',
+        'beeyou_active_caregiver_alert',
+        'beeyou_active_alert',
+        'beeyou_settings',
+        'beeyou_about_me_id',
+        'beeyou_active_device_view',
+        'beeyou_user_role',
+        'beeyou_family_account',
+      ];
+      familyScopedKeys.forEach((k) => localStorage.removeItem(k));
+
+      // Also remove dynamic per-profile snapshots and reconciliation gates
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (
+          k &&
+          (k.startsWith('beeyou_profile_snapshot_') ||
+            k.startsWith('beeyou_reconciliation_gate_') ||
+            k.startsWith('beeyou_profile_revision_') ||
+            k.startsWith('beeyou_reconciliation_conflict_') ||
+            k.startsWith('by_sec_') ||
+            k === 'beeyou_family_token' ||
+            k === 'beeyou_pairing_token')
+        ) {
+          keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach((k) => localStorage.removeItem(k));
+    } catch {}
+  }
+
+  // Clear in-memory / session caches
+  clearClientAuthToken();
+  if (typeof sessionStorage !== 'undefined') {
+    try {
+      sessionStorage.clear();
+    } catch {}
+  }
+
+  setDataOwner('guest');
+}
 
 /**
  * Synchronize user's family membership to Realtime Database
@@ -259,6 +371,14 @@ export async function loginWithSharedEmail(
     lastSyncedAt: new Date().toISOString(),
   };
 
+  const previousOwner = getDataOwner();
+  const newOwner = `family:${account.familyCode.trim().toUpperCase()}`;
+  if (previousOwner !== 'guest' && previousOwner !== newOwner) {
+    // Interrupted cleanup or switching from another family: purge previous family data immediately (P4-01)
+    purgeFamilyLocalData();
+  }
+  setDataOwner(newOwner);
+
   saveStoredFamilyAccount(account);
   setPairingCode(account.familyCode);
   await syncUserFamilyMembership(firebaseUid, account.familyCode, serverAccount?.ownerUid === firebaseUid);
@@ -281,8 +401,8 @@ export async function loginWithSharedEmail(
       }
     }
 
-    // Auto-migrate local guest profiles if remote family has no profiles yet
-    if (!account.savedProfiles || account.savedProfiles.length === 0) {
+    // Auto-migrate local guest profiles ONLY if remote family has no profiles yet AND previous session was legitimate guest (P4-01)
+    if (previousOwner === 'guest' && (!account.savedProfiles || account.savedProfiles.length === 0)) {
       let localSaved: any[] = [];
       try {
         const raw = localStorage.getItem('beeyou_saved_profiles');
@@ -413,6 +533,13 @@ export async function processSocialUser(
     lastSyncedAt: new Date().toISOString(),
   };
 
+  const previousOwner = getDataOwner();
+  const newOwner = `family:${account.familyCode.trim().toUpperCase()}`;
+  if (previousOwner !== 'guest' && previousOwner !== newOwner) {
+    purgeFamilyLocalData();
+  }
+  setDataOwner(newOwner);
+
   saveStoredFamilyAccount(account);
   setPairingCode(account.familyCode);
   await syncUserFamilyMembership(user.uid, account.familyCode, serverAccount?.ownerUid === user.uid);
@@ -435,8 +562,8 @@ export async function processSocialUser(
       }
     }
 
-    // Auto-migrate local guest profiles if remote family has no profiles yet
-    if (!account.savedProfiles || account.savedProfiles.length === 0) {
+    // Auto-migrate local guest profiles ONLY if remote family has no profiles yet AND previous session was legitimate guest (P4-01)
+    if (previousOwner === 'guest' && (!account.savedProfiles || account.savedProfiles.length === 0)) {
       let localSaved: any[] = [];
       try {
         const raw = localStorage.getItem('beeyou_saved_profiles');
@@ -658,26 +785,32 @@ export async function registerSharedFamilyAccount(params: {
     };
   }
 
-  // Auto-migrate any existing local guest profiles on this device
+  // Auto-migrate any existing local guest profiles on this device ONLY if legitimate guest session (P4-01)
   let migratedSavedProfiles: any[] = [];
   let localChildProfile: any = null;
 
-  try {
-    const rawSaved = localStorage.getItem('beeyou_saved_profiles');
-    if (rawSaved) {
-      const parsed = JSON.parse(rawSaved);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        migratedSavedProfiles = parsed;
+  const previousOwner = getDataOwner();
+  if (previousOwner === 'guest') {
+    try {
+      const rawSaved = localStorage.getItem('beeyou_saved_profiles');
+      if (rawSaved) {
+        const parsed = JSON.parse(rawSaved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          migratedSavedProfiles = parsed;
+        }
       }
-    }
-  } catch {}
+    } catch {}
 
-  try {
-    const rawChild = localStorage.getItem('beeyou_child_profile');
-    if (rawChild) {
-      localChildProfile = JSON.parse(rawChild);
-    }
-  } catch {}
+    try {
+      const rawChild = localStorage.getItem('beeyou_child_profile');
+      if (rawChild) {
+        localChildProfile = JSON.parse(rawChild);
+      }
+    } catch {}
+  } else {
+    // Interrupted cleanup or switching from another family: purge previous family data immediately
+    purgeFamilyLocalData();
+  }
 
   const isAdult = params.childAgeGroup === 'adult';
   const effectiveCaregiverName = (params.caregiverName || '').trim() || (isAdult ? (params.childName || 'Self') : 'Caregiver');
@@ -775,6 +908,7 @@ export async function registerSharedFamilyAccount(params: {
   };
 
   saveStoredFamilyAccount(newAccount);
+  setDataOwner(`family:${newAccount.familyCode.trim().toUpperCase()}`);
   setPairingCode(newAccount.familyCode);
   await syncUserFamilyMembership(firebaseUid, newAccount.familyCode, true);
 
@@ -901,7 +1035,8 @@ export async function launchDemoMode(asRole: 'child' | 'caregiver'): Promise<{
 }
 
 /**
- * Log out of family account and clear active pairing credentials
+ * Log out of family account and clear active pairing credentials,
+ * with comprehensive account-scoped private data isolation (P4-01).
  */
 export async function logoutFamilyAccount(): Promise<void> {
   const currentToken = getSyncSecureAuthToken() || (await getSecureAuthToken());
@@ -925,14 +1060,12 @@ export async function logoutFamilyAccount(): Promise<void> {
   }
   saveStoredFamilyAccount(null);
   purgeLegacyApiCaches().catch(() => {});
+
+  // Comprehensive family data isolation & purge
+  purgeFamilyLocalData();
+
   try {
     if (typeof window !== 'undefined') {
-      localStorage.removeItem('beeyou_pairing_code');
-      localStorage.removeItem('beeyou_pending_pin_reset');
-      localStorage.removeItem('beeyou_temporary_pairing_session');
-      localStorage.removeItem('beeyou_active_caregiver_alert');
-      localStorage.removeItem('beeyou_active_alert');
-      sessionStorage.removeItem('beeyou_active_device_view');
       window.dispatchEvent(new CustomEvent('beeyou_account_updated', { detail: null }));
     }
   } catch {}

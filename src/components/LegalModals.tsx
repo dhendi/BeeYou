@@ -132,7 +132,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                   1. Children&apos;s Online Privacy (COPPA &amp; GDPR-K)
                 </h3>
                 <p>
-                  BeeYou does not knowingly collect personal identification information directly from children under the age of 13 without verified parental consent. Family accounts are registered and managed exclusively by parents, legal guardians, or educational professionals. Communication tiles, mood logs, and visual routines are treated as confidential family data.
+                  BeeYou does not knowingly collect personal identification information directly from children under the age of 13 without verified parental consent. Family accounts are registered and managed exclusively by parents, legal guardians, or educational professionals. Communication tiles, mood logs, and visual routines are treated as confidential family data. BeeYou designs its systems in alignment with COPPA, Canadian PIPEDA, and GDPR-K child data protection principles; formal regulatory compliance certifications require qualified legal counsel review.
                 </p>
               </section>
 
@@ -192,7 +192,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                   5. Security, Encryption &amp; On-Device Sanitization
                 </h3>
                 <p>
-                  All network traffic is encrypted using TLS 1.3 (HTTPS &amp; Secure WebSockets). Caregiver PINs are salt-hashed using SHA-256 before being stored in local device memory. For shared school loaner tablets, our 1-tap &ldquo;Erase &amp; Reset Device&rdquo; tool purges all local medication records, routines, cycle logs, and journal entries.
+                  All network traffic is encrypted using TLS 1.3 (HTTPS &amp; Secure WebSockets). Caregiver PIN hashes and sensitive credentials are encrypted using Web Crypto AES-GCM (256-bit) on web runtimes and native sandboxed storage on iOS/Android. When secure encryption is unavailable, secrets fail closed rather than persisting in unencrypted or reversible plaintext. For shared school loaner tablets, our 1-tap &ldquo;Erase &amp; Reset Device&rdquo; tool purges all local medication records, routines, cycle logs, and journal entries.
                 </p>
               </section>
 
@@ -201,7 +201,10 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                   6. Apple Guideline 5.1.1(v) Mandatory In-App Account Deletion
                 </h3>
                 <p>
-                  Caregivers have the right to permanently delete their account and all associated data at any time directly within the app. Tapping &ldquo;Delete Family Account&rdquo; in the Caregiver Link Tab removes your Firebase Auth record, purges your cloud database channel, and wipes local device storage immediately.
+                  Caregivers have the right to permanently delete their account and all associated data at any time directly within the app. Tapping &ldquo;Delete Family Account&rdquo; in the Caregiver Link Tab removes your Firebase Auth record, purges your cloud database channel, deletes uploaded custom icons from Cloud Storage, and wipes local device storage immediately.
+                </p>
+                <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1">
+                  <strong>Subscription Cancellation:</strong> Account deletion immediately revokes in-app access and local entitlements. Subscriptions purchased through Apple App Store or Google Play Billing must be cancelled directly in your Apple ID or Google Play Store account settings to prevent ongoing billing by Apple or Google.
                 </p>
               </section>
 

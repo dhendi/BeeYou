@@ -817,6 +817,8 @@ export async function isTokenRevoked(
 /**
  * Synchronous in-memory check for positive revocation (fast-path).
  */
+export const isTokenRevokedAuthoritative = isTokenRevoked;
+
 export function isTokenRevokedSync(
   token: string,
   payload?: { jti?: string; uid?: string; familyCode?: string; iat?: number }

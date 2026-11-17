@@ -379,7 +379,7 @@ app.use('/api/admin', apiLimiter);
 // Authoritative Worker API Bridge (Dev/Prod Parity)
 // Delegates all API routing directly to handleApiRequest to ensure 100% parity between local dev and Cloudflare Worker
 app.all(['/api/caregiver/*', '/api/family/*', '/api/subscription/*'], async (req, res, next) => {
-  if (req.path === '/api/tts' || req.path.startsWith('/api/admin') || req.path.startsWith('/api/piper-model')) {
+  if (req.path === '/api/tts' || req.path.startsWith('/api/admin') || req.path.startsWith('/api/piper-model') || req.path === '/api/caregiver/family/delete') {
     return next();
   }
   try {

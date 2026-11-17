@@ -7,6 +7,49 @@ const LOCAL_INDEX_KEY = 'beeyou_offline_local_index_v1';
 let dbInstance: IDBDatabase | null = null;
 
 /**
+ * Explicitly closes any active IndexedDB database handles.
+ * Essential before executing database deletion during account deletion or logout (P4-04).
+ */
+export function closeOfflineDB(): void {
+  if (dbInstance) {
+    try {
+      dbInstance.close();
+    } catch {}
+    dbInstance = null;
+  }
+}
+
+/**
+ * Completely wipes local offline storage, including IndexedDB and localStorage mirror.
+ */
+export async function wipeOfflineStorage(): Promise<boolean> {
+  closeOfflineDB();
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.removeItem(LOCAL_INDEX_KEY);
+    } catch {}
+  }
+
+  if (typeof window === 'undefined' || !window.indexedDB) {
+    return true;
+  }
+
+  return new Promise<boolean>((resolve) => {
+    try {
+      const req = window.indexedDB.deleteDatabase(DB_NAME);
+      req.onsuccess = () => resolve(true);
+      req.onerror = () => resolve(false);
+      req.onblocked = () => {
+        console.warn(`[OfflineStorage] Database deletion blocked for ${DB_NAME}`);
+        setTimeout(() => resolve(false), 500);
+      };
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
+/**
  * Initializes IndexedDB storage for critical offline AAC, routines, and social stories.
  */
 export async function openOfflineDB(): Promise<IDBDatabase | null> {

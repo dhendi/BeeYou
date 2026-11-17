@@ -21,15 +21,16 @@ export const PRESERVED_OFFLINE_CACHE_PATTERNS = [
  * Returns the list of deleted cache names.
  */
 export async function purgeLegacyApiCaches(): Promise<string[]> {
-  if (typeof window === 'undefined' || !('caches' in window)) {
+  if (typeof window === 'undefined' || !('caches' in window) || !(window as any).caches) {
     return [];
   }
   const purged: string[] = [];
   try {
-    const keys = await caches.keys();
+    const cacheApi = (window as any).caches;
+    const keys = await cacheApi.keys();
     for (const key of keys) {
       if (OBSOLETE_API_CACHES.includes(key)) {
-        const ok = await caches.delete(key);
+        const ok = await cacheApi.delete(key);
         if (ok) {
           purged.push(key);
           console.log('[CacheCleaner] Purged obsolete API cache:', key);

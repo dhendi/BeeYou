@@ -1,13 +1,13 @@
 /**
  * BeeYou Secure Device Storage Service
- * Addresses Security Audit Finding #3: "Local storage contains account and family information"
+ * Addresses Security Audit Finding #3 & Remediation P4-05:
+ * Secure credential storage and fail-closed encryption for sensitive secrets.
  * 
- * 1. Native Sandboxed Storage: On iOS and Android (Capacitor), uses @capacitor/preferences
- *    which writes to native NSUserDefaults (iOS) and SharedPreferences (Android),
- *    completely out of reach from browser DOM / web XSS scripts.
+ * 1. Sandboxed App Storage: On iOS and Android (Capacitor), uses @capacitor/preferences
+ *    which writes to application-sandboxed OS preferences (NSUserDefaults / SharedPreferences).
  * 2. Web Crypto AES-GCM Encrypted Vault: On web runtimes, encrypts sensitive secrets
- *    (auth tokens, caregiver PINs) using AES-GCM (256-bit) before writing to persistent storage,
- *    so raw credentials and tokens never sit as plaintext in unencrypted localStorage.
+ *    (auth tokens, caregiver PIN hashes) using AES-GCM (256-bit) with PBKDF2 derived keys.
+ *    Fails closed when Web Crypto is unavailable—NEVER falls back to reversible Base64 encoding.
  * 3. In-Memory Session Tier: Keeps sensitive credentials in fast memory & sessionStorage
  *    during active user sessions with 0ms lookup latency.
  * 4. Migration & Sanitization: Automatically purges legacy plaintext tokens, credentials,
@@ -77,12 +77,14 @@ async function getDeviceEncryptionKey(): Promise<CryptoKey | null> {
 
 /**
  * Encrypts a string using AES-GCM 256-bit.
+ * If Web Crypto or encryption key is unavailable, returns null (fails closed).
+ * INSECURE BASE64 FALLBACK HAS BEEN REMOVED (P4-05).
  */
-async function encryptSecret(plainText: string): Promise<string> {
+async function encryptSecret(plainText: string): Promise<string | null> {
   const key = await getDeviceEncryptionKey();
-  if (!key || typeof window === 'undefined' || !window.crypto) {
-    // Fallback: base64 obfuscation with signature if WebCrypto is unavailable
-    return `${ENCRYPTION_PREFIX}b64:${btoa(encodeURIComponent(plainText))}`;
+  if (!key || typeof window === 'undefined' || !window.crypto?.subtle) {
+    console.warn('[SecureStorage] WebCrypto unavailable; secret will not be written to unencrypted persistent storage.');
+    return null;
   }
 
   try {
@@ -102,8 +104,8 @@ async function encryptSecret(plainText: string): Promise<string> {
 
     return `${ENCRYPTION_PREFIX}${ivHex}:${cipherHex}`;
   } catch (err) {
-    console.warn('[SecureStorage] Encryption failed, using safe fallback:', err);
-    return `${ENCRYPTION_PREFIX}b64:${btoa(encodeURIComponent(plainText))}`;
+    console.warn('[SecureStorage] AES-GCM encryption failed; failing closed to prevent insecure persistence.');
+    return null;
   }
 }
 
@@ -111,13 +113,14 @@ async function encryptSecret(plainText: string): Promise<string> {
  * Decrypts an AES-GCM encrypted string.
  */
 async function decryptSecret(cipherText: string): Promise<string | null> {
-  if (!cipherText || !cipherText.startsWith(ENCRYPTION_PREFIX)) {
+  if (!cipherText) return null;
+  if (!cipherText.startsWith(ENCRYPTION_PREFIX)) {
     return cipherText; // Not encrypted, return as-is
   }
 
   const payload = cipherText.slice(ENCRYPTION_PREFIX.length);
 
-  // Handle b64 fallback
+  // Backward compatibility: safely read legacy b64 fallback if present, without logging or re-persisting
   if (payload.startsWith('b64:')) {
     try {
       return decodeURIComponent(atob(payload.slice(4)));
@@ -126,15 +129,21 @@ async function decryptSecret(cipherText: string): Promise<string | null> {
     }
   }
 
-  const [ivHex, cipherHex] = payload.split(':');
-  if (!ivHex || !cipherHex) return null;
+  const parts = payload.split(':');
+  if (parts.length !== 2) return null;
+  const [ivHex, cipherHex] = parts;
+  if (!ivHex || !cipherHex || ivHex.length !== 24) return null; // AES-GCM 12-byte IV is 24 hex characters
 
   const key = await getDeviceEncryptionKey();
-  if (!key || typeof window === 'undefined') return null;
+  if (!key || typeof window === 'undefined' || !window.crypto?.subtle) return null;
 
   try {
-    const iv = new Uint8Array(ivHex.match(/.{1,2}/g)!.map((byte) => parseInt(byte, 16)));
-    const cipherBytes = new Uint8Array(cipherHex.match(/.{1,2}/g)!.map((byte) => parseInt(byte, 16)));
+    const ivMatch = ivHex.match(/.{1,2}/g);
+    const cipherMatch = cipherHex.match(/.{1,2}/g);
+    if (!ivMatch || !cipherMatch) return null;
+
+    const iv = new Uint8Array(ivMatch.map((byte) => parseInt(byte, 16)));
+    const cipherBytes = new Uint8Array(cipherMatch.map((byte) => parseInt(byte, 16)));
 
     const decryptedBuffer = await window.crypto.subtle.decrypt(
       { name: 'AES-GCM', iv },
@@ -144,15 +153,16 @@ async function decryptSecret(cipherText: string): Promise<string | null> {
 
     return new TextDecoder().decode(decryptedBuffer);
   } catch (err) {
-    console.warn('[SecureStorage] Decryption notice:', err);
+    // Decryption failed or corrupted payload; return null safely without logging secret
     return null;
   }
 }
 
 /**
  * Store a secret into secure storage.
- * - On Native (iOS/Android): Writes to native OS sandbox via @capacitor/preferences
+ * - On Native (iOS/Android): Writes to sandboxed app preferences via @capacitor/preferences
  * - On Web: Writes AES-GCM encrypted payload and caches in memory & sessionStorage
+ *   If encryption is unavailable or fails, secret remains in memory/session only (fails closed on disk)
  */
 export async function setSecureSecret(key: string, value: string): Promise<void> {
   if (!key) return;
@@ -178,7 +188,12 @@ export async function setSecureSecret(key: string, value: string): Promise<void>
   if (typeof localStorage !== 'undefined') {
     try {
       const encrypted = await encryptSecret(value);
-      localStorage.setItem(key, encrypted);
+      if (encrypted) {
+        localStorage.setItem(key, encrypted);
+      } else {
+        // Fail closed: do not write unencrypted value, and remove any stale entry
+        localStorage.removeItem(key);
+      }
     } catch {}
   }
 }
@@ -305,6 +320,12 @@ export function getSyncSecureAuthToken(): string | null {
 export async function clearSecureAuthTokens(): Promise<void> {
   await removeSecureSecret(SECURE_TOKEN_KEY);
   await removeSecureSecret(SECURE_PAIRING_TOKEN_KEY);
+  await removeSecureSecret('beeyou_family_token');
+  await removeSecureSecret('beeyou_pairing_token');
+  inMemoryCache.delete(SECURE_TOKEN_KEY);
+  inMemoryCache.delete(SECURE_PAIRING_TOKEN_KEY);
+  inMemoryCache.delete('beeyou_family_token');
+  inMemoryCache.delete('beeyou_pairing_token');
 }
 
 export async function saveSecureCaregiverPin(hashedPin: string): Promise<void> {

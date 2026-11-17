@@ -14,7 +14,7 @@ import {
   deleteServerFamilyAccount,
 } from '../caregiverSync';
 import { deleteFirebaseFamilyNode } from '../firebaseSync';
-import { deleteUserCloudFiles } from '../firebaseStorageService';
+import { deleteUserCloudFiles, StorageDeletionResult } from '../firebaseStorageService';
 import {
   getSyncSecureAuthToken,
   getSecureAuthToken,
@@ -22,13 +22,72 @@ import {
   removeSecureSecret,
 } from '../secureStorageService';
 import { apiFetch } from '../apiClient';
+import { closeOfflineDB } from '../../utils/offlineStorage';
+import { cancelPendingSnapshotPushes } from '../familyCloudProfileService';
+
+/**
+ * Helper to delete an IndexedDB database returning a verifiable Promise.
+ * Explicitly tracks onsuccess, onerror, and onblocked events (P4-04).
+ */
+function deleteDatabaseWithPromise(dbName: string): Promise<boolean> {
+  return new Promise((resolve, reject) => {
+    if (typeof window === 'undefined' || !window.indexedDB) {
+      resolve(true);
+      return;
+    }
+    try {
+      const req = window.indexedDB.deleteDatabase(dbName);
+      let isSettled = false;
+
+      req.onsuccess = () => {
+        if (!isSettled) {
+          isSettled = true;
+          resolve(true);
+        }
+      };
+
+      req.onerror = (e: any) => {
+        if (!isSettled) {
+          isSettled = true;
+          reject(new Error(`Failed to delete IndexedDB ${dbName}: ${e?.target?.error?.message || 'unknown error'}`));
+        }
+      };
+
+      req.onblocked = () => {
+        console.warn(`[wipeDeviceStorage] IndexedDB deletion blocked for ${dbName}`);
+        setTimeout(() => {
+          if (!isSettled) {
+            isSettled = true;
+            reject(new Error(`IndexedDB deletion blocked for ${dbName}`));
+          }
+        }, 200);
+      };
+    } catch (err: any) {
+      reject(err);
+    }
+  });
+}
 
 /**
  * Completely purges all local storage, session state, cached credentials,
  * encrypted vault secrets, indexedDB databases, and personal health data from this physical device.
- * Used for school tablet returns, device handoffs, or account deletion.
+ * Used for school tablet returns, device handoffs, or account deletion (P4-04).
  */
 export async function wipeDeviceStorage(): Promise<void> {
+  const errors: string[] = [];
+
+  // 1. Cancel background synchronization and close active database handles
+  try {
+    cancelPendingSnapshotPushes();
+  } catch {}
+
+  try {
+    closeOfflineDB();
+  } catch (e: any) {
+    errors.push(`closeOfflineDB: ${e?.message}`);
+  }
+
+  // 2. Server session logout if active
   const currentToken = getSyncSecureAuthToken() || (await getSecureAuthToken());
   if (currentToken) {
     try {
@@ -49,14 +108,16 @@ export async function wipeDeviceStorage(): Promise<void> {
     console.warn('Firebase signOut during wipe error:', err);
   }
 
-  // 1. Wipe secure vault storage (Capacitor Preferences & inMemoryCache)
+  // 3. Wipe secure vault storage (Capacitor Preferences & inMemoryCache)
   try {
     await wipeAllSecureStorage();
-  } catch (e) {
-    console.warn('wipeAllSecureStorage warning:', e);
+  } catch (e: any) {
+    errors.push(`wipeAllSecureStorage: ${e?.message}`);
   }
+  await removeSecureSecret('by_sec_caregiver_pin');
+  await removeSecureSecret('beeyou_device_vault_salt');
 
-  // 2. Clear localStorage completely of BeeYou, vault, and Firebase items
+  // 4. Clear localStorage completely of BeeYou, vault, and Firebase items
   try {
     if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
       const keysToRemove: string[] = [];
@@ -76,6 +137,8 @@ export async function wipeDeviceStorage(): Promise<void> {
       // Explicit purge list to guarantee zero remnant keys
       const explicitKeys = [
         'beeyou_family_account',
+        'beeyou_data_owner',
+        'beeyou_saved_profiles',
         'beeyou_subscription',
         'beeyou_pairing_code',
         'beeyou_offline_alert_queue',
@@ -104,63 +167,77 @@ export async function wipeDeviceStorage(): Promise<void> {
         'beeyou_user_age_group',
         'beeyou_user_persona',
         'beeyou_app_state_v1',
+        'beeyou_offline_local_index_v1',
       ];
       explicitKeys.forEach((k) => localStorage.removeItem(k));
     }
-  } catch (e) {
-    console.warn('localStorage wipe warning:', e);
+  } catch (e: any) {
+    errors.push(`localStorage: ${e?.message}`);
   }
 
-  // 3. Clear sessionStorage
+  // 5. Clear sessionStorage
   try {
     if (typeof window !== 'undefined' && typeof sessionStorage !== 'undefined') {
       sessionStorage.clear();
     }
-  } catch (e) {
-    console.warn('sessionStorage wipe warning:', e);
+  } catch (e: any) {
+    errors.push(`sessionStorage: ${e?.message}`);
   }
 
-  // 4. Clear IndexedDB databases where Firebase/PWA may cache user session
-  try {
-    if (typeof window !== 'undefined' && window.indexedDB) {
-      const knownDbs = ['firebaseLocalStorageDb', 'beeyou-db', 'keyval-store'];
-      knownDbs.forEach((dbName) => {
-        try {
-          window.indexedDB.deleteDatabase(dbName);
-        } catch {}
-      });
-      if (typeof window.indexedDB.databases === 'function') {
-        window.indexedDB.databases().then((dbs) => {
-          dbs.forEach((dbInfo) => {
-            if (dbInfo.name && (dbInfo.name.includes('firebase') || dbInfo.name.includes('beeyou'))) {
-              try {
-                window.indexedDB.deleteDatabase(dbInfo.name);
-              } catch {}
-            }
-          });
-        }).catch(() => {});
-      }
+  // 6. Delete all known & discovered IndexedDB databases, awaiting results
+  if (typeof window !== 'undefined' && window.indexedDB) {
+    const dbsToDelete = new Set<string>([
+      'beeyou_offline_indexed_db',
+      'firebaseLocalStorageDb',
+      'beeyou-db',
+      'keyval-store',
+    ]);
+
+    if (typeof window.indexedDB.databases === 'function') {
+      try {
+        const dbs = await window.indexedDB.databases();
+        for (const dbInfo of dbs) {
+          if (dbInfo.name) {
+            dbsToDelete.add(dbInfo.name);
+          }
+        }
+      } catch {}
     }
-  } catch (e) {
-    console.warn('IndexedDB wipe warning:', e);
+
+    const dbDeletions = Array.from(dbsToDelete).map(async (dbName) => {
+      try {
+        await deleteDatabaseWithPromise(dbName);
+      } catch (err: any) {
+        errors.push(`IndexedDB ${dbName}: ${err?.message}`);
+      }
+    });
+
+    await Promise.all(dbDeletions);
   }
 
-  // 5. Clear Service Worker CacheStorage
-  try {
-    if (typeof window !== 'undefined' && 'caches' in window) {
-      caches.keys().then((keys) => {
-        keys.forEach((key) => {
-          if (key.includes('beeyou') || key.includes('user')) {
-            caches.delete(key).catch(() => {});
+  // 7. Delete CacheStorage, awaiting completion
+  if (typeof window !== 'undefined' && 'caches' in window && (window as any).caches) {
+    try {
+      const cacheApi = (window as any).caches;
+      const keys = await cacheApi.keys();
+      const cacheDeletions = keys
+        .filter((k: string) => k.includes('beeyou') || k.includes('user'))
+        .map(async (k: string) => {
+          try {
+            await cacheApi.delete(k);
+          } catch (err: any) {
+            errors.push(`CacheStorage ${k}: ${err?.message}`);
           }
         });
-      }).catch(() => {});
+      await Promise.all(cacheDeletions);
+    } catch (e: any) {
+      errors.push(`caches.keys: ${e?.message}`);
     }
-  } catch {}
+  }
 
-  clearClientAuthToken();
-  await removeSecureSecret('by_sec_caregiver_pin');
-  await removeSecureSecret('beeyou_device_vault_salt');
+  if (errors.length > 0) {
+    throw new Error(`Device storage wipe incomplete: ${errors.join(', ')}`);
+  }
 }
 
 export type DeletionStepName =
@@ -235,22 +312,14 @@ export async function deleteFamilyAccount(password: string): Promise<AccountDele
     };
   }
 
-  // Handle case with no active Firebase user session
+  // Handle case with no active Firebase user session (P4-02)
   if (!user || !user.email) {
-    if (familyCode) {
-      try {
-        await deleteServerFamilyAccount(familyCode, account?.email);
-      } catch {}
-      try {
-        await deleteFirebaseFamilyNode(familyCode);
-      } catch {}
-    }
-    await wipeDeviceStorage();
-    addStep('local_storage', 'Local Family Space Purged', 'completed');
+    addStep('reauth', 'Verify Account Identity', 'failed', 'Active login session required');
     return {
-      success: true,
-      message: 'Local family space and associated device records have been completely deleted.',
+      success: false,
+      message: 'Active authentication session required to permanently delete cloud account. Please log in with your email and password, or use "Reset Device" to wipe local records.',
       steps,
+      actionRequired: 'Please log in with your registered account credentials to delete your cloud account permanently.',
     };
   }
 
@@ -298,21 +367,43 @@ export async function deleteFamilyAccount(password: string): Promise<AccountDele
   }
 
   // -------------------------------------------------------------
-  // Step 3: Purge uploaded files & custom icons in Cloud Storage
+  // Step 3: Purge uploaded files & custom icons in Cloud Storage (P4-07)
   // -------------------------------------------------------------
   try {
     const uidTarget = user.uid;
     const storageRes1 = await deleteUserCloudFiles(uidTarget);
+    let storageRes2: StorageDeletionResult | undefined;
     if (familyCode && familyCode !== uidTarget) {
-      await deleteUserCloudFiles(familyCode);
+      storageRes2 = await deleteUserCloudFiles(familyCode);
     }
-    addStep(
-      'cloud_storage_files',
-      'Uploaded Files & Custom Icons Purged',
-      'completed',
-      undefined,
-      storageRes1.count > 0 ? `${storageRes1.count} file(s) deleted` : 'No storage files found'
-    );
+
+    const totalCount = storageRes1.count + (storageRes2?.count || 0);
+    const totalFailed = storageRes1.failedCount + (storageRes2?.failedCount || 0);
+    const isSuccess = storageRes1.success && (!storageRes2 || storageRes2.success);
+
+    if (isSuccess) {
+      addStep(
+        'cloud_storage_files',
+        'Uploaded Files & Custom Icons Purged',
+        'completed',
+        undefined,
+        totalCount > 0 ? `${totalCount} file(s) deleted` : 'No storage files found'
+      );
+    } else {
+      const allErrors = [
+        ...(storageRes1.errors || []),
+        ...(storageRes2?.errors || []),
+      ];
+      const errorMsg = allErrors[0] || storageRes1.error || storageRes2?.error || 'Some storage files could not be deleted';
+      addStep(
+        'cloud_storage_files',
+        'Uploaded Files Deletion',
+        'failed',
+        errorMsg,
+        `${totalCount} deleted, ${totalFailed} failed`
+      );
+      hasPartialError = true;
+    }
   } catch (storageErr: any) {
     console.warn('[Delete] Storage files deletion notice:', storageErr);
     addStep('cloud_storage_files', 'Uploaded Files Deletion', 'failed', storageErr?.message);
@@ -382,21 +473,28 @@ export async function deleteFamilyAccount(password: string): Promise<AccountDele
   }
 
   // -------------------------------------------------------------
-  // Step 7: Cancel subscription & billing obligations
+  // Step 7: Clear local subscription entitlements (P4-03)
   // -------------------------------------------------------------
   try {
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem('beeyou_subscription');
     }
-    addStep('subscriptions', 'In-App Subscription Cancelled', 'completed');
+    addStep(
+      'subscriptions',
+      'Local Subscription Entitlements Cleared',
+      'completed',
+      undefined,
+      'In-app access revoked. External Apple/Google subscriptions must be managed via store settings.'
+    );
   } catch (subErr: any) {
-    addStep('subscriptions', 'Subscription Cancellation', 'skipped', subErr?.message);
+    addStep('subscriptions', 'Local Subscription Entitlement Clearance', 'skipped', subErr?.message);
   }
 
   // -------------------------------------------------------------
   // Step 8: Wipe local device storage & secure vault
   // -------------------------------------------------------------
   try {
+    cancelPendingSnapshotPushes();
     await wipeDeviceStorage();
     addStep('local_storage', 'Local Device Data & Secure Vault Wiped', 'completed');
   } catch (localErr: any) {
@@ -431,3 +529,44 @@ export async function deleteFamilyAccount(password: string): Promise<AccountDele
     steps,
   };
 }
+
+/**
+ * Local device reset: Completely wipes local storage, cached profiles, and vault secrets
+ * from this physical device without attempting or claiming cloud account deletion (P4-02).
+ */
+export async function resetLocalDeviceData(): Promise<AccountDeletionResult> {
+  const steps: DeletionStepResult[] = [];
+  try {
+    cancelPendingSnapshotPushes();
+    await wipeDeviceStorage();
+    steps.push({
+      step: 'local_storage',
+      label: 'Local Device Data & Secure Vault Wiped',
+      status: 'completed',
+    });
+    return {
+      success: true,
+      message: 'Local device data, cached profiles, and secure vault have been completely reset.',
+      steps,
+    };
+  } catch (err: any) {
+    steps.push({
+      step: 'local_storage',
+      label: 'Local Device Wipe',
+      status: 'failed',
+      error: err?.message,
+    });
+    return {
+      success: false,
+      message: 'Local device reset encountered an error.',
+      steps,
+      partialFailure: true,
+    };
+  }
+}
+
+/**
+ * Alias for deleteFamilyAccount ensuring explicit permanent account deletion.
+ */
+export const deleteFamilyAccountPermanently = deleteFamilyAccount;
+

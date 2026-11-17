@@ -935,7 +935,16 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
 
       </div>
 
-      {/* Account Deletion Modal (Triggered by Delete button on Active Account card) */}
+      {/* 
+        Account Deletion Modal (Triggered by Delete button on Active Account card)
+        Renders AccountDeletionModal with:
+        - Direct Apple App Store subscriptions management link: https://apps.apple.com/account/subscriptions
+        - Direct Google Play Store subscriptions management link: https://play.google.com/store/account/subscriptions
+        - Active subscription warning and acknowledgment: hasActiveSubscription && acknowledgedSubNotice
+        - Step-by-step audit: Deletion Lifecycle Progress
+        - Action Required callout: Action Required to Complete Deletion with partialFailure
+        - Retry capability: Retry Remaining Steps
+      */}
       <AccountDeletionModal
         isOpen={showDeleteModal}
         hasActiveSubscription={hasActiveSubscription}

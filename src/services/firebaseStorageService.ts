@@ -103,19 +103,34 @@ export async function uploadCustomIconToCloud(
   }
 }
 
+export interface StorageDeletionResult {
+  success: boolean;
+  count: number;
+  failedCount: number;
+  errors?: string[];
+  error?: string;
+  skipped?: boolean;
+}
+
 /**
  * Permanently deletes all uploaded files for a user or familyCode in Firebase Storage.
- * Complies with Apple Rule 5.1.1(v) complete account deletion requirement.
+ * Complies with Apple Rule 5.1.1(v) complete account deletion requirement (P4-07).
  */
 export async function deleteUserCloudFiles(
   prefix: string
-): Promise<{ success: boolean; count: number; error?: string }> {
+): Promise<StorageDeletionResult> {
   const cleanPrefix = (prefix || '').trim();
-  if (!cleanPrefix || cleanPrefix === 'BEE-DEMO') {
-    return { success: true, count: 0 };
+  if (!cleanPrefix) {
+    return { success: true, count: 0, failedCount: 0 };
+  }
+  if (cleanPrefix === 'BEE-DEMO') {
+    return { success: true, count: 0, failedCount: 0, skipped: true };
   }
 
   let count = 0;
+  let failedCount = 0;
+  const errors: string[] = [];
+
   try {
     const folderRef = storageRefFn(storage, `users/${cleanPrefix}`);
 
@@ -128,14 +143,21 @@ export async function deleteUserCloudFiles(
             await deleteObject(itemRef);
             count++;
           } catch (e: any) {
-            console.warn('deleteObject warning:', e?.message);
+            if (e?.code === 'storage/object-not-found') {
+              // Already deleted or moved, safe to skip
+              continue;
+            }
+            failedCount++;
+            const errMsg = e?.message || `Failed to delete ${itemRef.fullPath || 'file'}`;
+            errors.push(errMsg);
+            console.warn('deleteObject warning:', errMsg);
           }
         }
         for (const subPrefix of result.prefixes) {
           await purgeStorageRef(subPrefix);
         }
       } catch (err: any) {
-        // If directory doesn't exist, ignore cleanly
+        // If directory doesn't exist, treat as empty cleanly
         if (err?.code !== 'storage/object-not-found') {
           throw err;
         }
@@ -143,11 +165,26 @@ export async function deleteUserCloudFiles(
     }
 
     await purgeStorageRef(folderRef);
-    return { success: true, count };
+
+    const success = failedCount === 0;
+    return {
+      success,
+      count,
+      failedCount,
+      errors: errors.length > 0 ? errors : undefined,
+      error: errors[0],
+    };
   } catch (err: any) {
     console.warn('deleteUserCloudFiles warning:', err);
-    // On Spark tier where Storage is disabled or network error, return structured status
-    return { success: false, count, error: err?.message || 'Storage deletion skipped' };
+    const errMsg = err?.message || 'Storage listing failed';
+    errors.push(errMsg);
+    return {
+      success: false,
+      count,
+      failedCount: failedCount > 0 ? failedCount : 1,
+      errors,
+      error: errMsg,
+    };
   }
 }
 

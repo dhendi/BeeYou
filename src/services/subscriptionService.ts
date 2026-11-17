@@ -616,8 +616,9 @@ export function validateSubscriptionLifecycle(sub: SubscriptionInfo): Subscripti
 
   // 2. Cancelled Subscriptions (Keeps Pro until billing period end)
   if (sub.status === 'cancelled') {
-    if (sub.expiresAt) {
-      const expiry = new Date(sub.expiresAt).getTime();
+    const rawExpiry = sub.expiresAt || (sub as any).expirationDate;
+    if (rawExpiry) {
+      const expiry = new Date(rawExpiry).getTime();
       if (now > expiry) {
         return signSubscriptionEntitlement({
           ...sub,

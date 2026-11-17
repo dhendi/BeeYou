@@ -91,5 +91,11 @@ jobs:
       - name: Execute Part 3 Targeted Corrections Suite (CR, KEY, CHILD, PERM)
         run: npm run test:part3:corrections
 
+      - name: Execute Part 4 Data Security, Privacy & Lifecycle Suite (P4-01 to P4-07)
+        run: npm run test:part4
+
+      - name: Execute Account Deletion & Wipe Verification Suite
+        run: npm run test:deletion
+
       - name: Verify Capacitor Asset Synchronization
         run: npx cap copy

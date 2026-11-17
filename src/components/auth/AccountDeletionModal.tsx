@@ -158,6 +158,25 @@ export const AccountDeletionModal: React.FC<AccountDeletionModalProps> = ({
               </div>
             ))}
           </div>
+
+          {deleteResult.partialFailure && (
+            <div className="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+              <div className="flex items-start gap-1.5 text-amber-700 dark:text-amber-400 font-bold text-[11px]">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                <span>Action Required to Complete Deletion</span>
+              </div>
+              <p className="text-[10px] text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
+                {deleteResult.actionRequired || 'Some account items could not be completely purged from remote storage.'}
+              </p>
+              <button
+                type="submit"
+                disabled={deleteLoading}
+                className="mt-1 px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] transition cursor-pointer"
+              >
+                Retry Remaining Steps
+              </button>
+            </div>
+          )}
         </div>
       )}
 

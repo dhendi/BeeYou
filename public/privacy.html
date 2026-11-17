@@ -174,12 +174,15 @@
 
     <h2>5. Security, Encryption &amp; On-Device Sanitization</h2>
     <p>
-      All network traffic is encrypted using TLS 1.3 (HTTPS &amp; Secure WebSockets). Caregiver PINs are salt-hashed using SHA-256 before being stored in local device memory. For shared school loaner tablets, our 1-tap &ldquo;Erase &amp; Reset Device&rdquo; tool purges all local medication records, routines, cycle logs, and journal entries.
+      All network traffic is encrypted using TLS 1.3 (HTTPS &amp; Secure WebSockets). Caregiver PIN hashes and sensitive session tokens are encrypted using Web Crypto AES-GCM (256-bit) on web runtimes and native sandboxed storage on iOS/Android. When secure encryption is unavailable, credential persistence fails closed rather than persisting in unencrypted or reversible plaintext. For shared school loaner tablets, our 1-tap &ldquo;Erase &amp; Reset Device&rdquo; tool purges all local medication records, routines, cycle logs, and journal entries.
     </p>
 
     <h2>6. Apple Guideline 5.1.1(v) &amp; Google Play In-App Account Deletion</h2>
     <p>
-      Caregivers have the right to permanently delete their account and all associated data at any time directly within the app or online. Tapping &ldquo;Delete Family Account&rdquo; in the Caregiver Link Tab removes your Firebase Auth record, purges your cloud database channel, and wipes local device storage immediately. Users can also request deletion online at <a href="/?action=delete-account">beeyou.app/?action=delete-account</a>.
+      Caregivers have the right to permanently delete their account and all associated data at any time directly within the app or online. Tapping &ldquo;Delete Family Account&rdquo; in the Caregiver Link Tab removes your Firebase Auth record, purges your cloud database channel, deletes uploaded media files from Cloud Storage, and wipes local device storage immediately. Users can also request deletion online at <a href="/?action=delete-account">beeyou.app/?action=delete-account</a>.
+    </p>
+    <p>
+      <strong>Subscription Cancellation Notice:</strong> Account deletion immediately terminates in-app access and local entitlements. Subscriptions purchased through Apple App Store or Google Play Billing must be cancelled directly in your Apple ID or Google Play Store account settings to prevent continuing recurring charges by Apple or Google.
     </p>
 
     <h2>7. Third-Party Services Audit &amp; Data Safeguards</h2>
