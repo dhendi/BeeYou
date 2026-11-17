@@ -45,6 +45,7 @@ export interface WorkerApiEnv {
   APPLE_NOTIFICATION_PUBLIC_KEY?: string;
   APPLE_ROOT_CERTIFICATE_PEM?: string;
   APPLE_ENVIRONMENT?: 'Production' | 'Sandbox' | string;
+  APPLE_BUNDLE_ID?: string;
   GOOGLE_PLAY_MOCK_QUERY_HANDLER?: (
     purchaseToken: string
   ) => Promise<{
@@ -3751,15 +3752,15 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
 
       const applePayload = notifVerification.payload;
       const appData = applePayload.data || {};
-      const expectedBundleId = 'com.beeyou.app';
+      const expectedBundleId = (env?.APPLE_BUNDLE_ID || 'com.beeyou.app').trim();
 
-      // 1. Verify expected app identity on outer notification
+      // 1. Verify expected app identity on outer notification (strict exact match to com.beeyou.app)
       const notifBundleId = appData.bundleId || applePayload.bundleId;
-      if (!notifBundleId || (notifBundleId !== expectedBundleId && !notifBundleId.startsWith('app.beeyou'))) {
+      if (!notifBundleId || typeof notifBundleId !== 'string' || notifBundleId.trim() !== expectedBundleId) {
         return jsonResponse({
           success: false,
           error: 'invalid_app_identity',
-          message: `Apple notification bundleId '${notifBundleId || ''}' does not match expected application identity.`,
+          message: `Apple notification bundleId '${typeof notifBundleId === 'string' ? notifBundleId : ''}' does not match expected application identity '${expectedBundleId}'.`,
         }, 400, request);
       }
 
@@ -3800,13 +3801,13 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
 
       const txPayload = txVerification.payload;
 
-      // 4. Verify expected app identity on transaction
+      // 4. Verify expected app identity on transaction (strict exact match to com.beeyou.app)
       const txBundleId = txPayload.bundleId;
-      if (!txBundleId || (txBundleId !== expectedBundleId && !txBundleId.startsWith('app.beeyou'))) {
+      if (!txBundleId || typeof txBundleId !== 'string' || txBundleId.trim() !== expectedBundleId) {
         return jsonResponse({
           success: false,
           error: 'invalid_app_identity',
-          message: `Transaction bundleId '${txBundleId || ''}' does not match expected application identity.`,
+          message: `Transaction bundleId '${typeof txBundleId === 'string' ? txBundleId : ''}' does not match expected application identity '${expectedBundleId}'.`,
         }, 400, request);
       }
 

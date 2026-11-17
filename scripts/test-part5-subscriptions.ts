@@ -1052,30 +1052,167 @@ async function runPart5Verification() {
     const targetSubAfterBadInner = mockRtdb.get(`/beeyou/subscriptions/${appleTargetFamily}`);
     assert(targetSubAfterBadInner?.tier === 'free', '[P5-05 Apple Chain] Zero entitlement changes: Bad inner signature rejected');
 
-    // Test D: Incorrect App Identity (bundleId mismatch)
-    console.log('  -> Test D: Incorrect app identity');
-    const notifBadApp = {
+    // -----------------------------------------------------------------------
+    // APP IDENTITY VERIFICATION DEFECTS (STRICT EXACT MATCH TO com.beeyou.app)
+    // -----------------------------------------------------------------------
+    console.log('\n  -> Testing Apple App Identity Verification (Strict com.beeyou.app match)');
+
+    // Case 1: Outer notification uses app.beeyou.unrelated (starts-with attack)
+    console.log('  -> Case 1: Outer notification uses app.beeyou.unrelated');
+    const notifStartsWithOuter = {
       ...validNotifPayloadObj,
-      notificationUUID: 'uuid-apple-bad-app-1',
+      notificationUUID: 'uuid-apple-starts-outer-1',
       data: {
         ...validNotifPayloadObj.data,
-        bundleId: 'com.attacker.imposter', // Wrong bundleId!
+        bundleId: 'app.beeyou.unrelated',
       },
     };
-    const jwsBadApp = buildAppleJws({}, notifBadApp, TEST_APPLE_LEAF_KEY, validChainPems);
+    const jwsStartsWithOuter = buildAppleJws({}, notifStartsWithOuter, TEST_APPLE_LEAF_KEY, validChainPems);
 
-    const reqBadApp = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/webhook', {
+    const reqStartsWithOuter = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/webhook', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ signedPayload: jwsBadApp }),
+      body: JSON.stringify({ signedPayload: jwsStartsWithOuter }),
     });
-    const resBadApp = await handleApiRequest(reqBadApp, testEnv);
-    assert(resBadApp.status === 400, '[P5-05 App Identity] Incorrect app bundleId rejected with HTTP 400');
-    const badAppData = await resBadApp.json();
-    assert(badAppData.error === 'invalid_app_identity', '[P5-05 App Identity] Error code is invalid_app_identity');
+    const resStartsWithOuter = await handleApiRequest(reqStartsWithOuter, testEnv);
+    assert(resStartsWithOuter.status === 400, '[P5-05 App Identity] Outer notification using app.beeyou.unrelated rejected with HTTP 400');
+    const startsWithOuterData = await resStartsWithOuter.json();
+    assert(startsWithOuterData.error === 'invalid_app_identity', '[P5-05 App Identity] Error code is invalid_app_identity');
 
-    const targetSubAfterBadApp = mockRtdb.get(`/beeyou/subscriptions/${appleTargetFamily}`);
-    assert(targetSubAfterBadApp?.tier === 'free', '[P5-05 App Identity] Zero entitlement changes: Wrong app identity rejected');
+    const subAfterStartsWithOuter = mockRtdb.get(`/beeyou/subscriptions/${appleTargetFamily}`);
+    assert(subAfterStartsWithOuter?.tier === 'free', '[P5-05 App Identity] Zero entitlement changes: Outer startsWith attack rejected');
+
+    // Case 2: Inner transaction uses app.beeyou.unrelated
+    console.log('  -> Case 2: Inner transaction uses app.beeyou.unrelated');
+    const txStartsWithInner = {
+      ...txPayloadBase,
+      bundleId: 'app.beeyou.unrelated',
+    };
+    const jwsTxStartsWithInner = buildAppleJws({}, txStartsWithInner, TEST_APPLE_LEAF_KEY, validChainPems);
+    const notifTxStartsWithInner = {
+      ...validNotifPayloadObj,
+      notificationUUID: 'uuid-apple-starts-inner-1',
+      data: {
+        ...validNotifPayloadObj.data,
+        signedTransactionInfo: jwsTxStartsWithInner,
+      },
+    };
+    const jwsOuterTxStartsWith = buildAppleJws({}, notifTxStartsWithInner, TEST_APPLE_LEAF_KEY, validChainPems);
+
+    const reqStartsWithInner = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/webhook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ signedPayload: jwsOuterTxStartsWith }),
+    });
+    const resStartsWithInner = await handleApiRequest(reqStartsWithInner, testEnv);
+    assert(resStartsWithInner.status === 400, '[P5-05 App Identity] Inner transaction using app.beeyou.unrelated rejected with HTTP 400');
+    const startsWithInnerData = await resStartsWithInner.json();
+    assert(startsWithInnerData.error === 'invalid_app_identity', '[P5-05 App Identity] Error code is invalid_app_identity');
+
+    const subAfterStartsWithInner = mockRtdb.get(`/beeyou/subscriptions/${appleTargetFamily}`);
+    assert(subAfterStartsWithInner?.tier === 'free', '[P5-05 App Identity] Zero entitlement changes: Inner startsWith attack rejected');
+
+    // Case 3a: Outer bundle ID missing or empty
+    console.log('  -> Case 3a: Outer bundle ID missing');
+    const notifMissingOuter = {
+      ...validNotifPayloadObj,
+      notificationUUID: 'uuid-apple-missing-outer-1',
+      data: {
+        ...validNotifPayloadObj.data,
+        bundleId: '',
+      },
+    };
+    const jwsMissingOuter = buildAppleJws({}, notifMissingOuter, TEST_APPLE_LEAF_KEY, validChainPems);
+
+    const reqMissingOuter = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/webhook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ signedPayload: jwsMissingOuter }),
+    });
+    const resMissingOuter = await handleApiRequest(reqMissingOuter, testEnv);
+    assert(resMissingOuter.status === 400, '[P5-05 App Identity] Missing outer bundleId rejected with HTTP 400');
+
+    const subAfterMissingOuter = mockRtdb.get(`/beeyou/subscriptions/${appleTargetFamily}`);
+    assert(subAfterMissingOuter?.tier === 'free', '[P5-05 App Identity] Zero entitlement changes: Missing outer bundleId rejected');
+
+    // Case 3b: Outer bundle ID malformed (whitespace / invalid format)
+    console.log('  -> Case 3b: Outer bundle ID malformed');
+    const notifMalformedOuter = {
+      ...validNotifPayloadObj,
+      notificationUUID: 'uuid-apple-malformed-outer-1',
+      data: {
+        ...validNotifPayloadObj.data,
+        bundleId: '   ',
+      },
+    };
+    const jwsMalformedOuter = buildAppleJws({}, notifMalformedOuter, TEST_APPLE_LEAF_KEY, validChainPems);
+
+    const reqMalformedOuter = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/webhook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ signedPayload: jwsMalformedOuter }),
+    });
+    const resMalformedOuter = await handleApiRequest(reqMalformedOuter, testEnv);
+    assert(resMalformedOuter.status === 400, '[P5-05 App Identity] Malformed outer bundleId rejected with HTTP 400');
+
+    const subAfterMalformedOuter = mockRtdb.get(`/beeyou/subscriptions/${appleTargetFamily}`);
+    assert(subAfterMalformedOuter?.tier === 'free', '[P5-05 App Identity] Zero entitlement changes: Malformed outer bundleId rejected');
+
+    // Case 3c: Inner transaction bundle ID missing
+    console.log('  -> Case 3c: Inner transaction bundle ID missing');
+    const txMissingInner = {
+      ...txPayloadBase,
+      bundleId: '',
+    };
+    const jwsTxMissingInner = buildAppleJws({}, txMissingInner, TEST_APPLE_LEAF_KEY, validChainPems);
+    const notifTxMissingInner = {
+      ...validNotifPayloadObj,
+      notificationUUID: 'uuid-apple-missing-inner-1',
+      data: {
+        ...validNotifPayloadObj.data,
+        signedTransactionInfo: jwsTxMissingInner,
+      },
+    };
+    const jwsOuterTxMissing = buildAppleJws({}, notifTxMissingInner, TEST_APPLE_LEAF_KEY, validChainPems);
+
+    const reqMissingInner = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/webhook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ signedPayload: jwsOuterTxMissing }),
+    });
+    const resMissingInner = await handleApiRequest(reqMissingInner, testEnv);
+    assert(resMissingInner.status === 400, '[P5-05 App Identity] Missing inner bundleId rejected with HTTP 400');
+
+    const subAfterMissingInner = mockRtdb.get(`/beeyou/subscriptions/${appleTargetFamily}`);
+    assert(subAfterMissingInner?.tier === 'free', '[P5-05 App Identity] Zero entitlement changes: Missing inner bundleId rejected');
+
+    // Case 3d: Inner transaction bundle ID malformed
+    console.log('  -> Case 3d: Inner transaction bundle ID malformed');
+    const txMalformedInner = {
+      ...txPayloadBase,
+      bundleId: '   ',
+    };
+    const jwsTxMalformedInner = buildAppleJws({}, txMalformedInner, TEST_APPLE_LEAF_KEY, validChainPems);
+    const notifTxMalformedInner = {
+      ...validNotifPayloadObj,
+      notificationUUID: 'uuid-apple-malformed-inner-1',
+      data: {
+        ...validNotifPayloadObj.data,
+        signedTransactionInfo: jwsTxMalformedInner,
+      },
+    };
+    const jwsOuterTxMalformed = buildAppleJws({}, notifTxMalformedInner, TEST_APPLE_LEAF_KEY, validChainPems);
+
+    const reqMalformedInner = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/webhook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ signedPayload: jwsOuterTxMalformed }),
+    });
+    const resMalformedInner = await handleApiRequest(reqMalformedInner, testEnv);
+    assert(resMalformedInner.status === 400, '[P5-05 App Identity] Malformed inner bundleId rejected with HTTP 400');
+
+    const subAfterMalformedInner = mockRtdb.get(`/beeyou/subscriptions/${appleTargetFamily}`);
+    assert(subAfterMalformedInner?.tier === 'free', '[P5-05 App Identity] Zero entitlement changes: Malformed inner bundleId rejected');
 
     // Test E: Incorrect Environment (environment mismatch)
     console.log('  -> Test E: Incorrect environment');
