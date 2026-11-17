@@ -268,7 +268,34 @@ const originalFetch = globalThis.fetch;
     if (method === 'PATCH') {
       const existing = mockRtdbStore.get(path) || {};
       const body = JSON.parse(typeof init?.body === 'string' ? init.body : '{}');
-      const merged = { ...existing, ...body };
+      const merged = { ...existing };
+      for (const [k, v] of Object.entries(body)) {
+        if (k.includes('/')) {
+          const parts = k.split('/');
+          let curr = merged;
+          for (let i = 0; i < parts.length - 1; i++) {
+            if (!curr[parts[i]] || typeof curr[parts[i]] !== 'object') {
+              curr[parts[i]] = {};
+            }
+            curr = curr[parts[i]];
+          }
+          const last = parts[parts.length - 1];
+          if (v === null) {
+            delete curr[last];
+            mockRtdbStore.delete(`${path}/${k}`);
+          } else {
+            curr[last] = v;
+            mockRtdbStore.set(`${path}/${k}`, v);
+          }
+        } else {
+          if (v === null) {
+            delete merged[k];
+            mockRtdbStore.delete(`${path}/${k}`);
+          } else {
+            merged[k] = v;
+          }
+        }
+      }
       mockRtdbStore.set(path, merged);
       return new Response(JSON.stringify(merged), {
         status: 200,

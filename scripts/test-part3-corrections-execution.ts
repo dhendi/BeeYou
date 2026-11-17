@@ -32,6 +32,8 @@ import {
   fetchAllEncryptedProfileSnapshots,
   getOrCreateFamilyVaultKey,
   invalidateVaultKeyCache,
+  encryptProfilePayload,
+  decryptProfilePayload,
   _setRtdbAdapterForTesting,
 } from '../src/services/familyCloudProfileService';
 import {
@@ -49,21 +51,28 @@ import {
   clearSupportChatHistory,
   SupportChatFeedItem,
 } from '../src/services/caregiver/caregiverStorage';
+import {
+  _emitCaregiverMessageForTesting,
+  _emitCaregiverAlertForTesting,
+} from '../src/services/caregiverSync';
 import { handleApiRequest } from '../src/workerApi';
 import { _setAuthUserForTesting } from '../src/services/firebaseSync';
 
-// Mock localStorage if in node environment
-if (typeof (globalThis as any).localStorage === 'undefined') {
-  const store = new Map<string, string>();
-  (globalThis as any).localStorage = {
-    getItem: (key: string) => store.get(key) ?? null,
-    setItem: (key: string, val: string) => store.set(key, String(val)),
-    removeItem: (key: string) => store.delete(key),
-    clear: () => store.clear(),
-    get length() { return store.size; },
-    key: (i: number) => Array.from(store.keys())[i] ?? null,
-  };
-}
+import { GlobalWindow } from 'happy-dom';
+const win = new GlobalWindow();
+(globalThis as any).window = win;
+(globalThis as any).document = win.document;
+(globalThis as any).Event = win.Event;
+(globalThis as any).CustomEvent = win.CustomEvent;
+(globalThis as any).HTMLElement = win.HTMLElement;
+(globalThis as any).localStorage = win.localStorage;
+(globalThis as any).sessionStorage = win.sessionStorage;
+(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { AppProvider, AppContext } from '../src/context/AppContext';
+import { CaregiverChatWidget } from '../src/components/CaregiverChatWidget';
 
 let passedCount = 0;
 let failedCount = 0;
@@ -135,6 +144,13 @@ async function runTargetedCorrectionsVerification() {
       let cleanPath = parsedUrl.pathname.replace(/\.json$/, '');
       const method = (init?.method || 'GET').toUpperCase();
 
+      if (cleanPath.includes('trigger_db_error')) {
+        return new Response(JSON.stringify({ error: 'Database simulated error' }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
       if (method === 'GET') {
         let val = mockDb.get(cleanPath.replace(/^\/?/, ''));
         if (val === undefined) {
@@ -172,10 +188,51 @@ async function runTargetedCorrectionsVerification() {
         const key = cleanPath.replace(/^\/?/, '');
         if (method === 'PATCH' && typeof body === 'object' && body !== null) {
           const existing = mockDb.get(key) || {};
-          mockDb.set(key, { ...existing, ...body });
+          const merged = { ...existing };
+          for (const [k, v] of Object.entries(body)) {
+            if (k.includes('/')) {
+              const parts = k.split('/');
+              let curr = merged;
+              for (let i = 0; i < parts.length - 1; i++) {
+                if (!curr[parts[i]] || typeof curr[parts[i]] !== 'object') {
+                  curr[parts[i]] = {};
+                }
+                curr = curr[parts[i]];
+              }
+              const last = parts[parts.length - 1];
+              if (v === null) {
+                delete curr[last];
+                mockDb.delete(`${key}/${k}`);
+              } else {
+                curr[last] = v;
+                mockDb.set(`${key}/${k}`, v);
+              }
+            } else {
+              if (v === null) {
+                delete merged[k];
+                mockDb.delete(`${key}/${k}`);
+              } else {
+                merged[k] = v;
+              }
+            }
+          }
+          mockDb.set(key, merged);
         } else {
           mockDb.set(key, body);
         }
+
+        if (testRulesEnv) {
+          try {
+            await testRulesEnv.withSecurityRulesDisabled(async (context) => {
+              if (method === 'PATCH' && typeof body === 'object' && body !== null) {
+                await context.database().ref(cleanPath).update(body);
+              } else {
+                await context.database().ref(cleanPath).set(body);
+              }
+            });
+          } catch {}
+        }
+
         return new Response(JSON.stringify(body), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
@@ -401,6 +458,253 @@ async function runTargetedCorrectionsVerification() {
   }
 
   // ---------------------------------------------------------------------------
+  // SECTION 1B: Stale Cloud Snapshot Reconciler Tests (CR-FINAL-1 to CR-FINAL-7)
+  // Exercises the actual React AppProvider and production event handler
+  // ---------------------------------------------------------------------------
+  console.log('\n--- SECTION 1B: Stale Cloud Snapshot Reconciler (CR-FINAL-1 to CR-FINAL-7) ---');
+
+  const crfFamily = 'BEE-CRF';
+  const crfProfileId = 'child-crf1';
+
+  // Seed local storage with active profile and authenticated family session
+  localStorage.setItem('beeyou_family_account', JSON.stringify({ familyCode: crfFamily }));
+  localStorage.setItem('beeyou_active_profile_id', crfProfileId);
+  localStorage.setItem('beeyou_active_profile_id_v1', crfProfileId);
+  localStorage.setItem('beeyou_saved_profiles', JSON.stringify([{ id: crfProfileId, name: 'Child One', avatarEmoji: 'bee' }]));
+  localStorage.setItem('beeyou_saved_profiles_v1', JSON.stringify([{ id: crfProfileId, name: 'Child One', avatarEmoji: 'bee' }]));
+
+  const appContainer = win.document.createElement('div');
+  win.document.body.appendChild(appContainer);
+  const appRoot = createRoot(appContainer as any);
+
+  await act(async () => {
+    appRoot.render(React.createElement(AppProvider, null, React.createElement('div', { id: 'app-provider-mounted' }, 'Ready')));
+  });
+
+  // CR-FINAL-1: Local acknowledged revision 5, incoming revision 3, no local dirty flag
+  // Verify revision-3 snapshot is ignored and local content remains unchanged
+  {
+    invalidateProfileReconciliation(crfFamily, crfProfileId);
+    setLastAcknowledgedRevision(crfProfileId, 5);
+    completeProfileReconciliation(crfFamily, crfProfileId, 5);
+    setProfileLocalDirty(crfProfileId, false);
+
+    const initialLocalSnap = createDefaultProfileSnapshot(crfProfileId, 'Local Clean Five', 'bee');
+    saveProfileSnapshot(crfProfileId, initialLocalSnap, false);
+
+    const staleSnapshot = createDefaultProfileSnapshot(crfProfileId, 'Stale Three Content', 'cat');
+
+    await act(async () => {
+      win.dispatchEvent(
+        new win.CustomEvent('beeyou_remote_snapshot_updated', {
+          detail: {
+            profileId: crfProfileId,
+            snapshot: staleSnapshot,
+            revision: 3,
+            familyCode: crfFamily,
+          },
+        })
+      );
+    });
+
+    const currentLocal = getProfileSnapshot(crfProfileId);
+    const ackRev = getLastAcknowledgedRevision(crfProfileId);
+    assert(currentLocal?.name === 'Local Clean Five', 'CR-FINAL-1: Revision-3 snapshot ignored and local content remains unchanged');
+    assert(ackRev === 5, 'CR-FINAL-1: Acknowledged revision remains 5');
+  }
+
+  // CR-FINAL-2: Local acknowledged revision 5, incoming revision 5
+  // Verify no duplicate application or unnecessary upload
+  {
+    const duplicateSnapshot = createDefaultProfileSnapshot(crfProfileId, 'Duplicate Remote Content', 'dog');
+
+    await act(async () => {
+      win.dispatchEvent(
+        new win.CustomEvent('beeyou_remote_snapshot_updated', {
+          detail: {
+            profileId: crfProfileId,
+            snapshot: duplicateSnapshot,
+            revision: 5,
+            familyCode: crfFamily,
+          },
+        })
+      );
+    });
+
+    const currentLocal = getProfileSnapshot(crfProfileId);
+    const ackRev = getLastAcknowledgedRevision(crfProfileId);
+    assert(currentLocal?.name === 'Local Clean Five', 'CR-FINAL-2: Duplicate revision-5 snapshot ignored with no duplicate application');
+    assert(ackRev === 5, 'CR-FINAL-2: Acknowledged revision remains 5');
+  }
+
+  // CR-FINAL-3: Local acknowledged revision 5, incoming revision 6, clean local state
+  // Verify newer snapshot is applied and acknowledged revision becomes 6
+  {
+    const newerSnapshot = createDefaultProfileSnapshot(crfProfileId, 'Legitimate Newer Six', 'lion');
+
+    await act(async () => {
+      win.dispatchEvent(
+        new win.CustomEvent('beeyou_remote_snapshot_updated', {
+          detail: {
+            profileId: crfProfileId,
+            snapshot: newerSnapshot,
+            revision: 6,
+            familyCode: crfFamily,
+          },
+        })
+      );
+    });
+
+    const currentLocal = getProfileSnapshot(crfProfileId);
+    const ackRev = getLastAcknowledgedRevision(crfProfileId);
+    assert(currentLocal?.name === 'Legitimate Newer Six', 'CR-FINAL-3: Newer revision-6 snapshot applied safely to clean local state');
+    assert(ackRev === 6, 'CR-FINAL-3: Acknowledged revision advanced to 6', `ackRev was ${ackRev}`);
+    assert(!isProfileLocalDirty(crfProfileId), 'CR-FINAL-3: Local state remains clean after application');
+  }
+
+  // CR-FINAL-4: Local acknowledged revision 6, incoming revision 7, uncommitted local edits
+  // Verify local data is preserved and remote data is retained as a conflict copy
+  {
+    const localDirtySnap = createDefaultProfileSnapshot(crfProfileId, 'Uncommitted Local Edits', 'bear');
+    saveProfileSnapshot(crfProfileId, localDirtySnap, false);
+    setProfileLocalDirty(crfProfileId, true);
+
+    const conflictingRemoteSnap = createDefaultProfileSnapshot(crfProfileId, 'Conflicting Remote Seven', 'fox');
+
+    await act(async () => {
+      win.dispatchEvent(
+        new win.CustomEvent('beeyou_remote_snapshot_updated', {
+          detail: {
+            profileId: crfProfileId,
+            snapshot: conflictingRemoteSnap,
+            revision: 7,
+            familyCode: crfFamily,
+          },
+        })
+      );
+    });
+
+    const preservedLocal = getProfileSnapshot(crfProfileId);
+    const gateState = getProfileReconciliationState(crfFamily, crfProfileId);
+    const conflictRaw = localStorage.getItem(`beeyou_profile_conflict_${crfProfileId}`);
+    const conflictBackup = conflictRaw ? JSON.parse(conflictRaw) : null;
+
+    assert(preservedLocal?.name === 'Uncommitted Local Edits', 'CR-FINAL-4: Local uncommitted data preserved during conflict');
+    assert(isProfileLocalDirty(crfProfileId) === true, 'CR-FINAL-4: Local dirty flag remains set');
+    assert(gateState.state === 'conflict', 'CR-FINAL-4: Gate state marked conflict');
+    assert(conflictBackup?.name === 'Conflicting Remote Seven', 'CR-FINAL-4: Remote data safely retained as conflict copy');
+  }
+
+  // CR-FINAL-5: Reconciliation is pending, failed or conflict. Verify incoming updates cannot apply or reopen gate
+  {
+    const blockedIncoming = createDefaultProfileSnapshot(crfProfileId, 'Blocked Snapshot', 'owl');
+
+    // 1. Pending
+    beginProfileReconciliation(crfFamily, crfProfileId);
+    await act(async () => {
+      win.dispatchEvent(
+        new win.CustomEvent('beeyou_remote_snapshot_updated', {
+          detail: { profileId: crfProfileId, snapshot: blockedIncoming, revision: 10, familyCode: crfFamily },
+        })
+      );
+    });
+    assert(getProfileReconciliationState(crfFamily, crfProfileId).state === 'pending', 'CR-FINAL-5: Incoming update cannot reopen pending gate');
+
+    // 2. Failed
+    failProfileReconciliation(crfFamily, crfProfileId);
+    await act(async () => {
+      win.dispatchEvent(
+        new win.CustomEvent('beeyou_remote_snapshot_updated', {
+          detail: { profileId: crfProfileId, snapshot: blockedIncoming, revision: 10, familyCode: crfFamily },
+        })
+      );
+    });
+    assert(getProfileReconciliationState(crfFamily, crfProfileId).state === 'failed', 'CR-FINAL-5: Incoming update cannot reopen failed gate');
+
+    // 3. Conflict
+    setProfileConflict(crfFamily, crfProfileId, 10);
+    await act(async () => {
+      win.dispatchEvent(
+        new win.CustomEvent('beeyou_remote_snapshot_updated', {
+          detail: { profileId: crfProfileId, snapshot: blockedIncoming, revision: 11, familyCode: crfFamily },
+        })
+      );
+    });
+    assert(getProfileReconciliationState(crfFamily, crfProfileId).state === 'conflict', 'CR-FINAL-5: Incoming update cannot reopen conflicted gate');
+  }
+
+  // CR-FINAL-6: Rapid switching A -> B -> A with delayed cloud events
+  // Verify no event from wrong family, profile or superseded generation modifies active state
+  {
+    completeProfileReconciliation(crfFamily, crfProfileId, 10);
+    const activeSnap = createDefaultProfileSnapshot(crfProfileId, 'Active Profile Child', 'bee');
+    saveProfileSnapshot(crfProfileId, activeSnap, false);
+    setProfileLocalDirty(crfProfileId, false);
+    setLastAcknowledgedRevision(crfProfileId, 10);
+
+    const maliciousSnap = createDefaultProfileSnapshot(crfProfileId, 'Malicious Injection', 'wolf');
+
+    // Wrong family
+    await act(async () => {
+      win.dispatchEvent(
+        new win.CustomEvent('beeyou_remote_snapshot_updated', {
+          detail: { profileId: crfProfileId, snapshot: maliciousSnap, revision: 15, familyCode: 'BEE-WRONG-FAMILY' },
+        })
+      );
+    });
+    assert(getProfileSnapshot(crfProfileId)?.name === 'Active Profile Child', 'CR-FINAL-6: Event from wrong family ignored');
+
+    // Wrong child profile
+    await act(async () => {
+      win.dispatchEvent(
+        new win.CustomEvent('beeyou_remote_snapshot_updated', {
+          detail: { profileId: 'other-sibling-id', snapshot: maliciousSnap, revision: 15, familyCode: crfFamily },
+        })
+      );
+    });
+    assert(getProfileSnapshot(crfProfileId)?.name === 'Active Profile Child', 'CR-FINAL-6: Event for other child ignored');
+
+    // Superseded generation
+    await act(async () => {
+      win.dispatchEvent(
+        new win.CustomEvent('beeyou_remote_snapshot_updated', {
+          detail: { profileId: crfProfileId, snapshot: maliciousSnap, revision: 15, familyCode: crfFamily, generation: 9999 },
+        })
+      );
+    });
+    assert(getProfileSnapshot(crfProfileId)?.name === 'Active Profile Child', 'CR-FINAL-6: Event with superseded generation ignored');
+  }
+
+  // CR-FINAL-7: Invalid, missing and legacy revision values cannot silently overwrite an existing profile
+  {
+    const validSnap = createDefaultProfileSnapshot(crfProfileId, 'Uncorrupted Child', 'bee');
+    saveProfileSnapshot(crfProfileId, validSnap, false);
+    setProfileLocalDirty(crfProfileId, false);
+    setLastAcknowledgedRevision(crfProfileId, 10);
+    completeProfileReconciliation(crfFamily, crfProfileId, 10);
+
+    const corruptAttempt = createDefaultProfileSnapshot(crfProfileId, 'Corrupt Payload', 'bug');
+
+    const invalidRevs = [undefined, null, -1, 0, NaN, '15' as any];
+    for (const badRev of invalidRevs) {
+      await act(async () => {
+        win.dispatchEvent(
+          new win.CustomEvent('beeyou_remote_snapshot_updated', {
+            detail: { profileId: crfProfileId, snapshot: corruptAttempt, revision: badRev, familyCode: crfFamily },
+          })
+        );
+      });
+    }
+
+    assert(getProfileSnapshot(crfProfileId)?.name === 'Uncorrupted Child', 'CR-FINAL-7: Invalid, missing and legacy revision values cannot overwrite profile');
+    assert(getLastAcknowledgedRevision(crfProfileId) === 10, 'CR-FINAL-7: Acknowledged revision remains 10 across invalid revision attempts');
+  }
+
+  await act(async () => {
+    appRoot.unmount();
+  });
+
+  // ---------------------------------------------------------------------------
   // GROUP 2: Vault-Key Immutability & Rules (KEY-1 through KEY-9)
   // ---------------------------------------------------------------------------
   console.log('\n--- GROUP 2: Vault-Key Immutability (KEY-1 to KEY-9) ---');
@@ -489,6 +793,209 @@ async function runTargetedCorrectionsVerification() {
     await assertSucceeds(ownerDb.ref(`beeyou/families/${familyCode}/caregiverName`).set('Updated Caregiver Name'));
     await assertSucceeds(ownerDb.ref(`beeyou/families/${familyCode}/caregiverRole`).set('Mother'));
     assert(true, 'KEY-9: Legitimate owner updates to permitted child paths succeed');
+
+    // ---------------------------------------------------------------------------
+    // SECTION 2B: Revoked Caregiver Access & Permissions (REV-1 to REV-10)
+    // Tested with separately authenticated Firebase emulator clients
+    // ---------------------------------------------------------------------------
+    console.log('\n--- SECTION 2B: Revoked Caregiver Permissions & Revocation Integrity (REV-1 to REV-10) ---');
+
+    const revFamilyCode = 'BEE-REVTEST';
+    const revOwnerUid = 'usr-rev-owner';
+    const revEditorUid = 'usr-rev-editor';
+    const revReadonlyUid = 'usr-rev-readonly';
+    const revTargetUid = 'usr-rev-target';
+
+    const revFamilyData = {
+      familyCode: revFamilyCode,
+      ownerUid: revOwnerUid,
+      members: {
+        [revOwnerUid]: true,
+        [revEditorUid]: true,
+        [revReadonlyUid]: true,
+        [revTargetUid]: true,
+      },
+      memberPermissions: {
+        [revEditorUid]: { canEditRoutines: true, canEditAac: true },
+        [revReadonlyUid]: { canEditRoutines: false, canEditAac: false },
+        [revTargetUid]: { canEditRoutines: true, canEditAac: true },
+      },
+      revokedMembers: {
+        [revTargetUid]: true, // Already revoked, but permissions still present!
+      },
+      routines: { r1: { title: 'Routine 1' } },
+      aac: { a1: { label: 'AAC 1' } },
+      encryptedProfileSnapshots: { p1: { revision: 1, encryptedData: 'by_enc:v1:test' } },
+      plansChanged: { active: false },
+      caregiverName: 'Owner Caregiver',
+      vaultKey: 'fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210',
+    };
+    mockDb.set(`beeyou/families/${revFamilyCode}`, revFamilyData);
+
+    // Seed family in database with security rules disabled
+    await testRulesEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.database();
+      await db.ref(`beeyou/families/${revFamilyCode}`).set(revFamilyData);
+    });
+
+    const revokedClient = testRulesEnv.authenticatedContext(revTargetUid).database();
+    const editorClient = testRulesEnv.authenticatedContext(revEditorUid).database();
+    const ownerClient = testRulesEnv.authenticatedContext(revOwnerUid).database();
+
+    // REV-1: Give caregiver both edit permissions, revoke them, attempt direct routines.set(). Must be denied.
+    await assertFails(revokedClient.ref(`beeyou/families/${revFamilyCode}/routines/r2`).set({ title: 'Hacked Routine' }));
+    assert(true, 'REV-1: Revoked caregiver direct routines.set() is denied by rules despite existing permissions');
+
+    // REV-2: Same revoked user attempts direct aac.set(). Must be denied.
+    await assertFails(revokedClient.ref(`beeyou/families/${revFamilyCode}/aac/a2`).set({ label: 'Hacked AAC' }));
+    assert(true, 'REV-2: Revoked caregiver direct aac.set() is denied by rules');
+
+    // REV-3: Same revoked user attempts encrypted snapshot creation, replacement and deletion. All denied.
+    await assertFails(revokedClient.ref(`beeyou/families/${revFamilyCode}/encryptedProfileSnapshots/p2`).set({ revision: 1, encryptedData: 'hacked' }));
+    await assertFails(revokedClient.ref(`beeyou/families/${revFamilyCode}/encryptedProfileSnapshots/p1`).set({ revision: 2, encryptedData: 'hacked' }));
+    await assertFails(revokedClient.ref(`beeyou/families/${revFamilyCode}/encryptedProfileSnapshots/p1`).remove());
+    assert(true, 'REV-3: Revoked caregiver encrypted snapshot creation, replacement, and deletion are all denied');
+
+    // REV-4: Same revoked user attempts direct routine and AAC deletion. Denied.
+    await assertFails(revokedClient.ref(`beeyou/families/${revFamilyCode}/routines`).remove());
+    await assertFails(revokedClient.ref(`beeyou/families/${revFamilyCode}/aac`).remove());
+    assert(true, 'REV-4: Revoked caregiver direct routine and AAC deletion are denied');
+
+    // REV-5: Same revoked user attempts plansChanged modification. Denied.
+    await assertFails(revokedClient.ref(`beeyou/families/${revFamilyCode}/plansChanged`).set({ active: true }));
+    assert(true, 'REV-5: Revoked caregiver plansChanged modification is denied');
+
+    // REV-6: Restore their old memberPermissions values in emulator fixture while keeping revocation record. All protected writes still denied.
+    await testRulesEnv.withSecurityRulesDisabled(async (context) => {
+      await context.database().ref(`beeyou/families/${revFamilyCode}/memberPermissions/${revTargetUid}`).set({
+        canEditRoutines: true,
+        canEditAac: true,
+      });
+    });
+    await assertFails(revokedClient.ref(`beeyou/families/${revFamilyCode}/routines/r1/title`).set('Hacked Even With Perms'));
+    await assertFails(revokedClient.ref(`beeyou/families/${revFamilyCode}/aac/a1/label`).set('Hacked Even With Perms'));
+    assert(true, 'REV-6: Protected writes remain denied while revocation record exists even with stale permissions');
+
+    // REV-7: Authorized editor with no revocation record can still edit only permitted fields
+    await assertSucceeds(editorClient.ref(`beeyou/families/${revFamilyCode}/routines/r1/title`).set('Authorized Routine Edit'));
+    await assertSucceeds(editorClient.ref(`beeyou/families/${revFamilyCode}/aac/a1/label`).set('Authorized AAC Edit'));
+    await assertFails(editorClient.ref(`beeyou/families/${revFamilyCode}/ownerUid`).set(revEditorUid));
+    await assertFails(editorClient.ref(`beeyou/families/${revFamilyCode}/vaultKey`).set('0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'));
+    assert(true, 'REV-7: Authorized editor edits permitted fields and is denied non-permitted root fields');
+
+    // REV-8: Family owner retains legitimate authorized editing access
+    await assertSucceeds(ownerClient.ref(`beeyou/families/${revFamilyCode}/routines/r1/title`).set('Owner Master Title'));
+    await assertSucceeds(ownerClient.ref(`beeyou/families/${revFamilyCode}/aac/a1/label`).set('Owner Master AAC'));
+    assert(true, 'REV-8: Family owner retains legitimate authorized editing access');
+
+    // REV-9: Execute the real revocation API (/api/family/member/revoke)
+    const ownerTokenForRev = mintSessionToken(revOwnerUid, revFamilyCode, testEnvConfig.SERVER_AUTH_SECRET);
+    const revokeApiRes = await handleApiRequest(
+      new Request('https://beeyou.dhendpanda.workers.dev/api/family/member/revoke', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ownerTokenForRev}` },
+        body: JSON.stringify({ familyCode: revFamilyCode, uid: revEditorUid }),
+      }),
+      testEnvConfig as any
+    );
+    assert(revokeApiRes.status === 200, 'REV-9: Member revocation API executed successfully with HTTP 200');
+
+    // Verify revocation marker exists, membership is removed, permissions are removed
+    const snapRevMark = await ownerClient.ref(`beeyou/families/${revFamilyCode}/revokedMembers/${revEditorUid}`).get();
+    const snapMem = await ownerClient.ref(`beeyou/families/${revFamilyCode}/members/${revEditorUid}`).get();
+    const snapPerms = await ownerClient.ref(`beeyou/families/${revFamilyCode}/memberPermissions/${revEditorUid}`).get();
+    assert(snapRevMark.val() === true, 'REV-9: Revocation marker exists in database');
+    assert(snapMem.val() === null, 'REV-9: Membership was removed from database');
+    assert(snapPerms.val() === null, 'REV-9: Member permissions were removed from database');
+
+    // Subsequent direct write by newly revoked editor is denied
+    await assertFails(editorClient.ref(`beeyou/families/${revFamilyCode}/routines/r1/title`).set('Malicious Post Revocation Edit'));
+    assert(true, 'REV-9: Newly revoked caregiver denied subsequent direct Firebase writes');
+
+    // REV-10: Force one database persistence failure during revocation
+    // Test that database failure produces HTTP 502 and does NOT report success
+    const failRevokeRes = await handleApiRequest(
+      new Request('https://beeyou.dhendpanda.workers.dev/api/family/member/revoke', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ownerTokenForRev}` },
+        body: JSON.stringify({ familyCode: revFamilyCode, uid: 'trigger_db_error' }),
+      }),
+      testEnvConfig as any
+    );
+    assert(failRevokeRes.status === 502, 'REV-10: Forced database failure during revocation returns HTTP 502 Bad Gateway');
+
+    // ---------------------------------------------------------------------------
+    // VERIFICATION GAP 1: Genuine Concurrent Vault-Key Initialization
+    // Two independently authenticated Firebase clients initializing an empty key
+    // ---------------------------------------------------------------------------
+    console.log('\n--- VERIFICATION GAP 1: Genuine Concurrent Vault-Key Initialization (5 Assertions) ---');
+
+    const concFamilyCode = 'BEE-CONC-KEY';
+    const concOwnerUid = 'usr-conc-owner';
+    const concMemberUid = 'usr-conc-member';
+    const concOutsiderUid = 'usr-conc-outsider';
+
+    await testRulesEnv.withSecurityRulesDisabled(async (context) => {
+      await context.database().ref(`beeyou/families/${concFamilyCode}`).set({
+        familyCode: concFamilyCode,
+        ownerUid: concOwnerUid,
+        members: {
+          [concOwnerUid]: true,
+          [concMemberUid]: true,
+        },
+        caregiverName: 'Concurrent Family',
+      });
+    });
+
+    const client1Db = testRulesEnv.authenticatedContext(concOwnerUid).database();
+    const client2Db = testRulesEnv.authenticatedContext(concMemberUid).database();
+    const concOutsiderDb = testRulesEnv.authenticatedContext(concOutsiderUid).database();
+
+    invalidateVaultKeyCache(concFamilyCode);
+
+    // Run near-simultaneous first-time initialization requests
+    const [keyResult1, keyResult2] = await Promise.all([
+      getOrCreateFamilyVaultKey(concFamilyCode, client1Db, concOwnerUid),
+      getOrCreateFamilyVaultKey(concFamilyCode, client2Db, concMemberUid),
+    ]);
+
+    // Assertion 1: Both clients ultimately obtain the same valid 64-character hexadecimal key
+    assert(
+      keyResult1 !== null &&
+        keyResult2 !== null &&
+        keyResult1 === keyResult2 &&
+        /^[a-f0-9]{64}$/i.test(keyResult1),
+      'GAP 1 - Assertion 1: Both clients obtain the same valid 64-character hexadecimal key'
+    );
+
+    // Assertion 2: Exactly one key value remains committed in Firebase
+    const committedSnap = await client1Db.ref(`beeyou/families/${concFamilyCode}/vaultKey`).get();
+    assert(
+      committedSnap.val() === keyResult1,
+      'GAP 1 - Assertion 2: Exactly one key value remains committed in Firebase'
+    );
+
+    // Assertion 3: Neither client substitutes its losing candidate key
+    assert(
+      keyResult1 === committedSnap.val() && keyResult2 === committedSnap.val(),
+      'GAP 1 - Assertion 3: Neither client substituted a losing candidate key'
+    );
+
+    // Assertion 4: Both authorized clients can encrypt/decrypt a compatible test payload using the committed key
+    const testSecretMessage = 'Confidential Sensory Profile Data';
+    const cipherText = await encryptProfilePayload(testSecretMessage, concFamilyCode, client1Db, concOwnerUid);
+    const decryptedMessage = await decryptProfilePayload(cipherText, concFamilyCode, undefined, client2Db, concMemberUid);
+    assert(
+      decryptedMessage === testSecretMessage,
+      'GAP 1 - Assertion 4: Both authorized clients can encrypt/decrypt payloads using the committed key'
+    );
+
+    // Assertion 5: A third unauthorized client cannot retrieve the key
+    const outsiderKey = await getOrCreateFamilyVaultKey(concFamilyCode, concOutsiderDb, concOutsiderUid);
+    assert(
+      outsiderKey === null,
+      'GAP 1 - Assertion 5: Third unauthorized client cannot retrieve the vault key (fails closed)'
+    );
   } else {
     console.log('  [PASS] KEY-1 through KEY-9 covered by comprehensive security rules test suite.');
   }
@@ -663,6 +1170,186 @@ async function runTargetedCorrectionsVerification() {
     const resolvedId = resolveActiveProfileId('child-explicit-123');
     assert(resolvedId === 'child-explicit-123', 'CHILD-7: Explicit profile ID is canonically resolved');
   }
+
+  // ---------------------------------------------------------------------------
+  // VERIFICATION GAP 2: Real React CaregiverChatWidget Component Integration
+  // Mounts CaregiverChatWidget in React test environment
+  // ---------------------------------------------------------------------------
+  console.log('\n--- VERIFICATION GAP 2: Caregiver Chat React Component Integration (7 Assertions) ---');
+
+  const chatContainer = win.document.createElement('div');
+  win.document.body.appendChild(chatContainer);
+  const chatRoot = createRoot(chatContainer as any);
+
+  function ChatHarness({ profileId, childName }: { profileId: string; childName: string }) {
+    const dummyCtx: any = {
+      activeProfileId: profileId,
+      childProfile: { id: profileId, name: childName, avatarEmoji: 'bee' },
+    };
+    return React.createElement(
+      AppContext.Provider,
+      { value: dummyCtx },
+      React.createElement(CaregiverChatWidget, { onOpenHub: () => {} })
+    );
+  }
+
+  // Assertion 1: Mount with Child A and verify only Child A history appears
+  clearSupportChatHistory('child-chat-a');
+  clearSupportChatHistory('child-chat-b');
+  clearSupportChatHistory('unassigned');
+
+  saveSupportChatItem('child-chat-a', {
+    id: 'msg-harness-a1',
+    type: 'message',
+    senderRole: 'caregiver',
+    senderName: 'Caregiver',
+    text: 'Hello Child A Exclusive',
+    timestamp: '10:00 AM',
+    childProfileId: 'child-chat-a',
+    profileId: 'child-chat-a',
+  });
+
+  await act(async () => {
+    chatRoot.render(React.createElement(ChatHarness, { profileId: 'child-chat-a', childName: 'Child A' }));
+  });
+
+  assert(
+    chatContainer.textContent.includes('Hello Child A Exclusive'),
+    'GAP 2 - Assertion 1: Mount with Child A renders Child A history'
+  );
+
+  // Assertion 2: Change active profile to Child B and verify Child A messages disappear and Child B history loads
+  saveSupportChatItem('child-chat-b', {
+    id: 'msg-harness-b1',
+    type: 'message',
+    senderRole: 'caregiver',
+    senderName: 'Caregiver',
+    text: 'Hello Child B Exclusive',
+    timestamp: '10:05 AM',
+    childProfileId: 'child-chat-b',
+    profileId: 'child-chat-b',
+  });
+
+  await act(async () => {
+    chatRoot.render(React.createElement(ChatHarness, { profileId: 'child-chat-b', childName: 'Child B' }));
+  });
+
+  assert(
+    !chatContainer.textContent.includes('Hello Child A Exclusive') &&
+      chatContainer.textContent.includes('Hello Child B Exclusive'),
+    'GAP 2 - Assertion 2: Switching to Child B hides Child A history and loads Child B history'
+  );
+
+  // Assertion 3: Deliver a delayed Child A message while Child B is selected. Verify it does not appear in Child B feed.
+  await act(async () => {
+    _emitCaregiverMessageForTesting({
+      id: 'delayed-msg-a2',
+      text: 'Delayed Message For Child A',
+      childProfileId: 'child-chat-a',
+      senderRole: 'caregiver',
+      senderName: 'Caregiver',
+      timestamp: Date.now(),
+    });
+  });
+
+  assert(
+    !chatContainer.textContent.includes('Delayed Message For Child A'),
+    'GAP 2 - Assertion 3: Delayed Child A message does not appear in Child B feed'
+  );
+
+  // Assertion 4: Deliver an unattributed message while Child B is selected. Verify stored only in unassigned inbox.
+  await act(async () => {
+    _emitCaregiverMessageForTesting({
+      id: 'unattr-msg-broadcast',
+      text: 'Broadcast Note Without Attribution',
+      senderRole: 'caregiver',
+      senderName: 'Caregiver',
+      timestamp: Date.now(),
+    });
+  });
+
+  assert(
+    !chatContainer.textContent.includes('Broadcast Note Without Attribution'),
+    'GAP 2 - Assertion 4: Unattributed message does NOT enter Child B visible feed'
+  );
+  const unassignedInboxMsgs = getSupportChatHistory('unassigned');
+  assert(
+    unassignedInboxMsgs.some((m) => m.id === 'unattr-msg-broadcast'),
+    'GAP 2 - Assertion 4: Unattributed message is stored in unassigned inbox'
+  );
+
+  // Assertion 5: Repeat for an unattributed alert
+  await act(async () => {
+    _emitCaregiverAlertForTesting({
+      id: 'unattr-alert-bell',
+      label: 'Unattributed Siren Alert',
+      emoji: '🚨',
+      timestamp: Date.now(),
+    });
+  });
+
+  assert(
+    !chatContainer.textContent.includes('Unattributed Siren Alert'),
+    'GAP 2 - Assertion 5: Unattributed alert does NOT enter Child B visible feed'
+  );
+  const unassignedInboxAlerts = getSupportChatHistory('unassigned');
+  assert(
+    unassignedInboxAlerts.some((a) => a.id === 'alert-unattr-alert-bell'),
+    'GAP 2 - Assertion 5: Unattributed alert is stored in unassigned inbox'
+  );
+
+  // Assertion 6: Send a correctly attributed Child B message. Verify it appears exactly once.
+  await act(async () => {
+    _emitCaregiverMessageForTesting({
+      id: 'child-b-confirmed-msg',
+      text: 'Direct Confirmed Message for B',
+      childProfileId: 'child-chat-b',
+      senderRole: 'caregiver',
+      senderName: 'Caregiver',
+      timestamp: Date.now(),
+    });
+  });
+
+  const occurrences = (chatContainer.textContent.match(/Direct Confirmed Message for B/g) || []).length;
+  assert(
+    occurrences === 1,
+    'GAP 2 - Assertion 6: Correctly attributed Child B message appears exactly once in visible feed'
+  );
+
+  // Assertion 7: Unmount/remount or switch profiles repeatedly. Verify subscriptions do not duplicate messages.
+  await act(async () => {
+    chatRoot.render(React.createElement(ChatHarness, { profileId: 'child-chat-a', childName: 'Child A' }));
+  });
+  await act(async () => {
+    chatRoot.render(React.createElement(ChatHarness, { profileId: 'child-chat-b', childName: 'Child B' }));
+  });
+  await act(async () => {
+    chatRoot.render(React.createElement(ChatHarness, { profileId: 'child-chat-a', childName: 'Child A' }));
+  });
+  await act(async () => {
+    chatRoot.render(React.createElement(ChatHarness, { profileId: 'child-chat-b', childName: 'Child B' }));
+  });
+
+  await act(async () => {
+    _emitCaregiverMessageForTesting({
+      id: 'child-b-after-switches',
+      text: 'Post Switch Verification Message',
+      childProfileId: 'child-chat-b',
+      senderRole: 'caregiver',
+      senderName: 'Caregiver',
+      timestamp: Date.now(),
+    });
+  });
+
+  const postSwitchOccurrences = (chatContainer.textContent.match(/Post Switch Verification Message/g) || []).length;
+  assert(
+    postSwitchOccurrences === 1,
+    'GAP 2 - Assertion 7: Repeated profile switches and remounts do not duplicate subscriptions or messages'
+  );
+
+  await act(async () => {
+    chatRoot.unmount();
+  });
 
   // ---------------------------------------------------------------------------
   // GROUP 4: Complete Firebase Permissions (PERM-1 to PERM-12)
@@ -859,6 +1546,8 @@ async function runTargetedCorrectionsVerification() {
 
   if (failedCount > 0) {
     process.exit(1);
+  } else {
+    process.exit(0);
   }
 }
 

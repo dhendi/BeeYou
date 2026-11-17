@@ -76,12 +76,16 @@ if (typeof window !== 'undefined') {
  * Accessible to all authorized family members and companion devices; inaccessible to revoked members.
  * Uses atomic Realtime Database transactions (runTransaction) to guarantee conflict-free single-key initialization.
  */
-export async function getOrCreateFamilyVaultKey(familyCode: string): Promise<string | null> {
+export async function getOrCreateFamilyVaultKey(
+  familyCode: string,
+  customDb?: any,
+  customUid?: string
+): Promise<string | null> {
   const cleanCode = (familyCode || '').trim().toUpperCase();
   if (!cleanCode || cleanCode.length < 3) return null;
 
   // Bind active cache state to authenticated UID and family session
-  const currentUid = auth?.currentUser?.uid || (rtdbAdapterForTesting ? 'test-user' : null);
+  const currentUid = customUid || auth?.currentUser?.uid || (rtdbAdapterForTesting ? 'test-user' : null);
   const cacheKey = currentUid ? `${currentUid}:${cleanCode}` : null;
 
   // 1. In-memory cache checked ONLY for verified authenticated session
@@ -91,8 +95,9 @@ export async function getOrCreateFamilyVaultKey(familyCode: string): Promise<str
 
   // 2. Cloud RTDB lookup & atomic creation (passes through Firebase Security Rules)
   try {
+    const targetDb = customDb || db;
     const vaultPath = `beeyou/families/${cleanCode}/vaultKey`;
-    const snap = rtdbAdapterForTesting ? await rtdbAdapterForTesting.get(vaultPath) : await get(ref(db, vaultPath));
+    const snap = (!customDb && rtdbAdapterForTesting) ? await rtdbAdapterForTesting.get(vaultPath) : await get(ref(targetDb, vaultPath));
     if (snap.exists() && typeof snap.val() === 'string' && /^[a-f0-9]{64}$/i.test(snap.val())) {
       const cloudKey = snap.val().toLowerCase();
       if (cacheKey) {
@@ -113,14 +118,14 @@ export async function getOrCreateFamilyVaultKey(familyCode: string): Promise<str
 
       let committedKey: string | null = null;
       try {
-        const txnResult = rtdbAdapterForTesting?.runTransaction
+        const txnResult = (!customDb && rtdbAdapterForTesting?.runTransaction)
           ? await rtdbAdapterForTesting.runTransaction(vaultPath, (currentVal) => {
               if (typeof currentVal === 'string' && /^[a-f0-9]{64}$/i.test(currentVal)) {
                 return; // Abort: valid 64-hex key already committed
               }
               return candidateKeyHex;
             })
-          : await runTransaction(ref(db, vaultPath), (currentVal) => {
+          : await runTransaction(ref(targetDb, vaultPath), (currentVal) => {
               if (typeof currentVal === 'string' && /^[a-f0-9]{64}$/i.test(currentVal)) {
                 return; // Abort: valid 64-hex key already committed
               }
@@ -154,12 +159,17 @@ export async function getOrCreateFamilyVaultKey(familyCode: string): Promise<str
  * Derives a consistent AES-GCM 256-bit encryption key bound to the authenticated family session.
  * Authorized members of the same family share the same vault key and derive the identical encryption key.
  */
-async function getFamilyEncryptionKey(familyCode: string, legacyUid?: string): Promise<CryptoKey | null> {
+async function getFamilyEncryptionKey(
+  familyCode: string,
+  legacyUid?: string,
+  customDb?: any,
+  customUid?: string
+): Promise<CryptoKey | null> {
   const cryptoObj = typeof window !== 'undefined' ? window.crypto : (globalThis as any).crypto;
   if (!cryptoObj?.subtle) return null;
 
   const cleanCode = familyCode.trim().toUpperCase();
-  const secretMaterial = legacyUid || (await getOrCreateFamilyVaultKey(cleanCode));
+  const secretMaterial = legacyUid || (await getOrCreateFamilyVaultKey(cleanCode, customDb, customUid));
   if (!secretMaterial) return null;
 
   const cacheKey = `${cleanCode}:${secretMaterial}`;
@@ -171,7 +181,7 @@ async function getFamilyEncryptionKey(familyCode: string, legacyUid?: string): P
     const enc = new TextEncoder();
     const keyMaterial = await cryptoObj.subtle.importKey(
       'raw',
-      enc.encode(`beeyou-cloud-vault-${cacheKey}`),
+      enc.encode(`beeyou-cloud-vault-${cleanCode}:${secretMaterial}`),
       { name: 'PBKDF2' },
       false,
       ['deriveKey']
@@ -202,13 +212,18 @@ async function getFamilyEncryptionKey(familyCode: string, legacyUid?: string): P
  * Encrypts a profile snapshot payload into AES-GCM 256-bit ciphertext.
  * Zero Base64 pseudo-encryption fallback: fails closed with an error if secure crypto is unavailable.
  */
-export async function encryptProfilePayload(plainText: string, familyCode: string): Promise<string> {
+export async function encryptProfilePayload(
+  plainText: string,
+  familyCode: string,
+  customDb?: any,
+  customUid?: string
+): Promise<string> {
   const cryptoObj = typeof window !== 'undefined' ? window.crypto : (globalThis as any).crypto;
   if (!cryptoObj?.subtle) {
     throw new Error('WebCrypto subtle is required for profile encryption.');
   }
 
-  const key = await getFamilyEncryptionKey(familyCode);
+  const key = await getFamilyEncryptionKey(familyCode, undefined, customDb, customUid);
   if (!key) {
     throw new Error('Unable to derive secure family encryption key.');
   }
@@ -235,7 +250,13 @@ export async function encryptProfilePayload(plainText: string, familyCode: strin
  * First tries the shared family vault key; falls back to legacy UID-derived key if needed for migration.
  * Never deletes or overwrites records that cannot be decrypted.
  */
-export async function decryptProfilePayload(cipherText: string, familyCode: string, legacyUid?: string): Promise<string | null> {
+export async function decryptProfilePayload(
+  cipherText: string,
+  familyCode: string,
+  legacyUid?: string,
+  customDb?: any,
+  customUid?: string
+): Promise<string | null> {
   if (!cipherText || !cipherText.startsWith(ENCRYPTION_PREFIX)) {
     // Plain unencrypted payload (backward compatibility)
     return cipherText;
@@ -263,7 +284,7 @@ export async function decryptProfilePayload(cipherText: string, familyCode: stri
 
   // 1. Primary: Decrypt using shared family vault key
   try {
-    const primaryKey = await getFamilyEncryptionKey(familyCode);
+    const primaryKey = await getFamilyEncryptionKey(familyCode, undefined, customDb, customUid);
     if (primaryKey) {
       const decryptedBuffer = await cryptoObj.subtle.decrypt(
         { name: 'AES-GCM', iv },
@@ -280,7 +301,7 @@ export async function decryptProfilePayload(cipherText: string, familyCode: stri
   const cleanUid = legacyUid || auth?.currentUser?.uid || getStoredFamilyAccount()?.id;
   if (cleanUid) {
     try {
-      const legacyKey = await getFamilyEncryptionKey(familyCode, cleanUid);
+      const legacyKey = await getFamilyEncryptionKey(familyCode, cleanUid, customDb, customUid);
       if (legacyKey) {
         const decryptedBuffer = await cryptoObj.subtle.decrypt(
           { name: 'AES-GCM', iv },

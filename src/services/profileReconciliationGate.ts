@@ -287,12 +287,31 @@ export function setLastAcknowledgedRevision(profileId: string, revision: number)
 export function invalidateProfileReconciliation(familyCode?: string, profileId?: string): void {
   if (familyCode && profileId) {
     const key = getGateKey(familyCode, profileId);
-    gateRegistry.delete(key);
+    const existing = gateRegistry.get(key);
+    gateRegistry.set(key, {
+      state: 'pending',
+      revision: 0,
+      generation: (existing?.generation ?? 0) + 1,
+      lastCheckedAt: Date.now(),
+    });
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem(`beeyou_profile_reconciliation_state_${profileId}`, 'pending');
+        localStorage.removeItem(`beeyou_profile_revision_${profileId}`);
+        localStorage.removeItem(`beeyou_profile_last_ack_rev_${profileId}`);
+      } catch {}
+    }
   } else if (familyCode) {
     const clean = familyCode.trim().toUpperCase();
     for (const k of Array.from(gateRegistry.keys())) {
       if (k.startsWith(`${clean}:`)) {
-        gateRegistry.delete(k);
+        const existing = gateRegistry.get(k);
+        gateRegistry.set(k, {
+          state: 'pending',
+          revision: 0,
+          generation: (existing?.generation ?? 0) + 1,
+          lastCheckedAt: Date.now(),
+        });
       }
     }
   } else {

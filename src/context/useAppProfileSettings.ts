@@ -167,7 +167,7 @@ export function useAppProfileSettings({
 
   const [savedProfiles, setSavedProfiles] = useState<SavedChildProfile[]>(() => {
     try {
-      const raw = localStorage.getItem(SAVED_PROFILES_KEY);
+      const raw = localStorage.getItem(SAVED_PROFILES_KEY) || localStorage.getItem('beeyou_saved_profiles');
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -188,7 +188,7 @@ export function useAppProfileSettings({
 
   const [activeProfileId, setActiveProfileId] = useState<string>(() => {
     try {
-      const savedId = localStorage.getItem(ACTIVE_PROFILE_ID_KEY);
+      const savedId = localStorage.getItem(ACTIVE_PROFILE_ID_KEY) || localStorage.getItem('beeyou_active_profile_id');
       if (savedId) return savedId;
     } catch {}
     return 'profile-1';
@@ -328,7 +328,7 @@ export function useAppProfileSettings({
           if (!isActive) return;
           window.dispatchEvent(
             new CustomEvent('beeyou_remote_snapshot_updated', {
-              detail: { profileId: remotePId, snapshot: remoteSnap, revision: remoteRev },
+              detail: { profileId: remotePId, snapshot: remoteSnap, revision: remoteRev, familyCode: code },
             })
           );
         });

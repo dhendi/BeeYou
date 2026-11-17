@@ -144,7 +144,10 @@ export function saveProfileSnapshot(profileId: string, snapshot: ProfileSnapshot
     if (syncCloud) {
       setProfileLocalDirty(profileId, true);
     } else {
-      setProfileLocalDirty(profileId, false);
+      // Do not clear an existing dirty flag if local edits were uncommitted
+      if (!isProfileLocalDirty(profileId)) {
+        setProfileLocalDirty(profileId, false);
+      }
     }
 
     // Encrypted cloud synchronization (strictly blocked while cloud restoration is unresolved to prevent blank overwrites)

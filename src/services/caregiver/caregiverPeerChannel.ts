@@ -740,12 +740,20 @@ export function onCaregiverMessage(listener: MessageListener): () => void {
   return () => messageListeners.delete(listener);
 }
 
+export function _emitCaregiverMessageForTesting(message: CaregiverMessage): void {
+  messageListeners.forEach((fn) => fn(message));
+}
+
 export type AlertListener = (alert: CaregiverAlert) => void;
 const alertListeners: Set<AlertListener> = new Set();
 
 export function onCaregiverAlert(listener: AlertListener): () => void {
   alertListeners.add(listener);
   return () => alertListeners.delete(listener);
+}
+
+export function _emitCaregiverAlertForTesting(alert: CaregiverAlert): void {
+  alertListeners.forEach((fn) => fn(alert));
 }
 
 export type AlertAckListener = (ack: { alertId: string; responseMessage?: string; responseId?: PredefinedCaregiverResponseId; by: string }) => void;

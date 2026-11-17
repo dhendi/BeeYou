@@ -30,7 +30,9 @@ import {
   failProfileReconciliation,
   setProfileConflict,
   isProfileCloudWriteAllowed,
+  getProfileReconciliationState,
   invalidateProfileReconciliation,
+  setProfileLocalDirty,
   isProfileLocalDirty,
   getLastAcknowledgedRevision,
   setLastAcknowledgedRevision,
@@ -66,7 +68,7 @@ import { reconcileAacItems, reconcileRoutines } from '../utils/aacHelpers';
 // Re-export types for seamless backward compatibility
 export type { ChildViewType, AppContextType };
 
-const AppContext = createContext<AppContextType | undefined>(undefined);
+export const AppContext = createContext<AppContextType | undefined>(undefined);
 
 // Automatically migrate any cached /assets/stickers/*.png paths in localStorage to .webp
 if (typeof window !== 'undefined') {
@@ -634,27 +636,40 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
   );
 
   const startupRequestIdRef = useRef<number>(0);
+  const profileSwitchRequestIdRef = useRef<number>(0);
+  const activeReconciliationGenerationRef = useRef<number>(0);
   const activeProfileRef = useRef<string>(profileSettings.activeProfileId);
   activeProfileRef.current = profileSettings.activeProfileId;
+  const initialStartupDoneRef = useRef<string>('');
+  const isApplyingRemoteSnapshotRef = useRef<boolean>(false);
 
   // Initialize active profile snapshot on initial mount (checking cloud first if local is absent)
   useEffect(() => {
     const activeId = profileSettings.activeProfileId;
     if (!activeId) return;
     activeProfileRef.current = activeId;
-    const existing = getProfileSnapshot(activeId);
     const fam = getStoredFamilyAccount();
     const familyCode = fam?.familyCode || '';
+
+    const sessionKey = `${familyCode}:${activeId}`;
+    if (initialStartupDoneRef.current === sessionKey) {
+      return;
+    }
+    initialStartupDoneRef.current = sessionKey;
+
+    const existing = getProfileSnapshot(activeId);
 
     if (!existing) {
       if (familyCode) {
         const reqGen = beginProfileReconciliation(familyCode, activeId);
         startupRequestIdRef.current = reqGen;
+        activeReconciliationGenerationRef.current = reqGen;
         markProfileRestorationUnresolved(activeId);
         fetchProfileSnapshotWithStatus(familyCode, activeId)
           .then((result) => {
-            // Guard against stale response if active profile changed in the meantime
-            if (activeProfileRef.current !== activeId || startupRequestIdRef.current !== reqGen) {
+            // Guard against stale response if active profile changed in the meantime or gate invalidated
+            const currentGate = getProfileReconciliationState(familyCode, activeId);
+            if (activeProfileRef.current !== activeId || startupRequestIdRef.current !== reqGen || currentGate.generation !== reqGen) {
               return;
             }
             if (result.status === 'loaded' && result.snapshot) {
@@ -694,9 +709,11 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       if (familyCode) {
         const reqGen = beginProfileReconciliation(familyCode, activeId);
         startupRequestIdRef.current = reqGen;
+        activeReconciliationGenerationRef.current = reqGen;
         fetchProfileSnapshotWithStatus(familyCode, activeId)
           .then((result) => {
-            if (activeProfileRef.current !== activeId || startupRequestIdRef.current !== reqGen) return;
+            const currentGate = getProfileReconciliationState(familyCode, activeId);
+            if (activeProfileRef.current !== activeId || startupRequestIdRef.current !== reqGen || currentGate.generation !== reqGen) return;
             const isDirty = isProfileLocalDirty(activeId);
             const lastAck = getLastAcknowledgedRevision(activeId);
             if (result.status === 'loaded' && result.snapshot) {
@@ -733,44 +750,88 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
           });
       }
     }
-  }, [profileSettings.activeProfileId, profileSettings.savedProfiles, profileSettings.childProfile.name, profileSettings.childProfile.avatarEmoji, applySnapshot]);
+  }, [profileSettings.activeProfileId, applySnapshot]);
 
   // Real-time synchronization of remote snapshot changes (e.g. from caregiver phone to child tablet)
   useEffect(() => {
     const handleRemoteSnapshotUpdate = (e: Event) => {
-      const customEvent = e as CustomEvent<{ profileId: string; snapshot: ProfileSnapshot; revision?: number }>;
+      const customEvent = e as CustomEvent<{
+        profileId: string;
+        snapshot: ProfileSnapshot;
+        revision?: number;
+        familyCode?: string;
+        generation?: number;
+      }>;
       if (!customEvent.detail) return;
-      const { profileId, snapshot, revision } = customEvent.detail;
-      const activeId = profileSettings.activeProfileId;
-      if (profileId !== activeId || isSwitchingProfileRef.current) {
+      const { profileId, snapshot, revision, familyCode: eventFamilyCode, generation: eventGen } = customEvent.detail;
+
+      // 1. Verify the event belongs to the currently authenticated family
+      const fam = getStoredFamilyAccount();
+      const currentFamily = fam?.familyCode ? fam.familyCode.trim().toUpperCase() : '';
+      if (!currentFamily) return;
+      if (eventFamilyCode && eventFamilyCode.trim().toUpperCase() !== currentFamily) {
         return;
       }
-      const fam = getStoredFamilyAccount();
-      const familyCode = fam?.familyCode ? fam.familyCode.trim().toUpperCase() : '';
-      if (!familyCode) return;
 
-      const remoteRev = revision !== undefined ? revision : 1;
+      // 2. Verify the event belongs to the currently active child profile
+      const activeId = profileSettings.activeProfileId;
+      if (!activeId || profileId !== activeId || activeProfileRef.current !== profileId) {
+        return;
+      }
+
+      // 3. Verify no profile switch is in progress
+      if (isSwitchingProfileRef.current) {
+        return;
+      }
+
+      // 4. Verify the current reconciliation generation is valid
+      const gateEntry = getProfileReconciliationState(currentFamily, profileId);
+      if (eventGen !== undefined) {
+        if (eventGen !== gateEntry.generation) return;
+        if (activeReconciliationGenerationRef.current > 0 && eventGen !== activeReconciliationGenerationRef.current) return;
+      }
+
+      // 5. Verify the reconciliation gate is ready
+      if (gateEntry.state !== 'ready' || isProfileRestorationUnresolved(profileId)) {
+        return;
+      }
+
+      // 6. Verify the remote revision is a valid positive integer
+      if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision <= 0) {
+        return;
+      }
+      const remoteRev = revision;
+
+      // 7. Compare the remote revision with the last acknowledged cloud revision
       const lastAck = getLastAcknowledgedRevision(profileId);
-      const isDirty = isProfileLocalDirty(profileId);
+      if (remoteRev < lastAck) {
+        // Remote revision lower than acknowledged revision: Ignore stale event
+        return;
+      }
+      if (remoteRev === lastAck) {
+        // Remote revision equal to acknowledged revision: Ignore duplicate event
+        return;
+      }
 
-      // If local has uncommitted edits and remote revision differs from last ack
-      if (isDirty && remoteRev !== lastAck) {
-        // Conflict: preserve both versions and mark conflict without overwriting local data
+      // 8. Check for uncommitted local changes
+      const isDirty = isProfileLocalDirty(profileId);
+      if (isDirty) {
+        // Remote revision greater, local data dirty: Preserve local data, save remote conflict copy, mark conflict
         try {
           localStorage.setItem(`beeyou_profile_conflict_${profileId}`, JSON.stringify(snapshot));
         } catch {}
-        setProfileConflict(familyCode, profileId, remoteRev);
+        setProfileConflict(currentFamily, profileId, remoteRev, gateEntry.generation);
         console.warn(`[AppContext] Conflict detected for ${profileId} from real-time event. Remote revision: ${remoteRev}, last ack: ${lastAck}`);
         return;
       }
 
-      // Safe to apply if no unresolved local edits would be discarded
-      if (!isDirty || remoteRev >= lastAck) {
-        applySnapshot(snapshot);
-        saveProfileSnapshot(profileId, snapshot, false);
-        completeProfileReconciliation(familyCode, profileId, remoteRev);
-        setLastAcknowledgedRevision(profileId, remoteRev);
-      }
+      // Remote revision greater, local data clean: Apply safely and update acknowledged revision
+      isApplyingRemoteSnapshotRef.current = true;
+      applySnapshot(snapshot);
+      saveProfileSnapshot(profileId, snapshot, false);
+      setProfileLocalDirty(profileId, false);
+      completeProfileReconciliation(currentFamily, profileId, remoteRev, gateEntry.generation);
+      setLastAcknowledgedRevision(profileId, remoteRev);
     };
 
     window.addEventListener('beeyou_remote_snapshot_updated', handleRemoteSnapshotUpdate);
@@ -782,6 +843,10 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
   // Continuously sync active profile state to its dedicated snapshot
   useEffect(() => {
     if (isSwitchingProfileRef.current) return;
+    if (isApplyingRemoteSnapshotRef.current) {
+      isApplyingRemoteSnapshotRef.current = false;
+      return;
+    }
     const activeId = profileSettings.activeProfileId;
     if (!activeId) return;
     const fam = getStoredFamilyAccount();
@@ -790,8 +855,6 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     const snap = takeCurrentSnapshot(activeId);
     saveProfileSnapshot(activeId, snap);
   }, [profileSettings.activeProfileId, takeCurrentSnapshot]);
-
-  const profileSwitchRequestIdRef = useRef<number>(0);
 
   const handleSwitchChildProfile = useCallback(
     (profileId: string) => {
@@ -802,6 +865,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       const familyCode = fam?.familyCode || '';
       const reqGen = familyCode ? beginProfileReconciliation(familyCode, profileId) : ++profileSwitchRequestIdRef.current;
       profileSwitchRequestIdRef.current = reqGen;
+      activeReconciliationGenerationRef.current = reqGen;
 
       // 1. Snapshot current profile state before switching
       if (profileSettings.activeProfileId) {

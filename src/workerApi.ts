@@ -2541,11 +2541,21 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
       );
     }
 
-    const saveRev = await rtdbFetch(`/beeyou/families/${code}/revokedMembers/${uid}.json`, 'PUT', true, user, env);
-    const delMem = await rtdbFetch(`/beeyou/families/${code}/members/${uid}.json`, 'DELETE', undefined, user, env);
+    const patchPayload = {
+      [`revokedMembers/${uid}`]: true,
+      [`members/${uid}`]: null,
+      [`memberPermissions/${uid}`]: null,
+      [`memberRoles/${uid}`]: null,
+    };
+    const multiUpdate = await rtdbFetch(`/beeyou/families/${code}.json`, 'PATCH', patchPayload, user, env);
 
-    if (!saveRev.ok || !delMem.ok) {
+    if (!multiUpdate.ok) {
       return jsonResponse({ success: false, error: 'Database failed to record member revocation.' }, 502, request);
+    }
+
+    const checkRev = await rtdbFetch(`/beeyou/families/${code}/revokedMembers/${uid}.json`, 'GET', undefined, user, env);
+    if (!checkRev.ok || !checkRev.data) {
+      return jsonResponse({ success: false, error: 'Authoritative database failed to verify member revocation marker.' }, 502, request);
     }
 
     return jsonResponse({ success: true, message: 'Member revoked successfully.' }, 200, request);

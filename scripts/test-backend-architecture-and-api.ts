@@ -269,7 +269,34 @@ function setupMockFetch() {
       if (method === 'PATCH') {
         const body = init?.body ? JSON.parse(String(init.body)) : {};
         const existing = mockRtdbStore.get(cleanPath) || {};
-        const merged = { ...existing, ...body };
+        const merged = { ...existing };
+        for (const [k, v] of Object.entries(body)) {
+          if (k.includes('/')) {
+            const parts = k.split('/');
+            let curr = merged;
+            for (let i = 0; i < parts.length - 1; i++) {
+              if (!curr[parts[i]] || typeof curr[parts[i]] !== 'object') {
+                curr[parts[i]] = {};
+              }
+              curr = curr[parts[i]];
+            }
+            const last = parts[parts.length - 1];
+            if (v === null) {
+              delete curr[last];
+              mockRtdbStore.delete(`${cleanPath}/${k}`);
+            } else {
+              curr[last] = v;
+              mockRtdbStore.set(`${cleanPath}/${k}`, v);
+            }
+          } else {
+            if (v === null) {
+              delete merged[k];
+              mockRtdbStore.delete(`${cleanPath}/${k}`);
+            } else {
+              merged[k] = v;
+            }
+          }
+        }
         mockRtdbStore.set(cleanPath, merged);
         return new Response(JSON.stringify(merged), {
           status: 200,
