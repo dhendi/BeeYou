@@ -304,11 +304,18 @@ export async function pushFamilyStateUpdate(
       pendingStatePartial = {};
 
       let success = false;
-      // 1. Primary: Push directly to Firebase Realtime Database
+      // 1. Primary: Push directly to Firebase Realtime Database child paths
       try {
-        const familyRef = ref(db, `beeyou/families/${code}`);
-        await update(familyRef, payloadToSend);
-        success = true;
+        const updates: Promise<void>[] = [];
+        for (const [key, val] of Object.entries(payloadToSend)) {
+          if (key === 'familyCode') continue; // Do not send familyCode as writable root update
+          const childRef = ref(db, `beeyou/families/${code}/${key}`);
+          updates.push(set(childRef, val));
+        }
+        if (updates.length > 0) {
+          await Promise.all(updates);
+          success = true;
+        }
       } catch (fbErr) {
         console.warn('Firebase pushFamilyStateUpdate error:', fbErr);
       }
@@ -583,11 +590,10 @@ export async function syncRoutinesToCloud(
   if (!fam || !fam.familyCode || !auth?.currentUser) return;
   const code = fam.familyCode.trim().toUpperCase();
   try {
-    const familyRef = ref(db, `beeyou/families/${code}`);
-    await update(familyRef, {
-      routines: cleanFirebaseObject(routines),
-      lastUpdated: Date.now(),
-    });
+    const routinesRef = ref(db, `beeyou/families/${code}/routines`);
+    await set(routinesRef, cleanFirebaseObject(routines));
+    const updatedRef = ref(db, `beeyou/families/${code}/lastUpdated`);
+    await set(updatedRef, Date.now());
   } catch (err) {
     console.warn('Firebase syncRoutinesToCloud error:', err);
   }
@@ -606,16 +612,16 @@ export async function syncProfilesToCloud(
   const code = fam.familyCode.trim().toUpperCase();
   if (!code || code.length < 3) return;
   try {
-    const payload: Record<string, any> = {
-      familyCode: code,
-      savedProfiles: cleanFirebaseObject(savedProfiles),
-      lastUpdated: Date.now(),
-    };
+    const savedRef = ref(db, `beeyou/families/${code}/savedProfiles`);
+    await set(savedRef, cleanFirebaseObject(savedProfiles));
+
     if (activeProfileId) {
-      payload.activeProfileId = activeProfileId;
+      const activeRef = ref(db, `beeyou/families/${code}/activeProfileId`);
+      await set(activeRef, activeProfileId);
     }
-    const familyRef = ref(db, `beeyou/families/${code}`);
-    await update(familyRef, payload);
+
+    const updatedRef = ref(db, `beeyou/families/${code}/lastUpdated`);
+    await set(updatedRef, Date.now());
   } catch (err) {
     console.warn('Firebase syncProfilesToCloud error:', err);
   }

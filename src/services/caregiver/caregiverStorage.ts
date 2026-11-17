@@ -30,7 +30,7 @@ export function getTabId(): string {
 }
 
 export function getAlertHistory(): CaregiverAlert[] {
-  if (typeof window === 'undefined') return [];
+  if (typeof localStorage === 'undefined') return [];
   try {
     const raw = localStorage.getItem(ALERT_HISTORY_KEY);
     if (raw) return JSON.parse(raw);
@@ -39,7 +39,7 @@ export function getAlertHistory(): CaregiverAlert[] {
 }
 
 export function saveAlertToHistory(alert: CaregiverAlert): void {
-  if (typeof window === 'undefined' || !alert) return;
+  if (typeof localStorage === 'undefined' || !alert) return;
   try {
     const history = getAlertHistory();
     const updated = [alert, ...history.filter((a) => a.id !== alert.id)].slice(0, 50);
@@ -65,7 +65,7 @@ export interface SupportChatFeedItem {
 }
 
 export function getSupportChatHistory(profileId: string = 'default'): SupportChatFeedItem[] {
-  if (typeof window === 'undefined') return [];
+  if (typeof localStorage === 'undefined') return [];
   try {
     const raw = localStorage.getItem(`${SUPPORT_CHAT_HISTORY_PREFIX}${profileId}`);
     if (raw) {
@@ -86,7 +86,7 @@ export function getSupportChatHistory(profileId: string = 'default'): SupportCha
 }
 
 export function saveSupportChatItem(profileId: string = 'default', item: SupportChatFeedItem): void {
-  if (typeof window === 'undefined' || !item) return;
+  if (typeof localStorage === 'undefined' || !item) return;
   // Never save legacy placeholder entries
   if (item.id === 'welcome-alert-1' || item.id === 'welcome-msg-1' || item.id === 'init-1') return;
   try {
@@ -98,21 +98,21 @@ export function saveSupportChatItem(profileId: string = 'default', item: Support
 }
 
 export function clearSupportChatHistory(profileId: string = 'default'): void {
-  if (typeof window === 'undefined') return;
+  if (typeof localStorage === 'undefined') return;
   try {
     localStorage.removeItem(`${SUPPORT_CHAT_HISTORY_PREFIX}${profileId}`);
   } catch {}
 }
 
 export function clearAlertHistory(): void {
-  if (typeof window === 'undefined') return;
+  if (typeof localStorage === 'undefined') return;
   try {
     localStorage.removeItem(ALERT_HISTORY_KEY);
   } catch {}
 }
 
 export function getOfflineAlertQueue(): CaregiverAlert[] {
-  if (typeof window === 'undefined') return [];
+  if (typeof localStorage === 'undefined') return [];
   try {
     const raw = localStorage.getItem(OFFLINE_ALERT_QUEUE_KEY);
     if (raw) return JSON.parse(raw);

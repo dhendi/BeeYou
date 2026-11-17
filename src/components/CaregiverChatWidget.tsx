@@ -50,6 +50,16 @@ export const CaregiverChatWidget: React.FC<CaregiverChatWidgetProps> = ({
     return [];
   });
 
+  // Reload history whenever profileId switches to prevent cross-profile message persistence
+  useEffect(() => {
+    try {
+      const history = getSupportChatHistory(profileId || 'unassigned');
+      setChatFeed(history && history.length > 0 ? history : []);
+    } catch {
+      setChatFeed([]);
+    }
+  }, [profileId]);
+
   const [chatInput, setChatInput] = useState('');
   const [sentNotice, setSentNotice] = useState<string | null>(null);
   const chatBottomRef = useRef<HTMLDivElement | null>(null);
@@ -65,12 +75,12 @@ export const CaregiverChatWidget: React.FC<CaregiverChatWidgetProps> = ({
   useEffect(() => {
     const unsubMsg = onCaregiverMessage((msg) => {
       if (!msg || !msg.text) return;
-      const msgPid = msg.childProfileId || (msg as any).profileId;
+      const msgPid = msg.childProfileId || (msg as any).profileId || undefined;
       // Multi-child isolation: ignore messages intended for another sibling
       if (profileId && msgPid && msgPid !== profileId) {
         return;
       }
-      const targetStoreId = msgPid || profileId || 'unassigned';
+      const targetStoreId = msgPid || 'unassigned';
       const timeStr = msg.timestamp
         ? new Date(msg.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
         : new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -81,11 +91,12 @@ export const CaregiverChatWidget: React.FC<CaregiverChatWidgetProps> = ({
         senderName: msg.senderName || 'Caregiver',
         text: msg.text,
         timestamp: timeStr,
-        childProfileId: msgPid || profileId,
-        profileId: msgPid || profileId,
+        childProfileId: msgPid || undefined,
+        profileId: msgPid || undefined,
       };
       saveSupportChatItem(targetStoreId, newItem);
-      if (!profileId || !msgPid || msgPid === profileId) {
+      // Strict child feed filtering: unattributed events do not enter a child-specific feed
+      if (profileId ? msgPid === profileId : !msgPid) {
         setChatFeed((prev) => {
           if (prev.some((p) => p.id === newItem.id || (p.text === newItem.text && p.senderRole === newItem.senderRole))) return prev;
           return [...prev, newItem];
@@ -95,12 +106,12 @@ export const CaregiverChatWidget: React.FC<CaregiverChatWidgetProps> = ({
 
     const unsubAlert = onCaregiverAlert((alert) => {
       if (!alert) return;
-      const alertPid = alert.childProfileId || alert.profileId;
+      const alertPid = alert.childProfileId || alert.profileId || undefined;
       // Multi-child isolation: ignore alerts for another sibling
       if (profileId && alertPid && alertPid !== profileId) {
         return;
       }
-      const targetStoreId = alertPid || profileId || 'unassigned';
+      const targetStoreId = alertPid || 'unassigned';
       const timeStr = alert.timestamp
         ? new Date(alert.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
         : new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -113,11 +124,12 @@ export const CaregiverChatWidget: React.FC<CaregiverChatWidgetProps> = ({
         timestamp: timeStr,
         alertId: alert.alertId || alert.id,
         alertStatus: alert.status || 'active',
-        childProfileId: alertPid || profileId,
-        profileId: alertPid || profileId,
+        childProfileId: alertPid || undefined,
+        profileId: alertPid || undefined,
       };
       saveSupportChatItem(targetStoreId, alertItem);
-      if (!profileId || !alertPid || alertPid === profileId) {
+      // Strict child feed filtering: unattributed events do not enter a child-specific feed
+      if (profileId ? alertPid === profileId : !alertPid) {
         setChatFeed((prev) => {
           if (prev.some((p) => p.id === alertItem.id || (p.alertId && p.alertId === alertItem.alertId && p.timestamp === alertItem.timestamp))) return prev;
           return [...prev, alertItem];
@@ -128,8 +140,9 @@ export const CaregiverChatWidget: React.FC<CaregiverChatWidgetProps> = ({
     const handleChatUpdated = (e: Event) => {
       const customEvent = e as CustomEvent<SupportChatFeedItem>;
       if (customEvent.detail) {
-        const itemPid = customEvent.detail.childProfileId || customEvent.detail.profileId;
-        if (!profileId || !itemPid || itemPid === profileId) {
+        const itemPid = customEvent.detail.childProfileId || customEvent.detail.profileId || undefined;
+        // Strict child feed filtering for local custom events
+        if (profileId ? itemPid === profileId : !itemPid) {
           setChatFeed((prev) => {
             if (prev.some((p) => p.id === customEvent.detail.id)) return prev;
             return [...prev, customEvent.detail];

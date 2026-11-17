@@ -28,37 +28,41 @@
 
         "$familyCode": {
           ".read": "auth != null && (auth.token.admin === true || auth.token.backend === true || (auth.token.email === 'demo@beeyou.app' ? $familyCode === 'BEE-DEMO' : ($familyCode !== 'BEE-DEMO' && !data.child('revokedMembers/' + auth.uid).exists() && (data.child('members/' + auth.uid).val() === true || data.child('ownerUid').val() === auth.uid))))",
-          ".write": "auth != null && (auth.token.admin === true || auth.token.backend === true || (auth.token.email === 'demo@beeyou.app' ? $familyCode === 'BEE-DEMO' : ($familyCode !== 'BEE-DEMO' && !data.child('revokedMembers/' + auth.uid).exists() && (data.child('ownerUid').val() === auth.uid || (!data.exists() && newData.child('ownerUid').val() === auth.uid && newData.child('members/' + auth.uid).val() === true)))))",
-          ".validate": "$familyCode.matches(/^BEE-[A-Z0-9-]{3,16}$/) && newData.hasChildren(['familyCode']) && newData.child('familyCode').val() === $familyCode && (!data.child('vaultKey').exists() || !newData.child('vaultKey').exists() || newData.child('vaultKey').val() === data.child('vaultKey').val() || auth.token.admin === true || auth.token.backend === true) && (!data.child('routines').exists() || newData.child('routines').exists() || root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid || root.child('beeyou/families/' + $familyCode + '/memberPermissions/' + auth.uid + '/canEditRoutines').val() === true || auth.token.admin === true || auth.token.backend === true) && (!data.child('aac').exists() || newData.child('aac').exists() || root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid || root.child('beeyou/families/' + $familyCode + '/memberPermissions/' + auth.uid + '/canEditAac').val() === true || auth.token.admin === true || auth.token.backend === true) && (!data.child('encryptedProfileSnapshots').exists() || newData.child('encryptedProfileSnapshots').exists() || root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid || (root.child('beeyou/families/' + $familyCode + '/memberPermissions/' + auth.uid + '/canEditRoutines').val() === true && root.child('beeyou/families/' + $familyCode + '/memberPermissions/' + auth.uid + '/canEditAac').val() === true) || auth.token.admin === true || auth.token.backend === true)",
+          ".write": "auth != null && (auth.token.admin === true || auth.token.backend === true || (!data.exists() && (auth.token.email === 'demo@beeyou.app' ? $familyCode === 'BEE-DEMO' : ($familyCode !== 'BEE-DEMO' && newData.child('ownerUid').val() === auth.uid && newData.child('members/' + auth.uid).val() === true))))",
+          ".validate": "$familyCode.matches(/^BEE-[A-Z0-9-]{3,16}$/) && newData.hasChildren(['familyCode']) && newData.child('familyCode').val() === $familyCode && (!data.child('vaultKey').exists() || (newData.child('vaultKey').exists() && newData.child('vaultKey').val() === data.child('vaultKey').val()) || auth.token.admin === true || auth.token.backend === true) && (!data.child('routines').exists() || newData.child('routines').exists() || root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid || root.child('beeyou/families/' + $familyCode + '/memberPermissions/' + auth.uid + '/canEditRoutines').val() === true || auth.token.admin === true || auth.token.backend === true) && (!data.child('aac').exists() || newData.child('aac').exists() || root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid || root.child('beeyou/families/' + $familyCode + '/memberPermissions/' + auth.uid + '/canEditAac').val() === true || auth.token.admin === true || auth.token.backend === true) && (!data.child('encryptedProfileSnapshots').exists() || newData.child('encryptedProfileSnapshots').exists() || root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid || (root.child('beeyou/families/' + $familyCode + '/memberPermissions/' + auth.uid + '/canEditRoutines').val() === true && root.child('beeyou/families/' + $familyCode + '/memberPermissions/' + auth.uid + '/canEditAac').val() === true) || auth.token.admin === true || auth.token.backend === true)",
 
           "ownerUid": {
             ".validate": "newData.isString() && (data.val() === null || data.val() === auth.uid || (auth.token.email === 'demo@beeyou.app' && $familyCode === 'BEE-DEMO'))"
           },
 
           "caregiverName": {
+            ".write": "auth != null && (!root.child('beeyou/families/' + $familyCode + '/revokedMembers/' + auth.uid).exists() && (root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid || auth.token.admin === true || auth.token.backend === true))",
             ".validate": "newData.isString() && newData.val().length <= 100 && (!root.child('beeyou/families/' + $familyCode).exists() || root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid || (auth.token.email === 'demo@beeyou.app' && $familyCode === 'BEE-DEMO'))"
           },
 
           "caregiverRole": {
+            ".write": "auth != null && (!root.child('beeyou/families/' + $familyCode + '/revokedMembers/' + auth.uid).exists() && (root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid || auth.token.admin === true || auth.token.backend === true))",
             ".validate": "newData.isString() && newData.val().length <= 50 && (!root.child('beeyou/families/' + $familyCode).exists() || root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid || (auth.token.email === 'demo@beeyou.app' && $familyCode === 'BEE-DEMO'))"
           },
 
           "email": {
+            ".write": "auth != null && (!root.child('beeyou/families/' + $familyCode + '/revokedMembers/' + auth.uid).exists() && (root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid || auth.token.admin === true || auth.token.backend === true))",
             ".validate": "newData.isString() && newData.val().length <= 254 && (!root.child('beeyou/families/' + $familyCode).exists() || root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid || (auth.token.email === 'demo@beeyou.app' && $familyCode === 'BEE-DEMO'))"
           },
 
           "vaultKey": {
-            ".write": "auth != null && (!data.exists() && (root.child('beeyou/families/' + $familyCode + '/members/' + auth.uid).val() === true || root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid) || auth.token.admin === true || auth.token.backend === true)",
+            ".write": "auth != null && (!data.exists() && root.child('beeyou/families/' + $familyCode).exists() && !root.child('beeyou/families/' + $familyCode + '/revokedMembers/' + auth.uid).exists() && (root.child('beeyou/families/' + $familyCode + '/members/' + auth.uid).val() === true || root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid) && newData.exists() && newData.isString() && newData.val().matches(/^[a-f0-9]{64}$/i) || auth.token.admin === true || auth.token.backend === true)",
             ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{64}$/i) && (!root.child('beeyou/families/' + $familyCode).exists() || root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid || root.child('beeyou/families/' + $familyCode + '/members/' + auth.uid).val() === true || (auth.token.email === 'demo@beeyou.app' && $familyCode === 'BEE-DEMO'))"
           },
 
           "members": {
             ".read": "auth != null && (auth.token.email === 'demo@beeyou.app' ? $familyCode === 'BEE-DEMO' : ($familyCode !== 'BEE-DEMO' && !root.child('beeyou/families/' + $familyCode + '/revokedMembers/' + auth.uid).exists() && (data.parent().child('members/' + auth.uid).val() === true || data.parent().child('ownerUid').val() === auth.uid)))",
-            ".write": "auth != null && (auth.token.email === 'demo@beeyou.app' ? $familyCode === 'BEE-DEMO' : ($familyCode !== 'BEE-DEMO' && !root.child('beeyou/families/' + $familyCode + '/revokedMembers/' + auth.uid).exists() && (!root.child('beeyou/families/' + $familyCode).exists() || root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid)))",
+            ".write": "auth != null && (auth.token.email === 'demo@beeyou.app' ? $familyCode === 'BEE-DEMO' : ($familyCode !== 'BEE-DEMO' && !root.child('beeyou/families/' + $familyCode + '/revokedMembers/' + auth.uid).exists() && (!root.child('beeyou/families/' + $familyCode).exists() || root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid || auth.token.admin === true || auth.token.backend === true)))",
             ".validate": "!root.child('beeyou/families/' + $familyCode).exists() || root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid || (auth.token.email === 'demo@beeyou.app' && $familyCode === 'BEE-DEMO')"
           },
 
           "memberRoles": {
+            ".write": "auth != null && (!root.child('beeyou/families/' + $familyCode + '/revokedMembers/' + auth.uid).exists() && (root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid || auth.token.admin === true || auth.token.backend === true))",
             ".validate": "!root.child('beeyou/families/' + $familyCode).exists() || root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid || (auth.token.email === 'demo@beeyou.app' && $familyCode === 'BEE-DEMO')"
           },
 
@@ -132,6 +136,21 @@
           "plansChanged": {
             ".write": "auth != null && (root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid || root.child('beeyou/families/' + $familyCode + '/memberPermissions/' + auth.uid + '/canEditRoutines').val() === true || auth.token.admin === true || auth.token.backend === true)",
             ".validate": "newData.val() === null || (newData.hasChildren(['active']) && newData.child('active').isBoolean())"
+          },
+
+          "savedProfiles": {
+            ".write": "auth != null && (!root.child('beeyou/families/' + $familyCode + '/revokedMembers/' + auth.uid).exists() && (root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid || root.child('beeyou/families/' + $familyCode + '/members/' + auth.uid).val() === true || auth.token.admin === true || auth.token.backend === true || (auth.token.email === 'demo@beeyou.app' && $familyCode === 'BEE-DEMO')))",
+            ".validate": "newData.val() === null || newData.hasChildren() || (newData.isString() && newData.val().length <= 500000)"
+          },
+
+          "activeProfileId": {
+            ".write": "auth != null && (!root.child('beeyou/families/' + $familyCode + '/revokedMembers/' + auth.uid).exists() && (root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid || root.child('beeyou/families/' + $familyCode + '/members/' + auth.uid).val() === true || auth.token.admin === true || auth.token.backend === true || (auth.token.email === 'demo@beeyou.app' && $familyCode === 'BEE-DEMO')))",
+            ".validate": "newData.val() === null || (newData.isString() && newData.val().length <= 100)"
+          },
+
+          "lastUpdated": {
+            ".write": "auth != null && (!root.child('beeyou/families/' + $familyCode + '/revokedMembers/' + auth.uid).exists() && (root.child('beeyou/families/' + $familyCode + '/ownerUid').val() === auth.uid || root.child('beeyou/families/' + $familyCode + '/members/' + auth.uid).val() === true || auth.token.admin === true || auth.token.backend === true || (auth.token.email === 'demo@beeyou.app' && $familyCode === 'BEE-DEMO')))",
+            ".validate": "newData.val() === null || newData.isNumber()"
           },
 
           "subscription": {

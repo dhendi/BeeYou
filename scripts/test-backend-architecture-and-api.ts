@@ -1009,7 +1009,7 @@ async function runRemediationVerificationSuite() {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${userToken}`,
           },
-          body: JSON.stringify({ trigger_db_error: true }),
+          body: JSON.stringify({ childState: { currentMood: 'trigger_db_error' } }),
         }),
         testEnv
       );

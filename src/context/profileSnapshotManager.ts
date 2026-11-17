@@ -89,7 +89,11 @@ export function getProfileSnapshot(profileId: string): ProfileSnapshot | null {
   return null;
 }
 
-import { isProfileCloudWriteAllowed } from '../services/profileReconciliationGate';
+import {
+  isProfileCloudWriteAllowed,
+  setProfileLocalDirty,
+  isProfileLocalDirty,
+} from '../services/profileReconciliationGate';
 
 export const unresolvedRestorationProfiles = new Set<string>();
 
@@ -135,6 +139,12 @@ export function saveProfileSnapshot(profileId: string, snapshot: ProfileSnapshot
         localStorage.setItem('beeyou_dashboard_customized', 'true');
         localStorage.setItem('beeyou_dashboard_setup_completed', 'true');
       } catch {}
+    }
+
+    if (syncCloud) {
+      setProfileLocalDirty(profileId, true);
+    } else {
+      setProfileLocalDirty(profileId, false);
     }
 
     // Encrypted cloud synchronization (strictly blocked while cloud restoration is unresolved to prevent blank overwrites)

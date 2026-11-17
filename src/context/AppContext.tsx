@@ -31,6 +31,9 @@ import {
   setProfileConflict,
   isProfileCloudWriteAllowed,
   invalidateProfileReconciliation,
+  isProfileLocalDirty,
+  getLastAcknowledgedRevision,
+  setLastAcknowledgedRevision,
 } from '../services/profileReconciliationGate';
 import { playChime } from '../utils/audio';
 import { UserPersona } from '../types';
@@ -656,12 +659,13 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
             }
             if (result.status === 'loaded' && result.snapshot) {
               clearProfileRestorationUnresolved(activeId);
-              completeProfileReconciliation(familyCode, activeId, result.revision || 1, reqGen);
+              completeProfileReconciliation(familyCode, activeId, result.revision ?? 1, reqGen);
               applySnapshot(result.snapshot);
               saveProfileSnapshot(activeId, result.snapshot, false);
+              setLastAcknowledgedRevision(activeId, result.revision ?? 1);
             } else if (result.status === 'confirmed_missing') {
               clearProfileRestorationUnresolved(activeId);
-              completeProfileReconciliation(familyCode, activeId, 1, reqGen);
+              completeProfileReconciliation(familyCode, activeId, 0, reqGen);
               const target = profileSettings.savedProfiles.find((p) => p.id === activeId);
               const targetName = target?.name || profileSettings.childProfile.name || 'Child';
               const targetEmoji = target?.avatarEmoji || profileSettings.childProfile.avatarEmoji || 'bee';
@@ -689,25 +693,36 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       // Local snapshot exists: reconcile with cloud
       if (familyCode) {
         const reqGen = beginProfileReconciliation(familyCode, activeId);
+        startupRequestIdRef.current = reqGen;
         fetchProfileSnapshotWithStatus(familyCode, activeId)
           .then((result) => {
-            if (activeProfileRef.current !== activeId) return;
+            if (activeProfileRef.current !== activeId || startupRequestIdRef.current !== reqGen) return;
+            const isDirty = isProfileLocalDirty(activeId);
+            const lastAck = getLastAcknowledgedRevision(activeId);
             if (result.status === 'loaded' && result.snapshot) {
-              const remoteRev = result.revision || 1;
-              const remoteTime = new Date(result.snapshot.updatedAt || 0).getTime();
-              const localTime = new Date(existing.updatedAt || 0).getTime();
-              if (remoteTime > localTime) {
+              const remoteRev = result.revision ?? 1;
+              if (!isDirty) {
+                // Local is clean: remote supersedes local
                 saveProfileSnapshot(activeId, result.snapshot, false);
                 applySnapshot(result.snapshot);
                 completeProfileReconciliation(familyCode, activeId, remoteRev, reqGen);
-              } else if (localTime > remoteTime) {
-                completeProfileReconciliation(familyCode, activeId, remoteRev, reqGen);
-                saveProfileSnapshot(activeId, existing, true);
+                setLastAcknowledgedRevision(activeId, remoteRev);
               } else {
-                completeProfileReconciliation(familyCode, activeId, remoteRev, reqGen);
+                // Local is dirty
+                if (remoteRev === lastAck) {
+                  // Safe to push local changes to cloud
+                  completeProfileReconciliation(familyCode, activeId, remoteRev, reqGen);
+                  saveProfileSnapshot(activeId, existing, true);
+                } else {
+                  // Conflict: preserve both versions
+                  try {
+                    localStorage.setItem(`beeyou_profile_conflict_${activeId}`, JSON.stringify(result.snapshot));
+                  } catch {}
+                  setProfileConflict(familyCode, activeId, remoteRev, reqGen);
+                }
               }
             } else if (result.status === 'confirmed_missing') {
-              completeProfileReconciliation(familyCode, activeId, 1, reqGen);
+              completeProfileReconciliation(familyCode, activeId, 0, reqGen);
               saveProfileSnapshot(activeId, existing, true);
             } else {
               failProfileReconciliation(familyCode, activeId, reqGen);
@@ -723,11 +738,38 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
   // Real-time synchronization of remote snapshot changes (e.g. from caregiver phone to child tablet)
   useEffect(() => {
     const handleRemoteSnapshotUpdate = (e: Event) => {
-      const customEvent = e as CustomEvent<{ profileId: string; snapshot: ProfileSnapshot }>;
+      const customEvent = e as CustomEvent<{ profileId: string; snapshot: ProfileSnapshot; revision?: number }>;
       if (!customEvent.detail) return;
-      const { profileId, snapshot } = customEvent.detail;
-      if (profileId === profileSettings.activeProfileId && !isSwitchingProfileRef.current) {
+      const { profileId, snapshot, revision } = customEvent.detail;
+      const activeId = profileSettings.activeProfileId;
+      if (profileId !== activeId || isSwitchingProfileRef.current) {
+        return;
+      }
+      const fam = getStoredFamilyAccount();
+      const familyCode = fam?.familyCode ? fam.familyCode.trim().toUpperCase() : '';
+      if (!familyCode) return;
+
+      const remoteRev = revision !== undefined ? revision : 1;
+      const lastAck = getLastAcknowledgedRevision(profileId);
+      const isDirty = isProfileLocalDirty(profileId);
+
+      // If local has uncommitted edits and remote revision differs from last ack
+      if (isDirty && remoteRev !== lastAck) {
+        // Conflict: preserve both versions and mark conflict without overwriting local data
+        try {
+          localStorage.setItem(`beeyou_profile_conflict_${profileId}`, JSON.stringify(snapshot));
+        } catch {}
+        setProfileConflict(familyCode, profileId, remoteRev);
+        console.warn(`[AppContext] Conflict detected for ${profileId} from real-time event. Remote revision: ${remoteRev}, last ack: ${lastAck}`);
+        return;
+      }
+
+      // Safe to apply if no unresolved local edits would be discarded
+      if (!isDirty || remoteRev >= lastAck) {
         applySnapshot(snapshot);
+        saveProfileSnapshot(profileId, snapshot, false);
+        completeProfileReconciliation(familyCode, profileId, remoteRev);
+        setLastAcknowledgedRevision(profileId, remoteRev);
       }
     };
 
@@ -785,12 +827,13 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
               }
               if (result.status === 'loaded' && result.snapshot) {
                 clearProfileRestorationUnresolved(profileId);
-                completeProfileReconciliation(familyCode, profileId, result.revision || 1, reqGen);
+                completeProfileReconciliation(familyCode, profileId, result.revision ?? 1, reqGen);
                 saveProfileSnapshot(profileId, result.snapshot, false);
                 applySnapshot(result.snapshot);
+                setLastAcknowledgedRevision(profileId, result.revision ?? 1);
               } else if (result.status === 'confirmed_missing') {
                 clearProfileRestorationUnresolved(profileId);
-                completeProfileReconciliation(familyCode, profileId, 1, reqGen);
+                completeProfileReconciliation(familyCode, profileId, 0, reqGen);
                 const freshSnap = createDefaultProfileSnapshot(profileId, targetName, targetEmoji);
                 saveProfileSnapshot(profileId, freshSnap, false);
                 applySnapshot(freshSnap);
@@ -814,21 +857,28 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
               if (activeProfileRef.current !== profileId || profileSwitchRequestIdRef.current !== reqGen) {
                 return;
               }
+              const isDirty = isProfileLocalDirty(profileId);
+              const lastAck = getLastAcknowledgedRevision(profileId);
               if (result.status === 'loaded' && result.snapshot) {
-                const remoteTime = new Date(result.snapshot.updatedAt || 0).getTime();
-                const localTime = new Date(targetSnap?.updatedAt || 0).getTime();
-                if (remoteTime > localTime) {
+                const remoteRev = result.revision ?? 1;
+                if (!isDirty) {
                   saveProfileSnapshot(profileId, result.snapshot, false);
                   applySnapshot(result.snapshot);
-                  completeProfileReconciliation(familyCode, profileId, result.revision || 1, reqGen);
-                } else if (localTime > remoteTime) {
-                  completeProfileReconciliation(familyCode, profileId, result.revision || 1, reqGen);
-                  saveProfileSnapshot(profileId, targetSnap!, true);
+                  completeProfileReconciliation(familyCode, profileId, remoteRev, reqGen);
+                  setLastAcknowledgedRevision(profileId, remoteRev);
                 } else {
-                  completeProfileReconciliation(familyCode, profileId, result.revision || 1, reqGen);
+                  if (remoteRev === lastAck) {
+                    completeProfileReconciliation(familyCode, profileId, remoteRev, reqGen);
+                    saveProfileSnapshot(profileId, targetSnap!, true);
+                  } else {
+                    try {
+                      localStorage.setItem(`beeyou_profile_conflict_${profileId}`, JSON.stringify(result.snapshot));
+                    } catch {}
+                    setProfileConflict(familyCode, profileId, remoteRev, reqGen);
+                  }
                 }
               } else if (result.status === 'confirmed_missing') {
-                completeProfileReconciliation(familyCode, profileId, 1, reqGen);
+                completeProfileReconciliation(familyCode, profileId, 0, reqGen);
                 saveProfileSnapshot(profileId, targetSnap!, true);
               } else {
                 failProfileReconciliation(familyCode, profileId, reqGen);

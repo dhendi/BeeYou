@@ -324,11 +324,11 @@ export function useAppProfileSettings({
       });
 
       try {
-        const unsubEncrypted = listenToRemoteProfileSnapshots(code, (remotePId, remoteSnap) => {
+        const unsubEncrypted = listenToRemoteProfileSnapshots(code, (remotePId, remoteSnap, remoteRev) => {
           if (!isActive) return;
           window.dispatchEvent(
             new CustomEvent('beeyou_remote_snapshot_updated', {
-              detail: { profileId: remotePId, snapshot: remoteSnap },
+              detail: { profileId: remotePId, snapshot: remoteSnap, revision: remoteRev },
             })
           );
         });

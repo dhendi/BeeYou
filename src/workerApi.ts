@@ -2290,7 +2290,21 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
         return jsonResponse({ success: false, error: 'Invalid state payload format.' }, 400, request);
       }
 
-      const bodyKeys = Object.keys(body);
+      // Recursive check for slash-style path traversal keys at ANY nesting level
+      const hasSlashKey = (obj: any): boolean => {
+        if (!obj || typeof obj !== 'object') return false;
+        for (const k of Object.keys(obj)) {
+          if (k.includes('/')) return true;
+          if (typeof obj[k] === 'object' && obj[k] !== null && !Array.isArray(obj[k])) {
+            if (hasSlashKey(obj[k])) return true;
+          }
+        }
+        return false;
+      };
+
+      if (hasSlashKey(body)) {
+        return jsonResponse({ success: false, error: "Forbidden: Path traversal keys ('/') are not permitted." }, 403, request);
+      }
 
       // FORBIDDEN ROOT KEYS: Never mutable via generic state endpoint by ANY user (including owner)
       const FORBIDDEN_STATE_KEYS = new Set([
@@ -2303,64 +2317,32 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
         'subscription',
       ]);
 
-      // Check for forbidden keys or slash-style path traversal keys
-      for (const key of bodyKeys) {
-        if (key.includes('/')) {
-          return jsonResponse({ success: false, error: `Forbidden: Path traversal keys ('${key}') are not permitted.` }, 403, request);
+      const findForbiddenKey = (obj: any): string | null => {
+        if (!obj || typeof obj !== 'object') return null;
+        for (const k of Object.keys(obj)) {
+          if (FORBIDDEN_STATE_KEYS.has(k)) return k;
+          if (typeof obj[k] === 'object' && obj[k] !== null && !Array.isArray(obj[k])) {
+            const nested = findForbiddenKey(obj[k]);
+            if (nested) return nested;
+          }
         }
-        if (FORBIDDEN_STATE_KEYS.has(key)) {
-          return jsonResponse({ success: false, error: `Forbidden: Key '${key}' cannot be modified via state endpoint.` }, 403, request);
-        }
+        return null;
+      };
+
+      const forbiddenKeyFound = findForbiddenKey(body);
+      if (forbiddenKeyFound) {
+        return jsonResponse({ success: false, error: `Forbidden: Key '${forbiddenKeyFound}' cannot be modified via state endpoint.` }, 403, request);
       }
 
-      // Enforce trusted caregiver edit permissions on shared family state
-      const familyRes = await rtdbFetch<any>(`/beeyou/families/${code}.json`, 'GET', undefined, user, env);
-      const isOwner = familyRes.data?.ownerUid === user.uid;
-
-      const permsRes = await rtdbFetch<any>(`/beeyou/families/${code}/memberPermissions/${user.uid}.json`, 'GET', undefined, user, env);
-      const perms = permsRes.data;
-
-      // F4.9: Fail closed - missing or unavailable permission data does NOT grant editing rights
-      const canEditRoutines = Boolean(isOwner || (permsRes.ok && perms && perms.canEditRoutines === true));
-      const canEditAac = Boolean(isOwner || (permsRes.ok && perms && perms.canEditAac === true));
-
-      // F4.1, F4.4, F4.5, F4.6: Protect routines against direct, nested, deletion, or alternative payloads
-      const ROUTINE_KEYS = ['routines', 'plansChanged', 'deletedRoutineIds', 'routine', 'routineSchedule', 'sharedRoutines'];
-      const attemptsRoutineEdit =
-        ROUTINE_KEYS.some((k) => body[k] !== undefined) ||
-        Boolean(body.state?.routines !== undefined || body.data?.routines !== undefined);
-
-      if (attemptsRoutineEdit && !canEditRoutines) {
-        return jsonResponse({ success: false, error: 'Forbidden: Caregiver does not have permission to edit routines.' }, 403, request);
-      }
-
-      // F4.2, F4.4, F4.5, F4.6: Protect AAC against direct, nested, deletion, or alternative payloads
-      const AAC_KEYS = ['aac', 'aacItems', 'aacCustomTiles', 'aacFolders', 'quickPhrases', 'favoriteSentences', 'deletedAacIds'];
-      const attemptsAacEdit =
-        AAC_KEYS.some((k) => body[k] !== undefined) ||
-        Boolean(body.state?.aac !== undefined || body.data?.aac !== undefined);
-
-      if (attemptsAacEdit && !canEditAac) {
-        return jsonResponse({ success: false, error: 'Forbidden: Caregiver does not have permission to edit AAC.' }, 403, request);
-      }
-
-      // F4.7: Prevent encrypted profile snapshot bypass by non-editors
-      const attemptsSnapshotEdit =
-        body.encryptedProfileSnapshots !== undefined ||
-        body.profileSnapshots !== undefined ||
-        body.snapshots !== undefined ||
-        body.state?.encryptedProfileSnapshots !== undefined;
-
-      if (attemptsSnapshotEdit && (!canEditRoutines || !canEditAac)) {
-        return jsonResponse({ success: false, error: 'Forbidden: Caregiver does not have permission to replace profile snapshots.' }, 403, request);
-      }
-
-      // Strict allowlist patch construction: ONLY allow known safe categories
+      // Strict allowlist: ONLY allow known safe categories
       const ALLOWED_CATEGORIES = new Set([
         // Routine-related
         'routines',
         'plansChanged',
         'deletedRoutineIds',
+        'routine',
+        'routineSchedule',
+        'sharedRoutines',
         // AAC-related
         'aac',
         'aacItems',
@@ -2371,6 +2353,8 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
         'deletedAacIds',
         // Combined protected snapshot
         'encryptedProfileSnapshots',
+        'profileSnapshots',
+        'snapshots',
         // Other legitimate shared state fields
         'childState',
         'childProfile',
@@ -2381,31 +2365,76 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
         'adventures',
         'socialStories',
         'medicationLogs',
-        'trigger_db_error',
       ]);
 
-      const updateData: Record<string, any> = {
-        familyCode: code,
-        lastUpdated: Date.now(),
-      };
+      // Normalize permitted nested payloads into canonical fields BEFORE authorization checks
+      const normalizedFields: Record<string, any> = {};
 
       for (const [k, v] of Object.entries(body)) {
-        if (ALLOWED_CATEGORIES.has(k)) {
-          updateData[k] = v;
-        } else if (k === 'state' || k === 'data') {
-          if (v && typeof v === 'object' && !Array.isArray(v)) {
-            for (const [nk, nv] of Object.entries(v)) {
-              if (ALLOWED_CATEGORIES.has(nk)) {
-                updateData[nk] = nv;
-              } else if (FORBIDDEN_STATE_KEYS.has(nk)) {
-                return jsonResponse({ success: false, error: `Forbidden: Nested key '${nk}' cannot be modified.` }, 403, request);
-              }
-            }
+        if (k === 'state' || k === 'data') {
+          if (!v || typeof v !== 'object' || Array.isArray(v)) {
+            return jsonResponse({ success: false, error: `Invalid format for nested '${k}'.` }, 400, request);
           }
+          for (const [nk, nv] of Object.entries(v)) {
+            if (FORBIDDEN_STATE_KEYS.has(nk)) {
+              return jsonResponse({ success: false, error: `Forbidden: Nested key '${nk}' cannot be modified.` }, 403, request);
+            }
+            if (!ALLOWED_CATEGORIES.has(nk)) {
+              return jsonResponse({ success: false, error: `Forbidden: Unknown nested state key '${nk}'.` }, 400, request);
+            }
+            normalizedFields[nk] = nv;
+          }
+        } else if (ALLOWED_CATEGORIES.has(k)) {
+          normalizedFields[k] = v;
         } else {
           return jsonResponse({ success: false, error: `Forbidden: Unknown state key '${k}'.` }, 400, request);
         }
       }
+
+      // Enforce trusted caregiver edit permissions on shared family state with fail-closed semantics
+      const familyRes = await rtdbFetch<any>(`/beeyou/families/${code}.json`, 'GET', undefined, user, env);
+      if (!familyRes.ok || !familyRes.data) {
+        return jsonResponse({ success: false, error: 'Database error: unable to retrieve authoritative family record.' }, 502, request);
+      }
+      const isOwner = familyRes.data.ownerUid === user.uid;
+
+      let canEditRoutines = isOwner;
+      let canEditAac = isOwner;
+
+      if (!isOwner) {
+        const permsRes = await rtdbFetch<any>(`/beeyou/families/${code}/memberPermissions/${user.uid}.json`, 'GET', undefined, user, env);
+        if (!permsRes.ok) {
+          // Fail closed: if permission retrieval fails, deny access
+          return jsonResponse({ success: false, error: 'Database error: unable to retrieve member permissions.' }, 502, request);
+        }
+        const perms = permsRes.data;
+        canEditRoutines = Boolean(perms && perms.canEditRoutines === true);
+        canEditAac = Boolean(perms && perms.canEditAac === true);
+      }
+
+      // Check permissions against the final normalized field set
+      const ROUTINE_KEYS = ['routines', 'plansChanged', 'deletedRoutineIds', 'routine', 'routineSchedule', 'sharedRoutines'];
+      const attemptsRoutineEdit = ROUTINE_KEYS.some((k) => normalizedFields[k] !== undefined);
+      if (attemptsRoutineEdit && !canEditRoutines) {
+        return jsonResponse({ success: false, error: 'Forbidden: Caregiver does not have permission to edit routines.' }, 403, request);
+      }
+
+      const AAC_KEYS = ['aac', 'aacItems', 'aacCustomTiles', 'aacFolders', 'quickPhrases', 'favoriteSentences', 'deletedAacIds'];
+      const attemptsAacEdit = AAC_KEYS.some((k) => normalizedFields[k] !== undefined);
+      if (attemptsAacEdit && !canEditAac) {
+        return jsonResponse({ success: false, error: 'Forbidden: Caregiver does not have permission to edit AAC.' }, 403, request);
+      }
+
+      const SNAPSHOT_KEYS = ['encryptedProfileSnapshots', 'profileSnapshots', 'snapshots'];
+      const attemptsSnapshotEdit = SNAPSHOT_KEYS.some((k) => normalizedFields[k] !== undefined);
+      if (attemptsSnapshotEdit && (!canEditRoutines || !canEditAac)) {
+        return jsonResponse({ success: false, error: 'Forbidden: Caregiver does not have permission to replace profile snapshots.' }, 403, request);
+      }
+
+      const updateData: Record<string, any> = {
+        lastUpdated: Date.now(),
+        ...normalizedFields,
+      };
 
       const patchRes = await rtdbFetch(`/beeyou/families/${code}.json`, 'PATCH', updateData, user, env);
       if (!patchRes.ok) {

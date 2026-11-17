@@ -63,6 +63,7 @@ export function beginProfileReconciliation(familyCode: string, profileId: string
 /**
  * Completes reconciliation for a profile upon verified cloud snapshot load or confirmed creation.
  * Rejects stale completion attempts if generation does not match the active request.
+ * Note: revision 0 represents confirmed cloud absence.
  */
 export function completeProfileReconciliation(
   familyCode: string,
@@ -78,7 +79,7 @@ export function completeProfileReconciliation(
     return false;
   }
 
-  const safeRevision = Math.max(1, Math.floor(Number(revision) || 1));
+  const safeRevision = Math.max(0, Math.floor(Number(revision) || 0));
   gateRegistry.set(key, {
     state: 'ready',
     revision: safeRevision,
@@ -90,6 +91,7 @@ export function completeProfileReconciliation(
     try {
       localStorage.setItem(`beeyou_profile_reconciliation_state_${profileId}`, 'ready');
       localStorage.setItem(`beeyou_profile_revision_${profileId}`, String(safeRevision));
+      localStorage.setItem(`beeyou_profile_last_ack_rev_${profileId}`, String(safeRevision));
       localStorage.removeItem(`beeyou_profile_restoration_unresolved_${profileId}`);
     } catch {}
   }
@@ -200,14 +202,17 @@ export function getProfileReconciliationState(
   const entry = gateRegistry.get(key);
   if (entry) return entry;
 
-  let storedRevision = 1;
+  let storedRevision = 0;
   let storedState: ReconciliationState = 'pending';
   if (typeof localStorage !== 'undefined') {
     try {
-      const rev = Number(localStorage.getItem(`beeyou_profile_revision_${profileId}`));
-      if (!Number.isNaN(rev) && rev > 0) storedRevision = rev;
+      const rawRev = localStorage.getItem(`beeyou_profile_revision_${profileId}`);
+      if (rawRev !== null) {
+        const rev = Number(rawRev);
+        if (Number.isSafeInteger(rev) && rev >= 0) storedRevision = rev;
+      }
       const st = localStorage.getItem(`beeyou_profile_reconciliation_state_${profileId}`);
-      if (st === 'failed' || st === 'conflict' || st === 'pending') {
+      if (st === 'failed' || st === 'conflict' || st === 'pending' || st === 'ready') {
         storedState = st;
       }
       if (localStorage.getItem(`beeyou_profile_restoration_unresolved_${profileId}`) === 'true') {
@@ -222,6 +227,57 @@ export function getProfileReconciliationState(
     generation: 0,
     lastCheckedAt: 0,
   };
+}
+
+export function setProfileLocalDirty(profileId: string, dirty: boolean): void {
+  const pid = (profileId || '').trim();
+  if (!pid) return;
+  if (typeof localStorage !== 'undefined') {
+    try {
+      if (dirty) {
+        localStorage.setItem(`beeyou_profile_dirty_${pid}`, 'true');
+      } else {
+        localStorage.removeItem(`beeyou_profile_dirty_${pid}`);
+      }
+    } catch {}
+  }
+}
+
+export function isProfileLocalDirty(profileId: string): boolean {
+  const pid = (profileId || '').trim();
+  if (!pid) return false;
+  if (typeof localStorage !== 'undefined') {
+    try {
+      return localStorage.getItem(`beeyou_profile_dirty_${pid}`) === 'true';
+    } catch {}
+  }
+  return false;
+}
+
+export function getLastAcknowledgedRevision(profileId: string): number {
+  const pid = (profileId || '').trim();
+  if (!pid) return 0;
+  if (typeof localStorage !== 'undefined') {
+    try {
+      const raw = localStorage.getItem(`beeyou_profile_last_ack_rev_${pid}`) ?? localStorage.getItem(`beeyou_profile_revision_${pid}`);
+      if (raw !== null) {
+        const rev = Number(raw);
+        if (Number.isSafeInteger(rev) && rev >= 0) return rev;
+      }
+    } catch {}
+  }
+  return 0;
+}
+
+export function setLastAcknowledgedRevision(profileId: string, revision: number): void {
+  const pid = (profileId || '').trim();
+  if (!pid) return;
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem(`beeyou_profile_last_ack_rev_${pid}`, String(revision));
+      localStorage.setItem(`beeyou_profile_revision_${pid}`, String(revision));
+    } catch {}
+  }
 }
 
 /**

@@ -88,5 +88,8 @@ jobs:
       - name: Execute Part 3 Caregiver Hub & Family Features Test Suite
         run: npm run test:part3
 
+      - name: Execute Part 3 Targeted Corrections Suite (CR, KEY, CHILD, PERM)
+        run: npm run test:part3:corrections
+
       - name: Verify Capacitor Asset Synchronization
         run: npx cap copy

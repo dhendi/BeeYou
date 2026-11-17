@@ -19,6 +19,8 @@ import {
   getProfileReconciliationState,
   setProfileConflict,
   failProfileReconciliation,
+  setProfileLocalDirty,
+  setLastAcknowledgedRevision,
 } from './profileReconciliationGate';
 
 const ENCRYPTION_PREFIX = 'by_enc:v1:';
@@ -339,7 +341,7 @@ export async function pushEncryptedProfileSnapshot(
         }
 
         const gateState = getProfileReconciliationState(cleanCode, profileId);
-        const baseRevision = gateState.revision || 1;
+        const expectedRevision = Number.isSafeInteger(Number(gateState.revision)) ? Number(gateState.revision) : 0;
 
         // Encrypt the new payload BEFORE the transaction callback (no async crypto inside transaction)
         const plainJson = JSON.stringify(snapshot);
@@ -351,26 +353,21 @@ export async function pushEncryptedProfileSnapshot(
         const snapshotPath = `beeyou/families/${cleanCode}/encryptedProfileSnapshots/${profileId}`;
         let uploadSucceeded = false;
         let conflictDetected = false;
-        let committedRevision = baseRevision + 1;
+        let committedRevision = expectedRevision === 0 ? 1 : expectedRevision + 1;
+        let remoteRevisionSeen = expectedRevision;
 
         const transactionUpdate = (currentRecord: any) => {
-          if (currentRecord) {
-            const currentRev = Number(currentRecord.revision) || 0;
-            // Conflict check: remote revision changed since last successful reconciliation
-            if (currentRev > baseRevision) {
+          // Recheck authentication and gate inside transaction attempt
+          if (!isProfileCloudWriteAllowed(cleanCode, profileId)) {
+            return;
+          }
+
+          if (currentRecord === null || currentRecord === undefined) {
+            // Allowed ONLY after confirmed remote absence and when expectedRevision === 0
+            if (expectedRevision !== 0) {
               conflictDetected = true;
-              return; // Abort transaction
+              return; // Abort. Preserve existing state.
             }
-            const nextRev = Math.max(currentRev + 1, baseRevision + 1);
-            committedRevision = nextRev;
-            return {
-              profileId,
-              revision: nextRev,
-              updatedAt: snapshot.updatedAt || new Date().toISOString(),
-              encryptedData,
-            };
-          } else {
-            // Create-if-absent semantics for genuinely missing cloud profile
             committedRevision = 1;
             return {
               profileId,
@@ -379,6 +376,25 @@ export async function pushEncryptedProfileSnapshot(
               encryptedData,
             };
           }
+
+          const currentRevision = Number(currentRecord.revision);
+          remoteRevisionSeen = Number.isSafeInteger(currentRevision) ? currentRevision : 0;
+
+          if (
+            !Number.isSafeInteger(currentRevision) ||
+            currentRevision !== expectedRevision
+          ) {
+            conflictDetected = true;
+            return; // Abort. Preserve existing data.
+          }
+
+          committedRevision = expectedRevision + 1;
+          return {
+            profileId,
+            revision: committedRevision,
+            updatedAt: snapshot.updatedAt || new Date().toISOString(),
+            encryptedData,
+          };
         };
 
         if (rtdbAdapterForTesting?.runTransaction) {
@@ -397,7 +413,7 @@ export async function pushEncryptedProfileSnapshot(
         }
 
         if (conflictDetected) {
-          setProfileConflict(cleanCode, profileId, baseRevision + 1);
+          setProfileConflict(cleanCode, profileId, remoteRevisionSeen || (expectedRevision + 1));
           console.warn(`[FamilyCloudProfileService] Conflict detected for ${profileId}: remote revision changed since reconciliation`);
           resolve(false);
           return;
@@ -405,6 +421,8 @@ export async function pushEncryptedProfileSnapshot(
 
         if (uploadSucceeded) {
           completeProfileReconciliation(cleanCode, profileId, committedRevision);
+          setProfileLocalDirty(profileId, false);
+          setLastAcknowledgedRevision(profileId, committedRevision);
         }
 
         resolve(uploadSucceeded);
