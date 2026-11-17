@@ -72,14 +72,9 @@ async function runProductionInputSmokeTest() {
     // 6. Test Dwell Mode configuration on deployed site
     console.log('6. Configuring Dwell mode (1,500 ms threshold)...');
     await page.evaluate(() => {
-      localStorage.setItem(
-        'beeyou_aac_settings',
-        JSON.stringify({
-          dwellMode: 'dwell',
-          dwellDurationMs: 1500,
-          dwellRestPauseMs: 400,
-        })
-      );
+      localStorage.setItem('beeyou_dwell_mode', 'dwell');
+      localStorage.setItem('beeyou_dwell_duration_ms', '1500');
+      window.dispatchEvent(new CustomEvent('beeyou_dwell_mode_change', { detail: { mode: 'dwell' } }));
     });
     await page.reload({ waitUntil: 'networkidle2' });
     await page.waitForSelector('button[data-testid="child-nav-aac"]', { timeout: 10000 });
@@ -105,14 +100,8 @@ async function runProductionInputSmokeTest() {
     // 8. Test Touch Release Mode on deployed site
     console.log('8. Configuring Touch Release mode...');
     await page.evaluate(() => {
-      localStorage.setItem(
-        'beeyou_aac_settings',
-        JSON.stringify({
-          dwellMode: 'release',
-          dwellDurationMs: 1000,
-          dwellRestPauseMs: 400,
-        })
-      );
+      localStorage.setItem('beeyou_dwell_mode', 'release');
+      window.dispatchEvent(new CustomEvent('beeyou_dwell_mode_change', { detail: { mode: 'release' } }));
     });
     await page.reload({ waitUntil: 'networkidle2' });
     await page.waitForSelector('button[data-testid="child-nav-aac"]', { timeout: 10000 });
