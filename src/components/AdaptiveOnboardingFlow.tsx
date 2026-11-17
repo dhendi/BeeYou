@@ -59,6 +59,7 @@ interface AdaptiveOnboardingFlowProps {
   isOpen: boolean;
   onClose: () => void;
   canDismiss?: boolean;
+  onTrialResult?: (result: { success: boolean; subscription?: any; error?: string; errorCode?: string }) => void;
 }
 
 export type PairingMode = 'standalone' | 'caregiver_hub';
@@ -67,6 +68,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
   isOpen,
   onClose,
   canDismiss = false,
+  onTrialResult,
 }) => {
   const {
     userPersona,
@@ -82,6 +84,8 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
     settings,
     updateSettings,
     startFreeTrial,
+    isPurchasing,
+    subscription,
     setSubscriptionTier,
     setShowFamilyAuthModal,
     setShowOnboardingModal,
@@ -158,6 +162,13 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
   });
 
   const [selectedCycle, setSelectedCycle] = useState<BillingCycle>('yearly');
+  const [isTrialSubmitting, setIsTrialSubmitting] = useState<boolean>(false);
+  const trialInFlightRef = useRef(false);
+  const [trialFeedback, setTrialFeedback] = useState<{
+    type: 'error' | 'notice' | 'success';
+    message: string;
+    errorCode?: string;
+  } | null>(null);
   
   // Real-time re-render listener when language is changed
   const [, setForceUpdate] = useState(0);
@@ -303,22 +314,19 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
   };
 
   const handleBack = () => {
+    if (isTrialSubmitting || isPurchasing) return;
     playChime('tap');
     if (step > 1) {
       setStep((s) => s - 1);
     }
   };
 
-  useModalBackHandler(isOpen && step > 1, handleBack, 50);
-  useModalBackHandler(isOpen && step === 1 && canDismiss, onClose, 40);
+  useModalBackHandler(isOpen && step > 1 && !isTrialSubmitting && !isPurchasing, handleBack, 50);
+  useModalBackHandler(isOpen && step === 1 && canDismiss && !isTrialSubmitting && !isPurchasing, onClose, 40);
 
   const finalizeOnboarding = (withTrial = false) => {
-    if (!isPremium) {
-      if (withTrial) {
-        startFreeTrial(selectedCycle);
-      } else {
-        setSubscriptionTier('basic');
-      }
+    if (!isPremium && !withTrial) {
+      setSubscriptionTier('basic');
     }
 
     updateSettings({
@@ -400,10 +408,117 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
     onClose();
   };
 
-  const handleComplete = async (withTrial = false) => {
-    playChime('star');
-    finalizeOnboarding(withTrial);
+  const handleStartTrial = async (
+    simulateScenario?: 'success' | 'payment_declined' | 'user_cancelled' | 'network_interrupted' | 'parental_approval_pending'
+  ): Promise<{ success: boolean; subscription: any; error?: string; errorCode?: string }> => {
+    if (trialInFlightRef.current || isTrialSubmitting || isPurchasing) {
+      return {
+        success: false,
+        subscription,
+        error: 'Trial purchase in progress. Please wait.',
+        errorCode: 'CONCURRENT_REQUEST',
+      };
+    }
+    trialInFlightRef.current = true;
+    setIsTrialSubmitting(true);
+    setTrialFeedback(null);
+
+    try {
+      const res = await startFreeTrial(selectedCycle, simulateScenario);
+
+      if (onTrialResult) {
+        onTrialResult(res);
+      }
+
+      if (res.success) {
+        setTrialFeedback({
+          type: 'success',
+          message: t('Free trial activated! Welcome to BeeYou Plus.'),
+        });
+        playChime('star');
+        finalizeOnboarding(true);
+        return res;
+      }
+
+      const code = res.errorCode || '';
+      if (code === 'USER_CANCELLED' || code === 'user_cancelled') {
+        setTrialFeedback({
+          type: 'notice',
+          message: t('Trial purchase was cancelled. You can retry anytime or continue with the Free plan.'),
+          errorCode: 'USER_CANCELLED',
+        });
+      } else if (code === 'PAYMENT_DECLINED' || code === 'payment_declined') {
+        setTrialFeedback({
+          type: 'error',
+          message: t('Payment was declined by your app store. Please check your billing details and try again.'),
+          errorCode: 'PAYMENT_DECLINED',
+        });
+      } else if (code === 'NETWORK_INTERRUPTED' || code === 'network_interrupted') {
+        setTrialFeedback({
+          type: 'error',
+          message: t('Network connection failed during store verification. Please check your connection and retry.'),
+          errorCode: 'NETWORK_INTERRUPTED',
+        });
+      } else if (code === 'PENDING_APPROVAL' || code === 'parental_approval_pending') {
+        setTrialFeedback({
+          type: 'notice',
+          message: t('Purchase request is pending family organizer / parental approval (Ask to Buy). You can continue with the Free plan while awaiting approval.'),
+          errorCode: 'PENDING_APPROVAL',
+        });
+      } else {
+        setTrialFeedback({
+          type: 'error',
+          message: res.error || t('Unable to start free trial. Please try again or continue with the Free plan.'),
+          errorCode: code || 'UNKNOWN',
+        });
+      }
+      return res;
+    } catch (err: any) {
+      const errMsg = err?.message || t('An unexpected error occurred. Please try again or continue with the Free plan.');
+      const errRes = {
+        success: false,
+        subscription,
+        error: errMsg,
+        errorCode: 'UNKNOWN',
+      };
+      setTrialFeedback({
+        type: 'error',
+        message: errMsg,
+        errorCode: 'UNKNOWN',
+      });
+      if (onTrialResult) {
+        onTrialResult(errRes);
+      }
+      return errRes;
+    } finally {
+      trialInFlightRef.current = false;
+      setIsTrialSubmitting(false);
+    }
   };
+
+  const handleContinueFree = () => {
+    if (isTrialSubmitting || isPurchasing) return;
+    playChime('tap');
+    finalizeOnboarding(false);
+  };
+
+  const handleComplete = async (withTrial = false) => {
+    if (withTrial) {
+      return await handleStartTrial();
+    } else {
+      playChime('star');
+      finalizeOnboarding(false);
+    }
+  };
+
+  useEffect(() => {
+    const handleTestTrialEvent = (e: any) => {
+      const scenario = e?.detail?.scenario;
+      handleStartTrial(scenario);
+    };
+    window.addEventListener('beeyou_test_start_trial', handleTestTrialEvent);
+    return () => window.removeEventListener('beeyou_test_start_trial', handleTestTrialEvent);
+  }, [selectedCycle, isTrialSubmitting, isPurchasing]);
 
   const handleDismiss = () => {
     try {
@@ -926,16 +1041,63 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                 </p>
               </div>
 
+              {/* Purchase Feedback Banner (Errors, Notices, Pending Approval) */}
+              {trialFeedback && (
+                <div
+                  role="alert"
+                  className={`p-3 sm:p-3.5 rounded-2xl border flex items-start gap-3 transition animate-in fade-in ${
+                    trialFeedback.type === 'error'
+                      ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-200'
+                      : trialFeedback.type === 'notice'
+                      ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200'
+                      : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                  }`}
+                >
+                  {trialFeedback.type === 'error' ? (
+                    <ShieldAlert className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                  ) : trialFeedback.type === 'notice' ? (
+                    <Bell className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                  ) : (
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  )}
+                  <div className="flex-1 text-xs sm:text-sm">
+                    <p className="font-semibold leading-snug">{trialFeedback.message}</p>
+                    {trialFeedback.type === 'error' && (
+                      <button
+                        type="button"
+                        onClick={() => handleStartTrial()}
+                        disabled={isTrialSubmitting || isPurchasing}
+                        className="mt-2 text-xs font-bold underline cursor-pointer hover:opacity-80 inline-flex items-center gap-1 disabled:opacity-50"
+                      >
+                        <span>{t('Retry Free Trial')}</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </button>
+                    )}
+                    {trialFeedback.errorCode === 'PENDING_APPROVAL' && (
+                      <button
+                        type="button"
+                        onClick={handleContinueFree}
+                        className="mt-2 text-xs font-bold underline cursor-pointer hover:opacity-80 inline-flex items-center gap-1"
+                      >
+                        <span>{t('Continue with Free Plan now')}</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* Plan Choice Cards (Monthly / Yearly) */}
               <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
                 {/* Monthly */}
                 <button
                   type="button"
+                  disabled={isTrialSubmitting || isPurchasing}
                   onClick={() => {
                     playChime('tap');
                     setSelectedCycle('monthly');
                   }}
-                  className={`p-3 sm:p-3.5 rounded-2xl border-2 text-center flex flex-col items-center justify-center transition cursor-pointer relative ${
+                  className={`p-3 sm:p-3.5 rounded-2xl border-2 text-center flex flex-col items-center justify-center transition cursor-pointer relative disabled:opacity-60 disabled:cursor-not-allowed ${
                     selectedCycle === 'monthly'
                       ? 'border-amber-500 bg-amber-50/80 dark:bg-amber-950/40 ring-2 ring-amber-400 shadow-xs'
                       : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-800/40'
@@ -955,11 +1117,12 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                 {/* Yearly */}
                 <button
                   type="button"
+                  disabled={isTrialSubmitting || isPurchasing}
                   onClick={() => {
                     playChime('tap');
                     setSelectedCycle('yearly');
                   }}
-                  className={`p-3 sm:p-3.5 rounded-2xl border-2 text-center flex flex-col items-center justify-center transition cursor-pointer relative overflow-hidden ${
+                  className={`p-3 sm:p-3.5 rounded-2xl border-2 text-center flex flex-col items-center justify-center transition cursor-pointer relative overflow-hidden disabled:opacity-60 disabled:cursor-not-allowed ${
                     selectedCycle === 'yearly'
                       ? 'border-emerald-500 bg-emerald-50/80 dark:bg-emerald-950/40 ring-2 ring-emerald-400 shadow-xs'
                       : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-800/40'
@@ -1091,7 +1254,8 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                 <button
                   type="button"
                   onClick={handleBack}
-                  className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition active:scale-95 shrink-0"
+                  disabled={isTrialSubmitting || isPurchasing}
+                  className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition active:scale-95 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>{t('Back')}</span>
@@ -1100,7 +1264,8 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                   <button
                     type="button"
                     onClick={handleNext}
-                    className="sm:hidden flex-1 px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer transition active:scale-95"
+                    disabled={isTrialSubmitting || isPurchasing}
+                    className="sm:hidden flex-1 px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer transition active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     <span>{t('Continue')}</span>
                     <ArrowRight className="w-4 h-4 stroke-3" />
@@ -1158,7 +1323,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
             ) : isPremium ? (
               <button
                 type="button"
-                onClick={() => handleComplete(true)}
+                onClick={() => finalizeOnboarding(true)}
                 className="w-full sm:w-auto sm:ml-auto px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer transition active:scale-95"
               >
                 <span>{t('Complete Setup & Open App')}</span>
@@ -1168,18 +1333,29 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
               <div className="flex flex-col-reverse sm:flex-row items-center gap-2 w-full sm:w-auto">
                 <button
                   type="button"
-                  onClick={() => handleComplete(false)}
-                  className="w-full sm:w-auto px-3.5 py-2 rounded-xl text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200 text-xs font-bold text-center cursor-pointer transition"
+                  onClick={handleContinueFree}
+                  disabled={isTrialSubmitting || isPurchasing}
+                  className="w-full sm:w-auto px-3.5 py-2 rounded-xl text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200 text-xs font-bold text-center cursor-pointer transition disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {t('Continue with Free Plan')}
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleComplete(true)}
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer transition active:scale-95"
+                  onClick={() => handleStartTrial()}
+                  disabled={isTrialSubmitting || isPurchasing}
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer transition active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  <span>{t('Start 15-Day Free Trial')}</span>
-                  <ArrowRight className="w-4 h-4 stroke-3" />
+                  {isTrialSubmitting || isPurchasing ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin shrink-0" />
+                      <span>{t('Starting Free Trial...')}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>{trialFeedback?.type === 'error' ? t('Retry 15-Day Free Trial') : t('Start 15-Day Free Trial')}</span>
+                      <ArrowRight className="w-4 h-4 stroke-3" />
+                    </>
+                  )}
                 </button>
               </div>
             )}

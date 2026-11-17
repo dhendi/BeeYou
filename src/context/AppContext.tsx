@@ -1566,6 +1566,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     subscription: subscriptionState.subscription,
     isPremium: subscriptionState.isPremium,
     isRestoring: subscriptionState.isRestoring,
+    isPurchasing: subscriptionState.isPurchasing,
     startFreeTrial: subscriptionState.startFreeTrial,
     activateSubscription: subscriptionState.activateSubscription,
     cancelSubscription: subscriptionState.cancelSubscription,

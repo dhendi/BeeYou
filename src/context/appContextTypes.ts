@@ -368,8 +368,15 @@ export interface AppContextType {
   subscription: SubscriptionInfo;
   isPremium: boolean;
   isRestoring: boolean;
-  startFreeTrial: (cycle?: BillingCycle) => void;
-  activateSubscription: (cycle?: BillingCycle) => void;
+  isPurchasing: boolean;
+  startFreeTrial: (
+    cycle?: BillingCycle,
+    simulateScenario?: 'success' | 'payment_declined' | 'user_cancelled' | 'network_interrupted' | 'parental_approval_pending'
+  ) => Promise<{ success: boolean; subscription: SubscriptionInfo; error?: string; errorCode?: string }>;
+  activateSubscription: (
+    cycle?: BillingCycle,
+    simulateScenario?: 'success' | 'payment_declined' | 'user_cancelled' | 'network_interrupted' | 'parental_approval_pending'
+  ) => Promise<{ success: boolean; subscription: SubscriptionInfo; error?: string; errorCode?: string }>;
   cancelSubscription: () => void;
   restorePurchases: () => Promise<{ success: boolean; restored: boolean; message: string }>;
   purchaseSubscription: (

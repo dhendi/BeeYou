@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { SubscriptionInfo, SubscriptionTier, BillingCycle } from '../types';
 import {
   loadSecureSubscription,
@@ -58,6 +58,8 @@ export function useSubscriptionState() {
     'Unlock all BeeYou Premium features'
   );
   const [isRestoring, setIsRestoring] = useState<boolean>(false);
+  const [isPurchasing, setIsPurchasing] = useState<boolean>(false);
+  const purchasingInFlightRef = useRef(false);
 
   // Asynchronous load and validation from secure sandboxed storage on mount
   useEffect(() => {
@@ -189,14 +191,20 @@ export function useSubscriptionState() {
     setShowPaywallModal(true);
   };
 
-  const startFreeTrial = (cycle?: BillingCycle) => {
+  const startFreeTrial = async (
+    cycle?: BillingCycle,
+    simulateScenario?: 'success' | 'payment_declined' | 'user_cancelled' | 'network_interrupted' | 'parental_approval_pending'
+  ): Promise<{ success: boolean; subscription: SubscriptionInfo; error?: string; errorCode?: string }> => {
     const chosenCycle = cycle || subscription.billingCycle || 'monthly';
-    purchaseSubscription(chosenCycle);
+    return await purchaseSubscription(chosenCycle, simulateScenario);
   };
 
-  const activateSubscription = (cycle?: BillingCycle) => {
+  const activateSubscription = async (
+    cycle?: BillingCycle,
+    simulateScenario?: 'success' | 'payment_declined' | 'user_cancelled' | 'network_interrupted' | 'parental_approval_pending'
+  ): Promise<{ success: boolean; subscription: SubscriptionInfo; error?: string; errorCode?: string }> => {
     const chosenCycle = cycle || subscription.billingCycle || 'monthly';
-    purchaseSubscription(chosenCycle);
+    return await purchaseSubscription(chosenCycle, simulateScenario);
   };
 
   const cancelSubscription = () => {
@@ -235,12 +243,27 @@ export function useSubscriptionState() {
     cycle: BillingCycle,
     simulateScenario?: 'success' | 'payment_declined' | 'user_cancelled' | 'network_interrupted' | 'parental_approval_pending'
   ): Promise<{ success: boolean; subscription: SubscriptionInfo; error?: string; errorCode?: string }> => {
-    const res = await executePurchase(cycle, simulateScenario);
-    if (res.success && res.subscription) {
-      setSubscription(res.subscription);
-      setShowPaywallModal(false);
+    if (purchasingInFlightRef.current || isPurchasing) {
+      return {
+        success: false,
+        subscription,
+        error: 'Purchase in progress. Please wait.',
+        errorCode: 'CONCURRENT_REQUEST',
+      };
     }
-    return res;
+    purchasingInFlightRef.current = true;
+    setIsPurchasing(true);
+    try {
+      const res = await executePurchase(cycle, simulateScenario);
+      if (res.success && res.subscription) {
+        setSubscription(res.subscription);
+        setShowPaywallModal(false);
+      }
+      return res;
+    } finally {
+      purchasingInFlightRef.current = false;
+      setIsPurchasing(false);
+    }
   };
 
   const setBillingCycle = (cycle: BillingCycle) => {
@@ -273,6 +296,7 @@ export function useSubscriptionState() {
     subscription,
     isPremium,
     isRestoring,
+    isPurchasing,
     showPaywallModal,
     setShowPaywallModal,
     showParentalGateForPaywall,
