@@ -202,12 +202,14 @@ export async function executeNativePurchase(
         const days = cycle === 'yearly' ? 365 : 30;
         const expiryDate = new Date(startDate.getTime() + days * 24 * 60 * 60 * 1000);
 
+        const receipt = transaction.receipt || transaction.jwsRepresentation || (transaction as any).purchaseToken || '';
+
         return {
           success: true,
           orderId: transaction.transactionId,
           productId: product.productId,
           storeProvider: provider,
-          transactionReceipt: transaction.receipt || transaction.jwsRepresentation || '',
+          transactionReceipt: receipt,
           purchasedAt: startDate.toISOString(),
           expiresAt: expiryDate.toISOString(),
         };
@@ -273,6 +275,7 @@ export async function restoreNativePurchases(): Promise<NativeRestoreResult> {
 
       if (purchasesRes?.purchases && Array.isArray(purchasesRes.purchases) && purchasesRes.purchases.length > 0) {
         const latest = purchasesRes.purchases[0];
+        const receipt = latest.receipt || latest.jwsRepresentation || (latest as any).purchaseToken || '';
         return {
           success: true,
           restored: true,
@@ -280,6 +283,7 @@ export async function restoreNativePurchases(): Promise<NativeRestoreResult> {
           productId: (latest as any).productIdentifier || (latest as any).productId || BEE_PRODUCT_MONTHLY,
           storeProvider: provider,
           expiresAt: (latest as any).expirationDate || (latest as any).purchaseDate,
+          transactionReceipt: receipt,
           message: 'Purchases Restored: Welcome back to BeeYou Plus!',
         };
       }
@@ -292,6 +296,7 @@ export async function restoreNativePurchases(): Promise<NativeRestoreResult> {
     success: true,
     restored: false,
     storeProvider: provider,
+    transactionReceipt: '',
     message: 'No previous purchases found for this Apple ID / Google account.',
   };
 }

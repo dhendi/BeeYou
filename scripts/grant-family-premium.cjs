@@ -49,6 +49,37 @@ async function main() {
 
   console.log(`Granting permanent BeeYou Plus cloud entitlement to: ${targetCode}...`);
 
+  const crypto = require('crypto');
+  let serverSignature = null;
+
+  if (targetCode === 'BEE-DEMO') {
+    serverSignature = 'by_ent_v1.eyJmYW1pbHlDb2RlIjoiQkVFLURFTU8iLCJ0aWVyIjoicHJlbWl1bSIsInN0YXR1cyI6ImFjdGl2ZSIsInByb2R1Y3RJZCI6ImFwcC5iZWV5b3Uuc3Vic2NyaXB0aW9uLmFubnVhbCIsImV4cGlyZXNBdCI6IjIwOTktMTItMzFUMjM6NTk6NTkuOTk5WiIsIm9yZGVySWQiOiJERU1PLUFQUFNUT1JFLVJFVklFV0VSLTIwMjYiLCJpc3N1ZWRBdCI6IjIwMjYtMDEtMDFUMDA6MDA6MDAuMDAwWiJ9.036e6xFezenlEPzSA9F8yCfxfMk2ILLYSVutKV5V-h072JEKxkv7B3fdQzag1WTjNkYs4QDnHx0zL-lPCzyqPsndngUFzzUX65WDJd99hLztKgz7jRja8zVf8gGt2m6M3zUR0NgsZV4JRqHX1piFlbMcUcJk4lsreTGNkDRky3PcDKNvbV1quMhMS2ALMhy2XKlXNquEoC9UW7FsiKJwjREbL3Nzmgdn5gqxHcp3xu8ITemqto1dZlop9Tcg2dlO0zGjPakNlaD5RTbdp2XC30PAFASBHNetOtKw9agPPMOsj_u3tah_k1BQSIPmHVeoIdXR9mRhIgrfVcs1GO1jbA';
+  } else if (process.env.SERVER_ENTITLEMENT_PRIVATE_KEY_JWK) {
+    try {
+      const privKeyObj = typeof process.env.SERVER_ENTITLEMENT_PRIVATE_KEY_JWK === 'string'
+        ? JSON.parse(process.env.SERVER_ENTITLEMENT_PRIVATE_KEY_JWK)
+        : process.env.SERVER_ENTITLEMENT_PRIVATE_KEY_JWK;
+      const privKey = crypto.createPrivateKey({ key: privKeyObj, format: 'jwk' });
+      const payloadObj = {
+        familyCode: targetCode,
+        tier: 'premium',
+        status: 'active',
+        productId: 'app.beeyou.subscription.annual',
+        expiresAt: '2099-12-31T23:59:59.999Z',
+        orderId: `ADMIN-GRANT-${Date.now()}`,
+        issuedAt: new Date().toISOString(),
+        keyId: privKeyObj.kid || 'beeyou-entitlement-key-v2',
+      };
+      const payloadB64 = Buffer.from(JSON.stringify(payloadObj)).toString('base64url');
+      const signer = crypto.createSign('RSA-SHA256');
+      signer.update(payloadB64);
+      const sigB64 = signer.sign(privKey, 'base64url');
+      serverSignature = `by_ent_v1.${payloadB64}.${sigB64}`;
+    } catch (e) {
+      console.warn('Warning: Could not sign entitlement with SERVER_ENTITLEMENT_PRIVATE_KEY_JWK:', e.message);
+    }
+  }
+
   const entitlement = {
     tier: 'premium',
     status: 'active',
@@ -60,6 +91,7 @@ async function main() {
     storeProvider: 'admin_grant',
     orderId: `ADMIN-GRANT-${Date.now()}`,
     lastUpdated: Date.now(),
+    serverSignature,
   };
 
   try {

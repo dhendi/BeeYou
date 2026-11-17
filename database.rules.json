@@ -169,6 +169,15 @@
         }
       },
 
+      "claimedSubscriptions": {
+        ".read": false,
+        ".write": false,
+        "$claimKey": {
+          ".read": "auth != null && (auth.token.admin === true || auth.token.backend === true)",
+          ".write": "auth != null && (auth.token.admin === true || auth.token.backend === true)"
+        }
+      },
+
       "sessions": {
         ".read": false,
         ".write": false,

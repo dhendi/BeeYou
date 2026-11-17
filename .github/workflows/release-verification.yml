@@ -94,6 +94,9 @@ jobs:
       - name: Execute Part 4 Data Security, Privacy & Lifecycle Suite (P4-01 to P4-07)
         run: npm run test:part4
 
+      - name: Execute Part 5 Subscriptions, Entitlements & Store Lifecycle Suite (P5-01 to P5-06)
+        run: npm run test:part5
+
       - name: Execute Account Deletion & Wipe Verification Suite
         run: npm run test:deletion
 

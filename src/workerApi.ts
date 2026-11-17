@@ -1082,10 +1082,115 @@ async function verifyPurchaseWithStore(
     }
 
     try {
+      let serviceAccount: any = null;
+      try {
+        serviceAccount = typeof env.GOOGLE_PLAY_SERVICE_ACCOUNT === 'string'
+          ? JSON.parse(env.GOOGLE_PLAY_SERVICE_ACCOUNT)
+          : env.GOOGLE_PLAY_SERVICE_ACCOUNT;
+      } catch {
+        return { verified: false, status: 'expired', error: 'invalid_google_service_account' };
+      }
+
+      if (!serviceAccount?.client_email || !serviceAccount?.private_key) {
+        return { verified: false, status: 'expired', error: 'store_verification_unavailable' };
+      }
+
+      // Generate OAuth2 token for Google Play Developer API
+      const now = Math.floor(Date.now() / 1000);
+      const header = { alg: 'RS256', typ: 'JWT' };
+      const claimSet = {
+        iss: serviceAccount.client_email,
+        scope: 'https://www.googleapis.com/auth/androidpublisher',
+        aud: 'https://oauth2.googleapis.com/token',
+        exp: now + 3600,
+        iat: now,
+      };
+
+      const encodedHeader = encodeBase64Url(JSON.stringify(header));
+      const encodedClaimSet = encodeBase64Url(JSON.stringify(claimSet));
+      const unsignedAssertion = `${encodedHeader}.${encodedClaimSet}`;
+
+      let assertionSig = '';
+      if (typeof process !== 'undefined' && process.versions?.node) {
+        const cryptoMod = await import('crypto');
+        const signer = cryptoMod.createSign('RSA-SHA256');
+        signer.update(unsignedAssertion);
+        assertionSig = signer.sign(serviceAccount.private_key, 'base64url');
+      }
+
+      if (!assertionSig) {
+        return { verified: false, status: 'expired', error: 'google_token_signing_failed' };
+      }
+
+      const assertionJwt = `${unsignedAssertion}.${assertionSig}`;
+      const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+          assertion: assertionJwt,
+        }).toString(),
+      });
+
+      if (!tokenRes.ok) {
+        const tokenErr = await tokenRes.text();
+        return { verified: false, status: 'expired', error: `Google OAuth2 error: ${tokenErr}` };
+      }
+
+      const tokenData: any = await tokenRes.json();
+      const accessToken = tokenData.access_token;
+      if (!accessToken) {
+        return { verified: false, status: 'expired', error: 'Missing access_token in Google OAuth2 response' };
+      }
+
+      const packageName = 'com.beeyou.app';
+      const googleSubUrl = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${packageName}/purchases/subscriptionsv2/tokens/${encodeURIComponent(purchaseToken)}`;
+
+      const googleRes = await fetch(googleSubUrl, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+
+      if (!googleRes.ok) {
+        const errText = await googleRes.text();
+        return { verified: false, status: 'expired', error: `Google Play API error (${googleRes.status}): ${errText}` };
+      }
+
+      const googleData: any = await googleRes.json();
+      const state = googleData.subscriptionState;
+      const latestOrderId = googleData.latestOrderId || `gpa_${Date.now()}`;
+      const lineItem = googleData.lineItems?.[0];
+      const expiryTime = lineItem?.expiryTime;
+      const expiryMs = expiryTime ? new Date(expiryTime).getTime() : 0;
+
+      if (state === 'SUBSCRIPTION_STATE_ACTIVE' || state === 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD') {
+        return {
+          verified: true,
+          status: 'active',
+          orderId: latestOrderId,
+          expiresAt: expiryTime || new Date(Date.now() + 30 * 86400000).toISOString(),
+        };
+      }
+
+      if (state === 'SUBSCRIPTION_STATE_CANCELED') {
+        if (expiryMs > Date.now()) {
+          return {
+            verified: true,
+            status: 'active',
+            orderId: latestOrderId,
+            expiresAt: expiryTime,
+          };
+        }
+        return { verified: false, status: 'expired', error: 'Google Play subscription cancelled and expired' };
+      }
+
+      if (state === 'SUBSCRIPTION_STATE_EXPIRED') {
+        return { verified: false, status: 'expired', error: 'Google Play subscription has expired' };
+      }
+
       return {
         verified: false,
         status: 'expired',
-        error: 'Google Play API credentials require service account authorization',
+        error: `Google Play subscription state: ${state || 'unknown'}`,
       };
     } catch (err: any) {
       return { verified: false, status: 'expired', error: `Google verification network error: ${err?.message}` };
@@ -2713,6 +2818,32 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
       );
     }
 
+    // Cross-family receipt replay protection (P5-04):
+    // Ensure that orderId / transaction ID has not already been claimed by a different family
+    const rawOrderId = (storeRes.orderId || body.orderId || '').trim();
+    const claimKey = (rawOrderId || purchaseToken.slice(0, 32))
+      .trim()
+      .replace(/[.#$\[\]\/]/g, '_');
+
+    if (claimKey) {
+      const claimRes = await rtdbFetch<any>(`/beeyou/claimedSubscriptions/${claimKey}.json`, 'GET', undefined, 'admin', env);
+      if (claimRes.ok && claimRes.data) {
+        const existingClaim = claimRes.data;
+        const claimedFamily = (existingClaim.familyCode || '').trim().toUpperCase();
+        if (claimedFamily && claimedFamily !== code) {
+          return jsonResponse(
+            {
+              success: false,
+              error: 'receipt_already_claimed',
+              message: 'This store purchase receipt has already been activated for another family account.',
+            },
+            409,
+            request
+          );
+        }
+      }
+    }
+
     // Persist verified entitlement to server-authoritative subscriptions node
     const expiresAt = storeRes.expiresAt || new Date(Date.now() + 30 * 86400000).toISOString();
     const orderId = storeRes.orderId || `ord_${Date.now()}`;
@@ -2759,6 +2890,16 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
     if (user.email) {
       const saveAccSub = await rtdbFetch(`/beeyou/familyAccounts/${encodeEmailKey(user.email)}/subscriptionTier.json`, 'PUT', 'premium', 'admin', env);
       saveAccSubOk = saveAccSub.ok;
+    }
+
+    if (claimKey) {
+      await rtdbFetch(`/beeyou/claimedSubscriptions/${claimKey}.json`, 'PUT', {
+        orderId: rawOrderId || claimKey,
+        familyCode: code,
+        claimedAt: new Date().toISOString(),
+        productId,
+        storeProvider,
+      }, 'admin', env);
     }
 
     if (!saveSub.ok || !saveFamSub.ok || !saveAccSubOk) {
@@ -2994,6 +3135,127 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
       200,
       request
     );
+  }
+
+  // App Store Server Notifications & Google Play RTDN Webhook (P5-05)
+  if (pathname === '/api/subscription/webhook' && method === 'POST') {
+    const eventType = body.eventType || body.notificationType || body.type || 'UNKNOWN';
+    const targetFamily = (body.familyCode || '').trim().toUpperCase();
+    const rawOrderId = (body.orderId || body.transactionId || '').trim();
+    const cancellationReason = body.cancellationReason || body.reason || 'Cancelled via store notification';
+
+    // If familyCode was not provided directly, attempt to resolve via claimedSubscriptions
+    let resolvedFamily = targetFamily;
+    if (!resolvedFamily && rawOrderId) {
+      const claimKey = rawOrderId.replace(/[.#$\[\]\/]/g, '_');
+      const claimRes = await rtdbFetch<any>(`/beeyou/claimedSubscriptions/${claimKey}.json`, 'GET', undefined, 'admin', env);
+      if (claimRes.ok && claimRes.data?.familyCode) {
+        resolvedFamily = (claimRes.data.familyCode || '').trim().toUpperCase();
+      }
+    }
+
+    if (!resolvedFamily) {
+      return jsonResponse({ success: false, error: 'familyCode could not be resolved from webhook payload.' }, 400, request);
+    }
+
+    const currentSubRes = await rtdbFetch<any>(`/beeyou/subscriptions/${resolvedFamily}.json`, 'GET', undefined, 'admin', env);
+    const currentSub = currentSubRes.data || { tier: 'free', status: 'inactive' };
+
+    let updatedSub = { ...currentSub };
+
+    switch (eventType) {
+      case 'DID_RENEW':
+      case 'PURCHASE_CONFIRMED':
+      case 'RENEWAL': {
+        const days = currentSub.billingCycle === 'yearly' || currentSub.productId === BEE_PRODUCT_ANNUAL ? 365 : 30;
+        const newExpiry = new Date(Date.now() + days * 86400000).toISOString();
+        let newSig = '';
+        try {
+          newSig = await signServerEntitlementToken(
+            {
+              familyCode: resolvedFamily,
+              tier: 'premium',
+              status: 'active',
+              productId: currentSub.productId || BEE_PRODUCT_MONTHLY,
+              expiresAt: newExpiry,
+              orderId: rawOrderId || currentSub.orderId,
+            },
+            env
+          );
+        } catch {}
+        updatedSub = {
+          ...currentSub,
+          tier: 'premium',
+          status: 'active',
+          expiresAt: newExpiry,
+          verifiedAt: new Date().toISOString(),
+          serverSignature: newSig || currentSub.serverSignature,
+        };
+        break;
+      }
+      case 'DID_FAIL_TO_RENEW':
+      case 'BILLING_RETRY': {
+        const graceEnd = new Date(Date.now() + 16 * 86400000).toISOString();
+        let newSig = '';
+        try {
+          newSig = await signServerEntitlementToken(
+            {
+              familyCode: resolvedFamily,
+              tier: 'premium',
+              status: 'grace_period',
+              productId: currentSub.productId || BEE_PRODUCT_MONTHLY,
+              expiresAt: graceEnd,
+              orderId: rawOrderId || currentSub.orderId,
+            },
+            env
+          );
+        } catch {}
+        updatedSub = {
+          ...currentSub,
+          status: 'grace_period',
+          gracePeriodEndDate: graceEnd,
+          serverSignature: newSig || currentSub.serverSignature,
+        };
+        break;
+      }
+      case 'CANCEL':
+      case 'DID_CANCEL':
+        updatedSub = {
+          ...currentSub,
+          status: 'cancelled',
+          autoRenew: false,
+          cancellationReason,
+        };
+        break;
+      case 'REFUND':
+      case 'REVOKE':
+      case 'REVOCATION':
+        updatedSub = {
+          ...currentSub,
+          tier: 'free',
+          status: eventType === 'REFUND' ? 'refunded' : 'revoked',
+          autoRenew: false,
+          cancellationReason: eventType === 'REFUND' ? 'Purchase was refunded' : 'Subscription was revoked',
+          serverSignature: null,
+        };
+        break;
+      case 'EXPIRED':
+        updatedSub = {
+          ...currentSub,
+          tier: 'free',
+          status: 'expired',
+          autoRenew: false,
+          serverSignature: null,
+        };
+        break;
+      default:
+        break;
+    }
+
+    await rtdbFetch(`/beeyou/subscriptions/${resolvedFamily}.json`, 'PUT', updatedSub, 'admin', env);
+    await rtdbFetch(`/beeyou/families/${resolvedFamily}/subscription.json`, 'PUT', updatedSub, 'admin', env);
+
+    return jsonResponse({ success: true, received: true, eventType, subscription: updatedSub }, 200, request);
   }
 
   // =========================================================================
