@@ -43,6 +43,8 @@ export interface WorkerApiEnv {
   APPLE_NOTIFICATION_SHARED_SECRET?: string;
   APPLE_IAP_PUBLIC_KEY?: string;
   APPLE_NOTIFICATION_PUBLIC_KEY?: string;
+  APPLE_ROOT_CERTIFICATE_PEM?: string;
+  APPLE_ENVIRONMENT?: 'Production' | 'Sandbox' | string;
   GOOGLE_PLAY_MOCK_QUERY_HANDLER?: (
     purchaseToken: string
   ) => Promise<{
@@ -1119,9 +1121,25 @@ export async function queryGooglePlaySubscription(
   }
 }
 
+export const APPLE_ROOT_CA_G3_PEM = `-----BEGIN CERTIFICATE-----
+MIICQzCCAcmgAwIBAgIILcX8iNLFS5UwCgYIKoZIzj0EAwMwZzEbMBkGA1UEAwwS
+QXBwbGUgUm9vdCBDQSAtIEczMSYwJAYDVQQLDB1BcHBsZSBDZXJ0aWZpY2F0aW9u
+IEF1dGhvcml0eTETMBEGA1UECgwKQXBwbGUgSW5jLjELMAkGA1UEBhMCVVMwHhcN
+MTQwNDMwMTgxOTA2WhcNMzkwNDMwMTgxOTA2WjBnMRswGQYDVQQDDBJBcHBsZSBS
+b290IENBIC0gRzMxJjAkBgNVBAsMHUFwcGxlIENlcnRpZmljYXRpb24gQXV0aG9y
+aXR5MRMwEQYDVQQKDApBcHBsZSBJbmMuMQswCQYDVQQGEwJVUzB2MBAGByqGSM49
+AgEGBSuBBAAiA2IABJjpLz1AcqTtkyJygRMc3RCV8cWjTnHcFBbZDuWmBSp3ZHtf
+TjjTuxxEtX/1H7YyYl3J6YRbTzBPEVoA/VhYDKX1DyxNB0cTddqXl5dvMVztK517
+IDvYuVTZXpmkOlEKMaNCMEAwHQYDVR0OBBYEFLuw3qFYM4iapIqZ3r6966/ayySr
+MA8GA1UdEwEB/wQFMAMBAf8wDgYDVR0PAQH/BAQDAgEGMAoGCCqGSM49BAMDA2gA
+MGUCMQCD6cHEFl4aXTQY2e3v9GwOAEZLuN+yRhHFD/3meoyhpmvOwgPUnPWTxnS4
+at+qIxUCMG1mihDK1A3UT82NQz60imOlM27jbdoXt2QfyFMm+YhidDkLF1vLUagM
+6BgD56KyKA==
+-----END CERTIFICATE-----`;
+
 /**
  * Cryptographically verifies Apple App Store Server Notifications V2 and signedTransactionInfo JWS tokens.
- * Validates algorithm, trusted key/certificate chain, and extracts payload.
+ * Validates algorithm, trusted certificate chain to Apple Root CA, and extracts payload.
  */
 export async function verifyAppleJws(
   jwsString: string,
@@ -1152,56 +1170,111 @@ export async function verifyAppleJws(
   }
 
   const signedContent = `${headerB64}.${payloadB64}`;
-  let signatureValid = false;
+
+  if (typeof process === 'undefined' || !process.versions?.node) {
+    return { valid: false, error: 'apple_verification_unavailable' };
+  }
 
   try {
-    if (typeof process !== 'undefined' && process.versions?.node) {
-      const crypto = await import('crypto');
-      const sigBuffer = Buffer.from(sigB64.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+    const crypto = await import('crypto');
 
-      const trustedKey = env?.APPLE_NOTIFICATION_PUBLIC_KEY || env?.APPLE_IAP_PUBLIC_KEY;
-      if (trustedKey) {
-        const verifier = crypto.createVerify('SHA256');
-        verifier.update(signedContent);
-        try {
-          signatureValid = verifier.verify({ key: trustedKey, dsaEncoding: 'ieee-p1363' }, sigBuffer);
-        } catch {
-          signatureValid = verifier.verify(trustedKey, sigBuffer);
-        }
-      } else if (header.x5c && Array.isArray(header.x5c) && header.x5c.length > 0) {
-        const leafDer = Buffer.from(header.x5c[0], 'base64');
-        const certObj = new crypto.X509Certificate(leafDer);
-
-        const now = Date.now();
-        const validFrom = new Date(certObj.validFrom).getTime();
-        const validTo = new Date(certObj.validTo).getTime();
-        if (now < validFrom || now > validTo) {
-          return { valid: false, error: 'apple_certificate_expired' };
-        }
-
-        const pubKey = certObj.publicKey;
-        const verifier = crypto.createVerify('SHA256');
-        verifier.update(signedContent);
-        try {
-          signatureValid = verifier.verify({ key: pubKey, dsaEncoding: 'ieee-p1363' }, sigBuffer);
-        } catch {
-          signatureValid = verifier.verify(pubKey, sigBuffer);
-        }
-      } else {
-        return { valid: false, error: 'missing_trusted_apple_verification_key' };
-      }
-    } else {
-      return { valid: false, error: 'apple_verification_unavailable' };
+    // 1. Require a valid x5c certificate chain with at least leaf and intermediate/root
+    if (!header.x5c || !Array.isArray(header.x5c) || header.x5c.length < 2) {
+      return { valid: false, error: 'invalid_or_missing_x5c_chain' };
     }
+
+    const certChain: any[] = [];
+    for (const certB64 of header.x5c) {
+      try {
+        const der = Buffer.from(certB64, 'base64');
+        certChain.push(new crypto.X509Certificate(der));
+      } catch {
+        return { valid: false, error: 'invalid_x509_certificate_der' };
+      }
+    }
+
+    const leafCert = certChain[0];
+    const intermediateCert = certChain[1];
+    const chainRootCert = certChain[certChain.length - 1];
+
+    // 2. Validate certificate validity windows
+    const now = Date.now();
+    for (const cert of certChain) {
+      const validFrom = new Date(cert.validFrom).getTime();
+      const validTo = new Date(cert.validTo).getTime();
+      if (now < validFrom || now > validTo) {
+        return { valid: false, error: 'apple_certificate_expired' };
+      }
+    }
+
+    // 3. Verify leaf was signed by intermediate
+    let leafSignedByIntermediate = false;
+    try {
+      leafSignedByIntermediate = leafCert.verify(intermediateCert.publicKey);
+    } catch {
+      leafSignedByIntermediate = false;
+    }
+    if (!leafSignedByIntermediate) {
+      return { valid: false, error: 'leaf_intermediate_signature_mismatch' };
+    }
+
+    // 4. Verify chain links up to trusted Apple Root CA
+    const trustedRootPems: string[] = [];
+    if (env?.APPLE_ROOT_CERTIFICATE_PEM) {
+      trustedRootPems.push(env.APPLE_ROOT_CERTIFICATE_PEM);
+    }
+    trustedRootPems.push(APPLE_ROOT_CA_G3_PEM);
+
+    let chainTrustedByRoot = false;
+    for (const rootPem of trustedRootPems) {
+      try {
+        const trustedRootCert = new crypto.X509Certificate(rootPem);
+
+        // Case A: Chain includes root certificate at the end
+        if (certChain.length >= 3) {
+          const interSignedByChainRoot = intermediateCert.verify(chainRootCert.publicKey);
+          const rootMatchesTrusted =
+            chainRootCert.fingerprint256 === trustedRootCert.fingerprint256 ||
+            chainRootCert.publicKey.export({ type: 'spki', format: 'pem' }) ===
+              trustedRootCert.publicKey.export({ type: 'spki', format: 'pem' });
+          if (interSignedByChainRoot && rootMatchesTrusted) {
+            chainTrustedByRoot = true;
+            break;
+          }
+        }
+
+        // Case B: Chain has 2 certificates and intermediate is signed directly by trusted root
+        if (intermediateCert.verify(trustedRootCert.publicKey)) {
+          chainTrustedByRoot = true;
+          break;
+        }
+      } catch {}
+    }
+
+    if (!chainTrustedByRoot) {
+      return { valid: false, error: 'untrusted_apple_root_ca' };
+    }
+
+    // 5. Cryptographically verify the JWS signature using the verified leaf certificate
+    const sigBuffer = Buffer.from(sigB64.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+    const verifier = crypto.createVerify('SHA256');
+    verifier.update(signedContent);
+
+    let signatureValid = false;
+    try {
+      signatureValid = verifier.verify({ key: leafCert.publicKey, dsaEncoding: 'ieee-p1363' }, sigBuffer);
+    } catch {
+      signatureValid = verifier.verify(leafCert.publicKey, sigBuffer);
+    }
+
+    if (!signatureValid) {
+      return { valid: false, error: 'invalid_apple_signature' };
+    }
+
+    return { valid: true, payload };
   } catch (err: any) {
     return { valid: false, error: `verification_exception_${err?.message}` };
   }
-
-  if (!signatureValid) {
-    return { valid: false, error: 'invalid_apple_signature' };
-  }
-
-  return { valid: true, payload };
 }
 
 /**
@@ -1225,7 +1298,14 @@ export async function atomicallyBindPurchaseClaim(
 
   // 1. Pre-check: Check if any of the stable purchase keys are already claimed by another family
   for (const key of claimKeys) {
-    const existingRes = await rtdbFetch<any>(`/beeyou/claimedSubscriptions/${key}.json`, 'GET', undefined, 'admin', env);
+    const existingRes = await rtdbFetch<any>(
+      `/beeyou/claimedSubscriptions/${key}.json`,
+      'GET',
+      undefined,
+      'admin',
+      env,
+      { 'X-Firebase-ETag': 'true' }
+    );
     if (existingRes.ok && existingRes.data?.familyCode) {
       const existingFamily = String(existingRes.data.familyCode).trim().toUpperCase();
       if (existingFamily && existingFamily !== code) {
@@ -1236,10 +1316,25 @@ export async function atomicallyBindPurchaseClaim(
 
   // 2. Perform conditional writes for each stable claim key
   for (const key of claimKeys) {
-    const getRes = await rtdbFetch<any>(`/beeyou/claimedSubscriptions/${key}.json`, 'GET', undefined, 'admin', env);
-    const existingData = getRes.ok ? getRes.data : null;
-    const etag = getRes.etag;
+    const getRes = await rtdbFetch<any>(
+      `/beeyou/claimedSubscriptions/${key}.json`,
+      'GET',
+      undefined,
+      'admin',
+      env,
+      { 'X-Firebase-ETag': 'true' }
+    );
+    if (!getRes.ok) {
+      return { success: false, error: 'claim_persistence_failed' };
+    }
 
+    const etag = getRes.etag;
+    // Require a valid ETag from Firebase (never fall back to an unconditional write!)
+    if (!etag) {
+      return { success: false, error: 'etag_required' };
+    }
+
+    const existingData = getRes.data;
     if (existingData?.familyCode && String(existingData.familyCode).trim().toUpperCase() !== code) {
       return { success: false, conflictFamily: existingData.familyCode, error: 'receipt_already_claimed' };
     }
@@ -1256,10 +1351,9 @@ export async function atomicallyBindPurchaseClaim(
       claimNonce,
     };
 
-    const writeHeaders: Record<string, string> = {};
-    if (etag) {
-      writeHeaders['if-match'] = etag;
-    }
+    const writeHeaders: Record<string, string> = {
+      'if-match': etag,
+    };
 
     const writeRes = await rtdbFetch(
       `/beeyou/claimedSubscriptions/${key}.json`,
@@ -1267,18 +1361,25 @@ export async function atomicallyBindPurchaseClaim(
       payload,
       'admin',
       env,
-      Object.keys(writeHeaders).length > 0 ? writeHeaders : undefined
+      writeHeaders
     );
 
     if (!writeRes.ok) {
-      if (writeRes.status === 412) {
+      if (writeRes.status === 412 || writeRes.status === 403) {
         return { success: false, error: 'receipt_already_claimed' };
       }
       return { success: false, error: 'claim_persistence_failed' };
     }
 
     // 3. Post-write read-back confirmation
-    const confirmRes = await rtdbFetch<any>(`/beeyou/claimedSubscriptions/${key}.json`, 'GET', undefined, 'admin', env);
+    const confirmRes = await rtdbFetch<any>(
+      `/beeyou/claimedSubscriptions/${key}.json`,
+      'GET',
+      undefined,
+      'admin',
+      env,
+      { 'X-Firebase-ETag': 'true' }
+    );
     if (!confirmRes.ok || !confirmRes.data) {
       return { success: false, error: 'claim_persistence_failed' };
     }
@@ -3652,16 +3753,34 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
       const appData = applePayload.data || {};
       const expectedBundleId = 'com.beeyou.app';
 
-      // Verify expected app identity
-      if (appData.bundleId && appData.bundleId !== expectedBundleId && !appData.bundleId.startsWith('app.beeyou')) {
+      // 1. Verify expected app identity on outer notification
+      const notifBundleId = appData.bundleId || applePayload.bundleId;
+      if (!notifBundleId || (notifBundleId !== expectedBundleId && !notifBundleId.startsWith('app.beeyou'))) {
         return jsonResponse({
           success: false,
           error: 'invalid_app_identity',
-          message: `Apple notification bundleId '${appData.bundleId}' does not match expected application identity.`,
+          message: `Apple notification bundleId '${notifBundleId || ''}' does not match expected application identity.`,
         }, 400, request);
       }
 
-      // Verify signed transaction info
+      // 2. Verify expected environment on outer notification
+      const notifEnv = appData.environment || applePayload.environment;
+      if (!notifEnv || (notifEnv !== 'Production' && notifEnv !== 'Sandbox')) {
+        return jsonResponse({
+          success: false,
+          error: 'invalid_environment',
+          message: `Apple notification environment '${notifEnv || ''}' is not a recognized App Store environment.`,
+        }, 400, request);
+      }
+      if (env?.APPLE_ENVIRONMENT && notifEnv !== env.APPLE_ENVIRONMENT) {
+        return jsonResponse({
+          success: false,
+          error: 'invalid_environment',
+          message: `Apple notification environment '${notifEnv}' does not match required server environment '${env.APPLE_ENVIRONMENT}'.`,
+        }, 400, request);
+      }
+
+      // 3. Verify signed transaction info
       if (!appData.signedTransactionInfo || typeof appData.signedTransactionInfo !== 'string') {
         return jsonResponse({
           success: false,
@@ -3675,16 +3794,43 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
         return jsonResponse({
           success: false,
           error: 'invalid_transaction_signature',
-          message: 'Apple signedTransactionInfo failed cryptographic signature verification.',
+          message: `Apple signedTransactionInfo failed cryptographic certificate chain verification: ${txVerification.error}`,
         }, 401, request);
       }
 
       const txPayload = txVerification.payload;
-      if (txPayload.bundleId && txPayload.bundleId !== expectedBundleId && !txPayload.bundleId.startsWith('app.beeyou')) {
+
+      // 4. Verify expected app identity on transaction
+      const txBundleId = txPayload.bundleId;
+      if (!txBundleId || (txBundleId !== expectedBundleId && !txBundleId.startsWith('app.beeyou'))) {
         return jsonResponse({
           success: false,
           error: 'invalid_app_identity',
-          message: `Transaction bundleId '${txPayload.bundleId}' does not match expected application identity.`,
+          message: `Transaction bundleId '${txBundleId || ''}' does not match expected application identity.`,
+        }, 400, request);
+      }
+
+      // 5. Verify expected environment on transaction
+      const txEnv = txPayload.environment;
+      if (!txEnv || (txEnv !== 'Production' && txEnv !== 'Sandbox')) {
+        return jsonResponse({
+          success: false,
+          error: 'invalid_environment',
+          message: `Transaction environment '${txEnv || ''}' is not a recognized App Store environment.`,
+        }, 400, request);
+      }
+      if (env?.APPLE_ENVIRONMENT && txEnv !== env.APPLE_ENVIRONMENT) {
+        return jsonResponse({
+          success: false,
+          error: 'invalid_environment',
+          message: `Transaction environment '${txEnv}' does not match required server environment '${env.APPLE_ENVIRONMENT}'.`,
+        }, 400, request);
+      }
+      if (notifEnv && txEnv && notifEnv !== txEnv) {
+        return jsonResponse({
+          success: false,
+          error: 'invalid_environment',
+          message: `Transaction environment '${txEnv}' does not match notification environment '${notifEnv}'.`,
         }, 400, request);
       }
 

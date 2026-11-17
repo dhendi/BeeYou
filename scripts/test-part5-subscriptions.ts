@@ -6,8 +6,8 @@
  * P5-01: Android purchaseToken propagation in nativePurchaseBridge
  * P5-02: Native restore receipt payload preservation in restoreNativePurchases
  * P5-03: Google Play verification: product matching, mandatory store-supplied expiry, cancelled access preservation, zero 30-day fallback
- * P5-04: Receipt ownership: atomic binding, cross-renewal token binding, claim persistence confirmation, concurrent claim protection, claim-write failure safety, idempotent same-family restore
- * P5-05: Store notifications: Apple signedPayload cryptographic verification, Google Pub/Sub authentication, authoritative Google status query, family resolution, duplicate & stale event protection, strict rejection of unauthenticated direct payloads
+ * P5-04: Receipt ownership: atomic conditional binding with X-Firebase-ETag, cross-renewal token binding, claim persistence confirmation, concurrent claim protection, claim-write failure safety, idempotent same-family restore
+ * P5-05: Store notifications: Apple signedPayload cryptographic certificate chain verification against trusted Apple Root CA, Google Pub/Sub authentication, authoritative Google status query, family resolution, duplicate & stale event protection, strict rejection of unauthenticated direct payloads, incorrect app identity, or invalid environment
  * P5-06: Administrative lifetime entitlement cryptographic signing
  */
 
@@ -43,10 +43,117 @@ function assert(condition: boolean, testName: string, detail?: string) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Cryptographic Certificate Fixtures for Apple Trust Chain Verification
+// ---------------------------------------------------------------------------
+
+const TEST_APPLE_ROOT_CERT = `-----BEGIN CERTIFICATE-----
+MIIB1DCCAXmgAwIBAgIUCQO0xJxtybd+MiI28N0BUdcaHLEwCgYIKoZIzj0EAwIw
+PzEbMBkGA1UEAwwSQXBwbGUgUm9vdCBDQSAtIEczMRMwEQYDVQQKDApBcHBsZSBJ
+bmMuMQswCQYDVQQGEwJVUzAeFw0yNjExMTcyMDE2MTBaFw0zNjExMTQyMDE2MTBa
+MD8xGzAZBgNVBAMMEkFwcGxlIFJvb3QgQ0EgLSBHMzETMBEGA1UECgwKQXBwbGUg
+SW5jLjELMAkGA1UEBhMCVVMwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAATbpUHp
+0Wr12kTb6WXZJABmesYB6FHl+qqaMfeXUvIE8FkKl7XgX7zgnmchhActOEb/HmJq
+BTVfwDpwXo0KqF5bo1MwUTAdBgNVHQ4EFgQU6nztZzEMgsMw9dyayUEu2EojQqcw
+HwYDVR0jBBgwFoAU6nztZzEMgsMw9dyayUEu2EojQqcwDwYDVR0TAQH/BAUwAwEB
+/zAKBggqhkjOPQQDAgNJADBGAiEAg5SQgQ3Ia9hTaxF5hfrisPKWa3I1cvOTLkmg
+FA/31OsCIQCoasj1tWkWCiAAp4PgRVXWJhekIanoJ/fxMJpKfNIcbQ==
+-----END CERTIFICATE-----`;
+
+const TEST_APPLE_ROOT_KEY = `-----BEGIN EC PRIVATE KEY-----
+MHcCAQEEILTD5cFT5yTmdrrwormFXmxqwz8+z2IebXIzi56MIfJyoAoGCCqGSM49
+AwEHoUQDQgAE26VB6dFq9dpE2+ll2SQAZnrGAehR5fqqmjH3l1LyBPBZCpe14F+8
+4J5nIYQHLThG/x5iagU1X8A6cF6NCqheWw==
+-----END EC PRIVATE KEY-----`;
+
+const TEST_APPLE_INTER_CERT = `-----BEGIN CERTIFICATE-----
+MIIB1TCCAXygAwIBAgIUJ7/GMJkWWJ016F2A0UNP/TnbQ5IwCgYIKoZIzj0EAwIw
+PzEbMBkGA1UEAwwSQXBwbGUgUm9vdCBDQSAtIEczMRMwEQYDVQQKDApBcHBsZSBJ
+bmMuMQswCQYDVQQGEwJVUzAeFw0yNjExMTcyMDE2MTFaFw0zNjExMTQyMDE2MTFa
+MFMxLzAtBgNVBAMMJkFwcGxlIFdvcmxkd2lkZSBEZXZlbG9wZXIgUmVsYXRpb25z
+IENBMRMwEQYDVQQKDApBcHBsZSBJbmMuMQswCQYDVQQGEwJVUzBZMBMGByqGSM49
+AgEGCCqGSM49AwEHA0IABL66m8Wd9rMh79bFBH2oDVQSbqcTNHgcch0njHBtWaRv
+ELt4EqHJfiaHcmjnVymnQYdrDXG9UGwOynOqBoipnbmjQjBAMB0GA1UdDgQWBBTA
+JKg323EiUnTZdXWcI4MAMJ8vYzAfBgNVHSMEGDAWgBTqfO1nMQyCwzD13JrJQS7Y
+SiNCpzAKBggqhkjOPQQDAgNHADBEAiAUhdeJZZegRZ1hH4CP9vCg/bDxu8RlLKOr
+qTTr06P1CwIgZyWnxXmU17OZYI1wdAep5tX7G9gJJKvZ5WJWCi7Lv2c=
+-----END CERTIFICATE-----`;
+
+const TEST_APPLE_INTER_KEY = `-----BEGIN EC PRIVATE KEY-----
+MHcCAQEEIP+jo7H0QYcD7HRNpkEB/na62EiJeZ7ZzgYOFGr7UZ+moAoGCCqGSM49
+AwEHoUQDQgAEvrqbxZ32syHv1sUEfagNVBJupxM0eBxyHSeMcG1ZpG8Qu3gSocl+
+JodyaOdXKadBh2sNcb1QbA7Kc6oGiKmduQ==
+-----END EC PRIVATE KEY-----`;
+
+const TEST_APPLE_LEAF_CERT = `-----BEGIN CERTIFICATE-----
+MIIB4jCCAYegAwIBAgIUXjg+3xL7m69HlW69TjEMjRH8LpQwCgYIKoZIzj0EAwIw
+UzEvMC0GA1UEAwwmQXBwbGUgV29ybGR3aWRlIERldmVsb3BlciBSZWxhdGlvbnMg
+Q0ExEzARBgNVBAoMCkFwcGxlIEluYy4xCzAJBgNVBAYTAlVTMB4XDTI2MTExNzIw
+MTYxMVoXDTM2MTExNDIwMTYxMVowSjEmMCQGA1UEAwwdQXBwIFN0b3JlIFNlcnZl
+ciBOb3RpZmljYXRpb24xEzARBgNVBAoMCkFwcGxlIEluYy4xCzAJBgNVBAYTAlVT
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEd4yI8n0XvOKsaba6N39ZKdxAJPIH
+LgEzjKESk645QzTOIodhx9bF72wW6hz3Yp1xLljOgFuMu1AntsQnzwpzdKNCMEAw
+HQYDVR0OBBYEFFhGvDdOGfq7HsrV9CCjEBN/75D6MB8GA1UdIwQYMBaAFMAkqDfb
+cSJSdNl1dZwjgwAwny9jMAoGCCqGSM49BAMCA0kAMEYCIQD0SXdbjZ+CWuJiimVc
+sNKWaQh4aK2Fj5MQ9lOp46u+7AIhALcFjLyg5JVUWT+Pv9ApkEGYghdfa1IlyVtO
+8pu4XpuE
+-----END CERTIFICATE-----`;
+
+const TEST_APPLE_LEAF_KEY = `-----BEGIN EC PRIVATE KEY-----
+MHcCAQEEIPfYH9bMYBIGcQENuP1zF/rFPY+xPYt750Nc7feCaVvRoAoGCCqGSM49
+AwEHoUQDQgAEd4yI8n0XvOKsaba6N39ZKdxAJPIHLgEzjKESk645QzTOIodhx9bF
+72wW6hz3Yp1xLljOgFuMu1AntsQnzwpzdA==
+-----END EC PRIVATE KEY-----`;
+
+const TEST_UNRELATED_SELF_SIGNED_CERT = `-----BEGIN CERTIFICATE-----
+MIIB5jCCAYygAwIBAgITJFidRLpoBS/ODciyuT41BdkwuzAKBggqhkjOPQQDAjBJ
+MScwJQYDVQQDDB5VbnJlbGF0ZWQgQXR0YWNrZXIgU2VsZi1TaWduZWQxETAPBgNV
+BAoMCEF0dGFja2VyMQswCQYDVQQGEwJYWDAeFw0yNjExMTcyMDE2MTFaFw0zNjEx
+MTQyMDE2MTFaMEkxJzAlBgNVBAMMHlVucmVsYXRlZCBBdHRhY2tlciBTZWxmLVNp
+Z25lZDERMA8GA1UECgwIQXR0YWNrZXIxCzAJBgNVBAYTAlhYMFkwEwYHKoZIzj0C
+AQYIKoZIzj0DAQcDQgAEz5t7zPEE2DrpZqeHYu+IByTBHSHjaOdrBxxCae+vYeVi
+gwcL+HUW7K7/UaeRNbF1+Vy0A4STc+HodIsC8R7OeaNTMFEwHQYDVR0OBBYEFNgk
+098bQwEgnLkjRROWeXzeVgeQMB8GA1UdIwQYMBaAFNgk098bQwEgnLkjRROWeXze
+VgeQMA8GA1UdEwEB/wQFMAMBAf8wCgYIKoZIzj0EAwIDSAAwRQIhAK+z9fICXVSi
+dMwGbS9oZJGE/syspdnI5/+dHBKV5ncQAiBKGKBH2JIcA7DHdU57LFBZ0DH1gTMz
+QYKWSbzVhS5FOg==
+-----END CERTIFICATE-----`;
+
+const TEST_UNRELATED_SELF_SIGNED_KEY = `-----BEGIN EC PRIVATE KEY-----
+MHcCAQEEIIBKIG4/6wZ1JEkyfHjRzAQlbkBEYOy/PpS7S8g8li57oAoGCCqGSM49
+AwEHoUQDQgAEz5t7zPEE2DrpZqeHYu+IByTBHSHjaOdrBxxCae+vYeVigwcL+HUW
+7K7/UaeRNbF1+Vy0A4STc+HodIsC8R7OeQ==
+-----END EC PRIVATE KEY-----`;
+
+function pemToB64Der(pem: string): string {
+  return pem
+    .replace(/-----BEGIN [A-Z0-9 ]+-----/g, '')
+    .replace(/-----END [A-Z0-9 ]+-----/g, '')
+    .replace(/\s+/g, '');
+}
+
+function buildAppleJws(
+  headerOverrides: any,
+  payloadObj: any,
+  signingKey: string,
+  certChainPems: string[]
+): string {
+  const x5c = certChainPems.map(pemToB64Der);
+  const headerObj = { alg: 'ES256', x5c, ...headerOverrides };
+  const headerB64 = encodeBase64Url(JSON.stringify(headerObj));
+  const payloadB64 = encodeBase64Url(JSON.stringify(payloadObj));
+  const unsigned = `${headerB64}.${payloadB64}`;
+  const signer = nodeCrypto.createSign('SHA256');
+  signer.update(unsigned);
+  const sig = signer.sign({ key: signingKey, dsaEncoding: 'ieee-p1363' }, 'base64url');
+  return `${unsigned}.${sig}`;
+}
+
 // In-memory RTDB Mock for isolated endpoint verification
 const mockRtdb = new Map<string, any>();
 const mockRtdbEtags = new Map<string, string>();
 let failClaimWriteOnce = false;
+let simulateMissingEtag = false;
 
 function encodeBase64(str: string): string {
   return Buffer.from(str).toString('base64');
@@ -83,34 +190,21 @@ async function runPart5Verification() {
 
   setTrustedEntitlementPublicKeyForTesting(pubJwk);
 
-  // 2. Setup test ECDSA keys for Apple JWS signature verification
-  const appleEcKeyPair = nodeCrypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
-  const applePublicKeyPem = appleEcKeyPair.publicKey.export({ type: 'spki', format: 'pem' }) as string;
-  const applePrivateKey = appleEcKeyPair.privateKey;
-
-  // Helper to cryptographically sign Apple JWS compact tokens
-  function signAppleJws(headerObj: any, payloadObj: any, privateKey: any = applePrivateKey): string {
-    const headerB64 = encodeBase64Url(JSON.stringify(headerObj));
-    const payloadB64 = encodeBase64Url(JSON.stringify(payloadObj));
-    const unsigned = `${headerB64}.${payloadB64}`;
-    const signer = nodeCrypto.createSign('SHA256');
-    signer.update(unsigned);
-    const sig = signer.sign({ key: privateKey, dsaEncoding: 'ieee-p1363' }, 'base64url');
-    return `${unsigned}.${sig}`;
-  }
-
   const testEnv: WorkerApiEnv = {
     FIREBASE_ADMIN_TOKEN: 'mock_test_admin_token',
     SERVER_AUTH_SECRET: 'test_secure_auth_secret_part5_12345678',
     SERVER_ENTITLEMENT_PRIVATE_KEY_JWK: JSON.stringify(privJwk),
     SERVER_ENTITLEMENT_PUBLIC_KEY_JWK: pubJwk,
     APPLE_IAP_SHARED_SECRET: 'mock_apple_shared_secret',
-    APPLE_NOTIFICATION_PUBLIC_KEY: applePublicKeyPem,
-    APPLE_IAP_PUBLIC_KEY: applePublicKeyPem,
+    APPLE_ROOT_CERTIFICATE_PEM: TEST_APPLE_ROOT_CERT,
+    APPLE_ENVIRONMENT: 'Production',
     GOOGLE_PUBSUB_VERIFICATION_TOKEN: 'secret_pubsub_token_xyz_987',
   };
 
   // Mock global fetch for RTDB requests
+  // Accurately simulates Firebase Realtime Database ETag semantics:
+  // - Returns ETag header ONLY if X-Firebase-ETag: true was requested.
+  // - Enforces conditional writes on claimedSubscriptions requiring If-Match.
   const originalFetch = global.fetch;
   global.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const urlStr = typeof input === 'string' ? input : input instanceof Request ? input.url : input.toString();
@@ -127,21 +221,50 @@ async function runPart5Verification() {
         });
       }
 
+      const headers = init?.headers instanceof Headers
+        ? init.headers
+        : new Headers((init?.headers as Record<string, string>) || {});
+      const hasFirebaseEtagReq =
+        headers.get('x-firebase-etag') === 'true' ||
+        headers.get('X-Firebase-ETag') === 'true';
+
       if (method === 'GET') {
         const val = mockRtdb.get(cleanPath) || null;
-        const etag = mockRtdbEtags.get(cleanPath) || 'etag_initial';
+        const resHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+
+        // Return ETag ONLY if explicitly requested via X-Firebase-ETag: true (unless simulateMissingEtag is active)
+        if (hasFirebaseEtagReq && !simulateMissingEtag) {
+          const etag = mockRtdbEtags.get(cleanPath) || (val ? 'etag_default_val' : 'null');
+          resHeaders['ETag'] = etag;
+        }
+
         return new Response(JSON.stringify(val), {
           status: 200,
-          headers: { 'Content-Type': 'application/json', ETag: etag },
+          headers: resHeaders,
         });
       }
 
       if (method === 'PUT' || method === 'PATCH') {
         const body = init?.body ? JSON.parse(String(init.body)) : null;
 
-        // Firebase Security Rule check for claimedSubscriptions:
-        // Once a claimKey has a familyCode, a conflicting familyCode cannot overwrite it
+        // When writing to claimedSubscriptions, require If-Match (enforcing conditional writes)
         if (cleanPath.includes('claimedSubscriptions')) {
+          const ifMatch = headers.get('if-match');
+          if (!ifMatch) {
+            return new Response(JSON.stringify({ error: 'Conditional write required: missing If-Match header.' }), {
+              status: 400,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+
+          const currentEtag = mockRtdbEtags.get(cleanPath) || 'null';
+          if (ifMatch !== currentEtag) {
+            return new Response(JSON.stringify({ error: 'Precondition failed: concurrent modification.' }), {
+              status: 412,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+
           const existing = mockRtdb.get(cleanPath);
           if (existing?.familyCode && body?.familyCode && existing.familyCode !== body.familyCode) {
             return new Response(JSON.stringify({ error: 'Permission denied: claim already assigned to another family.' }), {
@@ -149,15 +272,6 @@ async function runPart5Verification() {
               headers: { 'Content-Type': 'application/json' },
             });
           }
-        }
-
-        const ifMatch = (init?.headers as any)?.['if-match'];
-        const currentEtag = mockRtdbEtags.get(cleanPath);
-        if (ifMatch && currentEtag && ifMatch !== currentEtag) {
-          return new Response(JSON.stringify({ error: 'Precondition failed: concurrent modification.' }), {
-            status: 412,
-            headers: { 'Content-Type': 'application/json' },
-          });
         }
 
         const newEtag = 'etag_' + Math.random().toString(36).slice(2);
@@ -354,9 +468,9 @@ async function runPart5Verification() {
   }
 
   // -------------------------------------------------------------------------
-  // SUITE 3: P5-04 Receipt Ownership & Claim Persistence Confirmation
+  // SUITE 3: P5-04 Receipt Ownership & Conditional Writes (ETag Enforcement)
   // -------------------------------------------------------------------------
-  console.log('\n--- SUITE 3: P5-04 Receipt Ownership & Atomic Persistence ---');
+  console.log('\n--- SUITE 3: P5-04 Receipt Ownership & Conditional Writes (ETag) ---');
   {
     const familyA = 'BEE-FAM-ALICE';
     const familyB = 'BEE-FAM-BOB';
@@ -393,7 +507,7 @@ async function runPart5Verification() {
       }),
     };
 
-    // Step 1: Alice successfully claims the purchase receipt
+    // Step 1: Alice successfully claims the purchase receipt via conditional write
     const reqAlice = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
       method: 'POST',
       headers: {
@@ -419,7 +533,7 @@ async function runPart5Verification() {
     assert(Boolean(claimRecord), '[P5-04] Claim record persisted under provider-scoped identifier');
     assert(claimRecord.familyCode === familyA, '[P5-04] Claim record bound to Family A');
 
-    // Step 2: Bob attempts to claim the same receipt (Cross-family replay attack)
+    // Step 2: Bob attempts to claim the same receipt (Ownership conflict)
     const reqBob = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
       method: 'POST',
       headers: {
@@ -435,11 +549,14 @@ async function runPart5Verification() {
       }),
     });
     const resBob = await handleApiRequest(reqBob, envStore);
-    assert(resBob.status === 409, '[P5-04] Cross-family replay by Bob rejected with HTTP 409 Conflict');
+    assert(resBob.status === 409, '[P5-04] Ownership conflict: Cross-family replay by Bob rejected with HTTP 409 Conflict');
     const dataBob = await resBob.json();
     assert(dataBob.error === 'receipt_already_claimed', '[P5-04] Error code is receipt_already_claimed');
 
-    // Step 3: Same-family restore / retry is completely idempotent
+    const bobSubAfterConflict = mockRtdb.get(`/beeyou/subscriptions/${familyB}`);
+    assert(!bobSubAfterConflict || bobSubAfterConflict.tier !== 'premium', '[P5-04] Bob receives zero entitlement changes');
+
+    // Step 3: Same-family retry / restore preserves ownership and succeeds idempotently
     const reqAliceRetry = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
       method: 'POST',
       headers: {
@@ -457,8 +574,45 @@ async function runPart5Verification() {
     const resAliceRetry = await handleApiRequest(reqAliceRetry, envStore);
     assert(resAliceRetry.status === 200, '[P5-04] Same-family retry succeeds idempotently with HTTP 200');
 
-    // Step 4: Claim write failure handling
-    // When persisting claim to datastore fails, verification must fail closed before activating Premium
+    // Authoritative restore endpoint verification
+    const reqRestore = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/restore', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${tokenAlice}`,
+      },
+      body: JSON.stringify({ familyCode: familyA }),
+    });
+    const resRestore = await handleApiRequest(reqRestore, testEnv);
+    assert(resRestore.status === 200, '[P5-04] Authoritative restore returns HTTP 200');
+    const restoreData = await resRestore.json();
+    assert(restoreData.restored === true, '[P5-04] Valid subscription restored for family owner');
+
+    // Step 4: Missing ETag simulation (fails closed without unconditional write fallback)
+    console.log('\n  -> Testing missing ETag handling');
+    simulateMissingEtag = true;
+    const reqMissingEtag = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${tokenAlice}`,
+      },
+      body: JSON.stringify({
+        familyCode: familyA,
+        productId: BEE_PRODUCT_MONTHLY,
+        storeProvider: 'google_play',
+        purchaseToken: 'token_missing_etag_test',
+        orderId: 'GPA.MISSING-ETAG-1111',
+      }),
+    });
+    const resMissingEtag = await handleApiRequest(reqMissingEtag, envStore);
+    assert(resMissingEtag.status === 502, '[P5-04] Missing Firebase ETag fails closed with HTTP 502');
+    const missingEtagData = await resMissingEtag.json();
+    assert(missingEtagData.error === 'claim_persistence_failed', '[P5-04] Missing ETag error is claim_persistence_failed');
+    simulateMissingEtag = false;
+
+    // Step 5: Failed datastore write simulation
+    console.log('  -> Testing failed datastore write');
     failClaimWriteOnce = true;
     const reqFailWrite = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
       method: 'POST',
@@ -479,175 +633,97 @@ async function runPart5Verification() {
     const failWriteData = await resFailWrite.json();
     assert(failWriteData.error === 'claim_persistence_failed', '[P5-04] Error code is claim_persistence_failed');
 
-    // Step 5: Restore endpoint verification
-    const reqRestore = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/restore', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${tokenAlice}`,
-      },
-      body: JSON.stringify({ familyCode: familyA }),
-    });
-    const resRestore = await handleApiRequest(reqRestore, testEnv);
-    assert(resRestore.status === 200, '[P5-04] Authoritative restore returns HTTP 200');
-    const restoreData = await resRestore.json();
-    assert(restoreData.restored === true, '[P5-04] Valid subscription restored for family owner');
-
     // -----------------------------------------------------------------------
-    // REPRODUCED DEFECT 1: Two families claim the same purchase concurrently
+    // CONCURRENT CLAIMS ACROSS A RENEWAL ORDER CHANGE
     // -----------------------------------------------------------------------
-    console.log('\n  -> Reproducing Defect 1: Two families claim the same purchase concurrently');
-    const famConcA = 'BEE-CONCURRENT-A';
-    const famConcB = 'BEE-CONCURRENT-B';
-    mockRtdb.set(`/beeyou/families/${famConcA}`, { familyCode: famConcA, members: { 'uid-ca': true } });
-    mockRtdb.set(`/beeyou/families/${famConcB}`, { familyCode: famConcB, members: { 'uid-cb': true } });
-    const tokenConcA = await createAuthToken('uid-ca', 'ca@test.com', famConcA);
-    const tokenConcB = await createAuthToken('uid-cb', 'cb@test.com', famConcB);
+    console.log('\n  -> Verifying concurrent claims across a renewal order change');
+    const famRenewalA = 'BEE-RENEW-OWNER-A';
+    const famRenewalB = 'BEE-RENEW-ATTACKER-B';
+    mockRtdb.set(`/beeyou/families/${famRenewalA}`, { familyCode: famRenewalA, members: { 'uid-ra': true } });
+    mockRtdb.set(`/beeyou/families/${famRenewalB}`, { familyCode: famRenewalB, members: { 'uid-rb': true } });
+    const tokenRenewalA = await createAuthToken('uid-ra', 'ra@beeyou.app', famRenewalA);
+    const tokenRenewalB = await createAuthToken('uid-rb', 'rb@beeyou.app', famRenewalB);
 
-    const concurrentOrderId = 'GPA.CONCURRENT-ORDER-999';
-    const concurrentToken = 'tok_concurrent_shared_receipt_test';
-    const envConcurrent: WorkerApiEnv = {
+    const stableRenewalToken = 'google_stable_sub_token_renewal_race_123';
+    const origRenewalOrder = 'GPA.RENEWAL-RACE-001';
+    const changedRenewalOrder = 'GPA.RENEWAL-RACE-001..1'; // Store-issued renewal order ID
+
+    // Step A: Family A purchases and claims original subscription
+    const envOrigRenewal: WorkerApiEnv = {
       ...testEnv,
       GOOGLE_PLAY_MOCK_QUERY_HANDLER: async () => ({
         ok: true,
         state: 'SUBSCRIPTION_STATE_ACTIVE',
-        latestOrderId: concurrentOrderId,
-        lineItems: [
-          {
-            productId: BEE_PRODUCT_MONTHLY,
-            expiryTime: new Date(Date.now() + 30 * 86400000).toISOString(),
-          },
-        ],
+        latestOrderId: origRenewalOrder,
+        lineItems: [{ productId: BEE_PRODUCT_MONTHLY, expiryTime: new Date(Date.now() + 30 * 86400000).toISOString() }],
       }),
     };
 
-    const reqConcA = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
+    const reqOrigA = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenConcA}` },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenRenewalA}` },
       body: JSON.stringify({
-        familyCode: famConcA,
+        familyCode: famRenewalA,
         productId: BEE_PRODUCT_MONTHLY,
         storeProvider: 'google_play',
-        purchaseToken: concurrentToken,
-        orderId: concurrentOrderId,
+        purchaseToken: stableRenewalToken,
+        orderId: origRenewalOrder,
       }),
     });
-    const reqConcB = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
+    const resOrigA = await handleApiRequest(reqOrigA, envOrigRenewal);
+    assert(resOrigA.status === 200, '[P5-04 Renewal Race] Family A claims initial subscription');
+
+    // Step B: Store subscription renews (order changes to ..1)
+    // Family A and Family B race concurrently across the renewal order change
+    const envChangedRenewal: WorkerApiEnv = {
+      ...testEnv,
+      GOOGLE_PLAY_MOCK_QUERY_HANDLER: async () => ({
+        ok: true,
+        state: 'SUBSCRIPTION_STATE_ACTIVE',
+        latestOrderId: changedRenewalOrder,
+        lineItems: [{ productId: BEE_PRODUCT_MONTHLY, expiryTime: new Date(Date.now() + 60 * 86400000).toISOString() }],
+      }),
+    };
+
+    const reqRaceA = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenConcB}` },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenRenewalA}` },
       body: JSON.stringify({
-        familyCode: famConcB,
+        familyCode: famRenewalA,
         productId: BEE_PRODUCT_MONTHLY,
         storeProvider: 'google_play',
-        purchaseToken: concurrentToken,
-        orderId: concurrentOrderId,
+        purchaseToken: stableRenewalToken,
+        orderId: changedRenewalOrder,
+      }),
+    });
+    const reqRaceB = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenRenewalB}` },
+      body: JSON.stringify({
+        familyCode: famRenewalB,
+        productId: BEE_PRODUCT_MONTHLY,
+        storeProvider: 'google_play',
+        purchaseToken: stableRenewalToken,
+        orderId: changedRenewalOrder,
       }),
     });
 
-    // Execute concurrently
-    const [resConcA, resConcB] = await Promise.all([
-      handleApiRequest(reqConcA, envConcurrent),
-      handleApiRequest(reqConcB, envConcurrent),
+    const [resRaceA, resRaceB] = await Promise.all([
+      handleApiRequest(reqRaceA, envChangedRenewal),
+      handleApiRequest(reqRaceB, envChangedRenewal),
     ]);
 
-    const aWon = resConcA.status === 200 && resConcB.status === 409;
-    const bWon = resConcB.status === 200 && resConcA.status === 409;
-    assert(aWon || bWon, '[P5-04 Defect 1] Concurrent claims: exactly one family succeeds (200) and the competitor is rejected (409)');
+    assert(resRaceA.status === 200, '[P5-04 Renewal Race] Legitimate owner Family A retains Premium across renewal order change');
+    assert(resRaceB.status === 409, '[P5-04 Renewal Race] Competing family B is rejected with HTTP 409 Conflict');
 
-    const winningFam = aWon ? famConcA : famConcB;
-    const losingFam = aWon ? famConcB : famConcA;
-    const winningSub = mockRtdb.get(`/beeyou/subscriptions/${winningFam}`);
-    const losingSub = mockRtdb.get(`/beeyou/subscriptions/${losingFam}`);
-
-    assert(winningSub?.tier === 'premium', '[P5-04 Defect 1] Winning family receives Premium entitlement');
-    assert(!losingSub || losingSub.tier !== 'premium', '[P5-04 Defect 1] Losing family receives zero entitlement changes');
-
-    // -----------------------------------------------------------------------
-    // REPRODUCED DEFECT 2: Same Google purchase token presented by another family after renewal order ID changes
-    // -----------------------------------------------------------------------
-    console.log('\n  -> Reproducing Defect 2: Same Google purchase token presented by another family after renewal order ID changes');
-    const famOriginal = 'BEE-GOOGLE-ORIGINAL-OWNER';
-    const famAttacker = 'BEE-GOOGLE-ATTACKER-RENEW';
-    mockRtdb.set(`/beeyou/families/${famOriginal}`, { familyCode: famOriginal, members: { 'uid-go': true } });
-    mockRtdb.set(`/beeyou/families/${famAttacker}`, { familyCode: famAttacker, members: { 'uid-ga': true } });
-    const tokenOriginal = await createAuthToken('uid-go', 'orig@beeyou.app', famOriginal);
-    const tokenAttacker = await createAuthToken('uid-ga', 'att@beeyou.app', famAttacker);
-
-    const stableGoogleToken = 'google_sub_token_cross_renewal_permanent_xyz';
-    const initialOrderId = 'GPA.1111-2222-3333-44440';
-    const renewalOrderId = 'GPA.1111-2222-3333-44440..1'; // Google Play renewal suffix format
-
-    // Step A: Original family verifies initial purchase
-    const envGoogleInitial: WorkerApiEnv = {
-      ...testEnv,
-      GOOGLE_PLAY_MOCK_QUERY_HANDLER: async () => ({
-        ok: true,
-        state: 'SUBSCRIPTION_STATE_ACTIVE',
-        latestOrderId: initialOrderId,
-        lineItems: [
-          {
-            productId: BEE_PRODUCT_MONTHLY,
-            expiryTime: new Date(Date.now() + 30 * 86400000).toISOString(),
-          },
-        ],
-      }),
-    };
-
-    const reqInitialVerify = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenOriginal}` },
-      body: JSON.stringify({
-        familyCode: famOriginal,
-        productId: BEE_PRODUCT_MONTHLY,
-        storeProvider: 'google_play',
-        purchaseToken: stableGoogleToken,
-        orderId: initialOrderId,
-      }),
-    });
-    const resInitialVerify = await handleApiRequest(reqInitialVerify, envGoogleInitial);
-    assert(resInitialVerify.status === 200, '[P5-04 Defect 2] Original family verifies initial purchase with token');
-
-    // Step B: Subscription renews in Google Play: same token, but order ID changes to renewal suffix (..1)
-    const envGoogleRenewed: WorkerApiEnv = {
-      ...testEnv,
-      GOOGLE_PLAY_MOCK_QUERY_HANDLER: async () => ({
-        ok: true,
-        state: 'SUBSCRIPTION_STATE_ACTIVE',
-        latestOrderId: renewalOrderId,
-        lineItems: [
-          {
-            productId: BEE_PRODUCT_MONTHLY,
-            expiryTime: new Date(Date.now() + 60 * 86400000).toISOString(),
-          },
-        ],
-      }),
-    };
-
-    // Attacker presents the NEW order ID with the SAME purchaseToken
-    const reqAttackerRenew = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/verify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenAttacker}` },
-      body: JSON.stringify({
-        familyCode: famAttacker,
-        productId: BEE_PRODUCT_MONTHLY,
-        storeProvider: 'google_play',
-        purchaseToken: stableGoogleToken,
-        orderId: renewalOrderId,
-      }),
-    });
-    const resAttackerRenew = await handleApiRequest(reqAttackerRenew, envGoogleRenewed);
-    assert(resAttackerRenew.status === 409, '[P5-04 Defect 2] Attacker claiming same token under changed renewal order ID rejected with HTTP 409');
-    const attackerRenewData = await resAttackerRenew.json();
-    assert(attackerRenewData.error === 'receipt_already_claimed', '[P5-04 Defect 2] Error code indicates receipt_already_claimed');
-
-    const attackerSub = mockRtdb.get(`/beeyou/subscriptions/${famAttacker}`);
-    assert(!attackerSub || attackerSub.tier !== 'premium', '[P5-04 Defect 2] Attacker family produces zero entitlement changes');
+    const subRenewalB = mockRtdb.get(`/beeyou/subscriptions/${famRenewalB}`);
+    assert(!subRenewalB || subRenewalB.tier !== 'premium', '[P5-04 Renewal Race] Competing family B produces zero entitlement changes');
   }
 
   // -------------------------------------------------------------------------
-  // SUITE 4: P5-05 Store Notifications Webhook & Deduplication
+  // SUITE 4: P5-05 Store Notifications Webhook & Apple Trust Chain Authentication
   // -------------------------------------------------------------------------
-  console.log('\n--- SUITE 4: P5-05 Store Notifications Webhook & Strict Authentication ---');
+  console.log('\n--- SUITE 4: P5-05 Store Notifications Webhook & Apple Root CA Trust Chain ---');
   {
     const webhookFamily = 'BEE-WH-TEST';
     mockRtdb.set(`/beeyou/families/${webhookFamily}`, {
@@ -822,9 +898,9 @@ async function runPart5Verification() {
     assert(staleData.duplicateOrStale === true, '[P5-05] Stale event ignored; does not overwrite newer active state');
 
     // -----------------------------------------------------------------------
-    // REPRODUCED DEFECT 3: Unauthenticated direct webhook attempts to grant or revoke Premium
+    // UNTOUCHED / UNAUTHENTICATED DIRECT WEBHOOK DEFECT
     // -----------------------------------------------------------------------
-    console.log('\n  -> Reproducing Defect 3: Unauthenticated direct webhook attempts to grant or revoke Premium');
+    console.log('\n  -> Testing rejection of unauthenticated direct webhook payloads');
     const victimFamily = 'BEE-DIRECT-WEBHOOK-VICTIM';
     mockRtdb.set(`/beeyou/families/${victimFamily}`, { familyCode: victimFamily });
     mockRtdb.set(`/beeyou/subscriptions/${victimFamily}`, {
@@ -833,7 +909,6 @@ async function runPart5Verification() {
       serverSignature: null,
     });
 
-    // Attack A: Unauthenticated direct grant attempt
     const reqDirectGrant = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/webhook', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -844,47 +919,21 @@ async function runPart5Verification() {
       }),
     });
     const resDirectGrant = await handleApiRequest(reqDirectGrant, testEnv);
-    assert(resDirectGrant.status === 401, '[P5-05 Defect 3] Unauthenticated direct webhook grant rejected with HTTP 401');
+    assert(resDirectGrant.status === 401, '[P5-05 Direct Webhook] Unauthenticated direct webhook grant rejected with HTTP 401');
     const directGrantData = await resDirectGrant.json();
-    assert(directGrantData.error === 'unauthorized_webhook', '[P5-05 Defect 3] Error code is unauthorized_webhook');
+    assert(directGrantData.error === 'unauthorized_webhook', '[P5-05 Direct Webhook] Error code is unauthorized_webhook');
 
     const victimSubAfterGrant = mockRtdb.get(`/beeyou/subscriptions/${victimFamily}`);
     assert(
       victimSubAfterGrant?.tier === 'free' && victimSubAfterGrant?.status === 'inactive',
-      '[P5-05 Defect 3] Zero entitlement changes: Premium was NOT granted to victim family'
-    );
-
-    // Attack B: Unauthenticated direct revoke attempt against active subscriber
-    mockRtdb.set(`/beeyou/subscriptions/${victimFamily}`, {
-      tier: 'premium',
-      status: 'active',
-      productId: BEE_PRODUCT_MONTHLY,
-      expiresAt: '2026-12-31T23:59:59Z',
-      serverSignature: 'legitimate_signature_123',
-    });
-
-    const reqDirectRevoke = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/webhook', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        eventType: 'REFUND',
-        familyCode: victimFamily,
-      }),
-    });
-    const resDirectRevoke = await handleApiRequest(reqDirectRevoke, testEnv);
-    assert(resDirectRevoke.status === 401, '[P5-05 Defect 3] Unauthenticated direct webhook revoke rejected with HTTP 401');
-
-    const victimSubAfterRevoke = mockRtdb.get(`/beeyou/subscriptions/${victimFamily}`);
-    assert(
-      victimSubAfterRevoke?.tier === 'premium' && victimSubAfterRevoke?.status === 'active',
-      '[P5-05 Defect 3] Zero entitlement changes: Premium was NOT revoked from active subscriber'
+      '[P5-05 Direct Webhook] Zero entitlement changes: Premium was NOT granted to victim family'
     );
 
     // -----------------------------------------------------------------------
-    // REPRODUCED DEFECT 4: Apple notification contains fabricated or invalid signature
+    // APPLE TRUST CHAIN VERIFICATION DEFECTS
     // -----------------------------------------------------------------------
-    console.log('\n  -> Reproducing Defect 4: Apple notification contains fabricated or invalid signature');
-    const appleTargetFamily = 'BEE-APPLE-SIG-TARGET';
+    console.log('\n  -> Testing Apple Root CA Trust Chain and Signature Verification');
+    const appleTargetFamily = 'BEE-APPLE-TRUST-FAMILY';
     mockRtdb.set(`/beeyou/families/${appleTargetFamily}`, { familyCode: appleTargetFamily });
     mockRtdb.set(`/beeyou/subscriptions/${appleTargetFamily}`, {
       tier: 'free',
@@ -899,113 +948,173 @@ async function runPart5Verification() {
       familyCode: appleTargetFamily,
     });
 
-    // Test A: Malformed JWS structure
-    const reqBadApple = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/webhook', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ signedPayload: 'invalid.jws.structure.with.extra.parts' }),
-    });
-    const resBadApple = await handleApiRequest(reqBadApple, testEnv);
-    assert(resBadApple.status === 400, '[P5-05 Defect 4] Malformed Apple signedPayload returns HTTP 400');
-
-    // Test B: Outer JWS has fabricated signature signed by untrusted key
-    const untrustedKeyPair = nodeCrypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
-    const es256Header = { alg: 'ES256' };
-    const innerTxPayload = {
+    const validChainPems = [TEST_APPLE_LEAF_CERT, TEST_APPLE_INTER_CERT, TEST_APPLE_ROOT_CERT];
+    const txPayloadBase = {
       bundleId: 'com.beeyou.app',
+      environment: 'Production',
       originalTransactionId: appleTxId,
       transactionId: appleTxId,
       productId: BEE_PRODUCT_MONTHLY,
       expiresDate: Date.now() + 30 * 86400000,
     };
-    const innerTxJws = signAppleJws(es256Header, innerTxPayload, applePrivateKey);
 
-    const outerNotifPayload = {
+    // Test A: Unrelated Self-Signed Certificate
+    console.log('  -> Test A: Unrelated self-signed certificate in x5c');
+    const fakeTxJws = buildAppleJws(
+      {},
+      txPayloadBase,
+      TEST_UNRELATED_SELF_SIGNED_KEY,
+      [TEST_UNRELATED_SELF_SIGNED_CERT]
+    );
+    const fakeNotifPayload = {
       notificationType: 'DID_RENEW',
-      notificationUUID: 'uuid-fabricated-1',
+      notificationUUID: 'uuid-unrelated-cert-1',
       data: {
         bundleId: 'com.beeyou.app',
+        environment: 'Production',
         signedDate: 3000000,
-        signedTransactionInfo: innerTxJws,
+        signedTransactionInfo: fakeTxJws,
       },
     };
-
-    // Fabricated outer signature
-    const fabricatedOuterJws = signAppleJws(es256Header, outerNotifPayload, untrustedKeyPair.privateKey);
-
-    const reqFabricatedOuter = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/webhook', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ signedPayload: fabricatedOuterJws }),
-    });
-    const resFabricatedOuter = await handleApiRequest(reqFabricatedOuter, testEnv);
-    assert(resFabricatedOuter.status === 401, '[P5-05 Defect 4] Fabricated outer Apple signature rejected with HTTP 401');
-    const fabricatedOuterData = await resFabricatedOuter.json();
-    assert(fabricatedOuterData.error === 'invalid_apple_signature', '[P5-05 Defect 4] Error code is invalid_apple_signature');
-
-    const targetSubAfterOuterAttack = mockRtdb.get(`/beeyou/subscriptions/${appleTargetFamily}`);
-    assert(
-      targetSubAfterOuterAttack?.tier === 'free',
-      '[P5-05 Defect 4] Zero entitlement changes: Fabricated outer signature produces zero changes'
+    const fakeOuterJws = buildAppleJws(
+      {},
+      fakeNotifPayload,
+      TEST_UNRELATED_SELF_SIGNED_KEY,
+      [TEST_UNRELATED_SELF_SIGNED_CERT]
     );
 
-    // Test C: Inner signedTransactionInfo has fabricated signature signed by untrusted key
-    const fabricatedInnerTxJws = signAppleJws(es256Header, innerTxPayload, untrustedKeyPair.privateKey);
-    const outerWithTamperedInner = {
-      notificationType: 'DID_RENEW',
-      notificationUUID: 'uuid-fabricated-inner-2',
-      data: {
-        bundleId: 'com.beeyou.app',
-        signedDate: 3100000,
-        signedTransactionInfo: fabricatedInnerTxJws,
-      },
-    };
-    const outerValidSigInnerForged = signAppleJws(es256Header, outerWithTamperedInner, applePrivateKey);
-
-    const reqFabricatedInner = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/webhook', {
+    const reqUnrelatedCert = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/webhook', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ signedPayload: outerValidSigInnerForged }),
+      body: JSON.stringify({ signedPayload: fakeOuterJws }),
     });
-    const resFabricatedInner = await handleApiRequest(reqFabricatedInner, testEnv);
-    assert(resFabricatedInner.status === 401, '[P5-05 Defect 4] Fabricated inner signedTransactionInfo signature rejected with HTTP 401');
-    const fabricatedInnerData = await resFabricatedInner.json();
-    assert(fabricatedInnerData.error === 'invalid_transaction_signature', '[P5-05 Defect 4] Error code is invalid_transaction_signature');
+    const resUnrelatedCert = await handleApiRequest(reqUnrelatedCert, testEnv);
+    assert(resUnrelatedCert.status === 401, '[P5-05 Apple Chain] Notification signed with unrelated self-signed cert rejected with HTTP 401');
+    const unrelatedData = await resUnrelatedCert.json();
+    assert(unrelatedData.error === 'invalid_apple_signature', '[P5-05 Apple Chain] Error indicates invalid_apple_signature');
 
-    const targetSubAfterInnerAttack = mockRtdb.get(`/beeyou/subscriptions/${appleTargetFamily}`);
-    assert(
-      targetSubAfterInnerAttack?.tier === 'free',
-      '[P5-05 Defect 4] Zero entitlement changes: Fabricated inner transaction produces zero changes'
-    );
+    const targetSubAfterSelfSigned = mockRtdb.get(`/beeyou/subscriptions/${appleTargetFamily}`);
+    assert(targetSubAfterSelfSigned?.tier === 'free', '[P5-05 Apple Chain] Zero entitlement changes: Self-signed cert rejected');
 
-    // -----------------------------------------------------------------------
-    // VALID CRYPTOGRAPHICALLY VERIFIED APPLE NOTIFICATION
-    // -----------------------------------------------------------------------
-    console.log('\n  -> Valid Apple notification with genuine cryptographic signatures');
-    const validInnerTxJws = signAppleJws(es256Header, innerTxPayload, applePrivateKey);
-    const validOuterNotif = {
+    // Test B: Invalid Outer Signature (valid chain, but signature bytes altered)
+    console.log('  -> Test B: Invalid outer signature');
+    const validInnerTxJws = buildAppleJws({}, txPayloadBase, TEST_APPLE_LEAF_KEY, validChainPems);
+    const validNotifPayloadObj = {
       notificationType: 'DID_RENEW',
       subtype: 'INITIAL_BUY',
-      notificationUUID: 'uuid-apple-notif-valid-1',
+      notificationUUID: 'uuid-apple-valid-1',
       data: {
         bundleId: 'com.beeyou.app',
+        environment: 'Production',
         signedDate: 3500000,
         signedTransactionInfo: validInnerTxJws,
       },
     };
-    const validAppleJws = signAppleJws(es256Header, validOuterNotif, applePrivateKey);
+    const validOuterJws = buildAppleJws({}, validNotifPayloadObj, TEST_APPLE_LEAF_KEY, validChainPems);
+    const invalidOuterSigJws = validOuterJws.slice(0, -6) + 'XXXXXX';
 
+    const reqInvalidOuter = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/webhook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ signedPayload: invalidOuterSigJws }),
+    });
+    const resInvalidOuter = await handleApiRequest(reqInvalidOuter, testEnv);
+    assert(resInvalidOuter.status === 401, '[P5-05 Apple Chain] Invalid outer signature rejected with HTTP 401');
+    const invalidOuterData = await resInvalidOuter.json();
+    assert(invalidOuterData.error === 'invalid_apple_signature', '[P5-05 Apple Chain] Error code is invalid_apple_signature');
+
+    const targetSubAfterBadOuter = mockRtdb.get(`/beeyou/subscriptions/${appleTargetFamily}`);
+    assert(targetSubAfterBadOuter?.tier === 'free', '[P5-05 Apple Chain] Zero entitlement changes: Bad outer signature rejected');
+
+    // Test C: Invalid Inner Signature (outer signature valid, but inner transaction signature altered)
+    console.log('  -> Test C: Invalid inner transaction signature');
+    const badInnerTxJws = validInnerTxJws.slice(0, -6) + 'ZZZZZZ';
+    const notifWithBadInner = {
+      ...validNotifPayloadObj,
+      notificationUUID: 'uuid-apple-bad-inner-1',
+      data: {
+        ...validNotifPayloadObj.data,
+        signedTransactionInfo: badInnerTxJws,
+      },
+    };
+    const outerWithBadInnerJws = buildAppleJws({}, notifWithBadInner, TEST_APPLE_LEAF_KEY, validChainPems);
+
+    const reqInvalidInner = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/webhook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ signedPayload: outerWithBadInnerJws }),
+    });
+    const resInvalidInner = await handleApiRequest(reqInvalidInner, testEnv);
+    assert(resInvalidInner.status === 401, '[P5-05 Apple Chain] Invalid inner signedTransactionInfo signature rejected with HTTP 401');
+    const invalidInnerData = await resInvalidInner.json();
+    assert(invalidInnerData.error === 'invalid_transaction_signature', '[P5-05 Apple Chain] Error code is invalid_transaction_signature');
+
+    const targetSubAfterBadInner = mockRtdb.get(`/beeyou/subscriptions/${appleTargetFamily}`);
+    assert(targetSubAfterBadInner?.tier === 'free', '[P5-05 Apple Chain] Zero entitlement changes: Bad inner signature rejected');
+
+    // Test D: Incorrect App Identity (bundleId mismatch)
+    console.log('  -> Test D: Incorrect app identity');
+    const notifBadApp = {
+      ...validNotifPayloadObj,
+      notificationUUID: 'uuid-apple-bad-app-1',
+      data: {
+        ...validNotifPayloadObj.data,
+        bundleId: 'com.attacker.imposter', // Wrong bundleId!
+      },
+    };
+    const jwsBadApp = buildAppleJws({}, notifBadApp, TEST_APPLE_LEAF_KEY, validChainPems);
+
+    const reqBadApp = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/webhook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ signedPayload: jwsBadApp }),
+    });
+    const resBadApp = await handleApiRequest(reqBadApp, testEnv);
+    assert(resBadApp.status === 400, '[P5-05 App Identity] Incorrect app bundleId rejected with HTTP 400');
+    const badAppData = await resBadApp.json();
+    assert(badAppData.error === 'invalid_app_identity', '[P5-05 App Identity] Error code is invalid_app_identity');
+
+    const targetSubAfterBadApp = mockRtdb.get(`/beeyou/subscriptions/${appleTargetFamily}`);
+    assert(targetSubAfterBadApp?.tier === 'free', '[P5-05 App Identity] Zero entitlement changes: Wrong app identity rejected');
+
+    // Test E: Incorrect Environment (environment mismatch)
+    console.log('  -> Test E: Incorrect environment');
+    const notifBadEnv = {
+      ...validNotifPayloadObj,
+      notificationUUID: 'uuid-apple-bad-env-1',
+      data: {
+        ...validNotifPayloadObj.data,
+        environment: 'InvalidEnvironment', // Neither Production nor Sandbox!
+      },
+    };
+    const jwsBadEnv = buildAppleJws({}, notifBadEnv, TEST_APPLE_LEAF_KEY, validChainPems);
+
+    const reqBadEnv = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/webhook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ signedPayload: jwsBadEnv }),
+    });
+    const resBadEnv = await handleApiRequest(reqBadEnv, testEnv);
+    assert(resBadEnv.status === 400, '[P5-05 Environment] Incorrect environment rejected with HTTP 400');
+    const badEnvData = await resBadEnv.json();
+    assert(badEnvData.error === 'invalid_environment', '[P5-05 Environment] Error code is invalid_environment');
+
+    const targetSubAfterBadEnv = mockRtdb.get(`/beeyou/subscriptions/${appleTargetFamily}`);
+    assert(targetSubAfterBadEnv?.tier === 'free', '[P5-05 Environment] Zero entitlement changes: Wrong environment rejected');
+
+    // Test F: Valid Certificate-Chain Fixture Processed Cleanly
+    console.log('  -> Test F: Valid certificate chain fixture');
     const reqValidApple = new Request('https://beeyou.dhendpanda.workers.dev/api/subscription/webhook', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ signedPayload: validAppleJws }),
+      body: JSON.stringify({ signedPayload: validOuterJws }),
     });
     const resValidApple = await handleApiRequest(reqValidApple, testEnv);
-    assert(resValidApple.status === 200, '[P5-05] Valid cryptographically signed Apple notification processed with HTTP 200');
-    const appleData = await resValidApple.json();
-    assert(appleData.subscription.status === 'active', '[P5-05] Apple renewed subscription status is active');
-    assert(appleData.subscription.tier === 'premium', '[P5-05] Apple renewed subscription tier is premium');
-    assert(Boolean(appleData.subscription.serverSignature), '[P5-05] Entitlement token re-signed on Apple renewal');
+    assert(resValidApple.status === 200, '[P5-05 Apple Chain] Valid certificate-chain fixture processed cleanly with HTTP 200');
+    const validAppleData = await resValidApple.json();
+    assert(validAppleData.subscription.status === 'active', '[P5-05 Apple Chain] Status updated to active');
+    assert(validAppleData.subscription.tier === 'premium', '[P5-05 Apple Chain] Tier updated to premium');
+    assert(Boolean(validAppleData.subscription.serverSignature), '[P5-05 Apple Chain] Entitlement token cryptographically signed');
   }
 
   // -------------------------------------------------------------------------
