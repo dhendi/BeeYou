@@ -705,6 +705,535 @@ async function runTargetedCorrectionsVerification() {
   });
 
   // ---------------------------------------------------------------------------
+  // SECTION 1C: Startup & Profile-Switching Revision Reconciliation Tests (FINAL-1 to FINAL-12)
+  // ---------------------------------------------------------------------------
+  console.log('\n--- SECTION 1C: Startup & Profile-Switching Reconciliation (FINAL-1 to FINAL-12) ---');
+
+  const finalFamily = 'BEE-FIN';
+  const finalVaultKey = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+  mockDb.set(`beeyou/families/${finalFamily}/vaultKey`, finalVaultKey);
+
+  let spyContext: any = null;
+  const ContextSpy = () => {
+    spyContext = React.useContext(AppContext);
+    return null;
+  };
+
+  const mountTestApp = async (activeProfileId: string, savedProfiles: Array<{ id: string; name: string; avatarEmoji: string }>) => {
+    localStorage.setItem('beeyou_family_account', JSON.stringify({ familyCode: finalFamily }));
+    localStorage.setItem('beeyou_active_profile_id', activeProfileId);
+    localStorage.setItem('beeyou_active_profile_id_v1', activeProfileId);
+    localStorage.setItem('beeyou_saved_profiles', JSON.stringify(savedProfiles));
+    localStorage.setItem('beeyou_saved_profiles_v1', JSON.stringify(savedProfiles));
+
+    const localSnap = getProfileSnapshot(activeProfileId);
+    if (localSnap) {
+      localStorage.setItem('beeyou_app_state_v1', JSON.stringify({
+        childProfile: localSnap.childProfile || { name: localSnap.name, avatarEmoji: localSnap.avatarEmoji },
+        settings: localSnap.settings || {},
+      }));
+    }
+
+    const container = win.document.createElement('div');
+    win.document.body.appendChild(container);
+    const root = createRoot(container as any);
+
+    await act(async () => {
+      root.render(React.createElement(AppProvider, null, React.createElement(ContextSpy)));
+    });
+
+    // Wait for startup async tasks / promises to settle
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 80));
+    });
+
+    return {
+      root,
+      container,
+      unmount: async () => {
+        await act(async () => {
+          root.unmount();
+        });
+        container.remove();
+      },
+    };
+  };
+
+  // FINAL-1: Local acknowledged revision 5, cloud revision 3, local clean.
+  // Ensure the local data and revision 5 are unchanged.
+  {
+    const profileId = 'child-final-1';
+    invalidateProfileReconciliation(finalFamily, profileId);
+
+    const localSnap = createDefaultProfileSnapshot(profileId, 'Local Child Five', 'bee');
+    saveProfileSnapshot(profileId, localSnap, false);
+    setProfileLocalDirty(profileId, false);
+    setLastAcknowledgedRevision(profileId, 5);
+
+    const remoteSnap = createDefaultProfileSnapshot(profileId, 'Remote Stale Three', 'cat');
+    const enc = await encryptProfilePayload(JSON.stringify(remoteSnap), finalFamily);
+    mockDb.set(`beeyou/families/${finalFamily}/encryptedProfileSnapshots/${profileId}`, {
+      profileId,
+      revision: 3,
+      encryptedData: enc,
+    });
+
+    const app = await mountTestApp(profileId, [{ id: profileId, name: 'Local Child Five', avatarEmoji: 'bee' }]);
+
+    const currentSnap = getProfileSnapshot(profileId);
+    const ackRev = getLastAcknowledgedRevision(profileId);
+    const gate = getProfileReconciliationState(finalFamily, profileId);
+
+    assert(currentSnap?.name === 'Local Child Five', 'FINAL-1: Local snapshot data remains completely unchanged when cloud revision is older');
+    assert(ackRev === 5, 'FINAL-1: Acknowledged revision remains 5 and was not decreased to 3');
+    assert(gate.state === 'failed', 'FINAL-1: Reconciliation gate failed to block premature cloud writes from stale data');
+
+    await app.unmount();
+  }
+
+  // FINAL-2: Local revision 5, cloud revision 5, local clean.
+  // No replacement or upload.
+  {
+    const profileId = 'child-final-2';
+    invalidateProfileReconciliation(finalFamily, profileId);
+
+    const localSnap = createDefaultProfileSnapshot(profileId, 'Local Clean Five', 'bee');
+    saveProfileSnapshot(profileId, localSnap, false);
+    setProfileLocalDirty(profileId, false);
+    setLastAcknowledgedRevision(profileId, 5);
+
+    const remoteSnap = createDefaultProfileSnapshot(profileId, 'Remote Matching Five', 'bee');
+    const enc = await encryptProfilePayload(JSON.stringify(remoteSnap), finalFamily);
+    mockDb.set(`beeyou/families/${finalFamily}/encryptedProfileSnapshots/${profileId}`, {
+      profileId,
+      revision: 5,
+      encryptedData: enc,
+    });
+
+    const app = await mountTestApp(profileId, [{ id: profileId, name: 'Local Clean Five', avatarEmoji: 'bee' }]);
+
+    const currentSnap = getProfileSnapshot(profileId);
+    const ackRev = getLastAcknowledgedRevision(profileId);
+    const gate = getProfileReconciliationState(finalFamily, profileId);
+
+    assert(currentSnap?.name === 'Local Clean Five', 'FINAL-2: Local data kept without replacement when cloud revision matches acknowledged revision');
+    assert(ackRev === 5, 'FINAL-2: Acknowledged revision remains 5');
+    assert(gate.state === 'ready', 'FINAL-2: Reconciliation gate completes ready with matching revisions');
+
+    await app.unmount();
+  }
+
+  // FINAL-3: Local revision 5, cloud revision 6, local clean.
+  // Cloud applied, ack advances to 6.
+  {
+    const profileId = 'child-final-3';
+    invalidateProfileReconciliation(finalFamily, profileId);
+
+    const localSnap = createDefaultProfileSnapshot(profileId, 'Local Old Five', 'bee');
+    saveProfileSnapshot(profileId, localSnap, false);
+    setProfileLocalDirty(profileId, false);
+    setLastAcknowledgedRevision(profileId, 5);
+
+    const remoteSnap = createDefaultProfileSnapshot(profileId, 'Remote Newer Six', 'lion');
+    const enc = await encryptProfilePayload(JSON.stringify(remoteSnap), finalFamily);
+    mockDb.set(`beeyou/families/${finalFamily}/encryptedProfileSnapshots/${profileId}`, {
+      profileId,
+      revision: 6,
+      encryptedData: enc,
+    });
+
+    const app = await mountTestApp(profileId, [{ id: profileId, name: 'Local Old Five', avatarEmoji: 'bee' }]);
+
+    const currentSnap = getProfileSnapshot(profileId);
+    const ackRev = getLastAcknowledgedRevision(profileId);
+    const gate = getProfileReconciliationState(finalFamily, profileId);
+
+    assert(currentSnap?.name === 'Remote Newer Six', 'FINAL-3: Newer cloud snapshot applied safely to clean local state');
+    assert(ackRev === 6, 'FINAL-3: Acknowledged revision advanced from 5 to 6');
+    assert(gate.state === 'ready', 'FINAL-3: Gate state is ready after applying newer snapshot');
+
+    await app.unmount();
+  }
+
+  // FINAL-4: Local revision 5, cloud revision 6, local dirty.
+  // Local survives, remote backed up, gate conflict.
+  {
+    const profileId = 'child-final-4';
+    invalidateProfileReconciliation(finalFamily, profileId);
+
+    const localSnap = createDefaultProfileSnapshot(profileId, 'Local Dirty Five', 'bee');
+    saveProfileSnapshot(profileId, localSnap, false);
+    setProfileLocalDirty(profileId, true);
+    setLastAcknowledgedRevision(profileId, 5);
+
+    const remoteSnap = createDefaultProfileSnapshot(profileId, 'Remote Conflicting Six', 'fox');
+    const enc = await encryptProfilePayload(JSON.stringify(remoteSnap), finalFamily);
+    mockDb.set(`beeyou/families/${finalFamily}/encryptedProfileSnapshots/${profileId}`, {
+      profileId,
+      revision: 6,
+      encryptedData: enc,
+    });
+
+    const app = await mountTestApp(profileId, [{ id: profileId, name: 'Local Dirty Five', avatarEmoji: 'bee' }]);
+
+    const currentSnap = getProfileSnapshot(profileId);
+    const gate = getProfileReconciliationState(finalFamily, profileId);
+    const conflictRaw = localStorage.getItem(`beeyou_profile_conflict_${profileId}`);
+    const conflictBackup = conflictRaw ? JSON.parse(conflictRaw) : null;
+
+    assert(currentSnap?.name === 'Local Dirty Five', 'FINAL-4: Local uncommitted data survives untouched during startup conflict');
+    assert(gate.state === 'conflict', 'FINAL-4: Reconciliation gate marked conflict');
+    assert(conflictBackup?.name === 'Remote Conflicting Six', 'FINAL-4: Remote conflicting snapshot backed up safely');
+
+    await app.unmount();
+  }
+
+  // FINAL-5: Existing local data with no trustworthy ack revision (lastAck <= 0).
+  // Ambiguous data cannot replace it; marked conflict.
+  {
+    const profileId = 'child-final-5';
+    invalidateProfileReconciliation(finalFamily, profileId);
+
+    const localSnap = createDefaultProfileSnapshot(profileId, 'Local Unsynced Data', 'bee');
+    saveProfileSnapshot(profileId, localSnap, false);
+    setProfileLocalDirty(profileId, false);
+    setLastAcknowledgedRevision(profileId, 0);
+
+    const remoteSnap = createDefaultProfileSnapshot(profileId, 'Remote Ambiguous Three', 'owl');
+    const enc = await encryptProfilePayload(JSON.stringify(remoteSnap), finalFamily);
+    mockDb.set(`beeyou/families/${finalFamily}/encryptedProfileSnapshots/${profileId}`, {
+      profileId,
+      revision: 3,
+      encryptedData: enc,
+    });
+
+    const app = await mountTestApp(profileId, [{ id: profileId, name: 'Local Unsynced Data', avatarEmoji: 'bee' }]);
+
+    const currentSnap = getProfileSnapshot(profileId);
+    const gate = getProfileReconciliationState(finalFamily, profileId);
+    const conflictRaw = localStorage.getItem(`beeyou_profile_conflict_${profileId}`);
+    const conflictBackup = conflictRaw ? JSON.parse(conflictRaw) : null;
+
+    assert(currentSnap?.name === 'Local Unsynced Data', 'FINAL-5: Ambiguous remote data cannot replace local data with untrusted lastAck');
+    assert(gate.state === 'conflict', 'FINAL-5: Reconciliation gate marked conflict for ambiguous data');
+    assert(conflictBackup?.name === 'Remote Ambiguous Three', 'FINAL-5: Remote ambiguous data saved to conflict storage');
+
+    await app.unmount();
+  }
+
+  // FINAL-6: Switch to child with local revision 5, remote revision 3.
+  // Older snapshot not applied.
+  {
+    const childA = 'child-final-6a';
+    const childB = 'child-final-6b';
+    invalidateProfileReconciliation(finalFamily, childA);
+    invalidateProfileReconciliation(finalFamily, childB);
+
+    // Seed Child A
+    const snapA = createDefaultProfileSnapshot(childA, 'Child A', 'bee');
+    saveProfileSnapshot(childA, snapA, false);
+    setLastAcknowledgedRevision(childA, 1);
+
+    // Seed Child B with local rev 5
+    const localSnapB = createDefaultProfileSnapshot(childB, 'Child B Local Five', 'lion');
+    saveProfileSnapshot(childB, localSnapB, false);
+    setProfileLocalDirty(childB, false);
+    setLastAcknowledgedRevision(childB, 5);
+
+    // Seed Cloud for Child B with older rev 3
+    const remoteSnapB = createDefaultProfileSnapshot(childB, 'Child B Stale Three', 'wolf');
+    const encB = await encryptProfilePayload(JSON.stringify(remoteSnapB), finalFamily);
+    mockDb.set(`beeyou/families/${finalFamily}/encryptedProfileSnapshots/${childB}`, {
+      profileId: childB,
+      revision: 3,
+      encryptedData: encB,
+    });
+
+    const app = await mountTestApp(childA, [
+      { id: childA, name: 'Child A', avatarEmoji: 'bee' },
+      { id: childB, name: 'Child B Local Five', avatarEmoji: 'lion' },
+    ]);
+
+    // Switch to Child B
+    await act(async () => {
+      spyContext.switchChildProfile(childB);
+    });
+
+    // Wait for background check to complete
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 80));
+    });
+
+    const currentSnapB = getProfileSnapshot(childB);
+    const ackRevB = getLastAcknowledgedRevision(childB);
+    const gateB = getProfileReconciliationState(finalFamily, childB);
+
+    assert(currentSnapB?.name === 'Child B Local Five', 'FINAL-6: Switch to child with local rev 5 rejects older rev 3 snapshot');
+    assert(ackRevB === 5, 'FINAL-6: Acknowledged revision remains 5 and is not reduced to 3');
+    assert(gateB.state === 'failed', 'FINAL-6: Gate marked failed to block writes to stale cloud version');
+
+    await app.unmount();
+  }
+
+  // FINAL-7: Switch to child with local revision 5, remote revision 6, clean.
+  // Newer snapshot applied, ack advances to 6.
+  {
+    const childA = 'child-final-7a';
+    const childB = 'child-final-7b';
+    invalidateProfileReconciliation(finalFamily, childA);
+    invalidateProfileReconciliation(finalFamily, childB);
+
+    saveProfileSnapshot(childA, createDefaultProfileSnapshot(childA, 'Child A', 'bee'), false);
+    setLastAcknowledgedRevision(childA, 1);
+
+    const localSnapB = createDefaultProfileSnapshot(childB, 'Child B Local Old', 'lion');
+    saveProfileSnapshot(childB, localSnapB, false);
+    setProfileLocalDirty(childB, false);
+    setLastAcknowledgedRevision(childB, 5);
+
+    const remoteSnapB = createDefaultProfileSnapshot(childB, 'Child B Newer Six', 'tiger');
+    const encB = await encryptProfilePayload(JSON.stringify(remoteSnapB), finalFamily);
+    mockDb.set(`beeyou/families/${finalFamily}/encryptedProfileSnapshots/${childB}`, {
+      profileId: childB,
+      revision: 6,
+      encryptedData: encB,
+    });
+
+    const app = await mountTestApp(childA, [
+      { id: childA, name: 'Child A', avatarEmoji: 'bee' },
+      { id: childB, name: 'Child B Local Old', avatarEmoji: 'lion' },
+    ]);
+
+    await act(async () => {
+      spyContext.switchChildProfile(childB);
+    });
+
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 80));
+    });
+
+    const currentSnapB = getProfileSnapshot(childB);
+    const ackRevB = getLastAcknowledgedRevision(childB);
+    const gateB = getProfileReconciliationState(finalFamily, childB);
+
+    assert(currentSnapB?.name === 'Child B Newer Six', 'FINAL-7: Newer remote snapshot applied when switching to clean child profile');
+    assert(ackRevB === 6, 'FINAL-7: Acknowledged revision advanced from 5 to 6');
+    assert(gateB.state === 'ready', 'FINAL-7: Reconciliation gate is ready');
+
+    await app.unmount();
+  }
+
+  // FINAL-8: Switch to child with uncommitted local changes and newer remote revision.
+  // Both versions survive.
+  {
+    const childA = 'child-final-8a';
+    const childB = 'child-final-8b';
+    invalidateProfileReconciliation(finalFamily, childA);
+    invalidateProfileReconciliation(finalFamily, childB);
+
+    saveProfileSnapshot(childA, createDefaultProfileSnapshot(childA, 'Child A', 'bee'), false);
+    setLastAcknowledgedRevision(childA, 1);
+
+    const localSnapB = createDefaultProfileSnapshot(childB, 'Child B Local Unsaved', 'lion');
+    saveProfileSnapshot(childB, localSnapB, false);
+    setProfileLocalDirty(childB, true);
+    setLastAcknowledgedRevision(childB, 5);
+
+    const remoteSnapB = createDefaultProfileSnapshot(childB, 'Child B Remote Six', 'elephant');
+    const encB = await encryptProfilePayload(JSON.stringify(remoteSnapB), finalFamily);
+    mockDb.set(`beeyou/families/${finalFamily}/encryptedProfileSnapshots/${childB}`, {
+      profileId: childB,
+      revision: 6,
+      encryptedData: encB,
+    });
+
+    const app = await mountTestApp(childA, [
+      { id: childA, name: 'Child A', avatarEmoji: 'bee' },
+      { id: childB, name: 'Child B Local Unsaved', avatarEmoji: 'lion' },
+    ]);
+
+    await act(async () => {
+      spyContext.switchChildProfile(childB);
+    });
+
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 80));
+    });
+
+    const currentSnapB = getProfileSnapshot(childB);
+    const gateB = getProfileReconciliationState(finalFamily, childB);
+    const conflictRaw = localStorage.getItem(`beeyou_profile_conflict_${childB}`);
+    const conflictBackup = conflictRaw ? JSON.parse(conflictRaw) : null;
+
+    assert(currentSnapB?.name === 'Child B Local Unsaved', 'FINAL-8: Local uncommitted data preserved during profile switch conflict');
+    assert(gateB.state === 'conflict', 'FINAL-8: Gate marked conflict for profile switch with uncommitted changes');
+    assert(conflictBackup?.name === 'Child B Remote Six', 'FINAL-8: Remote conflicting version backed up safely');
+
+    await app.unmount();
+  }
+
+  // FINAL-9: Rapid A → B → A switching with delayed Firebase responses.
+  // Stale response rejected.
+  {
+    const childA = 'child-final-9a';
+    const childB = 'child-final-9b';
+    invalidateProfileReconciliation(finalFamily, childA);
+    invalidateProfileReconciliation(finalFamily, childB);
+
+    const snapA = createDefaultProfileSnapshot(childA, 'Child A Initial', 'bee');
+    saveProfileSnapshot(childA, snapA, false);
+    setLastAcknowledgedRevision(childA, 1);
+    const encA = await encryptProfilePayload(JSON.stringify(snapA), finalFamily);
+    mockDb.set(`beeyou/families/${finalFamily}/encryptedProfileSnapshots/${childA}`, {
+      profileId: childA,
+      revision: 1,
+      encryptedData: encA,
+    });
+
+    const snapB = createDefaultProfileSnapshot(childB, 'Child B Clean', 'lion');
+    saveProfileSnapshot(childB, snapB, false);
+    setLastAcknowledgedRevision(childB, 1);
+    const encB = await encryptProfilePayload(JSON.stringify(snapB), finalFamily);
+    mockDb.set(`beeyou/families/${finalFamily}/encryptedProfileSnapshots/${childB}`, {
+      profileId: childB,
+      revision: 1,
+      encryptedData: encB,
+    });
+
+    const app = await mountTestApp(childA, [
+      { id: childA, name: 'Child A Initial', avatarEmoji: 'bee' },
+      { id: childB, name: 'Child B Clean', avatarEmoji: 'lion' },
+    ]);
+
+    // Switch rapidly A -> B -> A
+    await act(async () => {
+      spyContext.switchChildProfile(childB);
+    });
+    await act(async () => {
+      spyContext.switchChildProfile(childA);
+    });
+
+    // Wait for switches to settle
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 60));
+    });
+
+    // An old delayed response for Child B arrives
+    const staleSnapB = createDefaultProfileSnapshot(childB, 'Delayed Child B Stale Response', 'frog');
+    await act(async () => {
+      win.dispatchEvent(
+        new win.CustomEvent('beeyou_remote_snapshot_updated', {
+          detail: {
+            profileId: childB,
+            snapshot: staleSnapB,
+            revision: 10,
+            familyCode: finalFamily,
+            generation: 1, // Stale generation
+          },
+        })
+      );
+    });
+
+    // Active profile is Child A; Child A must remain pristine and not clobbered
+    const currentSnapA = getProfileSnapshot(childA);
+    const currentSnapB = getProfileSnapshot(childB);
+
+    assert(currentSnapA?.name === 'Child A Initial', 'FINAL-9: Active Child A data untouched by delayed Child B event', `currentSnapA was ${currentSnapA?.name}`);
+    assert(currentSnapB?.name === 'Child B Clean', 'FINAL-9: Stale generation response for Child B rejected', `currentSnapB was ${currentSnapB?.name}`);
+
+    await app.unmount();
+  }
+
+  // FINAL-10: Firebase retrieval or decryption fails.
+  // Zero destructive writes, local data intact.
+  {
+    const profileId = 'child-final-10';
+    invalidateProfileReconciliation(finalFamily, profileId);
+
+    const localSnap = createDefaultProfileSnapshot(profileId, 'Intact Local Child', 'bee');
+    saveProfileSnapshot(profileId, localSnap, false);
+    setProfileLocalDirty(profileId, false);
+    setLastAcknowledgedRevision(profileId, 2);
+
+    // Corrupt ciphertext that causes decryption failure
+    mockDb.set(`beeyou/families/${finalFamily}/encryptedProfileSnapshots/${profileId}`, {
+      profileId,
+      revision: 5,
+      encryptedData: 'by_enc:v1:corrupt_ciphertext_payload_invalid',
+    });
+
+    const app = await mountTestApp(profileId, [{ id: profileId, name: 'Intact Local Child', avatarEmoji: 'bee' }]);
+
+    const currentSnap = getProfileSnapshot(profileId);
+    const ackRev = getLastAcknowledgedRevision(profileId);
+    const gate = getProfileReconciliationState(finalFamily, profileId);
+    const writeAllowed = isProfileCloudWriteAllowed(finalFamily, profileId);
+
+    assert(currentSnap?.name === 'Intact Local Child', 'FINAL-10: Local data remains intact on retrieval/decryption failure');
+    assert(ackRev === 2, 'FINAL-10: Acknowledged revision remained 2');
+    assert(gate.state === 'failed', 'FINAL-10: Gate marked failed when cloud retrieval fails');
+    assert(writeAllowed === false, 'FINAL-10: Cloud writes strictly prohibited after failed restoration');
+
+    await app.unmount();
+  }
+
+  // FINAL-11: Previously synchronized profile now confirmed missing.
+  // Does not reset ack revision to zero or recreate blank data.
+  {
+    const profileId = 'child-final-11';
+    invalidateProfileReconciliation(finalFamily, profileId);
+
+    const localSnap = createDefaultProfileSnapshot(profileId, 'Previously Synced Child', 'bee');
+    saveProfileSnapshot(profileId, localSnap, false);
+    setProfileLocalDirty(profileId, false);
+    setLastAcknowledgedRevision(profileId, 5); // Prior sync history exists!
+
+    // Confirmed absent in cloud
+    mockDb.delete(`beeyou/families/${finalFamily}/encryptedProfileSnapshots/${profileId}`);
+
+    const app = await mountTestApp(profileId, [{ id: profileId, name: 'Previously Synced Child', avatarEmoji: 'bee' }]);
+
+    const currentSnap = getProfileSnapshot(profileId);
+    const ackRev = getLastAcknowledgedRevision(profileId);
+    const gate = getProfileReconciliationState(finalFamily, profileId);
+
+    assert(currentSnap?.name === 'Previously Synced Child', 'FINAL-11: Confirmed missing cloud record does not recreate blank default data');
+    assert(ackRev === 5, 'FINAL-11: Acknowledged revision is preserved and NOT reset to 0');
+    assert(gate.state === 'conflict', 'FINAL-11: Inconsistency marked as conflict to prevent overwriting cloud or local');
+
+    await app.unmount();
+  }
+
+  // FINAL-12: Genuinely new child with no cloud history (lastAck === 0, confirmed_missing).
+  // Initializes successfully.
+  {
+    const profileId = 'child-final-12';
+    invalidateProfileReconciliation(finalFamily, profileId);
+
+    // No local snapshot exists prior to mount
+    try {
+      localStorage.removeItem(`beeyou_profile_snapshot_${profileId}`);
+    } catch {}
+    setLastAcknowledgedRevision(profileId, 0); // No prior cloud history
+
+    // Confirmed absent in cloud
+    mockDb.delete(`beeyou/families/${finalFamily}/encryptedProfileSnapshots/${profileId}`);
+
+    const app = await mountTestApp(profileId, [{ id: profileId, name: 'Brand New Child', avatarEmoji: 'bee' }]);
+
+    const currentSnap = getProfileSnapshot(profileId);
+    const gate = getProfileReconciliationState(finalFamily, profileId);
+    const writeAllowed = isProfileCloudWriteAllowed(finalFamily, profileId);
+
+    assert(currentSnap !== null, 'FINAL-12: Default profile snapshot created for new child');
+    assert(currentSnap?.name === 'Brand New Child', 'FINAL-12: Default profile snapshot has correct name');
+    assert(gate.state === 'ready', 'FINAL-12: Reconciliation gate completed as ready with revision 0');
+    assert(writeAllowed === true, 'FINAL-12: Cloud writes allowed for newly initialized child profile');
+
+    await app.unmount();
+  }
+
+  // ---------------------------------------------------------------------------
   // GROUP 2: Vault-Key Immutability & Rules (KEY-1 through KEY-9)
   // ---------------------------------------------------------------------------
   console.log('\n--- GROUP 2: Vault-Key Immutability (KEY-1 to KEY-9) ---');
