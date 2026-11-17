@@ -1,5 +1,7 @@
 import React from 'react';
 import { useTouchScrollGuard } from '../../utils/touchScrollGuard';
+import { DwellMode } from '../../types/aac';
+import { useAacActivation } from '../../utils/aacActivation';
 
 export type AccessibleTileVariant = 'aac' | 'routine' | 'emergency' | 'action' | 'custom';
 
@@ -15,6 +17,10 @@ export interface AccessibleTileProps extends React.ButtonHTMLAttributes<HTMLButt
   active?: boolean;
   minTouchTarget?: 'standard' | 'tablet' | 'compact';
   ariaLabel?: string;
+  dwellMode?: DwellMode;
+  dwellDurationMs?: number;
+  dwellRestPauseMs?: number;
+  onActivate?: () => void;
 }
 
 /**
@@ -40,6 +46,10 @@ export const AccessibleTile = React.forwardRef<HTMLButtonElement, AccessibleTile
       'aria-label': propAriaLabel,
       disabled,
       onClick,
+      dwellMode,
+      dwellDurationMs,
+      dwellRestPauseMs,
+      onActivate,
       ...rest
     },
     ref
@@ -70,29 +80,128 @@ export const AccessibleTile = React.forwardRef<HTMLButtonElement, AccessibleTile
 
     const scrollGuard = useTouchScrollGuard(onClick);
 
+    const isSelfManaged = Boolean(onActivate);
+    const selfActivation = useAacActivation({
+      dwellMode,
+      dwellDurationMs,
+      dwellRestPauseMs,
+      isBlocked: disabled,
+    });
+
     return (
       <button
         ref={ref}
         type="button"
         disabled={disabled}
-        onClick={scrollGuard.onClick}
+        onClick={(e) => {
+          if (isSelfManaged && onActivate) {
+            selfActivation.handleClick('tile', onActivate, e);
+          } else {
+            scrollGuard.onClick(e);
+          }
+        }}
+        onPointerDown={(e) => {
+          if (isSelfManaged && onActivate) {
+            selfActivation.handlePointerDown('tile', onActivate, e);
+          }
+          rest.onPointerDown?.(e);
+        }}
+        onPointerUp={(e) => {
+          if (isSelfManaged && onActivate) {
+            selfActivation.handlePointerUp('tile', onActivate);
+          }
+          rest.onPointerUp?.(e);
+        }}
+        onPointerEnter={(e) => {
+          if (isSelfManaged && onActivate) {
+            selfActivation.handlePointerEnter('tile', onActivate, e);
+          }
+          rest.onPointerEnter?.(e);
+        }}
+        onPointerOver={(e) => {
+          if (isSelfManaged && onActivate) {
+            selfActivation.handlePointerEnter('tile', onActivate, e);
+          }
+          rest.onPointerOver?.(e);
+        }}
+        onPointerLeave={(e) => {
+          if (isSelfManaged) {
+            selfActivation.handlePointerLeaveOrCancel('tile');
+          }
+          rest.onPointerLeave?.(e);
+        }}
+        onPointerOut={(e) => {
+          if (isSelfManaged) {
+            selfActivation.handlePointerLeaveOrCancel('tile');
+          }
+          rest.onPointerOut?.(e);
+        }}
+        onPointerCancel={(e) => {
+          if (isSelfManaged) {
+            selfActivation.handlePointerLeaveOrCancel('tile');
+          }
+          rest.onPointerCancel?.(e);
+        }}
+        onPointerMove={(e) => {
+          if (isSelfManaged) {
+            selfActivation.handlePointerMove(e, 'tile');
+          }
+          rest.onPointerMove?.(e);
+        }}
         onTouchStart={(e) => {
+          if (isSelfManaged && onActivate) {
+            selfActivation.handlePointerDown('tile', onActivate, e);
+          }
           scrollGuard.onTouchStart(e);
           rest.onTouchStart?.(e);
         }}
         onTouchMove={(e) => {
+          if (isSelfManaged) {
+            selfActivation.handleTouchMove(e, 'tile');
+          }
           scrollGuard.onTouchMove(e);
           rest.onTouchMove?.(e);
         }}
         onTouchEnd={(e) => {
+          if (isSelfManaged && onActivate) {
+            selfActivation.handlePointerUp('tile', onActivate);
+          }
           scrollGuard.onTouchEnd();
           rest.onTouchEnd?.(e);
+        }}
+        onTouchCancel={(e) => {
+          if (isSelfManaged) {
+            selfActivation.handlePointerLeaveOrCancel('tile');
+          }
+          rest.onTouchCancel?.(e);
         }}
         aria-label={computedAriaLabel}
         aria-pressed={variant === 'routine' ? completed : active}
         className={`${touchTargetClass} touch-manipulation relative flex items-center justify-center font-bold text-center select-none cursor-pointer transition-all focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
         {...rest}
       >
+        {isSelfManaged && selfActivation.activeDwellId && (
+          <div className="absolute inset-0 bg-amber-500/20 pointer-events-none z-30 flex items-center justify-center backdrop-blur-[0.5px]">
+            <svg className="w-12 h-12 -rotate-90 transform" viewBox="0 0 36 36">
+              <path
+                className="text-white/40"
+                strokeWidth="3.5"
+                stroke="currentColor"
+                fill="none"
+                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+              />
+              <path
+                className="text-amber-500 transition-all duration-75"
+                strokeDasharray={`${selfActivation.dwellProgress}, 100`}
+                strokeWidth="3.5"
+                strokeLinecap="round"
+                stroke="currentColor"
+                fill="none"
+                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+              />
+            </svg>
+          </div>
+        )}
         {children ? (
           children
         ) : (

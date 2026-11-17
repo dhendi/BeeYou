@@ -3,6 +3,7 @@ import { Folder, Lightbulb, Heart, Edit3, Mic, Trash2, Move } from 'lucide-react
 import { AACCategory, AACItem, AACFolder } from '../../types';
 import { GridStage, AACButtonSize, DwellMode } from '../../types/aac';
 import { AccessibleTile } from '../common/AccessibleTile';
+import { useAacActivation } from '../../utils/aacActivation';
 import { resolveAacImageUrl, getMulberrySymbolUrl } from '../../services/symbolService';
 import { getWordInflections, WordInflection } from '../../utils/aacInflections';
 import { getMorphedVerbItem, SmartFlowGrammarState } from '../../utils/smartFlowGrammar';
@@ -119,10 +120,22 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
   onReorderItems,
   onReorderFolders,
 }) => {
-  const [activeDwellId, setActiveDwellId] = useState<string | null>(null);
-  const [dwellProgress, setDwellProgress] = useState<number>(0);
-  const [dwellCooldownId, setDwellCooldownId] = useState<string | null>(null);
-  const dwellTimerRef = useRef<any>(null);
+  const {
+    activeDwellId,
+    dwellProgress,
+    handlePointerDown,
+    handlePointerUp,
+    handlePointerEnter,
+    handlePointerLeaveOrCancel,
+    handleTouchMove: handleAacTouchMove,
+    handlePointerMove: handleAacPointerMove,
+    handleClick: handleAacClick,
+  } = useAacActivation({
+    dwellMode,
+    dwellDurationMs,
+    dwellRestPauseMs,
+    isBlocked: isMaskingMode || isEditMode,
+  });
   const [, setActiveLang] = useState<string>(() => getLanguage());
 
   // Drag-and-drop tile and folder state for Edit Mode
@@ -299,59 +312,6 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
     });
   }, []);
 
-  useEffect(() => {
-    return () => {
-      if (dwellTimerRef.current) clearInterval(dwellTimerRef.current);
-    };
-  }, []);
-
-  const handleStartDwell = (targetId: string, onComplete: () => void) => {
-    if (dwellMode !== 'dwell') return;
-    if (dwellCooldownId === targetId) return;
-    if (isMaskingMode || isEditMode) return;
-
-    if (dwellTimerRef.current) {
-      clearInterval(dwellTimerRef.current);
-      dwellTimerRef.current = null;
-    }
-
-    setActiveDwellId(targetId);
-    setDwellProgress(0);
-    const duration = dwellDurationMs || 1000;
-    const start = performance.now();
-
-    dwellTimerRef.current = setInterval(() => {
-      const elapsed = performance.now() - start;
-      const progress = Math.min(100, Math.round((elapsed / duration) * 100));
-      setDwellProgress(progress);
-
-      if (progress >= 100) {
-        clearInterval(dwellTimerRef.current);
-        dwellTimerRef.current = null;
-        setActiveDwellId(null);
-        setDwellProgress(0);
-
-        setDwellCooldownId(targetId);
-        setTimeout(() => {
-          setDwellCooldownId(null);
-        }, dwellRestPauseMs || 400);
-
-        onComplete();
-        playChime('tap');
-      }
-    }, 25);
-  };
-
-  const handleCancelDwell = (targetId?: string) => {
-    if (dwellMode !== 'dwell') return;
-    if (targetId && activeDwellId !== targetId) return;
-    if (dwellTimerRef.current) {
-      clearInterval(dwellTimerRef.current);
-      dwellTimerRef.current = null;
-    }
-    setActiveDwellId(null);
-    setDwellProgress(0);
-  };
   const isCviTheme = themeId === 'theme-high-contrast-yellow' || aacButtonColorMode === 'high_contrast_yellow';
   const isNightTheme = themeId === 'theme-sensory-night' || aacButtonColorMode === 'sensory_night';
   const isTurtleTheme = themeCategory === 'turtle' || themeId === 'theme-turtle';
@@ -430,6 +390,10 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
         const isDimmedByGuideFolder = Boolean(guidedTargetId && !isGuidedFolder);
         const isScannedFolder = Boolean(scannedTargetId && folder.id === scannedTargetId);
         const isDimmedBySpotlightFolder = !isEditMode && !isMaskingMode && isSmartFlowHighlightEnabled && isSmartFlowSpotlightEnabled && hasPredictionsActive;
+        const onFolderSelect = () => {
+          onSelectCategory(folder.category);
+          playChime('tap');
+        };
 
         return (
           <div
@@ -462,29 +426,19 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
           >
             <button
               type="button"
-              onPointerEnter={() => handleStartDwell(folder.id, () => {
-                onSelectCategory(folder.category);
-                playChime('tap');
-              })}
-              onPointerLeave={() => handleCancelDwell(folder.id)}
-              onTouchStart={() => handleStartDwell(folder.id, () => {
-                onSelectCategory(folder.category);
-                playChime('tap');
-              })}
-              onTouchEnd={() => handleCancelDwell(folder.id)}
-              onTouchCancel={() => handleCancelDwell(folder.id)}
-              onPointerUp={() => {
-                if (dwellMode === 'release') {
-                  onSelectCategory(folder.category);
-                  playChime('tap');
-                }
-              }}
-              onClick={() => {
-                if (dwellMode !== 'release') {
-                  onSelectCategory(folder.category);
-                  playChime('tap');
-                }
-              }}
+              onPointerDown={(e) => handlePointerDown(folder.id, onFolderSelect, e)}
+              onPointerUp={() => handlePointerUp(folder.id, onFolderSelect)}
+              onPointerEnter={(e) => handlePointerEnter(folder.id, onFolderSelect, e)}
+              onPointerOver={(e) => handlePointerEnter(folder.id, onFolderSelect, e)}
+              onPointerLeave={() => handlePointerLeaveOrCancel(folder.id)}
+              onPointerOut={() => handlePointerLeaveOrCancel(folder.id)}
+              onPointerCancel={() => handlePointerLeaveOrCancel(folder.id)}
+              onPointerMove={(e) => handleAacPointerMove(e, folder.id)}
+              onTouchStart={(e) => handlePointerDown(folder.id, onFolderSelect, e)}
+              onTouchEnd={() => handlePointerUp(folder.id, onFolderSelect)}
+              onTouchCancel={() => handlePointerLeaveOrCancel(folder.id)}
+              onTouchMove={(e) => handleAacTouchMove(e, folder.id)}
+              onClick={(e) => handleAacClick(folder.id, onFolderSelect, e)}
               className={`w-full h-full flex flex-col items-center ${buttonSizeStyles.folderPadding} ${
                 gridStage >= 4 ? 'rounded-xl border-2' : 'rounded-2xl border-2'
               } ${isEditMode ? 'pointer-events-none' : ''} shadow-[0_4px_10px_rgba(0,0,0,0.05),inset_0_1.5px_0.5px_rgba(255,255,255,0.9)] transition-all active:scale-92 cursor-pointer relative overflow-hidden touch-manipulation ${
@@ -664,7 +618,11 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
           : { morphedItem: rawItem, isMorphed: false, morphBadge: null };
 
         const item = morphedItem;
-        const isMasked = maskedItemIds.includes(item.id);
+        const isMasked = Array.isArray(maskedItemIds)
+          ? maskedItemIds.includes(item.id)
+          : (maskedItemIds as any)?.has
+          ? (maskedItemIds as any).has(item.id)
+          : false;
         const inflections = getWordInflections(rawItem.label, rawItem.colorType);
         const hasInflections = inflections.length > 1;
         const hasThemedArt = themeCategory && themeCategory !== 'classic' && (aacButtonColorMode || 'fitzgerald') !== 'high_contrast_white';
@@ -688,6 +646,10 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
             />
           );
         }
+
+        const onTileSelect = () => {
+          onTileClick(item);
+        };
 
         return (
           <div
@@ -719,7 +681,7 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
               dragOverTileId === item.id ? 'scale-105 ring-4 ring-indigo-500 shadow-xl rounded-2xl bg-indigo-50/50 animate-pulse' : ''
             }`}
             onMouseDown={() => {
-              if (!isEditMode) onLongPressStart(rawItem);
+              if (!isEditMode && dwellMode === 'direct') onLongPressStart(rawItem);
             }}
             onMouseUp={() => {
               if (!isEditMode) onLongPressEnd();
@@ -730,7 +692,7 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
             onTouchStart={(e) => {
               if (isEditMode) {
                 handleTouchStart(e, item.id, 'item');
-              } else {
+              } else if (dwellMode === 'direct') {
                 onLongPressStart(rawItem);
               }
             }}
@@ -762,21 +724,19 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
               label={t(item.label)}
               speechText={item.speechText ? t(item.speechText) : undefined}
               category={getGrammaticalCategoryLabel(item.colorType)}
-              onPointerEnter={() => handleStartDwell(item.id, () => onTileClick(item))}
-              onPointerLeave={() => handleCancelDwell(item.id)}
-              onTouchStart={() => handleStartDwell(item.id, () => onTileClick(item))}
-              onTouchEnd={() => handleCancelDwell(item.id)}
-              onTouchCancel={() => handleCancelDwell(item.id)}
-              onPointerUp={() => {
-                if (dwellMode === 'release') {
-                  onTileClick(item);
-                }
-              }}
-              onClick={() => {
-                if (dwellMode !== 'release') {
-                  onTileClick(item);
-                }
-              }}
+              onPointerDown={(e) => handlePointerDown(item.id, onTileSelect, e)}
+              onPointerUp={() => handlePointerUp(item.id, onTileSelect)}
+              onPointerEnter={(e) => handlePointerEnter(item.id, onTileSelect, e)}
+              onPointerOver={(e) => handlePointerEnter(item.id, onTileSelect, e)}
+              onPointerLeave={() => handlePointerLeaveOrCancel(item.id)}
+              onPointerOut={() => handlePointerLeaveOrCancel(item.id)}
+              onPointerCancel={() => handlePointerLeaveOrCancel(item.id)}
+              onPointerMove={(e) => handleAacPointerMove(e, item.id)}
+              onTouchStart={(e) => handlePointerDown(item.id, onTileSelect, e)}
+              onTouchEnd={() => handlePointerUp(item.id, onTileSelect)}
+              onTouchCancel={() => handlePointerLeaveOrCancel(item.id)}
+              onTouchMove={(e) => handleAacTouchMove(e, item.id)}
+              onClick={(e) => handleAacClick(item.id, onTileSelect, e)}
               className={`w-full h-full flex flex-col items-center ${buttonSizeStyles.tilePadding} ${
                 gridStage >= 4
                   ? 'rounded-xl border-2'

@@ -205,11 +205,16 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
                   role="button"
                   tabIndex={0}
                   onClick={(e) => {
+                    if ((e.target as HTMLElement)?.closest('button')) {
+                      return;
+                    }
                     e.stopPropagation();
                     onSpeakWord?.(item);
                   }}
                   onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
                     if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
                       e.stopPropagation();
                       onSpeakWord?.(item);
                     }
@@ -241,9 +246,15 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
                   {onRemoveAtIndex && (
                     <button
                       type="button"
+                      data-action="remove-word"
                       onClick={(e) => {
                         e.stopPropagation();
                         onRemoveAtIndex(idx);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.stopPropagation();
+                        }
                       }}
                       aria-label={`Remove ${item.label}`}
                       title={`Remove "${item.label}" from sentence`}
