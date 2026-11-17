@@ -291,7 +291,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
       });
 
       const activeRt = routinesSchedule.routines?.[0];
-      const compSteps = activeRt?.steps.filter((s) => s.completed).length || 0;
+      const compSteps = activeRt?.steps?.filter((s) => s.completed).length || 0;
       const totSteps = activeRt?.steps.length || 0;
       const nextStep = activeRt?.steps.find((s) => !s.completed);
       const todaySp = sensoryTools.getTodaySpoonEntry();
@@ -748,22 +748,33 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
         }
 
         const remoteRev: number = result.revision as number;
-        const latestLocal = getProfileSnapshot(profileId) || existingLocal;
+        const isDirty = isProfileLocalDirty(profileId);
 
-        // If no local snapshot existed at all prior to this load:
-        if (!latestLocal) {
-          isApplyingRemoteSnapshotRef.current = true;
-          applySnapshot(result.snapshot);
-          saveProfileSnapshot(profileId, result.snapshot, false);
-          setProfileLocalDirty(profileId, false);
-          completeProfileReconciliation(familyCode, profileId, remoteRev, reqGen);
-          setLastAcknowledgedRevision(profileId, remoteRev);
-          return;
+        // If no genuine local snapshot existed prior to this request:
+        if (!existingLocal) {
+          if (!isDirty) {
+            // Fresh device / cloud-only restoration: apply and persist authoritative cloud snapshot
+            isApplyingRemoteSnapshotRef.current = true;
+            applySnapshot(result.snapshot);
+            saveProfileSnapshot(profileId, result.snapshot, false);
+            setProfileLocalDirty(profileId, false);
+            completeProfileReconciliation(familyCode, profileId, remoteRev, reqGen);
+            setLastAcknowledgedRevision(profileId, remoteRev);
+            return;
+          } else {
+            // User made genuine local edits during loading: preserve local edits and record conflict copy
+            try {
+              localStorage.setItem(`beeyou_profile_conflict_${profileId}`, JSON.stringify(result.snapshot));
+            } catch {}
+            setProfileConflict(familyCode, profileId, remoteRev, reqGen);
+            console.warn(`[AppContext] Conflict for cloud-only profile ${profileId}: remote revision (${remoteRev}), but local edits occurred during loading. Preserving both.`);
+            return;
+          }
         }
 
-        // Local snapshot exists: reconcile with existing local state
+        // Genuine local snapshot existed prior to request: reconcile with existing local state
+        const latestLocal = getProfileSnapshot(profileId) || existingLocal;
         const lastAck = getLastAcknowledgedRevision(profileId);
-        const isDirty = isProfileLocalDirty(profileId);
 
         // Check if there is a trustworthy acknowledged revision for this existing local snapshot
         if (lastAck <= 0) {
@@ -830,7 +841,7 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     const familyCode = fam?.familyCode || '';
 
     const sessionKey = `${familyCode}:${activeId}`;
-    if (initialStartupDoneRef.current === sessionKey) {
+    if (initialStartupDoneRef.current === sessionKey || isSwitchingProfileRef.current) {
       return;
     }
     initialStartupDoneRef.current = sessionKey;
@@ -862,6 +873,9 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
             });
           })
           .catch((err) => {
+            if (activeProfileRef.current !== activeId || startupRequestIdRef.current !== reqGen) {
+              return;
+            }
             failProfileReconciliation(familyCode, activeId, reqGen);
             console.warn(`[AppContext] Unexpected error in startup profile restoration for ${activeId}:`, err);
           });
@@ -897,6 +911,9 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
             });
           })
           .catch((err) => {
+            if (activeProfileRef.current !== activeId || startupRequestIdRef.current !== reqGen) {
+              return;
+            }
             failProfileReconciliation(familyCode, activeId, reqGen);
             console.warn(`[AppContext] Unexpected error in startup profile restoration for ${activeId}:`, err);
           });
@@ -1010,17 +1027,28 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
 
   const handleSwitchChildProfile = useCallback(
     (profileId: string) => {
-      if (profileId === profileSettings.activeProfileId) return;
-      isSwitchingProfileRef.current = true;
-      activeProfileRef.current = profileId;
       const fam = getStoredFamilyAccount();
       const familyCode = fam?.familyCode || '';
+      const gateState = familyCode ? getProfileReconciliationState(familyCode, profileId).state : 'ready';
+      const isFailedOrUnresolved = gateState === 'failed' || isProfileRestorationUnresolved(profileId);
+
+      if (profileId === profileSettings.activeProfileId && !isFailedOrUnresolved) {
+        return;
+      }
+      isSwitchingProfileRef.current = true;
+      activeProfileRef.current = profileId;
       const reqGen = familyCode ? beginProfileReconciliation(familyCode, profileId) : ++profileSwitchRequestIdRef.current;
       profileSwitchRequestIdRef.current = reqGen;
       activeReconciliationGenerationRef.current = reqGen;
+      if (familyCode) {
+        initialStartupDoneRef.current = `${familyCode}:${profileId}`;
+      }
 
-      // 1. Snapshot current profile state before switching
-      if (profileSettings.activeProfileId) {
+      // 1. Snapshot current profile state before switching (only if not an unresolved restoration placeholder)
+      if (
+        profileSettings.activeProfileId &&
+        !isProfileRestorationUnresolved(profileSettings.activeProfileId)
+      ) {
         const currentSnap = takeCurrentSnapshot(profileSettings.activeProfileId);
         saveProfileSnapshot(profileSettings.activeProfileId, currentSnap);
       }
@@ -1052,13 +1080,15 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
               });
             })
             .catch((err) => {
+              if (activeProfileRef.current !== profileId || profileSwitchRequestIdRef.current !== reqGen) {
+                return;
+              }
               failProfileReconciliation(familyCode, profileId, reqGen);
               console.warn(`[AppContext] Cloud profile restoration failed for ${profileId}:`, err);
             });
         }
-        // Initialize default snapshot in local storage ONLY; NEVER overwrite cloud data with blank default
+        // In-memory provisional snapshot for UI loading display only; NEVER save placeholder to localStorage
         targetSnap = createDefaultProfileSnapshot(profileId, targetName, targetEmoji);
-        saveProfileSnapshot(profileId, targetSnap, false);
       } else {
         // If local snapshot exists, verify in background whether remote has newer changes
         if (familyCode) {
@@ -1078,6 +1108,9 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
               });
             })
             .catch((err) => {
+              if (activeProfileRef.current !== profileId || profileSwitchRequestIdRef.current !== reqGen) {
+                return;
+              }
               failProfileReconciliation(familyCode, profileId, reqGen);
               console.warn(`[AppContext] Cloud profile restoration failed for ${profileId}:`, err);
             });
