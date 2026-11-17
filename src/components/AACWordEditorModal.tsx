@@ -631,7 +631,12 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
   if (!isOpen) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 pt-[calc(env(safe-area-inset-top,0px)+0.75rem)] pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-150 overflow-y-auto">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={editingItem ? 'Edit Word' : 'New Word'}
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 pt-[calc(env(safe-area-inset-top,0px)+0.75rem)] pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-150 overflow-y-auto"
+    >
       <div className="bg-white rounded-3xl max-w-xl w-full max-h-[92vh] my-auto flex flex-col shadow-2xl border-4 border-amber-300 overflow-hidden text-slate-800">
         
         {/* Hidden File Inputs */}

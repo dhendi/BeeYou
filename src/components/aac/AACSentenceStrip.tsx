@@ -39,6 +39,7 @@ export interface AACSentenceStripProps {
   themeCategory?: string;
   themeId?: string;
   language: string;
+  scannedTargetId?: string | null;
 }
 
 export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
@@ -60,6 +61,7 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
   themeCategory,
   themeId,
   language,
+  scannedTargetId,
 }) => {
   const [hasCopied, setHasCopied] = useState(false);
 
@@ -278,6 +280,7 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
             <>
               <button
                 onClick={onRemoveLast}
+                data-action="backspace-sentence"
                 className={`p-2 sm:p-2.5 rounded-xl sm:rounded-2xl touch-manipulation ${
                   isFrogTheme
                     ? 'bg-lime-100/70 hover:bg-lime-100 text-lime-900 border-lime-300'
@@ -286,7 +289,11 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
                     : isTurtleTheme
                     ? 'bg-emerald-100/70 hover:bg-emerald-100 text-emerald-900 border-emerald-300'
                     : 'bg-[#F5EFE6] hover:bg-[#EAE2D5] text-[#5D5045] border-[#E0D8CB]'
-                } border shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.9)] active:scale-95 transition-all cursor-pointer`}
+                } border shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.9)] active:scale-95 transition-all cursor-pointer ${
+                  scannedTargetId === 'action-backspace'
+                    ? 'ring-4 ring-amber-500 ring-offset-2 ring-offset-white shadow-2xl scale-[1.08] z-30 animate-pulse'
+                    : ''
+                }`}
                 title="Remove last word"
                 aria-label="Backspace"
               >
@@ -294,7 +301,12 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
               </button>
               <button
                 onClick={onClear}
-                className="p-2 sm:p-2.5 rounded-xl sm:rounded-2xl bg-[#FBEAE9] hover:bg-[#F6D6D4] text-[#9E3636] border border-[#EAC2C0] shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.9)] active:scale-95 transition-all cursor-pointer touch-manipulation"
+                data-action="clear-sentence"
+                className={`p-2 sm:p-2.5 rounded-xl sm:rounded-2xl bg-[#FBEAE9] hover:bg-[#F6D6D4] text-[#9E3636] border border-[#EAC2C0] shadow-[0_2px_6px_rgba(0,0,0,0.04),inset_0_1px_0.5px_rgba(255,255,255,0.9)] active:scale-95 transition-all cursor-pointer touch-manipulation ${
+                  scannedTargetId === 'action-clear'
+                    ? 'ring-4 ring-amber-500 ring-offset-2 ring-offset-white shadow-2xl scale-[1.08] z-30 animate-pulse'
+                    : ''
+                }`}
                 title="Clear sentence"
                 aria-label="Clear all"
               >
@@ -373,6 +385,10 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
               aria-label={sentence.length > 0 ? t('Speak sentence') : t('Sentence is empty')}
               title={sentence.length > 0 ? t('Speak sentence aloud') : t('Add words to speak')}
               className={`flex items-center gap-1 sm:gap-1.5 px-3 sm:px-5 py-2 sm:py-3 rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm transition-all active:scale-95 cursor-pointer touch-manipulation ${
+                scannedTargetId === 'action-speak'
+                  ? 'ring-4 ring-amber-500 ring-offset-2 ring-offset-white shadow-2xl scale-[1.08] z-30 animate-pulse '
+                  : ''
+              }${
                 sentence.length > 0
                   ? isFrogTheme
                     ? 'bg-lime-600 hover:bg-lime-700 text-white border-2 border-lime-700 shadow-[0_4px_12px_rgba(101,163,13,0.35),inset_0_1.5px_0.5px_rgba(255,255,255,0.8)]'

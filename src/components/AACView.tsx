@@ -106,6 +106,7 @@ export const AACView: React.FC = () => {
     activeTheme,
     aacActiveScene,
     setAacActiveScene,
+    showAacKeyboardModal,
     setShowAacKeyboardModal,
     addAacItem,
     updateAacItem,
@@ -123,6 +124,7 @@ export const AACView: React.FC = () => {
     triggerVoicePreload,
     setVoiceLoadingState,
     openPrintSchedule,
+    showAccessibilityModal,
     setShowAccessibilityModal,
     currentLanguage,
     userPersona,
@@ -1013,21 +1015,103 @@ export const AACView: React.FC = () => {
 
   // Auditory Scanning & Switch Access integration
   const visibleScanningFolders = React.useMemo(() => {
-    if (activeCategory !== 'core' || gridStage < 3 || searchQuery || aacActiveScene) {
+    if (searchQuery || aacActiveScene) {
       return [];
     }
+    const isShowingFolders =
+      (activeCategory === 'core' && gridStage >= 3) ||
+      isEditMode ||
+      (activeCategory !== 'all' &&
+        activeCategory !== 'favorites' &&
+        activeCategory !== 'favorite_sentences' &&
+        !['core', 'food', 'drinks', 'activities', 'places', 'people', 'feelings', 'sensory'].includes(activeCategory));
+
+    if (!isShowingFolders) return [];
+
     const folderList = aacFolders && aacFolders.length > 0 ? aacFolders : FOLDER_TILES;
     return folderList.filter((f) => {
-      if (gridStage === 3 || gridStage === 4) {
-        if (f.id === 'folder-clothes' || f.id === 'folder-school') return false;
+      if (activeCategory === 'core') {
+        // In Pro 84, show all 9 folders. In Standard (Stage 3) and Pro 60 (Stage 4), show standard 7 folders.
+        if (gridStage === 3 || gridStage === 4) {
+          if (f.id === 'folder-clothes' || f.id === 'folder-school') return false;
+        }
+        return !f.parentBoard || f.parentBoard === 'core';
       }
-      return true;
+      return f.parentBoard === activeCategory;
     });
-  }, [activeCategory, gridStage, searchQuery, aacActiveScene, aacFolders]);
+  }, [activeCategory, gridStage, searchQuery, aacActiveScene, aacFolders, isEditMode]);
+
+  // Sentence actions for switch-only route (Speak, Clear, Backspace)
+  const sentenceActions = React.useMemo(() => {
+    if (sentence.length === 0) return [];
+    return [
+      {
+        id: 'action-speak',
+        label: t('Speak'),
+        onSelect: () => {
+          const fullText = autocorrectAacGrammar(sentence, settings?.language || 'en');
+          if (fullText.trim()) {
+            recordRecentPhrase(fullText, sentence);
+          }
+          speakSentence(performance.now());
+        },
+      },
+      {
+        id: 'action-clear',
+        label: t('Clear'),
+        onSelect: () => {
+          clearSentence();
+        },
+      },
+      {
+        id: 'action-backspace',
+        label: t('Backspace'),
+        onSelect: () => {
+          removeLastFromSentence();
+        },
+      },
+    ];
+  }, [
+    sentence,
+    settings?.language,
+    speakSentence,
+    clearSentence,
+    removeLastFromSentence,
+    recordRecentPhrase,
+  ]);
+
+  // Suspend scanning while blocking modals, editors, or dialogs are active
+  const isScanningSuspended = Boolean(
+    showWordEditor ||
+    showSymbolPicker ||
+    showFolderEditor ||
+    showWordFinder ||
+    showBackupModal ||
+    showVoiceSettingsModal ||
+    isKioskModalOpen ||
+    showQuickChatDrawer ||
+    showCaregiverToolsModal ||
+    showModelingPrompts ||
+    showAttributionModal ||
+    parentalGateTarget ||
+    showAacGuideModal ||
+    showAacKeyboardModal ||
+    showAccessibilityModal ||
+    quickRecordTarget ||
+    itemToDelete ||
+    inflectionTarget ||
+    inspectingSentence ||
+    isCoachMarksActive ||
+    isEditMode
+  );
 
   const scanning = useAacScanning({
     folders: visibleScanningFolders,
     displayedItems,
+    maskedItemIds,
+    isMaskingMode,
+    isSuspended: isScanningSuspended,
+    sentenceActions,
     onSelectFolder: (folder) => {
       setActiveCategory(folder.category as AACCategory);
       setIsFolderLatched(false);
@@ -1041,12 +1125,14 @@ export const AACView: React.FC = () => {
 
   const currentScannedLabel = React.useMemo(() => {
     if (!scanning.focusedId) return undefined;
+    const foundAction = sentenceActions.find((a) => a.id === scanning.focusedId);
+    if (foundAction) return foundAction.label;
     const foundFolder = visibleScanningFolders.find((f) => f.id === scanning.focusedId);
     if (foundFolder) return foundFolder.label;
     const foundItem = displayedItems.find((i) => i.id === scanning.focusedId);
     if (foundItem) return foundItem.label;
     return undefined;
-  }, [scanning.focusedId, visibleScanningFolders, displayedItems]);
+  }, [scanning.focusedId, sentenceActions, visibleScanningFolders, displayedItems]);
 
   const handleReorderItems = React.useCallback((reorderedList: AACItem[]) => {
     const motorMap = new Map<string, number>();
@@ -1133,6 +1219,7 @@ export const AACView: React.FC = () => {
             themeCategory={activeTheme?.category}
             themeId={activeTheme?.id}
             language={settings.language}
+            scannedTargetId={scanning.focusedId}
           />
         )}
 
@@ -1794,7 +1881,12 @@ export const AACView: React.FC = () => {
 
       {/* Delete Confirmation Modal */}
       {itemToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={itemToDelete.isFolder ? 'Remove Folder' : 'Remove Word'}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in"
+        >
           <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl border-2 border-rose-200 text-center space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
               <Trash2 className="w-6 h-6" />
