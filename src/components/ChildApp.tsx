@@ -335,6 +335,7 @@ const ChildAppContent: React.FC = () => {
     window.addEventListener('beeyou_open_caregiver_alert_modal', handleCaregiverAlertOpen);
     window.addEventListener('beeyou_open_connect_caregiver_modal', handleConnectCaregiverOpen);
     window.addEventListener('beeyou_open_pin_modal', handlePinOpen);
+    window.addEventListener('beeyou_open_parental_gate', handleParentalGateOpen);
     window.addEventListener('beeyou_open_parental_gate_modal', handleParentalGateOpen);
     window.addEventListener('beeyou_open_paywall_modal', handlePaywallOpen);
     return () => {
@@ -347,6 +348,7 @@ const ChildAppContent: React.FC = () => {
       window.removeEventListener('beeyou_open_caregiver_alert_modal', handleCaregiverAlertOpen);
       window.removeEventListener('beeyou_open_connect_caregiver_modal', handleConnectCaregiverOpen);
       window.removeEventListener('beeyou_open_pin_modal', handlePinOpen);
+      window.removeEventListener('beeyou_open_parental_gate', handleParentalGateOpen);
       window.removeEventListener('beeyou_open_parental_gate_modal', handleParentalGateOpen);
       window.removeEventListener('beeyou_open_paywall_modal', handlePaywallOpen);
     };

@@ -839,7 +839,13 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
               {/* Fitzgerald Key Category Tag (Differentiate Without Color Alone) */}
               <span
                 aria-hidden="true"
-                className={`relative z-10 ${buttonSizeStyles.categoryTag} font-black uppercase tracking-wider rounded-md bg-black/10 text-slate-800 pointer-events-none mt-0.5 flex items-center gap-1`}
+                className={`relative z-10 ${buttonSizeStyles.categoryTag} font-black uppercase tracking-wider rounded-md ${
+                  isCviTheme
+                    ? 'bg-black/80 border border-[#FFD600]/60 text-[#FFD600]'
+                    : isNightTheme
+                    ? 'bg-white/20 text-slate-100'
+                    : 'bg-black/10 text-slate-900'
+                } pointer-events-none mt-0.5 flex items-center gap-1`}
               >
                 <span>{getGrammaticalCategoryLabel(item.colorType)}</span>
                 {isMorphed && morphBadge && (

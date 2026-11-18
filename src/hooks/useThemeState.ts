@@ -75,6 +75,24 @@ export function useThemeState({
     costStars: 0,
   }));
 
+  useEffect(() => {
+    const handleSetTheme = (e: any) => {
+      const themeId = e.detail?.themeId || e.detail?.id || e.detail;
+      if (themeId && typeof themeId === 'string') {
+        const id = normalizeThemeId(themeId);
+        const target = resolvedThemes.find((t) => t.id === id);
+        if (target) {
+          setActiveThemeId(id);
+          try {
+            localStorage.setItem('beeyou_active_theme_id', id);
+          } catch {}
+        }
+      }
+    };
+    window.addEventListener('beeyou_set_theme', handleSetTheme);
+    return () => window.removeEventListener('beeyou_set_theme', handleSetTheme);
+  }, [resolvedThemes]);
+
   const safeThemeId = normalizeThemeId(activeThemeId);
   const activeTheme = resolvedThemes.find((t) => t.id === safeThemeId) || resolvedThemes.find((t) => t.id === 'theme-classic') || PRESET_THEMES[0];
 

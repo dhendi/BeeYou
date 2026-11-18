@@ -52,6 +52,15 @@ export const ChildNavBar: React.FC<ChildNavBarProps> = ({ previewTheme }) => {
     settings?.features?.aac !== false;
 
   const getActiveColor = (itemId: string): string => {
+    if (isCvi) {
+      return 'text-[#FFD600]';
+    }
+    if (isDark) {
+      return 'text-sky-300';
+    }
+    if (navStyles.activeTextColor) {
+      return navStyles.activeTextColor;
+    }
     if (userAgeGroup === 'adult') {
       return 'text-blue-600 dark:text-blue-400';
     }

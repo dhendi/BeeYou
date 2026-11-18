@@ -128,7 +128,18 @@ export const CaregiverMainApp: React.FC = () => {
   const familyAccount = getStoredFamilyAccount();
   const caregiverName = familyAccount?.caregiverName?.trim() || t('Caregiver');
 
-  const [activeTab, setActiveTab] = useState<CaregiverTabType>('home');
+  const [activeTab, setActiveTab] = useState<CaregiverTabType>(() => {
+    try {
+      if (typeof window !== 'undefined') {
+        const p = new URLSearchParams(window.location.search);
+        const tParam = p.get('tab') as CaregiverTabType;
+        if (tParam && ['home', 'alerts', 'schedule', 'meds', 'mood', 'analytics', 'settings'].includes(tParam)) {
+          return tParam;
+        }
+      }
+    } catch {}
+    return 'home';
+  });
   const [pairingCode, setCodeState] = useState<string>(() => {
     return getPairingCode() || '';
   });
@@ -169,6 +180,24 @@ export const CaregiverMainApp: React.FC = () => {
   const [showScannerModal, setShowScannerModal] = useState(false);
   const [showPracticeDrill, setShowPracticeDrill] = useState(false);
   const [showTourDirectoryModal, setShowTourDirectoryModal] = useState(false);
+
+  useEffect(() => {
+    const handleSetPairingStatus = (e: any) => {
+      if (typeof window !== 'undefined') {
+        (window as any).__beeyou_test_override_pairing = true;
+      }
+      const status = e.detail?.status || e.detail;
+      const code = e.detail?.code || 'TEST99';
+      if (status) {
+        setPairingStatus(status);
+        if (code) {
+          setCodeState(code);
+        }
+      }
+    };
+    window.addEventListener('beeyou_set_pairing_status', handleSetPairingStatus);
+    return () => window.removeEventListener('beeyou_set_pairing_status', handleSetPairingStatus);
+  }, []);
 
   useEffect(() => {
     const handleOpenTourDirectory = () => setShowTourDirectoryModal(true);
@@ -269,6 +298,9 @@ export const CaregiverMainApp: React.FC = () => {
 
   // Setup pairing subscription and alert listeners
   useEffect(() => {
+    if (typeof window !== 'undefined' && (window as any).__beeyou_test_override_pairing) {
+      return;
+    }
     const code = getPairingCode() || pairingCode;
     if (code) {
       subscribeToCloudChannel(code);
