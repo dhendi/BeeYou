@@ -23,6 +23,7 @@ import {
   getClosestVoicePersona,
 } from '../data/voicePersonasData';
 import { STORAGE_KEY, SavedChildProfile } from './appContextTypes';
+import { applyAccessibilityPreferences } from '../utils/a11yPreferences';
 import { playChime } from '../utils/audio';
 import { syncProfilesToCloud, getActiveFamilyCode, fetchFamilyState } from '../services/familySync';
 import { fetchAllEncryptedProfileSnapshots, listenToRemoteProfileSnapshots } from '../services/familyCloudProfileService';
@@ -99,14 +100,10 @@ export function useAppProfileSettings({
     };
   });
 
-  // Synchronize accessibility attributes onto root html tag for universal rem scaling & styling
+  // Synchronize accessibility attributes and classes onto root html & body tags
   useEffect(() => {
-    if (typeof document !== 'undefined') {
-      document.documentElement.setAttribute('data-text-size', settings.textSize || 'standard');
-      document.documentElement.setAttribute('data-dyslexia', settings.dyslexiaFont ? 'true' : 'false');
-      document.documentElement.setAttribute('data-high-contrast', settings.highContrast ? 'true' : 'false');
-    }
-  }, [settings.textSize, settings.dyslexiaFont, settings.highContrast]);
+    applyAccessibilityPreferences(settings);
+  }, [settings.textSize, settings.dyslexiaFont, settings.highContrast, settings.reduceMotion, settings.largeButtonMode]);
 
   // Active synchronized language state
   const [currentLanguage, setCurrentLanguage] = useState<AppLanguage>(() => {

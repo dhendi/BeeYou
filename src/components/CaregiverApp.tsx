@@ -11,6 +11,7 @@ import { setActiveDeviceView } from '../services/authService';
 import { useModalBackHandler } from '../services/modalBackHandler';
 import { useMobileHardwareBack } from '../hooks/useMobileHardwareBack';
 import { ThemeWallpaperArt } from './ThemeWallpaperArt';
+import { getAccessibilityClasses } from '../utils/a11yPreferences';
 
 const CaregiverMainApp = lazy(() => import('./caregiver/CaregiverMainApp').then(m => ({ default: m.CaregiverMainApp })));
 const ConnectCaregiverModal = lazy(() => import('./ConnectCaregiverModal').then(m => ({ default: m.ConnectCaregiverModal })));
@@ -38,7 +39,10 @@ const CaregiverAppContent: React.FC = () => {
     activeTheme,
     voiceLoadingState,
     setVoiceLoadingState,
+    settings,
   } = useApp();
+
+  const a11yClasses = getAccessibilityClasses(settings);
 
   useMobileHardwareBack();
   useModalBackHandler(showCaregiverModal, () => setShowCaregiverModal(false));
@@ -90,7 +94,14 @@ const CaregiverAppContent: React.FC = () => {
   }
 
   return (
-    <div className={`h-[100dvh] max-h-[100dvh] w-full ${activeTheme?.palette?.appBg || 'bg-[#FEF9F1]'} text-slate-900 font-sans selection:bg-amber-400 selection:text-slate-950 transition-colors duration-300 relative support-hub-root print:bg-white print:min-h-0 print:overflow-visible overflow-hidden`}>
+    <div 
+      data-high-contrast={settings?.highContrast ? 'true' : 'false'}
+      data-dyslexia={settings?.dyslexiaFont ? 'true' : 'false'}
+      data-text-size={settings?.textSize || 'standard'}
+      data-reduce-motion={settings?.reduceMotion ? 'true' : 'false'}
+      data-large-targets={settings?.largeButtonMode ? 'true' : 'false'}
+      className={`h-[100dvh] max-h-[100dvh] w-full ${activeTheme?.palette?.appBg || 'bg-[#FEF9F1]'} ${a11yClasses} text-slate-900 font-sans selection:bg-amber-400 selection:text-slate-950 transition-colors duration-300 relative support-hub-root print:bg-white print:min-h-0 print:overflow-visible overflow-hidden`}
+    >
       <div className="no-print print:hidden">
         <ThemeWallpaperArt
           themeId={activeTheme?.id}

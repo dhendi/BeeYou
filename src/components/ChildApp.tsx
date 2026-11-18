@@ -13,6 +13,7 @@ import { subscribeToWatchActions } from '../services/smartwatchSyncService';
 import { ChildHeader } from './ChildHeader';
 import { t } from '../services/translator';
 import { isDarkAppTheme, isCviGoldTheme } from '../utils/themeWidgetHelper';
+import { getAccessibilityClasses } from '../utils/a11yPreferences';
 import { ChildNavBar } from './ChildNavBar';
 import { ChildHomeView } from './ChildHomeView';
 import { QuickPhrasesDrawer } from './QuickPhrasesDrawer';
@@ -461,10 +462,7 @@ const ChildAppContent: React.FC = () => {
   const isCviGold = !isParentMode && isCviGoldTheme(activeTheme);
 
   const a11yClasses = [
-    settings.highContrast ? 'beeyou-high-contrast' : '',
-    settings.textSize === 'large' ? 'beeyou-text-large' : settings.textSize === 'extra_large' ? 'beeyou-text-xl' : '',
-    settings.dyslexiaFont ? 'beeyou-dyslexia-font' : '',
-    settings.largeButtonMode ? 'beeyou-large-targets' : '',
+    getAccessibilityClasses(settings),
     isDarkTheme ? 'dark' : '',
   ].filter(Boolean).join(' ');
 
@@ -477,10 +475,12 @@ const ChildAppContent: React.FC = () => {
   return (
     <div 
       data-high-contrast={settings.highContrast ? 'true' : 'false'}
+      data-dyslexia={settings.dyslexiaFont ? 'true' : 'false'}
       data-dark-theme={isDarkTheme ? 'true' : 'false'}
       data-text-size={settings.textSize || 'standard'}
       data-reduce-motion={settings.reduceMotion ? 'true' : 'false'}
-      className={`w-full ${isParentMode ? 'h-[100dvh] max-h-[100dvh] bg-slate-950 text-slate-100 support-hub-root print:min-h-0 print:overflow-visible print:bg-white print:text-slate-900' : `h-[100dvh] max-h-[100dvh] ${activeTheme?.palette?.appBg || 'bg-amber-50/40'} ${a11yClasses} ${rootInkClass} flex flex-col`} font-sans selection:bg-amber-200 overflow-hidden relative transition-colors duration-500`}
+      data-large-targets={settings.largeButtonMode ? 'true' : 'false'}
+      className={`w-full ${isParentMode ? `h-[100dvh] max-h-[100dvh] bg-slate-950 text-slate-100 support-hub-root ${a11yClasses} print:min-h-0 print:overflow-visible print:bg-white print:text-slate-900` : `h-[100dvh] max-h-[100dvh] ${activeTheme?.palette?.appBg || 'bg-amber-50/40'} ${a11yClasses} ${rootInkClass} flex flex-col`} font-sans selection:bg-amber-200 overflow-hidden relative transition-colors duration-500`}
     >
       {isParentMode ? (
         <Suspense fallback={<div className="h-screen w-screen bg-slate-950" />}>

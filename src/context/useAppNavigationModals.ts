@@ -17,6 +17,10 @@ export function useAppNavigationModals(initialRole?: 'caregiver' | 'child') {
   const [activeSkillId, setActiveSkillId] = useState<string | null>(null);
   const [activeStoryId, setActiveStoryId] = useState<string | null>(null);
   const [isParentMode, setIsParentMode] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('parentMode') === 'true' || params.get('mode') === 'caregiver') return true;
+    }
     if (initialRole === 'caregiver') return true;
     if (initialRole === 'child') return false;
     if (typeof window !== 'undefined') {

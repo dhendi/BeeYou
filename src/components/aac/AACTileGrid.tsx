@@ -399,6 +399,8 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
           <div
             key={folder.id}
             data-folder-id={folder.id}
+            data-scanned={isScannedFolder ? 'true' : 'false'}
+            data-guided={isGuidedFolder ? 'true' : 'false'}
             draggable={isEditMode}
             onDragStart={(e) => handleFolderDragStart(e, folder.id)}
             onDragOver={(e) => handleFolderDragOver(e, folder.id)}
@@ -426,6 +428,8 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
           >
             <button
               type="button"
+              data-scanned={isScannedFolder ? 'true' : 'false'}
+              data-guided={isGuidedFolder ? 'true' : 'false'}
               onPointerDown={(e) => handlePointerDown(folder.id, onFolderSelect, e)}
               onPointerUp={() => handlePointerUp(folder.id, onFolderSelect)}
               onPointerEnter={(e) => handlePointerEnter(folder.id, onFolderSelect, e)}
@@ -655,6 +659,8 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
           <div
             key={item.id}
             data-tile-id={item.id}
+            data-scanned={isScannedItem ? 'true' : 'false'}
+            data-guided={isGuidedItem ? 'true' : 'false'}
             draggable={isEditMode}
             onDragStart={(e) => handleTileDragStart(e, item.id)}
             onDragOver={(e) => handleTileDragOver(e, item.id)}
@@ -720,6 +726,8 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
           >
             <AccessibleTile
               variant="aac"
+              data-scanned={isScannedItem ? 'true' : 'false'}
+              data-guided={isGuidedItem ? 'true' : 'false'}
               minTouchTarget={gridStage >= 4 ? 'compact' : 'standard'}
               label={t(item.label)}
               speechText={item.speechText ? t(item.speechText) : undefined}

@@ -177,6 +177,7 @@ export const AccessibleTile = React.forwardRef<HTMLButtonElement, AccessibleTile
         }}
         aria-label={computedAriaLabel}
         aria-pressed={variant === 'routine' ? completed : active}
+        data-tile="true"
         className={`${touchTargetClass} touch-manipulation relative flex items-center justify-center font-bold text-center select-none cursor-pointer transition-all focus-visible:ring-4 focus-visible:ring-amber-500/70 focus-visible:outline-none disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
         {...rest}
       >

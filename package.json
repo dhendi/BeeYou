@@ -23,6 +23,7 @@
     "test:scanning": "tsx scripts/test-part6-switch-scanning.ts",
     "test:input-events": "tsx scripts/test-part6-aac-input-events.ts",
     "test:modal-focus": "tsx scripts/test-part6-modal-focus.tsx",
+    "test:accessibility-prefs": "npm run build && tsx scripts/test-part6-accessibility-preferences.ts",
     "test:deletion": "npx firebase-tools emulators:exec --only database,firestore \"tsx scripts/test-account-deletion.ts\"",
     "test:entitlements": "tsx scripts/test-client-entitlement-security.ts",
     "test:tts": "tsx scripts/test-tts-abuse-protection.ts",

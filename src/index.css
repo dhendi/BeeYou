@@ -198,14 +198,172 @@ textarea {
   animation: shake 0.4s ease-in-out;
 }
 
-/* Reduced motion preference respect */
+/* Universal Reduced Motion Preference (Operating System Preference OR In-App Setting) */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
     scroll-behavior: auto !important;
-    transform: none !important;
+  }
+
+  .animate-pulse,
+  .animate-bounce,
+  .animate-spin,
+  .animate-ping,
+  .animate-shake,
+  [class*="animate-"] {
+    animation: none !important;
+  }
+
+  .transition,
+  .transition-all,
+  .transition-colors,
+  .transition-opacity,
+  .transition-transform,
+  [class*="transition-"] {
+    transition: none !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+}
+
+:root[data-reduce-motion="true"],
+:root[data-reduce-motion="true"] *,
+:root[data-reduce-motion="true"] ::before,
+:root[data-reduce-motion="true"] ::after,
+body[data-reduce-motion="true"],
+body[data-reduce-motion="true"] *,
+body[data-reduce-motion="true"] ::before,
+body[data-reduce-motion="true"] ::after,
+.beeyou-reduce-motion,
+.beeyou-reduce-motion *,
+.beeyou-reduce-motion ::before,
+.beeyou-reduce-motion ::after,
+[data-reduce-motion="true"],
+[data-reduce-motion="true"] *,
+[data-reduce-motion="true"] ::before,
+[data-reduce-motion="true"] ::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}
+
+:root[data-reduce-motion="true"] .animate-pulse,
+:root[data-reduce-motion="true"] .animate-bounce,
+:root[data-reduce-motion="true"] .animate-spin,
+:root[data-reduce-motion="true"] .animate-ping,
+:root[data-reduce-motion="true"] .animate-shake,
+:root[data-reduce-motion="true"] [class*="animate-"],
+body[data-reduce-motion="true"] .animate-pulse,
+body[data-reduce-motion="true"] .animate-bounce,
+body[data-reduce-motion="true"] .animate-spin,
+body[data-reduce-motion="true"] .animate-ping,
+body[data-reduce-motion="true"] .animate-shake,
+body[data-reduce-motion="true"] [class*="animate-"],
+.beeyou-reduce-motion .animate-pulse,
+.beeyou-reduce-motion .animate-bounce,
+.beeyou-reduce-motion .animate-spin,
+.beeyou-reduce-motion .animate-ping,
+.beeyou-reduce-motion .animate-shake,
+.beeyou-reduce-motion [class*="animate-"],
+[data-reduce-motion="true"] .animate-pulse,
+[data-reduce-motion="true"] .animate-bounce,
+[data-reduce-motion="true"] .animate-spin,
+[data-reduce-motion="true"] .animate-ping,
+[data-reduce-motion="true"] .animate-shake,
+[data-reduce-motion="true"] [class*="animate-"] {
+  animation: none !important;
+}
+
+:root[data-reduce-motion="true"] .transition,
+:root[data-reduce-motion="true"] .transition-all,
+:root[data-reduce-motion="true"] .transition-colors,
+:root[data-reduce-motion="true"] .transition-opacity,
+:root[data-reduce-motion="true"] .transition-transform,
+:root[data-reduce-motion="true"] [class*="transition-"],
+body[data-reduce-motion="true"] .transition,
+body[data-reduce-motion="true"] .transition-all,
+body[data-reduce-motion="true"] .transition-colors,
+body[data-reduce-motion="true"] .transition-opacity,
+body[data-reduce-motion="true"] .transition-transform,
+body[data-reduce-motion="true"] [class*="transition-"],
+.beeyou-reduce-motion .transition,
+.beeyou-reduce-motion .transition-all,
+.beeyou-reduce-motion .transition-colors,
+.beeyou-reduce-motion .transition-opacity,
+.beeyou-reduce-motion .transition-transform,
+.beeyou-reduce-motion [class*="transition-"],
+[data-reduce-motion="true"] .transition,
+[data-reduce-motion="true"] .transition-all,
+[data-reduce-motion="true"] .transition-colors,
+[data-reduce-motion="true"] .transition-opacity,
+[data-reduce-motion="true"] .transition-transform,
+[data-reduce-motion="true"] [class*="transition-"] {
+  transition: none !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
+}
+
+/* Static Focus & Scanned State Indicators (Preserves high-contrast focus without motion) */
+:root[data-reduce-motion="true"] [data-scanned="true"],
+body[data-reduce-motion="true"] [data-scanned="true"],
+.beeyou-reduce-motion [data-scanned="true"],
+[data-reduce-motion="true"] [data-scanned="true"] {
+  outline: 4px solid #F59E0B !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.4) !important;
+  opacity: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-scanned="true"] {
+    outline: 4px solid #F59E0B !important;
+    outline-offset: 2px !important;
+    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.4) !important;
+    opacity: 1 !important;
+  }
+}
+
+:root[data-reduce-motion="true"] [data-guided="true"],
+body[data-reduce-motion="true"] [data-guided="true"],
+.beeyou-reduce-motion [data-guided="true"],
+[data-reduce-motion="true"] [data-guided="true"] {
+  outline: 4px solid #10B981 !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.4) !important;
+  opacity: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-guided="true"] {
+    outline: 4px solid #10B981 !important;
+    outline-offset: 2px !important;
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.4) !important;
+    opacity: 1 !important;
+  }
+}
+
+:root[data-reduce-motion="true"] :focus,
+:root[data-reduce-motion="true"] :focus-visible,
+body[data-reduce-motion="true"] :focus,
+body[data-reduce-motion="true"] :focus-visible,
+.beeyou-reduce-motion :focus,
+.beeyou-reduce-motion :focus-visible,
+[data-reduce-motion="true"] :focus,
+[data-reduce-motion="true"] :focus-visible {
+  outline: 3px solid #D97706 !important;
+  outline-offset: 2px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :focus,
+  :focus-visible {
+    outline: 3px solid #D97706 !important;
+    outline-offset: 2px !important;
   }
 }
 
@@ -395,71 +553,206 @@ textarea {
 }
 
 /* ==========================================================================
-   Accessibility & Ease of Use (Section 6 Audit Enhancements)
+   Accessibility & Ease of Use (Universal Preferences & Cross-Interface Support)
    ========================================================================== */
 
 /* Text Scaling & Dynamic Type */
 html[data-text-size="large"],
-html:has(.beeyou-text-large) {
+body[data-text-size="large"],
+html:has(.beeyou-text-large),
+.beeyou-text-large {
   font-size: 110%;
 }
 
 html[data-text-size="extra_large"],
-html:has(.beeyou-text-xl) {
+body[data-text-size="extra_large"],
+html:has(.beeyou-text-xl),
+.beeyou-text-xl {
   font-size: 116%;
 }
 
 @media (min-width: 640px) {
   html[data-text-size="large"],
-  html:has(.beeyou-text-large) {
+  body[data-text-size="large"],
+  html:has(.beeyou-text-large),
+  .beeyou-text-large {
     font-size: 112.5%;
   }
 
   html[data-text-size="extra_large"],
-  html:has(.beeyou-text-xl) {
+  body[data-text-size="extra_large"],
+  html:has(.beeyou-text-xl),
+  .beeyou-text-xl {
     font-size: 125%;
   }
 }
 
 .beeyou-text-large,
-.beeyou-text-xl {
+.beeyou-text-xl,
+[data-text-size="large"],
+[data-text-size="extra_large"] {
   overflow-wrap: break-word;
 }
 
-/* High Contrast Tactile Outlines */
+/* High Contrast Tactile Outlines & Enhanced Contrast */
+:root[data-high-contrast="true"] button,
+:root[data-high-contrast="true"] [role="button"],
+:root[data-high-contrast="true"] a,
+:root[data-high-contrast="true"] input,
+:root[data-high-contrast="true"] select,
+:root[data-high-contrast="true"] textarea,
+body[data-high-contrast="true"] button,
+body[data-high-contrast="true"] [role="button"],
+body[data-high-contrast="true"] a,
+body[data-high-contrast="true"] input,
+body[data-high-contrast="true"] select,
+body[data-high-contrast="true"] textarea,
 .beeyou-high-contrast button,
 .beeyou-high-contrast [role="button"],
 .beeyou-high-contrast a,
-.beeyou-high-contrast input {
+.beeyou-high-contrast input,
+.beeyou-high-contrast select,
+.beeyou-high-contrast textarea,
+[data-high-contrast="true"] button,
+[data-high-contrast="true"] [role="button"],
+[data-high-contrast="true"] a,
+[data-high-contrast="true"] input,
+[data-high-contrast="true"] select,
+[data-high-contrast="true"] textarea {
   border-width: 2.5px !important;
-  border-color: #1E293B !important;
+  border-color: #0F172A !important;
 }
+
+:root[data-high-contrast="true"] .card,
+:root[data-high-contrast="true"] [data-tile="true"],
+body[data-high-contrast="true"] .card,
+body[data-high-contrast="true"] [data-tile="true"],
 .beeyou-high-contrast .card,
-.beeyou-high-contrast [data-tile="true"] {
+.beeyou-high-contrast [data-tile="true"],
+[data-high-contrast="true"] .card,
+[data-high-contrast="true"] [data-tile="true"] {
   border-width: 3px !important;
   border-color: #0F172A !important;
   box-shadow: 0 4px 0 #0F172A !important;
 }
 
-/* Dyslexia-Friendly Letterforms */
-.beeyou-dyslexia-font,
-.beeyou-dyslexia-font * {
-  font-family: 'Atkinson Hyperlegible', 'OpenDyslexic', 'Comic Neue', -apple-system, sans-serif !important;
+/* Caregiver interface high-contrast tactile elements */
+:root[data-high-contrast="true"] .support-hub-root button,
+body[data-high-contrast="true"] .support-hub-root button,
+.beeyou-high-contrast .support-hub-root button,
+.beeyou-high-contrast.support-hub-root button,
+[data-high-contrast="true"] .support-hub-root button {
+  border-width: 2px !important;
+  border-color: #0F172A !important;
 }
 
+:root[data-high-contrast="true"] .support-hub-root [role="tab"],
+body[data-high-contrast="true"] .support-hub-root [role="tab"],
+.beeyou-high-contrast .support-hub-root [role="tab"],
+.beeyou-high-contrast.support-hub-root [role="tab"],
+[data-high-contrast="true"] .support-hub-root [role="tab"] {
+  border-width: 2px !important;
+  border-color: #0F172A !important;
+}
+
+/* Dyslexia-Friendly Letterforms with Robust Fallback Stack */
+:root[data-dyslexia="true"],
+:root[data-dyslexia="true"] *,
+:root[data-dyslexia="true"] ::before,
+:root[data-dyslexia="true"] ::after,
+body[data-dyslexia="true"],
+body[data-dyslexia="true"] *,
+body[data-dyslexia="true"] ::before,
+body[data-dyslexia="true"] ::after,
+.beeyou-dyslexia-font,
+.beeyou-dyslexia-font *,
+.beeyou-dyslexia-font ::before,
+.beeyou-dyslexia-font ::after,
+[data-dyslexia="true"],
+[data-dyslexia="true"] *,
+[data-dyslexia="true"] ::before,
+[data-dyslexia="true"] ::after {
+  font-family: 'OpenDyslexic', 'OpenDyslexicAlta', 'Atkinson Hyperlegible', 'Comic Neue', 'Comic Sans MS', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+}
+
+:root[data-dyslexia="true"] p,
+:root[data-dyslexia="true"] span,
+:root[data-dyslexia="true"] div,
+:root[data-dyslexia="true"] h1,
+:root[data-dyslexia="true"] h2,
+:root[data-dyslexia="true"] h3,
+:root[data-dyslexia="true"] h4,
+:root[data-dyslexia="true"] h5,
+:root[data-dyslexia="true"] h6,
+:root[data-dyslexia="true"] button,
+:root[data-dyslexia="true"] a,
+:root[data-dyslexia="true"] label,
+:root[data-dyslexia="true"] input,
+:root[data-dyslexia="true"] textarea,
+:root[data-dyslexia="true"] .readable-text,
+body[data-dyslexia="true"] p,
+body[data-dyslexia="true"] span,
+body[data-dyslexia="true"] div,
+body[data-dyslexia="true"] h1,
+body[data-dyslexia="true"] h2,
+body[data-dyslexia="true"] h3,
+body[data-dyslexia="true"] h4,
+body[data-dyslexia="true"] h5,
+body[data-dyslexia="true"] h6,
+body[data-dyslexia="true"] button,
+body[data-dyslexia="true"] a,
+body[data-dyslexia="true"] label,
+body[data-dyslexia="true"] input,
+body[data-dyslexia="true"] textarea,
+body[data-dyslexia="true"] .readable-text,
 .beeyou-dyslexia-font p,
-.beeyou-dyslexia-font .readable-text {
+.beeyou-dyslexia-font span,
+.beeyou-dyslexia-font div,
+.beeyou-dyslexia-font h1,
+.beeyou-dyslexia-font h2,
+.beeyou-dyslexia-font h3,
+.beeyou-dyslexia-font h4,
+.beeyou-dyslexia-font h5,
+.beeyou-dyslexia-font h6,
+.beeyou-dyslexia-font button,
+.beeyou-dyslexia-font a,
+.beeyou-dyslexia-font label,
+.beeyou-dyslexia-font input,
+.beeyou-dyslexia-font textarea,
+.beeyou-dyslexia-font .readable-text,
+[data-dyslexia="true"] p,
+[data-dyslexia="true"] span,
+[data-dyslexia="true"] div,
+[data-dyslexia="true"] h1,
+[data-dyslexia="true"] h2,
+[data-dyslexia="true"] h3,
+[data-dyslexia="true"] h4,
+[data-dyslexia="true"] h5,
+[data-dyslexia="true"] h6,
+[data-dyslexia="true"] button,
+[data-dyslexia="true"] a,
+[data-dyslexia="true"] label,
+[data-dyslexia="true"] input,
+[data-dyslexia="true"] textarea,
+[data-dyslexia="true"] .readable-text {
   letter-spacing: 0.02em;
   word-spacing: 0.04em;
   line-height: 1.5;
 }
 
 /* Large Touch Target Expansion */
+:root[data-large-targets="true"] button:not([data-compact="true"]),
+:root[data-large-targets="true"] [role="button"]:not([data-compact="true"]),
+body[data-large-targets="true"] button:not([data-compact="true"]),
+body[data-large-targets="true"] [role="button"]:not([data-compact="true"]),
 .beeyou-large-targets button:not([data-compact="true"]),
-.beeyou-large-targets [role="button"]:not([data-compact="true"]) {
+.beeyou-large-targets [role="button"]:not([data-compact="true"]),
+[data-large-targets="true"] button:not([data-compact="true"]),
+[data-large-targets="true"] [role="button"]:not([data-compact="true"]) {
   min-height: 56px !important;
   min-width: 56px !important;
 }
+
 
 
 

@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { RoutineStickerIcon } from './icons/JournalStickers';
 import { useApp } from '../context/AppContext';
+import { getAccessibilityClasses } from '../utils/a11yPreferences';
 import { UserPersona, EnabledFeatures, getDefaultFeaturesForAge, BillingCycle } from '../types';
 import { getPersonaLabel, getPersonaTokens, personaToAgeGroup } from '../utils/personaHelpers';
 import { QRCodeView } from './QRCodeView';
@@ -94,6 +95,8 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
     activeProfileId,
     savedProfiles,
   } = useApp();
+
+  const a11yClasses = getAccessibilityClasses(settings);
 
   const [selectedEmoji, setSelectedEmoji] = useState<string>(() => {
     const activeProf = savedProfiles?.find((p) => p.id === activeProfileId);
@@ -592,7 +595,12 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
   return (
     <div 
       ref={modalRef}
-      className="fixed inset-0 z-[8000] bg-[#FAF7EE] dark:bg-slate-950 flex flex-col overflow-y-auto overflow-x-hidden animate-in fade-in duration-200"
+      data-high-contrast={settings?.highContrast ? 'true' : 'false'}
+      data-dyslexia={settings?.dyslexiaFont ? 'true' : 'false'}
+      data-text-size={settings?.textSize || 'standard'}
+      data-reduce-motion={settings?.reduceMotion ? 'true' : 'false'}
+      data-large-targets={settings?.largeButtonMode ? 'true' : 'false'}
+      className={`fixed inset-0 z-[8000] bg-[#FAF7EE] dark:bg-slate-950 flex flex-col overflow-y-auto overflow-x-hidden ${a11yClasses} animate-in fade-in duration-200`}
       role="dialog"
       aria-modal="true"
       aria-label="Adaptive Setup Onboarding"

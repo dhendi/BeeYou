@@ -5,6 +5,7 @@ import { playChime } from '../../utils/audio';
 import { triggerHaptic } from '../../services/haptics';
 import { t } from '../../services/translator';
 import { ProfilesCustomIcon } from '../icons/ProfilesCustomIcon';
+import { getAccessibilityClasses } from '../../utils/a11yPreferences';
 import { WhosUsingModal } from '../WhosUsingModal';
 import { getCurrentTimeRoutine } from '../../utils/routineTimeHelper';
 import {
@@ -121,6 +122,8 @@ export const CaregiverMainApp: React.FC = () => {
     switchChildProfile,
     openPrintSchedule,
   } = useApp();
+
+  const a11yClasses = getAccessibilityClasses(settings);
 
   const familyAccount = getStoredFamilyAccount();
   const caregiverName = familyAccount?.caregiverName?.trim() || t('Caregiver');
@@ -1089,7 +1092,14 @@ export const CaregiverMainApp: React.FC = () => {
   };
 
   return (
-    <div className="h-[100dvh] max-h-[100dvh] w-full bg-[#FAF8F5] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-amber-400 selection:text-slate-950 transition-colors duration-300 relative overflow-y-auto overflow-x-hidden overscroll-y-contain [webkit-overflow-scrolling:touch] support-hub-root print:bg-white print:text-slate-900 print:min-h-0 print:overflow-visible">
+    <div 
+      data-high-contrast={settings?.highContrast ? 'true' : 'false'}
+      data-dyslexia={settings?.dyslexiaFont ? 'true' : 'false'}
+      data-text-size={settings?.textSize || 'standard'}
+      data-reduce-motion={settings?.reduceMotion ? 'true' : 'false'}
+      data-large-targets={settings?.largeButtonMode ? 'true' : 'false'}
+      className={`h-[100dvh] max-h-[100dvh] w-full bg-[#FAF8F5] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-amber-400 selection:text-slate-950 transition-colors duration-300 relative overflow-y-auto overflow-x-hidden overscroll-y-contain [webkit-overflow-scrolling:touch] support-hub-root ${a11yClasses} print:bg-white print:text-slate-900 print:min-h-0 print:overflow-visible`}
+    >
       {/* Toast Notification Banner */}
       {successBanner && (
         <div className="no-print print:hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] px-4 py-3 rounded-2xl bg-slate-900/95 dark:bg-amber-400 text-white dark:text-slate-950 shadow-xl backdrop-blur-md flex items-center justify-between gap-3 text-sm font-bold animate-in fade-in slide-in-from-top-2 duration-200">
