@@ -76,21 +76,23 @@ export function useThemeState({
   }));
 
   useEffect(() => {
-    const handleSetTheme = (e: any) => {
-      const themeId = e.detail?.themeId || e.detail?.id || e.detail;
-      if (themeId && typeof themeId === 'string') {
-        const id = normalizeThemeId(themeId);
-        const target = resolvedThemes.find((t) => t.id === id);
-        if (target) {
-          setActiveThemeId(id);
-          try {
-            localStorage.setItem('beeyou_active_theme_id', id);
-          } catch {}
+    if (import.meta.env.DEV) {
+      const handleSetTheme = (e: any) => {
+        const themeId = e.detail?.themeId || e.detail?.id || e.detail;
+        if (themeId && typeof themeId === 'string') {
+          const id = normalizeThemeId(themeId);
+          const target = resolvedThemes.find((t) => t.id === id);
+          if (target) {
+            setActiveThemeId(id);
+            try {
+              localStorage.setItem('beeyou_active_theme_id', id);
+            } catch {}
+          }
         }
-      }
-    };
-    window.addEventListener('beeyou_set_theme', handleSetTheme);
-    return () => window.removeEventListener('beeyou_set_theme', handleSetTheme);
+      };
+      window.addEventListener('beeyou_set_theme', handleSetTheme);
+      return () => window.removeEventListener('beeyou_set_theme', handleSetTheme);
+    }
   }, [resolvedThemes]);
 
   const safeThemeId = normalizeThemeId(activeThemeId);

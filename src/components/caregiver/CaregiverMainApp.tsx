@@ -182,22 +182,24 @@ export const CaregiverMainApp: React.FC = () => {
   const [showTourDirectoryModal, setShowTourDirectoryModal] = useState(false);
 
   useEffect(() => {
-    const handleSetPairingStatus = (e: any) => {
-      try {
-        sessionStorage.setItem('__beeyou_test_override_pairing', 'true');
-      } catch {}
-      if (typeof window !== 'undefined') {
-        (window as any).__beeyou_test_override_pairing = true;
-      }
-      const status = e.detail?.status || e.detail;
-      const code = e.detail?.code !== undefined ? e.detail.code : 'TEST99';
-      if (status) {
-        setPairingStatus(status);
-        setCodeState(code);
-      }
-    };
-    window.addEventListener('beeyou_set_pairing_status', handleSetPairingStatus);
-    return () => window.removeEventListener('beeyou_set_pairing_status', handleSetPairingStatus);
+    if (import.meta.env.DEV) {
+      const handleSetPairingStatus = (e: any) => {
+        try {
+          sessionStorage.setItem('__beeyou_test_override_pairing', 'true');
+        } catch {}
+        if (typeof window !== 'undefined') {
+          (window as any).__beeyou_test_override_pairing = true;
+        }
+        const status = e.detail?.status || e.detail;
+        const code = e.detail?.code !== undefined ? e.detail.code : 'TEST99';
+        if (status) {
+          setPairingStatus(status);
+          setCodeState(code);
+        }
+      };
+      window.addEventListener('beeyou_set_pairing_status', handleSetPairingStatus);
+      return () => window.removeEventListener('beeyou_set_pairing_status', handleSetPairingStatus);
+    }
   }, []);
 
   useEffect(() => {
@@ -299,8 +301,10 @@ export const CaregiverMainApp: React.FC = () => {
 
   // Setup pairing subscription and alert listeners
   useEffect(() => {
-    if (typeof window !== 'undefined' && ((window as any).__beeyou_test_override_pairing || sessionStorage.getItem('__beeyou_test_override_pairing') === 'true')) {
-      return;
+    if (import.meta.env.DEV) {
+      if (typeof window !== 'undefined' && ((window as any).__beeyou_test_override_pairing || sessionStorage.getItem('__beeyou_test_override_pairing') === 'true')) {
+        return;
+      }
     }
     const code = getPairingCode() || pairingCode;
     if (code) {
