@@ -155,6 +155,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
   const [deleteResult, setDeleteResult] = useState<AccountDeletionResult | null>(null);
   const [acknowledgedSubNotice, setAcknowledgedSubNotice] = useState(false);
   const modalRef = React.useRef<HTMLDivElement>(null);
+  const deleteOpenerRef = React.useRef<HTMLButtonElement>(null);
 
   useModalFocus({
     isOpen,
@@ -755,6 +756,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
                       <span>Sign Out</span>
                     </button>
                     <button
+                      ref={deleteOpenerRef}
                       type="button"
                       onClick={() => {
                         setShowDeleteModal(true);
@@ -956,6 +958,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
       */}
       <AccountDeletionModal
         isOpen={showDeleteModal}
+        openerRef={deleteOpenerRef}
         hasActiveSubscription={hasActiveSubscription}
         deletePassword={deletePassword}
         setDeletePassword={setDeletePassword}

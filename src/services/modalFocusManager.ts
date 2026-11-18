@@ -255,10 +255,15 @@ class ModalFocusManager {
     const modifiedElements: Array<{ el: HTMLElement; prevInert: boolean; prevAriaHidden: string | null }> = [];
     const container = top.container;
 
-    // Mark previous lower-level modals in the stack as inert
+    // Mark previous lower-level modals in the stack as inert (UNLESS they are ancestors of the active container)
     for (let i = 1; i < this.stack.length; i++) {
       const lower = this.stack[i];
       if (lower.container && lower.container !== container) {
+        // If lower.container is an ancestor of the active container, DO NOT make it inert!
+        // Setting an ancestor inert causes the active child dialog to inherit the inert state.
+        if (lower.container.contains(container)) {
+          continue;
+        }
         const prevInert = Boolean((lower.container as any).inert || lower.container.hasAttribute('inert'));
         const prevAriaHidden = lower.container.getAttribute('aria-hidden');
         (lower.container as any).inert = true;
@@ -285,6 +290,24 @@ class ModalFocusManager {
         }
       }
       current = parentElement;
+    }
+
+    // Ensure no element on the active container's ancestor path has inert or aria-hidden="true"
+    let ancestor: HTMLElement | null = container.parentElement;
+    while (ancestor && ancestor !== document.body) {
+      const hasInert = Boolean((ancestor as any).inert || ancestor.hasAttribute('inert'));
+      const ariaHiddenVal = ancestor.getAttribute('aria-hidden');
+      if (hasInert || ariaHiddenVal === 'true') {
+        (ancestor as any).inert = false;
+        ancestor.removeAttribute('inert');
+        if (ariaHiddenVal === 'true') {
+          ancestor.removeAttribute('aria-hidden');
+        }
+        if (!modifiedElements.some((m) => m.el === ancestor)) {
+          modifiedElements.push({ el: ancestor, prevInert: hasInert, prevAriaHidden: ariaHiddenVal });
+        }
+      }
+      ancestor = ancestor.parentElement;
     }
 
     top.restoreIsolation = () => {

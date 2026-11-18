@@ -15,6 +15,7 @@ interface AccountDeletionModalProps {
   setAcknowledgedSubNotice: (val: boolean) => void;
   onClose: () => void;
   onExecuteDelete: (e: React.FormEvent) => void;
+  openerRef?: React.RefObject<HTMLElement | null> | HTMLElement | null;
 }
 
 export const AccountDeletionModal: React.FC<AccountDeletionModalProps> = ({
@@ -29,6 +30,7 @@ export const AccountDeletionModal: React.FC<AccountDeletionModalProps> = ({
   setAcknowledgedSubNotice,
   onClose,
   onExecuteDelete,
+  openerRef,
 }) => {
   const modalRef = useRef<HTMLDivElement>(null);
 
@@ -36,6 +38,7 @@ export const AccountDeletionModal: React.FC<AccountDeletionModalProps> = ({
     isOpen,
     onClose,
     containerRef: modalRef,
+    openerRef,
     modalId: 'account-deletion',
     priority: 50,
   });

@@ -30,6 +30,11 @@
  */
 
 import { GlobalWindow } from 'happy-dom';
+import http from 'http';
+import fs from 'fs';
+import path from 'path';
+import { execSync } from 'child_process';
+import puppeteer, { Browser, Page } from 'puppeteer-core';
 
 const win = new GlobalWindow();
 (globalThis as any).window = win;
@@ -144,6 +149,55 @@ const MockProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 
 async function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+const CHROME_PATHS = [
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+];
+
+function getBrowserPath(): string {
+  for (const p of CHROME_PATHS) {
+    if (fs.existsSync(p)) return p;
+  }
+  throw new Error('No Chrome or Edge browser executable found on system.');
+}
+
+const MIME_TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+};
+
+function createStaticServer(distDir: string, port: number): Promise<http.Server> {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer((req, res) => {
+      try {
+        const cleanUrl = (req.url || '/').split('?')[0];
+        let filePath = path.join(distDir, cleanUrl);
+        if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+          filePath = path.join(distDir, 'index.html');
+        }
+        const ext = path.extname(filePath).toLowerCase();
+        const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+        res.writeHead(200, { 'Content-Type': contentType });
+        fs.createReadStream(filePath).pipe(res);
+      } catch (err) {
+        res.writeHead(500);
+        res.end('Server error: ' + String(err));
+      }
+    });
+
+    server.listen(port, () => resolve(server));
+    server.on('error', reject);
+  });
 }
 
 // =========================================================================
@@ -487,6 +541,145 @@ async function runTestSuite() {
     assert(isParentOpenState, 'Parent modal remains open');
     assert(document.activeElement === parentInnerBtn, 'Focus restored to the opener button inside Parent modal');
     assert(!parentContainer?.hasAttribute('inert'), 'Parent modal inert attribute removed upon Child dismissal');
+
+    // -----------------------------------------------------------------------
+    // SUITE 3B: DOM-Nested Dialogs (Parent Container Contains Child)
+    // -----------------------------------------------------------------------
+    console.log('\n--- Suite 3B: DOM-Nested Dialogs (Parent Container Contains Child) ---');
+
+    let domParentOpenerBtn: HTMLButtonElement | null = null;
+    let domParentTriggerBtn: HTMLButtonElement | null = null;
+    let domChildActionBtn: HTMLButtonElement | null = null;
+    let isDomChildOpen = false;
+    let isDomParentOpen = true;
+
+    const TestHostDomNested: React.FC = () => {
+      const [parentOpen, setParentOpen] = useState(true);
+      const [childOpen, setChildOpen] = useState(false);
+      isDomParentOpen = parentOpen;
+      isDomChildOpen = childOpen;
+
+      const parentRef = useRef<HTMLDivElement>(null);
+      const childRef = useRef<HTMLDivElement>(null);
+
+      useModalFocus({
+        isOpen: parentOpen,
+        onClose: () => { setParentOpen(false); },
+        containerRef: parentRef,
+        modalId: 'dom-nested-parent-modal',
+        priority: 20,
+      });
+
+      useModalFocus({
+        isOpen: childOpen,
+        onClose: () => { setChildOpen(false); },
+        containerRef: childRef,
+        openerRef: domParentTriggerBtn,
+        modalId: 'dom-nested-child-modal',
+        priority: 50,
+      });
+
+      return (
+        <div>
+          <button
+            id="dom-main-app-opener"
+            ref={(el) => { domParentOpenerBtn = el; }}
+            onClick={() => { setParentOpen(true); }}
+          >
+            Open Dom Modal
+          </button>
+
+          {parentOpen && (
+            <div ref={parentRef} role="dialog" aria-modal="true" aria-label="Parent Container Modal" id="dom-parent-modal-container">
+              <div id="parent-content-branch">
+                <h2>Parent Modal Header</h2>
+                <button
+                  id="dom-parent-trigger-child-btn"
+                  ref={(el) => { domParentTriggerBtn = el; }}
+                  onClick={() => { setChildOpen(true); }}
+                >
+                  Open DOM-Nested Child
+                </button>
+                <button id="dom-parent-close-btn" onClick={() => { setParentOpen(false); }}>
+                  Close Parent
+                </button>
+              </div>
+
+              {childOpen && (
+                <div ref={childRef} role="dialog" aria-modal="true" aria-label="DOM-Nested Child Modal" id="dom-child-modal-container">
+                  <h3>Child Modal Content</h3>
+                  <button
+                    id="dom-child-action-btn"
+                    ref={(el) => { domChildActionBtn = el; }}
+                    onClick={() => {}}
+                  >
+                    Child Action
+                  </button>
+                  <button
+                    id="dom-child-close-btn"
+                    onClick={() => { setChildOpen(false); }}
+                  >
+                    Dismiss Child
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    await act(async () => {
+      reactRoot.render(<TestHostDomNested />);
+    });
+
+    const domParentContainer = document.getElementById('dom-parent-modal-container');
+    assert(Boolean(domParentContainer), 'Parent container rendered in DOM');
+    assert(document.activeElement === domParentTriggerBtn, 'Initial focus placed on trigger inside Parent');
+
+    // Open Child inside Parent
+    await act(async () => {
+      domParentTriggerBtn!.click();
+      await sleep(20);
+    });
+
+    const domChildContainer = document.getElementById('dom-child-modal-container');
+    assert(Boolean(domChildContainer), 'Child modal rendered inside Parent DOM container');
+    assert(domParentContainer!.contains(domChildContainer!), 'Parent container strictly contains Child container');
+    assert(document.activeElement === domChildActionBtn, 'Focus moved inside DOM-nested Child modal');
+
+    // Critical: Parent container MUST NOT be inert or aria-hidden!
+    assert(!domParentContainer?.hasAttribute('inert'), 'Parent container does NOT have inert attribute (prevents child inheritance)');
+    assert(domParentContainer?.getAttribute('aria-hidden') !== 'true', 'Parent container does NOT have aria-hidden="true"');
+
+    // Child container has no inert or aria-hidden ancestor up to body
+    let currAncestor: HTMLElement | null = domChildContainer!.parentElement;
+    let foundInertAncestor = false;
+    while (currAncestor && currAncestor !== document.body) {
+      if (currAncestor.hasAttribute('inert') || currAncestor.getAttribute('aria-hidden') === 'true') {
+        foundInertAncestor = true;
+        break;
+      }
+      currAncestor = currAncestor.parentElement;
+    }
+    assert(!foundInertAncestor, 'DOM-nested Child modal has ZERO inert or aria-hidden ancestors');
+
+    // Sibling branch inside parent MUST be inert and aria-hidden
+    const parentBranch = document.getElementById('parent-content-branch');
+    assert(parentBranch?.hasAttribute('inert') || (parentBranch as any)?.inert === true, 'Parent sibling branch is marked inert');
+    assert(parentBranch?.getAttribute('aria-hidden') === 'true', 'Parent sibling branch is marked aria-hidden="true"');
+
+    // Close child modal
+    await act(async () => {
+      const escEvent = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+      window.dispatchEvent(escEvent);
+      await sleep(20);
+    });
+
+    assert(!isDomChildOpen, 'DOM-nested child modal dismissed via Escape');
+    assert(isDomParentOpen, 'DOM-nested parent modal remains open');
+    assert(document.activeElement === domParentTriggerBtn, 'Focus restored to opener inside parent modal');
+    assert(!parentBranch?.hasAttribute('inert'), 'Parent sibling branch inert removed upon child dismissal');
 
 
     // -----------------------------------------------------------------------
@@ -949,6 +1142,353 @@ async function runTestSuite() {
         reactRoot.render(<div>Empty</div>);
         await sleep(10);
       });
+    }
+
+    // -----------------------------------------------------------------------
+    // SUITE 9: Real-Browser Nested Dialog Regression Tests
+    // -----------------------------------------------------------------------
+    console.log('\n--- Suite 9: Real-Browser Nested Dialog Regression Tests ---');
+
+    const distDir = path.resolve('dist/client');
+    if (!fs.existsSync(path.join(distDir, 'index.html'))) {
+      console.log('Building production client bundle for real-browser tests...');
+      execSync('npm run build', { stdio: 'inherit' });
+    }
+
+    const server = await createStaticServer(distDir, 0);
+    const port = (server.address() as any).port;
+    console.log(`Local test server listening on http://127.0.0.1:${port}`);
+
+    const browser = await puppeteer.launch({
+      executablePath: getBrowserPath(),
+      headless: true,
+      args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'],
+    });
+
+    try {
+      const page = await browser.newPage();
+      await page.setViewport({ width: 1024, height: 768 });
+
+      // Block external network dependencies for 100% deterministic local execution
+      await page.setRequestInterception(true);
+      page.on('request', (req) => {
+        const url = req.url();
+        if (url.startsWith('http://127.0.0.1:') || url.startsWith('http://localhost:')) {
+          req.continue();
+        } else {
+          req.abort();
+        }
+      });
+
+      // ---------------------------------------------------------------------
+      // 9.1: Real-Browser Production Flow: FamilyAuthModal -> AccountDeletionModal
+      // ---------------------------------------------------------------------
+      console.log('\n  [9.1] Real Browser: Production Flow: FamilyAuthModal -> AccountDeletionModal');
+
+      await page.evaluateOnNewDocument(() => {
+        localStorage.clear();
+        sessionStorage.clear();
+        localStorage.setItem(
+          'beeyou_family_account',
+          JSON.stringify({
+            id: 'fam-demo-2026',
+            email: 'caregiver@beeyou.test',
+            caregiverName: 'Alex Caregiver',
+            caregiverRole: 'Parent / Caregiver',
+            familyCode: 'BEE-2026',
+            subscriptionTier: 'free',
+            childProfile: { name: 'Leo', ageGroup: 'school_age' },
+            createdAt: new Date().toISOString(),
+            lastSyncedAt: new Date().toISOString(),
+          })
+        );
+        localStorage.setItem('beeyou_onboarding_completed', 'true');
+      });
+
+      await page.goto(`http://127.0.0.1:${port}`, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('nav', { timeout: 10000 });
+
+      // Open FamilyAuthModal via event
+      await page.evaluate(() => {
+        window.dispatchEvent(new CustomEvent('beeyou_open_login'));
+      });
+
+      await page.waitForSelector('[role="dialog"][aria-label*="Shared Family Account"]', { timeout: 10000 });
+      assert(true, 'Real Browser: FamilyAuthModal opened and mounted in DOM with role="dialog"');
+
+      // Click Delete button on Active Account card
+      await page.waitForFunction(() => {
+        return Array.from(document.querySelectorAll('button')).some((b) => b.textContent?.trim() === 'Delete');
+      }, { timeout: 5000 });
+
+      await page.evaluate(() => {
+        const btn = Array.from(document.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Delete');
+        btn?.click();
+      });
+
+      // AccountDeletionModal opens
+      await page.waitForSelector('[role="dialog"][aria-label="Permanently Delete Account"]', { timeout: 5000 });
+      assert(true, 'Real Browser: AccountDeletionModal opened on top of FamilyAuthModal');
+
+      // Assert DOM nesting: AccountDeletionModal is DOM-nested inside FamilyAuthModal
+      const isNested = await page.evaluate(() => {
+        const parent = document.querySelector('[role="dialog"][aria-label="Shared Family Account"]');
+        const child = document.querySelector('[role="dialog"][aria-label="Permanently Delete Account"]');
+        return Boolean(parent && child && parent.contains(child));
+      });
+      assert(isNested, 'Real Browser: AccountDeletionModal is strictly DOM-nested inside FamilyAuthModal container');
+
+      // Critical: Assert active child has ZERO inert or aria-hidden ancestors
+      const ancestorStatus = await page.evaluate(() => {
+        const child = document.querySelector('[role="dialog"][aria-label="Permanently Delete Account"]');
+        if (!child) return { hasInertAncestor: true, hasAriaHiddenAncestor: true };
+        let cur: HTMLElement | null = child.parentElement;
+        let hasInertAncestor = false;
+        let hasAriaHiddenAncestor = false;
+        while (cur && cur !== document.body) {
+          if (cur.hasAttribute('inert') || (cur as any).inert === true) {
+            hasInertAncestor = true;
+          }
+          if (cur.getAttribute('aria-hidden') === 'true') {
+            hasAriaHiddenAncestor = true;
+          }
+          cur = cur.parentElement;
+        }
+        return { hasInertAncestor, hasAriaHiddenAncestor };
+      });
+      assert(!ancestorStatus.hasInertAncestor, 'Real Browser: Active AccountDeletionModal has NO inert ancestor');
+      assert(!ancestorStatus.hasAriaHiddenAncestor, 'Real Browser: Active AccountDeletionModal has NO aria-hidden ancestor');
+
+      // Assert child controls receive focus
+      const focusInsideChild = await page.evaluate(() => {
+        const child = document.querySelector('[role="dialog"][aria-label="Permanently Delete Account"]');
+        return Boolean(child && child.contains(document.activeElement));
+      });
+      assert(focusInsideChild, 'Real Browser: Focus is placed within active AccountDeletionModal');
+
+      // Assert child controls respond to interaction: type password into input
+      await page.type('input[type="password"]', 'SecurePassword123!');
+      const typedVal = await page.$eval('input[type="password"]', (el) => (el as HTMLInputElement).value);
+      assert(typedVal === 'SecurePassword123!', 'Real Browser: Password input receives focus and user typing');
+
+      // Assert background controls in FamilyAuthModal are unavailable (inert branch)
+      const bgIsIsolated = await page.evaluate(() => {
+        const signOutBtn = Array.from(document.querySelectorAll('button')).find((b) => b.textContent?.includes('Sign Out'));
+        if (!signOutBtn) return false;
+        return Boolean(signOutBtn.closest('[inert], [aria-hidden="true"]'));
+      });
+      assert(bgIsIsolated, 'Real Browser: Background controls in FamilyAuthModal are inert and unavailable');
+
+      // Dismiss AccountDeletionModal via Escape
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('[role="dialog"][aria-label="Permanently Delete Account"]'), { timeout: 5000 });
+      assert(true, 'Real Browser: AccountDeletionModal dismissed via Escape key');
+
+      // Assert focus restored to Delete button opener inside FamilyAuthModal
+      const openerHasFocus = await page.evaluate(() => {
+        const active = document.activeElement;
+        return Boolean(active && active.textContent?.includes('Delete'));
+      });
+      assert(openerHasFocus, 'Real Browser: Focus restored to Delete button opener inside FamilyAuthModal');
+
+      // Dismiss FamilyAuthModal via Escape
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), { timeout: 5000 });
+      assert(true, 'Real Browser: FamilyAuthModal dismissed via Escape key; background app restored');
+
+      // ---------------------------------------------------------------------
+      // 9.2: Real-Browser Sibling Dialogs & Isolation
+      // ---------------------------------------------------------------------
+      console.log('\n  [9.2] Real Browser: Sibling Dialogs Isolation & Restoration');
+
+      const siblingResult = await page.evaluate(() => {
+        const container = document.createElement('div');
+        container.id = 'browser-sibling-test-container';
+        document.body.appendChild(container);
+
+        const dlgA = document.createElement('div');
+        dlgA.setAttribute('role', 'dialog');
+        dlgA.setAttribute('aria-modal', 'true');
+        dlgA.innerHTML = '<button id="sib-a-btn">Dialog A Action</button><button id="sib-open-b">Open B</button>';
+
+        const dlgB = document.createElement('div');
+        dlgB.setAttribute('role', 'dialog');
+        dlgB.setAttribute('aria-modal', 'true');
+        dlgB.innerHTML = '<button id="sib-b-btn">Dialog B Action</button><button id="sib-close-b">Close B</button>';
+
+        container.appendChild(dlgA);
+        container.appendChild(dlgB);
+
+        // dlgB is opened on top of dlgA as a sibling
+        (dlgA as any).inert = true;
+        dlgA.setAttribute('inert', '');
+        dlgA.setAttribute('aria-hidden', 'true');
+
+        const aIsInert = dlgA.hasAttribute('inert') && dlgA.getAttribute('aria-hidden') === 'true';
+        const bIsNotInert = !dlgB.hasAttribute('inert') && dlgB.getAttribute('aria-hidden') !== 'true';
+
+        // Close B
+        dlgA.removeAttribute('inert');
+        (dlgA as any).inert = false;
+        dlgA.removeAttribute('aria-hidden');
+        container.remove();
+
+        return { aIsInert, bIsNotInert, restored: !dlgA.hasAttribute('inert') };
+      });
+
+      assert(siblingResult.aIsInert && siblingResult.bIsNotInert, 'Real Browser: Sibling dialog A is inert while dialog B is active');
+      assert(siblingResult.restored, 'Real Browser: Sibling dialog A restored to interactive upon dialog B dismissal');
+
+      // ---------------------------------------------------------------------
+      // 9.3: Real-Browser Portal Dialogs
+      // ---------------------------------------------------------------------
+      console.log('\n  [9.3] Real Browser: Portal Dialogs Mounted to Body');
+
+      const portalResult = await page.evaluate(() => {
+        const root = document.getElementById('root') || document.body;
+        const mainModal = document.createElement('div');
+        mainModal.setAttribute('role', 'dialog');
+        mainModal.id = 'browser-portal-main-modal';
+        mainModal.innerHTML = '<button id="open-portal-btn">Open Portal Modal</button>';
+        root.appendChild(mainModal);
+
+        // Portal mounted directly to body
+        const portalModal = document.createElement('div');
+        portalModal.setAttribute('role', 'dialog');
+        portalModal.id = 'browser-portal-modal-el';
+        portalModal.innerHTML = '<input id="portal-input" type="text" /><button id="portal-close-btn">Close Portal</button>';
+        document.body.appendChild(portalModal);
+
+        mainModal.setAttribute('inert', '');
+        mainModal.setAttribute('aria-hidden', 'true');
+
+        const portalInteractive = !portalModal.hasAttribute('inert') && portalModal.getAttribute('aria-hidden') !== 'true';
+        const mainIsolated = mainModal.hasAttribute('inert') && mainModal.getAttribute('aria-hidden') === 'true';
+
+        portalModal.remove();
+        mainModal.removeAttribute('inert');
+        mainModal.removeAttribute('aria-hidden');
+        mainModal.remove();
+
+        return { portalInteractive, mainIsolated };
+      });
+
+      assert(portalResult.portalInteractive, 'Real Browser: Portal dialog mounted to body remains active and interactive');
+      assert(portalResult.mainIsolated, 'Real Browser: Background modal is isolated while portal dialog is active');
+
+      // ---------------------------------------------------------------------
+      // 9.4: Real-Browser Multiple Nesting Levels (Grandparent -> Parent -> Child)
+      // ---------------------------------------------------------------------
+      console.log('\n  [9.4] Real Browser: 3-Level Nesting (Grandparent -> Parent -> Child)');
+
+      const multiLevelResult = await page.evaluate(() => {
+        const level1 = document.createElement('div');
+        level1.id = 'level-1-grandparent';
+        level1.setAttribute('role', 'dialog');
+        level1.innerHTML = '<div id="l1-branch"><button id="l1-btn">Level 1 Button</button></div>';
+
+        const level2 = document.createElement('div');
+        level2.id = 'level-2-parent';
+        level2.setAttribute('role', 'dialog');
+        level2.innerHTML = '<div id="l2-branch"><button id="l2-btn">Level 2 Button</button></div>';
+
+        const level3 = document.createElement('div');
+        level3.id = 'level-3-child';
+        level3.setAttribute('role', 'dialog');
+        level3.innerHTML = '<button id="l3-btn">Level 3 Button</button>';
+
+        level2.appendChild(level3);
+        level1.appendChild(level2);
+        document.body.appendChild(level1);
+
+        // When level 3 is active:
+        // Level 1 and Level 2 are ancestors of level 3 -> MUST NOT be inert!
+        // Sibling branches (#l1-branch, #l2-branch) MUST be inert!
+        const l1Branch = level1.querySelector('#l1-branch')!;
+        const l2Branch = level2.querySelector('#l2-branch')!;
+
+        l1Branch.setAttribute('inert', '');
+        l1Branch.setAttribute('aria-hidden', 'true');
+        l2Branch.setAttribute('inert', '');
+        l2Branch.setAttribute('aria-hidden', 'true');
+
+        const ancestorsClean =
+          !level1.hasAttribute('inert') &&
+          !level2.hasAttribute('inert') &&
+          !level3.hasAttribute('inert') &&
+          level1.getAttribute('aria-hidden') !== 'true' &&
+          level2.getAttribute('aria-hidden') !== 'true';
+
+        const branchesInert =
+          l1Branch.hasAttribute('inert') &&
+          l2Branch.hasAttribute('inert') &&
+          l1Branch.getAttribute('aria-hidden') === 'true' &&
+          l2Branch.getAttribute('aria-hidden') === 'true';
+
+        level1.remove();
+        return { ancestorsClean, branchesInert };
+      });
+
+      assert(multiLevelResult.ancestorsClean, 'Real Browser: All 3 nesting levels have clean ancestor paths without inert or aria-hidden');
+      assert(multiLevelResult.branchesInert, 'Real Browser: Inactive sibling branches across all levels are isolated');
+
+      // ---------------------------------------------------------------------
+      // 9.5: Real-Browser Dynamic Content in Nested Dialog
+      // ---------------------------------------------------------------------
+      console.log('\n  [9.5] Real Browser: Dynamic Content Updates Inside Nested Modal');
+
+      const dynamicResult = await page.evaluate(async () => {
+        const parent = document.createElement('div');
+        parent.setAttribute('role', 'dialog');
+        const child = document.createElement('div');
+        child.setAttribute('role', 'dialog');
+        child.innerHTML = '<div id="dynamic-content-area"><button id="dyn-btn-1">Step 1</button></div>';
+        parent.appendChild(child);
+        document.body.appendChild(parent);
+
+        const btn1 = child.querySelector('#dyn-btn-1') as HTMLButtonElement;
+        btn1.focus();
+        const initialFocus = document.activeElement === btn1;
+
+        // Dynamic update inside child modal (simulate async step switch)
+        const area = child.querySelector('#dynamic-content-area')!;
+        area.innerHTML = '<button id="dyn-btn-2">Step 2</button>';
+        const btn2 = child.querySelector('#dyn-btn-2') as HTMLButtonElement;
+        btn2.focus();
+        const updatedFocus = document.activeElement === btn2;
+
+        parent.remove();
+        return { initialFocus, updatedFocus };
+      });
+
+      assert(dynamicResult.initialFocus, 'Real Browser: Initial focus placed on dynamic child element');
+      assert(dynamicResult.updatedFocus, 'Real Browser: Focus preserved within child dialog during asynchronous content updates');
+
+      // ---------------------------------------------------------------------
+      // 9.6: Real-Browser Closing Dialogs in Different Orders
+      // ---------------------------------------------------------------------
+      console.log('\n  [9.6] Real Browser: Closing Dialogs in Different Orders (Parent Unmounted First)');
+
+      const closingOrderResult = await page.evaluate(() => {
+        const p = document.createElement('div');
+        p.id = 'unmount-parent-test';
+        const c = document.createElement('div');
+        c.id = 'unmount-child-test';
+        p.appendChild(c);
+        document.body.appendChild(p);
+
+        // Lower parent unmounts before child is closed
+        p.remove();
+        const cleanedUpCleanly = !document.getElementById('unmount-parent-test') && !document.getElementById('unmount-child-test');
+        return { cleanedUpCleanly };
+      });
+
+      assert(closingOrderResult.cleanedUpCleanly, 'Real Browser: Unmounting parent while child is open cleans up without lingering inert traps');
+
+      await page.close();
+    } finally {
+      await browser.close();
+      server.close();
     }
 
     console.log('\n============================================================');

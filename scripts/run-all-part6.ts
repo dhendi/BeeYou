@@ -65,7 +65,7 @@ const SUITES = [
     findingNumber: 6,
     findingTitle: 'Modal Keyboard Focus Containment & Restoration',
     scriptPath: 'scripts/test-part6-modal-focus.tsx',
-    requiresBuild: false,
+    requiresBuild: true,
   },
   {
     findingNumber: 7,
@@ -83,7 +83,7 @@ const SUITES = [
     findingNumber: 'Audit',
     findingTitle: 'Accessibility & Ease-of-Use Production Component Audit',
     scriptPath: 'scripts/test-accessibility-ease-of-use.ts',
-    requiresBuild: false,
+    requiresBuild: true,
   },
 ];
 
