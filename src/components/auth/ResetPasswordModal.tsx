@@ -16,6 +16,7 @@ import { playChime } from '../../utils/audio';
 import { triggerHaptic } from '../../services/haptics';
 import { t } from '../../services/translator';
 import { verifyResetCode, confirmNewPassword } from '../../services/authService';
+import { useModalFocus } from '../../hooks/useModalFocus';
 
 interface ResetPasswordModalProps {
   isOpen: boolean;
@@ -42,6 +43,15 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [caregiverPin, setCaregiverPin] = useState('');
   const [includePin, setIncludePin] = useState(false);
+  const modalRef = React.useRef<HTMLDivElement>(null);
+
+  useModalFocus({
+    isOpen,
+    onClose,
+    containerRef: modalRef,
+    modalId: 'reset-password',
+    priority: 40,
+  });
 
   // Extract oobCode from URL on open if not passed directly
   useEffect(() => {
@@ -137,6 +147,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
 
   return (
     <div
+      ref={modalRef}
       role="dialog"
       aria-modal="true"
       aria-label={t('Reset Your Password')}

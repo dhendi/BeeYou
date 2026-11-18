@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { ShieldAlert, X, ExternalLink, KeyRound } from 'lucide-react';
-import { useModalBackHandler } from '../../services/modalBackHandler';
+import { useModalFocus } from '../../hooks/useModalFocus';
 import { playChime } from '../../utils/audio';
 import { useApp } from '../../context/AppContext';
 import { verifyPin, saveSecureCaregiverPin } from '../../services/authService';
@@ -58,8 +58,14 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
     }
   }, [isOpen, isAdult]);
 
-  useModalBackHandler(isOpen && !isAdult, () => {
-    onClose();
+  const modalRef = React.useRef<HTMLDivElement>(null);
+
+  useModalFocus({
+    isOpen: isOpen && !isAdult,
+    onClose,
+    containerRef: modalRef,
+    modalId: 'parental-gate',
+    priority: 100,
   });
 
   if (!isOpen || isAdult) return null;
@@ -118,6 +124,7 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
 
   return createPortal(
     <div
+      ref={modalRef}
       role="dialog"
       aria-modal="true"
       aria-label={t('Parental Gate (Grown-Ups Only)')}

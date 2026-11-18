@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { AACItem, AACCategory, AACFolder } from '../types';
 import { useModalBackHandler } from '../services/modalBackHandler';
+import { useModalFocus } from '../hooks/useModalFocus';
 import { 
   X, 
   Heart, 
@@ -626,12 +627,22 @@ export const AACWordEditorModal: React.FC<AACWordEditorModalProps> = ({
     onClose();
   };
 
+  const modalRef = React.useRef<HTMLDivElement>(null);
+  useModalFocus({
+    isOpen,
+    onClose,
+    containerRef: modalRef,
+    priority: 20,
+    modalId: 'aac-word-editor',
+  });
+
   useModalBackHandler(isOpen, onClose, 20);
 
   if (!isOpen) return null;
 
   return createPortal(
     <div
+      ref={modalRef}
       role="dialog"
       aria-modal="true"
       aria-label={editingItem ? 'Edit Word' : 'New Word'}

@@ -62,7 +62,7 @@ import { triggerHaptic, setHapticsEnabled, getHapticIntensity, setHapticIntensit
 import { getVoicePersonaById } from '../data/voicePersonasData';
 import { t } from '../services/translator';
 import { getSmartFlowFrequencyStats, clearSmartFlowFrequencyData } from '../utils/smartFlowFrequency';
-import { useModalBackHandler } from '../services/modalBackHandler';
+import { useModalFocus } from '../hooks/useModalFocus';
 
 export const AccessibilityPreferencesModal: React.FC = () => {
   const {
@@ -225,18 +225,27 @@ export const AccessibilityPreferencesModal: React.FC = () => {
     };
   }, []);
 
+  const modalRef = React.useRef<HTMLDivElement>(null);
+
   const handleClose = () => {
     stopSpeaking();
     if (settings.soundEffects) playChime('tap');
     setShowAccessibilityModal(false);
   };
 
-  useModalBackHandler(showAccessibilityModal, handleClose);
+  useModalFocus({
+    isOpen: showAccessibilityModal,
+    onClose: handleClose,
+    containerRef: modalRef,
+    modalId: 'accessibility-preferences',
+    priority: 15,
+  });
 
   if (!showAccessibilityModal) return null;
 
   return (
     <div
+      ref={modalRef}
       role="dialog"
       aria-modal="true"
       aria-label={t("Accessibility & Sensory Preferences")}

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { playChime } from '../../utils/audio';
 import { triggerHaptic } from '../../services/haptics';
+import { useModalFocus } from '../../hooks/useModalFocus';
 
 interface PracticeDrillModalProps {
   isOpen: boolean;
@@ -39,6 +40,15 @@ export const PracticeDrillModal: React.FC<PracticeDrillModalProps> = ({
   const [sosFired, setSosFired] = useState(false);
   const [selectedReply, setSelectedReply] = useState<string>("I'm on my way right now. Stay right there.");
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const modalRef = React.useRef<HTMLDivElement>(null);
+
+  useModalFocus({
+    isOpen,
+    onClose,
+    containerRef: modalRef,
+    modalId: 'practice-drill',
+    priority: 25,
+  });
 
   if (!isOpen) return null;
 
@@ -85,6 +95,7 @@ export const PracticeDrillModal: React.FC<PracticeDrillModalProps> = ({
 
   return (
     <div
+      ref={modalRef}
       className="fixed inset-0 z-[100] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"

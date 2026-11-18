@@ -33,6 +33,7 @@ import { prewarmPhrases } from '../utils/audio/speech';
 import { useApp } from '../context/AppContext';
 import { t } from '../services/translator';
 import { ParentalGateModal } from './common/ParentalGateModal';
+import { useModalFocus } from '../hooks/useModalFocus';
 
 interface AACSymbolPickerModalProps {
   isOpen: boolean;
@@ -352,10 +353,20 @@ export const AACSymbolPickerModal: React.FC<AACSymbolPickerModalProps> = ({
     }
   };
 
+  const modalRef = React.useRef<HTMLDivElement>(null);
+  useModalFocus({
+    isOpen,
+    onClose,
+    containerRef: modalRef,
+    priority: 30,
+    modalId: 'aac-symbol-picker',
+  });
+
   if (!isOpen) return null;
 
   return createPortal(
     <div
+      ref={modalRef}
       role="dialog"
       aria-modal="true"
       aria-label="Online AAC Symbol & Button Tools"

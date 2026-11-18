@@ -61,6 +61,7 @@ import { BeeMascot } from './BeeYouLogo';
 import { ContextualHelpButton } from './ContextualHelpButton';
 import { t } from '../services/translator';
 import { useModalBackHandler } from '../services/modalBackHandler';
+import { useModalFocus } from '../hooks/useModalFocus';
 
 interface CaregiverAlertModalProps {
   isOpen: boolean;
@@ -301,12 +302,20 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
     };
   }, [sentAlert, speak, settings]);
 
+  const modalRef = useRef<HTMLDivElement>(null);
+
   const handleModalClose = () => {
     handleReset();
     onClose();
   };
 
-  useModalBackHandler(isOpen, handleModalClose);
+  useModalFocus({
+    isOpen,
+    onClose: handleModalClose,
+    containerRef: modalRef,
+    modalId: 'caregiver-alert',
+    priority: 20,
+  });
   useModalBackHandler(showAddAlertModal, () => setShowAddAlertModal(false), 50);
 
   if (!isOpen) return null;
@@ -556,6 +565,7 @@ export const CaregiverAlertModal: React.FC<CaregiverAlertModalProps> = ({ isOpen
 
   return (
     <div
+      ref={modalRef}
       role="dialog"
       aria-modal="true"
       aria-label={isAdult ? t('Support Alert & Quick Check-in') : t('Alert / Message Caregiver')}

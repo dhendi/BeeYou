@@ -54,6 +54,7 @@ export function triggerBackAction(): boolean {
         const result = top.handler();
         // If handler explicitly returned false, it refused dismissal
         if (result === false) {
+          backHandlers.unshift(top);
           return false;
         }
         return true;

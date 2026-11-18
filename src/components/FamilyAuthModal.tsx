@@ -37,6 +37,7 @@ import { fetchFamilyState } from '../services/familySync';
 import { BeeMascot } from './BeeYouLogo';
 import { LegalModal } from './LegalModals';
 import { useModalBackHandler } from '../services/modalBackHandler';
+import { useModalFocus } from '../hooks/useModalFocus';
 import { t } from '../services/translator';
 
 // Subcomponents
@@ -153,8 +154,15 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleteResult, setDeleteResult] = useState<AccountDeletionResult | null>(null);
   const [acknowledgedSubNotice, setAcknowledgedSubNotice] = useState(false);
+  const modalRef = React.useRef<HTMLDivElement>(null);
 
-  useModalBackHandler(isOpen, onClose);
+  useModalFocus({
+    isOpen,
+    onClose,
+    containerRef: modalRef,
+    modalId: 'family-auth',
+    priority: 20,
+  });
   useModalBackHandler(Boolean(legalModalTab), () => setLegalModalTab(null), 50);
   useModalBackHandler(showDeleteModal, () => setShowDeleteModal(false), 50);
   useModalBackHandler(isOpen && activeTab !== 'login', () => setActiveTab('login'));
@@ -616,6 +624,7 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
 
   return (
     <div
+      ref={modalRef}
       role="dialog"
       aria-modal="true"
       aria-label={t("Shared Family Account")}

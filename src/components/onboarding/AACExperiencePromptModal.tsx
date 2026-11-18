@@ -13,6 +13,7 @@ import { playChime } from '../../utils/audio';
 import { t } from '../../services/translator';
 import { LanguageDropdown } from '../LanguageDropdown';
 import { useApp } from '../../context/AppContext';
+import { useModalFocus } from '../../hooks/useModalFocus';
 
 interface AACExperiencePromptModalProps {
   isOpen: boolean;
@@ -245,6 +246,16 @@ export const AACExperiencePromptModal: React.FC<AACExperiencePromptModalProps> =
 }) => {
   const { activeTheme, settings } = useApp();
   const [, setLangTick] = useState(0);
+  const modalRef = React.useRef<HTMLDivElement>(null);
+  const choice1Ref = React.useRef<HTMLButtonElement>(null);
+
+  useModalFocus({
+    isOpen,
+    onClose,
+    containerRef: modalRef,
+    initialFocusRef: choice1Ref,
+    modalId: 'aac-experience-prompt',
+  });
 
   useEffect(() => {
     const handleLangChange = () => setLangTick(prev => prev + 1);
@@ -258,6 +269,7 @@ export const AACExperiencePromptModal: React.FC<AACExperiencePromptModalProps> =
 
   return (
     <div
+      ref={modalRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="aac-prompt-title"
@@ -320,6 +332,7 @@ export const AACExperiencePromptModal: React.FC<AACExperiencePromptModalProps> =
         <div className="space-y-3 pt-1">
           {/* Choice 1: No, I'm new (Trigger interactive tour) */}
           <button
+            ref={choice1Ref}
             type="button"
             onClick={() => {
               playChime('tap');

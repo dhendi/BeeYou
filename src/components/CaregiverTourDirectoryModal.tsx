@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { playChime } from '../utils/audio';
 import { SECTION_TOURS, TourSectionId } from '../data/caregiverTourData';
 import { t } from '../services/translator';
+import { useModalFocus } from '../hooks/useModalFocus';
 
 interface CaregiverTourDirectoryModalProps {
   isOpen: boolean;
@@ -22,6 +23,15 @@ export const CaregiverTourDirectoryModal: React.FC<CaregiverTourDirectoryModalPr
   activeTab,
 }) => {
   const [searchQuery, setSearchQuery] = React.useState('');
+  const modalRef = React.useRef<HTMLDivElement>(null);
+
+  useModalFocus({
+    isOpen,
+    onClose,
+    containerRef: modalRef,
+    modalId: 'caregiver-tour-directory',
+    priority: 20,
+  });
 
   if (!isOpen) return null;
 
@@ -44,7 +54,13 @@ export const CaregiverTourDirectoryModal: React.FC<CaregiverTourDirectoryModalPr
   });
 
   return (
-    <div className="fixed inset-0 z-[9990] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 animate-in fade-in duration-200">
+    <div
+      ref={modalRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('Interactive Feature Guides')}
+      className="fixed inset-0 z-[9990] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 animate-in fade-in duration-200"
+    >
       <div className="bg-white dark:bg-slate-900 border-2 border-amber-300 dark:border-amber-700/80 rounded-3xl w-full max-w-3xl max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95">
         {/* Modal Header */}
         <div className="p-4 sm:p-5 bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-amber-500/15 border-b border-amber-200 dark:border-slate-800 flex items-start justify-between gap-3 shrink-0">

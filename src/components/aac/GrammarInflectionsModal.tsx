@@ -4,6 +4,7 @@ import { AACItem } from '../../types';
 import { WordInflection } from '../../utils/aacInflections';
 import { resolveAacImageUrl } from '../../services/symbolService';
 import { t } from '../../services/translator';
+import { useModalFocus } from '../../hooks/useModalFocus';
 
 export interface GrammarInflectionsModalProps {
   target: { item: AACItem; inflections: WordInflection[] } | null;
@@ -16,10 +17,20 @@ export const GrammarInflectionsModal: React.FC<GrammarInflectionsModalProps> = (
   onClose,
   onSelectInflection,
 }) => {
+  const modalRef = React.useRef<HTMLDivElement>(null);
+  useModalFocus({
+    isOpen: Boolean(target),
+    onClose,
+    containerRef: modalRef,
+    priority: 25,
+    modalId: 'grammar-inflections',
+  });
+
   if (!target) return null;
 
   return (
     <div 
+      ref={modalRef}
       role="dialog"
       aria-modal="true"
       aria-label={t('Grammar Forms')}

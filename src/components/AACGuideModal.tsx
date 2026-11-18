@@ -27,6 +27,7 @@ import { playChime } from '../utils/audio';
 import { BeeMascot } from './BeeYouLogo';
 import { useApp } from '../context/AppContext';
 import { RoutineStickerIcon } from './icons/JournalStickers';
+import { useModalFocus } from '../hooks/useModalFocus';
 
 export interface AACGuideModalProps {
   isOpen: boolean;
@@ -39,6 +40,14 @@ export const AACGuideModal: React.FC<AACGuideModalProps> = ({
 }) => {
   const { speak } = useApp();
   const [activeTab, setActiveTab] = useState<'overview' | 'favorites' | 'sentence_bar' | 'custom_photos' | 'interactive_demo'>('overview');
+  const modalRef = React.useRef<HTMLDivElement>(null);
+
+  useModalFocus({
+    isOpen,
+    onClose,
+    containerRef: modalRef,
+    modalId: 'aac-guide',
+  });
 
   // Interactive Demo Sandbox State
   const [demoSentence, setDemoSentence] = useState<Array<{ label: string; emoji: string }>>([
@@ -77,6 +86,7 @@ export const AACGuideModal: React.FC<AACGuideModalProps> = ({
 
   return createPortal(
     <div
+      ref={modalRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="aac-guide-title"

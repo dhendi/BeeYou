@@ -26,6 +26,7 @@ import { useApp } from '../../context/AppContext';
 import { LanguageDropdown } from '../LanguageDropdown';
 import { RoutineStickerIcon, BeeMascotSticker } from '../icons/JournalStickers';
 import { useModalBackHandler } from '../../services/modalBackHandler';
+import { useModalFocus } from '../../hooks/useModalFocus';
 
 interface OnboardingModalProps {
   isOpen: boolean;
@@ -329,11 +330,26 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     onClose();
   };
 
+  const modalRef = React.useRef<HTMLDivElement>(null);
+  useModalFocus({
+    isOpen,
+    onClose: () => {
+      if (step > 1) {
+        setStep((prev) => prev - 1);
+      } else {
+        handleSkipToApp();
+      }
+    },
+    containerRef: modalRef,
+    modalId: 'onboarding-tour',
+  });
+
   useModalBackHandler(isOpen && step > 1, () => setStep((prev) => prev - 1), 50);
   useModalBackHandler(isOpen && step === 1, handleSkipToApp, 40);
 
   return (
     <div 
+      ref={modalRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="onboarding-tour-title"

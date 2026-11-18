@@ -3,6 +3,7 @@ import { QRCodeView } from '../QRCodeView';
 import { QrCode, Copy, Check, Link, X } from 'lucide-react';
 import { playChime } from '../../utils/audio';
 import { triggerHaptic } from '../../services/haptics';
+import { useModalFocus } from '../../hooks/useModalFocus';
 
 interface PairingQrModalProps {
   isOpen: boolean;
@@ -19,6 +20,15 @@ export const PairingQrModal: React.FC<PairingQrModalProps> = ({
 }) => {
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
+  const modalRef = React.useRef<HTMLDivElement>(null);
+
+  useModalFocus({
+    isOpen,
+    onClose,
+    containerRef: modalRef,
+    modalId: 'pairing-qr',
+    priority: 25,
+  });
 
   if (!isOpen) return null;
 
@@ -48,6 +58,7 @@ export const PairingQrModal: React.FC<PairingQrModalProps> = ({
 
   return (
     <div
+      ref={modalRef}
       className="fixed inset-0 z-[100] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"

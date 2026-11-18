@@ -3,6 +3,7 @@ import { Camera, Upload, X, AlertCircle, Check, RotateCcw } from 'lucide-react';
 import { extractPairingCodeFromScan } from '../../services/caregiverSync';
 import { playChime } from '../../utils/audio';
 import { triggerHaptic } from '../../services/haptics';
+import { useModalFocus } from '../../hooks/useModalFocus';
 
 interface PairingScannerModalProps {
   isOpen: boolean;
@@ -22,6 +23,18 @@ export const PairingScannerModal: React.FC<PairingScannerModalProps> = ({
   const streamRef = useRef<MediaStream | null>(null);
   const scanTimerRef = useRef<any>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
+
+  useModalFocus({
+    isOpen,
+    onClose: () => {
+      stopCamera();
+      onClose();
+    },
+    containerRef: modalRef,
+    modalId: 'pairing-scanner',
+    priority: 25,
+  });
 
   const stopCamera = () => {
     if (scanTimerRef.current) {
@@ -138,6 +151,7 @@ export const PairingScannerModal: React.FC<PairingScannerModalProps> = ({
 
   return (
     <div
+      ref={modalRef}
       className="fixed inset-0 z-[100] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"

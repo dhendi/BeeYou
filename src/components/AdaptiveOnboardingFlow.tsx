@@ -54,6 +54,7 @@ import {
 import { getProfileSnapshot, saveProfileSnapshot } from '../context/profileSnapshotManager';
 import { PROFILE_MASCOTS, getProfileMascotIcon } from '../data/mascotOptions';
 import { useModalBackHandler } from '../services/modalBackHandler';
+import { useModalFocus } from '../hooks/useModalFocus';
 
 interface AdaptiveOnboardingFlowProps {
   isOpen: boolean;
@@ -321,6 +322,26 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
     }
   };
 
+  const modalRef = React.useRef<HTMLDivElement>(null);
+  useModalFocus({
+    isOpen,
+    onClose: () => {
+      if (isTrialSubmitting || isPurchasing) return false;
+      if (step > 1) {
+        handleBack();
+        return false;
+      }
+      if (canDismiss) {
+        onClose();
+        return true;
+      }
+      return false;
+    },
+    containerRef: modalRef,
+    preventDismiss: !canDismiss && step === 1,
+    modalId: 'adaptive-onboarding-flow',
+  });
+
   useModalBackHandler(isOpen && step > 1 && !isTrialSubmitting && !isPurchasing, handleBack, 50);
   useModalBackHandler(isOpen && step === 1 && canDismiss && !isTrialSubmitting && !isPurchasing, onClose, 40);
 
@@ -570,6 +591,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
 
   return (
     <div 
+      ref={modalRef}
       className="fixed inset-0 z-[8000] bg-[#FAF7EE] dark:bg-slate-950 flex flex-col overflow-y-auto overflow-x-hidden animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"

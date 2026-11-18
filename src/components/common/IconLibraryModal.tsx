@@ -17,6 +17,7 @@ import {
 import { uploadCustomIconToCloud } from '../../services/firebaseStorageService';
 import { db } from '../../services/firebaseSync';
 import { ref as dbRef, onValue } from 'firebase/database';
+import { useModalFocus } from '../../hooks/useModalFocus';
 
 
 export type ThemeIconCategory = 'turtle' | 'dinosaur' | 'frog' | 'train' | 'space' | 'ocean' | 'fantasy' | 'racing';
@@ -518,6 +519,15 @@ export const IconLibraryModal: React.FC<IconLibraryModalProps> = ({
     });
   }, [search, activeTab, activeThemeCategory, uploadedIcons]);
 
+  const modalRef = React.useRef<HTMLDivElement>(null);
+  useModalFocus({
+    isOpen,
+    onClose,
+    containerRef: modalRef,
+    priority: 30,
+    modalId: 'icon-library',
+  });
+
   if (!isOpen) return null;
 
   const handlePick = (emoji: string, label: string) => {
@@ -604,6 +614,7 @@ export const IconLibraryModal: React.FC<IconLibraryModalProps> = ({
 
   return (
     <div
+      ref={modalRef}
       role="dialog"
       aria-modal="true"
       aria-label={title}

@@ -14,6 +14,7 @@ import { AACFolder } from '../types';
 import { playChime } from '../utils/audio';
 import { searchMulberrySymbols, getMulberrySymbolUrl } from '../services/symbolService';
 import { t } from '../services/translator';
+import { useModalFocus } from '../hooks/useModalFocus';
 
 interface AACFolderEditorModalProps {
   isOpen: boolean;
@@ -58,6 +59,14 @@ export const AACFolderEditorModal: React.FC<AACFolderEditorModalProps> = ({
   const [symbolUrl, setSymbolUrl] = useState<string>('');
   const [previewImgError, setPreviewImgError] = useState(false);
   const [symbolQuery, setSymbolQuery] = useState('');
+  const modalRef = React.useRef<HTMLDivElement>(null);
+
+  useModalFocus({
+    isOpen,
+    onClose,
+    containerRef: modalRef,
+    modalId: 'aac-folder-editor',
+  });
   const [symbolResults, setSymbolResults] = useState<Array<{ id: string; label: string; imageUrl: string }>>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -130,6 +139,7 @@ export const AACFolderEditorModal: React.FC<AACFolderEditorModalProps> = ({
 
   return createPortal(
     <div
+      ref={modalRef}
       role="dialog"
       aria-modal="true"
       aria-label={editingFolder ? 'Edit Folder' : 'Create New Folder'}

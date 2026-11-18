@@ -55,7 +55,7 @@ import { playChime } from '../utils/audio';
 import { ContextualHelpButton } from './ContextualHelpButton';
 import { ConnectionFeedbackModal, ConnectionFeedbackState } from './ConnectionFeedbackModal';
 import { getStoredFamilyAccount, FamilyAccount, auth } from '../services/authService';
-import { useModalBackHandler } from '../services/modalBackHandler';
+import { useModalFocus } from '../hooks/useModalFocus';
 import { t } from '../services/translator';
 
 interface ConnectCaregiverModalProps {
@@ -117,8 +117,15 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
   // Connection feedback popup state
   const [feedbackState, setFeedbackState] = useState<ConnectionFeedbackState | null>(null);
   const [storedAccount, setStoredAccount] = useState<FamilyAccount | null>(() => getStoredFamilyAccount());
+  const modalRef = React.useRef<HTMLDivElement>(null);
 
-  useModalBackHandler(isOpen, onClose);
+  useModalFocus({
+    isOpen,
+    onClose,
+    containerRef: modalRef,
+    modalId: 'connect-caregiver',
+    priority: 20,
+  });
 
   useEffect(() => {
     setStoredAccount(getStoredFamilyAccount());
@@ -288,6 +295,7 @@ export const ConnectCaregiverModal: React.FC<ConnectCaregiverModalProps> = ({
 
   return (
     <div
+      ref={modalRef}
       role="dialog"
       aria-modal="true"
       aria-label={isAdult ? t('Support Contact & Sync') : t('Connect Caregiver')}

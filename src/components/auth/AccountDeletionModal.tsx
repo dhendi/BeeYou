@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { RefreshCw, Trash2, AlertTriangle, Check, X } from 'lucide-react';
 import { AccountDeletionResult } from '../../services/authService';
+import { useModalFocus } from '../../hooks/useModalFocus';
 
 interface AccountDeletionModalProps {
   isOpen: boolean;
@@ -29,10 +30,27 @@ export const AccountDeletionModal: React.FC<AccountDeletionModalProps> = ({
   onClose,
   onExecuteDelete,
 }) => {
+  const modalRef = useRef<HTMLDivElement>(null);
+
+  useModalFocus({
+    isOpen,
+    onClose,
+    containerRef: modalRef,
+    modalId: 'account-deletion',
+    priority: 50,
+  });
+
   if (!isOpen) return null;
 
   return (
-    <form onSubmit={onExecuteDelete} className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800 text-rose-950 dark:text-rose-200 space-y-3 animate-in fade-in">
+    <div
+      ref={modalRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Permanently Delete Account"
+      className="fixed inset-0 z-[100050] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in"
+    >
+      <form onSubmit={onExecuteDelete} className="relative w-full max-w-lg p-5 rounded-3xl bg-rose-50 dark:bg-rose-950 border-2 border-rose-300 dark:border-rose-800 text-rose-950 dark:text-rose-200 space-y-4 shadow-2xl animate-in zoom-in-95">
       <div className="flex items-start justify-between">
         <div>
           <div className="flex items-center gap-1.5">
@@ -189,5 +207,6 @@ export const AccountDeletionModal: React.FC<AccountDeletionModalProps> = ({
         <span>Permanently Delete Account &amp; Wipe Everything</span>
       </button>
     </form>
-  );
+  </div>
+);
 };

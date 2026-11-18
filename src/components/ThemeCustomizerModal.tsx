@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { useApp } from '../context/AppContext';
-import { useModalBackHandler } from '../services/modalBackHandler';
+import { useModalFocus } from '../hooks/useModalFocus';
 import { t } from '../services/translator';
 import { X, RotateCcw, Palette } from 'lucide-react';
 import { ThemeShopAndStudio } from './ThemeShopAndStudio';
@@ -9,13 +9,20 @@ import { getThemeCustomizerHeaderStyles } from '../utils/themeWidgetHelper';
 
 export const ThemeCustomizerModal: React.FC = () => {
   const { showThemeModal, setShowThemeModal, activeThemeId, activeTheme, setTheme } = useApp();
+  const modalRef = useRef<HTMLDivElement>(null);
 
   const handleClose = () => {
     setShowThemeModal(false);
     playChime('tap');
   };
 
-  useModalBackHandler(showThemeModal, handleClose);
+  useModalFocus({
+    isOpen: showThemeModal,
+    onClose: handleClose,
+    containerRef: modalRef,
+    modalId: 'theme-customizer',
+    priority: 15,
+  });
 
   if (!showThemeModal) return null;
 
@@ -23,6 +30,7 @@ export const ThemeCustomizerModal: React.FC = () => {
 
   return (
     <div
+      ref={modalRef}
       role="dialog"
       aria-modal="true"
       aria-label={t('BeeYou Themes & Customizer')}

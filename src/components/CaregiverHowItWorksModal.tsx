@@ -30,6 +30,7 @@ import {
 import { playChime } from '../utils/audio';
 import { CaregiverFeatureWalkthrough } from './CaregiverFeatureWalkthrough';
 import { BeeMascot } from './BeeYouLogo';
+import { useModalFocus } from '../hooks/useModalFocus';
 
 export type HelpTopic = 
   | 'all'
@@ -61,6 +62,15 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
 }) => {
   const [activeTopic, setActiveTopic] = useState<HelpTopic>(initialTopic);
   const [searchQuery, setSearchQuery] = useState('');
+  const modalRef = React.useRef<HTMLDivElement>(null);
+
+  useModalFocus({
+    isOpen,
+    onClose,
+    containerRef: modalRef,
+    modalId: 'caregiver-how-it-works',
+    priority: 20,
+  });
 
   // Sample Routine Interactive Sandbox State
   const [sampleSteps, setSampleSteps] = useState([
@@ -141,6 +151,7 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
 
   return createPortal(
     <div
+      ref={modalRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="help-guide-title"

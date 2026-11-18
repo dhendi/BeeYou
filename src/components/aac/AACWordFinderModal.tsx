@@ -7,6 +7,7 @@ import { resolveAacImageUrl, getMulberrySymbolUrl } from '../../services/symbolS
 import { FOLDER_TILES } from './AACTileGrid';
 import { getGrammaticalCategoryLabel } from '../../utils/aacHelpers';
 import { t } from '../../services/translator';
+import { useModalFocus } from '../../hooks/useModalFocus';
 
 export interface WordFinderPathStep {
   label: string;
@@ -46,11 +47,19 @@ export const AACWordFinderModal: React.FC<AACWordFinderModalProps> = ({
 }) => {
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
+
+  useModalFocus({
+    isOpen,
+    onClose,
+    containerRef: modalRef,
+    initialFocusRef: inputRef,
+    modalId: 'aac-word-finder',
+    priority: 15,
+  });
 
   useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 80);
-    } else {
+    if (!isOpen) {
       setQuery('');
     }
   }, [isOpen]);
@@ -184,6 +193,7 @@ export const AACWordFinderModal: React.FC<AACWordFinderModalProps> = ({
 
   return (
     <div
+      ref={modalRef}
       role="dialog"
       aria-modal="true"
       aria-label={t("Word Finder & Motor Path Guide")}
