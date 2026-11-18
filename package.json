@@ -27,6 +27,7 @@
     "test:guidance": "tsx scripts/test-part6-caregiver-guidance.tsx",
     "test:accessibility-prefs": "npm run build && tsx scripts/test-part6-accessibility-preferences.ts",
     "test:accessibility": "tsx scripts/test-accessibility-ease-of-use.ts",
+    "test:smoke": "tsx scripts/test-production-live-smoke.ts",
     "test:deletion": "npx firebase-tools emulators:exec --only database,firestore \"tsx scripts/test-account-deletion.ts\"",
     "test:entitlements": "tsx scripts/test-client-entitlement-security.ts",
     "test:tts": "tsx scripts/test-tts-abuse-protection.ts",
