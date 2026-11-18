@@ -18,10 +18,12 @@ export type GuideFeatureId =
 
 interface CaregiverFeatureWalkthroughProps {
   onNavigateTab?: (tab: string) => void;
+  onCloseParent?: () => void;
 }
 
 export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughProps> = ({
-  onNavigateTab
+  onNavigateTab,
+  onCloseParent,
 }) => {
   const {
     setShowFivePointModal,
@@ -32,6 +34,9 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
     setShowFluidSandboxModal,
     setChildView,
     setShowCaregiverModal,
+    setShowCaregiverAlertModal,
+    setShowScheduleSetupModal,
+    setShowMedicationModal,
     setShowAccessibilityModal,
   } = useApp();
 
@@ -45,14 +50,13 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
       badge: 'Core Routine',
       summary: 'Break daily tasks into visual step-by-step cards with countdowns and sticker rewards.',
       steps: [
-        { step: 1, title: 'Open Routines', desc: 'Tap "Routines" in Caregiver Dashboard or "My Day" in user app.', clickTarget: 'Tap "Routines"' },
+        { step: 1, title: 'Open Schedule & Routines', desc: 'Tap "Schedule" in bottom navigation or access routines from Caregiver Hub.', clickTarget: 'Tap "Schedule"' },
         { step: 2, title: 'Pick a Routine', desc: 'Select Morning, Bedtime, or tap "+ New Routine".', clickTarget: 'Select Routine' },
-        { step: 3, title: 'Add Steps & Timers', desc: 'Add activities like "Brush teeth" with 2m countdown timer.', clickTarget: 'Add Step' },
+        { step: 3, title: 'Add Steps & Timers', desc: 'Add activities like "Brush teeth" with a 2-minute countdown timer.', clickTarget: 'Add Step' },
         { step: 4, title: 'Complete & Celebrate', desc: 'Tap checkmarks to finish steps and unlock celebration stickers.', clickTarget: 'Tap Checkmark' },
       ],
       mockupType: 'routine',
       actionLabel: 'Open Routines Builder',
-      actionTab: 'routines',
     },
     {
       id: 'aac',
@@ -60,15 +64,14 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
       badge: 'Communication',
       summary: 'High-clarity picture tiles with consistent motor layout and 100% offline speech.',
       steps: [
-        { step: 1, title: 'Open AAC Talker', desc: 'Tap "Communicate" in bottom navigation to open the speech board.', clickTarget: 'Tap "Communicate"' },
+        { step: 1, title: 'Open AAC Speech Board', desc: 'Tap "AAC" in bottom navigation to open the speech board.', clickTarget: 'Tap "AAC"' },
         { step: 2, title: 'Pick Category', desc: 'Select Food, Activities, Feelings, or search for any word.', clickTarget: 'Select Category' },
         { step: 3, title: 'Build Sentence', desc: 'Tap symbol tiles to queue words in the top sentence strip.', clickTarget: 'Tap Tile' },
         { step: 4, title: 'Speak Aloud', desc: 'Tap "Speak" to read the full sentence with natural audio.', clickTarget: 'Tap "Speak"' },
-        { step: 5, title: 'Add Custom Photos', desc: 'In Caregiver Hub → AAC, upload photos of family, pets, or classroom items.', clickTarget: 'Tap "+ Add Word"' },
+        { step: 5, title: 'Add Custom Words & Photos', desc: 'In AAC mode, tap Edit to add custom vocabulary, photos, and categories.', clickTarget: 'Tap "+ Add Word"' },
       ],
       mockupType: 'aac',
-      actionLabel: 'Open AAC Vocabulary Hub',
-      actionTab: 'aac',
+      actionLabel: 'Open AAC Speech Board',
     },
     {
       id: 'alerts',
@@ -77,27 +80,26 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
       summary: '1-tap lifeline for dependents to request help and receive spoken caregiver reassurance.',
       steps: [
         { step: 1, title: 'User Taps Alert', desc: 'Dependent taps floating SOS or chooses Overwhelmed / Need Break.', clickTarget: 'Tap "Need Help"' },
-        { step: 2, title: 'Caregiver Notified', desc: 'Caregiver sees an instant notification banner: "Child needs help".', clickTarget: 'Alert Banner' },
-        { step: 3, title: 'Send 1-Tap Reply', desc: 'Tap quick reply: "I\'m here", "Coming", or "Okay".', clickTarget: 'Tap "I\'m here"' },
+        { step: 2, title: 'Caregiver Notified', desc: 'Caregiver sees an alert banner on their paired device: "Child needs help".', clickTarget: 'Alert Banner' },
+        { step: 3, title: 'Send 1-Tap Reply', desc: 'Tap quick reassurance: "I\'m here", "Coming", or "Okay".', clickTarget: 'Tap "I\'m here"' },
         { step: 4, title: 'Spoken Reassurance', desc: 'Dependent device chimes softly and speaks caregiver reply aloud.', clickTarget: 'Speaks Message' },
       ],
       mockupType: 'alert',
-      actionLabel: 'Open Live Caregiver Link',
-      actionTab: 'caregiver',
+      actionLabel: 'Open Help Alerts',
     },
     {
       id: 'pairing',
-      title: 'Two-Way Device Pairing & QR Link',
-      badge: 'Easy Setup',
-      summary: 'Connect a child tablet to caregiver account in seconds via 6-digit code or QR.',
+      title: 'Two-Way Device Pairing & Verification',
+      badge: 'Secure Pairing',
+      summary: 'Connect companion devices securely with 6-character code requests or permanent family account sync.',
       steps: [
-        { step: 1, title: 'Show Code on Child Tablet', desc: 'On child tablet, tap "Connect Caregiver" to generate 6-char code or QR.', clickTarget: 'Tap "Connect"' },
-        { step: 2, title: 'Enter in Caregiver Hub', desc: 'In Caregiver Dashboard, enter the 6-character code (e.g. K7P4-92).', clickTarget: 'Enter Code' },
-        { step: 3, title: 'Linked Instantly', desc: 'Devices link immediately with no passwords or emails required.', clickTarget: 'Connected' },
+        { step: 1, title: 'Choose Connection Method', desc: 'Sign in with a Family Account (email/password, Google, or Apple) for permanent cloud sync, or tap "Connect Caregiver" to generate a 15-minute temporary 6-character code or QR.', clickTarget: 'Tap "Connect"' },
+        { step: 2, title: 'Submit Pairing Request', desc: 'On caregiver device, enter the 6-character code (e.g. K7P4-92) or scan the QR code. Submitting places the connection into "Pending Approval".', clickTarget: 'Submit Request' },
+        { step: 3, title: 'Approve on Companion Device', desc: 'Review the pairing prompt on the target device and tap "Approve". Pairing is not immediate; explicit approval is required to complete connection.', clickTarget: 'Tap "Approve"' },
+        { step: 4, title: 'Connection States & Offline Support', desc: 'Active connections show "Connected". If declined ("Rejected") or 15 minutes pass ("Expired"), request a new code. If network drops ("Offline"), local AAC and timers keep working.', clickTarget: 'Verify State' },
       ],
       mockupType: 'pairing',
       actionLabel: 'Open Device Pairing Hub',
-      actionTab: 'caregiver',
     },
     {
       id: 'pie_timer',
@@ -105,14 +107,13 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
       badge: 'Executive Function',
       summary: 'Visual disk countdown that eliminates time blindness without loud alarms.',
       steps: [
-        { step: 1, title: 'Open Pie Timer', desc: 'Launch from Tools Hub or tap timer on any routine activity card.', clickTarget: 'Tap "Pie Timer"' },
+        { step: 1, title: 'Open Pie Timer', desc: 'Launch from Tools or tap timer on any routine activity card.', clickTarget: 'Tap "Pie Timer"' },
         { step: 2, title: 'Set Duration', desc: 'Choose a quick preset (2m, 5m, 15m) or drag the visual disk.', clickTarget: 'Set Duration' },
-        { step: 3, title: 'Watch Disk Shrink', desc: 'Colored slice vanishes clockwise as time elapses.', clickTarget: 'Tap "Start"' },
+        { step: 3, title: 'Watch Disk Shrink', desc: 'Coloured slice vanishes clockwise as time elapses.', clickTarget: 'Tap "Start"' },
         { step: 4, title: 'Gentle Sensory Chime', desc: 'Plays soft star chime or flashes visually when time is up.', clickTarget: 'Gentle Completion' },
       ],
       mockupType: 'pie_timer',
       actionLabel: 'Try Visual Pie Timer Live',
-      modalLauncher: 'pie_timer',
     },
     {
       id: 'fidgets',
@@ -120,13 +121,12 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
       badge: 'Sensory Tools',
       summary: 'Calming interactive toys (Bubble Pop, Sand, Marble Roll, Box Breathing) with haptics.',
       steps: [
-        { step: 1, title: 'Open Fidgets Hub', desc: 'Go to Tools Hub → "Digital Fidget Corner".', clickTarget: 'Tap "Fidgets"' },
+        { step: 1, title: 'Open Fidgets Hub', desc: 'Go to Tools → "Digital Fidget Corner".', clickTarget: 'Tap "Fidgets"' },
         { step: 2, title: 'Pick a Toy', desc: 'Switch between Bubble Pop, Kinetic Sand, Marble Roll, and Breathing Pacer.', clickTarget: 'Pick a Toy' },
         { step: 3, title: 'Relax & Reset', desc: 'Interact with soothing tactile vibration feedback and calm rhythms.', clickTarget: 'Pop & Breathe' },
       ],
       mockupType: 'fidgets',
       actionLabel: 'Open Fidget Toys Live',
-      modalLauncher: 'fidgets',
     },
     {
       id: 'five_point',
@@ -134,13 +134,12 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
       badge: 'Emotional Regulation',
       summary: 'Visual 1–5 scale to identify body state and access immediate coping strategies.',
       steps: [
-        { step: 1, title: 'Open 5-Point Scale', desc: 'Tap the thermometer icon on Home or in Tools Hub.', clickTarget: 'Tap "5-Point Scale"' },
+        { step: 1, title: 'Open 5-Point Scale', desc: 'Tap the thermometer icon on Home or in Tools.', clickTarget: 'Tap "5-Point Scale"' },
         { step: 2, title: 'Identify Body Level', desc: 'Select 1 (Calm), 2 (Wiggly), 3 (Uneasy), 4 (Upset), or 5 (Overwhelmed).', clickTarget: 'Select Level (1–5)' },
         { step: 3, title: 'Use Coping Action', desc: 'Tap suggested action: deep breaths, fidget toy, or quiet break.', clickTarget: 'Tap Action' },
       ],
       mockupType: 'five_point',
       actionLabel: 'Try 5-Point Scale Live',
-      modalLauncher: 'five_point',
     },
     {
       id: 'spoon_budget',
@@ -154,7 +153,6 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
       ],
       mockupType: 'spoon',
       actionLabel: 'Try Spoon Budget Live',
-      modalLauncher: 'spoon',
     },
     {
       id: 'medications',
@@ -162,13 +160,12 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
       badge: 'Health & Routine',
       summary: 'Scheduled dose reminders, supply count tracking, and low-refill alerts.',
       steps: [
-        { step: 1, title: 'Add Medication', desc: 'In Caregiver Dashboard → Medications, tap "+ Add Medication".', clickTarget: 'Tap "+ Add Med"' },
+        { step: 1, title: 'Open Medication Reminders', desc: 'Open Medication Reminders from Tools or Caregiver Hub, then tap "+ Add Medication".', clickTarget: 'Tap "+ Add Med"' },
         { step: 2, title: 'Set Dose & Schedule', desc: 'Enter dosage, times (e.g. 8:00 AM), and total pill count (30 pills).', clickTarget: 'Set Schedule' },
         { step: 3, title: 'Mark Taken', desc: 'Tap "Taken" when taken to decrement bottle supply automatically.', clickTarget: 'Tap "Mark Taken"' },
       ],
       mockupType: 'medication',
-      actionLabel: 'Open Medications Tab',
-      actionTab: 'medications',
+      actionLabel: 'Open Medication Reminders',
     },
     {
       id: 'passport',
@@ -176,13 +173,12 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
       badge: 'Advocacy & Support',
       summary: 'Printable 1-page summary of communication, sensory triggers, and calming tips.',
       steps: [
-        { step: 1, title: 'Open Passport Editor', desc: 'Select "Communication Passport" in Tools Hub.', clickTarget: 'Open Passport' },
+        { step: 1, title: 'Open Passport Editor', desc: 'Select "Communication Passport" in Tools.', clickTarget: 'Open Passport' },
         { step: 2, title: 'Fill Needs & Triggers', desc: 'List communication style, sensory triggers, and emergency contacts.', clickTarget: 'Fill Details' },
-        { step: 3, title: 'Print or Save PDF', desc: 'Tap "Print / Save PDF" to generate 1-page sheet for teachers & doctors.', clickTarget: 'Save PDF' },
+        { step: 3, title: 'Print or Save PDF', desc: 'Tap "Print / Save PDF" to generate a 1-page sheet for teachers & doctors.', clickTarget: 'Save PDF' },
       ],
       mockupType: 'passport',
       actionLabel: 'Try Passport Live',
-      modalLauncher: 'passport',
     },
     {
       id: 'fluid_sandbox',
@@ -190,14 +186,13 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
       badge: 'Visual Sensory Stim',
       summary: 'Physics-driven visual stimming canvas with fluid waves, kinetic sand dunes, lava blobs, and cosmic starlight dust.',
       steps: [
-        { step: 1, title: 'Open Tools Tab', desc: 'Tap "Tools" in navigation and select "Kinetic Sand & Fluid Stim Sandbox".', clickTarget: 'Tap "Fluid Sandbox"' },
+        { step: 1, title: 'Open Tools Tab', desc: 'Tap "Tools" in bottom navigation and select "Kinetic Sand & Fluid Stim Sandbox".', clickTarget: 'Tap "Fluid Sandbox"' },
         { step: 2, title: 'Choose Stim Mode', desc: 'Switch between Fluid Waves, Kinetic Sand, Lava Blobs, and Cosmic Dust.', clickTarget: 'Choose Mode' },
         { step: 3, title: 'Touch & Stim', desc: 'Drag fingers across the screen to create calming fluid motion and hear harmonic pentatonic bell chimes.', clickTarget: 'Swipe Canvas' },
         { step: 4, title: 'Full-Screen Zen Mode', desc: 'Tap "Zen Mode" to hide all buttons for an immersive, distraction-free regulation experience.', clickTarget: 'Tap Zen Mode' },
       ],
       mockupType: 'tools',
       actionLabel: 'Try Fluid Stim Sandbox Live',
-      modalLauncher: 'fluid_sandbox',
     },
   ];
 
@@ -209,16 +204,43 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
     return matchesCategory && matchesSearch;
   });
 
-  const handleLaunchModal = (launcher: string) => {
+  const handleLaunchFeature = (featureId: GuideFeatureId | string) => {
     playChime('tap');
-    if (launcher === 'five_point') setShowFivePointModal(true);
-    else if (launcher === 'pie_timer') setShowPieTimerModal(true);
-    else if (launcher === 'fidgets') setShowFidgetModal(true);
-    else if (launcher === 'spoon') setShowSpoonModal(true);
-    else if (launcher === 'passport') setShowPassportModal(true);
-    else if (launcher === 'fluid_sandbox') setShowFluidSandboxModal(true);
-    else if (launcher === 'tools') setChildView('tools');
-    else if (launcher === 'accessibility') setShowAccessibilityModal(true);
+    if (featureId === 'routines') {
+      setChildView('my-routine');
+      setShowScheduleSetupModal(true);
+    } else if (featureId === 'aac') {
+      setChildView('aac');
+    } else if (featureId === 'alerts') {
+      setShowCaregiverAlertModal(true);
+    } else if (featureId === 'pairing') {
+      setShowCaregiverModal(true);
+    } else if (featureId === 'medications') {
+      setShowMedicationModal(true);
+    } else if (featureId === 'five_point') {
+      setShowFivePointModal(true);
+    } else if (featureId === 'pie_timer') {
+      setShowPieTimerModal(true);
+    } else if (featureId === 'fidgets') {
+      setShowFidgetModal(true);
+    } else if (featureId === 'spoon' || featureId === 'spoon_budget') {
+      setShowSpoonModal(true);
+    } else if (featureId === 'passport') {
+      setShowPassportModal(true);
+    } else if (featureId === 'fluid_sandbox') {
+      setShowFluidSandboxModal(true);
+    } else if (featureId === 'tools') {
+      setChildView('tools');
+    } else if (featureId === 'accessibility') {
+      setShowAccessibilityModal(true);
+    }
+
+    if (onNavigateTab) {
+      onNavigateTab(featureId);
+    }
+    if (onCloseParent) {
+      onCloseParent();
+    }
   };
 
   return (
@@ -231,7 +253,7 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
               Visual Step-by-Step Feature Walkthrough
             </h3>
             <p className="text-xs text-slate-600 font-medium">
-              Easy-to-understand visual guides with screenshots and click instructions for all BeeYou tools.
+              Easy-to-understand visual guides with screenshots and verified click instructions for all BeeYou tools.
             </p>
           </div>
           <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-xs font-black self-start sm:self-auto">
@@ -317,30 +339,16 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
                 <p className="text-xs text-slate-600 font-medium mt-0.5">{item.summary}</p>
               </div>
 
-              {/* Action Buttons */}
+              {/* Action Button */}
               <div className="flex items-center gap-2 self-start sm:self-auto shrink-0 pt-2 sm:pt-0">
-                {item.actionTab && onNavigateTab && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onNavigateTab(item.actionTab!);
-                      playChime('tap');
-                    }}
-                    className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95 transition-all"
-                  >
-                    <span>{item.actionLabel}</span>
-                  </button>
-                )}
-
-                {item.modalLauncher && (
-                  <button
-                    type="button"
-                    onClick={() => handleLaunchModal(item.modalLauncher!)}
-                    className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95 transition-all"
-                  >
-                    <span>{item.actionLabel}</span>
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => handleLaunchFeature(item.id)}
+                  className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95 transition-all"
+                  aria-label={item.actionLabel}
+                >
+                  <span>{item.actionLabel}</span>
+                </button>
               </div>
             </div>
 
@@ -406,9 +414,6 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
                           <span className="px-2.5 py-1 rounded-lg bg-emerald-500 text-white font-black text-[10px] flex items-center gap-1">
                             Done
                           </span>
-                          <span className="absolute -bottom-5 -right-1 text-[9px] font-black text-amber-300 whitespace-nowrap">
-                            Tap here to finish
-                          </span>
                         </div>
                       </div>
 
@@ -435,7 +440,7 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
                           Please
                         </span>
                       </div>
-                      <span className="px-2.5 py-1 rounded-lg bg-emerald-500 text-white font-black text-[10px] shrink-0 animate-pulse">
+                      <span className="px-2.5 py-1 rounded-lg bg-emerald-500 text-white font-black text-[10px] shrink-0">
                         Speak
                       </span>
                     </div>
@@ -456,7 +461,7 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
                       ))}
                     </div>
                     <div className="text-center text-[10px] font-bold text-sky-300">
-                      Tap any tile to add to speech bar
+                      Tap "AAC" in navigation to speak with symbols
                     </div>
                   </div>
                 )}
@@ -468,7 +473,7 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
                       <div className="flex items-center gap-2">
                         <span className="font-black text-rose-200 text-xs">Active Alert: "Child needs help"</span>
                       </div>
-                      <p className="text-[11px] text-rose-300">Tap a reassuring response to send back instantly:</p>
+                      <p className="text-[11px] text-rose-300">Tap a reassuring response to send back:</p>
 
                       <div className="grid grid-cols-2 gap-1.5 pt-1">
                         <span className="p-1.5 rounded-lg bg-emerald-500 text-white font-bold text-[10px] text-center cursor-pointer shadow-xs">
@@ -487,14 +492,46 @@ export const CaregiverFeatureWalkthrough: React.FC<CaregiverFeatureWalkthroughPr
 
                 {/* VISUAL MOCKUP FOR PAIRING */}
                 {item.mockupType === 'pairing' && (
-                  <div className="p-3 rounded-2xl bg-slate-900 border border-indigo-400/40 text-center space-y-2">
-                    <span className="text-[10px] uppercase font-bold text-slate-400">Child iPad Pairing Code</span>
-                    <div className="p-2 rounded-xl bg-white text-slate-900 font-mono font-black text-lg tracking-widest">
-                      K7P4-92
+                  <div className="p-3.5 rounded-2xl bg-slate-900 border border-indigo-400/40 space-y-2.5">
+                    <div className="flex items-center justify-between text-[11px] pb-1 border-b border-slate-800">
+                      <span className="font-mono text-indigo-300 font-bold">15-Min Pairing Session</span>
+                      <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-black">
+                        Pending Approval
+                      </span>
                     </div>
-                    <p className="text-[10px] text-slate-300">
-                      Type this code into Caregiver Dashboard to pair in 3 seconds.
-                    </p>
+
+                    <div className="p-2 rounded-xl bg-white text-slate-900 text-center">
+                      <span className="text-[10px] uppercase font-bold text-slate-500 block">Pairing Code</span>
+                      <div className="font-mono font-black text-lg tracking-widest text-indigo-950">
+                        K7P4-92
+                      </div>
+                    </div>
+
+                    <div className="space-y-1 text-[10px] text-slate-300 leading-snug">
+                      <div className="flex items-center gap-1.5 text-amber-300 font-bold">
+                        <span>1. Request Submitted</span>
+                        <span>→</span>
+                        <span>2. Approval Required</span>
+                      </div>
+                      <p className="text-slate-400">
+                        Entering code sends a pairing request. The companion device must tap <strong>Approve</strong> before live connection starts.
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1 pt-1 text-[9px] text-center font-bold">
+                      <span className="p-1 rounded-md bg-emerald-950/60 text-emerald-300 border border-emerald-500/30">
+                        Approved = Connected
+                      </span>
+                      <span className="p-1 rounded-md bg-rose-950/60 text-rose-300 border border-rose-500/30">
+                        Declined = Rejected
+                      </span>
+                      <span className="p-1 rounded-md bg-slate-800 text-slate-400 border border-slate-700">
+                        15 Min = Expired
+                      </span>
+                      <span className="p-1 rounded-md bg-indigo-950/60 text-indigo-300 border border-indigo-500/30">
+                        No Net = Offline Safe
+                      </span>
+                    </div>
                   </div>
                 )}
 

@@ -104,7 +104,7 @@ export const PairingQrModal: React.FC<PairingQrModalProps> = ({
         </div>
 
         <p className="text-xs text-center text-stone-600 dark:text-slate-300 leading-relaxed">
-          Point a phone or tablet camera at this QR code to connect immediately with zero typing.
+          Point a phone or tablet camera at this QR code to submit a pairing request. Companion approval is required before live synchronization begins.
         </p>
 
         {/* Action Buttons */}

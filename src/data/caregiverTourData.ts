@@ -38,9 +38,9 @@ export const SECTION_TOURS: Record<TourSectionId, TourSectionMeta> = {
       },
       {
         targetSelector: '[data-tour="caregiver-quick-actions"]',
-        title: '2. Instant Pairing & Device Link',
-        instruction: "Scan your child's QR code or use your 6-digit family code to link devices instantly.",
-        mascotHint: 'Connects devices in seconds.',
+        title: '2. Secure Pairing & Family Sync',
+        instruction: "Scan your child's QR code or enter your 6-character code to submit a pairing request, then tap Approve to connect.",
+        mascotHint: 'Submit pairing request and approve to connect.',
       },
       {
         targetSelector: '[data-tour="caregiver-alert-center"]',
@@ -139,22 +139,22 @@ export const SECTION_TOURS: Record<TourSectionId, TourSectionMeta> = {
 
   pairing: {
     id: 'pairing',
-    title: 'Instant Device Pairing',
+    title: 'Secure Device Pairing & Verification',
     stickerSrc: '/assets/stickers/pairing_qr_phone.webp',
-    description: 'Connect caregiver phones and child tablets in seconds using QR codes or shared family code.',
+    description: 'Connect caregiver phones and child tablets securely using QR requests, 6-character codes, or a shared family account.',
     tabId: 'caregiver',
     steps: [
       {
         targetSelector: '[data-tour="pairing-qr-card"]',
-        title: 'Instant QR Code Pairing',
-        instruction: 'Scan this QR code with your smartphone camera to launch the companion caregiver portal without passwords.',
-        mascotHint: 'Point your camera and open the link.',
+        title: 'Secure QR Code Pairing',
+        instruction: 'Scan this QR code with your smartphone camera to submit a pairing request. Once approved on the child tablet, synchronization begins.',
+        mascotHint: 'Point your camera and submit pairing request.',
       },
       {
         targetSelector: '[data-tour="pairing-code-display"]',
-        title: '6-Letter Pairing Code',
-        instruction: 'Type this 6-character code into any browser to link devices without scanning.',
-        mascotHint: 'Type this code on companion devices.',
+        title: '6-Character Pairing Code',
+        instruction: 'Type this 6-character code into the companion device to submit a pairing request. Companion approval is required before connection completes.',
+        mascotHint: 'Type this code and approve on companion device.',
       },
       {
         targetSelector: '[data-tour="pairing-permissions-card"]',

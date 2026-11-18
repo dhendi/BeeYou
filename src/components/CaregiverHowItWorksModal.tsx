@@ -118,11 +118,11 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
     { id: 'quick_start', title: '5-Step Quick Start Guide', badge: 'Caregiver' },
     { id: 'who_is_it_for', title: 'Who is BeeYou for?' },
     { id: 'does_my_child_need', title: 'Does the person I support need BeeYou?' },
-    { id: 'aac_guide', title: 'How to use AAC & Communication', badge: 'AAC' },
+    { id: 'aac_guide', title: 'How to use AAC Speech Board', badge: 'AAC' },
     { id: 'schedules', title: 'How do Schedules work?' },
     { id: 'timers', title: 'How do Timers work?' },
     { id: 'alerts', title: 'How do Help Alerts work?' },
-    { id: 'device_connection', title: 'How to Connect Devices' },
+    { id: 'device_connection', title: 'Connecting Devices & Family Sync', badge: 'Sync' },
     { id: 'notifications', title: 'Alert & Sound Settings' },
     { id: 'sample_demo', title: 'Try Sample Routine (Demo)', badge: 'Interactive' },
   ];
@@ -252,9 +252,12 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
             {/* TOPIC: VISUAL FEATURE WALKTHROUGH & SCREENSHOTS */}
             {activeTopic === 'visual_walkthrough' && (
               <div className="space-y-4 animate-in fade-in">
-                <CaregiverFeatureWalkthrough onNavigateTab={() => {
-                  onClose();
-                }} />
+                <CaregiverFeatureWalkthrough
+                  onNavigateTab={() => {
+                    onClose();
+                  }}
+                  onCloseParent={onClose}
+                />
               </div>
             )}
 
@@ -348,7 +351,7 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
                 <div className="space-y-2.5">
                   {[
                     { step: '1', title: "Create Profile", desc: 'Enter name and pick age group (Kids, Teens, Adults).', icon: User },
-                    { step: '2', title: "Pair Device (Optional)", desc: 'Scan QR or enter 6-character code (e.g. K7P4-92).', icon: Link2 },
+                    { step: '2', title: "Pair Device (Optional)", desc: 'Sign in with a Family Account or submit a 6-character code request and tap Approve.', icon: Link2 },
                     { step: '3', title: "Add Morning Routine", desc: 'Add 3–5 steps: Wake up, Brush teeth, Get dressed, Breakfast.', icon: Sun },
                     { step: '4', title: "Add Visual Timers", desc: 'Attach countdown timers to transition activities.', icon: Clock },
                     { step: '5', title: "Test Help Alerts", desc: 'Verify notifications and test 1-tap reassuring replies.', icon: ShieldAlert },
@@ -543,6 +546,17 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
                   </p>
                 </div>
 
+                <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-black text-amber-950 dark:text-amber-200">
+                      Bottom Navigation:
+                    </span>
+                    <span className="text-xs text-amber-900 dark:text-amber-300 font-medium">
+                      Tap <strong>AAC</strong> in the bottom navigation bar to launch the speech board anytime.
+                    </span>
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
                     <div className="flex items-center gap-1.5">
@@ -570,7 +584,7 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
                       <h4 className="font-bold text-xs text-emerald-950 dark:text-emerald-200">3. Custom Photos & Words</h4>
                     </div>
                     <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 font-medium">
-                      Upload photos of family, pets, snacks, and school items in Caregiver Hub → AAC.
+                      Upload photos and add custom words in AAC mode by tapping Edit, or configure in Caregiver Hub.
                     </p>
                   </div>
 
@@ -580,7 +594,7 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
                       <h4 className="font-bold text-xs text-purple-950 dark:text-purple-200">4. Quick Phrases & Keyboard</h4>
                     </div>
                     <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 font-medium">
-                      Instant emergency phrases and large-button keyboard for emerging writers.
+                      Instant emergency phrases and large-button keyboard customized for emerging writers.
                     </p>
                   </div>
                 </div>
@@ -684,41 +698,166 @@ export const CaregiverHowItWorksModal: React.FC<CaregiverHowItWorksModalProps> =
               </div>
             )}
 
-            {/* TOPIC 8: DEVICE CONNECTION */}
+            {/* TOPIC 8: DEVICE CONNECTION & SYNCHRONIZATION */}
             {activeTopic === 'device_connection' && (
               <div className="space-y-4 animate-in fade-in">
                 <div>
                   <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                    Connecting Devices (Two-Way Pairing)
+                    Device Connection &amp; Synchronization
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Connect an iPad, tablet, or phone in seconds.
+                    Connect companion devices securely with permanent Family Account sync or 15-minute temporary code requests.
                   </p>
                 </div>
 
-                <div className="space-y-2.5">
-                  <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
-                    <h4 className="font-bold text-xs uppercase tracking-wider text-amber-900 dark:text-amber-200 mb-0.5">
-                      Flow A: Child Device First
-                    </h4>
-                    <p className="text-xs text-slate-700 dark:text-slate-300 font-medium">
-                      Tap <strong>Connect Caregiver</strong> on child's tablet for a 6-character code (e.g. <code>K7P4-92</code>) or QR. Enter code into Caregiver Hub.
+                {/* TWO SUPPORTED CONNECTION METHODS */}
+                <div className="space-y-3">
+                  <h4 className="font-bold text-xs text-slate-500 uppercase tracking-wider">
+                    Two Supported Connection Methods
+                  </h4>
+
+                  {/* Method A: Permanent Family Cloud Sync */}
+                  <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border-2 border-emerald-200 dark:border-emerald-800 space-y-2">
+                    <div className="flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-white font-black text-[10px] uppercase tracking-wider">
+                        Method A (Recommended)
+                      </span>
+                      <h4 className="font-black text-xs sm:text-sm text-emerald-950 dark:text-emerald-200">
+                        Permanent Family Cloud Sync (Authenticated Account)
+                      </h4>
+                    </div>
+                    <p className="text-xs text-slate-700 dark:text-slate-300 font-medium leading-relaxed">
+                      <strong>Prerequisites:</strong> Sign in with a verified Family Account (Email &amp; Password, Google, or Apple via Manage Account).
+                    </p>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
+                      Log in on both the child tablet and caregiver phone with the same family credentials. All schedules, customized AAC vocabulary, and emergency settings synchronize permanently with no expiring codes, camera scans, or re-pairing required.
                     </p>
                   </div>
 
-                  <div className="p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800">
-                    <h4 className="font-bold text-xs uppercase tracking-wider text-indigo-900 dark:text-indigo-200 mb-0.5">
-                      Flow B: Caregiver First
-                    </h4>
-                    <p className="text-xs text-slate-700 dark:text-slate-300 font-medium">
-                      In Caregiver Hub, tap <strong>Add Someone I Support</strong>, generate code, and enter it on the child tablet.
+                  {/* Method B: 15-Minute Expirable Session */}
+                  <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border-2 border-amber-200 dark:border-amber-800 space-y-2.5">
+                    <div className="flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded-full bg-amber-500 text-white font-black text-[10px] uppercase tracking-wider">
+                        Method B
+                      </span>
+                      <h4 className="font-black text-xs sm:text-sm text-amber-950 dark:text-amber-200">
+                        Two-Way Device Code &amp; QR Pairing (15-Minute Session)
+                      </h4>
+                    </div>
+
+                    <div className="space-y-2 text-xs">
+                      <div className="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/50 flex items-start gap-2.5">
+                        <span className="w-5 h-5 rounded-full bg-amber-500 text-white font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">
+                          1
+                        </span>
+                        <div>
+                          <span className="font-black text-slate-900 dark:text-white block">Generate 15-Minute Code or QR</span>
+                          <span className="text-slate-600 dark:text-slate-400 font-medium">
+                            On the child tablet, tap <strong>Connect Caregiver</strong> to generate a temporary 6-character code (e.g., <code>K7P4-92</code>) or QR code with a strict 15-minute security window.
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/50 flex items-start gap-2.5">
+                        <span className="w-5 h-5 rounded-full bg-amber-500 text-white font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">
+                          2
+                        </span>
+                        <div>
+                          <span className="font-black text-slate-900 dark:text-white block">Submit Pairing Request</span>
+                          <span className="text-slate-600 dark:text-slate-400 font-medium">
+                            On the caregiver device, enter the 6-character code or scan the QR code. Submitting registers your pairing request and places the connection into <strong>Pending Approval</strong>.
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/50 flex items-start gap-2.5">
+                        <span className="w-5 h-5 rounded-full bg-amber-500 text-white font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">
+                          3
+                        </span>
+                        <div>
+                          <span className="font-black text-slate-900 dark:text-white block">Host Verification &amp; Companion Approval</span>
+                          <span className="text-slate-600 dark:text-slate-400 font-medium">
+                            The target device receives an authorization prompt displaying the requester's name. The user must review and tap <strong>Approve</strong> before connection is established.
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* CRITICAL DISTINCTION: REQUEST VS APPROVED CONNECTION */}
+                <div className="p-3.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border-2 border-indigo-200 dark:border-indigo-800 space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-black text-indigo-950 dark:text-indigo-200 uppercase tracking-wider">
+                      Important: Submitting a Request vs Completing an Approved Connection
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-700 dark:text-slate-300 font-medium leading-relaxed">
+                    Entering or scanning a code does <strong>not</strong> grant immediate connection. Submitting merely delivers an encrypted authorization request to the companion channel. Connection is only finalized when the recipient explicitly taps <strong>Approve</strong>. This security safeguard ensures the person being supported or family owner retains complete authority over linked devices.
+                  </p>
+                </div>
+
+                {/* CONNECTION STATES EXPLAINED */}
+                <div className="space-y-2">
+                  <h4 className="font-bold text-xs text-slate-500 uppercase tracking-wider">
+                    Connection States Explained
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="p-3 rounded-2xl border border-amber-200 dark:border-amber-800/80 bg-amber-50/60 dark:bg-slate-800">
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
+                        <span className="font-black text-xs text-amber-950 dark:text-amber-300">Pending Approval</span>
+                      </div>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400 font-medium leading-snug">
+                        The pairing code was submitted. The companion device is displaying the prompt and awaiting authorization.
+                      </p>
+                    </div>
+
+                    <div className="p-3 rounded-2xl border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/60 dark:bg-slate-800">
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
+                        <span className="font-black text-xs text-emerald-950 dark:text-emerald-300">Connected / Approved</span>
+                      </div>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400 font-medium leading-snug">
+                        Request authorized. Two-way live synchronization of mood check-ins, routine progress, and help alerts is active.
+                      </p>
+                    </div>
+
+                    <div className="p-3 rounded-2xl border border-rose-200 dark:border-rose-800/80 bg-rose-50/60 dark:bg-slate-800">
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
+                        <span className="font-black text-xs text-rose-950 dark:text-rose-300">Rejected</span>
+                      </div>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400 font-medium leading-snug">
+                        The companion device declined the pairing request. No device linkage or data transmission occurred.
+                      </p>
+                    </div>
+
+                    <div className="p-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <span className="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0" />
+                        <span className="font-black text-xs text-slate-900 dark:text-slate-200">Expired</span>
+                      </div>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400 font-medium leading-snug">
+                        The 15-minute security limit elapsed before approval was granted. Please generate a fresh pairing code to retry.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-2xl border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/60 dark:bg-slate-800">
+                    <div className="flex items-center gap-1.5 mb-1">
+                      <WifiOff className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                      <span className="font-black text-xs text-indigo-950 dark:text-indigo-300">Offline Resilience</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-400 font-medium leading-snug">
+                      When internet connectivity drops, local AAC talker, schedules, and visual timers continue operating normally without interruption. Help alerts queue securely on-device and synchronize automatically once connectivity returns.
                     </p>
                   </div>
                 </div>
 
                 <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-400 font-medium flex items-center gap-2">
                   <Shield className="w-4 h-4 text-slate-500 shrink-0" />
-                  <span><strong>Independent Adults:</strong> Caregiver linking is 100% optional. Adults can use BeeYou independently.</span>
+                  <span><strong>Independent Adult Autonomy:</strong> Caregiver linking is 100% optional. Adults can use all BeeYou features independently with zero companion linkage required.</span>
                 </div>
               </div>
             )}
