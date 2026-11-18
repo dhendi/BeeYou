@@ -117,6 +117,10 @@ export function initGlobalTouchScrollGuard() {
   window.addEventListener(
     'click',
     (e: MouseEvent) => {
+      // Never block keyboard or screen-reader semantic clicks (detail: 0, clientX: 0, clientY: 0)
+      if (e.detail === 0 && e.clientX === 0 && e.clientY === 0) {
+        return;
+      }
       if (isGlobalScrollActive()) {
         e.preventDefault();
         e.stopPropagation();
@@ -179,6 +183,11 @@ export function useTouchScrollGuard<T extends HTMLElement = HTMLElement>(
   }, [onLongPressCancel]);
 
   const handleClick = useCallback((e: React.MouseEvent<T>) => {
+    // Never block keyboard or assistive technology clicks (e.g. Enter / Space / VoiceOver)
+    if (e.detail === 0 && e.clientX === 0 && e.clientY === 0) {
+      onClick?.(e);
+      return;
+    }
     if (
       isScrollRef.current ||
       Date.now() - lastScrollTimeRef.current < 60 ||

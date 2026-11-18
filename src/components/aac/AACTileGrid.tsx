@@ -327,7 +327,7 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
   return (
     <main
       className={`grid ${gridColsClass} ${
-        buttonSize === 'small' ? 'gap-1.5 sm:gap-2.5' : buttonSize === 'large' ? 'gap-3.5 sm:gap-5' : 'gap-2.5 sm:gap-3.5'
+        buttonSize === 'small' ? 'gap-2.5 sm:gap-3.5' : buttonSize === 'large' ? 'gap-4 sm:gap-6' : 'gap-3.5 sm:gap-5'
       } pb-10 ${
         isCviTheme
           ? 'bg-black border-2 border-[#FFD600]'
