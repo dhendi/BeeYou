@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  --font-display: 'Outfit', 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', sans-serif;
+}
+
 :root {
   --beeyou-honey: #D97706;
   --beeyou-honey-light: #FEF3C7;
@@ -28,7 +33,7 @@
   }
 
   body {
-    font-family: 'Figtree', 'Lexend', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    font-family: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     touch-action: manipulation;
@@ -52,7 +57,7 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Bricolage Grotesque', 'Sora', sans-serif;
+    font-family: 'Outfit', 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', sans-serif;
     overflow-wrap: break-word;
   }
 
