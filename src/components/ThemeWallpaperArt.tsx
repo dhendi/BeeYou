@@ -190,60 +190,77 @@ export const ThemeWallpaperArt: React.FC<ThemeWallpaperArtProps> = ({
     id === 'theme-racing' ||
     themeId === 'theme-racing';
 
+  // Check if Midnight Sensory Calming or CVI Gold zero-glare dark canvas is active
+  const isSensoryNight =
+    id === 'theme-sensory-night' ||
+    themeId === 'theme-sensory-night';
+  const isCviGold =
+    id === 'theme-high-contrast-yellow' ||
+    themeId === 'theme-high-contrast-yellow';
+
   // Check if Default Honey Theme is active
   const isHoneyClassic =
-    wallpaperUrl?.includes('honey') ||
-    category === 'classic' ||
-    pattern === 'honeycomb_clouds' ||
-    (!wallpaperUrl && (!pattern || pattern === 'none') && !category);
+    !isSensoryNight &&
+    !isCviGold &&
+    pattern !== 'none' &&
+    (wallpaperUrl?.includes('honey') ||
+      category === 'classic' ||
+      pattern === 'honeycomb_clouds' ||
+      (!wallpaperUrl && !pattern && !category));
 
   const effectiveWallpaper =
-    wallpaperUrl ||
-    (isRibbitPond
-      ? '/assets/wallpapers/ribbit_pond_bg.webp'
-      : isDinoKingdom
-        ? '/assets/wallpapers/dino_kingdom_bg.webp'
-        : isTurtleSanctuary
-          ? '/assets/wallpapers/turtle_sanctuary_bg.webp'
-          : isSteamExpress
-            ? '/assets/wallpapers/steam_express_bg.webp'
-            : isCosmicExplorer
-              ? '/assets/wallpapers/cosmic_voyager_bg.webp'
-              : isOceanSplash
-                ? '/assets/wallpapers/ocean_splash_bg.webp'
-                : isMagicFairytale
-                  ? '/assets/wallpapers/magic_fairytale_bg.webp'
-                  : isTurboSpeedway
-                    ? '/assets/wallpapers/turbo_speedway_bg.webp'
-                    : isHoneyClassic
-                      ? '/assets/wallpapers/default_honey_theme_bg.webp'
-                      : undefined);
+    isSensoryNight || isCviGold || pattern === 'none'
+      ? undefined
+      : wallpaperUrl ||
+        (isRibbitPond
+          ? '/assets/wallpapers/ribbit_pond_bg.webp'
+          : isDinoKingdom
+            ? '/assets/wallpapers/dino_kingdom_bg.webp'
+            : isTurtleSanctuary
+              ? '/assets/wallpapers/turtle_sanctuary_bg.webp'
+              : isSteamExpress
+                ? '/assets/wallpapers/steam_express_bg.webp'
+                : isCosmicExplorer
+                  ? '/assets/wallpapers/cosmic_voyager_bg.webp'
+                  : isOceanSplash
+                    ? '/assets/wallpapers/ocean_splash_bg.webp'
+                    : isMagicFairytale
+                      ? '/assets/wallpapers/magic_fairytale_bg.webp'
+                      : isTurboSpeedway
+                        ? '/assets/wallpapers/turbo_speedway_bg.webp'
+                        : isHoneyClassic
+                          ? '/assets/wallpapers/default_honey_theme_bg.webp'
+                          : undefined);
 
   const { zoomFactor, pinchLeft, pinchTop } = useViewportZoom();
 
-  const bgColor = isTurtleSanctuary
-    ? '#e1f0ec'
-    : isRibbitPond
-      ? '#e8f4da'
-      : isDinoKingdom
-        ? '#fad6ac'
-        : isSteamExpress
-          ? '#ccdaee'
-          : isCosmicExplorer
-            ? '#bfb3e4'
-            : isOceanSplash
-              ? '#a6cce6'
-              : isMagicFairytale
-                ? '#f8e5df'
-                : isTurboSpeedway
-                  ? '#fdf7eb'
-                  : '#FAF7EE';
+  const bgColor = isCviGold
+    ? '#000000'
+    : isSensoryNight
+      ? '#0B0F19'
+      : isTurtleSanctuary
+        ? '#e1f0ec'
+        : isRibbitPond
+          ? '#e8f4da'
+          : isDinoKingdom
+            ? '#fad6ac'
+            : isSteamExpress
+              ? '#ccdaee'
+              : isCosmicExplorer
+                ? '#bfb3e4'
+                : isOceanSplash
+                  ? '#a6cce6'
+                  : isMagicFairytale
+                    ? '#f8e5df'
+                    : isTurboSpeedway
+                      ? '#fdf7eb'
+                      : '#FAF7EE';
 
   return (
     <div
       aria-hidden="true"
       className={`fixed inset-0 pointer-events-none select-none overflow-hidden z-0 ${className}`}
-      style={effectiveWallpaper ? { backgroundColor: bgColor } : undefined}
+      style={effectiveWallpaper || isSensoryNight || isCviGold ? { backgroundColor: bgColor } : undefined}
     >
       {effectiveWallpaper && (
         <div
@@ -266,7 +283,9 @@ export const ThemeWallpaperArt: React.FC<ThemeWallpaperArtProps> = ({
       )}
 
       {/* Subtle ambient lighting overlay to ensure clean card readability and low glare */}
-      <div className="absolute inset-0 bg-radial from-white/30 via-transparent to-black/[0.02] pointer-events-none" />
+      {!isSensoryNight && !isCviGold && (
+        <div className="absolute inset-0 bg-radial from-white/30 via-transparent to-black/[0.02] pointer-events-none" />
+      )}
     </div>
   );
 };

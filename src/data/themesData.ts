@@ -418,7 +418,7 @@ export const PRESET_THEMES: AppTheme[] = [
   {
     id: 'theme-sensory-night',
     name: 'Midnight Sensory Calming',
-    category: 'space',
+    category: 'classic',
     emoji: 'moon',
     icon: '/assets/stickers/ocean_night_crescent_moon.webp',
     mascotName: 'Luna Moon',
@@ -442,14 +442,13 @@ export const PRESET_THEMES: AppTheme[] = [
       cardBg: 'bg-slate-900/90 border border-slate-800',
       cardInnerBg: 'bg-slate-950/70 border border-slate-800/80',
       designStyle: 'twilight',
-      wallpaperUrl: '/assets/wallpapers/cosmic_deep_space_bg.webp',
     },
-    wallpaperPattern: 'cosmic_stars',
+    wallpaperPattern: 'none',
     aacStyling: {
       tileBorderRadius: 'rounded-2xl',
       tileBorderWidth: 'border-2',
     },
-    soundTheme: 'space',
+    soundTheme: 'classic',
   },
 ];
 
