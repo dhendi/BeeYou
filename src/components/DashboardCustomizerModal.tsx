@@ -847,14 +847,14 @@ export const DashboardCustomizerModal: React.FC = () => {
                         {/* Center: Title, Category Badge & 1-Line Description */}
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <h4 className="font-black text-xs sm:text-sm text-[#2D241E] dark:text-stone-100 leading-snug truncate">
+                            <h4 className="font-black text-[11px] sm:text-[11.5px] text-[#2D241E] dark:text-stone-100 leading-tight">
                               {t(widget.title)}
                             </h4>
                             <span className={`px-1 py-0.2 rounded text-[8px] sm:text-[9px] font-bold border uppercase tracking-wider ${catInfo.badgeClass}`}>
                               {t(catInfo.label)}
                             </span>
                           </div>
-                          <p className="text-[10px] sm:text-[11px] text-[#7A6C60] dark:text-stone-400 font-medium truncate mt-0.5">
+                          <p className="text-[9.5px] sm:text-[10px] text-[#7A6C60] dark:text-stone-400 font-medium leading-tight mt-0.5">
                             {t(widget.description)}
                           </p>
                         </div>
