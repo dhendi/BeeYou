@@ -651,7 +651,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                       {t('Child (Ages 3–11)')}
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed text-center">
-                      {t('Warm honey palette, claymorphism cards, friendly bee mascot, playful icons.')}
+                      {t('Simple, friendly wording with visual routines, picture AAC board, sensory tools, and caregiver PIN lock.')}
                     </p>
                   </div>
                 </button>
@@ -679,7 +679,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                       {t('Teen (Ages 12–17)')}
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed text-center">
-                      {t('Lo-fi muted aesthetic, minimal shadows, quick sensory resets, zero juvenile illustrations.')}
+                      {t('Teen-friendly wording for school and daily routines, quick sensory resets, AAC support, and check-ins.')}
                     </p>
                   </div>
                 </button>
@@ -707,7 +707,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                       {t('Adult (Ages 18+)')}
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed text-center">
-                      {t('High-efficiency Executive Minimal UI, Spoon Theory energy budget, medication tracker, passport.')}
+                      {t('Self-guided setup with no PIN locks, daily schedules, Spoon Theory energy budget, medications, and passport.')}
                     </p>
                   </div>
                 </button>
