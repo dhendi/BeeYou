@@ -153,6 +153,31 @@ export const DashboardCustomizerModal: React.FC = () => {
   const justDroppedRef = useRef(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
+  const visibleWidgets = useMemo(
+    () => dashboardWidgets.filter((w) => w.id !== 'mascot_companion'),
+    [dashboardWidgets]
+  );
+
+  // Filter widgets by active category and search query
+  const filteredWidgets = useMemo(() => {
+    let list = visibleWidgets;
+    if (activeCategory !== 'all') {
+      list = list.filter((w) => w.category === activeCategory);
+    }
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      list = list.filter((w) => {
+        const titleMatch = w.title.toLowerCase().includes(q);
+        const descMatch = w.description.toLowerCase().includes(q);
+        const catMatch = w.category.toLowerCase().includes(q);
+        const keywords = WIDGET_SEARCH_KEYWORDS[w.id] || [];
+        const keywordMatch = keywords.some((k) => k.toLowerCase().includes(q));
+        return titleMatch || descMatch || catMatch || keywordMatch;
+      });
+    }
+    return list;
+  }, [visibleWidgets, activeCategory, searchQuery]);
+
   if (!showDashboardCustomizer) return null;
 
   const executeWidgetReorder = (sourceId: DashboardWidgetId, targetId: DashboardWidgetId) => {
@@ -378,7 +403,6 @@ export const DashboardCustomizerModal: React.FC = () => {
     playChime('tap');
   };
 
-  const visibleWidgets = dashboardWidgets.filter((w) => w.id !== 'mascot_companion');
   const enabledWidgets = visibleWidgets.filter((w) => w.enabled);
 
   const handleEnableAll = () => {
@@ -531,26 +555,6 @@ export const DashboardCustomizerModal: React.FC = () => {
     } catch {}
     setShowDashboardCustomizer(false);
   };
-
-  // Filter widgets by active category and search query
-  const filteredWidgets = useMemo(() => {
-    let list = visibleWidgets;
-    if (activeCategory !== 'all') {
-      list = list.filter((w) => w.category === activeCategory);
-    }
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      list = list.filter((w) => {
-        const titleMatch = w.title.toLowerCase().includes(q);
-        const descMatch = w.description.toLowerCase().includes(q);
-        const catMatch = w.category.toLowerCase().includes(q);
-        const keywords = WIDGET_SEARCH_KEYWORDS[w.id] || [];
-        const keywordMatch = keywords.some((k) => k.toLowerCase().includes(q));
-        return titleMatch || descMatch || catMatch || keywordMatch;
-      });
-    }
-    return list;
-  }, [visibleWidgets, activeCategory, searchQuery]);
 
   return (
     <div

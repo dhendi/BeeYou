@@ -295,29 +295,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     }
   }, [isOpen]);
 
-  if (!isOpen) return null;
-
-  // Speak and trigger tactile feedback in user's active language
-  const handleTileTap = (id: string, speech: string) => {
-    setLastTappedId(id);
-    setActiveSpeechText(speech);
-    playChime('tap');
-    stopSpeaking();
-    speakText(speech, { force: true, lang: activeLang });
-    setTimeout(() => setLastTappedId(null), 300);
-  };
-
-  // Complete and lock stage
-  const handleSaveAndLockStage = (stage: GridStage) => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.ONBOARDING_COMPLETED, 'true');
-      localStorage.setItem(STORAGE_KEYS.GRID_STAGE, stage.toString());
-      window.dispatchEvent(new CustomEvent('beeyou_grid_stage_change', { detail: { stage } }));
-    } catch {}
-    playChime('complete');
-    onClose();
-  };
-
   // Escape hatch: Skip & Jump to App
   const handleSkipToApp = () => {
     try {
@@ -346,6 +323,29 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
   useModalBackHandler(isOpen && step > 1, () => setStep((prev) => prev - 1), 50);
   useModalBackHandler(isOpen && step === 1, handleSkipToApp, 40);
+
+  if (!isOpen) return null;
+
+  // Speak and trigger tactile feedback in user's active language
+  const handleTileTap = (id: string, speech: string) => {
+    setLastTappedId(id);
+    setActiveSpeechText(speech);
+    playChime('tap');
+    stopSpeaking();
+    speakText(speech, { force: true, lang: activeLang });
+    setTimeout(() => setLastTappedId(null), 300);
+  };
+
+  // Complete and lock stage
+  const handleSaveAndLockStage = (stage: GridStage) => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.ONBOARDING_COMPLETED, 'true');
+      localStorage.setItem(STORAGE_KEYS.GRID_STAGE, stage.toString());
+      window.dispatchEvent(new CustomEvent('beeyou_grid_stage_change', { detail: { stage } }));
+    } catch {}
+    playChime('complete');
+    onClose();
+  };
 
   return (
     <div 

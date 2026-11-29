@@ -99,6 +99,20 @@ export const MeCustomizerModal: React.FC<MeCustomizerModalProps> = ({
     onClose();
   };
 
+  // Drag-and-drop state & refs
+  const [draggedCardId, setDraggedCardId] = useState<MeCardId | null>(null);
+  const [dragOverCardId, setDragOverCardId] = useState<MeCardId | null>(null);
+  const touchDragRef = useRef<{
+    id: MeCardId;
+    startX: number;
+    startY: number;
+    currentTargetId: MeCardId | null;
+    isDragging: boolean;
+  } | null>(null);
+  const isDraggingRef = useRef(false);
+  const justDroppedRef = useRef(false);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
   useModalBackHandler(isOpen, handleClose);
 
   if (!isOpen) return null;
@@ -174,20 +188,6 @@ export const MeCustomizerModal: React.FC<MeCustomizerModalProps> = ({
     onChange(updated);
     playChime('tap');
   };
-
-  // Drag-and-drop state & refs
-  const [draggedCardId, setDraggedCardId] = useState<MeCardId | null>(null);
-  const [dragOverCardId, setDragOverCardId] = useState<MeCardId | null>(null);
-  const touchDragRef = useRef<{
-    id: MeCardId;
-    startX: number;
-    startY: number;
-    currentTargetId: MeCardId | null;
-    isDragging: boolean;
-  } | null>(null);
-  const isDraggingRef = useRef(false);
-  const justDroppedRef = useRef(false);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const executeCardReorder = (sourceId: MeCardId, targetId: MeCardId) => {
     const fromIdx = cardsConfig.findIndex((c) => c.id === sourceId);
