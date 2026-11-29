@@ -29,7 +29,8 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
 }) => {
   const { settings, userPersona, userAgeGroup, userRole } = useApp();
   const isAdult = isAdultUser(userPersona, userAgeGroup, userRole);
-  const [mode, setMode] = useState<'math' | 'pin'>('math');
+  const hasConfiguredPin = Boolean(settings?.pin && String(settings.pin).trim().length > 0);
+  const [mode, setMode] = useState<'math' | 'pin'>(hasConfiguredPin ? 'pin' : 'math');
   const [num1, setNum1] = useState(7);
   const [num2, setNum2] = useState(8);
   const [mathAnswer, setMathAnswer] = useState('');
@@ -44,7 +45,7 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
     }
   }, [isOpen, isAdult, onSuccess, onClose]);
 
-  // Generate a random adult challenge whenever modal opens
+  // Default to Caregiver PIN when configured, with math question as backup
   useEffect(() => {
     if (isOpen && !isAdult) {
       const a = Math.floor(Math.random() * 6) + 6; // 6 to 11
@@ -54,9 +55,9 @@ export const ParentalGateModal: React.FC<ParentalGateModalProps> = ({
       setMathAnswer('');
       setPinAnswer('');
       setErrorMsg(null);
-      setMode('math');
+      setMode(hasConfiguredPin ? 'pin' : 'math');
     }
-  }, [isOpen, isAdult]);
+  }, [isOpen, isAdult, hasConfiguredPin]);
 
   const modalRef = React.useRef<HTMLDivElement>(null);
 
