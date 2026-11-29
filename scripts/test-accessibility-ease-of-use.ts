@@ -1164,56 +1164,69 @@ async function runAccessibilityAudit() {
       window.dispatchEvent(new Event('online'));
     });
 
-    // 3. Onboarding Trial Error Flows in Real Component
+    // 3. 2-Step Onboarding Flow & Contextual Paywall Restore Feedback
     await page.evaluate(() => {
       sessionStorage.setItem('beeyou_onboarding_test_active', 'true');
-      sessionStorage.setItem('beeyou_onboarding_current_step', '3');
+      sessionStorage.setItem('beeyou_onboarding_current_step', '2');
       localStorage.setItem('beeyou_onboarding_completed', 'false');
       localStorage.removeItem('beeyou_family_account');
     });
     await navigateAndWait(page, `http://127.0.0.1:${port}/`, '[role="dialog"]');
 
-    const trialScenarios: Array<{ key: string; name: string }> = [
-      { key: 'user_cancelled', name: 'User Cancellation' },
-      { key: 'payment_declined', name: 'Payment Declined' },
-      { key: 'network_interrupted', name: 'Network Interrupted' },
-      { key: 'parental_approval_pending', name: 'Ask to Buy Pending Approval' },
-    ];
+    const onboarding2StepClean = await page.evaluate(() => {
+      const dialog = document.querySelector('[role="dialog"]');
+      if (!dialog) return false;
+      const text = dialog.textContent || '';
+      const hasCompleteBtn = Array.from(dialog.querySelectorAll('button')).some((b) =>
+        b.textContent?.includes('Complete Setup & Open App')
+      );
+      return hasCompleteBtn && !text.includes('Start Your 15-Day Free Trial');
+    });
 
-    let allTrialNoticesEmpathetic = true;
-    for (const sc of trialScenarios) {
-      await page.evaluate((scenario) => {
-        window.dispatchEvent(new CustomEvent('beeyou_test_start_trial', { detail: { scenario } }));
-      }, sc.key);
+    assert(
+      onboarding2StepClean,
+      'Onboarding finishes cleanly in 2 steps ("Complete Setup & Open App") without upfront paywall friction'
+    );
 
-      await page.waitForFunction(() => {
-        const dialog = document.querySelector('[role="dialog"]');
-        return Boolean(dialog && dialog.querySelector('p.font-semibold'));
-      }, { timeout: 5000 });
-
-      const msg = await page.evaluate(() => {
-        const p = document.querySelector('[role="dialog"] p.font-semibold');
-        return p?.textContent?.trim() || '';
-      });
-
-      if (!msg || msg.includes('TypeError') || msg.includes('undefined') || msg.includes('[object')) {
-        allTrialNoticesEmpathetic = false;
-      }
-      console.log(`  ✓ Production trial notice [${sc.name}]: "${msg}"`);
-    }
-
-    // Reset onboarding state back to clean
+    // Reset onboarding state back to clean and verify PaywallModal empathetic restore feedback
     await page.evaluate(() => {
       sessionStorage.removeItem('beeyou_onboarding_test_active');
       sessionStorage.removeItem('beeyou_onboarding_current_step');
       localStorage.setItem('beeyou_onboarding_completed', 'true');
       localStorage.setItem('beeyou_aac_prompt_completed', 'true');
     });
+    await navigateAndWait(page, `http://127.0.0.1:${port}/?view=me`, 'nav[aria-label]');
 
-    assert(
-      allTrialNoticesEmpathetic,
-      'All onboarding trial error scenarios render plain language, user-friendly feedback without internal error codes'
-    );
+    const paywallRestoreMsg = await page.evaluate(async () => {
+      const upgradeBtn = Array.from(document.querySelectorAll('button')).find((b) =>
+        b.textContent?.includes('Upgrade') || b.textContent?.includes('BeeYou Plus') || b.textContent?.includes('Free Trial')
+      );
+      if (upgradeBtn) (upgradeBtn as HTMLElement).click();
+      return Boolean(upgradeBtn);
+    });
+    if (paywallRestoreMsg) {
+      await new Promise((r) => setTimeout(r, 300));
+      const restoreFeedback = await page.evaluate(async () => {
+        const paywall = document.getElementById('beeyou-paywall-modal');
+        if (!paywall) return '';
+        const restoreBtn = Array.from(paywall.querySelectorAll('button')).find((b) =>
+          b.textContent?.includes('Restore Purchases')
+        );
+        if (restoreBtn) (restoreBtn as HTMLElement).click();
+        return paywall.textContent || '';
+      });
+      await new Promise((r) => setTimeout(r, 250));
+      const feedbackBanner = await page.evaluate(() => {
+        const paywall = document.getElementById('beeyou-paywall-modal');
+        if (!paywall) return '';
+        const notice = paywall.querySelector('.bg-amber-100, [role="alert"]');
+        return notice?.textContent?.trim() || restoreFeedback.slice(0, 80);
+      });
+      assert(
+        Boolean(feedbackBanner) && !feedbackBanner.includes('TypeError') && !feedbackBanner.includes('undefined'),
+        `PaywallModal renders plain language feedback without internal error codes: "${feedbackBanner.slice(0, 60)}"`
+      );
+    }
 
     // =========================================================================
     // SECTION 6: Responsive Matrix & Text-Scaling Reflow

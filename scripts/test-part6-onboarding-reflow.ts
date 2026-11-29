@@ -4,7 +4,7 @@
  * Verifies that all onboarding steps reflow and scroll properly across screen sizes and text sizes:
  * Viewport matrix: 320x568, 568x320, 360x780, 780x360, 768x1024, 1024x768.
  * Text size matrix: 100% (standard), 150% (configured large), 200% (WCAG zoom).
- * Steps: Guest Steps 1, 2, 3 and Authenticated Profile Setup Steps 1, 2.
+ * Steps: Guest Steps 1, 2 and Authenticated Profile Setup Steps 1, 2.
  * 
  * Asserts:
  * - Zero horizontal overflow (scrollWidth <= clientWidth)
@@ -13,8 +13,7 @@
  * - Hit-testing via document.elementFromPoint
  * - No clipping by overflow-hidden ancestors
  * - Touch targets >= 44px
- * - Specific reproduced defects: Step 3 "Continue with Free Plan" reachable at 320x568 @ 200%
- *   and Step 2 Continue button stays within horizontal viewport at 320px @ 200%.
+ * - Specific reproduced defects: Step 2 "Complete Setup & Open App" stays reachable and within horizontal viewport at 320px @ 200%.
  */
 
 import http from 'http';
@@ -132,10 +131,10 @@ async function runReflowTests() {
 
   try {
     // ══════════════════════════════════════════════════════════════════════
-    // SUITE 1: REPRODUCED DEFECT 1 - STEP 3 "CONTINUE WITH FREE PLAN"
+    // SUITE 1: STEP 2 "COMPLETE SETUP & OPEN APP" ACCESSIBILITY & CLIPPING
     // AT 320x568 AND LANDSCAPE 568x320 AT 200% TEXT SIZE
     // ══════════════════════════════════════════════════════════════════════
-    console.log('--- SUITE 1: Reproduced Defect 1 - Step 3 "Continue with Free Plan" Accessibility ---');
+    console.log('--- SUITE 1: Step 2 "Complete Setup & Open App" Narrow Viewport Accessibility ---');
 
     for (const vp of [VIEWPORTS[0], VIEWPORTS[1]]) { // 320x568 and 568x320
       const page = await browser.newPage();
@@ -144,8 +143,7 @@ async function runReflowTests() {
         localStorage.clear();
         sessionStorage.clear();
         localStorage.setItem('beeyou_onboarding_completed', 'false');
-        // Start directly at step 3 to test Step 3 plan options & actions
-        sessionStorage.setItem('beeyou_onboarding_current_step', '3');
+        sessionStorage.setItem('beeyou_onboarding_current_step', '2');
       });
 
       await page.goto(`http://127.0.0.1:${PORT}/?view=home`, { waitUntil: 'networkidle0', timeout: 15000 });
@@ -158,25 +156,21 @@ async function runReflowTests() {
 
       await new Promise(r => setTimeout(r, 200));
 
-      // Test Step 3 Free Plan button reachability, containment, and hit-testing
       const checkResult = await page.evaluate((vpWidth, vpHeight) => {
         const dialog = document.querySelector('[role="dialog"]');
         if (!dialog) return { found: false, error: 'Dialog modal not found' };
 
-        // Find "Continue with Free Plan" button
         const buttons = Array.from(dialog.querySelectorAll('button'));
-        const freePlanBtn = buttons.find(b => (b.textContent || '').includes('Continue with Free Plan'));
-        if (!freePlanBtn) return { found: false, error: 'Continue with Free Plan button not found' };
+        const completeBtn = buttons.find(b => (b.textContent || '').includes('Complete Setup & Open App'));
+        if (!completeBtn) return { found: false, error: 'Complete Setup & Open App button not found' };
 
-        // Scroll the button into view
-        freePlanBtn.scrollIntoView({ block: 'center', inline: 'center' });
+        completeBtn.scrollIntoView({ block: 'center', inline: 'center' });
 
-        const rect = freePlanBtn.getBoundingClientRect();
+        const rect = completeBtn.getBoundingClientRect();
         const isInHorizontalViewport = rect.left >= -2 && rect.right <= vpWidth + 2;
         const isInVerticalViewport = rect.top >= -2 && rect.bottom <= vpHeight + 2;
 
-        // Check if ancestor has overflow: hidden that would clip it when scrolled
-        let parent = freePlanBtn.parentElement;
+        let parent = completeBtn.parentElement;
         let clippedByAncestor = false;
         let clippingAncestor = null;
 
@@ -193,15 +187,13 @@ async function runReflowTests() {
           parent = parent.parentElement;
         }
 
-        // Perform hit-test at center
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
         const hitEl = document.elementFromPoint(cx, cy);
-        const hitMatches = hitEl ? (freePlanBtn === hitEl || freePlanBtn.contains(hitEl)) : false;
+        const hitMatches = hitEl ? (completeBtn === hitEl || completeBtn.contains(hitEl)) : false;
 
-        // Test keyboard focus
-        freePlanBtn.focus();
-        const isFocused = document.activeElement === freePlanBtn;
+        completeBtn.focus();
+        const isFocused = document.activeElement === completeBtn;
 
         return {
           found: true,
@@ -219,22 +211,22 @@ async function runReflowTests() {
         };
       }, vp.width, vp.height);
 
-      assert(checkResult.found, `[${vp.name} @ 200%] "Continue with Free Plan" button is rendered on Step 3`);
-      assert(!checkResult.clippedByAncestor, `[${vp.name} @ 200%] "Continue with Free Plan" is NOT clipped by an overflow-hidden ancestor (ancestor: ${checkResult.clippingAncestor || 'none'})`);
-      assert(checkResult.isInHorizontalViewport, `[${vp.name} @ 200%] "Continue with Free Plan" stays within horizontal viewport bounds (${checkResult.rect?.left} to ${checkResult.rect?.right} <= ${vp.width})`);
-      assert(checkResult.isInVerticalViewport, `[${vp.name} @ 200%] "Continue with Free Plan" is reachable within vertical viewport through scrolling`);
-      assert(checkResult.hitMatches, `[${vp.name} @ 200%] "Continue with Free Plan" passes elementFromPoint hit-testing (hit: ${checkResult.hitElTag})`);
-      assert(checkResult.isFocused, `[${vp.name} @ 200%] "Continue with Free Plan" can receive keyboard focus`);
+      assert(checkResult.found, `[${vp.name} @ 200%] "Complete Setup & Open App" button is rendered on Step 2`);
+      assert(!checkResult.clippedByAncestor, `[${vp.name} @ 200%] "Complete Setup & Open App" is NOT clipped by an overflow-hidden ancestor (ancestor: ${checkResult.clippingAncestor || 'none'})`);
+      assert(checkResult.isInHorizontalViewport, `[${vp.name} @ 200%] "Complete Setup & Open App" stays within horizontal viewport bounds (${checkResult.rect?.left} to ${checkResult.rect?.right} <= ${vp.width})`);
+      assert(checkResult.isInVerticalViewport, `[${vp.name} @ 200%] "Complete Setup & Open App" is reachable within vertical viewport through scrolling`);
+      assert(checkResult.hitMatches, `[${vp.name} @ 200%] "Complete Setup & Open App" passes elementFromPoint hit-testing (hit: ${checkResult.hitElTag})`);
+      assert(checkResult.isFocused, `[${vp.name} @ 200%] "Complete Setup & Open App" can receive keyboard focus`);
       assert((checkResult.touchTargetHeight || 0) >= 44, `[${vp.name} @ 200%] Touch target height >= 44px (actual: ${checkResult.touchTargetHeight}px)`);
 
       await page.close();
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    // SUITE 2: REPRODUCED DEFECT 2 - STEP 2 "CONTINUE" HORIZONTAL OVERFLOW
+    // SUITE 2: REPRODUCED DEFECT 2 - STEP 2 HORIZONTAL OVERFLOW
     // ON NARROW SCREENS (320px) AT 200% TEXT SIZE
     // ══════════════════════════════════════════════════════════════════════
-    console.log('\n--- SUITE 2: Reproduced Defect 2 - Step 2 Continue Button Narrow Viewport Reflow ---');
+    console.log('\n--- SUITE 2: Step 2 Back & Complete Setup Button Narrow Viewport Reflow ---');
 
     for (const vp of [VIEWPORTS[0], VIEWPORTS[1]]) { // 320x568 and 568x320
       const page = await browser.newPage();
@@ -261,10 +253,10 @@ async function runReflowTests() {
         if (!dialog) return { found: false, error: 'Dialog modal not found' };
 
         const buttons = Array.from(dialog.querySelectorAll('button'));
-        const continueBtn = buttons.find(b => (b.textContent || '').trim().includes('Continue') && !(b.textContent || '').includes('Free Plan'));
+        const continueBtn = buttons.find(b => (b.textContent || '').includes('Complete Setup & Open App'));
         const backBtn = buttons.find(b => (b.textContent || '').trim().includes('Back'));
 
-        if (!continueBtn) return { found: false, error: 'Continue button not found on Step 2' };
+        if (!continueBtn) return { found: false, error: 'Complete Setup & Open App button not found on Step 2' };
 
         continueBtn.scrollIntoView({ block: 'center', inline: 'center' });
         const cRect = continueBtn.getBoundingClientRect();
@@ -294,12 +286,12 @@ async function runReflowTests() {
         };
       }, vp.width, vp.height);
 
-      assert(step2Result.found, `[${vp.name} @ 200%] Continue button is rendered on Step 2`);
-      assert(step2Result.cInHorizontalBounds, `[${vp.name} @ 200%] Continue button stays within horizontal viewport bounds (${step2Result.cRect?.left} to ${step2Result.cRect?.right} <= ${vp.width})`);
+      assert(step2Result.found, `[${vp.name} @ 200%] Complete button is rendered on Step 2`);
+      assert(step2Result.cInHorizontalBounds, `[${vp.name} @ 200%] Complete button stays within horizontal viewport bounds (${step2Result.cRect?.left} to ${step2Result.cRect?.right} <= ${vp.width})`);
       assert(step2Result.bInHorizontalBounds, `[${vp.name} @ 200%] Back button stays within horizontal viewport bounds`);
       assert(step2Result.docScrollWidth <= step2Result.docClientWidth + 1, `[${vp.name} @ 200%] Zero document horizontal overflow (scrollWidth: ${step2Result.docScrollWidth} <= clientWidth: ${step2Result.docClientWidth})`);
-      assert(step2Result.hitMatches, `[${vp.name} @ 200%] Continue button is hit-testable at center (hit: ${step2Result.hitElTag})`);
-      assert((step2Result.cHeight || 0) >= 44, `[${vp.name} @ 200%] Continue button touch target height >= 44px (actual: ${step2Result.cHeight}px)`);
+      assert(step2Result.hitMatches, `[${vp.name} @ 200%] Complete button is hit-testable at center (hit: ${step2Result.hitElTag})`);
+      assert((step2Result.cHeight || 0) >= 44, `[${vp.name} @ 200%] Complete button touch target height >= 44px (actual: ${step2Result.cHeight}px)`);
 
       await page.close();
     }
@@ -308,7 +300,7 @@ async function runReflowTests() {
     // SUITE 3: COMPREHENSIVE VIEWPORT & TEXT-SIZE MATRIX ACROSS ALL STEPS
     // Viewports: 320x568, 568x320, 360x780, 780x360, 768x1024, 1024x768
     // Text Sizes: 100%, 150%, 200%
-    // Steps: Guest 1, 2, 3 and Authenticated Profile Setup 1, 2
+    // Steps: Guest 1, 2 and Authenticated Profile Setup 1, 2
     // ══════════════════════════════════════════════════════════════════════
     console.log('\n--- SUITE 3: Full Viewport & Text-Size Matrix (All Guest & Profile Steps) ---');
 
@@ -392,10 +384,10 @@ async function runReflowTests() {
             if (!dialog) return { ok: false, error: 'No dialog' };
 
             const buttons = Array.from(dialog.querySelectorAll('button'));
-            const cont = buttons.find(b => (b.textContent || '').trim().includes('Continue') && !(b.textContent || '').includes('Free Plan'));
+            const cont = buttons.find(b => (b.textContent || '').includes('Complete Setup & Open App'));
             const back = buttons.find(b => (b.textContent || '').trim().includes('Back'));
 
-            if (!cont || !back) return { ok: false, error: 'Continue or Back missing' };
+            if (!cont || !back) return { ok: false, error: 'Complete Setup or Back missing' };
 
             cont.scrollIntoView({ block: 'center' });
             const cRect = cont.getBoundingClientRect();
@@ -418,69 +410,9 @@ async function runReflowTests() {
             };
           }, vp.width, vp.height);
 
-          assert(res.ok && res.cInH && res.bInH && res.cHitMatches, `[Guest Step 2] Back & Continue in horizontal bounds & hit-testable`);
+          assert(res.ok && res.cInH && res.bInH && res.cHitMatches, `[Guest Step 2] Back & Complete Setup in horizontal bounds & hit-testable`);
           assert(res.scrollOk, `[Guest Step 2] No horizontal overflow on dialog`);
           assert((res.cHeight || 0) >= 44 && (res.bHeight || 0) >= 44, `[Guest Step 2] Touch targets >= 44px`);
-
-          await page.close();
-        }
-
-        // --- Guest Onboarding Step 3 ---
-        {
-          const page = await browser.newPage();
-          await page.setViewport({ width: vp.width, height: vp.height });
-          await page.evaluateOnNewDocument(() => {
-            localStorage.clear();
-            sessionStorage.clear();
-            localStorage.setItem('beeyou_onboarding_completed', 'false');
-            sessionStorage.setItem('beeyou_onboarding_current_step', '3');
-          });
-
-          await page.goto(`http://127.0.0.1:${PORT}/?view=home`, { waitUntil: 'networkidle0', timeout: 15000 });
-          await page.evaluate((size) => {
-            document.documentElement.style.fontSize = size;
-            document.body.style.fontSize = size;
-          }, ts.scale);
-          await new Promise(r => setTimeout(r, 100));
-
-          const res = await page.evaluate((vpWidth, vpHeight) => {
-            const dialog = document.querySelector('[role="dialog"]');
-            if (!dialog) return { ok: false, error: 'No dialog' };
-
-            const buttons = Array.from(dialog.querySelectorAll('button'));
-            const trialBtn = buttons.find(b => (b.textContent || '').includes('Free Trial'));
-            const freeBtn = buttons.find(b => (b.textContent || '').includes('Continue with Free Plan'));
-            const backBtn = buttons.find(b => (b.textContent || '').trim().includes('Back'));
-
-            if (!trialBtn || !freeBtn || !backBtn) return { ok: false, error: 'Buttons missing on Step 3' };
-
-            trialBtn.scrollIntoView({ block: 'center' });
-            const tRect = trialBtn.getBoundingClientRect();
-            const tInH = tRect.left >= -2 && tRect.right <= vpWidth + 2;
-            const tHit = document.elementFromPoint(tRect.left + tRect.width / 2, tRect.top + tRect.height / 2);
-            const tHitMatches = tHit ? (trialBtn === tHit || trialBtn.contains(tHit)) : false;
-
-            freeBtn.scrollIntoView({ block: 'center' });
-            const fRect = freeBtn.getBoundingClientRect();
-            const fInH = fRect.left >= -2 && fRect.right <= vpWidth + 2;
-            const fHit = document.elementFromPoint(fRect.left + fRect.width / 2, fRect.top + fRect.height / 2);
-            const fHitMatches = fHit ? (freeBtn === fHit || freeBtn.contains(fHit)) : false;
-
-            return {
-              ok: true,
-              tInH,
-              fInH,
-              tHitMatches,
-              fHitMatches,
-              tHeight: tRect.height,
-              fHeight: fRect.height,
-              scrollOk: dialog.scrollWidth <= dialog.clientWidth + 1
-            };
-          }, vp.width, vp.height);
-
-          assert(res.ok && res.tInH && res.fInH && res.tHitMatches && res.fHitMatches, `[Guest Step 3] Trial & Free Plan buttons within bounds and hit-testable`);
-          assert(res.scrollOk, `[Guest Step 3] No horizontal overflow on dialog`);
-          assert((res.tHeight || 0) >= 44 && (res.fHeight || 0) >= 44, `[Guest Step 3] Touch targets >= 44px`);
 
           await page.close();
         }

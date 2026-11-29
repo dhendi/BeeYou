@@ -10,7 +10,6 @@ import {
   ArrowLeft, 
   Copy, 
   Sliders, 
-  ShieldAlert, 
   Battery, 
   MessageSquare, 
   Calendar, 
@@ -24,13 +23,12 @@ import {
   Crown,
   Headphones,
   Briefcase,
-  Bell,
   LogIn
 } from 'lucide-react';
 import { RoutineStickerIcon } from './icons/JournalStickers';
 import { useApp } from '../context/AppContext';
 import { getAccessibilityClasses } from '../utils/a11yPreferences';
-import { UserPersona, EnabledFeatures, getDefaultFeaturesForAge, BillingCycle } from '../types';
+import { UserPersona, EnabledFeatures, getDefaultFeaturesForAge } from '../types';
 import { getPersonaLabel, getPersonaTokens, personaToAgeGroup } from '../utils/personaHelpers';
 import { QRCodeView } from './QRCodeView';
 import { getPairingCode, setPairingCode } from '../services/caregiverSync';
@@ -47,7 +45,6 @@ import {
   AdultBriefcaseSticker,
   CaregiverPhoneSticker,
   ScheduleCalendarSticker,
-  TrialCrownSticker,
   QuickPhrasesSticker,
   FidgetBubblesSticker,
   ConnectHeartSticker,
@@ -61,7 +58,6 @@ interface AdaptiveOnboardingFlowProps {
   isOpen: boolean;
   onClose: () => void;
   canDismiss?: boolean;
-  onTrialResult?: (result: { success: boolean; subscription?: any; error?: string; errorCode?: string }) => void;
 }
 
 export type PairingMode = 'standalone' | 'caregiver_hub';
@@ -70,7 +66,6 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
   isOpen,
   onClose,
   canDismiss = false,
-  onTrialResult,
 }) => {
   const {
     userPersona,
@@ -85,12 +80,8 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
     setLinkedDeviceCode,
     settings,
     updateSettings,
-    startFreeTrial,
-    isPurchasing,
-    subscription,
     setSubscriptionTier,
     setShowFamilyAuthModal,
-    openFamilyAuthModal,
     setShowOnboardingModal,
     isPremium,
     activeProfileId,
@@ -119,14 +110,14 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
   );
 
   const showLoginOption = !isLoggedIn && !isProfileSetupMode;
-  const totalSteps = isProfileSetupMode ? 2 : 3;
+  const totalSteps = 2;
 
   const [step, setStepState] = useState<number>(() => {
     try {
       const saved = sessionStorage.getItem(ONBOARDING_STEP_KEY);
       if (saved) {
         const num = parseInt(saved, 10);
-        if (num >= 1 && num <= totalSteps) return num;
+        if (!Number.isNaN(num)) return Math.max(1, Math.min(num, totalSteps));
       }
     } catch {}
     return 1;
@@ -166,15 +157,6 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
     return 'standalone';
   });
 
-  const [selectedCycle, setSelectedCycle] = useState<BillingCycle>('yearly');
-  const [isTrialSubmitting, setIsTrialSubmitting] = useState<boolean>(false);
-  const trialInFlightRef = useRef(false);
-  const [trialFeedback, setTrialFeedback] = useState<{
-    type: 'error' | 'notice' | 'success';
-    message: string;
-    errorCode?: string;
-  } | null>(null);
-  
   // Real-time re-render listener when language is changed
   const [, setForceUpdate] = useState(0);
   useEffect(() => {
@@ -319,7 +301,6 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
   };
 
   const handleBack = () => {
-    if (isTrialSubmitting || isPurchasing) return;
     playChime('tap');
     if (step > 1) {
       setStep((s) => s - 1);
@@ -330,7 +311,6 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
   useModalFocus({
     isOpen,
     onClose: () => {
-      if (isTrialSubmitting || isPurchasing) return false;
       if (step > 1) {
         handleBack();
         return false;
@@ -346,8 +326,8 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
     modalId: 'adaptive-onboarding-flow',
   });
 
-  useModalBackHandler(isOpen && step > 1 && !isTrialSubmitting && !isPurchasing, handleBack, 50);
-  useModalBackHandler(isOpen && step === 1 && canDismiss && !isTrialSubmitting && !isPurchasing, onClose, 40);
+  useModalBackHandler(isOpen && step > 1, handleBack, 50);
+  useModalBackHandler(isOpen && step === 1 && canDismiss, onClose, 40);
 
   const finalizeOnboarding = (withTrial = false) => {
     if (!isPremium && !withTrial) {
@@ -433,162 +413,10 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
     onClose();
   };
 
-  const handleStartTrial = async (
-    simulateScenario?: 'success' | 'payment_declined' | 'user_cancelled' | 'network_interrupted' | 'parental_approval_pending'
-  ): Promise<{ success: boolean; subscription: any; error?: string; errorCode?: string }> => {
-    if (trialInFlightRef.current || isTrialSubmitting || isPurchasing) {
-      return {
-        success: false,
-        subscription,
-        error: 'Trial purchase in progress. Please wait.',
-        errorCode: 'CONCURRENT_REQUEST',
-      };
-    }
-
-    // A family account must exist before a trial can be activated. Route the
-    // user to registration instead of surfacing ACCOUNT_REQUIRED after a
-    // purchase attempt that can never succeed.
-    const existingAccount = getStoredFamilyAccount();
-    if (!existingAccount?.familyCode) {
-      try {
-        sessionStorage.setItem('beeyou_pending_trial_cycle', selectedCycle);
-      } catch {}
-      setTrialFeedback({
-        type: 'notice',
-        message: t('Create your family account to start the 15-day free trial.'),
-        errorCode: 'REGISTRATION_REQUIRED',
-      });
-      playChime('tap');
-      openFamilyAuthModal('register');
-      return {
-        success: false,
-        subscription,
-        error: 'A family account is required before the trial can start.',
-        errorCode: 'REGISTRATION_REQUIRED',
-      };
-    }
-
-    trialInFlightRef.current = true;
-    setIsTrialSubmitting(true);
-    setTrialFeedback(null);
-
-    try {
-      const res = await startFreeTrial(selectedCycle, simulateScenario);
-
-      if (onTrialResult) {
-        onTrialResult(res);
-      }
-
-      if (res.success) {
-        setTrialFeedback({
-          type: 'success',
-          message: t('Free trial activated! Welcome to BeeYou Plus.'),
-        });
-        playChime('star');
-        finalizeOnboarding(true);
-        return res;
-      }
-
-      const code = res.errorCode || '';
-      if (code === 'USER_CANCELLED' || code === 'user_cancelled') {
-        setTrialFeedback({
-          type: 'notice',
-          message: t('Trial purchase was cancelled. You can retry anytime or continue with the Free plan.'),
-          errorCode: 'USER_CANCELLED',
-        });
-      } else if (code === 'PAYMENT_DECLINED' || code === 'payment_declined') {
-        setTrialFeedback({
-          type: 'error',
-          message: t('Payment was declined by your app store. Please check your billing details and try again.'),
-          errorCode: 'PAYMENT_DECLINED',
-        });
-      } else if (code === 'NETWORK_INTERRUPTED' || code === 'network_interrupted') {
-        setTrialFeedback({
-          type: 'error',
-          message: t('Network connection failed during store verification. Please check your connection and retry.'),
-          errorCode: 'NETWORK_INTERRUPTED',
-        });
-      } else if (code === 'PENDING_APPROVAL' || code === 'parental_approval_pending') {
-        setTrialFeedback({
-          type: 'notice',
-          message: t('Purchase request is pending family organizer / parental approval (Ask to Buy). You can continue with the Free plan while awaiting approval.'),
-          errorCode: 'PENDING_APPROVAL',
-        });
-      } else {
-        setTrialFeedback({
-          type: 'error',
-          message: res.error || t('Unable to start free trial. Please try again or continue with the Free plan.'),
-          errorCode: code || 'UNKNOWN',
-        });
-      }
-      return res;
-    } catch (err: any) {
-      const errMsg = err?.message || t('An unexpected error occurred. Please try again or continue with the Free plan.');
-      const errRes = {
-        success: false,
-        subscription,
-        error: errMsg,
-        errorCode: 'UNKNOWN',
-      };
-      setTrialFeedback({
-        type: 'error',
-        message: errMsg,
-        errorCode: 'UNKNOWN',
-      });
-      if (onTrialResult) {
-        onTrialResult(errRes);
-      }
-      return errRes;
-    } finally {
-      trialInFlightRef.current = false;
-      setIsTrialSubmitting(false);
-    }
-  };
-
-  // Resume the trial once registration completes from a trial CTA.
-  const startTrialRef = useRef(handleStartTrial);
-  useEffect(() => {
-    startTrialRef.current = handleStartTrial;
-  });
-
-  useEffect(() => {
-    const onAuthSuccess = () => {
-      let pending: string | null = null;
-      try {
-        pending = sessionStorage.getItem('beeyou_pending_trial_cycle');
-        if (pending) sessionStorage.removeItem('beeyou_pending_trial_cycle');
-      } catch {}
-      if (pending) {
-        startTrialRef.current();
-      }
-    };
-    window.addEventListener('beeyou_auth_success', onAuthSuccess);
-    return () => window.removeEventListener('beeyou_auth_success', onAuthSuccess);
-  }, []);
-
-  const handleContinueFree = () => {
-    if (isTrialSubmitting || isPurchasing) return;
-    playChime('tap');
+  const handleComplete = (_withTrial = false) => {
+    playChime('star');
     finalizeOnboarding(false);
   };
-
-  const handleComplete = async (withTrial = false) => {
-    if (withTrial) {
-      return await handleStartTrial();
-    } else {
-      playChime('star');
-      finalizeOnboarding(false);
-    }
-  };
-
-  useEffect(() => {
-    const handleTestTrialEvent = (e: any) => {
-      const scenario = e?.detail?.scenario;
-      handleStartTrial(scenario);
-    };
-    window.addEventListener('beeyou_test_start_trial', handleTestTrialEvent);
-    return () => window.removeEventListener('beeyou_test_start_trial', handleTestTrialEvent);
-  }, [selectedCycle, isTrialSubmitting, isPurchasing]);
 
   const handleDismiss = () => {
     try {
@@ -668,9 +496,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                 ) : (
                   <>
                     {t('Step')} {step} {t('of')} {totalSteps} <span className="opacity-40 mx-1">·</span>{' '}
-                    {step === 1 && t('Welcome to BeeYou')}
-                    {step === 2 && t('Role & Profile')}
-                    {step === 3 && (isPremium ? t('Personalize & Complete') : t('BeeYou Plus & Free Trial'))}
+                    {step === 1 ? t('Welcome to BeeYou') : t('Role & Profile')}
                   </>
                 )}
               </span>
@@ -1010,8 +836,8 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
             </div>
           )}
 
-          {/* ════════════════ THEME & PROFILE COMPLETE (STEP 2 IN PROFILE SETUP, STEP 3 IN GUEST ONBOARDING WHEN PREMIUM) ════════════════ */}
-          {((isProfileSetupMode && step === 2) || (!isProfileSetupMode && step === 3 && isPremium)) && (
+          {/* ════════════════ THEME & PROFILE COMPLETE (STEP 2 IN PROFILE SETUP) ════════════════ */}
+          {isProfileSetupMode && step === 2 && (
             <div className="space-y-4 sm:space-y-5 animate-in fade-in max-w-xl mx-auto w-full">
               <div className="text-center space-y-1.5">
                 <div className="flex items-center justify-center gap-2">
@@ -1102,224 +928,6 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
             </div>
           )}
 
-          {/* ════════════════ STEP 3: SUBSCRIPTION & 15-DAY FREE TRIAL (GUEST BASIC USERS ONLY) ════════════════ */}
-          {!isProfileSetupMode && step === 3 && !isPremium && (
-            <div className="space-y-3.5 sm:space-y-4 animate-in fade-in max-w-xl mx-auto w-full">
-              <div className="text-center space-y-1">
-                <div className="flex items-center justify-center gap-2">
-                  <TrialCrownSticker className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 drop-shadow-xs" />
-                  <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                    {t('Start Your 15-Day Free Trial')}
-                  </h2>
-                </div>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 font-medium max-w-md mx-auto leading-relaxed">
-                  {t('Unlock all 20+ neural voices, unlimited visual routines, sensory soundscapes, and clinical reports.')}
-                </p>
-              </div>
-
-              {/* Purchase Feedback Banner (Errors, Notices, Pending Approval) */}
-              {trialFeedback && (
-                <div
-                  role="alert"
-                  className={`p-3 sm:p-3.5 rounded-2xl border flex items-start gap-3 transition animate-in fade-in ${
-                    trialFeedback.type === 'error'
-                      ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-200'
-                      : trialFeedback.type === 'notice'
-                      ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200'
-                      : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
-                  }`}
-                >
-                  {trialFeedback.type === 'error' ? (
-                    <ShieldAlert className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
-                  ) : trialFeedback.type === 'notice' ? (
-                    <Bell className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                  ) : (
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                  )}
-                  <div className="flex-1 text-xs sm:text-sm">
-                    <p className="font-semibold leading-snug">{trialFeedback.message}</p>
-                    {trialFeedback.type === 'error' && (
-                      <button
-                        type="button"
-                        onClick={() => handleStartTrial()}
-                        disabled={isTrialSubmitting || isPurchasing}
-                        className="mt-2 text-xs font-bold underline cursor-pointer hover:opacity-80 inline-flex items-center gap-1 disabled:opacity-50"
-                      >
-                        <span>{t('Retry Free Trial')}</span>
-                        <ArrowRight className="w-3 h-3" />
-                      </button>
-                    )}
-                    {trialFeedback.errorCode === 'PENDING_APPROVAL' && (
-                      <button
-                        type="button"
-                        onClick={handleContinueFree}
-                        className="mt-2 text-xs font-bold underline cursor-pointer hover:opacity-80 inline-flex items-center gap-1"
-                      >
-                        <span>{t('Continue with Free Plan now')}</span>
-                        <ArrowRight className="w-3 h-3" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Plan Choice Cards (Monthly / Yearly) */}
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
-                {/* Monthly */}
-                <button
-                  type="button"
-                  disabled={isTrialSubmitting || isPurchasing}
-                  onClick={() => {
-                    playChime('tap');
-                    setSelectedCycle('monthly');
-                  }}
-                  className={`p-3 sm:p-3.5 rounded-2xl border-2 text-center flex flex-col items-center justify-center transition cursor-pointer relative disabled:opacity-60 disabled:cursor-not-allowed ${
-                    selectedCycle === 'monthly'
-                      ? 'border-amber-500 bg-amber-50/80 dark:bg-amber-950/40 ring-2 ring-amber-400 shadow-xs'
-                      : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-800/40'
-                  }`}
-                >
-                  <div>
-                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 block leading-none mb-1 text-center">
-                      {t('Monthly Plan')}
-                    </span>
-                    <div className="flex items-baseline justify-center gap-1">
-                      <span className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white">$9.99</span>
-                      <span className="text-xs text-slate-500 font-medium">/{t('month')}</span>
-                    </div>
-                  </div>
-                </button>
-
-                {/* Yearly */}
-                <button
-                  type="button"
-                  disabled={isTrialSubmitting || isPurchasing}
-                  onClick={() => {
-                    playChime('tap');
-                    setSelectedCycle('yearly');
-                  }}
-                  className={`p-3 sm:p-3.5 rounded-2xl border-2 text-center flex flex-col items-center justify-center transition cursor-pointer relative overflow-hidden disabled:opacity-60 disabled:cursor-not-allowed ${
-                    selectedCycle === 'yearly'
-                      ? 'border-emerald-500 bg-emerald-50/80 dark:bg-emerald-950/40 ring-2 ring-emerald-400 shadow-xs'
-                      : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-800/40'
-                  }`}
-                >
-                  <div className="w-full flex flex-col items-center">
-                    <div className="flex items-center justify-center gap-1.5 leading-none mb-1 flex-wrap">
-                      <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                        {t('Yearly Plan')}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold whitespace-nowrap">
-                        {t('Save 25%')}
-                      </span>
-                    </div>
-                    <div className="flex flex-col min-[380px]:flex-row items-center justify-center gap-0.5 min-[380px]:gap-1">
-                      <span className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white">$89.99</span>
-                      <span className="text-xs text-emerald-700 dark:text-emerald-400 font-bold whitespace-nowrap">~${(89.99 / 12).toFixed(2)}/{t('month')}</span>
-                    </div>
-                  </div>
-                </button>
-              </div>
-
-              {/* Side-by-side Plan Comparison: Free vs Premium */}
-              <div className="grid grid-cols-1 min-[500px]:grid-cols-2 gap-2.5 sm:gap-3.5">
-                {/* Free Plan Card */}
-                <div className="p-3 sm:p-4 rounded-2xl bg-white/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/80 flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between gap-1 mb-2">
-                      <h4 className="font-black text-slate-800 dark:text-slate-200 text-xs sm:text-sm">
-                        {t('BeeYou Basic')}
-                      </h4>
-                      <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-[10px] font-bold">
-                        {t('Free Forever')}
-                      </span>
-                    </div>
-                    <ul className="space-y-1.5 text-xs sm:text-[13px] text-slate-600 dark:text-slate-300">
-                      <li className="flex items-start gap-1.5">
-                        <Check className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                        <span>{t('Full AAC board (all words & symbols)')}</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <Check className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                        <span>{t('All 20+ expressive neural & device voices')}</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <Check className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                        <span>{t('2 active routines & 1 medication reminder')}</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <Check className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                        <span>{t('Default honey theme & 5 free sounds')}</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <Check className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                        <span>{t('100% private offline local storage')}</span>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-
-                {/* Premium Plan Card */}
-                <div className="p-3 sm:p-4 rounded-2xl bg-gradient-to-b from-amber-50 to-amber-100/70 dark:from-amber-950/40 dark:to-slate-800/80 border-2 border-amber-400 dark:border-amber-600/80 ring-1 ring-amber-300/40 shadow-xs relative flex flex-col justify-between">
-                  <div className="absolute -top-2.5 right-3 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-white text-[10px] font-bold shadow-xs">
-                    {t('All Features Included')}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-1 mb-2">
-                      <h4 className="font-black text-amber-950 dark:text-amber-100 text-xs sm:text-sm">
-                        {t('BeeYou Plus (Trial)')}
-                      </h4>
-                    </div>
-                    <ul className="space-y-1.5 text-xs sm:text-[13px] text-slate-800 dark:text-slate-200">
-                      <li className="flex items-start gap-1.5">
-                        <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 stroke-[2.5]" />
-                        <span><strong>{t('Medication Reminders & Refill Alerts')}</strong></span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 stroke-[2.5]" />
-                        <span><strong>{t('Unlimited Visual Routines')}</strong> {t('& First-Then')}</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 stroke-[2.5]" />
-                        <span><strong>{t('All 9 Sensory Themes')}</strong> {t('& Theme Studio')}</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 stroke-[2.5]" />
-                        <span><strong>{t('Caregiver Live Sync')}</strong> {t('& Remote Alerts')}</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 stroke-[2.5]" />
-                        <span><strong>{t('All 35+ Soundscapes')}</strong> {t('& Sleep Timers')}</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 stroke-[2.5]" />
-                        <span><strong>{t('Clinical Routine PDF Export')}</strong> {t('& Reports')}</span>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-              </div>
-
-              {/* Guarantees / Features included: single clean line */}
-              <div className="py-2.5 px-3 sm:px-4 rounded-xl bg-amber-50/70 dark:bg-slate-800/60 border border-amber-200/80 dark:border-slate-700/80 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs font-bold text-slate-700 dark:text-slate-300 text-center">
-                <span className="flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 stroke-[2.5]" />
-                  <span>{t('Zero charge today')}</span>
-                </span>
-                <span className="text-slate-300 dark:text-slate-600">•</span>
-                <span className="flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 stroke-[2.5]" />
-                  <span>{t('15 days free trial')}</span>
-                </span>
-                <span className="text-slate-300 dark:text-slate-600">•</span>
-                <span className="flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 stroke-[2.5]" />
-                  <span>{t('Cancel anytime in settings')}</span>
-                </span>
-              </div>
-            </div>
-          )}
-
         </div>
 
         {/* Footer Navigation Buttons */}
@@ -1329,8 +937,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
               <button
                 type="button"
                 onClick={handleBack}
-                disabled={isTrialSubmitting || isPurchasing}
-                className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition active:scale-95 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed whitespace-normal break-words text-center leading-snug"
+                className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition active:scale-95 shrink-0 whitespace-normal break-words text-center leading-snug"
               >
                 <ArrowLeft className="w-4 h-4 shrink-0" />
                 <span>{t('Back')}</span>
@@ -1366,44 +973,15 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                 <span>{t('Save Profile & Open App')}</span>
                 <ArrowRight className="w-4 h-4 stroke-3 shrink-0" />
               </button>
-            ) : isPremium ? (
+            ) : (
               <button
                 type="button"
-                onClick={() => finalizeOnboarding(true)}
+                onClick={() => handleComplete(false)}
                 className="w-full sm:w-auto sm:ml-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer transition active:scale-95 whitespace-normal break-words text-center leading-snug"
               >
                 <span>{t('Complete Setup & Open App')}</span>
                 <ArrowRight className="w-4 h-4 stroke-3 shrink-0" />
               </button>
-            ) : (
-              <div className="flex flex-col-reverse min-[540px]:flex-row flex-wrap items-stretch min-[540px]:items-center gap-2.5 w-full sm:w-auto sm:ml-auto">
-                <button
-                  type="button"
-                  onClick={handleContinueFree}
-                  disabled={isTrialSubmitting || isPurchasing}
-                  className="w-full min-[540px]:w-auto min-h-[44px] px-4 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200 text-xs sm:text-sm font-bold flex items-center justify-center text-center cursor-pointer transition disabled:opacity-50 disabled:cursor-not-allowed whitespace-normal break-words leading-snug"
-                >
-                  {t('Continue with Free Plan')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleStartTrial()}
-                  disabled={isTrialSubmitting || isPurchasing}
-                  className="w-full min-[540px]:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer transition active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed whitespace-normal break-words text-center leading-snug"
-                >
-                  {isTrialSubmitting || isPurchasing ? (
-                    <>
-                      <div className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin shrink-0" />
-                      <span>{t('Starting Free Trial...')}</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>{trialFeedback?.type === 'error' ? t('Retry 15-Day Free Trial') : t('Start 15-Day Free Trial')}</span>
-                      <ArrowRight className="w-4 h-4 stroke-3 shrink-0" />
-                    </>
-                  )}
-                </button>
-              </div>
             )}
           </div>
 

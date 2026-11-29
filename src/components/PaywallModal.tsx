@@ -63,6 +63,13 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
   // Falls back to the catalogue constants, which are display-only.
   useEffect(() => {
     if (!isOpen) return;
+    try {
+      const savedCycle = sessionStorage.getItem('beeyou_paywall_selected_cycle') as BillingCycle | null;
+      if (savedCycle === 'monthly' || savedCycle === 'yearly' || savedCycle === 'lifetime') {
+        setSelectedCycle(savedCycle);
+        sessionStorage.removeItem('beeyou_paywall_selected_cycle');
+      }
+    } catch {}
     let alive = true;
     getRevenueCatPrices()
       .then((p) => { if (alive) setRcPrices(p); })
@@ -81,6 +88,10 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
     const account = getStoredFamilyAccount();
     if (!account?.familyCode) {
       playChime('tap');
+      try {
+        sessionStorage.setItem('beeyou_reopen_paywall_after_auth', String(Date.now()));
+        sessionStorage.setItem('beeyou_paywall_selected_cycle', selectedCycle);
+      } catch {}
       onClose();
       openFamilyAuthModal('register');
       return;

@@ -144,12 +144,32 @@ export function useSubscriptionState() {
       const newFam = getStoredFamilyAccount();
       if (newFam?.email === 'demo@beeyou.app' || newFam?.familyCode === 'BEE-DEMO') {
         if (isMounted) setSubscription(getForeverPremiumDemoSubscription());
+        try {
+          if (typeof sessionStorage !== 'undefined') {
+            sessionStorage.removeItem('beeyou_reopen_paywall_after_auth');
+            sessionStorage.removeItem('beeyou_paywall_selected_cycle');
+          }
+        } catch {}
         return;
       }
       bindCloudListener(newFam?.familyCode);
       loadSecureSubscription().then((verified) => {
         if (isMounted) {
           setSubscription(verified);
+          try {
+            if (typeof sessionStorage !== 'undefined' && newFam?.familyCode) {
+              const pendingTs = sessionStorage.getItem('beeyou_reopen_paywall_after_auth');
+              if (pendingTs) {
+                sessionStorage.removeItem('beeyou_reopen_paywall_after_auth');
+                const isRecent = Date.now() - Number(pendingTs) < 5 * 60 * 1000;
+                if (isRecent && !isPremiumSubscription(verified)) {
+                  setShowPaywallModal(true);
+                } else {
+                  sessionStorage.removeItem('beeyou_paywall_selected_cycle');
+                }
+              }
+            }
+          } catch {}
         }
       });
     };

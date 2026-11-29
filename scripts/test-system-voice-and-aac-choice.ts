@@ -117,19 +117,11 @@ async function runTests() {
   });
   await new Promise((r) => setTimeout(r, 400));
 
-  // Click "Continue" to Step 3
+  // Step 2: Click "Complete Setup & Open App" (2-step onboarding)
   await page.evaluate(() => {
     const buttons = Array.from(document.querySelectorAll('button'));
-    const continueBtn = buttons.find((b) => b.innerText.trim() === 'Continue');
-    if (continueBtn) continueBtn.click();
-  });
-  await new Promise((r) => setTimeout(r, 600));
-
-  // Step 3: Click "Continue with Free Plan"
-  await page.evaluate(() => {
-    const buttons = Array.from(document.querySelectorAll('button'));
-    const freeBtn = buttons.find((b) => b.innerText.includes('Continue with Free Plan'));
-    if (freeBtn) freeBtn.click();
+    const completeBtn = buttons.find((b) => b.innerText.includes('Complete Setup & Open App'));
+    if (completeBtn) completeBtn.click();
   });
   await new Promise((r) => setTimeout(r, 1000));
 
@@ -175,19 +167,11 @@ async function runTests() {
   });
   await new Promise((r) => setTimeout(r, 400));
 
-  // Click "Continue" to Step 3
+  // Step 2: Click "Complete Setup & Open App" (2-step onboarding)
   await page.evaluate(() => {
     const buttons = Array.from(document.querySelectorAll('button'));
-    const continueBtn = buttons.find((b) => b.innerText.trim() === 'Continue');
-    if (continueBtn) continueBtn.click();
-  });
-  await new Promise((r) => setTimeout(r, 600));
-
-  // Step 3: Click "Continue with Free Plan"
-  await page.evaluate(() => {
-    const buttons = Array.from(document.querySelectorAll('button'));
-    const freeBtn = buttons.find((b) => b.innerText.includes('Continue with Free Plan'));
-    if (freeBtn) freeBtn.click();
+    const completeBtn = buttons.find((b) => b.innerText.includes('Complete Setup & Open App'));
+    if (completeBtn) completeBtn.click();
   });
   await new Promise((r) => setTimeout(r, 1000));
 
