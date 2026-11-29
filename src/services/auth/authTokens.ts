@@ -466,8 +466,8 @@ export function getDeterministicFamilyCode(email: string): string {
  * empathetic user-facing messages.
  * Guarantees zero leakage of stack traces, internal database URLs, API keys, or private tokens.
  */
-export function sanitizeAuthErrorMessage(err: any): string {
-  if (!err) return 'An unexpected issue occurred. Please try again or reach out to contact@dhen.ca.';
+export function sanitizeAuthErrorMessage(err: any, provider: 'Google' | 'Apple' = 'Google'): string {
+  if (!err) return 'An unexpected issue occurred. Please try again or reach out to support@beeyouapp.com.';
 
   const code = (typeof err === 'object' && err?.code ? String(err.code) : '').toLowerCase();
   const rawMsg = (typeof err === 'string' ? err : err?.message ? String(err.message) : '').trim();
@@ -497,17 +497,17 @@ export function sanitizeAuthErrorMessage(err: any): string {
     return 'Please enter a valid email address.';
   }
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-    return 'Google sign-in popup was closed before completion.';
+    return `${provider} sign-in popup was closed before completion.`;
   }
   if (code === 'auth/unauthorized-domain') {
     const currentHost = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
-    return `This domain (${currentHost}) is not authorized in Firebase OAuth. To enable Google sign-in here, please add "${currentHost}" in Firebase Console -> Authentication -> Settings -> Authorized domains. You can also sign up with Family Email & Password right below!`;
+    return `This domain (${currentHost}) is not authorized in Firebase OAuth. To enable ${provider} sign-in here, please add "${currentHost}" in Firebase Console -> Authentication -> Settings -> Authorized domains. You can also sign up with Family Email & Password right below!`;
   }
   if (code === 'auth/popup-blocked') {
-    return 'Google sign-in popup was blocked by your browser. Please allow popups for this site, or sign up with Family Email & Password below.';
+    return `${provider} sign-in popup was blocked by your browser. Please allow popups for this site, or sign up with Family Email & Password below.`;
   }
   if (code === 'auth/operation-not-allowed') {
-    return 'Google Sign-In is not enabled in Firebase Authentication console. Please enable the Google provider under Authentication -> Sign-in method, or sign up with email below.';
+    return `${provider} Sign-In is not enabled in Firebase Authentication console. Please enable the ${provider} provider under Authentication -> Sign-in method, or sign up with email below.`;
   }
   if (code === 'auth/account-exists-with-different-credential') {
     return 'An account already exists with this email using a different sign-in method. Please sign in with your email and password.';
@@ -516,7 +516,7 @@ export function sanitizeAuthErrorMessage(err: any): string {
     return 'For your security, please sign in again before completing this action.';
   }
   if (code === 'auth/user-disabled') {
-    return 'This family account has been deactivated. Please contact contact@dhen.ca for assistance.';
+    return 'This family account has been deactivated. Please contact support@beeyouapp.com for assistance.';
   }
 
   // 2. Scrub technical strings, runtime exception names, or stack traces

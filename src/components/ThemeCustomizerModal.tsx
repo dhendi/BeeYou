@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { t } from '../services/translator';
@@ -8,8 +8,17 @@ import { playChime } from '../utils/audio';
 import { getThemeCustomizerHeaderStyles } from '../utils/themeWidgetHelper';
 
 export const ThemeCustomizerModal: React.FC = () => {
-  const { showThemeModal, setShowThemeModal, activeThemeId, activeTheme, setTheme } = useApp();
+  const { showThemeModal, setShowThemeModal, showPaywallModal, activeThemeId, activeTheme, setTheme } = useApp();
   const modalRef = useRef<HTMLDivElement>(null);
+
+  // The upgrade paywall renders above this modal, but taps on it were landing on
+  // the theme layer underneath. Closing this modal when the paywall opens leaves
+  // a single overlay and removes the stacking conflict.
+  useEffect(() => {
+    if (showPaywallModal && showThemeModal) {
+      setShowThemeModal(false);
+    }
+  }, [showPaywallModal, showThemeModal, setShowThemeModal]);
 
   const handleClose = () => {
     setShowThemeModal(false);

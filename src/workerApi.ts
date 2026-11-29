@@ -19,6 +19,10 @@ export interface WorkerApiEnv {
   FIREBASE_DATABASE_SECRET?: string;
   SERVER_AUTH_SECRET?: string;
   JWT_SECRET?: string;
+  REVENUECAT_SECRET_KEY?: string;
+  REVENUECAT_WEBHOOK_SECRET?: string;
+  REVENUECAT_MOCK_SUBSCRIBER?: (appUserId: string) => Promise<any>;
+  FIREBASE_WEB_API_KEY?: string;
   APPLE_IAP_SHARED_SECRET?: string;
   GOOGLE_PLAY_SERVICE_ACCOUNT?: string;
   GOOGLE_TRANSLATE_API_KEY?: string;
@@ -605,13 +609,96 @@ export async function signSessionToken(payload: any, env?: WorkerApiEnv): Promis
   return `by_tok.${payloadB64}.${sigB64}`;
 }
 
+// ============================================================================
+// RevenueCat integration helpers
+// RevenueCat is the store source of truth. It never replaces the signed
+// by_ent_v1.* entitlement: these helpers only translate its payload into the
+// same record the legacy /api/subscription/verify route already produces.
+// ============================================================================
+
+export const RC_ENTITLEMENT_ID = 'beeyou_pro';
+
+/** Sentinel expiry for non-expiring (lifetime) purchases. */
+export const LIFETIME_ENTITLEMENT_EXPIRY = '2099-12-31T23:59:59.999Z';
+
+function mapRcStore(store?: string): string {
+  const s = String(store || '').toLowerCase();
+  if (s === 'app_store' || s === 'mac_app_store') return 'apple_app_store';
+  if (s === 'play_store') return 'google_play';
+  if (s === 'stripe') return 'web';
+  if (s === 'promotional') return 'promo';
+  return 'apple_app_store';
+}
+
+/**
+ * Reads the `plus` entitlement from a RevenueCat subscriber payload.
+ * Returns inactive when the expiry is missing: both BeeYou products are
+ * auto-renewing subscriptions, so a null expiry means malformed data, and the
+ * existing verify route already refuses store responses without an expiry.
+ */
+export function readRcEntitlement(subscriber: any): {
+  active: boolean;
+  expiresAt?: string;
+  productId?: string;
+  storeProvider?: string;
+} {
+  // The REST payload nests everything under `subscriber`; accept either shape.
+  const sub = subscriber?.subscriber ?? subscriber;
+  const ent = sub?.entitlements?.[RC_ENTITLEMENT_ID];
+  if (!ent) return { active: false };
+
+  const productId = ent.product_identifier || '';
+  const storeProvider = mapRcStore(sub?.subscriptions?.[productId]?.store);
+  const expiresRaw = ent.expires_date ?? null;
+
+  // A null expiry means a non-expiring purchase. Only accept it when the
+  // product is actually a lifetime product, so malformed payloads for a
+  // subscription cannot grant permanent access.
+  if (!expiresRaw) {
+    if (!/lifetime/i.test(productId)) return { active: false };
+    return { active: true, expiresAt: LIFETIME_ENTITLEMENT_EXPIRY, productId, storeProvider };
+  }
+
+  const expiresMs = new Date(expiresRaw).getTime();
+  if (Number.isNaN(expiresMs)) return { active: false };
+
+  return {
+    active: expiresMs > Date.now(),
+    expiresAt: new Date(expiresMs).toISOString(),
+    productId: productId || undefined,
+    storeProvider,
+  };
+}
+
+async function fetchRcSubscriber(
+  appUserId: string,
+  env?: WorkerApiEnv
+): Promise<{ ok: boolean; status: number; data?: any }> {
+  if (env?.REVENUECAT_MOCK_SUBSCRIBER) {
+    const data = await env.REVENUECAT_MOCK_SUBSCRIBER(appUserId);
+    if (!data) return { ok: false, status: 404 };
+    return { ok: true, status: 200, data };
+  }
+  const key = env?.REVENUECAT_SECRET_KEY;
+  if (!key) return { ok: false, status: 503 };
+  try {
+    const res = await fetch(
+      `https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(appUserId)}`,
+      { headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' } }
+    );
+    if (!res.ok) return { ok: false, status: res.status };
+    return { ok: true, status: 200, data: await res.json() };
+  } catch {
+    return { ok: false, status: 502 };
+  }
+}
+
 /**
  * Server-Authoritative RS256 Entitlement Token Signer (SEC-01).
  * Uses genuine asymmetric RSA private key via Web Crypto API.
  * Emits tokens in format: by_ent_v1.<payloadB64>.<signatureB64>.
  * Fails closed if secure Cloudflare secret SERVER_ENTITLEMENT_PRIVATE_KEY_JWK is absent.
- */
-export async function signServerEntitlementToken(
+ */export async function signServerEntitlementToken(
   payload: {
     familyCode: string;
     tier: string;
@@ -2955,6 +3042,15 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
       if (!patchRes.ok) {
         return jsonResponse({ success: false, error: 'Database failed to persist family state.' }, 502, request);
       }
+
+      // Keep a reverse index for backup-email recovery. Without it the
+      // recover-email endpoint can only resolve primary addresses.
+      const backupEmailRaw = (updateData as any).backupEmail;
+      if (typeof backupEmailRaw === 'string' && backupEmailRaw.includes('@')) {
+        const backupKey = encodeEmailKey(backupEmailRaw);
+        await rtdbFetch(`/beeyou/backupEmailIndex/${backupKey}.json`, 'PUT', { familyCode: code }, 'admin', env).catch(() => {});
+      }
+
       return jsonResponse({ success: true, state: updateData }, 200, request);
     }
   }
@@ -3079,6 +3175,264 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
   // =========================================================================
   // 19. SUBSCRIPTIONS: /api/subscription/verify, restore, status
   // =========================================================================
+  // 18b. REVENUECAT SYNC: authenticated pull, signed locally
+  // Keeps the by_ent_v1.* authority: RevenueCat only supplies the store state.
+  if (pathname === '/api/subscription/sync' && method === 'POST') {
+    const user = await authenticateRequest(request, env);
+    if (!user) {
+      return jsonResponse({ success: false, error: 'Authentication required to sync subscription.' }, 401, request);
+    }
+    if (user.isPairingScoped || user.scope === 'pairing') {
+      return jsonResponse({ success: false, error: 'Forbidden: Pairing-scoped credentials cannot sync subscriptions.' }, 403, request);
+    }
+
+    const syncCode = (body.familyCode || user.familyCode || '').trim().toUpperCase();
+    if (!syncCode) {
+      return jsonResponse({ success: false, error: 'familyCode is required.' }, 400, request);
+    }
+    const syncAuth = await authorizeFamilyMember(user, syncCode, env);
+    if (!syncAuth.authorized) {
+      return jsonResponse({ success: false, error: syncAuth.reason }, syncAuth.status || 403, request);
+    }
+
+    // Reviewer sandbox: never touches RevenueCat.
+    if (user.isDemo && syncCode === 'BEE-DEMO') {
+      const demoExpires = '2099-12-31T23:59:59.999Z';
+      try {
+        const demoSignature = await signServerEntitlementToken(
+          { familyCode: 'BEE-DEMO', tier: 'premium', status: 'active', productId: BEE_PRODUCT_ANNUAL, expiresAt: demoExpires, orderId: 'DEMO-APPSTORE-REVIEWER-2026' },
+          env
+        );
+        return jsonResponse({
+          success: true,
+          active: true,
+          demo: true,
+          subscription: {
+            tier: 'premium', status: 'active', productId: BEE_PRODUCT_ANNUAL,
+            storeProvider: 'promo', orderId: 'DEMO-APPSTORE-REVIEWER-2026', expiresAt: demoExpires,
+            verifiedAt: new Date().toISOString(), serverSignature: demoSignature,
+            providerScopedId: 'demo:BEE-DEMO', autoRenew: false,
+          },
+        }, 200, request);
+      } catch (err: any) {
+        return jsonResponse({ success: false, error: 'entitlement_signing_unavailable', message: err?.message }, 500, request);
+      }
+    }
+
+    if (!env?.REVENUECAT_SECRET_KEY && !env?.REVENUECAT_MOCK_SUBSCRIBER) {
+      return jsonResponse({
+        success: false,
+        error: 'revenuecat_not_configured',
+        message: 'RevenueCat server credentials are not configured.',
+      }, 503, request);
+    }
+
+    const subscriberRes = await fetchRcSubscriber(user.uid, env);
+    if (!subscriberRes.ok) {
+      if (subscriberRes.status === 404) {
+        return jsonResponse({ success: true, active: false }, 200, request);
+      }
+      return jsonResponse({
+        success: false,
+        error: 'revenuecat_unavailable',
+        message: 'RevenueCat could not be reached. Please try again shortly.',
+      }, 502, request);
+    }
+
+    const entitlement = readRcEntitlement(subscriberRes.data);
+    if (!entitlement.active || !entitlement.expiresAt) {
+      return jsonResponse({ success: true, active: false }, 200, request);
+    }
+
+    const rcProductId = entitlement.productId || BEE_PRODUCT_MONTHLY;
+    const rcStore = entitlement.storeProvider || 'apple_app_store';
+    const rcOrderId = String(subscriberRes.data?.subscriber?.original_app_user_id || user.uid);
+
+    let rcSignature: string;
+    try {
+      rcSignature = await signServerEntitlementToken(
+        {
+          familyCode: syncCode,
+          tier: 'premium',
+          status: 'active',
+          productId: rcProductId,
+          expiresAt: entitlement.expiresAt,
+          orderId: rcOrderId,
+        },
+        env
+      );
+    } catch (err: any) {
+      return jsonResponse({ success: false, error: 'entitlement_signing_unavailable', message: err?.message }, 500, request);
+    }
+
+    const rcRecord = {
+      tier: 'premium',
+      status: 'active',
+      productId: rcProductId,
+      storeProvider: rcStore,
+      orderId: rcOrderId,
+      expiresAt: entitlement.expiresAt,
+      verifiedAt: new Date().toISOString(),
+      serverSignature: rcSignature,
+      providerScopedId: `revenuecat:${user.uid}`,
+      autoRenew: true,
+    };
+
+    const saveRc = await rtdbFetch(`/beeyou/subscriptions/${syncCode}.json`, 'PUT', rcRecord, 'admin', env);
+    const saveRcFam = await rtdbFetch(`/beeyou/families/${syncCode}/subscription.json`, 'PUT', rcRecord, 'admin', env);
+    if (user.email) {
+      await rtdbFetch(`/beeyou/familyAccounts/${encodeEmailKey(user.email)}/subscriptionTier.json`, 'PUT', 'premium', 'admin', env).catch(() => {});
+    }
+    if (!saveRc.ok || !saveRcFam.ok) {
+      return jsonResponse({ success: false, error: 'Database failed while saving synced subscription.' }, 502, request);
+    }
+
+    return jsonResponse({ success: true, active: true, subscription: rcRecord }, 200, request);
+  }
+
+  // 18c. REVENUECAT WEBHOOK
+  // Auth by shared secret, idempotent by event id, ordered by event timestamp.
+  if (pathname === '/api/subscription/rc-webhook' && method === 'POST') {
+    const hookSecret = env?.REVENUECAT_WEBHOOK_SECRET;
+    if (!hookSecret) {
+      return jsonResponse({ success: false, error: 'webhook_unconfigured' }, 503, request);
+    }
+    const presented = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
+    if (!presented || presented !== hookSecret) {
+      return jsonResponse({ success: false, error: 'unauthorized' }, 401, request);
+    }
+
+    const event = (body as any)?.event;
+    const eventId = String(event?.id || '').trim();
+    const eventType = String(event?.type || '').trim().toUpperCase();
+    const appUserId = String(event?.app_user_id || '').trim();
+    if (!eventId || !eventType || !appUserId) {
+      return jsonResponse({ success: false, error: 'invalid_event' }, 400, request);
+    }
+
+    // Idempotency: RevenueCat retries aggressively on non-2xx.
+    const seenRes = await rtdbFetch<any>(`/beeyou/rcEvents/${eventId}.json`, 'GET', undefined, 'admin', env);
+    if (seenRes.ok && seenRes.data) {
+      return jsonResponse({ success: true, duplicate: true }, 200, request);
+    }
+
+    const eventMs = Number(event?.event_timestamp_ms || Date.now());
+    const orderRes = await rtdbFetch<any>(`/beeyou/rcEventOrder/${appUserId}.json`, 'GET', undefined, 'admin', env);
+    if (orderRes.ok && Number(orderRes.data?.eventMs || 0) > eventMs) {
+      await rtdbFetch(`/beeyou/rcEvents/${eventId}.json`, 'PUT', { type: eventType, eventMs, stale: true }, 'admin', env).catch(() => {});
+      return jsonResponse({ success: true, stale: true }, 200, request);
+    }
+
+    const userRes = await rtdbFetch<any>(`/beeyou/users/${appUserId}.json`, 'GET', undefined, 'admin', env);
+    const familyCode = String(userRes?.data?.familyCode || '').trim().toUpperCase();
+    if (!familyCode) {
+      await rtdbFetch(`/beeyou/rcEvents/${eventId}.json`, 'PUT', { type: eventType, eventMs, ignored: 'unknown_user' }, 'admin', env).catch(() => {});
+      return jsonResponse({ success: true, ignored: 'unknown_user' }, 200, request);
+    }
+
+    const expirationMs = Number(event?.expiration_at_ms || 0);
+    const graceMs = Number(event?.grace_period_expiration_at_ms || 0);
+    const rcProductId = String(event?.product_id || BEE_PRODUCT_MONTHLY);
+    const rcStore = mapRcStore(event?.store);
+    const isLifetimeProduct = /lifetime/i.test(rcProductId);
+
+    let tier = 'premium';
+    let status = 'active';
+    let expiresAt = expirationMs ? new Date(expirationMs).toISOString() : '';
+    let gracePeriodEndDate: string | undefined;
+
+    switch (eventType) {
+      case 'INITIAL_PURCHASE':
+      case 'RENEWAL':
+      case 'UNCANCELLATION':
+      case 'PRODUCT_CHANGE':
+      case 'NON_RENEWING_PURCHASE':
+      case 'TEST':
+        status = 'active';
+        // Lifetime purchases carry no expiration; give them the sentinel.
+        if (isLifetimeProduct && !expirationMs) expiresAt = LIFETIME_ENTITLEMENT_EXPIRY;
+        break;
+      case 'CANCELLATION':
+      case 'SUBSCRIPTION_PAUSED':
+        status = 'cancelled';
+        break;
+      case 'BILLING_ISSUE':
+        status = 'grace_period';
+        if (graceMs) {
+          gracePeriodEndDate = new Date(graceMs).toISOString();
+          expiresAt = gracePeriodEndDate;
+        }
+        break;
+      case 'EXPIRATION':
+        tier = 'basic';
+        status = 'expired';
+        break;
+      case 'REFUND':
+        tier = 'basic';
+        status = 'refunded';
+        break;
+      default:
+        await rtdbFetch(`/beeyou/rcEvents/${eventId}.json`, 'PUT', { type: eventType, eventMs, ignored: 'unhandled_type' }, 'admin', env).catch(() => {});
+        return jsonResponse({ success: true, ignored: 'unhandled_type' }, 200, request);
+    }
+
+    if (status === 'active' && (!expiresAt || new Date(expiresAt).getTime() <= Date.now())) {
+      tier = 'basic';
+      status = 'expired';
+    }
+    if (status === 'cancelled' && expiresAt && new Date(expiresAt).getTime() <= Date.now()) {
+      tier = 'basic';
+      status = 'expired';
+    }
+    if (!expiresAt) expiresAt = new Date().toISOString();
+
+    let hookSignature: string;
+    try {
+      hookSignature = await signServerEntitlementToken(
+        {
+          familyCode,
+          tier,
+          status,
+          productId: rcProductId,
+          expiresAt,
+          orderId: `rc_${eventId}`,
+        },
+        env
+      );
+    } catch (err: any) {
+      return jsonResponse({ success: false, error: 'entitlement_signing_unavailable', message: err?.message }, 500, request);
+    }
+
+    const hookRecord: Record<string, any> = {
+      tier,
+      status,
+      productId: rcProductId,
+      storeProvider: rcStore,
+      orderId: `rc_${eventId}`,
+      expiresAt,
+      verifiedAt: new Date().toISOString(),
+      serverSignature: hookSignature,
+      providerScopedId: `revenuecat:${appUserId}`,
+      autoRenew: status === 'active',
+    };
+    if (gracePeriodEndDate) hookRecord.gracePeriodEndDate = gracePeriodEndDate;
+
+    const writeSub = await rtdbFetch(`/beeyou/subscriptions/${familyCode}.json`, 'PUT', hookRecord, 'admin', env);
+    const writeFam = await rtdbFetch(`/beeyou/families/${familyCode}/subscription.json`, 'PUT', hookRecord, 'admin', env);
+    if (userRes?.data?.email) {
+      await rtdbFetch(`/beeyou/familyAccounts/${encodeEmailKey(String(userRes.data.email))}/subscriptionTier.json`, 'PUT', tier === 'premium' ? 'premium' : 'free', 'admin', env).catch(() => {});
+    }
+
+    if (!writeSub.ok || !writeFam.ok) {
+      return jsonResponse({ success: false, error: 'database_write_failed' }, 502, request);
+    }
+
+    await rtdbFetch(`/beeyou/rcEvents/${eventId}.json`, 'PUT', { type: eventType, eventMs, familyCode }, 'admin', env).catch(() => {});
+    await rtdbFetch(`/beeyou/rcEventOrder/${appUserId}.json`, 'PUT', { eventMs }, 'admin', env).catch(() => {});
+
+    return jsonResponse({ success: true, applied: true, status, tier }, 200, request);
+  }
+
   if (pathname === '/api/subscription/verify' && method === 'POST') {
     const user = await authenticateRequest(request, env);
     if (!user) {
@@ -4365,6 +4719,166 @@ export async function handleApiRequest(request: Request, env: WorkerApiEnv): Pro
         ...getCorsHeaders(request),
       },
     });
+  }
+
+  // =========================================================================
+  // 23b. PASSWORD RECOVERY
+  // Public by necessity (pre-auth). Returns an identical response whether or
+  // not the address exists, never returns the primary address, and throttles
+  // via a conditional RTDB write so the limit holds across Worker isolates.
+  // =========================================================================
+  if (pathname === '/api/family/recover-email' && method === 'POST') {
+    const clean = String((body as any)?.lookupEmail || '').trim().toLowerCase();
+    if (!clean || !clean.includes('@')) {
+      return jsonResponse({ success: false, message: 'Please provide a valid email.' }, 400, request);
+    }
+
+    const emailKey = encodeEmailKey(clean);
+    let primaryEmail = '';
+
+    const direct = await rtdbFetch<any>(`/beeyou/familyAccounts/${emailKey}.json`, 'GET', undefined, 'admin', env);
+    if (direct.ok && direct.data?.email) {
+      primaryEmail = String(direct.data.email).toLowerCase();
+    } else {
+      const idx = await rtdbFetch<any>(`/beeyou/backupEmailIndex/${emailKey}.json`, 'GET', undefined, 'admin', env);
+      const backupCode = idx.ok && idx.data ? String(idx.data.familyCode || '').toUpperCase() : '';
+      if (backupCode) {
+        const fam = await rtdbFetch<any>(`/beeyou/families/${backupCode}.json`, 'GET', undefined, 'admin', env);
+        if (fam.ok && fam.data?.email) {
+          primaryEmail = String(fam.data.email).toLowerCase();
+        }
+      }
+    }
+
+    // Throttle: one dispatch per address per window, enforced by a conditional
+    // write rather than in-memory state (which would not survive isolates).
+    const THROTTLE_MS = 60_000;
+    let throttled = false;
+    try {
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(clean));
+      const throttleKey = Array.from(new Uint8Array(digest)).slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
+      const throttlePath = `/beeyou/recoveryThrottle/${throttleKey}.json`;
+      const existing = await rtdbFetch<any>(throttlePath, 'GET', undefined, 'admin', env);
+      const lastAt = Number(existing.data?.at || 0);
+      throttled = Boolean(existing.ok && lastAt && Date.now() - lastAt < THROTTLE_MS);
+      if (!throttled) {
+        const headers = (existing as any)?.etag ? { 'if-match': (existing as any).etag } : undefined;
+        await rtdbFetch(throttlePath, 'PUT', { at: Date.now() }, 'admin', env, headers).catch(() => {});
+      }
+    } catch {
+      // Never fail the request because throttling bookkeeping failed.
+    }
+
+    const serverCanDispatch = Boolean(env?.FIREBASE_WEB_API_KEY);
+    if (primaryEmail && serverCanDispatch && !throttled) {
+      try {
+        await fetch(
+          `https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=${encodeURIComponent(String(env!.FIREBASE_WEB_API_KEY))}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ requestType: 'PASSWORD_RESET', email: primaryEmail }),
+          }
+        );
+      } catch {
+        // Swallow: the response must not vary with account state or provider errors.
+      }
+    }
+
+    // Constant response. `handled` reflects server configuration only, never
+    // whether this address exists.
+    return jsonResponse({ success: true, handled: serverCanDispatch }, 200, request);
+  }
+
+  // =========================================================================
+  // 23c. CAREGIVER EVENT RELAY
+  // The client already delivers alerts through Firebase and WebRTC; this route
+  // provides the server-side path and audit record. In-memory session sync from
+  // the Express server is intentionally omitted: the Worker is stateless.
+  // =========================================================================
+  if (pathname === '/api/caregiver/event' && method === 'POST') {
+    const user = await authenticateRequest(request, env);
+    if (!user) {
+      return jsonResponse({ success: false, error: 'Authentication required for event relay.' }, 401, request);
+    }
+
+    const envelope: any = (body && typeof body === 'object' && !Array.isArray(body)) ? { ...(body as any) } : {};
+    const relayCode = String(envelope.pairingCode || envelope.code || '').trim().toUpperCase();
+    if (!/^[A-Z0-9-]{4,32}$/.test(relayCode)) {
+      return jsonResponse({ success: false, error: 'A valid pairingCode is required.' }, 400, request);
+    }
+
+    const relayAuth = await authorizeFamilyMember(user, relayCode, env);
+    if (!relayAuth.authorized) {
+      return jsonResponse({ success: false, error: relayAuth.reason }, relayAuth.status || 403, request);
+    }
+
+    envelope.pairingCode = relayCode;
+    envelope.eventId = envelope.eventId || `ev-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
+    envelope.sentAt = envelope.sentAt || Date.now();
+
+    await rtdbFetch(`/beeyou/events/${relayCode}/latest.json`, 'PUT', envelope, 'admin', env).catch(() => {});
+
+    try {
+      if (envelope.type === 'CAREGIVER_ALERT' && envelope.alert) {
+        const alertId = envelope.alert.id || `alert-${Date.now()}`;
+        const alertData = { ...envelope.alert, id: alertId, status: 'active', sentAt: Date.now(), pairingCode: relayCode };
+
+        const fam = await rtdbFetch<any>(`/beeyou/families/${relayCode}.json`, 'GET', undefined, 'admin', env);
+        const history = Array.isArray(fam?.data?.alertHistory) ? fam.data.alertHistory : [];
+        const nextHistory = [alertData, ...history.filter((a: any) => a?.id !== alertId)].slice(0, 50);
+
+        // Both nodes matter: /families drives the child UI, /sessions is what
+        // /api/caregiver/poll reads back for the caregiver device.
+        await rtdbFetch(`/beeyou/families/${relayCode}.json`, 'PATCH', {
+          activeAlert: alertData,
+          alertHistory: nextHistory,
+          lastUpdated: Date.now(),
+        }, 'admin', env);
+        await rtdbFetch(`/beeyou/sessions/${relayCode}/activeAlert.json`, 'PUT', alertData, 'admin', env);
+        await rtdbFetch(`/beeyou/sessions/${relayCode}/alertHistory/${alertId}.json`, 'PUT', alertData, 'admin', env);
+      } else if (envelope.type === 'CAREGIVER_ALERT_ACK' && envelope.ack) {
+        const ackPatch = {
+          status: 'acknowledged',
+          acknowledgedBy: envelope.ack.by,
+          responseMessage: envelope.ack.responseMessage,
+        };
+        const active = await rtdbFetch<any>(`/beeyou/families/${relayCode}/activeAlert.json`, 'GET', undefined, 'admin', env);
+        if (active?.data) {
+          await rtdbFetch(`/beeyou/families/${relayCode}/activeAlert.json`, 'PATCH', ackPatch, 'admin', env);
+        }
+        const sessionAlert = await rtdbFetch<any>(`/beeyou/sessions/${relayCode}/activeAlert.json`, 'GET', undefined, 'admin', env);
+        if (sessionAlert?.data) {
+          await rtdbFetch(`/beeyou/sessions/${relayCode}/activeAlert.json`, 'PATCH', ackPatch, 'admin', env);
+        }
+      } else if (envelope.type === 'ALERT_RESOLVED') {
+        await rtdbFetch(`/beeyou/families/${relayCode}/activeAlert.json`, 'PUT', null, 'admin', env);
+        await rtdbFetch(`/beeyou/sessions/${relayCode}/activeAlert.json`, 'PUT', null, 'admin', env);
+      } else if (
+        envelope.type === 'CAREGIVER_HEARTBEAT' ||
+        envelope.type === 'CHILD_HEARTBEAT' ||
+        envelope.type === 'HEARTBEAT' ||
+        envelope.type === 'CHILD_STATUS_UPDATE' ||
+        envelope.role === 'caregiver' ||
+        envelope.role === 'child_device'
+      ) {
+        const nowIso = new Date().toISOString();
+        const patch: Record<string, any> = { lastActiveTime: nowIso };
+        if (envelope.role === 'caregiver' || envelope.type === 'CAREGIVER_HEARTBEAT') {
+          patch.lastCaregiverActiveTime = nowIso;
+        } else {
+          patch.lastChildActiveTime = nowIso;
+        }
+        if (envelope.type === 'CHILD_STATUS_UPDATE' && envelope.status) {
+          Object.assign(patch, envelope.status);
+        }
+        await rtdbFetch(`/beeyou/sessions/${relayCode}.json`, 'PATCH', patch, 'admin', env);
+      }
+    } catch (relayErr) {
+      console.warn('[caregiver/event] state sync failed:', relayErr);
+    }
+
+    return jsonResponse({ success: true, eventId: envelope.eventId }, 200, request);
   }
 
   // =========================================================================

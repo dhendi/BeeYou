@@ -112,6 +112,7 @@ const ChildAppContent: React.FC = () => {
     setShowCaregiverModal,
     showFamilyAuthModal,
     setShowFamilyAuthModal,
+    authInitialTab,
     showCaregiverAlertModal,
     setShowCaregiverAlertModal,
     showPinModal,
@@ -452,6 +453,10 @@ const ChildAppContent: React.FC = () => {
           <Suspense fallback={null}>
             <FamilyAuthModal
               isOpen={showFamilyAuthModal}
+              initialTab={authInitialTab}
+              onAuthSuccess={(account) => {
+                window.dispatchEvent(new CustomEvent('beeyou_auth_success', { detail: { familyCode: account.familyCode } }));
+              }}
               onClose={() => setShowFamilyAuthModal(false)}
             />
           </Suspense>
@@ -790,6 +795,10 @@ const ChildAppContent: React.FC = () => {
         {showFamilyAuthModal && (
           <FamilyAuthModal
             isOpen={showFamilyAuthModal}
+            initialTab={authInitialTab}
+            onAuthSuccess={(account) => {
+              window.dispatchEvent(new CustomEvent('beeyou_auth_success', { detail: { familyCode: account.familyCode } }));
+            }}
             onClose={() => setShowFamilyAuthModal(false)}
           />
         )}

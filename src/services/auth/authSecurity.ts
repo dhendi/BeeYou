@@ -138,7 +138,11 @@ export async function sendAccountPasswordResetEmail(
   let targetEmail = clean;
   let isBackupMatch = false;
 
-  // 1. Check if input matches a backup email on the family server
+  // 1. Ask the server to resolve the account.
+  // The endpoint returns an identical body whether or not the address exists,
+  // so nothing here can be used to enumerate accounts. When the server can
+  // dispatch the reset itself (`handled`), the primary address never leaves it.
+  let serverHandled = false;
   try {
     const res = await apiFetch('/api/family/recover-email', {
       method: 'POST',
@@ -146,15 +150,18 @@ export async function sendAccountPasswordResetEmail(
       body: JSON.stringify({ lookupEmail: clean }),
     });
     if (res.ok) {
-      const data = await res.json();
-      if (data.success && data.found && data.primaryEmail) {
-        targetEmail = data.primaryEmail;
-        if (targetEmail !== clean) {
-          isBackupMatch = true;
-        }
-      }
+      const data = await res.json().catch(() => null);
+      serverHandled = Boolean(data?.success && data?.handled);
     }
   } catch {}
+
+  if (serverHandled) {
+    return {
+      success: true,
+      message: 'If an account exists for that address, a reset link has been sent. Please check your inbox and spam folder.',
+      primaryEmailUsed: clean,
+    };
+  }
 
   // 2. Dispatch official Firebase password reset email to targetEmail
   try {

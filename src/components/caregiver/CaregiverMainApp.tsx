@@ -4,6 +4,7 @@ import { setActiveDeviceView, getStoredFamilyAccount } from '../../services/auth
 import { playChime } from '../../utils/audio';
 import { triggerHaptic } from '../../services/haptics';
 import { t } from '../../services/translator';
+import { APP_RELEASE_VERSION } from '../../utils/autoCacheBust';
 import { ProfilesCustomIcon } from '../icons/ProfilesCustomIcon';
 import { getAccessibilityClasses } from '../../utils/a11yPreferences';
 import { WhosUsingModal } from '../WhosUsingModal';
@@ -2904,7 +2905,7 @@ export const CaregiverMainApp: React.FC = () => {
                     {t('Support Hub PIN')}
                   </h3>
                   <p className="text-xs text-stone-500 dark:text-slate-400 mt-1 leading-relaxed">
-                    {t('Protects the Support Hub from unauthorized exits, protects profile switching, and safeguards cloud pairing.')}
+                    {t('Locks caregiver-only controls on this device — home widgets, the widget studio, profile switching, and cloud pairing — so a child cannot open them. This is a device-level lock, not account security.')}
                   </p>
 
                   {/* Change PIN Form or Trigger */}
@@ -3238,6 +3239,9 @@ export const CaregiverMainApp: React.FC = () => {
                 </div>
               </div>
             </div>
+            <p className="text-center text-[10px] font-mono text-stone-400 dark:text-slate-500 pt-4 select-text">
+              {t('Version')} {APP_RELEASE_VERSION}
+            </p>
           </div>
         )}
       </main>

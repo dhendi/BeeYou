@@ -1330,6 +1330,8 @@ export const AppProvider: React.FC<{ children: ReactNode; initialRole?: 'caregiv
     setShowCaregiverAlertModal: nav.setShowCaregiverAlertModal,
     showFamilyAuthModal: nav.showFamilyAuthModal,
     setShowFamilyAuthModal: nav.setShowFamilyAuthModal,
+    authInitialTab: nav.authInitialTab,
+    openFamilyAuthModal: nav.openFamilyAuthModal,
     showAboutMeModal: nav.showAboutMeModal,
     setShowAboutMeModal: nav.setShowAboutMeModal,
     incomingCaregiverMessage: familyCloudSync.incomingCaregiverMessage,

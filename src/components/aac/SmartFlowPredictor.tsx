@@ -336,7 +336,7 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
                   setShowIntentMenu((prev) => !prev);
                   onPlayChime?.();
                 }}
-                className="px-2 py-1 rounded-xl text-[10px] font-black flex items-center gap-1 border border-indigo-300 dark:border-indigo-700 bg-white/90 dark:bg-slate-800 text-indigo-950 dark:text-indigo-200 shadow-2xs cursor-pointer active:scale-95 hover:bg-white"
+                className="px-2 py-1.5 min-h-[24px] rounded-xl text-[10px] font-black flex items-center gap-1 border border-indigo-300 dark:border-indigo-700 bg-white/90 dark:bg-slate-800 text-indigo-950 dark:text-indigo-200 shadow-2xs cursor-pointer active:scale-95 hover:bg-white"
                 title={`${t('Intent')}: ${currentIntentConfig.title}`}
               >
                 <CurrentIntentIcon className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
@@ -413,7 +413,7 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
               onToggleVisible();
               onPlayChime?.();
             }}
-            className="p-1 rounded-lg text-indigo-500 hover:text-indigo-800 dark:hover:text-indigo-300 hover:bg-white/60 dark:hover:bg-slate-700 transition cursor-pointer"
+            className="p-1 min-w-[24px] min-h-[24px] flex items-center justify-center rounded-lg text-indigo-500 hover:text-indigo-800 dark:hover:text-indigo-300 hover:bg-white/60 dark:hover:bg-slate-700 transition cursor-pointer"
             title={t('Minimize predictions (tap to collapse)')}
             aria-label={t('Minimize predictions')}
           >

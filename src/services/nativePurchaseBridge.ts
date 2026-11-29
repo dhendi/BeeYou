@@ -13,6 +13,7 @@
 
 import { Capacitor } from '@capacitor/core';
 import { BillingCycle, StoreProvider } from '../types';
+import { purchaseWithRevenueCat, restoreWithRevenueCat } from './revenueCatService';
 
 export const BEE_PRODUCT_MONTHLY = 'app.beeyou.subscription.monthly';
 export const BEE_PRODUCT_ANNUAL = 'app.beeyou.subscription.annual';
@@ -73,6 +74,18 @@ export const NATIVE_PRODUCTS: Record<BillingCycle, NativeProduct> = {
     localizedPrice: '$89.99',
     trialDays: 15,
   },
+  // One-time purchase. Price is never displayed from this catalogue — the
+  // paywall reads the localized price from the store offering.
+  lifetime: {
+    productId: 'app.beeyou.subscription.lifetime',
+    cycle: 'lifetime',
+    title: 'BeeYou Plus Lifetime',
+    description: 'One-time purchase. Permanent access, no renewal.',
+    price: 0,
+    currencyCode: 'USD',
+    localizedPrice: '',
+    trialDays: 0,
+  },
 };
 
 /**
@@ -89,7 +102,7 @@ export function getStoreProvider(): StoreProvider {
   const platform = Capacitor.getPlatform();
   if (platform === 'ios') return 'apple_app_store';
   if (platform === 'android') return 'google_play';
-  return 'web_stripe';
+  return 'web';
 }
 
 /**
@@ -186,75 +199,35 @@ export async function executeNativePurchase(
     };
   }
 
-  // 2. Attempt native plugin execution if running on iOS/Android
+  // 2. Attempt native purchase through RevenueCat
   if (isNativePlatform()) {
-    try {
-      const { NativePurchases, PURCHASE_TYPE } = await import('@capgo/native-purchases');
-      const transaction = await NativePurchases.purchaseProduct({
-        productIdentifier: product.productId,
-        productType: PURCHASE_TYPE.SUBS,
-        planIdentifier: cycle === 'yearly' ? 'annual-plan' : 'monthly-plan',
-        autoAcknowledgePurchases: true,
-      });
-
-      if (transaction?.transactionId) {
-        const startDate = new Date();
-        const days = cycle === 'yearly' ? 365 : 30;
-        const expiryDate = new Date(startDate.getTime() + days * 24 * 60 * 60 * 1000);
-
-        const receipt = transaction.receipt || transaction.jwsRepresentation || (transaction as any).purchaseToken || '';
-
-        return {
-          success: true,
-          orderId: transaction.transactionId,
-          productId: product.productId,
-          storeProvider: provider,
-          transactionReceipt: receipt,
-          purchasedAt: startDate.toISOString(),
-          expiresAt: expiryDate.toISOString(),
-        };
-      }
-    } catch (nativeErr: any) {
-      console.warn('[NativePurchaseBridge] Native store purchase error:', nativeErr);
-      const msg = nativeErr?.message || '';
-      if (msg.includes('cancel') || msg.includes('User cancelled') || msg.includes('USER_CANCELED')) {
-        return {
-          success: false,
-          storeProvider: provider,
-          error: 'Purchase was cancelled. No charges were made.',
-          errorCode: 'USER_CANCELLED',
-        };
-      }
-      if (msg.includes('declined') || msg.includes('payment') || msg.includes('BILLING_UNAVAILABLE')) {
-        return {
-          success: false,
-          storeProvider: provider,
-          error: 'Payment was declined or billing is unavailable on your app store account.',
-          errorCode: 'PAYMENT_DECLINED',
-        };
-      }
+    const rc = await purchaseWithRevenueCat(cycle);
+    if (rc.success) {
       return {
-        success: false,
+        success: true,
+        orderId: rc.transactionId || `rc_${Date.now()}`,
+        productId: rc.productId || product.productId,
         storeProvider: provider,
-        error: nativeErr?.message || 'In-app purchase failed. Please check your app store account.',
-        errorCode: 'UNKNOWN',
+        purchasedAt: new Date().toISOString(),
       };
     }
+    return {
+      success: false,
+      storeProvider: provider,
+      error: rc.error || 'In-app purchase failed. Please check your app store account.',
+      errorCode: (rc.errorCode as any) || 'UNKNOWN',
+    };
   }
 
-  // 3. Fallback: Signed Sandbox purchase (for web browsers, previews & test devices)
-  const startDate = new Date();
-  const days = cycle === 'yearly' ? 365 : 30;
-  const expiryDate = new Date(startDate.getTime() + days * 24 * 60 * 60 * 1000);
-  const orderId = `ord_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-
+  // 3. No store available (web browsers, previews).
+  // This previously returned a fabricated success with a locally invented order
+  // id. The server rejects such orders, so the user saw an error after the app
+  // had already reported success internally. Fail honestly instead.
   return {
-    success: true,
-    orderId,
-    productId: product.productId,
+    success: false,
     storeProvider: provider,
-    purchasedAt: startDate.toISOString(),
-    expiresAt: expiryDate.toISOString(),
+    error: 'Purchases are not available in the browser. Please start your trial in the BeeYou iOS or Android app.',
+    errorCode: 'STORE_UNAVAILABLE',
   };
 }
 
@@ -265,31 +238,23 @@ export async function restoreNativePurchases(): Promise<NativeRestoreResult> {
   const provider = getStoreProvider();
 
   if (isNativePlatform()) {
-    try {
-      const { NativePurchases, PURCHASE_TYPE } = await import('@capgo/native-purchases');
-      await NativePurchases.restorePurchases();
-      const purchasesRes = await NativePurchases.getPurchases({
-        productType: PURCHASE_TYPE.SUBS,
-        onlyCurrentEntitlements: true,
-      });
-
-      if (purchasesRes?.purchases && Array.isArray(purchasesRes.purchases) && purchasesRes.purchases.length > 0) {
-        const latest = purchasesRes.purchases[0];
-        const receipt = latest.receipt || latest.jwsRepresentation || (latest as any).purchaseToken || '';
-        return {
-          success: true,
-          restored: true,
-          orderId: latest.transactionId,
-          productId: (latest as any).productIdentifier || (latest as any).productId || BEE_PRODUCT_MONTHLY,
-          storeProvider: provider,
-          expiresAt: (latest as any).expirationDate || (latest as any).purchaseDate,
-          transactionReceipt: receipt,
-          message: 'Purchases Restored: Welcome back to BeeYou Plus!',
-        };
-      }
-    } catch (nativeErr) {
-      console.warn('[NativePurchaseBridge] Native restore notice:', nativeErr);
+    const rc = await restoreWithRevenueCat();
+    if (rc.success && rc.restored) {
+      return {
+        success: true,
+        restored: true,
+        storeProvider: provider,
+        transactionReceipt: '',
+        message: 'Purchases restored. Welcome back to BeeYou Plus!',
+      };
     }
+    return {
+      success: rc.success,
+      restored: false,
+      storeProvider: provider,
+      transactionReceipt: '',
+      message: rc.message || 'No previous purchases found for this Apple ID / Google account.',
+    };
   }
 
   return {

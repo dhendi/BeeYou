@@ -1011,8 +1011,8 @@ export type SubscriptionStatus =
   | 'expired'
   | 'refunded'
   | 'revoked';
-export type BillingCycle = 'monthly' | 'yearly';
-export type StoreProvider = 'apple_app_store' | 'google_play' | 'web_stripe' | 'promo' | 'none';
+export type BillingCycle = 'monthly' | 'yearly' | 'lifetime';
+export type StoreProvider = 'apple_app_store' | 'google_play' | 'web' | 'web_stripe' | 'promo' | 'none';
 
 export interface SubscriptionInfo {
   tier: SubscriptionTier;

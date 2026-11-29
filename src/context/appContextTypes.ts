@@ -101,6 +101,10 @@ export interface AppContextType {
   setShowCaregiverAlertModal: (val: boolean) => void;
   showFamilyAuthModal: boolean;
   setShowFamilyAuthModal: (val: boolean) => void;
+  /** Tab the auth modal should open on (defaults to 'login'). */
+  authInitialTab: 'login' | 'register' | 'forgot_password';
+  /** Open the auth modal on a specific tab, e.g. registration from a trial CTA. */
+  openFamilyAuthModal: (tab?: 'login' | 'register' | 'forgot_password') => void;
   showAboutMeModal: boolean;
   setShowAboutMeModal: (val: boolean) => void;
   incomingCaregiverMessage: CaregiverMessage | null;

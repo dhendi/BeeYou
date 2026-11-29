@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { 
   Zap, 
   Lightbulb, 
@@ -64,6 +64,15 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
   scannedTargetId,
 }) => {
   const [hasCopied, setHasCopied] = useState(false);
+  const stripScrollRef = useRef<HTMLDivElement | null>(null);
+
+  // The strip is wider than its slot, so keep the newest word in view.
+  // Without this the last word the user added is clipped or hidden entirely.
+  useEffect(() => {
+    const el = stripScrollRef.current;
+    if (!el) return;
+    el.scrollLeft = el.scrollWidth;
+  }, [sentence.length]);
 
   const handleCopySentence = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -149,13 +158,14 @@ export const AACSentenceStrip: React.FC<AACSentenceStripProps> = ({
           : 'bg-[#FCF9F2] border-[#E0D8CB]'
       } rounded-2xl sm:rounded-3xl border-2 shadow-[0_4px_16px_rgba(0,0,0,0.04)] p-1.5 sm:p-2.5 animate-in fade-in duration-150`}
     >
-      <div className="flex items-center gap-1.5 sm:gap-2">
+      <div className={`flex items-center gap-1.5 sm:gap-2 ${sentence.length > 0 ? 'flex-wrap gap-y-1.5' : ''}`}>
         {/* Sentence Display Area (Debossed Silicone Slot) */}
         <div 
           role="region"
+          ref={stripScrollRef}
           onClick={sentence.length > 0 ? onSpeak : undefined}
           aria-label={sentence.length > 0 ? `Speak sentence: ${autocorrectAacGrammar(sentence, language)}` : 'Sentence builder. Tap words below to build sentence'}
-          className={`flex-1 min-w-0 min-h-[46px] sm:min-h-[62px] touch-manipulation ${
+          className={`flex-1 min-w-0 ${sentence.length > 0 ? 'max-[479px]:basis-full' : ''} min-h-[46px] sm:min-h-[62px] touch-manipulation ${
             isFrogTheme
               ? 'bg-lime-100/50 border-lime-300/60'
               : isDinoTheme

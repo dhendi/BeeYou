@@ -19,6 +19,7 @@ import {
   BEE_PRODUCT_ANNUAL,
 } from '../services/subscriptionService';
 import { getStoredFamilyAccount } from '../services/authService';
+import { configureRevenueCat } from '../services/revenueCatService';
 
 export function useSubscriptionState() {
   const [subscription, setSubscription] = useState<SubscriptionInfo>(() => {
@@ -60,6 +61,20 @@ export function useSubscriptionState() {
   const [isRestoring, setIsRestoring] = useState<boolean>(false);
   const [isPurchasing, setIsPurchasing] = useState<boolean>(false);
   const purchasingInFlightRef = useRef(false);
+
+  // Identify the RevenueCat customer by Firebase UID. Must happen before any
+  // purchase so the webhook can resolve the family later. No-op off-device.
+  useEffect(() => {
+    const identify = () => {
+      const account = getStoredFamilyAccount();
+      if (account?.id) {
+        configureRevenueCat(account.id).catch(() => {});
+      }
+    };
+    identify();
+    window.addEventListener('beeyou_family_account_changed', identify);
+    return () => window.removeEventListener('beeyou_family_account_changed', identify);
+  }, []);
 
   // Asynchronous load and validation from secure sandboxed storage on mount
   useEffect(() => {

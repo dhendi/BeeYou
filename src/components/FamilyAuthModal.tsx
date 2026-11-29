@@ -50,12 +50,15 @@ interface FamilyAuthModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialTab?: 'login' | 'register' | 'forgot_password';
+  /** Notified after an account is applied to the app context (registration or sign-in). */
+  onAuthSuccess?: (account: FamilyAccount, role: 'child' | 'caregiver') => void;
 }
 
 export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
   isOpen,
   onClose,
   initialTab = 'login',
+  onAuthSuccess,
 }) => {
   const {
     childProfile,
@@ -321,6 +324,10 @@ export const FamilyAuthModal: React.FC<FamilyAuthModalProps> = ({
 
       try {
         playChime('complete');
+      } catch {}
+
+      try {
+        onAuthSuccess?.(account, asRole);
       } catch {}
 
       onClose();

@@ -803,44 +803,56 @@ export async function executePurchase(
   }
 
   const startDate = result.purchasedAt || new Date().toISOString();
-  const expiryDate = result.expiresAt || new Date(Date.now() + (cycle === 'yearly' ? 365 : 30) * 86400000).toISOString();
+  const isLifetime = cycle === 'lifetime';
+  const expiryDate = result.expiresAt
+    || (isLifetime ? '2099-12-31T23:59:59.999Z' : new Date(Date.now() + (cycle === 'yearly' ? 365 : 30) * 86400000).toISOString());
   const orderId = result.orderId || `ord_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-  const productId = result.productId || (cycle === 'yearly' ? BEE_PRODUCT_ANNUAL : BEE_PRODUCT_MONTHLY);
+  const productId = result.productId
+    || (isLifetime ? 'app.beeyou.subscription.lifetime' : cycle === 'yearly' ? BEE_PRODUCT_ANNUAL : BEE_PRODUCT_MONTHLY);
   const store = result.storeProvider;
 
   const account = getStoredFamilyAccount();
 
-  // Authoritative server verification
+  // Authoritative server entitlement issuance.
+  // RevenueCat is the store source of truth; the Worker still signs the
+  // by_ent_v1 token. The client never grants access from CustomerInfo alone.
   if (account?.familyCode) {
     try {
-      const url = getApiEndpoint('/api/subscription/verify');
-      const verifyRes = await apiFetch(url, {
+      const url = getApiEndpoint('/api/subscription/sync');
+      const syncRes = await apiFetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           familyCode: account.familyCode,
-          orderId,
           productId,
           storeProvider: store,
-          purchaseToken: result.transactionReceipt || orderId,
         }),
       });
 
-      if (!verifyRes.ok) {
-        const errJson = await verifyRes.json().catch(() => ({}));
+      if (!syncRes.ok) {
+        const errJson = await syncRes.json().catch(() => ({}));
         return {
           success: false,
           subscription: getDefaultBasicSubscription(),
-          error: errJson.message || errJson.error || 'Server purchase verification failed.',
+          error: errJson.message || errJson.error || 'Server could not confirm the purchase yet. Please tap Restore Purchases in a moment.',
           errorCode: errJson.error || 'VERIFICATION_FAILED',
         };
       }
 
-      const verifyData = await verifyRes.json();
-      if (verifyData.success && verifyData.subscription) {
-        const validatedSub = validateSubscriptionLifecycle(verifyData.subscription);
+      const syncData = await syncRes.json();
+      if (syncData.success && syncData.subscription) {
+        const validatedSub = validateSubscriptionLifecycle(syncData.subscription);
         await saveSecureSubscription(validatedSub);
         return { success: true, subscription: validatedSub };
+      }
+
+      if (syncData.success && syncData.active === false) {
+        return {
+          success: false,
+          subscription: getDefaultBasicSubscription(),
+          error: 'Your purchase is still being confirmed by the store. Please try Restore Purchases in a moment.',
+          errorCode: 'ENTITLEMENT_PENDING',
+        };
       }
     } catch (netErr: any) {
       return {

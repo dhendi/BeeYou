@@ -395,7 +395,7 @@ export const AACExperiencePromptModal: React.FC<AACExperiencePromptModalProps> =
             <button
               type="button"
               onClick={onClose}
-              className={`text-xs text-stone-400 ${tStyles.remindHover} font-bold underline transition-colors cursor-pointer`}
+              className={`inline-flex items-center justify-center min-h-[24px] px-2 py-1 text-xs text-stone-400 ${tStyles.remindHover} font-bold underline transition-colors cursor-pointer`}
             >
               {t('Remind me later')}
             </button>

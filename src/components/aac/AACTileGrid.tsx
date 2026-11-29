@@ -889,7 +889,7 @@ export const AACTileGrid: React.FC<AACTileGridProps> = ({
                   onOpenInflections(rawItem, inflections);
                   playChime('tap');
                 }}
-                className={`absolute ${isPredictedNextWord && !isGuidedItem ? (gridStage >= 4 ? 'top-4 sm:top-5' : 'top-6') : (gridStage >= 4 ? 'top-0.5' : 'top-1')} ${gridStage >= 4 ? 'left-0.5 p-0.5 text-[7px]' : 'left-1 p-1 text-[9px]'} z-20 rounded-md bg-white/90 hover:bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs font-black flex items-center gap-0.5 cursor-pointer opacity-70 group-hover:opacity-100 transition-opacity`}
+                className={`absolute ${isPredictedNextWord && !isGuidedItem ? (gridStage >= 4 ? 'top-4 sm:top-5' : 'top-6') : (gridStage >= 4 ? 'top-0.5' : 'top-1')} ${gridStage >= 4 ? 'left-0.5 p-0.5 text-[7px]' : 'left-1 p-1 text-[9px]'} min-w-[24px] min-h-[24px] justify-center z-20 rounded-md bg-white/90 hover:bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs font-black flex items-center gap-0.5 cursor-pointer opacity-70 group-hover:opacity-100 transition-opacity`}
                 title="Grammar forms (+ed, -ing, plurals)"
               >
                 <Lightbulb className={`${gridStage >= 4 ? 'w-2 h-2' : 'w-2.5 h-2.5'} text-amber-600`} />

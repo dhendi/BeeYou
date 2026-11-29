@@ -1,0 +1,27 @@
+# Cloudflare Worker — LOCAL development secrets
+#
+# Copy this file to `.dev.vars` (same directory). `.dev.vars` is gitignored.
+# `wrangler dev` reads it automatically. No Cloudflare login required.
+#
+# These are LOCAL ONLY. Production secrets are set by whoever owns the
+# Cloudflare account:
+#   wrangler secret put REVENUECAT_SECRET_KEY
+#   wrangler secret put REVENUECAT_WEBHOOK_SECRET
+#   wrangler secret put FIREBASE_WEB_API_KEY
+
+# RevenueCat SECRET key (sk_...). Dashboard → Project settings → API keys
+# → Secret API keys. NEVER put this in .env or in any VITE_ variable.
+REVENUECAT_SECRET_KEY="sk_your_secret_key_here"
+
+# Any random string, 32+ chars. Only needed if you want to test webhooks
+# locally. The same value must be configured in the RevenueCat dashboard.
+REVENUECAT_WEBHOOK_SECRET="local_dev_webhook_secret_change_me_32_chars"
+
+# Optional. Enables server-side password-reset dispatch during local testing.
+# This is the Firebase Web API key — the same value as VITE_FIREBASE_API_KEY.
+FIREBASE_WEB_API_KEY=""
+
+# Local Worker dev does not need these, but the code reads them when present.
+SERVER_AUTH_SECRET="local_dev_server_auth_secret_32_chars_min"
+FIREBASE_ADMIN_TOKEN=""
+VITE_FIREBASE_DATABASE_URL=""

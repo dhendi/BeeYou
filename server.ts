@@ -4849,6 +4849,10 @@ async function startServer() {
   // Self-hosted bundled Piper voice models (chunked for Cloudflare 25MB file limits)
   app.use('/models', express.static(path.resolve(__dirname, 'public/models')));
   if (!isProd) {
+    // The Express dev server serves the API itself and only needs Vite for SPA
+    // middleware. The Cloudflare plugin spawns workerd, which fails with
+    // `spawn EFTYPE` on Windows, so it is skipped for this path only.
+    process.env.BEEYOU_EXPRESS_DEV = '1';
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true, allowedHosts: true, host: '0.0.0.0' },

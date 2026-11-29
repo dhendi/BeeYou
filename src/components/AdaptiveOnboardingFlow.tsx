@@ -90,6 +90,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
     subscription,
     setSubscriptionTier,
     setShowFamilyAuthModal,
+    openFamilyAuthModal,
     setShowOnboardingModal,
     isPremium,
     activeProfileId,
@@ -443,6 +444,30 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
         errorCode: 'CONCURRENT_REQUEST',
       };
     }
+
+    // A family account must exist before a trial can be activated. Route the
+    // user to registration instead of surfacing ACCOUNT_REQUIRED after a
+    // purchase attempt that can never succeed.
+    const existingAccount = getStoredFamilyAccount();
+    if (!existingAccount?.familyCode) {
+      try {
+        sessionStorage.setItem('beeyou_pending_trial_cycle', selectedCycle);
+      } catch {}
+      setTrialFeedback({
+        type: 'notice',
+        message: t('Create your family account to start the 15-day free trial.'),
+        errorCode: 'REGISTRATION_REQUIRED',
+      });
+      playChime('tap');
+      openFamilyAuthModal('register');
+      return {
+        success: false,
+        subscription,
+        error: 'A family account is required before the trial can start.',
+        errorCode: 'REGISTRATION_REQUIRED',
+      };
+    }
+
     trialInFlightRef.current = true;
     setIsTrialSubmitting(true);
     setTrialFeedback(null);
@@ -519,6 +544,27 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
       setIsTrialSubmitting(false);
     }
   };
+
+  // Resume the trial once registration completes from a trial CTA.
+  const startTrialRef = useRef(handleStartTrial);
+  useEffect(() => {
+    startTrialRef.current = handleStartTrial;
+  });
+
+  useEffect(() => {
+    const onAuthSuccess = () => {
+      let pending: string | null = null;
+      try {
+        pending = sessionStorage.getItem('beeyou_pending_trial_cycle');
+        if (pending) sessionStorage.removeItem('beeyou_pending_trial_cycle');
+      } catch {}
+      if (pending) {
+        startTrialRef.current();
+      }
+    };
+    window.addEventListener('beeyou_auth_success', onAuthSuccess);
+    return () => window.removeEventListener('beeyou_auth_success', onAuthSuccess);
+  }, []);
 
   const handleContinueFree = () => {
     if (isTrialSubmitting || isPurchasing) return;

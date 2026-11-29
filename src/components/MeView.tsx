@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext';
 import { playChime } from '../utils/audio';
 import { t } from '../services/translator';
 import { getThemeWidgetStyles } from '../utils/themeWidgetHelper';
+import { APP_RELEASE_VERSION } from '../utils/autoCacheBust';
 import { EnabledFeatures } from '../types';
 import {
   ThermometerSticker,
@@ -446,6 +447,10 @@ export const MeView: React.FC = () => {
           setShowCustomizer(true);
         }}
       />
+      {/* Build identifier: lets support and reviewers state which build is running */}
+      <p className="text-center text-[10px] font-mono text-stone-400 dark:text-slate-500 pt-2 pb-6 select-text">
+        {t('Version')} {APP_RELEASE_VERSION}
+      </p>
     </div>
   );
 };

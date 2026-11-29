@@ -274,6 +274,16 @@ export async function loginWithSharedEmail(
 
   // 1. If Explicit Reviewer Demo Email (App Store & Google Play reviewer sandbox)
   if (cleanEmail === 'demo@beeyou.app') {
+    // The reviewer account must still require its documented password.
+    // Previously any password was accepted, which let anyone obtain the
+    // reviewer's premium session by typing this address.
+    if (password !== 'beeyou2026') {
+      return {
+        success: false,
+        message: 'Incorrect email or password. Please verify your credentials or register a new account.',
+      };
+    }
+
     const demo = { ...DEMO_FAMILY_ACCOUNT, lastSyncedAt: new Date().toISOString() };
     saveStoredFamilyAccount(demo);
 
@@ -675,11 +685,32 @@ export const processAppleUser = (user: FirebaseUser) => processSocialUser(user, 
 /**
  * 1-Click Quick Login / Sign Up with Google
  */
+/**
+ * Social sign-in can stall indefinitely when the provider window never reports
+ * back (blocked popups, cross-origin opener policies, external browser
+ * hand-off). This bounds the wait so the UI can always leave its loading state.
+ */
+const AUTH_POPUP_TIMEOUT_MS = 20000;
+
+function withAuthTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      const err: any = new Error(`${label} did not respond in time.`);
+      err.code = 'auth/timeout';
+      reject(err);
+    }, ms);
+    promise.then(
+      (value) => { clearTimeout(timer); resolve(value); },
+      (error) => { clearTimeout(timer); reject(error); }
+    );
+  });
+}
+
 export async function loginWithGoogle(): Promise<{ success: boolean; account?: FamilyAccount; message: string }> {
   try {
     let user: FirebaseUser | null = null;
     try {
-      const result = await signInWithPopup(auth, googleProvider);
+      const result = await withAuthTimeout(signInWithPopup(auth, googleProvider), AUTH_POPUP_TIMEOUT_MS, 'Google sign-in');
       user = result.user;
     } catch (popupErr: any) {
       // If popup was blocked (common on mobile browsers/PWAs), attempt redirect fallback
@@ -702,6 +733,18 @@ export async function loginWithGoogle(): Promise<{ success: boolean; account?: F
     return await processGoogleUser(user);
   } catch (err: any) {
     console.error('Google Sign-In Error:', err);
+    if (err?.code === 'auth/operation-not-allowed') {
+      return {
+        success: false,
+        message: 'Google Sign-In is not enabled for this app. Please create your account with a Family Email & Password below.',
+      };
+    }
+    if (err?.code === 'auth/timeout') {
+      return {
+        success: false,
+        message: 'Google Sign-In did not complete. Please close the sign-in window and try again, or use your Family Email & Password.',
+      };
+    }
     return {
       success: false,
       message: sanitizeAuthErrorMessage(err),
@@ -716,7 +759,7 @@ export async function loginWithApple(): Promise<{ success: boolean; account?: Fa
   try {
     let user: FirebaseUser | null = null;
     try {
-      const result = await signInWithPopup(auth, appleProvider);
+      const result = await withAuthTimeout(signInWithPopup(auth, appleProvider), AUTH_POPUP_TIMEOUT_MS, 'Apple sign-in');
       user = result.user;
     } catch (popupErr: any) {
       // If popup was blocked (common on mobile browsers/PWAs), attempt redirect fallback
@@ -739,9 +782,21 @@ export async function loginWithApple(): Promise<{ success: boolean; account?: Fa
     return await processAppleUser(user);
   } catch (err: any) {
     console.error('Apple Sign-In Error:', err);
+    if (err?.code === 'auth/operation-not-allowed') {
+      return {
+        success: false,
+        message: 'Apple Sign-In is not enabled for this app. Please create your account with a Family Email & Password below.',
+      };
+    }
+    if (err?.code === 'auth/timeout') {
+      return {
+        success: false,
+        message: 'Apple Sign-In did not complete. Please close the sign-in window and try again, or use your Family Email & Password.',
+      };
+    }
     return {
       success: false,
-      message: sanitizeAuthErrorMessage(err),
+      message: sanitizeAuthErrorMessage(err, 'Apple'),
     };
   }
 }

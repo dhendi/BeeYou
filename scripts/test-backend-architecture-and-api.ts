@@ -234,9 +234,14 @@ function setupMockFetch() {
             }
           }
         }
+        // Firebase returns an ETag on reads; the anti-replay claim flow requires
+        // one before it will perform a conditional write.
         return new Response(JSON.stringify(val !== undefined ? val : null), {
           status: 200,
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'ETag': `"mock-etag-${cleanPath.replace(/[^a-zA-Z0-9]/g, '_')}"`,
+          },
         });
       }
 

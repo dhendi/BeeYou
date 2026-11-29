@@ -313,9 +313,11 @@ async function runPart5Verification() {
   console.log('--- SUITE 1: P5-01 & P5-02 Native Purchase Tokens & Restore Payloads ---');
   {
     const purchaseRes = await executeNativePurchase('monthly');
-    assert(purchaseRes.success, '[P5-01] executeNativePurchase returns success');
-    assert(Boolean(purchaseRes.orderId), '[P5-01] executeNativePurchase contains orderId');
-    assert(purchaseRes.productId === BEE_PRODUCT_MONTHLY, '[P5-01] Product ID correctly matches monthly');
+    // On a non-native platform there is no store. The bridge must fail honestly
+    // rather than fabricate an order the server will reject.
+    assert(!purchaseRes.success, '[P5-01] executeNativePurchase fails on web instead of fabricating an order');
+    assert(purchaseRes.errorCode === 'STORE_UNAVAILABLE', '[P5-01] Failure uses STORE_UNAVAILABLE');
+    assert(typeof purchaseRes.error === 'string' && purchaseRes.error.length > 0, '[P5-01] Failure carries a user-facing message');
 
     const restoreRes = await restoreNativePurchases();
     assert(restoreRes.success, '[P5-02] restoreNativePurchases executes cleanly');

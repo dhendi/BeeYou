@@ -64,7 +64,7 @@ export const DAY_RATING_OPTIONS: DayRatingOption[] = [
     value: 'good',
     label: 'Good Day',
     emoji: '',
-    description: 'Mostly positive, handled tasks well',
+    description: 'Mostly positive, handled all tasks well',
     color: '#0369a1',
     bgColor: '#e0f2fe',
   },

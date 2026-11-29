@@ -2,7 +2,7 @@
  * Automated Verification Suite for Section 9: Error Handling & Customer Support
  * 
  * Verifies all 6 requirements:
- * 1. Provide a support email or contact method (contact@dhen.ca).
+ * 1. Provide a support email or contact method (support@beeyouapp.com).
  * 2. Display understandable messages when login or syncing fails.
  * 3. Handle caregiver pairing failures without leaving accounts in a broken state.
  * 4. Provide recovery paths for lost connections and interrupted setup.
@@ -34,21 +34,21 @@ async function runErrorHandlingAndSupportSuite() {
   // TEST 1: Provide a support email or contact method
   // --------------------------------------------------------------------------
   console.log('Test 1: Support Email & In-App Contact Accessibility');
-  const supportEmail = 'contact@dhen.ca';
+  const supportEmail = 'support@beeyouapp.com';
   const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-  assert(emailRegex.test(supportEmail), 'Official support email has valid RFC 5322 format (contact@dhen.ca)');
+  assert(emailRegex.test(supportEmail), 'Official support email has valid RFC 5322 format (support@beeyouapp.com)');
 
   // Verify support email is present in LegalModals, CaregiverResourcesTab, and CaregiverHowItWorksModal
   const fs = await import('fs');
   const legalModalsCode = fs.readFileSync('src/components/LegalModals.tsx', 'utf-8');
-  assert(legalModalsCode.includes('contact@dhen.ca'), 'Support email published in LegalModals.tsx (Contact & Support section)');
+  assert(legalModalsCode.includes('support@beeyouapp.com'), 'Support email published in LegalModals.tsx (Contact & Support section)');
 
   const resourcesTabCode = fs.readFileSync('src/components/caregiver/CaregiverResourcesTab.tsx', 'utf-8');
-  assert(resourcesTabCode.includes('contact@dhen.ca'), 'Support email embedded in CaregiverResourcesTab.tsx with direct mailto & copy actions');
+  assert(resourcesTabCode.includes('support@beeyouapp.com'), 'Support email embedded in CaregiverResourcesTab.tsx with direct mailto & copy actions');
 
   const howItWorksCode = fs.readFileSync('src/components/CaregiverHowItWorksModal.tsx', 'utf-8');
-  assert(howItWorksCode.includes('contact@dhen.ca'), 'Support email embedded in CaregiverHowItWorksModal.tsx footer');
-  assert(howItWorksCode.includes('mailto:contact@dhen.ca'), 'CaregiverHowItWorksModal includes mailto: action link with pre-filled subject');
+  assert(howItWorksCode.includes('support@beeyouapp.com'), 'Support email embedded in CaregiverHowItWorksModal.tsx footer');
+  assert(howItWorksCode.includes('mailto:support@beeyouapp.com'), 'CaregiverHowItWorksModal includes mailto: action link with pre-filled subject');
   console.log('');
 
   // --------------------------------------------------------------------------

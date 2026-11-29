@@ -72,6 +72,13 @@ export function useAppNavigationModals(initialRole?: 'caregiver' | 'child') {
   const [showCaregiverModal, setShowCaregiverModal] = useState<boolean>(false);
   const [showCaregiverAlertModal, setShowCaregiverAlertModal] = useState<boolean>(false);
   const [showFamilyAuthModal, setShowFamilyAuthModal] = useState<boolean>(false);
+  // Which tab the auth modal should open on. Lets "Start Free Trial" CTAs route
+  // straight to registration instead of the sign-in form.
+  const [authInitialTab, setAuthInitialTab] = useState<'login' | 'register' | 'forgot_password'>('login');
+  const openFamilyAuthModal = useCallback((tab: 'login' | 'register' | 'forgot_password' = 'login') => {
+    setAuthInitialTab(tab);
+    setShowFamilyAuthModal(true);
+  }, []);
   const [showAboutMeModal, setShowAboutMeModal] = useState<boolean>(false);
   const [activeContextTopic, setActiveContextTopic] = useState<string | null>(null);
 
@@ -112,6 +119,8 @@ export function useAppNavigationModals(initialRole?: 'caregiver' | 'child') {
     setShowCaregiverAlertModal,
     showFamilyAuthModal,
     setShowFamilyAuthModal,
+    authInitialTab,
+    openFamilyAuthModal,
     showAboutMeModal,
     setShowAboutMeModal,
     activeContextTopic,

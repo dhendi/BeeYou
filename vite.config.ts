@@ -145,7 +145,7 @@ export default defineConfig(() => {
         enabled: true,
         type: 'module',
       },
-    }), cloudflare()],
+    }), process.env.BEEYOU_EXPRESS_DEV ? null : cloudflare()].filter(Boolean),
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),

@@ -1038,36 +1038,9 @@ export const ThemeShopAndStudio: React.FC<ThemeShopAndStudioProps> = ({
         </div>
       )}
 
-      {/* 3. TAB: THEME STUDIO & EDITOR */}
-      {activeTab === 'studio' && !isPremium && (
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border-2 border-amber-300 shadow-sm text-center space-y-4">
-          <div className="w-14 h-14 rounded-2xl bg-amber-100 flex items-center justify-center mx-auto text-amber-700 shadow-xs">
-            <Palette className="w-7 h-7" />
-          </div>
-          <div className="space-y-1">
-            <h3 className="text-xl font-black text-slate-800">Theme Studio is a BeeYou Plus Feature</h3>
-            <p className="text-xs sm:text-sm text-slate-600 font-medium max-w-md mx-auto">
-              Start your 15-day free trial to customize theme colors, create custom companion mascots, and upload personal wallpapers.
-            </p>
-          </div>
-          <div className="flex items-center justify-center gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => setActiveTab('shop')}
-              className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer"
-            >
-              Browse Ready-Made Themes
-            </button>
-            <button
-              type="button"
-              onClick={() => triggerUpgrade('Theme Studio and custom theme editing is a BeeYou Plus feature! Start your 15-day free trial.')}
-              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs cursor-pointer shadow-xs active:scale-95 transition-all"
-            >
-              Start 15-Day Free Trial
-            </button>
-          </div>
-        </div>
-      )}
+      {/* 3. TAB: THEME STUDIO & EDITOR — the studio tab is unreachable for
+          non-premium users (the tab itself opens the upgrade flow), so the
+          former upgrade prompt here was dead UI and has been removed. */}
 
       {activeTab === 'studio' && isPremium && (
         <div className="bg-white rounded-3xl p-4 sm:p-6 border-2 border-amber-200 shadow-sm space-y-6">

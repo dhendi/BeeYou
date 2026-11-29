@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   X, 
   Check, 
@@ -14,6 +14,7 @@ import {
   Palette
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { getRevenueCatPrices } from '../services/revenueCatService';
 import { BillingCycle } from '../types';
 import { 
   SUBSCRIPTION_PRICES,
@@ -23,6 +24,7 @@ import {
 import { t } from '../services/translator';
 import { playChime } from '../utils/audio';
 import { triggerHaptic } from '../services/haptics';
+import { getStoredFamilyAccount } from '../services/authService';
 import { LegalModal } from './LegalModals';
 import { TrialCrownSticker } from './icons/JournalStickers';
 import { useModalBackHandler } from '../services/modalBackHandler';
@@ -46,6 +48,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
     isRestoring,
     setBillingCycle,
     setSubscriptionTier,
+    openFamilyAuthModal,
   } = useApp();
 
   const [selectedCycle, setSelectedCycle] = useState<BillingCycle>(
@@ -54,6 +57,18 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
   const [restoreFeedback, setRestoreFeedback] = useState<string | null>(null);
   const [legalModalTab, setLegalModalTab] = useState<'privacy' | 'terms' | null>(null);
   const [isPurchasing, setIsPurchasing] = useState(false);
+  const [rcPrices, setRcPrices] = useState<{ monthly?: string; annual?: string; lifetime?: string } | null>(null);
+
+  // Localized store prices come from the RevenueCat offering when available.
+  // Falls back to the catalogue constants, which are display-only.
+  useEffect(() => {
+    if (!isOpen) return;
+    let alive = true;
+    getRevenueCatPrices()
+      .then((p) => { if (alive) setRcPrices(p); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [isOpen]);
 
   useModalBackHandler(isOpen, onClose);
   useModalBackHandler(Boolean(legalModalTab), () => setLegalModalTab(null), 50);
@@ -61,6 +76,16 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
   if (!isOpen) return null;
 
   const handleStartTrial = async () => {
+    // A family account is required before a trial can be activated. Send the
+    // user to registration rather than failing with ACCOUNT_REQUIRED.
+    const account = getStoredFamilyAccount();
+    if (!account?.familyCode) {
+      playChime('tap');
+      onClose();
+      openFamilyAuthModal('register');
+      return;
+    }
+
     setIsPurchasing(true);
     setRestoreFeedback(null);
     playChime('tap');
@@ -266,7 +291,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                     {t('Monthly')}
                   </div>
                   <div className="text-base font-black text-slate-900 dark:text-white mt-0.5">
-                    ${SUBSCRIPTION_PRICES.monthly}
+                    {rcPrices?.monthly || `$${SUBSCRIPTION_PRICES.monthly}`}
                     <span className="text-[10px] text-slate-500 font-normal"> /mo</span>
                   </div>
                 </div>
@@ -295,11 +320,42 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                     </span>
                   </div>
                   <div className="text-base font-black text-slate-900 dark:text-white mt-0.5">
-                    ${SUBSCRIPTION_PRICES.yearly}
+                    {rcPrices?.annual || `$${SUBSCRIPTION_PRICES.yearly}`}
                     <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-bold"> (~$7.50/mo)</span>
                   </div>
                 </div>
               </button>
+
+              {/* Lifetime — rendered only when the store offering provides a price */}
+              {rcPrices?.lifetime && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedCycle('lifetime');
+                    playChime('tap');
+                  }}
+                  className={`col-span-2 p-2.5 rounded-xl border-2 text-left cursor-pointer transition-all ${
+                    selectedCycle === 'lifetime'
+                      ? 'border-indigo-500 bg-indigo-50/80 dark:bg-indigo-950/40 shadow-xs ring-1 ring-indigo-400'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-slate-300'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                        {t('Lifetime')}
+                      </div>
+                      <div className="text-base font-black text-slate-900 dark:text-white mt-0.5">
+                        {rcPrices.lifetime}
+                        <span className="text-[10px] text-slate-500 font-normal"> {t('one-time')}</span>
+                      </div>
+                    </div>
+                    <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold">
+                      {t('Pay once')}
+                    </span>
+                  </div>
+                </button>
+              )}
             </div>
           </div>
 
