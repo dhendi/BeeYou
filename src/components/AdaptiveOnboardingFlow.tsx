@@ -602,7 +602,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                 <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 font-medium">
                   {isProfileSetupMode
                     ? t('Customize role, name, mascot, and communication preferences for this family member.')
-                    : t('We adapt colors, language, and sensory tools to match your exact developmental needs.')}
+                    : t('We adapt colors, language, and sensory tools to fit your needs and preferences.')}
                 </p>
               </div>
 
