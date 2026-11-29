@@ -539,7 +539,7 @@ export const AdaptiveOnboardingFlow: React.FC<AdaptiveOnboardingFlowProps> = ({
                   {t('Welcome to BeeYou')}
                 </h2>
                 <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 font-medium leading-relaxed">
-                  {t('BeeYou is an all-in-one supportive space for neurodivergent minds—bringing together visual routines, AAC picture communication, gentle sensory regulation, and flexible tools tailored to you.')}
+                  {t('BeeYou is an all-in-one supportive space for neurodivergent minds, bringing together visual routines, AAC picture communication, gentle sensory regulation, and flexible tools tailored to you.')}
                 </p>
               </div>
 
