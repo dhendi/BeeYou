@@ -5,7 +5,13 @@ import { playChime } from '../utils/audio';
 import { triggerHaptic } from '../services/haptics';
 import { t } from '../services/translator';
 import { verifyPin } from '../utils/security';
-import { setActiveDeviceView, getActiveDeviceView, getStoredFamilyAccount } from '../services/authService';
+import {
+  setActiveDeviceView,
+  getActiveDeviceView,
+  getStoredFamilyAccount,
+  updateCaregiverPin,
+  saveSecureCaregiverPin,
+} from '../services/authService';
 import { getProfileMascotIcon } from '../data/mascotOptions';
 import { TrialCrownSticker, BeeMascotSticker } from './icons/JournalStickers';
 import { isAdultUser } from '../utils/personaHelpers';
@@ -44,10 +50,15 @@ export const WhosUsingModal: React.FC = () => {
   const isAdult = isAdultUser(userPersona, userAgeGroup, userRole);
   const activeDeviceView = getActiveDeviceView();
   const isSupportingMode = isParentMode || activeDeviceView === 'caregiver' || userRole === 'caregiver';
+  const hasConfiguredPin = Boolean(settings?.pin && String(settings.pin).trim().length > 0);
 
-  const [view, setView] = useState<'profiles' | 'pin' | 'add'>('profiles');
+  const [view, setView] = useState<'profiles' | 'pin' | 'create_pin' | 'add'>('profiles');
   const [pinInput, setPinInput] = useState<string>('');
+  const [confirmPinInput, setConfirmPinInput] = useState<string>('');
+  const [createPinStep, setCreatePinStep] = useState<'enter' | 'confirm'>('enter');
   const [pinError, setPinError] = useState<boolean>(false);
+  const [pinErrorMsg, setPinErrorMsg] = useState<string | null>(null);
+  const [isSubmittingPin, setIsSubmittingPin] = useState<boolean>(false);
   const [newProfileName, setNewProfileName] = useState<string>('');
   const [newProfileEmoji, setNewProfileEmoji] = useState<string>('bee');
   const [selectedPersona, setSelectedPersona] = useState<UserPersona>(isAdult ? 'adult' : 'child');
@@ -57,7 +68,11 @@ export const WhosUsingModal: React.FC = () => {
     if (showWhosUsingModal) {
       setView('profiles');
       setPinInput('');
+      setConfirmPinInput('');
+      setCreatePinStep('enter');
       setPinError(false);
+      setPinErrorMsg(null);
+      setIsSubmittingPin(false);
       setNewProfileName('');
       setSelectedPersona(isAdult ? 'adult' : 'child');
     }
@@ -89,48 +104,131 @@ export const WhosUsingModal: React.FC = () => {
     setShowWhosUsingModal(false);
   };
 
+  const enterCaregiverHub = () => {
+    playChime('complete');
+    triggerHaptic(35, true);
+    setIsParentMode(true);
+    setActiveDeviceView('caregiver');
+    try {
+      sessionStorage.setItem('beeyou_active_device_view', 'caregiver');
+      localStorage.setItem('beeyou_active_device_view', 'caregiver');
+    } catch {}
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('beeyou_role_change', { detail: { role: 'caregiver' } }));
+    }
+    setShowWhosUsingModal(false);
+  };
+
   const handleSelectCaregiver = () => {
     playChime('tap');
     triggerHaptic(15, true);
     setPinInput('');
+    setConfirmPinInput('');
+    setCreatePinStep('enter');
     setPinError(false);
-    setView('pin');
+    setPinErrorMsg(null);
+    setIsSubmittingPin(false);
+    setView(hasConfiguredPin ? 'pin' : 'create_pin');
   };
 
   const handleDigit = async (digit: string) => {
+    if (isSubmittingPin) return;
+
+    if (view === 'create_pin') {
+      setPinError(false);
+      setPinErrorMsg(null);
+
+      if (createPinStep === 'enter') {
+        if (pinInput.length < 4) {
+          const next = pinInput + digit;
+          setPinInput(next);
+          playChime('tap');
+          if (next.length === 4) {
+            setTimeout(() => {
+              setCreatePinStep('confirm');
+            }, 150);
+          }
+        }
+      } else if (confirmPinInput.length < 4) {
+        const next = confirmPinInput + digit;
+        setConfirmPinInput(next);
+        playChime('tap');
+        if (next.length === 4) {
+          if (next === pinInput) {
+            setIsSubmittingPin(true);
+            try {
+              const ok = await updateCaregiverPin(next);
+              if (ok) {
+                enterCaregiverHub();
+                return;
+              }
+              setPinError(true);
+              setPinErrorMsg(t('Could not save PIN. Please try again.'));
+            } catch {
+              setPinError(true);
+              setPinErrorMsg(t('Could not save PIN. Please try again.'));
+            } finally {
+              setIsSubmittingPin(false);
+            }
+          } else {
+            setPinError(true);
+            setPinErrorMsg(t('PINs did not match. Try again.'));
+            playChime('clear');
+            triggerHaptic(40, true);
+            setTimeout(() => {
+              setPinInput('');
+              setConfirmPinInput('');
+              setCreatePinStep('enter');
+              setPinError(false);
+            }, 600);
+          }
+        }
+      }
+      return;
+    }
+
     if (pinInput.length < 4) {
       const next = pinInput + digit;
       setPinInput(next);
       playChime('tap');
       setPinError(false);
+      setPinErrorMsg(null);
 
       if (next.length === 4) {
-        const result = await verifyPin(next, settings.pin);
-        if (result.valid) {
-          playChime('complete');
-          triggerHaptic(35, true);
-          setIsParentMode(true);
-          setActiveDeviceView('caregiver');
-          try {
-            sessionStorage.setItem('beeyou_active_device_view', 'caregiver');
-            localStorage.setItem('beeyou_active_device_view', 'caregiver');
-          } catch {}
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('beeyou_role_change', { detail: { role: 'caregiver' } }));
+        setIsSubmittingPin(true);
+        try {
+          const result = await verifyPin(next, settings.pin);
+          if (result.valid) {
+            if (result.shouldUpgrade && result.upgradedHash) {
+              saveSecureCaregiverPin(result.upgradedHash).catch(() => {});
+            }
+            enterCaregiverHub();
+          } else {
+            setPinError(true);
+            if (result.isLocked) {
+              setPinErrorMsg(`${t('Too many attempts. Wait')} ${result.remainingLockoutSeconds || 30}s.`);
+            }
+            playChime('clear');
+            triggerHaptic(40, true);
+            setTimeout(() => {
+              setPinInput('');
+              setPinError(false);
+            }, 600);
           }
-          setShowWhosUsingModal(false);
-        } else {
-          setPinError(true);
-          playChime('clear');
-          triggerHaptic(40, true);
-          setTimeout(() => setPinInput(''), 600);
+        } finally {
+          setIsSubmittingPin(false);
         }
       }
     }
   };
 
   const handleBackspace = () => {
-    setPinInput((prev) => prev.slice(0, -1));
+    if (isSubmittingPin) return;
+    if (view === 'create_pin' && createPinStep === 'confirm') {
+      setConfirmPinInput((prev) => prev.slice(0, -1));
+    } else {
+      setPinInput((prev) => prev.slice(0, -1));
+    }
     playChime('tap');
   };
 
@@ -210,10 +308,12 @@ export const WhosUsingModal: React.FC = () => {
             <h2 id="whos-using-title" className="text-xl sm:text-3xl font-black text-center tracking-tight text-white mb-1.5">
               {t("Who's using BeeYou?")}
             </h2>
-            <p className="text-xs sm:text-sm text-slate-400 text-center mb-6 sm:mb-8 max-w-sm font-medium">
+                <p className="text-xs sm:text-sm text-slate-400 text-center mb-6 sm:mb-8 max-w-sm font-medium">
               {isSupportingMode
                 ? t('Switch which child you are supporting, or tap Caregiver Hub.')
-                : t('Select your profile for instant access, or tap Caregiver to unlock with your PIN.')}
+                : hasConfiguredPin
+                ? t('Select your profile for instant access, or tap Caregiver to unlock with your PIN.')
+                : t('Select your profile for instant access, or tap Caregiver to create a PIN and open Support Hub.')}
             </p>
 
             {/* Profile Tiles Row / Grid */}
@@ -232,7 +332,13 @@ export const WhosUsingModal: React.FC = () => {
                   }
                 }}
                 className="group flex flex-col items-center gap-2 w-24 sm:w-28 p-2 rounded-3xl hover:bg-white/5 transition-all cursor-pointer active:scale-95 text-center shrink-0"
-                title={isSupportingMode ? `${getStoredFamilyAccount()?.caregiverName || t('Caregiver')} (${t('Active')})` : t('Caregiver • PIN')}
+                title={
+                  isSupportingMode
+                    ? `${getStoredFamilyAccount()?.caregiverName || t('Caregiver')} (${t('Active')})`
+                    : hasConfiguredPin
+                    ? t('Caregiver • PIN')
+                    : t('Caregiver • Create PIN')
+                }
               >
                 <div className={`relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br from-amber-600/30 via-slate-800 to-slate-900 border-2 transition-all shadow-xl flex items-center justify-center p-3 ${
                   isSupportingMode
@@ -251,7 +357,7 @@ export const WhosUsingModal: React.FC = () => {
                     ) : (
                       <>
                         <Lock className="w-2.5 h-2.5" />
-                        <span>PIN</span>
+                        <span>{hasConfiguredPin ? 'PIN' : t('Create PIN')}</span>
                       </>
                     )}
                   </div>
@@ -261,7 +367,11 @@ export const WhosUsingModal: React.FC = () => {
                     {getStoredFamilyAccount()?.caregiverName || t('Caregiver')}
                   </span>
                   <span className="text-[8.5px] xs:text-[9.5px] sm:text-[10px] text-slate-400 font-bold block truncate">
-                    {isSupportingMode ? t('Caregiver Hub') : t('Caregiver • PIN')}
+                    {isSupportingMode
+                      ? t('Caregiver Hub')
+                      : hasConfiguredPin
+                      ? t('Caregiver • PIN')
+                      : t('Create a PIN')}
                   </span>
                 </div>
               </button>
@@ -356,8 +466,12 @@ export const WhosUsingModal: React.FC = () => {
           </div>
         )}
 
-        {/* VIEW 2: 4-DIGIT PIN CHALLENGE (For Caregiver Access) */}
-        {view === 'pin' && (
+        {/* VIEW 2 & 2B: 4-DIGIT PIN CHALLENGE OR CREATE PIN (For Caregiver Access) */}
+        {(view === 'pin' || view === 'create_pin') && (() => {
+          const isCreateFlow = view === 'create_pin';
+          const activePinValue = isCreateFlow && createPinStep === 'confirm' ? confirmPinInput : pinInput;
+
+          return (
           <div className="w-full max-w-xs flex flex-col items-center animate-in zoom-in-95 duration-150">
             <button
               type="button"
@@ -376,16 +490,30 @@ export const WhosUsingModal: React.FC = () => {
             </div>
 
             <h3 className="text-base sm:text-lg font-black text-white text-center">
-              {t('Enter Support Hub PIN')}
+              {isCreateFlow
+                ? createPinStep === 'confirm'
+                  ? t('Confirm Support Hub PIN')
+                  : t('Create Support Hub PIN')
+                : t('Enter Support Hub PIN')}
             </h3>
-            <p className="text-xs text-slate-400 text-center mt-0.5 mb-5 font-medium">
-              {t('Unlock Support Hub with live alerts, chat, and reports.')}
+            <p className="text-xs text-slate-400 text-center mt-0.5 mb-4 font-medium">
+              {isCreateFlow
+                ? createPinStep === 'confirm'
+                  ? t('Re-enter your 4-digit PIN to save and unlock Support Hub.')
+                  : t('No PIN is set yet. Choose a 4-digit PIN to protect Support Hub.')
+                : t('Unlock Support Hub with live alerts, chat, and reports.')}
             </p>
+
+            {pinErrorMsg && (
+              <p className="text-xs font-bold text-red-400 text-center mb-3">
+                {pinErrorMsg}
+              </p>
+            )}
 
             {/* 4 PIN Dots */}
             <div className={`flex items-center gap-3.5 mb-6 ${pinError ? 'animate-bounce' : ''}`}>
               {[1, 2, 3, 4].map((idx) => {
-                const filled = pinInput.length >= idx;
+                const filled = activePinValue.length >= idx;
                 return (
                   <div
                     key={idx}
@@ -417,7 +545,13 @@ export const WhosUsingModal: React.FC = () => {
                 type="button"
                 onClick={() => {
                   playChime('tap');
-                  setView('profiles');
+                  if (isCreateFlow && createPinStep === 'confirm') {
+                    setConfirmPinInput('');
+                    setCreatePinStep('enter');
+                    setPinInput('');
+                  } else {
+                    setView('profiles');
+                  }
                 }}
                 className="h-12 rounded-2xl bg-transparent hover:bg-white/5 text-slate-400 font-bold text-xs transition cursor-pointer"
               >
@@ -440,7 +574,8 @@ export const WhosUsingModal: React.FC = () => {
               </button>
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {/* VIEW 3: ADD NEW PROFILE FORM */}
         {view === 'add' && (
