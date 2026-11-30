@@ -302,21 +302,32 @@ export async function validateProductionThemeContrast(
   }> = [];
   let totalEvaluated = 0;
 
-  // Suppress CSS animations and transitions so computed styles are evaluated at rest without delay
-  await page.addStyleTag({
-    content: '*, *::before, *::after { transition-duration: 0s !important; transition-delay: 0s !important; animation-duration: 0s !important; }',
-  });
+  // Helper to suppress CSS animations and transitions so computed styles are evaluated at rest without delay
+  const suppressAnimations = async () => {
+    await page.addStyleTag({
+      content: '*, *::before, *::after { transition-duration: 0s !important; transition-delay: 0s !important; animation-duration: 0s !important; }',
+    });
+  };
+  await suppressAnimations();
+
+  const aacUrl = page.url().includes('view=') ? page.url() : `${new URL(page.url()).origin}/?view=aac`;
 
   for (const t of themes) {
-    // 1. Switch active theme dynamically through production React event
-    await page.evaluate((themeId) => {
-      window.dispatchEvent(new CustomEvent('beeyou_set_theme', { detail: themeId }));
-    }, t.id);
+    // 1. Check current theme; only reload if switching to a different theme so active DOM mutations (Section 7) stay intact
+    const currentThemeId = await page.evaluate(() => document.documentElement.dataset.themeId || '');
+    if (currentThemeId !== t.id) {
+      await page.evaluate((themeId) => {
+        localStorage.setItem('beeyou_active_theme_id', themeId);
+      }, t.id);
+      await navigateAndWait(page, aacUrl, 'button[data-tile="true"]');
+      await page.waitForSelector('nav[aria-label]', { timeout: 10000 });
+      await suppressAnimations();
+    }
 
     // Wait for documentElement to reflect the active theme
     await page.waitForFunction(
       (themeId) => document.documentElement.dataset.themeId === themeId,
-      { timeout: 3000 },
+      { timeout: 5000 },
       t.id
     );
 
@@ -728,14 +739,44 @@ export async function validateProductionCaregiverConnectionStates(
 
   const failures: string[] = [];
   let evaluated = 0;
+  const caregiverAlertsUrl = page.url().includes('mode=caregiver')
+    ? page.url()
+    : `${new URL(page.url()).origin}/?mode=caregiver&tab=alerts`;
 
   for (const st of supportedStates) {
-    await page.evaluate((s) => {
-      window.dispatchEvent(new CustomEvent('beeyou_set_pairing_status', {
-        detail: { status: s.status, code: s.code }
-      }));
-    }, st);
-    await new Promise((r) => setTimeout(r, 120));
+    const needsSwitch = st.status !== 'disconnected' || await page.evaluate(() => Boolean(localStorage.getItem('beeyou_caregiver_pairing_code')));
+    if (needsSwitch) {
+      await page.evaluate((s) => {
+        if (s.status === 'disconnected') {
+          localStorage.removeItem('beeyou_caregiver_pairing_code');
+          localStorage.removeItem('beeyou_temporary_pairing_session');
+        } else {
+          localStorage.setItem('beeyou_caregiver_pairing_code', s.code);
+          const sessionStatus =
+            s.status === 'connected'
+              ? 'paired'
+              : s.status === 'rejected'
+              ? 'rejected'
+              : 'awaiting_approval';
+          const expiresAt = s.status === 'expired' ? Date.now() - 60_000 : Date.now() + 600_000;
+          localStorage.setItem(
+            'beeyou_temporary_pairing_session',
+            JSON.stringify({
+              pairingCode: s.code,
+              status: sessionStatus,
+              expiresAt,
+              targetFamilyCode: s.status === 'connected' ? s.code : undefined,
+            })
+          );
+        }
+      }, st);
+      await navigateAndWait(page, caregiverAlertsUrl, '.support-hub-root');
+      await page.waitForFunction(
+        () => document.body.textContent?.includes('Quick Device Pairing') || document.querySelector('h3')?.textContent?.includes('Connect Phone & Tablet'),
+        { timeout: 10000 }
+      );
+      await new Promise((r) => setTimeout(r, 180));
+    }
 
     const stateResult = await page.evaluate((expectedTxt) => {
       var __name = (fn: any) => fn;
@@ -758,10 +799,12 @@ export async function validateProductionCaregiverConnectionStates(
   await page.evaluate(() => {
     localStorage.removeItem('beeyou_caregiver_pairing_code');
     localStorage.removeItem('beeyou_temporary_pairing_session');
-    window.dispatchEvent(new CustomEvent('beeyou_set_pairing_status', {
-      detail: { status: 'disconnected', code: '' }
-    }));
   });
+  await navigateAndWait(page, caregiverAlertsUrl, '.support-hub-root');
+  await page.waitForFunction(
+    () => document.body.textContent?.includes('Quick Device Pairing') || document.querySelector('h3')?.textContent?.includes('Connect Phone & Tablet'),
+    { timeout: 10000 }
+  );
 
   return {
     valid: failures.length === 0 && evaluated === supportedStates.length,
@@ -941,11 +984,27 @@ async function runAccessibilityAudit() {
       `Evaluated ${contrastAudit.totalEvaluated} production foreground/background text controls across all 11 themes with alpha transparency compositing (all passed WCAG AA standards based on text size/weight)`
     );
 
-    // Reset back to classic theme
-    await page.evaluate(() => {
-      window.dispatchEvent(new CustomEvent('beeyou_set_theme', { detail: 'theme-classic' }));
-    });
-    await new Promise((r) => setTimeout(r, 120));
+    // Reset back to classic theme through the real Theme Customizer UI ("Reset to Default")
+    const themeBeforeReset = await page.evaluate(() => document.documentElement.dataset.themeId || '');
+    if (themeBeforeReset !== 'theme-classic') {
+      await navigateAndWait(page, `http://127.0.0.1:${port}/?view=home`, 'button[aria-label="Open Themes & Visual Style"]');
+      await page.click('button[aria-label="Open Themes & Visual Style"]');
+      await page.waitForSelector('[role="dialog"]', { timeout: 5000 });
+      await page.evaluate(() => {
+        const dialog = document.querySelector('[role="dialog"]');
+        const resetBtn = Array.from(dialog?.querySelectorAll('button') || []).find((b) =>
+          /Reset to Default|Default/i.test(b.textContent || '') && b.title?.includes('default')
+        ) as HTMLElement | undefined;
+        resetBtn?.click();
+      });
+      await page.waitForFunction(() => document.documentElement.dataset.themeId === 'theme-classic', { timeout: 5000 });
+      await page.evaluate(() => {
+        const closeBtn = document.querySelector('[role="dialog"] button[aria-label*="Close"]') as HTMLElement | null;
+        closeBtn?.click();
+      });
+      await navigateAndWait(page, `http://127.0.0.1:${port}/?view=aac`, 'button[data-tile="true"]');
+      await page.waitForSelector('nav[aria-label]', { timeout: 10000 });
+    }
 
     // =========================================================================
     // SECTION 2: Production Touch Targets & Hit-Testing
@@ -1390,7 +1449,12 @@ async function runAccessibilityAudit() {
         document.head.appendChild(style);
       });
 
-      const mutatedContrastResult = await validateProductionThemeContrast(page, PRESET_THEMES.slice(0, 2));
+      const activeThemeIdNow = await page.evaluate(() => document.documentElement.dataset.themeId || 'theme-classic');
+      const activeThemeSubset = PRESET_THEMES.filter((t) => t.id === activeThemeIdNow);
+      const mutatedContrastResult = await validateProductionThemeContrast(
+        page,
+        activeThemeSubset.length > 0 ? activeThemeSubset : PRESET_THEMES.slice(0, 1)
+      );
       mutation3Caught = !mutatedContrastResult.valid && mutatedContrastResult.failures.some((f) => f.ratio <= 1.2);
     } finally {
       await page.evaluate(() => {
@@ -1399,6 +1463,9 @@ async function runAccessibilityAudit() {
     }
 
     const restoredResult3 = await validateProductionThemeContrast(page, PRESET_THEMES);
+    await page.evaluate(() => {
+      localStorage.setItem('beeyou_active_theme_id', 'theme-classic');
+    });
     assert(
       mutation3Caught && restoredResult3.valid,
       'Defect Sensitivity [Mutation 3]: White-on-white text mutation on actual rendered navigation control is detected and flagged by validateProductionThemeContrast, then auto-restores to healthy'
