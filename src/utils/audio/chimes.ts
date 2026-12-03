@@ -1,8 +1,48 @@
-import { getAudioContext } from './context';
+import { getAudioContext, enableSilentModePlayback } from './context';
 import { triggerHaptic } from '../../services/haptics';
 
 // Audio file mappings for authentic high-fidelity chimes & sound effects
 export const CHIME_AUDIO_FILES: Record<string, string> = {};
+
+let cachedSpeakChimeBlobUrl: string | null = null;
+
+function getSpeakFallbackWavUrl(): string | null {
+  if (typeof window === 'undefined' || typeof URL === 'undefined' || typeof Blob === 'undefined') return null;
+  if (cachedSpeakChimeBlobUrl) return cachedSpeakChimeBlobUrl;
+  try {
+    const sampleRate = 22050;
+    const duration = 0.28;
+    const numSamples = Math.floor(sampleRate * duration);
+    const buffer = new ArrayBuffer(44 + numSamples * 2);
+    const view = new DataView(buffer);
+    view.setUint32(0, 0x52494646, false);
+    view.setUint32(4, 36 + numSamples * 2, true);
+    view.setUint32(8, 0x57415645, false);
+    view.setUint32(12, 0x666D7420, false);
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    view.setUint32(36, 0x64617461, false);
+    view.setUint32(40, numSamples * 2, true);
+
+    for (let i = 0; i < numSamples; i++) {
+      const t = i / sampleRate;
+      const freq = 440 * Math.pow(2, Math.min(1, t / 0.18));
+      const env = Math.min(1, t / 0.008) * Math.exp(-t * 10);
+      const sample = Math.sin(2 * Math.PI * freq * t) * env * 0.35;
+      view.setInt16(44 + i * 2, Math.max(-32768, Math.min(32767, Math.round(sample * 32767))), true);
+    }
+
+    cachedSpeakChimeBlobUrl = URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+    return cachedSpeakChimeBlobUrl;
+  } catch {
+    return null;
+  }
+}
 
 // Reusable audio element pool for instant response without latency
 const sampleAudioPool: Map<string, HTMLAudioElement[]> = new Map();
@@ -68,83 +108,118 @@ export function playProceduralChime(type: 'tap' | 'speak' | 'star' | 'complete' 
   // Silent on button taps per user request
   if (type === 'tap') return;
   try {
+    enableSilentModePlayback();
     const ctx = getAudioContext();
-    if (!ctx) return;
 
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
+    const triggerSpeakWavFallback = () => {
+      if (type !== 'speak') return;
+      const wavUrl = getSpeakFallbackWavUrl();
+      if (wavUrl) playAudioSample(wavUrl, 0.35);
+    };
 
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-
-    if (type === 'speak') {
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(440, now);
-      osc.frequency.exponentialRampToValueAtTime(880, now + 0.15);
-      gain.gain.setValueAtTime(0.09, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-      osc.start(now);
-      osc.stop(now + 0.2);
-    } else if (type === 'star') {
-      const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
-      notes.forEach((freq, idx) => {
-        const noteOsc = ctx.createOscillator();
-        const noteGain = ctx.createGain();
-        noteOsc.type = 'sine';
-        noteOsc.frequency.setValueAtTime(freq, now + idx * 0.06);
-        noteGain.gain.setValueAtTime(0.1, now + idx * 0.06);
-        noteGain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.25);
-        noteOsc.connect(noteGain);
-        noteGain.connect(ctx.destination);
-        noteOsc.start(now + idx * 0.06);
-        noteOsc.stop(now + idx * 0.06 + 0.25);
-      });
-    } else if (type === 'complete') {
-      const chords = [523.25, 659.25, 783.99]; // C major
-      chords.forEach((freq) => {
-        const cOsc = ctx.createOscillator();
-        const cGain = ctx.createGain();
-        cOsc.type = 'sine';
-        cOsc.frequency.setValueAtTime(freq, now);
-        cGain.gain.setValueAtTime(0.07, now);
-        cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
-        cOsc.connect(cGain);
-        cGain.connect(ctx.destination);
-        cOsc.start(now);
-        cOsc.stop(now + 0.6);
-      });
-    } else if (type === 'breathe') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(329.63, now); // E4 warm
-      gain.gain.setValueAtTime(0.05, now);
-      gain.gain.linearRampToValueAtTime(0.12, now + 1.5);
-      gain.gain.linearRampToValueAtTime(0.001, now + 3.0);
-      osc.start(now);
-      osc.stop(now + 3.0);
-    } else if (type === 'clear') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(400, now);
-      osc.frequency.exponentialRampToValueAtTime(250, now + 0.1);
-      gain.gain.setValueAtTime(0.06, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-      osc.start(now);
-      osc.stop(now + 0.12);
-    } else if (type === 'alert') {
-      // Warm, distinct attention chime: G5 -> C6 harmonic ping
-      [783.99, 1046.5].forEach((freq, idx) => {
-        const noteOsc = ctx.createOscillator();
-        const noteGain = ctx.createGain();
-        noteOsc.type = 'sine';
-        noteOsc.frequency.setValueAtTime(freq, now + idx * 0.12);
-        noteGain.gain.setValueAtTime(0.11, now + idx * 0.12);
-        noteGain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.35);
-        noteOsc.connect(noteGain);
-        noteGain.connect(ctx.destination);
-        noteOsc.start(now + idx * 0.12);
-        noteOsc.stop(now + idx * 0.12 + 0.35);
-      });
+    if (!ctx) {
+      triggerSpeakWavFallback();
+      return;
     }
+
+    const scheduleChime = () => {
+      try {
+        const now = ctx.currentTime;
+        if (type === 'speak') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.15);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        } else if (type === 'star') {
+          const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+          notes.forEach((freq, idx) => {
+            const noteOsc = ctx.createOscillator();
+            const noteGain = ctx.createGain();
+            noteOsc.type = 'sine';
+            noteOsc.frequency.setValueAtTime(freq, now + idx * 0.06);
+            noteGain.gain.setValueAtTime(0.1, now + idx * 0.06);
+            noteGain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.25);
+            noteOsc.connect(noteGain);
+            noteGain.connect(ctx.destination);
+            noteOsc.start(now + idx * 0.06);
+            noteOsc.stop(now + idx * 0.06 + 0.25);
+          });
+        } else if (type === 'complete') {
+          const chords = [523.25, 659.25, 783.99]; // C major
+          chords.forEach((freq) => {
+            const cOsc = ctx.createOscillator();
+            const cGain = ctx.createGain();
+            cOsc.type = 'sine';
+            cOsc.frequency.setValueAtTime(freq, now);
+            cGain.gain.setValueAtTime(0.07, now);
+            cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+            cOsc.connect(cGain);
+            cGain.connect(ctx.destination);
+            cOsc.start(now);
+            cOsc.stop(now + 0.6);
+          });
+        } else if (type === 'breathe') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(329.63, now); // E4 warm
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.linearRampToValueAtTime(0.12, now + 1.5);
+          gain.gain.linearRampToValueAtTime(0.001, now + 3.0);
+          osc.start(now);
+          osc.stop(now + 3.0);
+        } else if (type === 'clear') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(400, now);
+          osc.frequency.exponentialRampToValueAtTime(250, now + 0.1);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        } else if (type === 'alert') {
+          // Warm, distinct attention chime: G5 -> C6 harmonic ping
+          [783.99, 1046.5].forEach((freq, idx) => {
+            const noteOsc = ctx.createOscillator();
+            const noteGain = ctx.createGain();
+            noteOsc.type = 'sine';
+            noteOsc.frequency.setValueAtTime(freq, now + idx * 0.12);
+            noteGain.gain.setValueAtTime(0.11, now + idx * 0.12);
+            noteGain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.35);
+            noteOsc.connect(noteGain);
+            noteGain.connect(ctx.destination);
+            noteOsc.start(now + idx * 0.12);
+            noteOsc.stop(now + idx * 0.12 + 0.35);
+          });
+        }
+      } catch {
+        triggerSpeakWavFallback();
+      }
+    };
+
+    if (ctx.state === 'suspended') {
+      if (type === 'speak') {
+        triggerSpeakWavFallback();
+      }
+      ctx.resume().then(() => {
+        if (type !== 'speak') scheduleChime();
+      }).catch(() => {});
+      return;
+    }
+
+    scheduleChime();
   } catch (e) {
     // Audio context not allowed or failed
   }

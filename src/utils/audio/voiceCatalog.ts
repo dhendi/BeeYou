@@ -272,12 +272,11 @@ if (typeof window !== 'undefined') {
  */
 export function getAvailableVoices(): SpeechSynthesisVoice[] {
   if (typeof window === 'undefined') return [];
-  if (!voicesLoaded || cachedVoices.length === 0) {
-    if ('speechSynthesis' in window) {
-      const v = window.speechSynthesis.getVoices();
-      if (v && v.length > 0) {
-        cachedVoices = v;
-      }
+  if ('speechSynthesis' in window) {
+    const v = window.speechSynthesis.getVoices();
+    if (v && v.length > 0) {
+      cachedVoices = v;
+      voicesLoaded = true;
     }
   }
   return cachedVoices;
@@ -593,13 +592,14 @@ export function findClosestSystemVoice(
 
   if (requestedVoiceURI && requestedVoiceURI.trim()) {
     const query = requestedVoiceURI.trim().toLowerCase();
-    const exactMatch = voices.find(
-      (v) =>
-        v.voiceURI.toLowerCase() === query ||
-        v.name.toLowerCase() === query ||
-        v.voiceURI.toLowerCase().includes(query) ||
-        v.name.toLowerCase().includes(query)
-    );
+    const exactMatch =
+      voices.find((v) => v.voiceURI.toLowerCase() === query) ||
+      voices.find((v) => v.name.toLowerCase() === query) ||
+      voices.find(
+        (v) =>
+          v.voiceURI.toLowerCase().includes(query) ||
+          v.name.toLowerCase().includes(query)
+      );
 
     if (exactMatch) {
       const vLang = exactMatch.lang.toLowerCase().replace('_', '-');

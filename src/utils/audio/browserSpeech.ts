@@ -10,6 +10,7 @@ export let activeUtterance: SpeechSynthesisUtterance | null = null;
 let pendingSpeakTimeout: any = null;
 let lastSpokenTextNormalized = '';
 let lastSpokenTimestamp = 0;
+let lastBrowserSpeechCancelAt = 0;
 
 if (typeof window !== 'undefined') {
   (window as any).__beeyouUtterances = activeUtterancesSet;
@@ -30,11 +31,14 @@ export function stopBrowserSpeech(): void {
     if (activeUtterance) {
       (activeUtterance as any).__beeyouCancelled = true;
     }
-    // Only cancel if our application actually had an active utterance speaking
-    // This avoids triggering Chromium's IPC cancellation bug when the engine is idle
-    if (hadActiveUtterance) {
+    const shouldCancel =
+      hadActiveUtterance ||
+      Boolean(window.speechSynthesis.speaking) ||
+      Boolean(window.speechSynthesis.pending);
+    if (shouldCancel) {
       try {
         window.speechSynthesis.cancel();
+        lastBrowserSpeechCancelAt = Date.now();
       } catch {}
     }
     try {
@@ -42,6 +46,9 @@ export function stopBrowserSpeech(): void {
     } catch {}
     activeUtterance = null;
     activeUtterancesSet.clear();
+    try {
+      (window as any).__beeyouActiveUtterance = null;
+    } catch {}
   }
 }
 
@@ -119,8 +126,12 @@ export function speakWithBrowserSpeechSynthesis(
       // 2. Create and retain utterance to prevent GC bug
       const textToSpeak = normalizeTextForUtterance(formattedText);
       const utterance = new SpeechSynthesisUtterance(textToSpeak);
+      utterance.volume = 1;
       activeUtterance = utterance;
       activeUtterancesSet.add(utterance);
+      try {
+        (window as any).__beeyouActiveUtterance = utterance;
+      } catch {}
 
       // Natural Human Cadence Calibration
       utterance.pitch = Math.max(0.5, Math.min(1.85, options?.pitch ?? 1.0));
@@ -152,9 +163,22 @@ export function speakWithBrowserSpeechSynthesis(
       };
       const personaObj = getVoicePersonaById(options?.voicePersona);
       const personaLang = personaObj?.language && personaObj.language !== 'all' ? personaObj.language : undefined;
-      const explicitLang = (options?.lang && options.lang !== 'en') ? options.lang : undefined;
+      const explicitLang = (options?.lang && options.lang.toLowerCase() !== 'en') ? options.lang : undefined;
       const currentAppLang = explicitLang || (options?.lang) || personaLang || getLanguage() || 'en';
-      const targetLang = langMap[currentAppLang] || langMap[currentAppLang.substring(0, 2)] || 'en-US';
+      const cleanedTag = currentAppLang.replace('_', '-');
+      const hasRegionalSubtag = /^[a-z]{2,3}-[a-z0-9]{2,8}/i.test(cleanedTag);
+      const formattedRegionalLang = hasRegionalSubtag
+        ? cleanedTag
+            .split('-')
+            .map((part, idx) => (idx === 0 ? part.toLowerCase() : part.length === 2 ? part.toUpperCase() : part))
+            .join('-')
+        : undefined;
+      const lowerLang = currentAppLang.toLowerCase();
+      const targetLang =
+        formattedRegionalLang ||
+        langMap[lowerLang] ||
+        langMap[lowerLang.substring(0, 2)] ||
+        'en-US';
       utterance.lang = targetLang;
 
       // Select system voice if available
@@ -195,20 +219,101 @@ export function speakWithBrowserSpeechSynthesis(
       let started = false;
       let finished = false;
       let startWatchdogTimer: any = null;
+      let durationWatchdogTimer: any = null;
+      let voiceFallbackAttempted = false;
 
-      const cleanup = (success: boolean) => {
-        if (finished) return;
-        finished = true;
+      const clearTimers = () => {
         if (startWatchdogTimer) {
           clearTimeout(startWatchdogTimer);
           startWatchdogTimer = null;
         }
+        if (durationWatchdogTimer) {
+          clearTimeout(durationWatchdogTimer);
+          durationWatchdogTimer = null;
+        }
+      };
+
+      const cleanup = (success: boolean, targetUtterance: SpeechSynthesisUtterance = utterance) => {
+        if (finished) return;
+        finished = true;
+        clearTimers();
         activeUtterancesSet.delete(utterance);
-        if (activeUtterance === utterance) {
+        activeUtterancesSet.delete(targetUtterance);
+        if (activeUtterance === utterance || activeUtterance === targetUtterance) {
           activeUtterance = null;
+          try {
+            (window as any).__beeyouActiveUtterance = null;
+          } catch {}
         }
         onStateChange?.(false, null);
         resolve(success);
+      };
+
+      const clearStuckNativeQueue = () => {
+        try {
+          if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+            window.speechSynthesis.cancel();
+            lastBrowserSpeechCancelAt = Date.now();
+          }
+        } catch {}
+      };
+
+      // If an explicit system voice (e.g. un-downloaded regional iOS voice) stalls or errors,
+      // retry once without forcing utterance.voice so the OS default voice speaks cleanly.
+      const retryWithDefaultSystemVoice = (): boolean => {
+        if (voiceFallbackAttempted || finished || !utterance.voice) return false;
+        voiceFallbackAttempted = true;
+        clearTimers();
+        (utterance as any).__beeyouCancelled = true;
+        activeUtterancesSet.delete(utterance);
+        try {
+          const fallbackUtterance = new SpeechSynthesisUtterance(textToSpeak);
+          fallbackUtterance.lang = targetLang || 'en-US';
+          fallbackUtterance.pitch = utterance.pitch;
+          fallbackUtterance.rate = utterance.rate;
+          fallbackUtterance.volume = 1;
+          activeUtterancesSet.add(fallbackUtterance);
+          activeUtterance = fallbackUtterance;
+          try {
+            (window as any).__beeyouActiveUtterance = fallbackUtterance;
+          } catch {}
+
+          fallbackUtterance.onstart = () => {
+            if ((fallbackUtterance as any).__beeyouCancelled) return;
+            started = true;
+            clearTimers();
+            onStateChange?.(true, formattedText);
+            options?.onAudibleStart?.();
+          };
+          fallbackUtterance.onend = () => cleanup(true, fallbackUtterance);
+          fallbackUtterance.onerror = () => {
+            clearStuckNativeQueue();
+            cleanup(false, fallbackUtterance);
+          };
+
+          clearStuckNativeQueue();
+          pendingSpeakTimeout = setTimeout(() => {
+            pendingSpeakTimeout = null;
+            if (!finished && !(fallbackUtterance as any).__beeyouCancelled) {
+              try {
+                if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+                window.speechSynthesis.speak(fallbackUtterance);
+                startWatchdogTimer = setTimeout(() => {
+                  if (!started && !finished) {
+                    (fallbackUtterance as any).__beeyouCancelled = true;
+                    clearStuckNativeQueue();
+                    cleanup(false, fallbackUtterance);
+                  }
+                }, isAppleIOS() ? 1500 : 4000);
+              } catch {
+                cleanup(false, fallbackUtterance);
+              }
+            }
+          }, 55);
+          return true;
+        } catch {
+          return false;
+        }
       };
 
       utterance.onstart = () => {
@@ -241,9 +346,13 @@ export function speakWithBrowserSpeechSynthesis(
             retryUtterance.lang = utterance.lang;
             retryUtterance.pitch = utterance.pitch;
             retryUtterance.rate = utterance.rate;
+            retryUtterance.volume = 1;
             if (utterance.voice) retryUtterance.voice = utterance.voice;
             activeUtterancesSet.add(retryUtterance);
             activeUtterance = retryUtterance;
+            try {
+              (window as any).__beeyouActiveUtterance = retryUtterance;
+            } catch {}
             retryUtterance.onstart = () => {
               started = true;
               if (startWatchdogTimer) {
@@ -255,72 +364,100 @@ export function speakWithBrowserSpeechSynthesis(
             };
             retryUtterance.onend = () => {
               activeUtterancesSet.delete(retryUtterance);
-              cleanup(true);
+              cleanup(true, retryUtterance);
             };
             retryUtterance.onerror = () => {
               activeUtterancesSet.delete(retryUtterance);
-              cleanup(false);
+              if (!retryWithDefaultSystemVoice()) {
+                cleanup(false, retryUtterance);
+              }
             };
-            setTimeout(() => {
+            pendingSpeakTimeout = setTimeout(() => {
+              pendingSpeakTimeout = null;
               if (!finished && !(retryUtterance as any).__beeyouCancelled) {
                 if (window.speechSynthesis.paused) window.speechSynthesis.resume();
                 window.speechSynthesis.speak(retryUtterance);
               }
-            }, 35);
+            }, 45);
             return;
           } catch {}
         }
+
+        if (retryWithDefaultSystemVoice()) {
+          return;
+        }
+        clearStuckNativeQueue();
         cleanup(false);
       };
 
-      // Start Watchdog: if native speech engine silently drops or hangs on utterance.speak(),
-      // wait a safe window before releasing fallback, without firing destructive cancel commands
-      const watchdogMs = isAppleIOS() ? 1500 : 7000;
-      startWatchdogTimer = setTimeout(() => {
-        if (!started && !finished) {
-          console.warn('[AAC Speech] SpeechSynthesis did not start within window, releasing fallback');
-          (utterance as any).__beeyouCancelled = true;
-          cleanup(false);
-        }
-      }, watchdogMs);
+      const dispatchPrimaryUtterance = () => {
+        if (finished || (utterance as any).__beeyouCancelled) return;
 
-      // Watchdog timeout in case onend never fires on buggy Android Chrome versions
-      const approxDurationMs = Math.max(3000, (formattedText.split(' ').length / 1.2) * 1000 + 4000);
-      setTimeout(() => {
-        if (!finished && activeUtterance === utterance) {
-          cleanup(started);
-        }
-      }, approxDurationMs);
-
-      // CRITICAL FOR BROWSER AUTOPLAY & HARDWARE ACTIVATION:
-      // Dispatch speak() synchronously directly inside the user gesture activation callstack.
-      // Wrapping speak() in setTimeout causes Chrome/Edge to drop transient user activation,
-      // which silently blocks audio playback on real user devices.
-      try {
-        if (window.speechSynthesis.paused) {
-          window.speechSynthesis.resume();
-        }
-      } catch {}
-
-      try {
-        window.speechSynthesis.speak(utterance);
-      } catch (err) {
-        console.error('[AAC Speech] window.speechSynthesis.speak error:', err);
-        cleanup(false);
-        return;
-      }
-
-      // Secondary un-pause guard for WebKit and Chromium background threads.
-      // On iOS Safari, if the speech queue was idle, a resume() kick triggers the native AVFoundation engine
-      setTimeout(() => {
-        if (!started && !finished && typeof window !== 'undefined' && 'speechSynthesis' in window) {
-          try {
-            if (window.speechSynthesis.paused) {
-              window.speechSynthesis.resume();
+        // Start Watchdog: if an explicit voice hangs on iOS, fall back to default system voice before giving up
+        const hasExplicitVoice = Boolean(utterance.voice);
+        const watchdogMs = isAppleIOS() ? (hasExplicitVoice ? 950 : 1500) : (hasExplicitVoice ? 3500 : 7000);
+        startWatchdogTimer = setTimeout(() => {
+          if (!started && !finished) {
+            if (retryWithDefaultSystemVoice()) {
+              console.warn('[AAC Speech] Selected voice did not start cleanly, retrying with system default voice');
+              return;
             }
-          } catch {}
+            console.warn('[AAC Speech] SpeechSynthesis did not start within window, releasing fallback');
+            (utterance as any).__beeyouCancelled = true;
+            clearStuckNativeQueue();
+            cleanup(false);
+          }
+        }, watchdogMs);
+
+        // Watchdog timeout in case onend never fires on buggy mobile WebViews
+        const approxDurationMs = Math.max(3000, (formattedText.split(' ').length / 1.2) * 1000 + 4000);
+        durationWatchdogTimer = setTimeout(() => {
+          if (!finished) {
+            cleanup(started);
+          }
+        }, approxDurationMs);
+
+        try {
+          if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+        } catch {}
+
+        try {
+          window.speechSynthesis.speak(utterance);
+        } catch (err) {
+          console.error('[AAC Speech] window.speechSynthesis.speak error:', err);
+          if (!retryWithDefaultSystemVoice()) {
+            cleanup(false);
+          }
+          return;
         }
-      }, isAppleIOS() ? 20 : 40);
+
+        // Secondary un-pause guard for WebKit and Chromium background threads.
+        // On iOS Safari, if the speech queue was idle, a resume() kick triggers the native AVFoundation engine
+        setTimeout(() => {
+          if (!started && !finished && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+            try {
+              if (window.speechSynthesis.paused) {
+                window.speechSynthesis.resume();
+              }
+            } catch {}
+          }
+        }, isAppleIOS() ? 20 : 40);
+      };
+
+      // CRITICAL FOR IOS SAFARI: When cancel() just ran synchronously on the same turn,
+      // wait briefly so WebKit's native teardown does not drop the incoming utterance.
+      // When the queue was already idle, dispatch synchronously inside the user gesture.
+      const recentlyCancelled = Date.now() - lastBrowserSpeechCancelAt < 65;
+      if (isAppleIOS() && recentlyCancelled) {
+        pendingSpeakTimeout = setTimeout(() => {
+          pendingSpeakTimeout = null;
+          dispatchPrimaryUtterance();
+        }, 55);
+      } else {
+        dispatchPrimaryUtterance();
+      }
     } catch (e) {
       console.error('[AAC Speech] SpeechSynthesis error:', e);
       onStateChange?.(false, null);

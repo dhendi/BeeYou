@@ -1739,8 +1739,11 @@ export const AccessibilityPreferencesModal: React.FC = () => {
                                 e.stopPropagation();
                                 playChime('tap');
                                 speak(t('Hello! This is your selected speaking voice.'), {
-                                  voiceURI: v.voiceURI,
+                                  voiceURI: v.voiceURI || v.name,
                                   voicePersona: 'system',
+                                  lang: v.lang || activeLanguage,
+                                  rate: settings.voiceRate || 1.0,
+                                  pitch: settings.voicePitch ?? 1.0,
                                   previewAudio: true,
                                   force: true,
                                 });

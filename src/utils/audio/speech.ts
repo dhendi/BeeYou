@@ -165,14 +165,12 @@ export async function speakText(
   const speechId = latestSpeechRequestId;
 
   // CRITICAL FOR IOS SAFARI & CAPACITOR:
-  // Synchronously initialize, resume, and unlock Web Audio context during the active user gesture.
-  // This unlocks the audio hardware pipeline before any async operations occur.
+  // Configure media playback session and wake any suspended AudioContext gently without
+  // firing an AudioBufferSourceNode right before window.speechSynthesis.speak().
+  enableSilentModePlayback();
   const ctx = getAudioContext();
-  if (ctx) {
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-    unlockAudioHardwareNode(ctx);
+  if (ctx && ctx.state === 'suspended') {
+    ctx.resume().catch(() => {});
   }
 
   const rawPersona = options?.voicePersona || 'system';
@@ -266,11 +264,15 @@ export async function speakText(
     }
   }
 
+  const browserLang = (options?.lang && (options.lang.includes('-') || options.lang.includes('_')))
+    ? options.lang.replace('_', '-')
+    : normalizedLang;
+
   const success = await speakWithBrowserSpeechSynthesis(
     formattedText,
     {
       ...options,
-      lang: normalizedLang,
+      lang: browserLang,
       voicePersona: selectedPersonaId,
       pitch: calibratedPitch,
       rate: effectiveCalibratedRate,
@@ -321,8 +323,9 @@ export async function playAudioUrl(
   if (ctx) {
     try {
       if (ctx.state === 'suspended') {
-        ctx.resume().catch(() => {});
+        await ctx.resume().catch(() => {});
       }
+      unlockAudioHardwareNode(ctx);
 
       if (!arrayBuffer && typeof srcOrBuffer === 'string') {
         const response = await fetch(srcOrBuffer);
