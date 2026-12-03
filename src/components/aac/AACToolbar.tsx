@@ -337,7 +337,7 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
               onOpenTools();
               playChime('tap');
             }}
-            className={`w-full min-w-0 max-w-full px-0.5 sm:px-2 py-1 sm:py-2 rounded-lg sm:rounded-xl text-[8px] min-[360px]:text-[9px] min-[400px]:text-[10px] sm:text-xs md:text-sm font-black min-h-[36px] sm:min-h-[46px] border-2 transition-all cursor-pointer shadow-2xs active:scale-95 flex items-center justify-center gap-0.5 min-[360px]:gap-1 sm:gap-1.5 touch-manipulation overflow-hidden ${
+            className={`w-full min-w-0 max-w-full px-1 sm:px-2.5 py-1 sm:py-2 rounded-lg sm:rounded-xl text-[9.5px] min-[360px]:text-[10.5px] sm:text-xs md:text-sm font-black min-h-[36px] sm:min-h-[46px] border-2 transition-all cursor-pointer shadow-2xs active:scale-95 flex items-center justify-center gap-1 sm:gap-1.5 touch-manipulation overflow-hidden ${
               isKioskLocked
                 ? 'bg-amber-100 border-amber-400 text-amber-950'
                 : isMaskingMode || instantSpeakMode
@@ -348,8 +348,9 @@ export const AACToolbar: React.FC<AACToolbarProps> = ({
             aria-label={t('Tools & Settings')}
           >
             <Wrench className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 text-indigo-600 shrink-0" />
-            <span className="whitespace-nowrap tracking-tight">
-              {t('Tools & Settings')}
+            <span className="truncate min-w-0">
+              <span className="hidden md:inline">{t('Tools & Settings')}</span>
+              <span className="md:hidden">{t('Tools')}</span>
             </span>
             {isKioskLocked && (
               <Lock className="w-3 h-3 text-amber-600 shrink-0" />

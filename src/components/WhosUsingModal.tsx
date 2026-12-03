@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, Plus, Shield, ArrowLeft, Check, Lock, User } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { playChime } from '../utils/audio';
@@ -62,6 +62,7 @@ export const WhosUsingModal: React.FC = () => {
   const [newProfileName, setNewProfileName] = useState<string>('');
   const [newProfileEmoji, setNewProfileEmoji] = useState<string>('bee');
   const [selectedPersona, setSelectedPersona] = useState<UserPersona>(isAdult ? 'adult' : 'child');
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   // Reset state on open
   useEffect(() => {
@@ -77,6 +78,13 @@ export const WhosUsingModal: React.FC = () => {
       setSelectedPersona(isAdult ? 'adult' : 'child');
     }
   }, [showWhosUsingModal, isAdult]);
+
+  // Ensure each modal view starts cleanly at top of scroll region
+  useEffect(() => {
+    if (showWhosUsingModal && scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = 0;
+    }
+  }, [view, showWhosUsingModal]);
 
   // Handle escape key
   useEffect(() => {
@@ -269,9 +277,9 @@ export const WhosUsingModal: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-labelledby="whos-using-title"
-      className="fixed inset-0 z-[250] bg-black/85 backdrop-blur-xl flex items-center justify-center p-2.5 sm:p-4 md:p-6 animate-in fade-in duration-200 overflow-y-auto overscroll-contain"
+      className="fixed inset-0 z-[250] bg-black/85 backdrop-blur-xl flex items-center justify-center p-2.5 sm:p-4 md:p-6 animate-in fade-in duration-200 overflow-hidden"
     >
-      <div className="relative w-full max-w-2xl max-h-[min(92dvh,820px)] rounded-[2rem] sm:rounded-[2.5rem] bg-gradient-to-b from-[#1c1815] via-[#141210] to-[#0c0a09] border-2 border-white/15 text-white shadow-2xl flex flex-col my-auto overflow-hidden">
+      <div className="relative w-full max-w-2xl max-h-[min(92dvh,820px)] rounded-[2rem] sm:rounded-[2.5rem] bg-gradient-to-b from-[#1c1815] via-[#141210] to-[#0c0a09] border-2 border-white/15 text-white shadow-2xl flex flex-col min-h-0 overflow-hidden">
         
         {/* Top Close Button */}
         <button
@@ -286,9 +294,11 @@ export const WhosUsingModal: React.FC = () => {
 
         {/* Scrollable Modal Body Container */}
         <div
+          ref={scrollContainerRef}
           id="whos-using-scroll-container"
-          className="w-full flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-8 overscroll-contain flex flex-col items-center scrollbar-thin"
+          className="w-full flex-1 min-h-0 max-h-[calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-3.5rem)] sm:max-h-[min(calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-2.5rem),816px)] overflow-y-auto overflow-x-hidden p-4 sm:p-8 overscroll-y-contain touch-pan-y [-webkit-overflow-scrolling:touch] scrollbar-thin"
         >
+          <div className="w-full flex flex-col items-center">
 
         {/* VIEW 1: PROFILES GRID (Netflix Style) */}
         {view === 'profiles' && (
@@ -747,6 +757,7 @@ export const WhosUsingModal: React.FC = () => {
           </form>
         )}
 
+          </div>
         </div>
       </div>
     </div>
