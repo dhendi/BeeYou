@@ -166,11 +166,22 @@ export const SensoryFluidSandboxModal: React.FC = () => {
   const audioCtxRef = useRef<AudioContext | null>(null);
   const lastSoundTimeRef = useRef<number>(0);
   const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const bgAudioRef = useRef<{
+    mode: SandboxMode;
+    masterGain: GainNode;
+    nodes: AudioNode[];
+    stoppable: Array<{ stop: () => void }>;
+  } | null>(null);
 
   const soundEnabledRef = useRef<boolean>(soundEnabled);
   useEffect(() => {
     soundEnabledRef.current = soundEnabled;
   }, [soundEnabled]);
+
+  const activeModeRef = useRef<SandboxMode>(activeMode);
+  useEffect(() => {
+    activeModeRef.current = activeMode;
+  }, [activeMode]);
 
   const activeSandToolRef = useRef<SandTool>(activeSandTool);
   useEffect(() => {
@@ -252,23 +263,230 @@ export const SensoryFluidSandboxModal: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [showFluidSandboxModal, isZenMode, handleClose]);
 
-  // Audio context accessor
+  // Audio context accessor & iOS WebKit unlock
   const getAudioContext = useCallback(() => {
     try {
+      if (typeof navigator !== 'undefined' && 'audioSession' in navigator) {
+        const session = (navigator as any).audioSession;
+        if (session && session.type !== 'playback') {
+          session.type = 'playback';
+        }
+      }
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioCtx) return null;
       if (!audioCtxRef.current) {
         audioCtxRef.current = new AudioCtx();
       }
-      const ctx = audioCtxRef.current;
-      if (ctx.state === 'suspended') {
-        ctx.resume().catch(() => {});
-      }
-      return ctx;
+      return audioCtxRef.current;
     } catch (e) {
       return null;
     }
   }, []);
+
+  const stopBgSound = useCallback(() => {
+    const active = bgAudioRef.current;
+    if (!active) return;
+    bgAudioRef.current = null;
+    const ctx = audioCtxRef.current;
+    if (ctx) {
+      try {
+        const now = ctx.currentTime;
+        active.masterGain.gain.cancelScheduledValues(now);
+        active.masterGain.gain.setValueAtTime(active.masterGain.gain.value, now);
+        active.masterGain.gain.linearRampToValueAtTime(0.0001, now + 0.08);
+      } catch {}
+    }
+    setTimeout(() => {
+      active.stoppable.forEach((s) => {
+        try { s.stop(); } catch {}
+      });
+      active.nodes.forEach((n) => {
+        try { n.disconnect(); } catch {}
+      });
+    }, 95);
+  }, []);
+
+  const startBgSound = useCallback((ctx: AudioContext, mode: SandboxMode) => {
+    if (!soundEnabledRef.current) return;
+    if (bgAudioRef.current?.mode === mode) return;
+    if (bgAudioRef.current) {
+      stopBgSound();
+    }
+
+    try {
+      const now = ctx.currentTime;
+      const masterGain = ctx.createGain();
+      const targetGain = mode === 'sand' || mode === 'fluid' ? 0.16 : 0.13;
+      masterGain.gain.setValueAtTime(0.0001, now);
+      masterGain.gain.linearRampToValueAtTime(targetGain, now + 0.45);
+      masterGain.connect(ctx.destination);
+
+      const nodes: AudioNode[] = [masterGain];
+      const stoppable: Array<{ stop: () => void }> = [];
+
+      // Helper: create a smooth seamless 3-second pink/brown ambient noise loop buffer
+      const createNoiseLoop = (isBrown: boolean, filterType: BiquadFilterType, freq: number, q: number, lfoHz: number, lfoDepth: number, vol: number) => {
+        const dur = 3.0;
+        const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        let state = 0;
+        for (let i = 0; i < len; i++) {
+          const white = Math.random() * 2 - 1;
+          state = isBrown ? (state + 0.03 * white) / 1.03 : (state + 0.08 * white) / 1.08;
+          ch[i] = state * (isBrown ? 3.2 : 2.1);
+        }
+        // Short crossfade at loop boundaries so seamless looping has zero clicks
+        const fadeSamples = Math.min(2048, Math.floor(len * 0.05));
+        for (let i = 0; i < fadeSamples; i++) {
+          const t = i / fadeSamples;
+          const tailIdx = len - fadeSamples + i;
+          const blended = ch[i] * t + ch[tailIdx] * (1 - t);
+          ch[i] = blended;
+          ch[tailIdx] = blended;
+        }
+
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = filterType;
+        filter.frequency.setValueAtTime(freq, now);
+        filter.Q.setValueAtTime(q, now);
+
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        lfo.type = 'sine';
+        lfo.frequency.setValueAtTime(lfoHz, now);
+        lfoGain.gain.setValueAtTime(lfoDepth, now);
+        lfo.connect(lfoGain);
+        lfoGain.connect(filter.frequency);
+
+        const bedGain = ctx.createGain();
+        bedGain.gain.setValueAtTime(vol, now);
+
+        src.connect(filter);
+        filter.connect(bedGain);
+        bedGain.connect(masterGain);
+
+        src.start(now);
+        lfo.start(now);
+        nodes.push(src, filter, lfo, lfoGain, bedGain);
+        stoppable.push(src, lfo);
+      };
+
+      const addSoftPad = (freqs: number[], cutoff: number, lfoHz: number, vol: number) => {
+        const padFilter = ctx.createBiquadFilter();
+        padFilter.type = 'lowpass';
+        padFilter.frequency.setValueAtTime(cutoff, now);
+
+        const padGain = ctx.createGain();
+        padGain.gain.setValueAtTime(vol, now);
+
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        lfo.type = 'sine';
+        lfo.frequency.setValueAtTime(lfoHz, now);
+        lfoGain.gain.setValueAtTime(vol * 0.25, now);
+        lfo.connect(lfoGain);
+        lfoGain.connect(padGain.gain);
+
+        padFilter.connect(padGain);
+        padGain.connect(masterGain);
+        lfo.start(now);
+
+        nodes.push(padFilter, padGain, lfo, lfoGain);
+        stoppable.push(lfo);
+
+        freqs.forEach((f) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now);
+          g.gain.setValueAtTime(1 / freqs.length, now);
+          osc.connect(g);
+          g.connect(padFilter);
+          osc.start(now);
+          nodes.push(osc, g);
+          stoppable.push(osc);
+        });
+      };
+
+      if (mode === 'fluid') {
+        createNoiseLoop(false, 'bandpass', 420, 0.9, 0.14, 150, 0.85);
+        addSoftPad([196, 293.66], 520, 0.1, 0.28);
+      } else if (mode === 'sand') {
+        createNoiseLoop(true, 'lowpass', 440, 0.7, 0.11, 130, 0.9);
+        addSoftPad([174.61, 261.63], 420, 0.08, 0.22);
+      } else if (mode === 'lava') {
+        createNoiseLoop(true, 'lowpass', 240, 0.8, 0.09, 70, 0.75);
+        addSoftPad([110, 164.81], 300, 0.08, 0.55);
+      } else {
+        createNoiseLoop(false, 'lowpass', 360, 0.6, 0.08, 90, 0.45);
+        addSoftPad([220, 329.63, 440], 680, 0.09, 0.6);
+      }
+
+      bgAudioRef.current = { mode, masterGain, nodes, stoppable };
+    } catch {}
+  }, [stopBgSound]);
+
+  const withRunningAudio = useCallback((fn: (ctx: AudioContext) => void) => {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    if (ctx.state === 'running') {
+      fn(ctx);
+      return;
+    }
+    try {
+      const silent = ctx.createBuffer(1, 1, 22050);
+      const src = ctx.createBufferSource();
+      src.buffer = silent;
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch {}
+    ctx.resume().then(() => {
+      if (ctx.state === 'running') {
+        fn(ctx);
+      }
+    }).catch(() => {});
+  }, [getAudioContext]);
+
+  // Synchronize continuous background soundscape with open state, active mode, soundEnabled, & iOS gesture unlock
+  useEffect(() => {
+    if (!showFluidSandboxModal || !soundEnabled) {
+      stopBgSound();
+      return;
+    }
+
+    const syncBg = () => {
+      if (!soundEnabledRef.current) return;
+      withRunningAudio((ctx) => {
+        if (soundEnabledRef.current) {
+          startBgSound(ctx, activeModeRef.current);
+        }
+      });
+    };
+
+    syncBg();
+    window.addEventListener('pointerdown', syncBg, { passive: true });
+    window.addEventListener('touchstart', syncBg, { passive: true });
+    window.addEventListener('touchend', syncBg, { passive: true });
+    window.addEventListener('click', syncBg, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', syncBg);
+      window.removeEventListener('touchstart', syncBg);
+      window.removeEventListener('touchend', syncBg);
+      window.removeEventListener('click', syncBg);
+    };
+  }, [showFluidSandboxModal, activeMode, soundEnabled, startBgSound, stopBgSound, withRunningAudio]);
+
+  // Ensure BG sound stops immediately when modal closes or unmounts
+  useEffect(() => {
+    return () => {
+      stopBgSound();
+    };
+  }, [stopBgSound]);
 
   // Resonant water droplet & aquatic ripple synthesizer for 'fluid' mode
   const playWaterSound = useCallback((xRatio = 0.5, yRatio = 0.5, intensity = 0.6) => {
@@ -280,9 +498,9 @@ export const SensoryFluidSandboxModal: React.FC = () => {
     triggerHaptic(6);
 
     try {
-      const ctx = getAudioContext();
-      if (!ctx) return;
-      const t = ctx.currentTime;
+      withRunningAudio((ctx) => {
+        if (!soundEnabledRef.current) return;
+        const t = ctx.currentTime;
 
       // Minnaert acoustic bubble pitch sweep (sweeps upward dynamically)
       const baseFreq = 340 + xRatio * 280 + (Math.random() - 0.5) * 40;
@@ -333,8 +551,9 @@ export const SensoryFluidSandboxModal: React.FC = () => {
       noiseGain.connect(ctx.destination);
 
       noiseSource.start(t);
+      });
     } catch (e) {}
-  }, [getAudioContext]);
+  }, [withRunningAudio]);
 
   // Tactile kinetic sand audio synthesizer with tool-specific granular acoustics
   const playSandSound = useCallback((tool: SandTool = 'pour', intensity = 0.5) => {
@@ -344,9 +563,9 @@ export const SensoryFluidSandboxModal: React.FC = () => {
     lastSoundTimeRef.current = now;
 
     try {
-      const ctx = getAudioContext();
-      if (!ctx) return;
-      const t = ctx.currentTime;
+      withRunningAudio((ctx) => {
+        if (!soundEnabledRef.current) return;
+        const t = ctx.currentTime;
 
       if (tool === 'slice') {
         // Crisp knife cutting / slicing through cohesive sand block
@@ -500,8 +719,9 @@ export const SensoryFluidSandboxModal: React.FC = () => {
         gain.connect(ctx.destination);
         noise.start(t);
       }
+      });
     } catch (e) {}
-  }, [getAudioContext]);
+  }, [withRunningAudio]);
 
   // Warm, viscous, deep gloopy lava bubble sound generator
   const playLavaSound = useCallback((intensity = 0.7) => {
@@ -513,9 +733,9 @@ export const SensoryFluidSandboxModal: React.FC = () => {
     triggerHaptic(12);
 
     try {
-      const ctx = getAudioContext();
-      if (!ctx) return;
-      const t = ctx.currentTime;
+      withRunningAudio((ctx) => {
+        if (!soundEnabledRef.current) return;
+        const t = ctx.currentTime;
 
       // Pitch sweeps downward: 175Hz down to 70Hz over 110ms (thick liquid gloop)
       const osc = ctx.createOscillator();
@@ -541,8 +761,9 @@ export const SensoryFluidSandboxModal: React.FC = () => {
 
       osc.start(t);
       osc.stop(t + 0.125);
+      });
     } catch (e) {}
-  }, [getAudioContext]);
+  }, [withRunningAudio]);
 
   // Celestial stardust shimmer tone generator
   const playCosmicSound = useCallback((xRatio = 0.5, yRatio = 0.5) => {
@@ -554,9 +775,9 @@ export const SensoryFluidSandboxModal: React.FC = () => {
     triggerHaptic(5);
 
     try {
-      const ctx = getAudioContext();
-      if (!ctx) return;
-      const t = ctx.currentTime;
+      withRunningAudio((ctx) => {
+        if (!soundEnabledRef.current) return;
+        const t = ctx.currentTime;
 
       const COSMIC_FREQS = [523.25, 659.25, 783.99, 1046.50, 1174.66, 1318.51, 1567.98];
       const idx = Math.max(0, Math.min(COSMIC_FREQS.length - 1, Math.floor(xRatio * COSMIC_FREQS.length)));
@@ -577,8 +798,9 @@ export const SensoryFluidSandboxModal: React.FC = () => {
 
       osc.start(t);
       osc.stop(t + 0.4);
+      });
     } catch (e) {}
-  }, [getAudioContext]);
+  }, [withRunningAudio]);
 
 
   // Synchronize dynamic tool and color choices to running sand engine
@@ -1119,7 +1341,14 @@ export const SensoryFluidSandboxModal: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                setSoundEnabled((prev) => !prev);
+                const next = !soundEnabled;
+                soundEnabledRef.current = next;
+                setSoundEnabled(next);
+                if (next) {
+                  withRunningAudio((ctx) => startBgSound(ctx, activeModeRef.current));
+                } else {
+                  stopBgSound();
+                }
               }}
               aria-label={soundEnabled ? t('Mute sensory sound') : t('Unmute sensory sound')}
               className={`p-2 rounded-xl border transition-all cursor-pointer ${
