@@ -183,7 +183,7 @@ export const CaregiverMainApp: React.FC = () => {
   const [showTourDirectoryModal, setShowTourDirectoryModal] = useState(false);
 
   useEffect(() => {
-    if (import.meta.env.DEV) {
+    if (import.meta.env?.DEV) {
       const handleSetPairingStatus = (e: any) => {
         try {
           sessionStorage.setItem('__beeyou_test_override_pairing', 'true');
@@ -302,7 +302,7 @@ export const CaregiverMainApp: React.FC = () => {
 
   // Setup pairing subscription and alert listeners
   useEffect(() => {
-    if (import.meta.env.DEV) {
+    if (import.meta.env?.DEV) {
       if (typeof window !== 'undefined' && ((window as any).__beeyou_test_override_pairing || sessionStorage.getItem('__beeyou_test_override_pairing') === 'true')) {
         return;
       }

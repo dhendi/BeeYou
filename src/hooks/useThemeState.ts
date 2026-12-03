@@ -76,7 +76,7 @@ export function useThemeState({
   }));
 
   useEffect(() => {
-    if (import.meta.env.DEV) {
+    if (import.meta.env?.DEV) {
       const handleSetTheme = (e: any) => {
         const themeId = e.detail?.themeId || e.detail?.id || e.detail;
         if (themeId && typeof themeId === 'string') {
