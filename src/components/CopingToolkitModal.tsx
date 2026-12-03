@@ -416,35 +416,42 @@ export const CopingToolkitModal: React.FC = () => {
         <div className={`p-2.5 sm:p-6 ${activeTab === 'sound' ? 'pb-32 sm:pb-12' : 'pb-24 sm:pb-10'} overflow-y-auto overscroll-contain flex-1 min-h-0 flex flex-col items-stretch justify-start text-left`}>
           {/* TAB 1: BREATHING */}
           {activeTab === 'breathing' && (
-            <div className="flex flex-col items-center justify-center py-4 [@media(max-height:500px)]:py-1 w-full">
-              <div
-                className="w-44 h-44 sm:w-48 sm:h-48 [@media(max-height:500px)]:w-28 [@media(max-height:500px)]:h-28 rounded-full bg-gradient-to-tr from-amber-300 via-amber-200 to-yellow-300 flex items-center justify-center shadow-lg transition-transform ease-in-out border-4 border-white ring-8 [@media(max-height:500px)]:ring-4 ring-amber-200/50"
-                style={{
-                  transform: `scale(${breatheScale})`,
-                  transitionDuration: `${breatheTransitionDuration}s`,
-                }}
-              >
-                <div className="w-32 h-32 sm:w-34 sm:h-34 [@media(max-height:500px)]:w-20 [@media(max-height:500px)]:h-20 rounded-full bg-white/95 backdrop-blur-xs flex flex-col items-center justify-center p-2 sm:p-3 text-amber-950 shadow-inner">
-                  <img
-                    src="/assets/stickers/calm_wind.webp"
-                    alt="Breathe"
-                    className="w-8 h-8 sm:w-10 sm:h-10 [@media(max-height:500px)]:w-5 [@media(max-height:500px)]:h-5 object-contain drop-shadow-2xs select-none pointer-events-none mb-0.5 sm:mb-1 animate-pulse"
-                    onError={(e) => {
-                      (e.currentTarget as HTMLElement).style.display = 'none';
-                    }}
-                  />
-                  <span className="font-black text-xs sm:text-base [@media(max-height:500px)]:text-[11px] tracking-tight leading-tight text-center text-amber-950">
-                    {getBreathePhaseTitle(breathePhaseType)}
-                  </span>
-                  <span
-                    key={`${breathePhaseType}-${breatheSecondsLeft}`}
-                    className="font-bold text-[11px] sm:text-sm text-amber-900/80 mt-0.5 tabular-nums select-none"
-                  >
-                    ({breatheSecondsLeft}s)
-                  </span>
+            <div className="flex flex-col items-center justify-center py-2 sm:py-4 [@media(max-height:500px)]:py-1 w-full">
+              {/* Dedicated stage sized for peak 1.35x scale expansion + ring halo without overlapping neighbors */}
+              <div className="w-full h-[248px] sm:h-[272px] [@media(max-height:500px)]:h-[156px] flex items-center justify-center shrink-0">
+                <div
+                  data-testid="breathing-pacer-circle"
+                  className="w-40 h-40 sm:w-44 sm:h-44 [@media(max-height:500px)]:w-26 [@media(max-height:500px)]:h-26 rounded-full bg-gradient-to-tr from-amber-300 via-amber-200 to-yellow-300 flex items-center justify-center shadow-lg transition-transform ease-in-out border-4 border-white ring-8 [@media(max-height:500px)]:ring-4 ring-amber-200/50"
+                  style={{
+                    transform: `scale(${breatheScale})`,
+                    transitionDuration: `${breatheTransitionDuration}s`,
+                  }}
+                >
+                  <div className="w-28 h-28 sm:w-32 sm:h-32 [@media(max-height:500px)]:w-18 [@media(max-height:500px)]:h-18 rounded-full bg-white/95 backdrop-blur-xs flex flex-col items-center justify-center p-2 sm:p-3 text-amber-950 shadow-inner">
+                    <img
+                      src="/assets/stickers/calm_wind.webp"
+                      alt="Breathe"
+                      className="w-7 h-7 sm:w-9 sm:h-9 [@media(max-height:500px)]:w-5 [@media(max-height:500px)]:h-5 object-contain drop-shadow-2xs select-none pointer-events-none mb-0.5 sm:mb-1 animate-pulse"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLElement).style.display = 'none';
+                      }}
+                    />
+                    <span className="font-black text-xs sm:text-sm [@media(max-height:500px)]:text-[11px] tracking-tight leading-tight text-center text-amber-950">
+                      {getBreathePhaseTitle(breathePhaseType)}
+                    </span>
+                    <span
+                      key={`${breathePhaseType}-${breatheSecondsLeft}`}
+                      className="font-bold text-[11px] sm:text-sm text-amber-900/80 mt-0.5 tabular-nums select-none"
+                    >
+                      ({breatheSecondsLeft}s)
+                    </span>
+                  </div>
                 </div>
               </div>
-              <p className="text-slate-700 font-medium text-xs sm:text-sm mt-4 sm:mt-6 [@media(max-height:500px)]:mt-2 [@media(max-height:500px)]:text-[11px] max-w-xs text-center leading-relaxed">
+              <p
+                data-testid="breathing-pacer-caption"
+                className="text-slate-700 font-medium text-xs sm:text-sm mt-3 sm:mt-4 [@media(max-height:500px)]:mt-2 [@media(max-height:500px)]:text-[11px] max-w-xs text-center leading-relaxed"
+              >
                 {t('Follow the gentle bubble. Breathe in slowly through your nose, hold, and breathe out like blowing a dandelion.')}
               </p>
               <div className="mt-4 sm:mt-5 [@media(max-height:500px)]:mt-2 flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
