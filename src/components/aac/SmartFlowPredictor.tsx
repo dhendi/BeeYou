@@ -252,21 +252,19 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
           <span className="hidden xs:inline">{isSentenceEmpty ? t('Starters') : t('Predict')}:</span>
         </div>
 
-        {/* Predictive Word Chips Track with smooth scroll and edge controls */}
-        <div className="relative flex-1 min-w-0 flex items-center">
-          {/* Left Scroll Chevron Overlay */}
+        {/* Predictive Word Chips Track with smooth scroll and non-overlapping inline controls */}
+        <div className="relative flex-1 min-w-0 flex items-center gap-1">
+          {/* Left Scroll Chevron Button */}
           {canScrollLeft && (
-            <div className="absolute left-0 inset-y-0 flex items-center pr-2 bg-gradient-to-r from-indigo-50 dark:from-slate-800 via-indigo-50/90 dark:via-slate-800/90 to-transparent z-10 pointer-events-none">
-              <button
-                type="button"
-                onClick={() => scrollByStep('left')}
-                className="p-1 rounded-xl bg-white/95 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-700 shadow-2xs hover:bg-indigo-100/90 active:scale-90 transition pointer-events-auto cursor-pointer"
-                title={t('Scroll left')}
-                aria-label={t('Scroll left')}
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => scrollByStep('left')}
+              className="p-1 rounded-xl bg-white/95 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-700 shadow-2xs hover:bg-indigo-100/90 active:scale-90 transition shrink-0 cursor-pointer"
+              title={t('Scroll left')}
+              aria-label={t('Scroll left')}
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+            </button>
           )}
 
           <div
@@ -308,19 +306,17 @@ export const SmartFlowPredictor: React.FC<SmartFlowPredictorProps> = ({
             ))}
           </div>
 
-          {/* Right Scroll Chevron Overlay */}
+          {/* Right Scroll Chevron Button */}
           {canScrollRight && (
-            <div className="absolute right-0 inset-y-0 flex items-center pl-2 bg-gradient-to-l from-amber-50 dark:from-slate-800 via-amber-50/90 dark:via-slate-800/90 to-transparent z-10 pointer-events-none">
-              <button
-                type="button"
-                onClick={() => scrollByStep('right')}
-                className="p-1 rounded-xl bg-white/95 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-700 shadow-2xs hover:bg-indigo-100/90 active:scale-90 transition pointer-events-auto cursor-pointer"
-                title={t('Scroll right')}
-                aria-label={t('Scroll right')}
-              >
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => scrollByStep('right')}
+              className="p-1 rounded-xl bg-white/95 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-700 shadow-2xs hover:bg-indigo-100/90 active:scale-90 transition shrink-0 cursor-pointer"
+              title={t('Scroll right')}
+              aria-label={t('Scroll right')}
+            >
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
           )}
         </div>
 

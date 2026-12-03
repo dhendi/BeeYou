@@ -1160,7 +1160,7 @@ export const AACView: React.FC = () => {
   return (
     <div className="flex flex-col flex-1 h-full min-h-0 relative w-full px-1.5 sm:px-3 py-0.5 sm:py-1">
       {/* TOP CONTROLS & HEADER */}
-      <div className="space-y-1 sm:space-y-1.5 shrink-0 z-20">
+      <div className="space-y-1 sm:space-y-1.5 shrink-0 relative z-20">
         
         {/* 1. SITUATIONAL SCENE PHRASES (If Active and NOT in Edit Mode) */}
         {!isEditMode && activeSceneData && (
@@ -1404,7 +1404,7 @@ export const AACView: React.FC = () => {
       <div
         onScroll={handleLongPressEnd}
         onTouchMove={handleLongPressEnd}
-        className="flex-1 overflow-y-auto min-h-0 pr-0.5 pb-8 sm:pb-10 scrollbar-thin mt-1"
+        className="relative z-10 flex-1 overflow-y-auto min-h-0 pr-0.5 pb-8 sm:pb-10 scrollbar-thin mt-1"
       >
         {/* Active Scene Banner */}
         {activeSceneData && (
