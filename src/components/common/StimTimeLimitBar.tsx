@@ -245,19 +245,28 @@ export const DrumWheelColumn: React.FC<DrumWheelColumnProps> = ({
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const isUserScrollingRef = useRef(false);
+  const suppressSyncScrollRef = useRef(false);
   const scrollDebounceRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Sync scroll on mount / external change
+  // Sync scroll on mount / external change instantaneously without fighting smooth animation
   useEffect(() => {
     if (!isUserScrollingRef.current && scrollRef.current) {
       const idx = items.findIndex((i) => i.value === selectedValue);
       if (idx >= 0) {
-        scrollRef.current.scrollTop = idx * ITEM_HEIGHT;
+        const targetTop = idx * ITEM_HEIGHT;
+        if (Math.abs(scrollRef.current.scrollTop - targetTop) > 1) {
+          suppressSyncScrollRef.current = true;
+          scrollRef.current.scrollTo({ top: targetTop, behavior: 'auto' });
+          requestAnimationFrame(() => {
+            suppressSyncScrollRef.current = false;
+          });
+        }
       }
     }
   }, [selectedValue, items]);
 
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    if (suppressSyncScrollRef.current) return;
     isUserScrollingRef.current = true;
     if (scrollDebounceRef.current) clearTimeout(scrollDebounceRef.current);
 
@@ -270,7 +279,11 @@ export const DrumWheelColumn: React.FC<DrumWheelColumnProps> = ({
     scrollDebounceRef.current = setTimeout(() => {
       isUserScrollingRef.current = false;
       if (scrollRef.current) {
+        suppressSyncScrollRef.current = true;
         scrollRef.current.scrollTo({ top: idx * ITEM_HEIGHT, behavior: 'smooth' });
+        setTimeout(() => {
+          suppressSyncScrollRef.current = false;
+        }, 160);
       }
     }, 120);
   };
@@ -283,7 +296,7 @@ export const DrumWheelColumn: React.FC<DrumWheelColumnProps> = ({
       onScroll={handleScroll}
       role="listbox"
       aria-label={ariaLabel}
-      className="relative w-24 sm:w-28 h-[200px] overflow-y-auto scroll-smooth snap-y snap-mandatory scrollbar-none select-none text-center"
+      className="relative w-24 sm:w-28 h-[200px] overflow-y-auto snap-y snap-mandatory scrollbar-none select-none text-center"
       style={{
         paddingTop: `${PADDING_Y}px`,
         paddingBottom: `${PADDING_Y}px`,
@@ -419,47 +432,63 @@ export const CaregiverStimWheelModal: React.FC<CaregiverStimWheelModalProps> = (
         </div>
 
         {/* The Exact Drum Wheel Scroll Picker */}
-        <div className="relative flex items-center justify-center bg-slate-950/90 rounded-2xl border border-slate-800/80 py-1.5 px-3 shadow-inner overflow-hidden">
-          {/* Central Highlight Capsule Bar */}
-          <div className="absolute inset-x-3 top-[80px] h-[40px] rounded-xl bg-white/[0.08] border border-white/10 pointer-events-none z-0" />
-
-          {/* Top Vignette Gradient */}
-          <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-slate-950 via-slate-950/80 to-transparent pointer-events-none z-10" />
-
-          {/* Bottom Vignette Gradient */}
-          <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950 via-slate-950/80 to-transparent pointer-events-none z-10" />
-
-          {/* Minutes Column */}
-          <div className="relative z-20 flex flex-col items-center">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest pb-0.5">
+        <div className="relative bg-slate-950/90 rounded-2xl border border-slate-800/80 pt-2.5 pb-1.5 px-3 shadow-inner overflow-hidden">
+          {/* Column Header Row */}
+          <div className="relative z-20 flex items-center justify-center mb-0.5">
+            <span className="w-24 sm:w-28 text-center text-[10px] font-bold text-slate-500 uppercase tracking-widest">
               {t('Min')}
             </span>
-            <DrumWheelColumn
-              items={minuteItems}
-              selectedValue={minutes}
-              onSelect={setMinutes}
-              ariaLabel={t('Minutes')}
-            />
-          </div>
-
-          {/* Colon Separator */}
-          <div className="relative z-20 flex flex-col items-center justify-center px-2 pt-3">
-            <span className="text-amber-400 font-extrabold text-2xl select-none leading-none drop-shadow-[0_0_8px_rgba(245,158,11,0.35)]">
+            <span className="px-2 font-extrabold text-2xl opacity-0 select-none leading-none" aria-hidden="true">
               :
             </span>
-          </div>
-
-          {/* Seconds Column */}
-          <div className="relative z-20 flex flex-col items-center">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest pb-0.5">
+            <span className="w-24 sm:w-28 text-center text-[10px] font-bold text-slate-500 uppercase tracking-widest">
               {t('Sec')}
             </span>
-            <DrumWheelColumn
-              items={secondItems}
-              selectedValue={seconds}
-              onSelect={setSeconds}
-              ariaLabel={t('Seconds')}
+          </div>
+
+          {/* Synchronized 200px Wheel Area */}
+          <div className="relative h-[200px] flex items-center justify-center">
+            {/* Central Highlight Capsule Bar (aligned 1:1 with PADDING_Y=80px & ITEM_HEIGHT=40px) */}
+            <div
+              data-testid="wheel-highlight-capsule"
+              className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[40px] rounded-xl bg-white/[0.08] border border-white/10 pointer-events-none z-0"
             />
+
+            {/* Top Vignette Gradient */}
+            <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-slate-950 via-slate-950/80 to-transparent pointer-events-none z-10" />
+
+            {/* Bottom Vignette Gradient */}
+            <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950 via-slate-950/80 to-transparent pointer-events-none z-10" />
+
+            {/* Minutes Column */}
+            <div className="relative z-20 flex items-center justify-center">
+              <DrumWheelColumn
+                items={minuteItems}
+                selectedValue={minutes}
+                onSelect={setMinutes}
+                ariaLabel={t('Minutes')}
+              />
+            </div>
+
+            {/* Colon Separator */}
+            <div className="relative z-20 flex items-center justify-center px-2 h-[40px]">
+              <span
+                data-testid="wheel-colon"
+                className="text-amber-400 font-extrabold text-2xl select-none leading-none -translate-y-0.5 drop-shadow-[0_0_8px_rgba(245,158,11,0.35)]"
+              >
+                :
+              </span>
+            </div>
+
+            {/* Seconds Column */}
+            <div className="relative z-20 flex items-center justify-center">
+              <DrumWheelColumn
+                items={secondItems}
+                selectedValue={seconds}
+                onSelect={setSeconds}
+                ariaLabel={t('Seconds')}
+              />
+            </div>
           </div>
         </div>
 
