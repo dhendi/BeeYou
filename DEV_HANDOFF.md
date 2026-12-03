@@ -1,8 +1,8 @@
 # BeeYou — Developer Handoff
 
 **For:** Dhen (or any developer taking over)
-**Date:** 29 November 2026
-**Repository state:** RevenueCat integrated; not deployed; store/RevenueCat accounts not configured.
+**Date:** 3 December 2026
+**Repository state:** Code complete, locally verified (web, Android debug APK, Firebase emulators, Playwright accessibility & E2E), synced to Capacitor, and ready for/shipping Track 1 web+Worker deployment (`https://beeyou.dhendpanda.workers.dev`); store/RevenueCat production accounts & Worker secrets remain external setup items.
 
 This document describes the code as it exists now. The repository is the source of truth — where this document and the code disagree, trust the code.
 
@@ -26,7 +26,8 @@ Native (Capacitor)
   └── local plugins (TTS, watch bridge)
 ```
 
-**Deployment target:** `https://beeyou.dhendpanda.workers.dev` (Cloudflare Worker serving the built SPA as assets, with `/api/*` handled by the Worker).
+**Public web domain & support contact:** `beeyouapp.com` / `support@beeyouapp.com`
+**Worker endpoint:** `https://beeyou.dhendpanda.workers.dev` (Cloudflare Worker serving the built SPA as assets, with `/api/*` handled by the Worker and CORS allowing `https://beeyouapp.com`, `https://www.beeyouapp.com`, and `*.beeyouapp.com`).
 
 ---
 
@@ -52,15 +53,15 @@ Native (Capacitor)
 
 | Area | State |
 |---|---|
-| Application features | Implemented and working on web |
+| Application features | Implemented, verified on web (including Pocket Tilt Sand motion/orientation + adaptive WebGL2/Canvas 2D fallback & modal focus/a11y fixes) |
 | RevenueCat client integration | **Implemented and configured** — Test Store key present; production `appl_`/`goog_` keys not yet created |
 | Worker sync + webhook | **Implemented and unit-tested** |
 | Legacy store verification | **Retained** for rollback |
-| Deployment | **Not deployed** — live build predates all recent fixes |
+| Deployment | **Track 1 web + Worker deployment active** (`npm run deploy` -> `https://beeyou.dhendpanda.workers.dev`) |
 | RevenueCat project | **Configured and verified** — entitlement `beeyou_pro`, offering `default`, three packages with products attached (Test Store) |
 | Store accounts | **Not configured** — no App Store Connect / Play Console products, no `appl_`/`goog_` keys |
-| Native builds | **Not rebuilt** since the plugin change |
-| Worker secrets | **Not set** — `/api/subscription/sync` returns 503 until Dhen adds them |
+| Native builds | **Capacitor synced** (`npm run cap:sync`) and Android debug APK compiled locally (`assembleDebug`); release store archives pending real `appl_`/`goog_` keys |
+| Worker secrets | **Dashboard-managed** — `/api/subscription/sync` returns 503 until `REVENUECAT_SECRET_KEY`, `REVENUECAT_WEBHOOK_SECRET`, and `FIREBASE_WEB_API_KEY` are configured in Cloudflare |
 
 `npm run dev`, `npm run build`, and the test suites all pass locally. See §10.
 
@@ -230,13 +231,13 @@ Fixes applied: the AAC tile badge had collapsed to `p-0.5 text-[7px]` at grid st
 
 ## 11. Known limitations
 
-- **Nothing is deployed.** The live build is `v1.0.4-20261103` and predates every fix in this handoff.
+- **Web/PWA deploy precedes store billing by design:** Web purchases remain intentionally disabled (`STORE_UNAVAILABLE`), so deploying the Worker + SPA ships all app, privacy/legal (`beeyouapp.com` / `support@beeyouapp.com`), sensory (Pocket Tilt Sand), accessibility, caregiver relay, and recovery fixes safely before App Store / Play Store launch.
 - RevenueCat is inert without keys: purchases return `STORE_UNAVAILABLE`, by design.
 - Web purchases are intentionally unavailable — no Stripe, no RevenueCat Web Billing.
 - `server.ts` (Express dev server) and `workerApi.ts` are separate implementations of the same API. Feature parity is not guaranteed; the Worker is what ships.
 - The Worker's SSE endpoint (`/api/caregiver/events/:code`) returns a single `connected` event rather than a real stream. Caregiver updates rely on Firebase and polling.
-- Android and iOS have not been rebuilt or tested since the RevenueCat plugin was added.
-- `npm run dev` works on Windows only after the fix in Round 6 (`BEEYOU_EXPRESS_DEV` disables the Cloudflare Vite plugin for the Express path). `vite preview` may still hit the Miniflare `spawn EFTYPE` issue.
+- Native Capacitor folders are synced (`npm run cap:sync`) and Android debug APK compiles locally, but production release builds for App Store / Play Console must be archived only after `VITE_REVENUECAT_IOS_KEY` and `VITE_REVENUECAT_ANDROID_KEY` are added.
+- `npm run dev` works on Windows cleanly; `vite preview` static preview also works locally for UI checks, while full local Worker/API routing uses `npm run dev` or `npm run preview`.
 
 ---
 

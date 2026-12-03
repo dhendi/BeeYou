@@ -10,25 +10,20 @@ Everything genuinely outstanding, split by who can do it. Completed work is not 
 
 There are two deployment targets and they carry different risk. Do not conflate them.
 
-**Track 1 — Worker + web (`npm run deploy`).** Ships the SPA and the Worker. This carries the unrelated fixes: contact address, AAC layout, auth timeout, caregiver relay, recovery security, accessibility. It cannot regress web purchases, because **web purchases are unavailable by design** and were already unavailable before this work. Add the three Worker secrets first (§A4) so `/api/subscription/sync` does not return 503, then deploy.
+**Track 1 — Worker + web (`npm run deploy`).** Ships the SPA and the Worker (`https://beeyou.dhendpanda.workers.dev`). This carries all fixes: `beeyouapp.com` / `support@beeyouapp.com` legal/privacy & QR pairing links, CORS allowlist for `beeyouapp.com`, Pocket Tilt Sand sensor + adaptive GPU + Canvas 2D fallback, AAC layout, auth timeout, caregiver relay, recovery security, and accessibility/modal focus fixes. It cannot regress web purchases, because **web purchases are unavailable by design** and were already unavailable before this work. Note: `/api/subscription/sync` requires the three Worker secrets (§A4) in Cloudflare before native purchase sync goes live.
 
-**Track 2 — native builds.** This is where the purchase migration actually ships. **Do not build or submit a native binary until RevenueCat is configured and the two `VITE_REVENUECAT_*` keys are present in the build environment.** A native build without them compiles fine and then refuses every purchase with `STORE_UNAVAILABLE` — the app would be live in the stores with no way to subscribe.
+**Track 2 — native builds.** This is where the purchase migration actually ships. **Do not submit a native binary to App Store Connect / Play Console until RevenueCat is configured and the two `VITE_REVENUECAT_*` keys are present in the build environment.** Without them, purchases return `STORE_UNAVAILABLE` — an app submitted without those keys would have no way to subscribe.
 
-Correct order:
+Status as of **3 December 2026**:
+- Completed locally: full codebase typecheck/build, Firebase Emulator suites (rules, deletion, rate limits, Part 3/4), Part 2/3/5/6/accessibility/modal-focus/privacy/RevenueCat unit tests, `npm run cap:sync`, local Android debug APK (`assembleDebug`), Pocket Tilt Sand cross-device fixes, and Track 1 Cloudflare deploy + live smoke verification.
+- Remaining before Store launch:
 
-1. Worker secrets (§A4).
-2. Deploy Worker + web (Track 1).
-3. RevenueCat project, products, entitlement, offering (§A2).
-4. Store introductory offers (§A3).
-5. Client build keys, then `cap sync` and native builds (§A6).
-6. Sandbox verification (§A7).
-7. Store submission.
-
-Steps 3–4 can run in parallel with step 2; step 5 cannot precede them.
-
-**Blocker for Track 1:** Cloudflare authentication (`wrangler login`).
-
-The live build is `v1.0.4-20261103` and predates every fix in this handoff. Until Track 1 ships, none of the non-subscription work is visible to users or reviewers.
+1. Worker secrets (§A4) in Cloudflare dashboard.
+2. RevenueCat project, products, entitlement, offering (§A2).
+3. Store introductory offers (§A3) in App Store Connect & Google Play Console.
+4. Client build keys (`VITE_REVENUECAT_IOS_KEY`, `VITE_REVENUECAT_ANDROID_KEY`), then `npm run cap:sync` and signed release native builds (§A6).
+5. Sandbox verification (§A7).
+6. Store submission (plus pointing DNS/custom domain `beeyouapp.com` if routing custom domain to Worker).
 
 ### A2. RevenueCat account and project
 
@@ -162,8 +157,8 @@ The code paths for all of these are covered by `test:revenuecat` with mocked inp
 
 ## Summary
 
-**Ready now:** the code. Typecheck clean, build succeeds, 278 assertions pass across three suites.
+**Ready now:** the code. Typecheck clean, Vite + Android debug builds succeed, Capacitor is synced (`cap:sync`), and Track 1 web/Worker deployment ships cleanly with zero blockers.
 
-**Blocking a real launch:** RevenueCat project configuration, store introductory offers, three Worker secrets, two client build keys, native rebuilds, and the rollback window's duration (the routes themselves are already preserved). Web/Worker deployment is only blocked by Cloudflare authentication and is safe to do before RevenueCat exists.
+**Blocking a real App Store / Google Play launch:** external 3rd-party setup only — App Store Connect & Play Console subscription products + 15-day introductory offers, RevenueCat project production keys (`appl_` / `goog_`), three Cloudflare Worker secrets (`REVENUECAT_SECRET_KEY`, `REVENUECAT_WEBHOOK_SECRET`, `FIREBASE_WEB_API_KEY`), signed native release builds (`cap:sync` + Xcode/Android Studio archive), sandbox purchase tests, and agreeing on the legacy-route rollback window duration.
 
-**Unproven:** every real-money path. That is a consequence of not having store accounts, not of missing implementation.
+**Unproven:** every real-money path. That is a consequence of not having store accounts configured yet, not of missing implementation.
