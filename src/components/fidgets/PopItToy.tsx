@@ -369,10 +369,12 @@ export const PopItToy: React.FC<FidgetToyProps> = ({ soundEnabled, hapticEnabled
                       e.stopPropagation();
                       isPointerDownRef.current = true;
                       poppedInStrokeRef.current.clear();
+                      if (soundEnabled) audioEngine.unlock();
                       handlePop(r, c);
                     }}
                     onClick={(e) => {
                       e.stopPropagation();
+                      if (soundEnabled) audioEngine.unlock();
                       handlePop(r, c);
                     }}
                   >

@@ -162,16 +162,16 @@ export const DigitalFidgetModal: React.FC = () => {
       />
 
       {/* Floating Top Glass Navigation Bar */}
-      <header className="relative z-30 pt-[max(0.75rem,calc(env(safe-area-inset-top,0px)+0.5rem))] [@media(max-height:500px)]:pt-[max(0.35rem,calc(env(safe-area-inset-top,0px)+0.2rem))] px-4 py-3 sm:py-4 [@media(max-height:500px)]:py-1.5 flex items-center justify-between border-b border-white/5 backdrop-blur-md shrink-0">
+      <header className="relative z-30 pt-[max(0.75rem,calc(env(safe-area-inset-top,0px)+0.5rem))] [@media(max-height:500px)]:pt-[max(0.35rem,calc(env(safe-area-inset-top,0px)+0.2rem))] px-2.5 sm:px-4 py-3 sm:py-4 [@media(max-height:500px)]:py-1.5 flex items-center justify-between gap-1.5 sm:gap-3 border-b border-white/5 backdrop-blur-md shrink-0">
         {/* Left: Exit Sensory Room & Sandbox Shortcut */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={closeSensoryRoom}
             aria-label={t('Exit sensory room')}
-            className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 text-slate-200 hover:text-white text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-xs"
+            className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 text-slate-200 hover:text-white text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-xs whitespace-nowrap"
           >
-            <ArrowLeft className="w-4 h-4 text-slate-300" />
+            <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-300 shrink-0" />
             <span>{t('Exit')}</span>
             <span className="hidden sm:inline text-[10px] font-mono text-slate-400 opacity-60 ml-0.5">[Esc]</span>
           </button>
@@ -183,43 +183,41 @@ export const DigitalFidgetModal: React.FC = () => {
               setShowFluidSandboxModal(true);
             }}
             aria-label={t('Kinetic Sand & Fluid Stim Sandbox')}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-200 text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-xs"
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-200 text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-xs shrink-0"
             title={t('Open Kinetic Sand & Fluid Stim Sandbox')}
           >
-            <Waves className="w-3.5 h-3.5 text-amber-300" />
+            <Waves className="w-3.5 h-3.5 text-amber-300 shrink-0" />
             <span className="hidden md:inline">{t('Stim Sandbox')}</span>
           </button>
         </div>
 
         {/* Center: Toy Title & Mascot Branding */}
-        <div className="flex items-center gap-2 sm:gap-4">
-          <div className="flex items-center gap-2">
+        <div className="flex items-center justify-center gap-1.5 sm:gap-4 min-w-0 flex-1">
+          <div className="flex items-center justify-center gap-1.5 sm:gap-2 min-w-0">
             {isTurtleTheme && (
-              <div className="w-8 h-8 rounded-xl bg-emerald-950/60 border border-emerald-500/40 flex items-center justify-center p-1 shadow-xs shrink-0">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-emerald-950/60 border border-emerald-500/40 flex items-center justify-center p-1 shadow-xs shrink-0">
                 <TurtlePondFidgetBubblesSticker className="w-full h-full object-contain" />
               </div>
             )}
             {isDinoTheme && (
-              <div className="w-8 h-8 rounded-xl bg-green-950/60 border border-green-500/40 flex items-center justify-center p-1 shadow-xs shrink-0">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-green-950/60 border border-green-500/40 flex items-center justify-center p-1 shadow-xs shrink-0">
                 <DinoRexSticker className="w-full h-full object-contain" />
               </div>
             )}
             {isFrogTheme && (
-              <div className="w-8 h-8 rounded-xl bg-lime-950/60 border border-lime-500/40 flex items-center justify-center p-1 shadow-xs shrink-0">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-lime-950/60 border border-lime-500/40 flex items-center justify-center p-1 shadow-xs shrink-0">
                 <FrogMascotSticker className="w-full h-full object-contain" />
               </div>
             )}
 
-            <div className="text-center">
-              <h1 className="text-xs sm:text-sm font-black text-slate-200 tracking-wide flex items-center justify-center gap-1.5">
-                <span>{t(currentToy.label)}</span>
-                <span className="text-[10px] font-bold text-slate-400 opacity-70 hidden sm:inline">• {t(currentToy.desc)}</span>
-              </h1>
-            </div>
+            <h1 className="text-xs sm:text-sm font-black text-slate-200 tracking-wide flex items-center justify-center gap-1.5 whitespace-nowrap leading-none">
+              <span>{t(currentToy.label)}</span>
+              <span className="text-[10px] font-bold text-slate-400 opacity-70 hidden sm:inline">• {t(currentToy.desc)}</span>
+            </h1>
           </div>
 
           {/* Prominent Caregiver Timer Pill (PIN Protected for Teen & Child) */}
-          <div className="relative">
+          <div className="relative shrink-0">
             {!isAdult ? (
               <CaregiverLockShield
                 title={t('Caregiver Playtime Limit')}
@@ -229,7 +227,7 @@ export const DigitalFidgetModal: React.FC = () => {
                 <button
                   type="button"
                   data-testid="fidget-timer-btn"
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-md ${
+                  className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full border text-[11px] sm:text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-md whitespace-nowrap ${
                     stimTimer.remainingSeconds !== null && stimTimer.remainingSeconds > 0
                       ? 'bg-amber-400 text-amber-950 border-amber-300 ring-2 ring-amber-400/40 shadow-amber-500/20'
                       : 'bg-amber-500/15 hover:bg-amber-500/25 border-amber-400/40 text-amber-200'
@@ -237,7 +235,7 @@ export const DigitalFidgetModal: React.FC = () => {
                   title={t('PIN-locked Caregiver Time Limit')}
                 >
                   <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                  <span className="font-extrabold tracking-wide">
+                  <span className="font-extrabold tracking-wide whitespace-nowrap">
                     {stimTimer.remainingSeconds !== null && stimTimer.remainingSeconds > 0
                       ? `${formatCountdownMMSS(stimTimer.remainingSeconds)}`
                       : t('Timer: Off')}
@@ -250,7 +248,7 @@ export const DigitalFidgetModal: React.FC = () => {
                 type="button"
                 data-testid="fidget-timer-btn"
                 onClick={() => setShowTimerPopover((p) => !p)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-md ${
+                className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full border text-[11px] sm:text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-md whitespace-nowrap ${
                   stimTimer.remainingSeconds !== null && stimTimer.remainingSeconds > 0
                     ? 'bg-amber-400 text-amber-950 border-amber-300 ring-2 ring-amber-400/40 shadow-amber-500/20'
                     : 'bg-amber-500/15 hover:bg-amber-500/25 border-amber-400/40 text-amber-200'
@@ -258,7 +256,7 @@ export const DigitalFidgetModal: React.FC = () => {
                 title={t('Set Session Timer')}
               >
                 <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                <span className="font-extrabold tracking-wide">
+                <span className="font-extrabold tracking-wide whitespace-nowrap">
                   {stimTimer.remainingSeconds !== null && stimTimer.remainingSeconds > 0
                     ? `${formatCountdownMMSS(stimTimer.remainingSeconds)}`
                     : t('Timer: Off')}
@@ -276,7 +274,7 @@ export const DigitalFidgetModal: React.FC = () => {
         </div>
 
         {/* Right: Sound & Haptic Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* Live Countdown Badge */}
           <StimCountdownBadge
             limitMinutes={stimTimer.limitMinutes}

@@ -4,7 +4,7 @@ export class FidgetAudioEngine {
   private masterGain: GainNode | null = null;
   private limiter: DynamicsCompressorNode | null = null;
   private cachedSnapBuffer: AudioBuffer | null = null;
-  private lastPopTime = 0;
+  private lastPopPerfMs = 0;
 
   constructor() {
     if (typeof document !== 'undefined') {
@@ -16,7 +16,19 @@ export class FidgetAudioEngine {
     }
   }
 
+  private enablePlaybackAudioSession() {
+    try {
+      if (typeof navigator !== 'undefined' && 'audioSession' in navigator) {
+        const session = (navigator as any).audioSession;
+        if (session && session.type !== 'playback') {
+          session.type = 'playback';
+        }
+      }
+    } catch {}
+  }
+
   private init() {
+    this.enablePlaybackAudioSession();
     if (!this.ctx && typeof window !== 'undefined') {
       try {
         const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
@@ -28,7 +40,7 @@ export class FidgetAudioEngine {
           this.limiter.connect(this.ctx.destination);
 
           this.masterGain = this.ctx.createGain();
-          this.masterGain.gain.setValueAtTime(0.38, this.ctx.currentTime);
+          this.masterGain.gain.setValueAtTime(0.58, this.ctx.currentTime);
           this.masterGain.connect(this.limiter);
         }
       } catch (e) {
@@ -40,89 +52,120 @@ export class FidgetAudioEngine {
     }
   }
 
+  unlock(): Promise<void> {
+    this.init();
+    if (!this.ctx) return Promise.resolve();
+    if (this.ctx.state === 'running') return Promise.resolve();
+
+    // Play a silent 1-sample buffer to unlock WebKit audio hardware inside the user gesture
+    try {
+      const silentBuf = this.ctx.createBuffer(1, 1, 22050);
+      const src = this.ctx.createBufferSource();
+      src.buffer = silentBuf;
+      src.connect(this.ctx.destination);
+      src.start(0);
+    } catch {}
+
+    return this.ctx.resume().catch(() => {});
+  }
+
   private getDestination(): AudioNode {
     return this.masterGain || this.ctx?.destination || (null as any);
+  }
+
+  private emitPopIt(ctx: AudioContext, isPoppingIn: boolean, pitchModifier: number) {
+    const now = ctx.currentTime;
+
+    // 1. High-frequency silicone dome snap transient (cached buffer to eliminate allocations)
+    const snapLen = 0.008;
+    if (!this.cachedSnapBuffer) {
+      const buf = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * snapLen)), ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (data.length * 0.24));
+      }
+      this.cachedSnapBuffer = buf;
+    }
+
+    const snapSource = ctx.createBufferSource();
+    snapSource.buffer = this.cachedSnapBuffer;
+
+    const snapFilter = ctx.createBiquadFilter();
+    snapFilter.type = 'bandpass';
+    snapFilter.frequency.setValueAtTime((isPoppingIn ? 2600 : 1900) * pitchModifier, now);
+    snapFilter.Q.setValueAtTime(3.6, now);
+
+    const snapGain = ctx.createGain();
+    snapGain.gain.setValueAtTime(isPoppingIn ? 0.55 : 0.36, now);
+    snapGain.gain.exponentialRampToValueAtTime(0.001, now + snapLen);
+
+    snapSource.connect(snapFilter);
+    snapFilter.connect(snapGain);
+    snapGain.connect(this.getDestination());
+    snapSource.start(now);
+
+    // 2. Resonant air cavity plop/thock (Helmholtz dome displacement)
+    const osc = ctx.createOscillator();
+    const oscGain = ctx.createGain();
+
+    const startFreq = (isPoppingIn ? 460 : 350) * pitchModifier + (Math.random() * 20 - 10);
+    const endFreq = (isPoppingIn ? 245 : 175) * pitchModifier;
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(startFreq, now);
+    osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.048);
+
+    oscGain.gain.setValueAtTime(isPoppingIn ? 0.6 : 0.45, now);
+    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+
+    const cavityFilter = ctx.createBiquadFilter();
+    cavityFilter.type = 'lowpass';
+    cavityFilter.frequency.setValueAtTime(1450 * pitchModifier, now);
+
+    osc.connect(cavityFilter);
+    cavityFilter.connect(oscGain);
+    oscGain.connect(this.getDestination());
+
+    osc.start(now);
+    osc.stop(now + 0.07);
+
+    // 3. Tactile sub-bass thump
+    const subOsc = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    subOsc.type = 'triangle';
+    subOsc.frequency.setValueAtTime((isPoppingIn ? 135 : 108) * pitchModifier, now);
+    subOsc.frequency.exponentialRampToValueAtTime(52, now + 0.038);
+
+    subGain.gain.setValueAtTime(0.36, now);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.042);
+
+    subOsc.connect(subGain);
+    subGain.connect(this.getDestination());
+
+    subOsc.start(now);
+    subOsc.stop(now + 0.045);
   }
 
   playPopIt(isPoppingIn = true, pitchModifier = 1.0, enabled = true) {
     if (!enabled) return;
     try {
+      // Throttle ultra-rapid micro bursts (<12ms wall clock) without rejecting first tap at ctx.currentTime === 0
+      const perfNow = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      if (this.lastPopPerfMs > 0 && perfNow - this.lastPopPerfMs < 12) return;
+      this.lastPopPerfMs = perfNow;
+
       this.init();
       if (!this.ctx) return;
-      const now = this.ctx.currentTime;
 
-      // Throttle ultra-rapid micro bursts (<12ms) to prevent audio context thread starvation
-      if (now - this.lastPopTime < 0.012) return;
-      this.lastPopTime = now;
-
-      // 1. High-frequency silicone dome snap transient (cached buffer to eliminate allocations)
-      const snapLen = 0.007;
-      if (!this.cachedSnapBuffer) {
-        const buf = this.ctx.createBuffer(1, Math.max(1, Math.floor(this.ctx.sampleRate * snapLen)), this.ctx.sampleRate);
-        const data = buf.getChannelData(0);
-        for (let i = 0; i < data.length; i++) {
-          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (data.length * 0.22));
-        }
-        this.cachedSnapBuffer = buf;
+      if (this.ctx.state === 'running') {
+        this.emitPopIt(this.ctx, isPoppingIn, pitchModifier);
+      } else {
+        this.unlock().then(() => {
+          if (this.ctx && this.ctx.state === 'running') {
+            this.emitPopIt(this.ctx, isPoppingIn, pitchModifier);
+          }
+        });
       }
-
-      const snapSource = this.ctx.createBufferSource();
-      snapSource.buffer = this.cachedSnapBuffer;
-
-      const snapFilter = this.ctx.createBiquadFilter();
-      snapFilter.type = 'bandpass';
-      snapFilter.frequency.setValueAtTime((isPoppingIn ? 2600 : 1900) * pitchModifier, now);
-      snapFilter.Q.setValueAtTime(3.8, now);
-
-      const snapGain = this.ctx.createGain();
-      snapGain.gain.setValueAtTime(isPoppingIn ? 0.4 : 0.25, now);
-      snapGain.gain.exponentialRampToValueAtTime(0.001, now + snapLen);
-
-      snapSource.connect(snapFilter);
-      snapFilter.connect(snapGain);
-      snapGain.connect(this.getDestination());
-      snapSource.start(now);
-
-      // 2. Resonant air cavity plop/thock (Helmholtz dome displacement)
-      const osc = this.ctx.createOscillator();
-      const oscGain = this.ctx.createGain();
-
-      const startFreq = (isPoppingIn ? 440 : 340) * pitchModifier + (Math.random() * 20 - 10);
-      const endFreq = (isPoppingIn ? 240 : 170) * pitchModifier;
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(startFreq, now);
-      osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.045);
-
-      oscGain.gain.setValueAtTime(isPoppingIn ? 0.45 : 0.35, now);
-      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-
-      const cavityFilter = this.ctx.createBiquadFilter();
-      cavityFilter.type = 'lowpass';
-      cavityFilter.frequency.setValueAtTime(1300 * pitchModifier, now);
-
-      osc.connect(cavityFilter);
-      cavityFilter.connect(oscGain);
-      oscGain.connect(this.getDestination());
-
-      osc.start(now);
-      osc.stop(now + 0.065);
-
-      // 3. Tactile sub-bass thump
-      const subOsc = this.ctx.createOscillator();
-      const subGain = this.ctx.createGain();
-      subOsc.type = 'triangle';
-      subOsc.frequency.setValueAtTime((isPoppingIn ? 130 : 105) * pitchModifier, now);
-      subOsc.frequency.exponentialRampToValueAtTime(50, now + 0.035);
-
-      subGain.gain.setValueAtTime(0.28, now);
-      subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
-
-      subOsc.connect(subGain);
-      subGain.connect(this.getDestination());
-
-      subOsc.start(now);
-      subOsc.stop(now + 0.045);
     } catch (e) {}
   }
 
