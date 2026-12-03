@@ -29,7 +29,7 @@ export const QRCodeView: React.FC<QRCodeViewProps> = ({
     if (!directValue && !value.startsWith('http') && !value.startsWith('{')) {
       targetContent = typeof window !== 'undefined' 
         ? `${window.location.origin}${window.location.pathname}?code=${encodeURIComponent(value)}&caregiver=true`
-        : `https://beeyou.app/?code=${encodeURIComponent(value)}&caregiver=true`;
+        : `https://beeyouapp.com/?code=${encodeURIComponent(value)}&caregiver=true`;
     }
 
     QRCode.toDataURL(targetContent, {

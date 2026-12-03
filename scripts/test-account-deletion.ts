@@ -355,8 +355,8 @@ async function runTests() {
     'External webpage links to in-app deletion launcher'
   );
   assert(
-    webPageHtml.includes('privacy@beeyou.app'),
-    'External webpage provides fallback DPO email address for manual requests'
+    webPageHtml.includes('support@beeyouapp.com'),
+    'External webpage provides support email address for manual deletion requests'
   );
 
   // Close test server

@@ -472,7 +472,7 @@ export const CaregiverMainApp: React.FC = () => {
     triggerHaptic(15);
     const link = typeof window !== 'undefined'
       ? `${window.location.origin}/?role=caregiver&pair=${encodeURIComponent(pairingCode)}`
-      : `https://beeyou.app/?role=caregiver&pair=${encodeURIComponent(pairingCode)}`;
+      : `https://beeyouapp.com/?role=caregiver&pair=${encodeURIComponent(pairingCode)}`;
     if (navigator?.clipboard) {
       navigator.clipboard.writeText(link);
       setCopiedInviteLink(true);

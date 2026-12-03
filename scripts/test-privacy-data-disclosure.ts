@@ -104,7 +104,7 @@ async function runPrivacyDataDisclosureAuditTests() {
     const googleDataSafety = {
       encryptedInTransit: true,
       dataDeletionSupported: true,
-      deletionUrl: 'https://beeyou.app/?action=delete-account',
+      deletionUrl: 'https://beeyouapp.com/?action=delete-account',
       targetAgeGroups: ['Ages 6-8', 'Ages 9-11', 'Ages 12 and older'],
       containsAds: false,
     };

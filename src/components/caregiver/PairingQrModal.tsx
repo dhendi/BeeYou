@@ -34,7 +34,7 @@ export const PairingQrModal: React.FC<PairingQrModalProps> = ({
 
   const pairingUrl = typeof window !== 'undefined'
     ? `${window.location.origin}/?role=caregiver&pair=${encodeURIComponent(pairingCode)}`
-    : `https://beeyou.app/?role=caregiver&pair=${encodeURIComponent(pairingCode)}`;
+    : `https://beeyouapp.com/?role=caregiver&pair=${encodeURIComponent(pairingCode)}`;
 
   const handleCopyLink = () => {
     playChime('tap');

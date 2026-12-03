@@ -148,6 +148,8 @@ const COMMON_TRANSLATIONS: Record<string, Record<string, string>> = {
 function getCorsHeaders(request: Request): Record<string, string> {
   const origin = request.headers.get('Origin') || request.headers.get('origin') || '*';
   const allowedOrigins = [
+    'https://beeyouapp.com',
+    'https://www.beeyouapp.com',
     'https://beeyou.dhendpanda.workers.dev',
     'capacitor://localhost',
     'http://localhost',
@@ -162,8 +164,7 @@ function getCorsHeaders(request: Request): Record<string, string> {
     origin === '*' ||
     allowedOrigins.includes(origin) ||
     origin.endsWith('.workers.dev') ||
-    origin.endsWith('.dhen.ca') ||
-    origin.endsWith('.beeyou.app');
+    origin.endsWith('.beeyouapp.com');
 
   const allowOrigin = isAllowed ? origin : 'https://beeyou.dhendpanda.workers.dev';
 

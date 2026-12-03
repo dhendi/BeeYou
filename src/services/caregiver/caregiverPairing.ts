@@ -204,7 +204,7 @@ export function extractPairingCodeFromScan(rawScan: string): string {
       if (code) return String(code).trim().toUpperCase();
     }
     if (trimmed.includes('code=') || trimmed.includes('pair=')) {
-      const url = new URL(trimmed.startsWith('http') ? trimmed : `https://beeyou.app/${trimmed.startsWith('?') ? '' : '?'}${trimmed}`);
+      const url = new URL(trimmed.startsWith('http') ? trimmed : `https://beeyouapp.com/${trimmed.startsWith('?') ? '' : '?'}${trimmed}`);
       const code = url.searchParams.get('code') || url.searchParams.get('pair');
       if (code) return code.trim().toUpperCase();
     }
