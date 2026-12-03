@@ -761,25 +761,28 @@ export const CalmPaintModal: React.FC = () => {
       />
 
       {/* Top Glass Navigation & Actions Bar */}
-      <header className="relative z-30 pt-[max(0.6rem,calc(env(safe-area-inset-top,0px)+0.4rem))] px-3 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between border-b border-white/10 backdrop-blur-md shrink-0 gap-2">
+      <header className="relative z-30 pt-[max(0.6rem,calc(env(safe-area-inset-top,0px)+0.4rem))] px-2 min-[360px]:px-2.5 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between border-b border-white/10 backdrop-blur-md shrink-0 gap-1 min-[360px]:gap-1.5 sm:gap-2">
         {/* Left: Exit */}
         <button
           type="button"
           onClick={handleClose}
           aria-label={t('Exit Calm Paint')}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 text-slate-200 hover:text-white text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-xs shrink-0"
+          className="flex items-center gap-1 sm:gap-1.5 px-2 min-[360px]:px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 text-slate-200 hover:text-white text-[11px] sm:text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-xs shrink-0 whitespace-nowrap"
         >
-          <ArrowLeft className="w-4 h-4 text-slate-300" />
+          <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-300 shrink-0" />
           <span>{t('Exit')}</span>
           <span className="hidden sm:inline text-[10px] font-mono text-slate-400 opacity-60 ml-0.5">[Esc]</span>
         </button>
 
         {/* Center: Title & Sticker */}
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/10 flex items-center justify-center p-1 shrink-0 shadow-xs">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 sm:shrink sm:min-w-0">
+          <div
+            data-testid="paint-header-icon"
+            className="w-6 h-6 min-[360px]:w-7 min-[360px]:h-7 sm:w-8 sm:h-8 rounded-xl bg-white/10 border border-white/10 flex items-center justify-center p-1 shrink-0 shadow-xs"
+          >
             <ArtCraftsSticker className="w-full h-full object-contain" />
           </div>
-          <div className="truncate">
+          <div className="hidden sm:block truncate min-w-0">
             <h1 className="text-sm sm:text-base font-black text-white leading-tight truncate">
               {t('Calm Paint & Doodle')}
             </h1>
@@ -790,7 +793,7 @@ export const CalmPaintModal: React.FC = () => {
         </div>
 
         {/* Center-Right: Timer Controls */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <StimCountdownBadge
             limitMinutes={stimTimer.limitMinutes}
             remainingSeconds={stimTimer.remainingSeconds}
@@ -803,15 +806,15 @@ export const CalmPaintModal: React.FC = () => {
               type="button"
               data-testid="paint-timer-btn"
               onClick={() => setShowTimerPopover((p) => !p)}
-              className={`flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full border text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-xs ${
+              className={`flex items-center gap-1 px-1.5 min-[360px]:px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full border text-[10px] min-[360px]:text-[11px] sm:text-xs font-black backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-xs whitespace-nowrap ${
                 stimTimer.remainingSeconds !== null && stimTimer.remainingSeconds > 0
                   ? 'bg-amber-400 text-amber-950 border-amber-300 ring-2 ring-amber-400/40 shadow-amber-500/20'
                   : 'bg-white/10 hover:bg-white/20 border-white/15 text-slate-200'
               }`}
               title={t('PIN-locked Caregiver Time Limit')}
             >
-              <Clock className="w-3.5 h-3.5 text-amber-400" />
-              <span>
+              <Clock className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-400 shrink-0" />
+              <span className="whitespace-nowrap">
                 {stimTimer.remainingSeconds !== null && stimTimer.remainingSeconds > 0
                   ? `${Math.ceil(stimTimer.remainingSeconds / 60)}m`
                   : t('Timer: Off')}
@@ -836,13 +839,13 @@ export const CalmPaintModal: React.FC = () => {
             disabled={historyIndex <= 0}
             aria-label={t('Undo stroke')}
             title="Undo (Ctrl+Z)"
-            className={`p-2 rounded-xl border transition-all cursor-pointer ${
+            className={`p-1.5 sm:p-2 rounded-xl border transition-all cursor-pointer ${
               historyIndex > 0
                 ? 'bg-white/10 hover:bg-white/20 border-white/15 text-white active:scale-95'
                 : 'bg-white/5 border-white/5 text-slate-500 cursor-not-allowed opacity-40'
             }`}
           >
-            <RotateCcw className="w-4 h-4" />
+            <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
 
           {/* Redo */}
@@ -852,13 +855,13 @@ export const CalmPaintModal: React.FC = () => {
             disabled={historyIndex >= history.length - 1}
             aria-label={t('Redo stroke')}
             title="Redo (Ctrl+Y)"
-            className={`p-2 rounded-xl border transition-all cursor-pointer ${
+            className={`p-1.5 sm:p-2 rounded-xl border transition-all cursor-pointer ${
               historyIndex < history.length - 1
                 ? 'bg-white/10 hover:bg-white/20 border-white/15 text-white active:scale-95'
                 : 'bg-white/5 border-white/5 text-slate-500 cursor-not-allowed opacity-40'
             }`}
           >
-            <RotateCw className="w-4 h-4" />
+            <RotateCw className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
 
           {/* Clear */}
@@ -867,9 +870,9 @@ export const CalmPaintModal: React.FC = () => {
             onClick={() => setShowClearConfirm(true)}
             aria-label={t('Clear canvas')}
             title={t('Clear canvas')}
-            className="p-2 rounded-xl bg-white/10 hover:bg-rose-500/20 border border-white/15 hover:border-rose-400/30 text-slate-300 hover:text-rose-300 transition-all active:scale-95 cursor-pointer"
+            className="p-1.5 sm:p-2 rounded-xl bg-white/10 hover:bg-rose-500/20 border border-white/15 hover:border-rose-400/30 text-slate-300 hover:text-rose-300 transition-all active:scale-95 cursor-pointer"
           >
-            <Trash2 className="w-4 h-4" />
+            <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
 
           {/* Save Drawing */}
@@ -878,9 +881,9 @@ export const CalmPaintModal: React.FC = () => {
             onClick={handleSaveDrawing}
             aria-label={t('Save and download drawing')}
             title={t('Save Drawing')}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white text-xs font-black shadow-md shadow-emerald-950/40 border border-emerald-300/30 transition-all active:scale-95 cursor-pointer"
+            className="flex items-center gap-1.5 px-2 min-[360px]:px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white text-xs font-black shadow-md shadow-emerald-950/40 border border-emerald-300/30 transition-all active:scale-95 cursor-pointer"
           >
-            {savedToast ? <Check className="w-4 h-4 text-white" /> : <Download className="w-4 h-4" />}
+            {savedToast ? <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" /> : <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
             <span className="hidden sm:inline">{savedToast ? t('Saved!') : t('Save Art')}</span>
           </button>
         </div>
