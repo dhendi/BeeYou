@@ -269,7 +269,7 @@ export const CaregiverToolsModal: React.FC<CaregiverToolsModalProps> = ({
               <label className="text-[11px] font-black text-slate-600 dark:text-slate-300 block mb-1.5">
                 {t('Vocabulary Matrix Complexity')}:
               </label>
-              <div className="grid grid-cols-5 gap-1.5">
+              <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
                 {[
                   { stage: 1 as GridStage, label: '4 Tiles', desc: 'Stage 1' },
                   { stage: 2 as GridStage, label: '12 Tiles', desc: 'Stage 2' },
@@ -284,14 +284,14 @@ export const CaregiverToolsModal: React.FC<CaregiverToolsModalProps> = ({
                       onChangeGridStage(s.stage);
                       playChime('tap');
                     }}
-                    className={`p-2 rounded-xl text-xs font-black text-center transition-all cursor-pointer touch-manipulation border ${
+                    className={`min-w-0 px-0.5 sm:px-2 py-2 rounded-xl text-[8.5px] min-[360px]:text-[9.5px] min-[400px]:text-[10.5px] sm:text-xs font-black leading-tight text-center flex flex-col items-center justify-center transition-all cursor-pointer touch-manipulation border ${
                       gridStage === s.stage
                         ? 'bg-indigo-600 text-white border-indigo-700 shadow-xs ring-2 ring-indigo-400'
                         : 'bg-white dark:bg-slate-800 hover:bg-stone-50 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700'
                     }`}
                   >
-                    <div>{s.label}</div>
-                    <div className="text-[9px] opacity-75 font-normal">{s.desc}</div>
+                    <div className="whitespace-nowrap [overflow-wrap:normal] tracking-tight">{s.label}</div>
+                    <div className="text-[7.5px] min-[375px]:text-[8.5px] sm:text-[9px] leading-tight whitespace-nowrap [overflow-wrap:normal] opacity-75 font-normal mt-0.5">{s.desc}</div>
                   </button>
                 ))}
               </div>
