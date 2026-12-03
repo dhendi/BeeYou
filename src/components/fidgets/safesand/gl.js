@@ -1,6 +1,6 @@
 export function createContext(canvas) {
   const gl = canvas.getContext('webgl2', {
-    antialias: true,
+    antialias: false,
     alpha: false,
     depth: true,
     stencil: false,
@@ -10,7 +10,7 @@ export function createContext(canvas) {
   });
   if (!gl) throw new Error('WebGL2 is not available on this device.');
   const cbf = gl.getExtension('EXT_color_buffer_float');
-  if (!cbf) throw new Error('This GPU cannot render to float textures (EXT_color_buffer_float).');
+  if (!cbf) throw new Error('Float texture rendering is not supported on this GPU.');
   const floatBlend = !!gl.getExtension('EXT_float_blend');
   gl.getExtension('EXT_color_buffer_half_float');
   return { gl, floatBlend };

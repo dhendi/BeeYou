@@ -53,6 +53,9 @@ export class SandSim {
     gl.bufferData(gl.PIXEL_PACK_BUFFER, 16 * 16 * 16, gl.STREAM_READ);
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
     this.statsBuf = new Float32Array(16 * 16 * 4);
+    this.faBuf = new Float32Array(20);
+    this.fbBuf = new Float32Array(20);
+    this.statsTick = 0;
     this.fence = null;
     this.stats = { volume: 0, flow: 0, coverage: 0 };
   }
@@ -236,11 +239,24 @@ export class SandSim {
     bindTex(gl, pr, 'uB', this.B, 1);
     bindTex(gl, pr, 'uG0', this.G0, 2);
     bindTex(gl, pr, 'uG1', this.G1, 3);
-    const FA = new Float32Array(20), FB = new Float32Array(20);
-    fingers.slice(0, 5).forEach((f, i) => {
-      FA.set([f.x0, f.y0, f.x1, f.y1], i * 4);
-      FB.set([f.vx, f.vy, f.r, 1], i * 4);
-    });
+    const FA = this.faBuf;
+    const FB = this.fbBuf;
+    FA.fill(0);
+    FB.fill(0);
+    const fCount = Math.min(5, fingers.length);
+    for (let i = 0; i < fCount; i++) {
+      const f = fingers[i];
+      if (!f) continue;
+      const base = i * 4;
+      FA[base] = f.x0;
+      FA[base + 1] = f.y0;
+      FA[base + 2] = f.x1;
+      FA[base + 3] = f.y1;
+      FB[base] = f.vx;
+      FB[base + 1] = f.vy;
+      FB[base + 2] = f.r;
+      FB[base + 3] = 1;
+    }
     setUniforms(gl, pr, {
       ...this.presetUniforms(),
       uTW: { type: 'i', v: TW }, uWorld: this.world, uDt: dt, uGrav: grav,
@@ -267,6 +283,7 @@ export class SandSim {
       const ca = this.cell[0] * this.cell[1];
       this.stats = { volume: vol * ca, flow: flow * ca, coverage: cov / (this.GW * this.GH) };
     }
+    if ((this.statsTick++ % 3) !== 0) return this.stats;
     const pr = this.progs.stats;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.statsFb);
     gl.viewport(0, 0, 16, 16);
@@ -278,7 +295,6 @@ export class SandSim {
     gl.readPixels(0, 0, 16, 16, gl.RGBA, gl.FLOAT, 0);
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
     this.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-    gl.flush();
     return this.stats;
   }
 

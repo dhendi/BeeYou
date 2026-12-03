@@ -5,20 +5,18 @@ import { Input } from './input.js';
 import { SandAudio } from './audio.js';
 import { PRESETS, PRESET_ORDER } from './presets.js';
 import { SCREENS, SCREEN_ORDER, drawScreen } from './screens.js';
+import { Canvas2DSandFallback } from './canvasFallback.js';
 
 export { PRESETS, PRESET_ORDER, SCREENS, SCREEN_ORDER };
 
-const SUBSTEPS = 3;
-const INTRO = 1.8;
+const INTRO = 1.65;
 const UA = typeof navigator !== 'undefined' ? navigator.userAgent : '';
 const IOS = /iP(hone|ad|od)/.test(UA) || (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const ANDROID = /Android/i.test(UA);
 const QUALITY = [
-  { dpr: 3, grains: 1 },
-  { dpr: 2, grains: 1 },
-  { dpr: 1.5, grains: 1 },
-  { dpr: 1.5, grains: 0.75 },
-  { dpr: 1.5, grains: 0.55 },
+  { dpr: 1.5, grains: 1, substeps: 2 },
+  { dpr: 1.25, grains: 0.72, substeps: 2 },
+  { dpr: 1.0, grains: 0.50, substeps: 1 },
+  { dpr: 1.0, grains: 0.34, substeps: 1 },
 ];
 
 function glObjects(obj) {
@@ -53,7 +51,7 @@ function screenAngle() {
 }
 
 function pourEnvelope(t) {
-  return Math.min(1, t / 0.15) * Math.max(0, Math.min(1, 1 - (t - 1.6) / 0.9));
+  return Math.min(1, t / 0.15) * Math.max(0, Math.min(1, 1 - (t - 1.45) / 0.85));
 }
 
 export class SafeSandEngine {
@@ -72,6 +70,7 @@ export class SafeSandEngine {
     this.gl = null;
     this.sim = null;
     this.renderer = null;
+    this.fallback2D = null;
     this.input = null;
     this.audio = null;
 
@@ -84,37 +83,66 @@ export class SafeSandEngine {
     this.rafId = 0;
     this.lost = false;
     this.needsDraw = true;
+    this.idleFrames = 0;
+    this.sleeping = false;
+    this.subBuf = [null];
     this.seed = Date.now() % 100000;
     this.perf = {
-      level: 0, base: 0, idle: [], samples: [], t0: 0, hold: 0, pourEnd: 0, probe: 0, probeSamples: [], suspect: 0, ema: 16.7, median: 0, capped: false,
+      level: 0,
+      samples: [],
+      t0: 0,
+      hold: 0,
+      ema: 16.7,
+      slowBottomCount: 0,
     };
     this.hap = { jerk: -1e9, finger: -1e9, last: -1e9, peak: 0 };
     this.boundHandlers = [];
+    this.shakeTimeout = null;
 
     this.init();
   }
 
   particleBudget(areaMm2) {
-    const want = areaMm2 * (this.options.density || 8);
+    const want = areaMm2 * (this.options.density || 6.5);
     const minSide = typeof window !== 'undefined' ? Math.min(window.innerWidth, window.innerHeight) : 600;
-    const cap = this.options.maxGrains || (this.coarse ? (minSide > 600 ? 240000 : 200000) : 400000);
-    return Math.max(65536, Math.min(cap, want));
+    const cap = this.options.maxGrains || (this.coarse ? (minSide > 600 ? 105000 : 90000) : 125000);
+    return Math.max(32768, Math.min(cap, want));
   }
 
   worldSize() {
     return [this.view.w * this.mmPerPx, this.view.h * this.mmPerPx];
   }
 
+  wake() {
+    this.idleFrames = 0;
+    this.sleeping = false;
+    this.needsDraw = true;
+  }
+
   layout(force = false) {
     if (!this.canvas || typeof window === 'undefined') return false;
-    const angle = this.coarse ? screenAngle() : 0;
+    const hwAngle = screenAngle();
+    const angle = this.coarse ? hwAngle : 0;
     const vw = window.innerWidth, vh = window.innerHeight;
     const side = angle % 180 !== 0;
     const w = side ? vh : vw, h = side ? vw : vh;
     const want = Math.min(window.devicePixelRatio || 1, QUALITY[this.perf.level].dpr);
-    if (!force && this.view.vw === vw && this.view.vh === vh && this.view.angle === angle && this.view.dpr === want) return false;
+    if (!force && this.view.vw === vw && this.view.vh === vh && this.view.angle === angle && this.view.dpr === want) {
+      if (this.input) this.input.sensorAngle = angle ? 0 : hwAngle;
+      return false;
+    }
     this.view = { w, h, vw, vh, angle, dpr: want };
     this.dpr = want;
+
+    if (this.input) {
+      this.input.sensorAngle = angle ? 0 : hwAngle;
+    }
+
+    if (this.fallback2D) {
+      this.fallback2D.resize(vw, vh, want);
+      this.wake();
+      return true;
+    }
 
     const canvas = this.canvas;
     canvas.width = Math.round(w * this.dpr);
@@ -136,29 +164,40 @@ export class SafeSandEngine {
     }
 
     if (this.renderer && this.gl) {
-      replacing(this.gl, this.renderer, () => this.renderer.resize(canvas.width, canvas.height, Math.min(1, 1.2 / this.dpr)));
+      replacing(this.gl, this.renderer, () => this.renderer.resize(canvas.width, canvas.height, Math.min(1, 1.0 / this.dpr)));
       this.refreshScreen();
     }
-    this.perf.hold = performance.now() + 2500;
+    this.perf.hold = performance.now() + 1800;
+    this.wake();
     return true;
   }
 
   refreshScreen() {
+    if (this.fallback2D) {
+      this.fallback2D.setScreen(this.screenKey);
+      this.wake();
+      return;
+    }
     if (!this.renderer || !this.canvas) return;
     const sc = SCREENS[this.screenKey] || SCREENS.light;
     this.renderer.look.screenGain = sc.gain;
     this.renderer.look.shadowK = sc.shadowK;
     this.renderer.setScreen(drawScreen(this.screenKey, this.canvas.width, this.canvas.height, this.dpr));
-    this.needsDraw = true;
+    this.wake();
   }
 
   applyQuality() {
     if (!this.sim || !this.sim.count) return;
     const TWfloor = (n) => Math.floor(n / TW) * TW;
-    this.sim.active = Math.min(this.sim.count, Math.max(65536, TWfloor(this.sim.count * QUALITY[this.perf.level].grains)));
+    this.sim.active = Math.min(this.sim.count, Math.max(32768, TWfloor(this.sim.count * QUALITY[this.perf.level].grains)));
   }
 
   resetWorld(intro = true, amount = 1) {
+    if (this.fallback2D) {
+      this.fallback2D.setPreset(this.presetKey);
+      this.wake();
+      return;
+    }
     if (!this.sim || !this.gl) return;
     const [W, H] = this.worldSize();
     if (!this.sim.world || Math.abs(this.sim.world[0] - W) > 0.01 || Math.abs(this.sim.world[1] - H) > 0.01 || !this.sim.count) {
@@ -168,7 +207,7 @@ export class SafeSandEngine {
     this.sim.pour({ seed: this.seed++, intro, amount });
     this.applyQuality();
     this.introT = intro ? INTRO : 0;
-    this.needsDraw = true;
+    this.wake();
   }
 
   readParticles() {
@@ -187,6 +226,11 @@ export class SafeSandEngine {
   }
 
   remapWorld() {
+    if (this.fallback2D) {
+      this.fallback2D.resize(window.innerWidth || 390, window.innerHeight || 844, this.dpr);
+      this.wake();
+      return;
+    }
     if (!this.sim || !this.gl) return this.resetWorld(false);
     const [W, H] = this.worldSize();
     if (Math.abs(this.sim.world[0] - W) < 0.5 && Math.abs(this.sim.world[1] - H) < 0.5) return;
@@ -205,7 +249,35 @@ export class SafeSandEngine {
       this.gl.texSubImage2D(this.gl.TEXTURE_2D, 0, 0, 0, TW, this.sim.TH, this.gl.RGBA, this.gl.FLOAT, B);
     }
     this.applyQuality();
-    this.needsDraw = true;
+    this.wake();
+  }
+
+  cleanupGLResources() {
+    if (!this.gl) return;
+    try {
+      const numTextures = this.gl.getParameter(this.gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS) || 16;
+      for (let i = 0; i < numTextures; i++) {
+        this.gl.activeTexture(this.gl.TEXTURE0 + i);
+        this.gl.bindTexture(this.gl.TEXTURE_2D, null);
+      }
+      this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null);
+    } catch {}
+    this.gl = null;
+    this.sim = null;
+    this.renderer = null;
+  }
+
+  switchToCanvasFallback() {
+    if (this.fallback2D || !this.canvas) return;
+    this.cleanupGLResources();
+    this.lost = false;
+    this.fallback2D = new Canvas2DSandFallback(this.canvas, this.input, this.audio, {
+      presetKey: this.presetKey,
+      screenKey: this.screenKey,
+      haptics: this.hapticsOn,
+      mmPerPx: this.mmPerPx,
+    });
+    this.wake();
   }
 
   buildGL() {
@@ -217,33 +289,61 @@ export class SafeSandEngine {
 
   init() {
     this.input = new Input(this.canvas, this.mmPerPx);
+    if (this.options.onMotionStateChange) {
+      this.input.onMotionStateChange = this.options.onMotionStateChange;
+      this.options.onMotionStateChange(this.input.motionState);
+    }
+    this.input.onTouchStart = () => {
+      this.wake();
+    };
     this.audio = new SandAudio();
-    this.buildGL();
-    this.layout(true);
-    this.resetWorld(true, 1);
+
+    try {
+      this.buildGL();
+      this.layout(true);
+      this.resetWorld(true, 1);
+    } catch {
+      this.switchToCanvasFallback();
+      this.layout(true);
+    }
+
     this.bindEvents();
     this.start();
   }
 
   bindEvents() {
+    const addListener = (target, type, fn, opts) => {
+      target.addEventListener(type, fn, opts);
+      this.boundHandlers.push({ target, type, fn });
+    };
+
     const block = (e) => { if (e.cancelable) e.preventDefault(); };
-    this.canvas.addEventListener('touchmove', block, { passive: false });
-    this.boundHandlers.push({ target: this.canvas, type: 'touchmove', fn: block });
+    addListener(this.canvas, 'touchmove', block, { passive: false });
 
     const onResize = () => {
-      if (this.lost || !this.sim) return;
+      if (this.lost) return;
       if (this.layout()) this.remapWorld();
     };
-    window.addEventListener('resize', onResize);
-    window.addEventListener('orientationchange', () => setTimeout(onResize, 60));
-    window.screen?.orientation?.addEventListener?.('change', onResize);
-    this.boundHandlers.push({ target: window, type: 'resize', fn: onResize });
+    const onOrientationChange = () => setTimeout(onResize, 60);
+    addListener(window, 'resize', onResize);
+    addListener(window, 'orientationchange', onOrientationChange);
+    if (window.screen?.orientation?.addEventListener) {
+      addListener(window.screen.orientation, 'change', onResize);
+    }
 
     const onVisibility = () => {
       this.setRunning(!document.hidden);
     };
-    document.addEventListener('visibilitychange', onVisibility);
-    this.boundHandlers.push({ target: document, type: 'visibilitychange', fn: onVisibility });
+    addListener(document, 'visibilitychange', onVisibility);
+
+    const onKeyWake = () => this.wake();
+    addListener(window, 'keydown', onKeyWake);
+
+    const onContextLost = (e) => {
+      e.preventDefault();
+      this.switchToCanvasFallback();
+    };
+    addListener(this.canvas, 'webglcontextlost', onContextLost);
   }
 
   setRunning(on) {
@@ -251,6 +351,9 @@ export class SafeSandEngine {
     this.running = on;
     if (on) {
       this.lastT = 0;
+      this.perf.hold = performance.now() + 1800;
+      this.perf.samples.length = 0;
+      this.wake();
       this.schedule();
       this.audio?.resume();
     } else {
@@ -272,18 +375,90 @@ export class SafeSandEngine {
     }
   }
 
+  measurePerf(ms) {
+    if (this.fallback2D) return;
+    const now = performance.now();
+    this.perf.ema += (Math.min(ms, 250) - this.perf.ema) * 0.08;
+    if (!this.started || this.sleeping || this.introT > 0 || now < this.perf.hold) {
+      this.perf.samples.length = 0;
+      this.perf.t0 = now;
+      return;
+    }
+    this.perf.samples.push(ms);
+    if (now - this.perf.t0 < 950 || this.perf.samples.length < 24) return;
+    const s = this.perf.samples.slice().sort((a, b) => a - b);
+    const med = s[s.length >> 1];
+    this.perf.samples.length = 0;
+    this.perf.t0 = now;
+
+    if (med > 26 && this.perf.level < QUALITY.length - 1) {
+      this.degrade();
+      return;
+    }
+    if (this.perf.level >= QUALITY.length - 1 && med > 85) {
+      this.perf.slowBottomCount++;
+      if (this.perf.slowBottomCount >= 2) {
+        this.switchToCanvasFallback();
+      }
+    } else {
+      this.perf.slowBottomCount = 0;
+    }
+  }
+
+  degrade() {
+    if (this.perf.level >= QUALITY.length - 1) return;
+    this.perf.level++;
+    this.layout();
+    this.applyQuality();
+    this.perf.hold = performance.now() + 1600;
+    this.wake();
+  }
+
   frame(dt) {
-    if (!this.sim || !this.renderer || !this.input) return;
+    if (!this.input) return;
     const grav = this.input.gravity(dt);
-    const fingers = this.input.fingers(dt, SUBSTEPS);
+    const q = QUALITY[this.perf.level] || QUALITY[0];
+    const substeps = this.fallback2D ? 1 : (q.substeps || 2);
+    const fingers = this.input.fingers(dt, substeps);
+
+    if (fingers.length > 0 || this.input.hasMovedRecently || this.input.override || this.introT > 0) {
+      this.wake();
+    }
+
+    if (this.sleeping && !this.needsDraw) {
+      return;
+    }
+
+    if (this.fallback2D) {
+      const level = this.fallback2D.stepAndDraw(dt, grav, fingers);
+      this.introT = Math.max(0, this.introT - dt);
+      const pour = this.introT > 0 ? pourEnvelope(INTRO - this.introT) : 0;
+      if (this.audio) {
+        const presetSize = PRESETS[this.presetKey]?.size?.[0] || 0.19;
+        this.audio.update(level, pour, Math.max(0.85, Math.min(1.3, 0.19 / presetSize)));
+      }
+      this.haptics(level, fingers.length > 0, dt);
+      if (this.fallback2D.settledFrames >= 24 && !this.input.hasMovedRecently && fingers.length === 0 && !this.input.override) {
+        this.sleeping = true;
+      }
+      return;
+    }
+
+    if (!this.sim || !this.renderer) return;
     this.sim.splat();
-    for (let s = 0; s < SUBSTEPS; s++) {
-      if (s === 2) this.sim.splat();
-      this.sim.step(dt / SUBSTEPS, grav, fingers.map((f) => f.subs[s]));
+    for (let s = 0; s < substeps; s++) {
+      if (s === substeps - 1 && substeps > 1) this.sim.splat();
+      const stepFingers = this.subBuf;
+      stepFingers.length = fingers.length;
+      for (let i = 0; i < fingers.length; i++) {
+        stepFingers[i] = fingers[i].subs[s];
+      }
+      this.sim.step(dt / substeps, grav, stepFingers);
     }
     this.renderer.draw(this.sim, this.input.light());
     const st = this.sim.readStats();
     this.introT = Math.max(0, this.introT - dt);
+
     const flowN = (st.flow / Math.max(1, this.sim.world[0] * this.sim.world[1])) * 0.9;
     const level = Math.min(1, Math.pow(Math.max(0, flowN - 0.01) / 1000, 0.3));
     const pour = this.introT > 0 ? pourEnvelope(INTRO - this.introT) : 0;
@@ -292,6 +467,22 @@ export class SafeSandEngine {
       this.audio.update(level, pour, Math.max(0.85, Math.min(1.3, 0.19 / presetSize)));
     }
     this.haptics(level, fingers.length > 0, dt);
+
+    if (
+      this.introT <= 0 &&
+      fingers.length === 0 &&
+      !this.input.hasMovedRecently &&
+      !this.input.override &&
+      st.flow < 18
+    ) {
+      this.idleFrames++;
+      if (this.idleFrames >= 22) {
+        this.sleeping = true;
+        if (this.audio) this.audio.update(0, 0, 1);
+      }
+    } else {
+      this.idleFrames = 0;
+    }
 
     if (this.options.onStats) {
       this.options.onStats({
@@ -307,7 +498,8 @@ export class SafeSandEngine {
   haptics(level, touching, dt) {
     if (!this.hapticsOn || !this.started || typeof navigator === 'undefined' || !navigator.vibrate) return;
     const now = performance.now();
-    if (this.input.hasMotion && Math.abs(Math.hypot(...this.input.motion) - 9.81) > 6) this.hap.jerk = now;
+    const sensorVec = this.input?.activeSensorVector?.();
+    if (sensorVec && Math.abs(Math.hypot(sensorVec[0], sensorVec[1], sensorVec[2]) - 9.81) > 6) this.hap.jerk = now;
     if (touching) this.hap.finger = now;
     this.hap.peak = Math.max(level, this.hap.peak * Math.exp(-dt / 0.3));
     if (now - this.hap.jerk < 700 && now - this.hap.finger > 300 && this.hap.peak > 0.45 && level < this.hap.peak * 0.5 && now - this.hap.last > 450) {
@@ -322,6 +514,7 @@ export class SafeSandEngine {
     if (!this.running || this.lost) return;
     const raw = this.lastT ? t - this.lastT : 0;
     this.lastT = t;
+    if (raw > 0) this.measurePerf(raw);
     const idle = (!this.started && !this.needsDraw);
     if (!idle) {
       this.frame(raw > 0 ? Math.min(raw / 1000, 1 / 30) : 1 / 60);
@@ -330,18 +523,38 @@ export class SafeSandEngine {
     this.schedule();
   }
 
+  async requestMotion() {
+    if (!this.input) return false;
+    this.wake();
+    return this.input.requestMotion();
+  }
+
+  getMotionState() {
+    return this.input?.motionState || 'unsupported';
+  }
+
   start() {
     this.started = true;
-    if (this.input) this.input.requestMotion().catch(() => {});
+    if (this.input && this.input.motionState !== 'needs_permission') {
+      void this.input.requestMotion().catch(() => {});
+    }
     if (this.soundOn && this.audio) this.audio.start();
     this.schedule();
   }
 
   addSand(amount = 0.25) {
+    this.wake();
+    if (this.fallback2D) {
+      const added = this.fallback2D.addSand(amount);
+      this.introT = 0.7;
+      if (this.hapticsOn && typeof navigator !== 'undefined' && navigator.vibrate) {
+        navigator.vibrate(22);
+      }
+      return added;
+    }
     if (!this.sim) return 0;
     const added = this.sim.addSand(amount);
     this.introT = 0.9;
-    this.needsDraw = true;
     if (this.hapticsOn && typeof navigator !== 'undefined' && navigator.vibrate) {
       navigator.vibrate(22);
     }
@@ -378,48 +591,55 @@ export class SafeSandEngine {
 
   shake() {
     if (!this.input) return;
-    // Deliver synthetic scattering impulse
+    this.wake();
     const original = this.input.override;
     const randAngle = Math.random() * Math.PI * 2;
     this.input.override = [Math.cos(randAngle) * 45, Math.sin(randAngle) * 45, 12];
-    setTimeout(() => {
-      this.input.override = original;
+    if (this.shakeTimeout) clearTimeout(this.shakeTimeout);
+    this.shakeTimeout = setTimeout(() => {
+      if (this.input) this.input.override = original;
+      this.shakeTimeout = null;
     }, 250);
   }
 
+  /**
+   * Manual directional tilt in screen coordinates:
+   * gx: -1 (left) .. +1 (right)
+   * gy: -1 (up) .. +1 (down)
+   */
   tiltManual(gx, gy) {
     if (!this.input) return;
+    this.wake();
     const gz = Math.sqrt(Math.max(0.1, 1 - Math.min(1, gx * gx + gy * gy))) * 9.81;
-    this.input.override = [gx * 9.81, gy * 9.81, gz];
+    this.input.override = [-gx * 9.81, -gy * 9.81, gz];
   }
 
   releaseManualTilt() {
     if (!this.input) return;
     this.input.override = null;
+    this.wake();
   }
 
   destroy() {
     this.cancelLoop();
     this.running = false;
+    if (this.shakeTimeout) {
+      clearTimeout(this.shakeTimeout);
+      this.shakeTimeout = null;
+    }
     for (const h of this.boundHandlers) {
       h.target.removeEventListener(h.type, h.fn);
     }
     this.boundHandlers = [];
+    if (this.input) {
+      this.input.destroy();
+      this.input = null;
+    }
     if (this.audio) {
       this.audio.suspend();
       this.audio = null;
     }
-    if (this.gl) {
-      // Free GL resources
-      const numTextures = this.gl.getParameter(this.gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS) || 16;
-      for (let i = 0; i < numTextures; i++) {
-        this.gl.activeTexture(this.gl.TEXTURE0 + i);
-        this.gl.bindTexture(this.gl.TEXTURE_2D, null);
-      }
-      this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null);
-    }
-    this.sim = null;
-    this.renderer = null;
-    this.input = null;
+    this.cleanupGLResources();
+    this.fallback2D = null;
   }
 }

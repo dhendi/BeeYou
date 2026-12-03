@@ -66,6 +66,7 @@ export const TiltSandModal: React.FC = () => {
   const [showTimerPopover, setShowTimerPopover] = useState<boolean>(false);
   const [showTiltPad, setShowTiltPad] = useState<boolean>(false);
   const [webglError, setWebglError] = useState<string | null>(null);
+  const [motionState, setMotionState] = useState<string>('unknown');
   const [showHint, setShowHint] = useState<boolean>(true);
   const [sandAddedToast, setSandAddedToast] = useState<string | null>(null);
 
@@ -116,8 +117,10 @@ export const TiltSandModal: React.FC = () => {
         screenKey,
         sound: soundEnabled,
         haptics: hapticsEnabled,
+        onMotionStateChange: (st: string) => setMotionState(st),
       });
       engineRef.current = engine;
+      setMotionState(engine.getMotionState());
       setWebglError(null);
     } catch (err: any) {
       setWebglError(err?.message || 'WebGL2 is not supported on this device.');
@@ -289,12 +292,30 @@ export const TiltSandModal: React.FC = () => {
             />
           </div>
 
+          {/* Direct On-Screen Tilt Pad Toggle */}
+          <button
+            type="button"
+            onClick={() => setShowTiltPad((p) => !p)}
+            aria-label={showTiltPad ? t('Hide Tilt Pad') : t('Show On-Screen Tilt Pad')}
+            aria-pressed={showTiltPad}
+            title={showTiltPad ? t('Hide Tilt Pad') : t('Show On-Screen Tilt Pad')}
+            className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center backdrop-blur-xl border shadow-lg transition-transform active:scale-95 cursor-pointer ${
+              showTiltPad
+                ? 'bg-amber-400 text-amber-950 border-amber-300'
+                : isDarkScreen
+                ? 'bg-stone-900/60 hover:bg-stone-900/80 text-white border-white/15'
+                : 'bg-white/70 hover:bg-white/90 text-stone-800 border-stone-300/60'
+            }`}
+          >
+            <Compass className="w-5 h-5" />
+          </button>
+
           {/* Settings / Menu Toggle Button */}
           <button
             type="button"
             onClick={() => setMenuOpen((p) => !p)}
             aria-label={t('Sand Menu')}
-            className={`w-10 h-10 rounded-full flex items-center justify-center backdrop-blur-xl border shadow-lg transition-transform active:scale-95 cursor-pointer ${
+            className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center backdrop-blur-xl border shadow-lg transition-transform active:scale-95 cursor-pointer ${
               isDarkScreen
                 ? 'bg-stone-900/60 hover:bg-stone-900/80 text-white border-white/15'
                 : 'bg-white/70 hover:bg-white/90 text-stone-800 border-stone-300/60'
@@ -452,50 +473,66 @@ export const TiltSandModal: React.FC = () => {
         </div>
       )}
 
+      {/* iOS Motion Permission CTA (must run inside a user tap) */}
+      {motionState === 'needs_permission' && !webglError && (
+        <div className="fixed top-[calc(max(0.6rem,env(safe-area-inset-top,0px))+3.5rem)] left-1/2 -translate-x-1/2 z-30">
+          <button
+            type="button"
+            onClick={() => {
+              void engineRef.current?.requestMotion();
+            }}
+            className="flex items-center gap-2 px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs shadow-lg border border-amber-500/80 cursor-pointer active:scale-95 transition-transform whitespace-nowrap"
+          >
+            <Compass className="w-4 h-4" />
+            <span>{t('Tap to Enable Tilt Sensor')}</span>
+          </button>
+        </div>
+      )}
+
       {/* Optional On-Screen Tilt Pad */}
       {showTiltPad && !webglError && (
         <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl backdrop-blur-md border shadow-md bg-stone-900/30 border-white/10">
           <button
             type="button"
             aria-label={t('Tilt Left')}
-            onPointerDown={() => engineRef.current?.tiltManual(-0.8, 0)}
+            onPointerDown={() => engineRef.current?.tiltManual(-0.9, 0)}
             onPointerUp={() => engineRef.current?.releaseManualTilt()}
             onPointerCancel={() => engineRef.current?.releaseManualTilt()}
             onPointerLeave={() => engineRef.current?.releaseManualTilt()}
-            className="w-10 h-10 rounded-xl bg-white/85 text-stone-800 flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-white/85 text-stone-800 flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <button
             type="button"
             aria-label={t('Tilt Up')}
-            onPointerDown={() => engineRef.current?.tiltManual(0, 0.8)}
+            onPointerDown={() => engineRef.current?.tiltManual(0, -0.9)}
             onPointerUp={() => engineRef.current?.releaseManualTilt()}
             onPointerCancel={() => engineRef.current?.releaseManualTilt()}
             onPointerLeave={() => engineRef.current?.releaseManualTilt()}
-            className="w-10 h-10 rounded-xl bg-white/85 text-stone-800 flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-white/85 text-stone-800 flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
           >
             <ArrowUp className="w-5 h-5" />
           </button>
           <button
             type="button"
             aria-label={t('Tilt Down')}
-            onPointerDown={() => engineRef.current?.tiltManual(0, -0.8)}
+            onPointerDown={() => engineRef.current?.tiltManual(0, 0.9)}
             onPointerUp={() => engineRef.current?.releaseManualTilt()}
             onPointerCancel={() => engineRef.current?.releaseManualTilt()}
             onPointerLeave={() => engineRef.current?.releaseManualTilt()}
-            className="w-10 h-10 rounded-xl bg-white/85 text-stone-800 flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-white/85 text-stone-800 flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
           >
             <ArrowDown className="w-5 h-5" />
           </button>
           <button
             type="button"
             aria-label={t('Tilt Right')}
-            onPointerDown={() => engineRef.current?.tiltManual(0.8, 0)}
+            onPointerDown={() => engineRef.current?.tiltManual(0.9, 0)}
             onPointerUp={() => engineRef.current?.releaseManualTilt()}
             onPointerCancel={() => engineRef.current?.releaseManualTilt()}
             onPointerLeave={() => engineRef.current?.releaseManualTilt()}
-            className="w-10 h-10 rounded-xl bg-white/85 text-stone-800 flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-white/85 text-stone-800 flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
           >
             <ArrowRight className="w-5 h-5" />
           </button>

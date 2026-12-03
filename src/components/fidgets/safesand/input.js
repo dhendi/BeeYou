@@ -1,14 +1,27 @@
 const G = 9810;
 
+function getScreenAngleFallback() {
+  if (typeof window === 'undefined') return 0;
+  const o = window.screen?.orientation;
+  const legacy = typeof window.orientation === 'number' ? window.orientation : null;
+  const a = o && typeof o.angle === 'number' ? o.angle : (legacy || 0);
+  return ((Math.round(a / 90) * 90) % 360 + 360) % 360;
+}
+
 export class Input {
   constructor(el, mmPerPx) {
     this.el = el;
     this.mmPerPx = mmPerPx;
     this.pointers = new Map();
     this.motion = null;
+    this.orientationVec = null;
     this.sign = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? -1 : 1;
     this.toLocal = (x, y) => [x, y];
+    this.sensorAngle = 0;
     this.lastMotionTime = 0;
+    this.lastOrientationTime = 0;
+    this.lastGrav = [0, 0, G, 0];
+    this.hasMovedRecently = true;
     this.keyTilt = [0, 0];
     this.keys = new Set();
     this.override = null;
@@ -16,8 +29,29 @@ export class Input {
     this.slow = null;
     this.shakeE = 0;
     this.onTouchStart = null;
+    this.onMotionStateChange = null;
+    this.motionState = this.detectInitialMotionState();
+    this.listening = false;
     this.bindPointers();
     this.bindKeys();
+  }
+
+  detectInitialMotionState() {
+    if (typeof window === 'undefined') return 'unsupported';
+    const dm = window.DeviceMotionEvent;
+    const doEv = window.DeviceOrientationEvent;
+    const needsPerm =
+      (dm && typeof dm.requestPermission === 'function') ||
+      (doEv && typeof doEv.requestPermission === 'function');
+    if (needsPerm) return 'needs_permission';
+    if ('DeviceMotionEvent' in window || 'DeviceOrientationEvent' in window) return 'available';
+    return 'unsupported';
+  }
+
+  setMotionState(state) {
+    if (this.motionState === state) return;
+    this.motionState = state;
+    this.onMotionStateChange?.(state);
   }
 
   bindPointers() {
@@ -28,79 +62,186 @@ export class Input {
       if (e.pointerType === 'touch' && w * this.mmPerPx > 3) return Math.min(7.5, Math.max(4.5, w * 0.5 * this.mmPerPx));
       return 4.75;
     };
-    el.addEventListener('pointerdown', (e) => {
+    this._onPointerDown = (e) => {
       e.preventDefault();
       if (this.swallow?.(e)) return;
+      if (this.motionState === 'needs_permission') {
+        void this.requestMotion();
+      }
       el.setPointerCapture?.(e.pointerId);
       const p = pos(e);
       this.pointers.set(e.pointerId, { path: [p], last: p, r: radius(e), v: [0, 0], fresh: true });
       this.onTouchStart?.(e);
-    }, { passive: false });
-    el.addEventListener('pointermove', (e) => {
+    };
+    this._onPointerMove = (e) => {
       const ptr = this.pointers.get(e.pointerId);
       if (!ptr) return;
       e.preventDefault();
       const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
       for (const ce of (evs.length ? evs : [e])) ptr.path.push(pos(ce));
       ptr.r = ptr.r * 0.8 + radius(e) * 0.2;
-    }, { passive: false });
-    const end = (e) => {
+    };
+    this._onPointerEnd = (e) => {
       const ptr = this.pointers.get(e.pointerId);
       if (!ptr) return;
       if (e.type === 'pointerup') ptr.path.push(pos(e));
       ptr.ended = true;
     };
-    el.addEventListener('pointerup', end);
-    el.addEventListener('pointercancel', end);
-    el.addEventListener('touchmove', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
-    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    this._onTouchMove = (e) => { if (e.cancelable) e.preventDefault(); };
+    this._onContextMenu = (e) => e.preventDefault();
+
+    el.addEventListener('pointerdown', this._onPointerDown, { passive: false });
+    el.addEventListener('pointermove', this._onPointerMove, { passive: false });
+    el.addEventListener('pointerup', this._onPointerEnd);
+    el.addEventListener('pointercancel', this._onPointerEnd);
+    el.addEventListener('touchmove', this._onTouchMove, { passive: false });
+    el.addEventListener('contextmenu', this._onContextMenu);
   }
 
   bindKeys() {
-    window.addEventListener('keydown', (e) => this.keys.add(e.key));
-    window.addEventListener('keyup', (e) => this.keys.delete(e.key));
+    this._onKeyDown = (e) => this.keys.add(e.key);
+    this._onKeyUp = (e) => this.keys.delete(e.key);
+    window.addEventListener('keydown', this._onKeyDown);
+    window.addEventListener('keyup', this._onKeyUp);
   }
 
   async requestMotion() {
+    if (typeof window === 'undefined') return false;
     const DM = window.DeviceMotionEvent;
+    const DO = window.DeviceOrientationEvent;
+    let granted = true;
+
     if (DM && typeof DM.requestPermission === 'function') {
       try {
         const res = await DM.requestPermission();
-        if (res !== 'granted') return false;
-      } catch { return false; }
+        if (res !== 'granted') granted = false;
+      } catch {
+        granted = false;
+      }
     }
+    if (granted && DO && typeof DO.requestPermission === 'function') {
+      try {
+        const resO = await DO.requestPermission();
+        if (resO !== 'granted') granted = false;
+      } catch {
+        // Ignore if orientation permission fails separately when motion succeeded
+      }
+    }
+
+    if (!granted) {
+      this.setMotionState('denied');
+      return false;
+    }
+
     if (!this.listening) {
       this.listening = true;
-      window.addEventListener('devicemotion', (e) => this.onMotion(e));
+      this._onMotionHandler = (e) => this.onMotion(e);
+      this._onOrientationHandler = (e) => this.onOrientation(e);
+      window.addEventListener('devicemotion', this._onMotionHandler);
+      window.addEventListener('deviceorientation', this._onOrientationHandler);
     }
+    this.setMotionState('granted');
     return true;
+  }
+
+  rotateSensor(x, y) {
+    const angle = this.sensorAngle ?? getScreenAngleFallback();
+    if (!angle) return [x, y];
+    const rad = (angle * Math.PI) / 180;
+    const c = Math.cos(rad);
+    const s = Math.sin(rad);
+    return [x * c + y * s, -x * s + y * c];
   }
 
   onMotion(e) {
     const a = e.accelerationIncludingGravity;
-    if (!a || a.x === null || a.x === undefined) return;
-    const f = [a.x * this.sign, -a.y * this.sign, a.z * this.sign];
+    if (!a || a.x === null || a.x === undefined || a.y === null || a.y === undefined) return;
+    const rawX = a.x * this.sign;
+    const rawY = -a.y * this.sign;
+    const rawZ = (a.z ?? 9.81) * this.sign;
+    const [rx, ry] = this.rotateSensor(rawX, rawY);
+    const f = [rx, ry, rawZ];
     if (!this.motion) this.motion = f;
-    else for (let i = 0; i < 3; i++) this.motion[i] = this.motion[i] * 0.35 + f[i] * 0.65;
+    else for (let i = 0; i < 3; i++) this.motion[i] = this.motion[i] * 0.3 + f[i] * 0.7;
     this.lastMotionTime = performance.now();
   }
 
-  get hasMotion() { return !!this.motion && performance.now() - this.lastMotionTime < 1000; }
+  onOrientation(e) {
+    if (typeof e.beta !== 'number' || typeof e.gamma !== 'number' || !Number.isFinite(e.beta) || !Number.isFinite(e.gamma)) return;
+    const gammaRad = (Math.max(-85, Math.min(85, e.gamma)) * Math.PI) / 180;
+    const betaRad = (Math.max(-85, Math.min(85, e.beta)) * Math.PI) / 180;
+    // Mirror devicemotion gravity sign convention (-f becomes screen-space gravity)
+    const rawX = -Math.sin(gammaRad) * 9.81;
+    const rawY = -Math.sin(betaRad) * Math.cos(gammaRad) * 9.81;
+    const rawZ = Math.cos(gammaRad) * Math.cos(betaRad) * 9.81;
+    const [rx, ry] = this.rotateSensor(rawX, rawY);
+    const f = [rx, ry, rawZ];
+    if (!this.orientationVec) this.orientationVec = f;
+    else for (let i = 0; i < 3; i++) this.orientationVec[i] = this.orientationVec[i] * 0.3 + f[i] * 0.7;
+    this.lastOrientationTime = performance.now();
+  }
+
+  get hasMotion() {
+    const now = performance.now();
+    return (!!this.motion && now - this.lastMotionTime < 1200) ||
+           (!!this.orientationVec && now - this.lastOrientationTime < 1200);
+  }
+
+  activeSensorVector() {
+    const now = performance.now();
+    if (this.motion && now - this.lastMotionTime < 1000) return this.motion;
+    if (this.orientationVec && now - this.lastOrientationTime < 1200) return this.orientationVec;
+    return null;
+  }
+
+  destroy() {
+    if (this.el) {
+      this.el.removeEventListener('pointerdown', this._onPointerDown);
+      this.el.removeEventListener('pointermove', this._onPointerMove);
+      this.el.removeEventListener('pointerup', this._onPointerEnd);
+      this.el.removeEventListener('pointercancel', this._onPointerEnd);
+      this.el.removeEventListener('touchmove', this._onTouchMove);
+      this.el.removeEventListener('contextmenu', this._onContextMenu);
+    }
+    window.removeEventListener('keydown', this._onKeyDown);
+    window.removeEventListener('keyup', this._onKeyUp);
+    if (this._onMotionHandler) window.removeEventListener('devicemotion', this._onMotionHandler);
+    if (this._onOrientationHandler) window.removeEventListener('deviceorientation', this._onOrientationHandler);
+  }
 
   gravity(dt) {
     let f;
-    if (this.override) f = this.override.slice();
-    else if (this.hasMotion) f = this.motion.slice();
-    else {
+    let sensorBoost = 1;
+    const sensorVec = !this.override ? this.activeSensorVector() : null;
+    if (this.override) {
+      f = this.override.slice();
+    } else if (sensorVec) {
+      f = sensorVec.slice();
+      // Gently enhance moderate planar tilt (~10-25 deg) while snapping flat table jitter to rest
+      const planar = Math.hypot(f[0], f[1]);
+      if (planar < 0.045 * 9.81) {
+        f[0] = 0;
+        f[1] = 0;
+      } else {
+        sensorBoost = 1.35;
+      }
+    } else {
       const k = this.keys;
-      const rate = 1.2 * dt;
-      if (k.has('ArrowLeft') || k.has('a')) this.keyTilt[0] -= rate;
-      if (k.has('ArrowRight') || k.has('d')) this.keyTilt[0] += rate;
-      if (k.has('ArrowUp') || k.has('w')) this.keyTilt[1] -= rate;
-      if (k.has('ArrowDown') || k.has('s')) this.keyTilt[1] += rate;
-      if (!(k.has('ArrowLeft') || k.has('ArrowRight') || k.has('a') || k.has('d'))) this.keyTilt[0] *= Math.exp(-dt * 1.5);
-      if (!(k.has('ArrowUp') || k.has('ArrowDown') || k.has('w') || k.has('s'))) this.keyTilt[1] *= Math.exp(-dt * 1.5);
-      this.keyTilt = this.keyTilt.map((t) => Math.max(-1.4, Math.min(1.4, t)));
+      const rate = 1.4 * dt;
+      if (k.has('ArrowLeft') || k.has('a') || k.has('A')) this.keyTilt[0] -= rate;
+      if (k.has('ArrowRight') || k.has('d') || k.has('D')) this.keyTilt[0] += rate;
+      if (k.has('ArrowUp') || k.has('w') || k.has('W')) this.keyTilt[1] -= rate;
+      if (k.has('ArrowDown') || k.has('s') || k.has('S')) this.keyTilt[1] += rate;
+      if (!(k.has('ArrowLeft') || k.has('ArrowRight') || k.has('a') || k.has('d') || k.has('A') || k.has('D'))) {
+        this.keyTilt[0] *= Math.exp(-dt * 1.6);
+      }
+      if (!(k.has('ArrowUp') || k.has('ArrowDown') || k.has('w') || k.has('s') || k.has('W') || k.has('S'))) {
+        this.keyTilt[1] *= Math.exp(-dt * 1.6);
+      }
+      for (let i = 0; i < 2; i++) {
+        this.keyTilt[i] = Math.max(-1.4, Math.min(1.4, this.keyTilt[i]));
+        if (Math.abs(this.keyTilt[i]) < 0.002) this.keyTilt[i] = 0;
+      }
       const [tx, ty] = this.keyTilt;
       f = [-Math.sin(tx) * 9.81, -Math.sin(ty) * Math.cos(tx) * 9.81, Math.cos(tx) * Math.cos(ty) * 9.81];
       if (k.has(' ')) {
@@ -117,7 +258,14 @@ export class Input {
     let d2 = 0;
     for (let i = 0; i < 3; i++) { this.slow[i] += (f[i] - this.slow[i]) * ks; d2 += (f[i] - this.slow[i]) ** 2; }
     this.shakeE += (d2 - this.shakeE) * (1 - Math.exp(-dt / 0.6));
-    return [-f[0] * 1000, -f[1] * 1000, f[2] * 1000, Math.sqrt(this.shakeE)];
+    const gx = -f[0] * 1000 * sensorBoost;
+    const gy = -f[1] * 1000 * sensorBoost;
+    const gz = f[2] * 1000;
+    const shakeMag = Math.sqrt(this.shakeE);
+    const deltaG = Math.abs(gx - this.lastGrav[0]) + Math.abs(gy - this.lastGrav[1]) + Math.abs(gz - this.lastGrav[2]);
+    this.hasMovedRecently = deltaG > 120 || Math.hypot(gx, gy) > 450 || shakeMag > 0.6;
+    this.lastGrav = [gx, gy, gz, shakeMag];
+    return this.lastGrav;
   }
 
   light() {
