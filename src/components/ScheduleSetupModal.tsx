@@ -775,7 +775,7 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
                 </div>
 
                 {/* 1-Tap Routine Type Chips */}
-                <div className="flex flex-wrap gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   {[
                     { title: 'My Morning Routine', icon: '/assets/stickers/morning_sunrise.webp', cat: 'morning' as const, time: '7:30 AM' },
                     { title: 'Getting Ready for School', icon: '/assets/stickers/backpack_school.webp', cat: 'school' as const, time: '7:00 AM' },
@@ -791,14 +791,14 @@ export const ScheduleSetupModal: React.FC<ScheduleSetupModalProps> = ({
                         key={preset.title}
                         type="button"
                         onClick={() => handleSelectStarterPreset(preset.title, preset.icon, preset.cat, preset.time)}
-                        className={`px-3 py-1.5 rounded-2xl text-xs font-black flex items-center gap-2 border-2 transition-all cursor-pointer ${
+                        className={`w-full min-w-0 min-h-[44px] px-2.5 sm:px-3 py-2 rounded-2xl text-[11px] sm:text-xs font-black leading-tight text-left flex items-center gap-2 border-2 transition-all cursor-pointer touch-manipulation ${
                           isSelected
                             ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-xs'
                             : 'bg-white dark:bg-slate-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-slate-700 hover:border-amber-300'
                         }`}
                       >
                         <RoutineStickerIcon emoji={preset.icon} title={preset.title} className="w-5 h-5 object-contain shrink-0" />
-                        <span>{preset.title}</span>
+                        <span className="min-w-0 [overflow-wrap:normal]">{preset.title}</span>
                       </button>
                     );
                   })}
