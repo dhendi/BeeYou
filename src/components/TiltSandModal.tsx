@@ -200,6 +200,9 @@ export const TiltSandModal: React.FC = () => {
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('Pocket Tilt Sand')}
       className="fixed inset-0 z-50 overflow-hidden select-none bg-stone-900"
       style={{ touchAction: 'none' }}
     >
@@ -235,7 +238,7 @@ export const TiltSandModal: React.FC = () => {
             type="button"
             onClick={handleClose}
             aria-label={t('Close')}
-            className={`w-10 h-10 rounded-full flex items-center justify-center backdrop-blur-xl border shadow-lg transition-transform active:scale-95 cursor-pointer ${
+            className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center backdrop-blur-xl border shadow-lg transition-transform active:scale-95 cursor-pointer ${
               isDarkScreen
                 ? 'bg-stone-900/60 hover:bg-stone-900/80 text-white border-white/15'
                 : 'bg-white/70 hover:bg-white/90 text-stone-800 border-stone-300/60'

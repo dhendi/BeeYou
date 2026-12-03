@@ -123,6 +123,9 @@ export const CommunicationPassportModal: React.FC = () => {
   return (
     <div 
       id="beeyou-print-modal-backdrop" 
+      role="dialog"
+      aria-modal="true"
+      aria-label="Communication Passport"
       className="fixed inset-0 z-[200] flex flex-col bg-white/95 backdrop-blur-sm overflow-y-auto print-schedule-root"
     >
       {/* Header */}
@@ -153,8 +156,9 @@ export const CommunicationPassportModal: React.FC = () => {
               setShowPassportModal(false);
               playChime('tap');
             }}
-            className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center cursor-pointer transition-all"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center cursor-pointer transition-all shrink-0"
             title="Close"
+            aria-label="Close"
           >
             <X className="w-4 h-4 text-slate-600" />
           </button>
